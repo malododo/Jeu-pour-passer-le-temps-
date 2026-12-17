@@ -224,6 +224,24 @@ body.photo #phX{display:block;position:fixed;z-index:30;top:calc(var(--st) + 10p
 <div id="nogl" hidden>Ton appareil ne prend pas en charge WebGL 2, nécessaire pour afficher le jeu en 3D.</div>
 
 <script src="engine.js"></script>
+<script src="render3.js"></script>
+<script src="assets.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+window.THREE=THREE;window.THREE_ADDONS={EffectComposer,RenderPass,OutputPass,ShaderPass,UnrealBloomPass,GTAOPass,SMAAPass,GLTFLoader};
+try{if(!/[?&]old=1/.test(location.search))window.installThree();window.__three=true}catch(e){console.error(e)}
+try{await Promise.race([loadAssets(),new Promise(r=>setTimeout(r,9000))])}catch(e){console.warn(e)}
+window.__threeReady=true;
+</script>
 <script src="world.js"></script>
 <script src="road.js"></script>
 <script src="fleet.js"></script>

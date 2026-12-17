@@ -241,4 +241,6 @@ function carGeos(){const out=[],T=C('#ffffff',1),dk=C('#1d2125'),gl=C('#2a3440')
   wheels(g,[-1.4,1.35],.34,.84);g.box(null,2.16,.55,0,.05,.18,1.5,cr);for(const s of[-1,1]){g.box(null,2.16,.72,s*.62,.06,.22,.22,L);g.box(null,-2.16,.72,s*.65,.05,.16,.22,R)}out.push(E.mesh(g));
  g=new Geo();g.box(null,0,.3,0,4.1,.6,1.7,T,dk);g.box(null,-.35,.9,0,2.1,.55,1.55,T);for(const s of[-1,1])g.box(null,-.35,.95,s*.78,1.9,.38,.03,gl);g.box(null,.72,.95,0,.05,.38,1.4,gl);g.box(null,-1.42,.95,0,.05,.38,1.4,gl);
   wheels(g,[-1.35,1.3],.32,.82);for(const s of[-1,1]){g.box(null,2.06,.5,s*.55,.05,.16,.34,L);g.box(null,-2.06,.55,s*.6,.05,.14,.32,R)}out.push(E.mesh(g));
+ // voitures modernes : modèles 3D Kenney (CC0) quand ils sont chargés
+ out.modern=[];for(const n of GLB_CARS)if(AST['car:'+n]){out.modern.push(out.length);out.push(E.mesh(AST['car:'+n]))}
  return out}

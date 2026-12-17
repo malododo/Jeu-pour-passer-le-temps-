@@ -244,7 +244,7 @@ function setPanel_(){const seg=(k,items)=>'<div class="seg2">'+items.map(([v,l])
   '<div class="setrow"><span>Noms sur la carte</span>'+seg('labels',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="setrow"><span>Sauvegarde automatique<small>Chaque mois de jeu</small></span>'+seg('autosave',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="acts"><button class="btn" data-a="savenow">Sauvegarder maintenant</button><button class="btn alt" data-a="newgame">Nouvelle partie</button></div>')}
-function applySet(){document.body.classList.toggle('big',!!SET.big);const q=QUAL[SET.quality]||QUAL.haut;E.maxDpr=q.dpr;E.shadowOn=q.sh;E.post=q.post;E.msaa=q.msaa;E.bloom=q.bloom;SC.treeF=q.tree;SC.bldF=q.bld;resize();document.documentElement.style.setProperty('--co',G.co?G.co.color:'#e0552b')}
+function applySet(){document.body.classList.toggle('big',!!SET.big);const q=QUAL[SET.quality]||QUAL.haut;E.maxDpr=q.dpr;E.shadowOn=q.sh;E.post=q.post;E.msaa=q.msaa;E.bloom=q.bloom;E.ssao=!!q.ssao;SC.treeF=q.tree;SC.bldF=q.bld;resize();document.documentElement.style.setProperty('--co',G.co?G.co.color:'#e0552b')}
 function ask(title,val,cb){const d=$('dlg');d.innerHTML='<div><h2>'+esc(title)+'</h2><input type="text" id="dlgI" maxlength="32"><div class="acts"><button class="btn alt" id="dlgC">Annuler</button><button class="btn" id="dlgO">Valider</button></div></div>';
  const i=$('dlgI');i.value=val;d.hidden=false;setTimeout(()=>{i.focus();i.select()},50);const close=()=>{d.hidden=true;d.innerHTML=''};$('dlgC').onclick=close;
  const ok=()=>{const v=i.value.trim().slice(0,32);close();if(v)cb(v)};$('dlgO').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape')close()}}
@@ -547,4 +547,4 @@ function boot(data){
  addEventListener('visibilitychange',()=>{if(document.hidden)save()});
  requestAnimationFrame(loop)}
 window.__ldh={showTuto,zoomAt,camMode,CV,applySet,missionsTick,monthEvents,roadSnap,planRoad,applyRoad,newWorld,W,TK,G,E,UI,RD,planTrack,autoPlan,applyTrack,buildPlan,buildStation,stationCheck,newStation,catchment,stationName,buyTrain,buyBus,placeStop,consInfo,setTool,select,monthTick,start,snapAt,restore,ser,doPlan,cutSeg,setPending,confirmPlan};
-const boot2=d=>setTimeout(()=>boot(d),60);window.claude?.hot?.ready?window.claude.hot.ready(boot2):boot2(window.claude?.hot?.data??{});
+const boot2=d=>{const t0=performance.now(),go=()=>{if(window.__threeReady||performance.now()-t0>6000)boot(d);else setTimeout(go,30)};setTimeout(go,60)};window.claude?.hot?.ready?window.claude.hot.ready(boot2):boot2(window.claude?.hot?.data??{});

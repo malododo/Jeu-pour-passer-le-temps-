@@ -27,8 +27,20 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 28) {
             w.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
+        final WebViewAssetLoader.AssetsPathHandler assets = new WebViewAssetLoader.AssetsPathHandler(this);
+        // types MIME explicites : les modules JavaScript (three.js) et les modèles 3D en ont besoin
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
-                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/assets/", path -> {
+                    WebResourceResponse r = assets.handle(path);
+                    if (r == null) return null;
+                    String p = path.toLowerCase();
+                    String mime = p.endsWith(".js") || p.endsWith(".mjs") ? "text/javascript"
+                            : p.endsWith(".glb") ? "model/gltf-binary"
+                            : p.endsWith(".json") ? "application/json"
+                            : p.endsWith(".html") ? "text/html"
+                            : p.endsWith(".png") ? "image/png" : r.getMimeType();
+                    return new WebResourceResponse(mime, "utf-8", r.getData());
+                })
                 .build();
         web = new WebView(this);
         WebSettings s = web.getSettings();

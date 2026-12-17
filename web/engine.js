@@ -124,7 +124,7 @@ void main(){vec3 n=dot(vN,vN)>1e-10?normalize(vN):vec3(0.,1.,0.);vec3 vv=normali
      if(fu>.3&&fu<.7&&fv2>.12&&fv2<.86){c=(fu<.32||fu>.68||abs(fu-.5)<.012)?vec3(.86,.84,.78):gl;gz=1.;em=wl;}else if(fu>.26&&fu<.74&&fv2>.08&&fv2<.9)c*=1.1;
      if((fl2==1.||fl2==4.)&&fv2>.1&&fv2<.3&&fu>.2&&fu<.8)c=mix(vec3(.08,.09,.1),c,step(.5,fract(fu*30.))*.6);}}
    else if(vA>.975){ // commerce
-    if(y<3.3){float g2=fract((u+hw)/4.2);if(y>.25&&y<2.7&&g2>.12&&g2<.88){gz=1.;c=mix(gl,vec3(.55,.45,.3),.15);em=1.;}else if(y<.25)c*=.6;}
+    if(y<3.3){float g2=fract((u+hw)/4.2);if(y>.25&&y<2.7&&g2>.12&&g2<.88){{gz=1.;c=mix(gl,vec3(.55,.45,.3),.15);}em=1.;}else if(y<.25)c*=.6;}
     else if(fu>.32&&fu<.68&&fv>.28&&fv<.8){c=gl;gz=1.;em=wl;}else if(fu>.18&&fu<.82&&fv>.28&&fv<.8)c=SH;}
    else if(vA>.955){ // colombages
     vec3 bm=vec3(.25,.16,.1);if(y<.7)c*=.68;
@@ -137,8 +137,8 @@ void main(){vec3 n=dot(vN,vN)>1e-10?normalize(vN):vec3(0.,1.,0.);vec3 vv=normali
     else if(door){if(fu>.3&&fu<.7&&y<2.35)c=vec3(.22,.15,.1);}
     else if(y>.8&&fu>.32&&fu<.68&&fv>.28&&fv<.78){c=(abs(fu-.5)<.012)?vec3(.85,.84,.8):gl;gz=1.;em=wl;}
     else if(y>.8&&fu>.28&&fu<.72&&fv>.78&&fv<.86)c=vec3(.88,.84,.76);}
-   else if(vA>.85){if(y>.6&&fv>.32&&fv<.82){gz=1.;c=mix(gl,vec3(.45,.55,.6),.25);em=wl*step(.3,hs(floor(vec2(u/3.,y/3.1)+vT.xz*.07)));}else if(fv<.05)c*=.9;}
-   else{float fu6=fract((u+40.)/6.),fv5=fract(y/5.);if(y>1.&&fu6>.15&&fu6<.85&&fv5>.25&&fv5<.7)gz=1.;c=mix(gl,vec3(.5,.6,.55),.3);}
+   else if(vA>.85){if(y>.6&&fv>.32&&fv<.82){{gz=1.;c=mix(gl,vec3(.45,.55,.6),.25);}em=wl*step(.3,hs(floor(vec2(u/3.,y/3.1)+vT.xz*.07)));}else if(fv<.05)c*=.9;}
+   else{float fu6=fract((u+40.)/6.),fv5=fract(y/5.);if(y>1.&&fu6>.15&&fu6<.85&&fv5>.25&&fv5<.7){gz=1.;c=mix(gl,vec3(.5,.6,.55),.3);}}
    c*=grime;}
   c*=ao;}
  if(uMode==0&&vC.r>.99&&abs(vC.g-.949)<.012&&abs(vC.b-.702)<.014)em=uNight>.05?3.5:0.;
