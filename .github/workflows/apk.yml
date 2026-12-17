@@ -23,6 +23,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Numéro de version du jeu
+        run: echo '{"v":${{ github.run_number }},"minApk":0,"sha":"${{ github.sha }}"}' > web/version.json
+
       - name: Compiler l'APK
         working-directory: android
         run: |
@@ -57,3 +60,24 @@ jobs:
             Commit : ${{ github.sha }}
           files: LigneHorizon-v${{ github.run_number }}.apk
           make_latest: true
+
+      - name: Paquet de mise à jour du jeu (sans réinstaller l'APK)
+        run: |
+          cd web && zip -qr ../jeu.zip . && cd ..
+          cp web/version.json version.json
+          ls -la jeu.zip version.json
+
+      - name: Publier la mise à jour du jeu
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: jeu-maj
+          name: Mise à jour automatique du jeu
+          body: |
+            Fichiers téléchargés automatiquement par l'appli Ligne d'Horizon au lancement (pas besoin de les ouvrir).
+            Dernière version : ${{ github.run_number }} (commit ${{ github.sha }}).
+          files: |
+            jeu.zip
+            version.json
+          prerelease: true
+          make_latest: false
+          overwrite_files: true

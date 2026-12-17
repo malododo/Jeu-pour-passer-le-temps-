@@ -1,6 +1,18 @@
 package fr.lignehorizon.jeu;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
+import android.webkit.JavascriptInterface;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import org.json.JSONObject;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -15,9 +27,101 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.webkit.WebViewAssetLoader;
 
-/** Le jeu tourne dans une WebView plein écran, en paysage, à partir des fichiers embarqués. */
+/** Le jeu tourne dans une WebView plein écran, en paysage, à partir des fichiers embarqués.
+ *  Mises à jour sans réinstaller : au lancement, l'appli regarde sur GitHub s'il existe une version plus récente
+ *  du jeu, la télécharge en arrière-plan et l'utilise au lancement suivant (ou tout de suite avec « Relancer »). */
 public class MainActivity extends Activity {
+    private static final String MAJ_URL = "https://github.com/malododo/Jeu-pour-passer-le-temps-/releases/download/jeu-maj/";
+    private static final String START = "https://appassets.androidplatform.net/assets/www/index.html?app=1";
     private WebView web;
+    private volatile File majDir;      // dossier de la version téléchargée utilisée, ou null = version embarquée
+    private volatile File pret;        // version téléchargée prête à être utilisée
+    private int versionActive;
+
+    private static String mime(String path, String fallback) {
+        String p = path.toLowerCase();
+        return p.endsWith(".js") || p.endsWith(".mjs") ? "text/javascript"
+                : p.endsWith(".glb") ? "model/gltf-binary"
+                : p.endsWith(".gltf") || p.endsWith(".json") ? "application/json"
+                : p.endsWith(".html") ? "text/html"
+                : p.endsWith(".css") ? "text/css"
+                : p.endsWith(".png") ? "image/png"
+                : p.endsWith(".jpg") || p.endsWith(".jpeg") ? "image/jpeg"
+                : fallback != null ? fallback : "application/octet-stream";
+    }
+
+    private static String lire(InputStream in) throws java.io.IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        in.close();
+        return b.toString("UTF-8");
+    }
+
+    private int versionEmbarquee() {
+        try { return new JSONObject(lire(getAssets().open("www/version.json"))).getInt("v"); }
+        catch (Exception e) { return 0; }
+    }
+
+    private static void effacer(File f) {
+        if (f == null || !f.exists()) return;
+        File[] l = f.listFiles();
+        if (l != null) for (File c : l) effacer(c);
+        f.delete();
+    }
+
+    private InputStream ouvrir(String url) throws java.io.IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(30000);
+        c.setInstanceFollowRedirects(true);
+        c.setRequestProperty("User-Agent", "LigneHorizon-appli");
+        if (c.getResponseCode() != 200) throw new java.io.IOException("HTTP " + c.getResponseCode());
+        return c.getInputStream();
+    }
+
+    /** Vérifie, télécharge et décompresse la dernière version du jeu (fil d'arrière-plan). */
+    private void verifierMaj() {
+        new Thread(() -> {
+            try {
+                JSONObject j = new JSONObject(lire(ouvrir(MAJ_URL + "version.json?t=" + System.currentTimeMillis())));
+                int v = j.getInt("v");
+                long apk = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                if (v <= versionActive || apk < j.optInt("minApk", 0)) return;
+                File racine = new File(getFilesDir(), "maj"), tmp = new File(racine, "tmp");
+                effacer(tmp);
+                tmp.mkdirs();
+                String base = tmp.getCanonicalPath() + File.separator;
+                try (ZipInputStream z = new ZipInputStream(ouvrir(MAJ_URL + "jeu.zip?t=" + System.currentTimeMillis()))) {
+                    ZipEntry e;
+                    byte[] buf = new byte[65536];
+                    while ((e = z.getNextEntry()) != null) {
+                        File f = new File(tmp, e.getName());
+                        if (!f.getCanonicalPath().startsWith(base)) throw new java.io.IOException("chemin interdit");
+                        if (e.isDirectory()) { f.mkdirs(); continue; }
+                        f.getParentFile().mkdirs();
+                        try (FileOutputStream o = new FileOutputStream(f)) {
+                            int n;
+                            while ((n = z.read(buf)) > 0) o.write(buf, 0, n);
+                        }
+                    }
+                }
+                if (!new File(tmp, "index.html").isFile()) { effacer(tmp); return; }
+                File dst = new File(racine, String.valueOf(v));
+                effacer(dst);
+                if (!tmp.renameTo(dst)) return;
+                getSharedPreferences("maj", MODE_PRIVATE).edit().putInt("v", v).apply();
+                File[] l = racine.listFiles();
+                if (l != null) for (File c : l) if (!c.equals(dst) && !c.equals(majDir)) effacer(c);
+                pret = dst;
+                final int nv = v;
+                runOnUiThread(() -> web.evaluateJavascript("try{window.majPrete&&majPrete(" + nv + ")}catch(e){}", null));
+            } catch (Exception ignored) {
+                // pas de réseau ou GitHub indisponible : on garde la version actuelle
+            }
+        }).start();
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -27,20 +131,27 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 28) {
             w.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
+        int emb = versionEmbarquee();
+        SharedPreferences sp = getSharedPreferences("maj", MODE_PRIVATE);
+        int vt = sp.getInt("v", 0);
+        File d = new File(getFilesDir(), "maj/" + vt);
+        if (vt > emb && new File(d, "index.html").isFile()) { majDir = d; versionActive = vt; }
+        else { majDir = null; versionActive = emb; }
         final WebViewAssetLoader.AssetsPathHandler assets = new WebViewAssetLoader.AssetsPathHandler(this);
         // types MIME explicites : les modules JavaScript (three.js) et les modèles 3D en ont besoin
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", path -> {
+                    File md = majDir;
+                    if (md != null && path.startsWith("www/")) {
+                        try {
+                            File f = new File(md, path.substring(4));
+                            if (f.getCanonicalPath().startsWith(md.getCanonicalPath()) && f.isFile())
+                                return new WebResourceResponse(mime(path, null), "utf-8", new FileInputStream(f));
+                        } catch (Exception ignored) { }
+                    }
                     WebResourceResponse r = assets.handle(path);
                     if (r == null) return null;
-                    String p = path.toLowerCase();
-                    String mime = p.endsWith(".js") || p.endsWith(".mjs") ? "text/javascript"
-                            : p.endsWith(".glb") ? "model/gltf-binary"
-                            : p.endsWith(".json") ? "application/json"
-                            : p.endsWith(".html") ? "text/html"
-                            : p.endsWith(".png") ? "image/png"
-                            : p.endsWith(".jpg") || p.endsWith(".jpeg") ? "image/jpeg" : r.getMimeType();
-                    return new WebResourceResponse(mime, "utf-8", r.getData());
+                    return new WebResourceResponse(mime(path, r.getMimeType()), "utf-8", r.getData());
                 })
                 .build();
         web = new WebView(this);
@@ -58,10 +169,21 @@ public class MainActivity extends Activity {
                 return loader.shouldInterceptRequest(req.getUrl());
             }
         });
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public int version() { return versionActive; }
+            @JavascriptInterface public void relancer() {
+                runOnUiThread(() -> {
+                    if (pret != null) { majDir = pret; versionActive = Integer.parseInt(pret.getName()); pret = null; }
+                    web.clearCache(false);
+                    web.loadUrl(START);
+                });
+            }
+        }, "Appli");
         setContentView(web);
         hideBars();
         if (state != null) web.restoreState(state);
-        else web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html?app=1");
+        else web.loadUrl(START);
+        verifierMaj();
     }
 
     private void hideBars() {

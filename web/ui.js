@@ -562,3 +562,9 @@ function boot(data){
  requestAnimationFrame(loop)}
 window.__ldh={showTuto,zoomAt,camMode,CV,applySet,missionsTick,monthEvents,roadSnap,planRoad,applyRoad,newWorld,W,TK,G,E,UI,RD,planTrack,autoPlan,applyTrack,buildPlan,buildStation,stationCheck,newStation,catchment,stationName,buyTrain,buyBus,placeStop,consInfo,setTool,select,monthTick,start,snapAt,restore,ser,doPlan,cutSeg,setPending,confirmPlan};
 const boot2=d=>{const t0=performance.now(),go=()=>{if(window.__threeReady||performance.now()-t0>6000)boot(d);else setTimeout(go,30)};setTimeout(go,60)};window.claude?.hot?.ready?window.claude.hot.ready(boot2):boot2(window.claude?.hot?.data??{});
+
+/* Mise à jour téléchargée par l'appli Android : bandeau avec « Relancer » */
+window.majPrete=function(v){if(document.getElementById('majBar'))return;const d=document.createElement('div');d.id='majBar';
+ d.style.cssText="position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:9999;background:#1c2a21;color:#f4efe2;border-radius:22px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font:600 14px Barlow,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35)";
+ d.innerHTML='Nouvelle version du jeu prête <button style="background:#f0c34a;color:#1c2a21;border:0;border-radius:16px;padding:7px 14px;font:700 14px Barlow,sans-serif">Relancer</button><button aria-label="Plus tard" style="background:none;border:0;color:#f4efe2;font-size:18px;padding:4px 8px">×</button>';
+ const[b,x]=d.querySelectorAll('button');b.onclick=()=>{try{save()}catch(e){}try{Appli.relancer()}catch(e){location.reload()}};x.onclick=()=>d.remove();document.body.appendChild(d)};
