@@ -25,11 +25,11 @@ function rebuildTowns(year,force){
  for(const t of W.towns){const o=SC.towns[t.ti],n=townCount(t);if(force||!o||Math.abs(o.n-n)>Math.max(2,n*.015)||o.blk!==t.blocked.size||(o.year<1930)!==(year<1930)||(o.year<1958)!==(year<1958)){buildTown(t,year);SC.gDirty=true}}
  if(SC.gDirty&&E.townMask){SC.gDirty=false;townGround()}
  const stamp=W.towns.reduce((a,t)=>a+Math.round(townCount(t)/40),0);
- if(force||RD.needMesh||RD.lastYear===undefined||(RD.lastYear<1910)!==(year<1910)||RD.stamp!==stamp){RD.lastYear=year;RD.needMesh=false;RD.stamp=stamp;RD.buildMesh(year)}}
+ if(force||RD.needMesh||RD.lastYear===undefined||[1910,1925,1950,1960,1975].some(y=>(RD.lastYear<y)!==(year<y))||RD.stamp!==stamp){RD.lastYear=year;RD.needMesh=false;RD.stamp=stamp;RD.buildMesh(year)}}
 function blockTownNear(pts,r){let ch=false;for(const t of W.towns){let near=false;for(const p of pts)if(Math.abs(p.x-t.x)<t.Rs*1.3+r+30&&Math.abs(p.z-t.z)<t.Rs*1.3+r+30){near=true;break}if(!near)continue;
  for(let k=0;k<t.slots.length;k++){const s=t.slots[k];if(t.blocked.has(k))continue;for(const p of pts)if(Math.abs(p.x-s.x)<r&&Math.abs(p.z-s.z)<r){t.blocked.add(k);ch=true;break}}}return ch}
 function indMatrix(d){return M4.trs(d.x,W.hAt(d.x,d.z)+.3,d.z,d.ry,1,1,1)}
-function markObjs(){if(!SC.marks.length)for(const k of W.marks)SC.marks.push({m:MOD.mark[k.type],M:M4.trs(k.x,W.hAt(k.x,k.z)-.2,k.z,k.ry,1,1,1),shadow:true,cull:[k.x,W.hAt(k.x,k.z),k.z,70],mode:0,x:k.x,z:k.z});return SC.marks}
+function markObjs(){if(!SC.marks.length)for(const k of W.marks)SC.marks.push({m:MOD.mark[k.type],M:M4.trs(k.x,W.hAt(k.x,k.z)-.2,k.z,k.ry,1,1,1),shadow:true,cull:[k.x,W.hAt(k.x,k.z),k.z,70],mode:0,x:k.x,z:k.z,y0:k.y0||0});const y=typeof year==='function'?year():3000;return SC.marks.filter(o=>!o.y0||y>=o.y0)}
 function bladeMats(time){const mills=W.marks.filter(m=>m.type==='moulin');E.inst(MOD.blades,mills.length);
  for(const k of mills){const ry=k.ry,y=W.hAt(k.x,k.z)+12,hx=k.x-5.4*Math.sin(ry),hz=k.z-5.4*Math.cos(ry),a=time*.6;
   const T=M4.trs(hx,y,hz,ry-Math.PI/2,1,1,1),c=Math.cos(a),s=Math.sin(a),R=new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);E.put(MOD.blades,M4.mul(T,R),1,1,1,1)}E.flush(MOD.blades)}
@@ -46,6 +46,12 @@ function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base},{m:RD.mesh});cons
 function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(!SC.gM||SC.gM.length!==w*h)SC.gM=new Uint8Array(w*h);const M=SC.gM;M.fill(0);
  const box=(cx,cz,ux,uz,hw,hl,v)=>{const R=Math.hypot(hw,hl),i0=Math.max(0,Math.floor((cx-R)/CS)),i1=Math.min(w-1,Math.ceil((cx+R)/CS)),j0=Math.max(0,Math.floor((cz-R)/CS)),j1=Math.min(h-1,Math.ceil((cz+R)/CS));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=(i+.5)*CS-cx,dz=(j+.5)*CS-cz,u=Math.abs(dx*ux+dz*uz),q=Math.abs(-dx*uz+dz*ux);if(u<hw&&q<hl){const k=j*w+i;if(M[k]<v)M[k]=v}}};
+ // fond urbain : rues bordées de trottoirs et cœur de ville entièrement minéral
+ if(W.gv>=3)for(const e of RD.edges){if(!e.on||e.cut||e.kind!=='rue')continue;const t=RD.nodes[e.a].town;if(!t)continue;const hw=(e.av?7.6:4.7)+3.5;
+  for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,f=Math.hypot(mx-t.x,mz-t.z)/t.Rs;box(mx,mz,dx/l,dz/l,l/2+hw,hw,f<.45?240:180)}}
+ for(const t of W.towns){if(W.gv<3)continue;const n=townCount(t);let fm=0;for(let k=0;k<n;k++)if(t.slots[k].zone!=='sub'&&t.slots[k].zone!=='farm')fm=Math.max(fm,Math.hypot(t.slots[k].x-t.x,t.slots[k].z-t.z));
+  if(fm>0){const R=Math.min(fm,t.Rs*.5),i0=Math.max(0,Math.floor((t.x-R)/CS)),i1=Math.min(w-1,Math.ceil((t.x+R)/CS)),j0=Math.max(0,Math.floor((t.z-R)/CS)),j1=Math.min(h-1,Math.ceil((t.z+R)/CS));
+   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot((i+.5)*CS-t.x,(j+.5)*CS-t.z);if(d<R){const k=j*w+i,v=d<R*.7?225:200;if(M[k]<v)M[k]=v}}}}
  for(const t of W.towns){const n=townCount(t);for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const s=t.slots[k],ux=Math.cos(s.ry),uz=-Math.sin(s.ry),bx=Math.sin(s.ry),bz=Math.cos(s.ry);
   // bx,bz : vers la rue (avant du bâtiment)
   if(s.zone==='core'){box(s.x,s.z,ux,uz,s.w/2+3,s.l/2+4,255)}

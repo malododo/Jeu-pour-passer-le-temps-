@@ -132,7 +132,7 @@ function applyTrack(plan,o){
 
 /* ---------- gares ---------- */
 function stFrame(x,z,a){return{d:[Math.cos(a),Math.sin(a)],s:[-Math.sin(a),Math.cos(a)]}}
-function stRect(st,pad){const half=(st.n-1)/2*TRK;return{x0:-st.len/2-pad,x1:st.len/2+pad,z0:-half-7.5-pad,z1:half+6.8+(st.style===1?27:23)+pad}}
+function stRect(st,pad){const half=(st.n-1)/2*TRK;return{x0:-st.len/2-pad,x1:st.len/2+pad,z0:-half-7.5-pad,z1:half+6.8+(st.style>=1&&st.len>=52?37:st.style===1?27:23)+pad}}
 function toLocal(st,x,z){const f=stFrame(st.x,st.z,st.ang),dx=x-st.x,dz=z-st.z;return[dx*f.d[0]+dz*f.d[1],dx*f.s[0]+dz*f.s[1]]}
 function inStation(x,z,pad,skip){for(const st of TK.sts.values()){if(st===skip)continue;const[u,v]=toLocal(st,x,z),r=stRect(st,pad);if(u>r.x0&&u<r.x1&&v>r.z0&&v<r.z1)return st}return null}
 function stationCheck(st){const r=stRect(st,0),f=stFrame(st.x,st.z,st.ang);let mn=1e9,mx=-1e9,sum=0,c=0;
@@ -162,7 +162,7 @@ function buildStation(st){
  const pts=[];for(let u=r.x0;u<=r.x1;u+=6)for(let v=r.z0;v<=r.z1;v+=6)pts.push({x:st.x+f.d[0]*u+f.s[0]*v,z:st.z+f.d[1]*u+f.s[1]*v});
  if(clearTreesNear(pts,8))TK.treesDirty=true;if(blockTownNear(pts,9))TK.townDirty=true;
  if(typeof RD!=='undefined'&&RD.cutByStations())TK.townDirty=true;
- st.mesh=E.mesh(stationGeo(st.n,st.len,st.style));st.M=M4.trs(st.x,st.y,st.z,-st.ang,1,1,1);TK.sts.set(st.id,st);TK.dirty=true}
+ st.mesh=E.mesh(stationGeo(st.n,st.len,st.style,st.id,typeof year==='function'?year():1900));st.M=M4.trs(st.x,st.y,st.z,-st.ang,1,1,1);TK.sts.set(st.id,st);TK.dirty=true}
 function removeStation(st){for(const id of st.segs){const sg=TK.segs.get(id);if(sg)delSeg(sg)}for(const id of st.nodes){const n=TK.nodes.get(id);if(n){n.st=0;if(!n.segs.length)TK.nodes.delete(id)}}TK.sts.delete(st.id);TK.dirty=true;if(RD.cutByStations())TK.townDirty=true}
 
 /* ---------- maillage des voies ---------- */
@@ -172,7 +172,7 @@ function ribbon(g,sm,prof,col,i0=0,i1=sm.length-1,yOff=0){
   const A=(s,o)=>[s.x-s.tz*o[0],s.y+o[1]+yOff,s.z+s.tx*o[0]];g.quad(null,A(a,p),A(b,p),A(b,q),A(a,q),col)}}}
 const PROF={ballast:[[-2.6,-.8],[-1.65,-.02],[1.65,-.02],[2.6,-.8]],deck:[[-2.5,-1.7],[-2.5,-.05],[2.5,-.05],[2.5,-1.7]],par:[[2.3,-.05],[2.3,.9],[2.5,.9],[2.5,-.05]],
  parL:[[-2.5,-.05],[-2.5,.9],[-2.3,.9],[-2.3,-.05]],r1:[[-.78,.2],[-.78,.36],[-.7,.36],[-.7,.2]],r2:[[.7,.2],[.7,.36],[.78,.36],[.78,.2]],wire:[[-.05,6.25],[.05,6.25]]};
-function segGeo(sg,g,inst){const sm=sg.sm,bal=sg.type===2?C('#9a968e'):C('#8b8273'),rail=C('#b9bcc0'),deck=C('#9d978b'),old=C('#9a7b5c');
+function segGeo(sg,g,inst){const tn=E.toon,sm=sg.sm,bal=tn?(sg.type===2?C('#b8ad9c'):C('#b29b7c')):sg.type===2?C('#9a968e'):C('#8b8273'),rail=tn?C('#d3d9e0'):C('#b9bcc0'),deck=C('#9d978b'),old=C('#9a7b5c');
  // ballast, tablier ou tunnel, par plages
  const key=i=>(sm[i].tn&&sm[i+1].tn)?2:(sm[i].br||sm[i+1].br)?1:0;
  let i=0;while(i<sm.length-1){const kk=key(i);let j=i;while(j<sm.length-1&&key(j)===kk)j++;

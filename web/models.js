@@ -205,7 +205,7 @@ const VEH=[
  {id:'a2',k:'wag',n:'Plat à acier à bogies',y:1932,vmax:100,wt:20,len:16,p:29000,run:1500,cap:40,cg:'acier',mod:'flat2',col:'#4f5a63'}];
 const VEHI={};for(const v of VEH)VEHI[v.id]=v;
 
-function vehGeo(v){const g=vehGeo0(v);if(v.k==='loco'){const L=v.len;g.box(null,L/2+.02,2.6,0,.1,.38,.38,C(LAMP));for(const s of[-1,1])g.box(null,L/2+.02,1.25,s*.9,.1,.26,.26,C(LAMP))}return g}
+function vehGeo(v){const g=vehGeo0(v);if(v.k==='loco'&&E.r3&&E.toon&&(v.mod==='tgv'||v.mod==='elec2')){const L=v.len;for(const s of[-1,1]){if(v.mod==='tgv')g.ball(null,L/2-.25,1.62,s*.62,.16,C(LAMP),8);else g.ball(null,L/2-.5,2.3,s*.85,.17,C(LAMP),8)}}else if(v.k==='loco'){const L=v.len;g.box(null,L/2+.02,2.6,0,.1,.38,.38,C(LAMP));for(const s of[-1,1])g.box(null,L/2+.02,1.25,s*.9,.1,.26,.26,C(LAMP))}return g}
 function vehGeo0(v){const g=new Geo(),L=v.len,T=C('#ffffff',1),dk=C('#232628'),gr=C('#55595c'),blk=C('#1c1c1c'),red=C('#b0362a');
  const under=(h=1.15,w=2.6)=>{g.box(null,0,.35,0,L-1,h-.35,w,dk);for(const s of[-1,1])g.box(null,s*(L/2-.25),.9,0,.3,.5,2.8,red)};
  const bogie=x=>{g.box(null,x,.15,0,2.6,.7,2.4,blk)};

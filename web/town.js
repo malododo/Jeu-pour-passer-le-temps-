@@ -92,6 +92,55 @@ function townStreets2(t,node,edge){
  for(const[k2,n]of[...map])if(!n.e.length)map.delete(k2);
  t.radii=radii;t.base=base;t.pos=pos}
 
+/* plan des rues, version 3 (villes et villages) : quadrillage déformé comme une vraie ville française.
+   Vieux centre serré et irrégulier autour d'une place, deux grands axes qui se croisent au centre,
+   quartiers plus réguliers et îlots plus grands en périphérie, impasses dans les lotissements. */
+function townStreets3(t,node,edge){
+ const r=rng(t.seed^61211),nz=mkNoise(t.seed+77),R=t.Rs,ti=t.tier;
+ const thE=r()*6.283,el=.18+r()*.12,lob=.28;
+ const shape=th=>1-lob*nz(Math.cos(th)*1.1+90,Math.sin(th)*1.1+31)-el*(1+Math.cos(2*(th-thE)))/2;
+ const s0=ti===1?36:ti===2?40:44,s1=ti===1?82:ti===2?78:70,a0=r()*6.283;
+ // rayon monde en fonction du rayon dans la grille : îlots petits au centre, grands dehors
+ const Rc=R*(ti===3?.55:.34),rho1=Rc/s0,wr=rho=>rho<=rho1?rho*s0:Rc+(rho-rho1)*s1;
+ const warp=(u,v)=>{const rho=Math.hypot(u,v),a=Math.atan2(v,u),old=rho<=rho1;
+   const tw=(nz(u*.11+3,v*.11+7)-.5)*(old?.9:.5)+(nz(u*.05+11,v*.05+2)-.5)*.6;
+   const w=wr(rho)*(1+(nz(u*.3+40,v*.3+9)-.5)*(old?.16:.06));return{x:t.x+Math.cos(a+a0+tw*.35)*w,z:t.z+Math.sin(a+a0+tw*.35)*w}};
+ const okp=q=>q.x>20&&q.z>20&&q.x<WD.MW-20&&q.z<WD.MD-20&&W.h0At(q.x,q.z)>.7&&!t.parks.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<p.r+4);
+ const pos=(th,rad)=>({x:t.x+Math.cos(th)*rad,z:t.z+Math.sin(th)*rad});
+ if(ti<=2){const th=r()*6.283,c=pos(th,R*(ti<=1?.45:.5));t.parks.push({x:c.x,z:c.z,r:ti<=1?44:30,main:false})}
+ // nœuds de la grille (décalée d'une demi-maille : le centre tombe sur la place)
+ const N=Math.ceil(rho1+(R*1.05-Rc)/s1)+2,key=(i,j)=>i+'/'+j,P=new Map(),jit=new Map();
+ for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){const u=i+.5,v=j+.5,rho=Math.hypot(u,v),old=rho<=rho1;
+  const ju=old?(r()-.5)*.24:(r()-.5)*.06,jv=old?(r()-.5)*.24:(r()-.5)*.06,q=warp(u+ju,v+jv);
+  const th=Math.atan2(q.z-t.z,q.x-t.x),d=Math.hypot(q.x-t.x,q.z-t.z);if(d>R*shape(th)*1.02+8)continue;if(!okp(q)||W.slope(q.x,q.z)>.3)continue;
+  P.set(key(i,j),{i,j,u:u+ju,v:v+jv,q,old});jit.set(key(i,j),[ju,jv])}
+ // rues : arêtes de la grille, certaines retirées pour casser la régularité
+ const axis=(i,j,di)=>di?j===0||j===-1&&false:i===0;
+ const E=[];for(const p of P.values())for(const[di,dj]of[[1,0],[0,1]]){const o=P.get(key(p.i+di,p.j+dj));if(!o)continue;
+  const main=di?p.j===0:p.i===0,drop=main?0:p.old?.18:.08;E.push({a:p,b:o,main,keep:r()>=drop,di})}
+ // garder un réseau d'un seul tenant : on part du centre et on ne garde que ce qui est relié
+ const adj=new Map();for(const e of E)if(e.keep){for(const[x,y]of[[e.a,e.b],[e.b,e.a]]){const k=key(x.i,x.j);if(!adj.has(k))adj.set(k,[]);adj.get(k).push(y)}}
+ let c0=null,cd=1e9;for(const p of P.values()){const d=Math.hypot(p.u,p.v);if(adj.has(key(p.i,p.j))&&d<cd){cd=d;c0=p}}
+ const seen=new Set();if(c0){const Q=[c0];seen.add(key(c0.i,c0.j));while(Q.length){const p=Q.pop();for(const o of adj.get(key(p.i,p.j))||[]){const k=key(o.i,o.j);if(!seen.has(k)){seen.add(k);Q.push(o)}}}}
+ const map=new Map();t.rn=map;const nd=p=>{const k=key(p.i,p.j);let n=map.get(k);if(!n){n=node(p.q.x,p.q.z,t);map.set(k,n)}return n};
+ const seg=(a,b,f0,f1)=>{const L=Math.hypot(b.q.x-a.q.x,b.q.z-a.q.z)*(f1-f0),n=Math.max(2,Math.ceil(L/8)),pts=[];
+  for(let k=0;k<=n;k++){const s=f0+(f1-f0)*k/n;pts.push(k===0&&f0===0?{x:a.q.x,z:a.q.z}:k===n&&f1===1?{x:b.q.x,z:b.q.z}:warp(a.u+(b.u-a.u)*s,a.v+(b.v-a.v)*s))}
+  return pts.every(okp)?pts:null};
+ for(const e of E){const ka=key(e.a.i,e.a.j),kb=key(e.b.i,e.b.j);
+  if(e.keep&&seen.has(ka)&&seen.has(kb)){const pts=seg(e.a,e.b,0,1);if(!pts)continue;const ed=edge(nd(e.a),nd(e.b),pts,'rue');if(e.main){ed.main=1;if(ti<=1)ed.av=1}}
+  else if(!e.keep&&!e.a.old&&r()<.45){// impasse
+   const[A,B]=r()<.5?[e.a,e.b]:[e.b,e.a];if(!seen.has(key(A.i,A.j)))continue;const f=.45+r()*.15,pts=seg(A,B,0,f);if(!pts||Math.hypot(pts[0].x-pts[pts.length-1].x,pts[0].z-pts[pts.length-1].z)<20)continue;
+   const end=pts[pts.length-1],ne=node(end.x,end.z,t);map.set('i/'+ka+'/'+kb,ne);edge(nd(A),ne,pts,'rue')}}
+ // sorties vers la campagne : prolongent les axes et quelques rues jusqu'aux routes
+ const base=[];for(const p of P.values()){const k=key(p.i,p.j);if(!seen.has(k)||!map.has(k))continue;const onAxis=p.i===0||p.j===0;if(!onAxis)continue;
+  const th=Math.atan2(p.q.z-t.z,p.q.x-t.x),d=Math.hypot(p.q.x-t.x,p.q.z-t.z);if(d<R*shape(th)*.72)continue;
+  const nxt=P.get(key(p.i+(p.j===0?Math.sign(p.i+.5):0),p.j+(p.i===0?Math.sign(p.j+.5):0)));if(nxt&&seen.has(key(nxt.i,nxt.j)))continue;
+  const rb=Math.max(d+30,R*1.24),q2=pos(th,rb);if(!okp(q2))continue;const n=Math.max(2,Math.ceil((rb-d)/8)),pts=[];
+  for(let k=0;k<=n;k++){const s=k/n,w=d+(rb-d)*s,a=th+(nz(w/120,th*3)-.5)*.12*s;pts.push(k===0?{x:p.q.x,z:p.q.z}:pos(a,w))}
+  if(!pts.every(okp))continue;const nb=node(pts[n].x,pts[n].z,t);map.set('x/'+k,nb);const ex=edge(map.get(k),nb,pts,'rue');ex.main=1;if(ti<=1)ex.av=1;base.push(th)}
+ for(const[k2,n]of[...map])if(!n.e.length)map.delete(k2);
+ t.radii=[Rc*.3,Rc,R*.7];t.base=base.length?base:[a0];t.pos=pos}
+
 /* ---------- parcelles ---------- */
 function makeSlots(t){
  const r=rng(t.seed^40503),R=t.Rs,ti=t.tier,gN=mkNoise(t.seed+991);t.slots=[];t.blocked=new Set();
@@ -104,12 +153,17 @@ function makeSlots(t){
  const edges=RD.edges.filter(e=>!e.dead&&e.kind==='rue'&&RD.nodes[e.a].town===t);
  const at=(e,s)=>{const c=e.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const a=e.pts[i-1],b=e.pts[i],f=Math.max(0,Math.min(1,(s-c[i-1])/((c[i]-c[i-1])||1))),l=Math.hypot(b.x-a.x,b.z-a.z)||1;return[{x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f},{x:(b.x-a.x)/l,z:(b.z-a.z)/l}]};
  const coreF=[.34,.3,.2,.0][ti],innerF=[.62,.62,.55,.38][ti];
- for(const e of edges)for(const side of[-1,1]){let s=2+r()*3;
-  while(s<e.len-2){const[p,tg]=at(e,Math.min(e.len,s+4)),f=Math.hypot(p.x-t.x,p.z-t.z)/R;if(f>(W.gv>=2?1.26:1.03)){s+=8;continue}
+ const G3=W.gv>=3;for(const e of edges)for(const side of[-1,1]){let s=G3?3+r()*2:2+r()*3;const rs=r(),rw=r(),rg=r();
+  while(s<e.len-2){let p,tg;if(G3){const[a0]=at(e,s),[a1,t1]=at(e,Math.min(e.len,s+11)),dx=a1.x-a0.x,dz=a1.z-a0.z,dl=Math.hypot(dx,dz)||1;tg={x:dx/dl,z:dz/dl};
+    const[,t0]=at(e,s);if(t0.x*tg.x+t0.z*tg.z<.94||t1.x*tg.x+t1.z*tg.z<.94){s+=3;continue}p={x:a0.x+tg.x*4,z:a0.z+tg.z*4}}else[p,tg]=at(e,Math.min(e.len,s+4));const f=Math.hypot(p.x-t.x,p.z-t.z)/R;if(f>(W.gv>=2?1.26:1.03)){s+=8;continue}
    let zone=f<coreF?'core':f<innerF?'inner':'sub';if((ti===3&&f>.45&&r()<.33)||(ti===2&&f>.8&&r()<.18))zone='farm';
    let w,l,sb,gap;
-   if(zone==='core'){w=ti===0?10+r()*6:7.5+r()*5;l=ti===0?17+r()*6:13+r()*5;sb=.5;gap=0}
-   else if(zone==='inner'){if(W.gv>=2&&r()<.72){w=7+r()*3.5;l=10+r()*3;sb=.6;gap=0}else{w=8+r()*4.5;l=10+r()*3.5;sb=2+r()*1.5;gap=1+r()*1.5}}
+   if(G3){const jw=r()*.25;if(zone==='core'){w=ti===0?10+(rw+jw)*5:7+(rw+jw)*4;l=ti===0?17+r()*5:12+r()*4;sb=.8;gap=0}
+    else if(zone==='inner'){const row=rg<.65;w=7+(rw+jw)*3.5;l=10+r()*3;sb=row?1:2.5+rs*2;gap=row?0:1.5+rs*1.5}
+    else if(zone==='sub'){w=7.5+(rw+jw)*3;l=8+r()*3;sb=4+rs*3;gap=3+rg*3}
+    else{w=15+r()*5;l=13+r()*4;sb=7;gap=12}}
+   else if(zone==='core'){w=ti===0?10+r()*6:7.5+r()*5;l=ti===0?17+r()*6:13+r()*5;sb=.5;gap=0}
+   else if(G3);else if(zone==='inner'){if(W.gv>=2&&r()<.72){w=7+r()*3.5;l=10+r()*3;sb=.6;gap=0}else{w=8+r()*4.5;l=10+r()*3.5;sb=2+r()*1.5;gap=1+r()*1.5}}
    else if(zone==='sub'){w=7.5+r()*3.5;l=8+r()*3;sb=4.5+r()*2.5;gap=W.gv>=2?3+r()*4:6+r()*5}
    else{w=15+r()*5;l=13+r()*4;sb=7;gap=12}
    const hw=e.av?7.6:4.7,off=hw+sb+l/2,nx=-tg.z,nz=tg.x,cx=p.x+nx*side*off+tg.x*(w/2-4),cz=p.z+nz*side*off+tg.z*(w/2-4);
@@ -148,11 +202,23 @@ W.placeMarks=function(r){
     if(x<80||z<80||x>WD.MW-80||z>WD.MD-80)continue;const h=this.h0At(x,z);if(h<6||this.slope(x,z)>.2||RD.near(x,z,type==='chateau'?45:16))continue;if(this.inds.some(d2=>Math.hypot(d2.x-x,d2.z-z)<160))continue;if(!best||h>best.h)best={x,z,h}}
    if(best){add(t,type,best.x,best.z,r()*6.28,(type==='chateau'?'Château ':'Moulin ')+deN(t.name),type==='chateau'?34:10);return}type='halle'}
   const s=type==='chateau_eau'?pick(t,.55,.95,7):pick(t,.08,.45,9);
-  if(s)add(t,type,s.x,s.z,s.ry,{beffroi:'Beffroi ',halle:'Halle ',chateau_eau:'Château d’eau '}[type]+deN(t.name),type==='halle'?16:10)})};
+  if(s)add(t,type,s.x,s.z,s.ry,{beffroi:'Beffroi ',halle:'Halle ',chateau_eau:'Château d’eau '}[type]+deN(t.name),type==='halle'?16:10)});
+ // lieux uniques, jardins et équipements : chaque ville a quelque chose à elle
+ const UQ=[['kiosque','Kiosque à musique',10,0],['theatre','Théâtre',22,0],['statue','Statue',6,0],['marche','Marché',16,0],['grande_roue','Grande roue',16,1900],['abbaye','Abbaye',26,0],['cinema','Cinéma',14,1920]],UQS=[['arenes','Arènes',26,0],['marche','Marché provençal',16,0],['theatre','Théâtre antique',22,0]];
+ const CINE=['Le Rex','L’Éden','Le Lux','Le Palace','L’Olympia','Le Royal'];let ci=0;
+ this.towns.forEach((t,ti)=>{if(t.tier===0||!t.slots)return;const hsh=[...t.name].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7);
+  for(const p of t.parks)if(!p.main)this.marks.push({type:p.r>=40?'jardin':'jardin2',x:p.x,z:p.z,ry:0,town:t.name,name:'Jardin public '+deN(t.name)});
+  const f=pick(t,.02,.25,7);if(f)add(t,'fontaine',f.x,f.z,f.ry,'Fontaine '+deN(t.name),7);
+  if(t.tier<=2){const L=t.style===1&&hsh%2===0?UQS:UQ,u=L[(hsh+ti)%L.length],s=pick(t,.1,.6,u[2]>16?11:8);
+   if(s)add(t,u[0],s.x,s.z,s.ry,u[0]==='cinema'?'Cinéma '+CINE[ci++%CINE.length]:u[1]+' '+deN(t.name),u[2]);if(u[3])this.marks[this.marks.length-1].y0=u[3];
+   const sc=pick(t,.2,.7,10);if(sc){add(t,'ecole',sc.x,sc.z,sc.ry,'École '+deN(t.name),14);this.marks[this.marks.length-1].y0=1882}
+   if(t.tier<=1){const po=pick(t,.1,.5,9);if(po){add(t,'poste',po.x,po.z,po.ry,'Poste '+deN(t.name),10);this.marks[this.marks.length-1].y0=1900}
+    const u2=UQ[(hsh+ti+3)%UQ.length],s2=pick(t,.15,.7,u2[2]>16?11:8);if(s2&&u2[0]!==u[0]){add(t,u2[0],s2.x,s2.z,s2.ry,u2[0]==='cinema'?'Cinéma '+CINE[ci++%CINE.length]:u2[1]+' '+deN(t.name),u2[2]);if(u2[3])this.marks[this.marks.length-1].y0=u2[3]}}}
+  else if(hsh%2===0){const k2=pick(t,.05,.5,8);if(k2)add(t,'kiosque',k2.x,k2.z,k2.ry,'Kiosque '+deN(t.name),9)}})};
 
 /* arbres d'alignement des avenues et des parcs */
 function townTrees(r){for(const t of W.towns){
- for(const p of t.parks){for(let k=0;k<(p.main?70:22);k++){const a=r()*6.283,d=Math.sqrt(r())*p.r*.95,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(p.main&&d<34)continue;if(RD.near(x,z,6))continue;W.trees.push({x,z,s:.7+r()*.35,t:r()<.15?2:0,c:r(),ok:true,town:t.name})}}
+ for(const p of t.parks){for(let k=0;k<(p.main?70:22);k++){const a=r()*6.283,d=Math.sqrt(r())*p.r*.95,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(d<(p.main?34:16))continue;if(RD.near(x,z,6))continue;W.trees.push({x,z,s:.7+r()*.35,t:r()<.15?2:0,c:r(),ok:true,town:t.name})}}
  for(const e of RD.edges){if(!e.av||RD.nodes[e.a].town!==t)continue;for(let i=1;i<e.pts.length;i+=2){const a=e.pts[i-1],b=e.pts[i],l=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=-(b.z-a.z)/l,nz=(b.x-a.x)/l;
    for(const sd of[-1,1]){const x=b.x+nx*sd*6.6,z=b.z+nz*sd*6.6;if(W.h0At(x,z)<1)continue;W.trees.push({x,z,s:.62+r()*.12,t:0,c:.4+r()*.2,ok:true,town:t.name,av:1})}}}}}
 
@@ -166,7 +232,7 @@ const TK_KEYS=['w','g','h','ms','f','sw','dm','bl','aw','c','tu','tr','tp','te',
 function buildTown(t,year){let o=SC.towns[t.ti];
  if(!o){o=SC.towns[t.ti]={};const src={w:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP,te:MOD.terr,mc:MOD.morris};for(const k of TK_KEYS)o[k]=E.clone(src[k])}
  const n=townCount(t);o.n=n;o.year=year;o.blk=t.blocked.size;
- const capF={w:10,g:2,h:2,ms:1,f:1,sw:1,dm:1,bl:2,aw:1,c:3,tu:.3,tr:2.2,tp:.6,te:.5,mc:.1};for(const k of TK_KEYS)E.inst(o[k],Math.ceil(n*capF[k])+8);
+ const capF={w:14,g:3,h:2,ms:1,f:1,sw:1,dm:1.5,bl:2,aw:1,c:4,tu:.6,tr:3,tp:2,te:.5,mc:.1};for(const k of TK_KEYS)E.inst(o[k],Math.ceil(n*capF[k])+8);
  o.cull=[t.x,W.hAt(t.x,t.z),t.z,t.Rs*1.3+60];
  const pal=TPAL[t.style],m=new Float32Array(16),paris=t.tier===0,big=t.tier<=1;
  const pk=(a,q)=>C(a[Math.min(a.length-1,(q*a.length)|0)]);
@@ -185,6 +251,8 @@ function buildTown(t,year){let o=SC.towns[t.ti];
   else if(z==='inner'){kind=paris&&r1<.6?'hauss':r1<.14?'commerce':r1<.36?'immeuble':r1<.52?'villa':'mville';if(big&&r1>.95)kind='atelier';if(year>=1935&&big&&r2<.1)kind='moderne'}
   else if(z==='farm')kind='ferme';
   else{kind=r1<.16?'villa':'maison';if(big&&r1>.965)kind='atelier';if(year>=1956&&big&&S.f<.85&&r2<.07)kind='barre'}
+  if(W.gv>=3&&kind!=='hauss'&&kind!=='moderne'&&kind!=='tour'&&kind!=='barre'&&kind!=='atelier'){const rr=rng(t.seed*31+k*7919+3),zz=z==='core'||z==='inner'||z==='farm'?z:'sub';
+   const fam=kind==='commerce'?'boutique':kind==='ferme'?(t.style===1?'mas':'longere'):pickFam(rr,t.style|0,zz,year);genBuilding({P,wall,plain,gable},rr,fam,year,w,l);continue}
   const tim=r3<pal.tim&&year<1950,brick=r3>1-pal.brk,code=tim?.965:brick?.945:1;
   if(kind==='hauss'){const fl=paris?5+(r2<.5?1:0):4+(r2<.4?1:0),H=4+(fl-1)*3.1,col=pk(TPAL[3].w,r2);wall(0,0,w,H,l,col,.99);
    plain(0,H-.25,0,w+.35,.35,l+.35,C('#efe8d8'));P('bl',0,4+3.1-.05,0,0,w,1,l+.5,DARK,1);P('bl',0,H-3.1-.05,0,0,w,1,l+.5,DARK,1);

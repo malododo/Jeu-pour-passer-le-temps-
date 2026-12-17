@@ -2,7 +2,7 @@
    Uniquement avec le moteur three.js (mode 8) ; l'ancien moteur garde les arbres simples. */
 'use strict';
 const _buildModelsT=buildModels;
-buildModels=function(){_buildModelsT();if(!E.r3)return;
+buildModels=function(){_buildModelsT();if(!E.r3||E.toon)return;
  let sd=12345;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
  const nrm=(x,y,z)=>{const l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l]};
  const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1])};

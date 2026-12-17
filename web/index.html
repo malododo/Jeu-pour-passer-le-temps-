@@ -17,6 +17,21 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 input{font:inherit}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== style « dessiné » : bois, parchemin, contours foncés ===== */
+body.dessin{--bar:#8f5b31;--bar2:#a46c3c;--ink:#fff5df;--mute:#f1d9b0;--gold:#ffcf5a;--card:#fdf4e1;--cink:#3b2414;--line:#e7d3ac;--acc:#e8632c}
+body.dessin #top{background:linear-gradient(#a06838,#83512b)!important;border-bottom:3px solid #3b2414;box-shadow:0 3px 0 rgba(59,36,20,.3)}
+body.dessin #dock,body.dessin #sub,body.dessin #opts>div,body.dessin #camb>button,body.dessin .zg,body.dessin #tuto .tc{border:2.5px solid #3b2414;box-shadow:0 3px 0 #3b2414}
+body.dessin #panel,body.dessin #dlg>div,body.dessin .toast{border:3px solid #3b2414;box-shadow:0 4px 0 #3b2414,0 10px 30px rgba(0,0,0,.25)}
+body.dessin .btn{border:2.5px solid #3b2414;box-shadow:0 3px 0 #3b2414;border-radius:14px}
+body.dessin .btn.alt{background:#f3dfb4;color:#3b2414!important}
+body.dessin #hint{background:#fdf4e1!important;color:#3b2414;border:2.5px solid #3b2414;box-shadow:0 3px 0 #3b2414}
+body.dessin #hint b,body.dessin #hint strong{color:#c4511f}
+body.dessin #spd{background:rgba(59,36,20,.35)}
+body.dessin #spd button.on{background:#fff5df;color:#3b2414}
+body.dessin #title{background:linear-gradient(90deg,rgba(80,48,24,.88) 0%,rgba(80,48,24,.5) 44%,rgba(80,48,24,0) 75%)}
+body.dessin .seg2 button.on{background:#e8632c;color:#fff}
+body.dessin #dlg{background:rgba(59,36,20,.45)}
 </style>
 </head>
 <body>
@@ -252,8 +267,11 @@ window.__threeReady=true;
 <script src="trains3d.js"></script>
 <script src="monuments3d.js"></script>
 <script src="trees3d.js"></script>
+<script src="trainstoon.js"></script>
+<script src="cartoon3d.js"></script>
 <script src="scene.js"></script>
 <script src="town.js"></script>
+<script src="buildings3d.js"></script>
 <script src="track.js"></script>
 <script src="game.js"></script>
 <script src="events.js"></script>

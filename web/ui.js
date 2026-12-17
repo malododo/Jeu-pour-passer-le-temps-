@@ -14,7 +14,7 @@ const pick=(x,y)=>E.pick(x,y,W.pickH);
 function resetAll(cfg){cfg=cfg||{};TK.nodes.clear();TK.segs.clear();TK.sts.clear();TK.res.clear();TK.nid=1;TK.sid=1;TK.dirty=true;SC.marks=[];RD.built=[];const d=cfg.diff??1;
  Object.assign(G,{money:DIFF[d].money,month:0,loan:0,obj:0,nid:1,xp:0,lvl:1,lines:[],trains:[],buses:[],stats:{del:0,pax:0,dbl:0,bus:0,frt:0},yr:{inc:0,cost:0},lyr:{inc:0,cost:0},acc:0,puffs:[],pops:[],started:false,
   diff:d,co:{name:cfg.name||'Compagnie de l’Horizon',color:cfg.color||'#e0552b'},missions:[],events:[],hist:[],feed:[],tod:.32});mRng=null;eRng=null}
-function newWorld(seed,cfg){resetAll(cfg);W.gv=cfg&&cfg.money!==undefined?(cfg.gv||1):2;G.gv=W.gv;SC.towns=[];W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
+function newWorld(seed,cfg){resetAll(cfg);W.gv=cfg&&cfg.money!==undefined?(cfg.gv||1):3;G.gv=W.gv;SC.towns=[];W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
 function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
  d.towns.forEach((t,k)=>{const o=W.towns[k];if(o){o.pop=t.p;o.blocked=new Set(t.b)}});d.inds.forEach((o,k)=>{if(W.inds[k]){W.inds[k].lvl=o.l;W.inds[k].stock=o.s}});
  for(const n of d.nodes){TK.nodes.set(n[0],{id:n[0],x:n[1],z:n[2],y:n[3],ax:n[4],az:n[5],segs:[],st:n[6]});TK.nid=Math.max(TK.nid,n[0]+1)}
@@ -231,6 +231,7 @@ function missionsPanel(){const M=G.missions||[],on=M.filter(m=>m.st==='on'),off=
   (done.length?'<h3>Terminées</h3>'+done.map(m=>'<div class="ev">'+(m.st==='ok'?'✓ ':'✕ ')+esc(missionText(m))+'</div>').join(''):''))}
 function setPanel_(){const seg=(k,items)=>'<div class="seg2">'+items.map(([v,l])=>'<button data-a="set" data-k="'+k+'" data-v="'+v+'" class="'+(String(SET[k])===String(v)?'on':'')+'">'+l+'</button>').join('')+'</div>';
  setPanel(head('Paramètres')+
+  '<div class="setrow"><span>Style graphique<small>Dessiné (contours, couleurs douces) ou réaliste (textures photo). Le jeu se recharge.</small></span>'+seg('style',[['dessin','Dessiné'],['realiste','Réaliste']])+'</div>'+
   '<div class="setrow"><span>Qualité graphique<small>Ombres, effets de lumière, résolution et distance d’affichage</small></span>'+seg('quality',[['bas','Basse'],['moyen','Moyenne'],['haut','Haute'],['ultra','Ultra']])+'</div>'+
   '<div class="setrow"><span>Jour et nuit<small>Les fenêtres s’allument la nuit</small></span>'+seg('daynight',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="setrow"><span>Durée d’une journée<small>En minutes réelles à vitesse 1×</small></span>'+seg('daylen',[[2,'2'],[4,'4'],[8,'8']])+'</div>'+
@@ -265,7 +266,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
   case'cocol':G.co.color=v;applySet();break;
   case'macc':{const m=G.missions.find(x=>x.id===+v);if(m)acceptMission(m);break}
   case'mgo':{const m=G.missions.find(x=>x.id===+v);if(!m)break;const t=m.town!=null?W.towns[m.town]:m.ind!=null?W.inds[m.ind]:m.a!=null?W.towns[m.a]:null;if(t){E.cam.tx=t.x;E.cam.tz=t.z;E.cam.dist=m.b!=null?Math.max(1200,Math.hypot(W.towns[m.b].x-t.x,W.towns[m.b].z-t.z)*1.3):700;if(m.b!=null){E.cam.tx=(t.x+W.towns[m.b].x)/2;E.cam.tz=(t.z+W.towns[m.b].z)/2}}break}
-  case'set':{const k=b.dataset.k;let val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;SET[k]=val;saveSet();if(k==='quality'||k==='big')applySet();break}
+  case'set':{const k=b.dataset.k;let val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;SET[k]=val;saveSet();if(k==='style'){try{save()}catch(e){}location.reload();break}if(k==='quality'||k==='big')applySet();break}
   case'tuto':closePanel();showTuto();break;
   case'fsnow':goFull(true);break;
   case'savenow':save();toast('Partie sauvegardée','good');break;
@@ -568,3 +569,4 @@ window.majPrete=function(v){if(document.getElementById('majBar'))return;const d=
  d.style.cssText="position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:9999;background:#1c2a21;color:#f4efe2;border-radius:22px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font:600 14px Barlow,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35)";
  d.innerHTML='Nouvelle version du jeu prête <button style="background:#f0c34a;color:#1c2a21;border:0;border-radius:16px;padding:7px 14px;font:700 14px Barlow,sans-serif">Relancer</button><button aria-label="Plus tard" style="background:none;border:0;color:#f4efe2;font-size:18px;padding:4px 8px">×</button>';
  const[b,x]=d.querySelectorAll('button');b.onclick=()=>{try{save()}catch(e){}try{Appli.relancer()}catch(e){location.reload()}};x.onclick=()=>d.remove();document.body.appendChild(d)};
+document.body.classList.toggle('dessin',(SET.style||'dessin')==='dessin');
