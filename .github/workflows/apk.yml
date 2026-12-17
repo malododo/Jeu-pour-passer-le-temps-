@@ -27,7 +27,16 @@ jobs:
         working-directory: android
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          gradle assembleRelease --no-daemon --stacktrace
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee ../build.log
+
+      - name: Journal en cas d'échec
+        if: failure()
+        run: |
+          mkdir -p /tmp/log && cp build.log /tmp/log/ || true
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan ci-log && git rm -rfq . && cp /tmp/log/build.log . && git add build.log
+          git commit -qm "journal de compilation" && git push -f origin ci-log
 
       - name: Renommer
         run: cp android/app/build/outputs/apk/release/app-release.apk "LigneHorizon-v${{ github.run_number }}.apk"
