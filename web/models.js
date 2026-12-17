@@ -49,8 +49,15 @@ function buildModels(){
  g=new Geo();g.box(null,0,0,0,.25,1.3,.25,C('#d8d8d8'));g.box(null,0,0,0,.4,.3,.4,C('#555555'));g.box(null,0,1.3,0,.3,1.6,.3,C('#e6e6e6'));g.box(null,0,2.9,0,.9,.05,.08,C('#c8372d'));MOD.bpost=E.mesh(g);
  g=new Geo();for(let k=0;k<6;k++)g.box(null,.2+k*.66+.33,-.06,0,.66,.12,.1,k%2?C('#f2f2f2'):C('#d32f2f'));MOD.barm=E.mesh(g);
  g=new Geo();g.box(null,-.2,2.2,0,.12,.35,.35,C('#ffffff',1));g.box(null,-.2,2.2,.42,.12,.35,.35,C('#ffffff',1));MOD.blight=E.mesh(g);
- g=new Geo();g.box(null,0,0,-.6,3.2,.15,1.8,C('#8f8a80'));for(const x of[-1.4,1.4])g.box(null,x,0,-1.3,.12,2.4,.12,C('#3b4a5a'));g.box(null,0,2.4,-.7,3.4,.15,2,C('#3b4a5a'));g.box(null,0,.15,-1.35,3,1.6,.05,C('#bcd4dc'));
- g.box(null,2.2,0,0,.1,2.6,.1,C('#555555'));g.box(null,2.2,2.3,0,.08,.7,.7,C('#d94a2b'));MOD.stop=E.mesh(g);
+ g=new Geo();{const fr=C('#2f3a36'),gl=C('#bcd4dc'),pv=C('#a59f94'),LT=C('#fff2b3');
+  g.box(null,0,-.05,-.7,5.6,.16,2.6,pv);g.box(null,0,0,.62,5.6,.14,.22,C('#d8d3c8'));
+  for(const x of[-2.1,2.1])for(const z of[-1.55,-.15])g.box(null,x,0,z,.1,2.55,.1,fr);
+  g.box(null,0,2.52,-.75,4.6,.1,1.9,fr);g.box(null,0,2.62,-.75,4.4,.06,1.7,C('#8fa7ad'));
+  g.box(null,-.55,.18,-1.55,3,2.25,.04,gl);for(const x of[-2.1,2.1])g.box(null,x,.18,-.9,.04,2.2,1.2,gl);
+  g.box(null,1.55,.12,-1.55,1.1,2.3,.14,fr);g.box(null,1.55,.25,-1.47,.95,2.05,.03,LT);g.box(null,1.55,.25,-1.63,.95,2.05,.03,C('#3b6ea5'));
+  g.box(null,-.6,.45,-1.3,2.4,.06,.4,C('#7a5a3a'));for(const x of[-1.6,.4])g.box(null,x,0,-1.3,.08,.45,.3,fr);
+  g.box(null,2.9,0,.35,.09,3.1,.09,C('#4a4f52'));g.box(null,2.9,2.55,.35,.07,.7,.62,C('#1f5fa6'));g.box(null,2.9,2.72,.35,.08,.34,.4,C('#ffffff'));g.box(null,2.9,1.25,.35,.07,.6,.4,C('#f2efe6'))}
+MOD.stop=E.mesh(g);
 }
 function markGeo(t){const g=new Geo(),st=C('#d8cdb5'),st2=C('#c9bda3'),sl=C('#4f5660'),br=C('#a5543e'),wh=C('#f2eee4'),dk=C('#2c3036');
  const tower=(x,z,w,h,sp,col,rc)=>{g.box(null,x,0,z,w,h,w,col);g.cyl(null,x,h,z,w*.72,0,sp,4,rc||sl)};

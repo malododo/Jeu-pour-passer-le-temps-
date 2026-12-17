@@ -16,7 +16,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   const node=(x,z,town)=>{const n={id:this.nodes.length,x,z,e:[],town};this.nodes.push(n);return n};
   const edge=(a,b,pts,kind)=>{const e={id:this.edges.length,a:a.id,b:b.id,pts,kind,cut:false,scut:false,rcut:false,on:true};let c=0;e.cum=[0];for(let i=1;i<pts.length;i++){c+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);e.cum.push(c)}e.len=c;this.edges.push(e);a.e.push(e.id);b.e.push(e.id);return e};
   const line=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),N=Math.max(1,Math.ceil(L/8)),p=[];for(let i=0;i<=N;i++)p.push({x:x0+(x1-x0)*i/N,z:z0+(z1-z0)*i/N});return p};
-  for(const t of W.towns){t.ti=W.towns.indexOf(t);townStreets(t,node,edge)}
+  for(const t of W.towns){t.ti=W.towns.indexOf(t);(W.gv>=2?townStreets2:townStreets)(t,node,edge)}
   // routes entre villes : arbre couvrant + voisins proches
   const T=W.towns,pairs=[],inT=new Set([0]);
   while(inT.size<T.length){let best=null;for(const i of inT)for(let j=0;j<T.length;j++){if(inT.has(j))continue;const d=Math.hypot(T[i].x-T[j].x,T[i].z-T[j].z);if(!best||d<best[2])best=[i,j,d]}if(!best)break;pairs.push(best);inT.add(best[1])}
@@ -41,7 +41,17 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
    edge(na,nb,rs,'route');
    }
   this.mkGrid()},
- activate(){for(const e of this.edges){if(e.dead){e.on=false;continue}if(e.kind==='route'){e.on=true;continue}const a=this.nodes[e.a],t=a.town;if(!t){e.on=true;continue}const n=townCount(t),R=(n?t.slots[n-1].d*.85:60)+55;
+ activate2(){const want=new Set();for(const s of this.stops.values())if(s.e!=null)want.add(s.e);
+  for(const t of W.towns){const n=townCount(t);for(let k=0;k<n;k++){const s=t.slots[k];if(!t.blocked.has(k)&&s.e!=null)want.add(s.e)}}
+  for(const e of this.edges){if(e.dead){e.on=false;continue}const t=this.nodes[e.a].town;if(e.kind==='route'||!t||e.user){e.on=true;continue}e.on=!!(e.ever||want.has(e.id))}
+  for(const t of W.towns){{t.par=new Map();let c=null,cd=1e9;for(const nd of t.rn.values()){const d=Math.hypot(nd.x-t.x,nd.z-t.z);if(d<cd){cd=d;c=nd}}
+    if(c){const dist=new Map([[c.id,0]]),Q=[c.id];while(Q.length){let bi=0;for(let i=1;i<Q.length;i++)if(dist.get(Q[i])<dist.get(Q[bi]))bi=i;const u=Q.splice(bi,1)[0],du=dist.get(u);
+      for(const id of this.nodes[u].e){const f=this.edges[id];if(f.dead||f.cut||f.kind!=='rue')continue;const o=f.a===u?f.b:f.a,nd=du+f.len;if(!dist.has(o)||nd<dist.get(o)){if(!dist.has(o))Q.push(o);dist.set(o,nd);t.par.set(o,id)}}}}}}
+  const seen=new Set(),link=nid=>{let g=0;while(g++<200&&!seen.has(nid)){seen.add(nid);const t=this.nodes[nid].town;if(!t||!t.par)return;const id=t.par.get(nid);if(id==null)return;const f=this.edges[id];f.on=true;nid=f.a===nid?f.b:f.a}};
+  for(const e of this.edges)if(e.on&&(e.kind==='rue'||e.kind==='route'))for(const nid of[e.a,e.b])link(nid);
+  for(const e of this.edges)if(e.on&&e.kind==='rue')e.ever=true;
+  this.mkGrid()},
+ activate(){if(W.gv>=2)return this.activate2();for(const e of this.edges){if(e.dead){e.on=false;continue}if(e.kind==='route'){e.on=true;continue}const a=this.nodes[e.a],t=a.town;if(!t){e.on=true;continue}const n=townCount(t),R=(n?t.slots[n-1].d*.85:60)+55;
   const b=this.nodes[e.b];e.on=Math.hypot(a.x-t.x,a.z-t.z)<R&&Math.hypot(b.x-t.x,b.z-t.z)<R}
   // les extrémités des routes restent reliées au centre
   for(const e of this.edges)if(e.kind==='route')for(const nid of[e.a,e.b]){let n=this.nodes[nid],t=n.town;if(!t)continue;let g=0;while(g++<30){let best=null,bd=Math.hypot(n.x-t.x,n.z-t.z);for(const id of n.e){const f=this.edges[id];if(f.kind!=='rue')continue;const o=this.nodes[f.a===n.id?f.b:f.a],d=Math.hypot(o.x-t.x,o.z-t.z);if(d<bd){bd=d;best=[f,o]}}if(!best||best[0].on)break;best[0].on=true;n=best[1]}}

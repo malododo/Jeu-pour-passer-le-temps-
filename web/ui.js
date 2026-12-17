@@ -14,7 +14,7 @@ const pick=(x,y)=>E.pick(x,y,W.pickH);
 function resetAll(cfg){cfg=cfg||{};TK.nodes.clear();TK.segs.clear();TK.sts.clear();TK.res.clear();TK.nid=1;TK.sid=1;TK.dirty=true;SC.marks=[];RD.built=[];const d=cfg.diff??1;
  Object.assign(G,{money:DIFF[d].money,month:0,loan:0,obj:0,nid:1,xp:0,lvl:1,lines:[],trains:[],buses:[],stats:{del:0,pax:0,dbl:0,bus:0,frt:0},yr:{inc:0,cost:0},lyr:{inc:0,cost:0},acc:0,puffs:[],pops:[],started:false,
   diff:d,co:{name:cfg.name||'Compagnie de l’Horizon',color:cfg.color||'#e0552b'},missions:[],events:[],hist:[],feed:[],tod:.32});mRng=null;eRng=null}
-function newWorld(seed,cfg){resetAll(cfg);SC.towns=[];W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
+function newWorld(seed,cfg){resetAll(cfg);W.gv=cfg&&cfg.money!==undefined?(cfg.gv||1):2;G.gv=W.gv;SC.towns=[];W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
 function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
  d.towns.forEach((t,k)=>{const o=W.towns[k];if(o){o.pop=t.p;o.blocked=new Set(t.b)}});d.inds.forEach((o,k)=>{if(W.inds[k]){W.inds[k].lvl=o.l;W.inds[k].stock=o.s}});
  for(const n of d.nodes){TK.nodes.set(n[0],{id:n[0],x:n[1],z:n[2],y:n[3],ax:n[4],az:n[5],segs:[],st:n[6]});TK.nid=Math.max(TK.nid,n[0]+1)}
@@ -444,11 +444,25 @@ function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect
   pill(p.x,p.y-10,t.name,"700 "+[19,16,15,13][t.tier]+"px 'Barlow Condensed',sans-serif",'rgba(18,40,27,.84)','#fff');if(far<[1e9,6000,3500,1800][t.tier])pill(p.x,p.y+12,Math.round(t.pop).toLocaleString('fr-FR')+' hab.','600 12px Barlow,sans-serif','rgba(246,240,224,.9)','#1c2a21')}
  if(SET.labels&&far<480)for(const m of W.marks){const p=E.proj(m.x,W.hAt(m.x,m.z)+(m.type==='cathedrale'||m.type==='chateau'?48:30),m.z);if(onScr(p,40))pill(p.x,p.y,m.name,'italic 600 11.5px Barlow,sans-serif','rgba(255,255,255,.78)','#3a2f22')}
  if(SET.labels&&far<1200)for(const dd of W.inds){const p=E.proj(dd.x,W.hAt(dd.x,dd.z)+8,dd.z);if(onScr(p,60))pill(p.x,p.y,INDT[dd.type].s,'600 11px Barlow,sans-serif','rgba(255,255,255,.82)','#2a2a2a')}
- const stopLbl=(s,y,bg)=>{const p=E.proj(s.x,y,s.z);if(!onScr(p,80))return;const w=pill(p.x,p.y,s.name,'600 12px Barlow,sans-serif',bg,'#fff');let bx=p.x-w/2+4;
-  for(const c of supplies(s)){const q=s.cargo[c]||0,bw=Math.min(40,3+q/10);oc.fillStyle=CARGO[c].c;oc.fillRect(bx,p.y+12,bw,5);bx+=bw+3}
-  if(UI.lpick){const i=UI.lpick.stops.indexOf(s.id);if(i>=0)pill(p.x,p.y-24,String(i+1),"700 14px 'Barlow Condensed',sans-serif",'#f0c34a','#1c2a21')}};
- if(far<1800)for(const s of TK.sts.values())stopLbl(s,s.y+20,'#9a3f2c');
- if(far<900||UI.tool==='lines'||UI.tool==='stop')for(const s of RD.stops.values())stopLbl(s,RD.y(s.x,s.z)+10,'#2f5d8c');
+ /* icônes d'arrêts et de gares, visibles à toutes les distances */
+ const linesOf=id=>G.lines.filter(l=>l.stops.includes(id));
+ const pin=(s,y,kind)=>{const p=E.proj(s.x,y,s.z);if(!onScr(p,30))return null;const ls=linesOf(s.id),R=far<1500?12:far<5000?10:8;
+  const bg=kind==='rail'?'#9a3f2c':s.m==='eau'?'#1f6f8b':s.m==='air'?'#5b4a8c':'#2f5d8c';
+  oc.save();oc.translate(p.x,p.y);oc.fillStyle='rgba(0,0,0,.28)';oc.beginPath();oc.arc(0,1.5,R+2,0,7);oc.fill();
+  oc.fillStyle='#fff';oc.beginPath();oc.arc(0,0,R+2,0,7);oc.fill();oc.fillStyle=bg;oc.beginPath();oc.arc(0,0,R,0,7);oc.fill();
+  if(ls.length){const n=Math.min(ls.length,6);for(let i=0;i<n;i++){oc.strokeStyle=ls[i].color;oc.lineWidth=3;oc.beginPath();oc.arc(0,0,R+4.5,-Math.PI/2+i*6.283/n+.08,-Math.PI/2+(i+1)*6.283/n-.08);oc.stroke()}}
+  const k=R/12;oc.scale(k,k);oc.fillStyle='#fff';
+  if(kind==='rail'){oc.beginPath();oc.roundRect(-5,-7,10,11,3);oc.fill();oc.fillStyle=bg;oc.fillRect(-3.5,-5,7,4);oc.fillStyle='#fff';oc.fillRect(-4.5,5,2,2.5);oc.fillRect(2.5,5,2,2.5)}
+  else if(s.m==='eau'){oc.beginPath();oc.moveTo(-7,1);oc.lineTo(7,1);oc.lineTo(4.5,6);oc.lineTo(-4.5,6);oc.closePath();oc.fill();oc.fillRect(-1,-7,2,8);oc.beginPath();oc.moveTo(1,-6);oc.lineTo(6,-1);oc.lineTo(1,-1);oc.fill()}
+  else if(s.m==='air'){oc.beginPath();oc.moveTo(0,-8);oc.lineTo(1.6,-2);oc.lineTo(8,2);oc.lineTo(8,3.5);oc.lineTo(1.6,1.5);oc.lineTo(1,6);oc.lineTo(3,7.5);oc.lineTo(-3,7.5);oc.lineTo(-1,6);oc.lineTo(-1.6,1.5);oc.lineTo(-8,3.5);oc.lineTo(-8,2);oc.lineTo(-1.6,-2);oc.closePath();oc.fill()}
+  else{oc.beginPath();oc.roundRect(-6,-7,12,12,2.5);oc.fill();oc.fillStyle=bg;oc.fillRect(-4.5,-5,9,4.5);oc.fillStyle='#fff';oc.beginPath();oc.arc(-3.5,6,1.6,0,7);oc.arc(3.5,6,1.6,0,7);oc.fill()}
+  oc.restore();return{p,R}};
+ const stopLbl=(s,y,bg,kind)=>{const pp=pin(s,y,kind);if(!pp)return;const{p,R}=pp;if(far>(kind==='rail'?2600:1600)&&UI.tool!=='lines'&&UI.tool!=='stop')return;
+  const w=pill(p.x,p.y-R-14,s.name,'600 12px Barlow,sans-serif',bg,'#fff');let bx=p.x-w/2+4;
+  for(const c of supplies(s)){const q=s.cargo[c]||0,bw=Math.min(40,3+q/10);oc.fillStyle=CARGO[c].c;oc.fillRect(bx,p.y-R-14+11,bw,5);bx+=bw+3}
+  if(UI.lpick){const i=UI.lpick.stops.indexOf(s.id);if(i>=0)pill(p.x+R+10,p.y-R-4,String(i+1),"700 14px 'Barlow Condensed',sans-serif",'#f0c34a','#1c2a21')}};
+ for(const s of TK.sts.values())stopLbl(s,s.y+14,'#9a3f2c','rail');
+ for(const s of RD.stops.values())stopLbl(s,RD.y(s.x,s.z)+6,s.m==='eau'?'#1f6f8b':s.m==='air'?'#5b4a8c':'#2f5d8c','stop');
  if(UI.apick){const p=E.proj(UI.apick.x,UI.apick.y+30,UI.apick.z);if(p)pill(p.x,p.y,'Départ','700 13px Barlow,sans-serif','#f0c34a','#1c2a21')}
  for(const tr of[...G.trains,...G.buses]){if(tr.st!=='nopath'||!tr.pos)continue;const q=tr.pos[0],p=E.proj(q[0],q[1]+9,q[2]);if(p)pill(p.x,p.y,'⚠','700 13px Barlow,sans-serif','#e0552b','#fff')}
  if(UI.sel&&UI.sel.k==='veh'&&UI.sel.o.pos){const q=UI.sel.o.pos[0],p=E.proj(q[0],q[1]+3,q[2]);if(p){oc.strokeStyle='#fff';oc.lineWidth=2;oc.setLineDash([5,4]);oc.beginPath();oc.arc(p.x,p.y,22,0,7);oc.stroke();oc.setLineDash([])}}

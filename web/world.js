@@ -76,7 +76,7 @@ const W={
   const tw=this.towns;for(let z=8;z<WD.MD-8;z+=20)for(let x=8;x<WD.MW-8;x+=20){
    const px=x+(r()-.5)*18,pz=z+(r()-.5)*18,h=this.h0At(px,pz);if(h<1.2||h>100)continue;
    const f=this.forestN(px,pz);let p=f>.56?.78:f>.52?.28:.006;if(r()>p)continue;
-   if(tw.some(t=>Math.abs(t.x-px)<t.Rs+20&&Math.abs(t.z-pz)<t.Rs+20&&Math.hypot(t.x-px,t.z-pz)<t.Rs+20))continue;if(this.inds.some(d=>Math.abs(d.x-px)<75&&Math.abs(d.z-pz)<75))continue;if(this.marks.some(m=>Math.abs(m.x-px)<40&&Math.abs(m.z-pz)<40))continue;if(RD.near(px,pz,7))continue;
+   if(tw.some(t=>{const R=t.Rs*(W.gv>=2?1.3:1)+20;return Math.abs(t.x-px)<R&&Math.abs(t.z-pz)<R&&Math.hypot(t.x-px,t.z-pz)<R}))continue;if(this.inds.some(d=>Math.abs(d.x-px)<75&&Math.abs(d.z-pz)<75))continue;if(this.marks.some(m=>Math.abs(m.x-px)<40&&Math.abs(m.z-pz)<40))continue;if(RD.near(px,pz,7))continue;
    const q=r(),ty=h>45?(q<.75?1:0):(q<.22?1:q<.3?2:0);this.trees.push({x:px,z:pz,s:.75+r()*.6,t:ty,c:r(),ok:true})}
   townTrees(r)},
  /* bande de champs autour des villes / fermes */

@@ -53,9 +53,48 @@ function townStreets(t,node,edge){
  for(const[k2,n]of[...map])if(!n.e.length)map.delete(k2);
  t.radii=radii;t.base=base;t.pos=pos}
 
+/* plan des rues, version 2 : formes irrégulières, vieux centre tortueux, impasses, faubourgs le long des routes */
+function townStreets2(t,node,edge){
+ const r=rng(t.seed^23893),nz=mkNoise(t.seed+77),P=TOWN_PLAN[t.tier],R=t.Rs,big=t.tier<=1;
+ const nA=P.nA+(t.tier>0&&t.tier<3&&r()<.4?1:0),a0=r()*6.283,base=[];for(let i=0;i<nA;i++)base.push(a0+(i+(r()-.5)*.45)/nA*6.2832);
+ const amp=t.tier===3?.34:t.tier===0?.12:.18,radii=[P.r0];
+ for(;;){const q=radii[radii.length-1]+P.ring*(.86+r()*.28);if(q>R*.97)break;radii.push(q)}if(t.tier===3&&radii.length>2)radii.length=2;
+ const AS=[];let A=base.slice();for(const rk of radii){while(2*Math.PI*rk/A.length>P.arc){const B=[];for(let i=0;i<A.length;i++){const a=A[i],b=i===A.length-1?A[0]+6.2832:A[i+1];B.push(a,(a+b)/2)}A=B}AS.push(A.slice())}
+ const thE=r()*6.283,el=t.tier===0?.2:.2+r()*.1,lob=t.tier===0?.26:.3;
+ const shape=th=>1-lob*nz(Math.cos(th)*1.1+90,Math.sin(th)*1.1+31)-el*(1+Math.cos(2*(th-thE)))/2;
+ const pos=(th,rad)=>{const old=rad<(radii[1]||1e9)*1.01,ampk=amp*(old?2.3:1),off=ampk*(nz(rad/(old?90:230)+Math.cos(th)*1.7,Math.sin(th)*1.7+20)-.5)*2,
+   rw=(rad+(nz(Math.cos(th)*2.3+40,Math.sin(th)*2.3+rad/300)-.5)*P.ring*(old?.5:.34))*(rad<=P.r0*1.01?1:shape(th+off*.5));
+  return{x:t.x+Math.cos(th+off)*rw,z:t.z+Math.sin(th+off)*rw}};
+ const okp=q=>q.x>20&&q.z>20&&q.x<WD.MW-20&&q.z<WD.MD-20&&W.h0At(q.x,q.z)>.7&&!t.parks.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<p.r+4);
+ // parcs : Paris a son Champ-de-Mars, les villes moyennes un jardin public
+ if(t.tier<=1){const th=base[(r()*nA)|0]+3.1416/nA,rad=t.tier===0?R*.42:R*.3,c=pos(th,rad);t.parks.push({x:c.x,z:c.z,r:t.tier===0?120:48,main:t.tier===0})}
+ const map=new Map();t.rn=map;const key=(k,th)=>k+'/'+Math.round(th*1e4);
+ const K=radii.length;
+ for(let k=0;k<K;k++){const NK=AS[Math.min(k+1,K-1)];for(const th of NK){const q=pos(th,radii[k]);if(!okp(q)||W.slope(q.x,q.z)>.3)continue;map.set(key(k,th),node(q.x,q.z,t))}}
+ const mk=(na,nb,f,n,kind,av)=>{if(!na||!nb)return null;const pts=[];for(let i=0;i<=n;i++){const q=i===0?{x:na.x,z:na.z}:i===n?{x:nb.x,z:nb.z}:f(i/n);if(!okp(q))return null;pts.push(q)}const e=edge(na,nb,pts,kind);if(av)e.av=1;return e};
+ for(let k=0;k<K;k++){const NK=AS[Math.min(k+1,K-1)],rk=radii[k];if(k>=2&&k===K-1&&t.tier>=2&&r()<.3)continue;
+  const isBase=th=>base.some(b=>Math.abs(b-th)<1e-6||Math.abs(b-th+6.2832)<1e-6);
+  for(let i=0;i<NK.length;i++){const a=NK[i],b=i===NK.length-1?NK[0]+6.2832:NK[i+1];
+   if(k>=1&&r()<(t.tier===0?.05:.13))continue;
+   if(t.tier>=1&&k===K-1&&(K>2||t.tier===3)&&!isBase(a)&&!isBase(NK[(i+1)%NK.length])&&r()<(t.tier===3?.75:.6))continue;
+   const na=map.get(key(k,a)),nb=map.get(key(k,NK[(i+1)%NK.length])),L=(b-a)*rk,av=t.tier===0&&k===Math.floor(K*.45);
+   if(k>=1&&L>55&&r()<.5&&na&&nb){const mid=(a+b)/2,q=pos(mid,rk);if(okp(q)){const nm=node(q.x,q.z,t),n2=Math.max(2,Math.ceil(L/16));
+     const e1=mk(na,nm,s=>pos(a+(mid-a)*s,rk),n2,'rue',av),e2=mk(nm,nb,s=>pos(mid+(b-mid)*s,rk),n2,'rue',av);
+     if(e1&&e2){const dir=(k<K-1&&r()<.5)?1:-1,rn=radii[k+dir]||rk+P.ring,len=Math.abs(rn-rk)*(.38+r()*.14),re=rk+dir*len,q2=pos(mid+(r()-.5)*.05,re);
+      if(okp(q2)&&W.slope(q2.x,q2.z)<.3){const ne=node(q2.x,q2.z,t);map.set('i/'+k+'/'+i,ne);mk(nm,ne,s=>pos(mid,rk+dir*len*s),Math.max(2,Math.ceil(len/8)),'rue',false)}}
+     map.set('m/'+k+'/'+i,nm);continue}}
+   mk(na,nb,s=>pos(a+(b-a)*s,rk),Math.max(2,Math.ceil(L/8)),'rue',av)}}
+ for(let k=0;k<K-1;k++){const ra=radii[k],rb=radii[k+1];for(const th of AS[k+1]){const n=Math.max(2,Math.ceil((rb-ra)/8)),isB=base.some(b=>Math.abs(b-th)<1e-6);
+   const e=mk(map.get(key(k,th)),map.get(key(k+1,th)),s=>pos(th,ra+(rb-ra)*s),n,'rue',big&&isB);if(e&&isB)e.main=1}}
+ // avenues de sortie vers la campagne
+ for(const th of base){const ra=radii[K-1],rb=R*(t.tier===0?1.1:1.24),q=pos(th,rb);if(!okp(q))continue;const nb=node(q.x,q.z,t);map.set('x/'+th,nb);const n=Math.max(2,Math.ceil((rb-ra)/8));
+  const ex=mk(map.get(key(K-1,th)),nb,s=>pos(th,ra+(rb-ra)*s),n,'rue',big);if(ex)ex.main=1;else map.delete('x/'+th)}
+ for(const[k2,n]of[...map])if(!n.e.length)map.delete(k2);
+ t.radii=radii;t.base=base;t.pos=pos}
+
 /* ---------- parcelles ---------- */
 function makeSlots(t){
- const r=rng(t.seed^40503),R=t.Rs,ti=t.tier;t.slots=[];t.blocked=new Set();
+ const r=rng(t.seed^40503),R=t.Rs,ti=t.tier,gN=mkNoise(t.seed+991);t.slots=[];t.blocked=new Set();
  const RG=new Map(),gk=(x,z)=>(Math.floor(x/10)+5000)*100000+Math.floor(z/10)+5000;
  for(const e of RD.edges){if(e.dead)continue;const p0=e.pts[0],p1=e.pts[e.pts.length-1];if(Math.hypot(p0.x-t.x,p0.z-t.z)>R+500&&Math.hypot(p1.x-t.x,p1.z-t.z)>R+500)continue;
   const hw=e.av?7.6:e.kind==='route'?5:4.7;for(const q of e.pts){const k=gk(q.x,q.z);let a=RG.get(k);if(!a)RG.set(k,a=[]);a.push({x:q.x,z:q.z,hw})}}
@@ -66,21 +105,21 @@ function makeSlots(t){
  const at=(e,s)=>{const c=e.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const a=e.pts[i-1],b=e.pts[i],f=Math.max(0,Math.min(1,(s-c[i-1])/((c[i]-c[i-1])||1))),l=Math.hypot(b.x-a.x,b.z-a.z)||1;return[{x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f},{x:(b.x-a.x)/l,z:(b.z-a.z)/l}]};
  const coreF=[.34,.3,.2,.0][ti],innerF=[.62,.62,.55,.38][ti];
  for(const e of edges)for(const side of[-1,1]){let s=2+r()*3;
-  while(s<e.len-2){const[p,tg]=at(e,Math.min(e.len,s+4)),f=Math.hypot(p.x-t.x,p.z-t.z)/R;if(f>1.03){s+=8;continue}
+  while(s<e.len-2){const[p,tg]=at(e,Math.min(e.len,s+4)),f=Math.hypot(p.x-t.x,p.z-t.z)/R;if(f>(W.gv>=2?1.26:1.03)){s+=8;continue}
    let zone=f<coreF?'core':f<innerF?'inner':'sub';if((ti===3&&f>.45&&r()<.33)||(ti===2&&f>.8&&r()<.18))zone='farm';
    let w,l,sb,gap;
    if(zone==='core'){w=ti===0?10+r()*6:7.5+r()*5;l=ti===0?17+r()*6:13+r()*5;sb=.5;gap=0}
-   else if(zone==='inner'){w=8+r()*4.5;l=10+r()*3.5;sb=2+r()*1.5;gap=1+r()*1.5}
-   else if(zone==='sub'){w=7.5+r()*3.5;l=8+r()*3;sb=4.5+r()*2.5;gap=6+r()*5}
+   else if(zone==='inner'){if(W.gv>=2&&r()<.72){w=7+r()*3.5;l=10+r()*3;sb=.6;gap=0}else{w=8+r()*4.5;l=10+r()*3.5;sb=2+r()*1.5;gap=1+r()*1.5}}
+   else if(zone==='sub'){w=7.5+r()*3.5;l=8+r()*3;sb=4.5+r()*2.5;gap=W.gv>=2?3+r()*4:6+r()*5}
    else{w=15+r()*5;l=13+r()*4;sb=7;gap=12}
    const hw=e.av?7.6:4.7,off=hw+sb+l/2,nx=-tg.z,nz=tg.x,cx=p.x+nx*side*off+tg.x*(w/2-4),cz=p.z+nz*side*off+tg.z*(w/2-4);
-   const S={x:cx,z:cz,ux:tg.x,uz:tg.z,hw:w/2+gap/2-(zone==='core'?.9:.3),hl:l/2+gap/2-(zone==='core'?1.2:.3)};let ok=cx>30&&cz>30&&cx<WD.MW-30&&cz<WD.MD-30&&Math.hypot(cx-t.x,cz-t.z)<R*1.06;
+   const S={x:cx,z:cz,ux:tg.x,uz:tg.z,hw:w/2+gap/2-(zone==='core'?.9:.3),hl:l/2+gap/2-(zone==='core'?1.2:.3)};let ok=cx>30&&cz>30&&cx<WD.MW-30&&cz<WD.MD-30&&Math.hypot(cx-t.x,cz-t.z)<R*(W.gv>=2?1.28:1.06);
    if(ok){let hmin=1e9,hmax=-1e9;for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]]){const x=cx+tg.x*a*w/2+nx*b*l/2,z=cz+tg.z*a*w/2+nz*b*l/2,h=W.h0At(x,z);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h)}if(hmin<1||hmax-hmin>4)ok=false}
    if(ok&&t.parks.some(q=>Math.hypot(q.x-cx,q.z-cz)<q.r+Math.max(w,l)*.6))ok=false;
    if(ok){const i0=Math.floor(cx/10)-2,j0=Math.floor(cz/10)-2;scan:for(let i=i0;i<=i0+4;i++)for(let j=j0;j<=j0+4;j++){const a=RG.get((i+5000)*100000+j+5000);if(!a)continue;
      for(const q of a){const dx=q.x-cx,dz=q.z-cz,u=Math.abs(dx*tg.x+dz*tg.z),v=Math.abs(-dx*tg.z+dz*tg.x);if(u<w/2+q.hw-.4&&v<l/2+q.hw-.4){ok=false;break scan}}}}
    if(ok){const gi=Math.floor(cx/24),gj=Math.floor(cz/24);scan2:for(let i=gi-1;i<=gi+1;i++)for(let j=gj-1;j<=gj+1;j++){const a=SG.get(i*10000+j);if(!a)continue;for(const o of a)if(obb(S,o)){ok=false;break scan2}}}
-   if(ok){const a=Math.atan2(tg.z,tg.x),slot={x:cx,z:cz,w,l,ry:-(a+(side>0?Math.PI:0)),f,zone,d:f*R*(.9+r()*.2)+r()*14,c:r(),h:r(),k:r(),cap:ZCAP[zone][ti],ux:S.ux,uz:S.uz,hw:S.hw,hl:S.hl};
+   if(ok){const a=Math.atan2(tg.z,tg.x),th=Math.atan2(cz-t.z,cx-t.x),slot={x:cx,z:cz,w,l,ry:-(a+(side>0?Math.PI:0)),f,zone,e:e.id,d:W.gv>=2?f*R*(.72+.56*gN(Math.cos(th)*1.6+5,Math.sin(th)*1.6+9))*(e.main?.62:1)+r()*20:f*R*(.9+r()*.2)+r()*14,c:r(),h:r(),k:r(),cap:ZCAP[zone][ti],ux:S.ux,uz:S.uz,hw:S.hw,hl:S.hl};
     t.slots.push(slot);put(slot);s+=w+gap}else s+=2.5}}
  t.slots.sort((a,b)=>a.d-b.d);let c=0;t.cum=t.slots.map(s=>c+=s.cap)}
 function townCount(t){const c=t.cum;if(!c||!c.length)return 0;let lo=0,hi=c.length;while(lo<hi){const m=(lo+hi)>>1;if(c[m]<t.pop)lo=m+1;else hi=m}return Math.min(c.length,lo+1)}
@@ -128,7 +167,7 @@ function buildTown(t,year){let o=SC.towns[t.ti];
  if(!o){o=SC.towns[t.ti]={};const src={w:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP,te:MOD.terr,mc:MOD.morris};for(const k of TK_KEYS)o[k]=E.clone(src[k])}
  const n=townCount(t);o.n=n;o.year=year;o.blk=t.blocked.size;
  const capF={w:10,g:2,h:2,ms:1,f:1,sw:1,dm:1,bl:2,aw:1,c:3,tu:.3,tr:2.2,tp:.6,te:.5,mc:.1};for(const k of TK_KEYS)E.inst(o[k],Math.ceil(n*capF[k])+8);
- o.cull=[t.x,W.hAt(t.x,t.z),t.z,t.Rs*1.08+60];
+ o.cull=[t.x,W.hAt(t.x,t.z),t.z,t.Rs*1.3+60];
  const pal=TPAL[t.style],m=new Float32Array(16),paris=t.tier===0,big=t.tier<=1;
  const pk=(a,q)=>C(a[Math.min(a.length-1,(q*a.length)|0)]);
  let S,cs,sn,y0;

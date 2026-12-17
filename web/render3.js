@@ -3,12 +3,13 @@
 'use strict';
 window.installThree=function(){
 const T=window.THREE,A=window.THREE_ADDONS;
-const U3={uNight:{value:0},uSnow:{value:0},uAut:{value:0},uTime:{value:0},uWet:{value:0},uTA:{value:null},uTN:{value:null},uTexOn:{value:0},uTM:{value:[]}};
+const U3={uNight:{value:0},uSnow:{value:0},uAut:{value:0},uTime:{value:0},uWet:{value:0},uTA:{value:null},uTN:{value:null},uTexOn:{value:0},uTM:{value:[]},uTMk:{value:null},uMS:{value:new T.Vector2(1,1)},uTMon:{value:0}};
 /* Textures photo CC0 (Poly Haven) : 20 couches 512x512 rangées en bande verticale. */
 const TEXM=[0.2092,0.1702,0.0973,0.1547,0.0969,0.0797,0.2559,0.1611,0.0999,0.4691,0.3902,0.2967,0.3798,0.3019,0.2064,0.2982,0.2542,0.1933,0.3153,0.0844,0.0227,0.4111,0.4591,0.4358,0.3238,0.238,0.1035,0.2952,0.1768,0.0512,0.236,0.1459,0.0814,0.23,0.1749,0.108,0.1342,0.0997,0.0593,0.1073,0.1057,0.0931,0.285,0.2325,0.1512,0.0784,0.0773,0.0724,0.3347,0.3093,0.2578,0.1302,0.0943,0.069,0.3869,0.3864,0.3967,0.2813,0.232,0.1523];for(let i=0;i<TEXM.length;i+=3)U3.uTM.value.push(new T.Vector3(TEXM[i],TEXM[i+1],TEXM[i+2]));
 let texReady=0;function loadTexArr(url,key){const img=new Image();img.onload=()=>{try{const W=img.width,H=img.height,n=Math.round(H/W),cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');cx.drawImage(img,0,0);const d=cx.getImageData(0,0,W,H).data;
  const t=new T.DataArrayTexture(new Uint8Array(d.buffer),W,W,n);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;U3[key].value=t;texReady++}catch(e){console.warn('textures',e)}};img.onerror=()=>console.warn('textures absentes',url);img.src=url}
 loadTexArr('tex_alb.jpg','uTA');
+E.townMask=function(M,w,h,mw,md){let t=U3.uTMk.value;if(!t||t.image.width!==w||t.image.height!==h){t=new T.DataTexture(M,w,h,T.RedFormat,T.UnsignedByteType);t.minFilter=T.LinearFilter;t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;U3.uTMk.value=t}else t.image.data=M;t.needsUpdate=true;U3.uMS.value.set(mw,md);U3.uTMon.value=1};
 /* Feuillage : texture générée au lancement (amas de feuilles, rameaux de sapin, écorce) */
 U3.uLeaf={value:null};(function(){const W=512,H=256,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
  const leafCol=(l)=>{const g=84+l*72+r()*24,rr=g*(.64+r()*.16),b=g*(.42+r()*.1);return`rgb(${rr|0},${g|0},${b|0})`};
@@ -40,7 +41,12 @@ const SEG1=`
   float hb=vn(vW.xz*.7),bx=vn(vW.xz*.7+vec2(.45,0.))-hb,bz=vn(vW.xz*.7+vec2(0.,.45))-hb;n=normalize(n+vec3(-bx,0.,-bz)*.8);
   if(fdT>0.){float rw=smoothstep(.2,.4,sl+(d3-.5)*.14),bw=beach*(1.-smoothstep(.3,.5,sl));vec2 uv=vW.xz/7.;
    vec3 gd=mix(tD(uv,8.),tD(uv*.29+.37,8.),.45);gd=mix(gd,tD(uv*.8,12.),dry*.6);vec2 ru=vec2(vW.x+vW.z,vW.y*1.4)/9.;vec3 rd=tD(ru,10.),sd=tD(uv*1.5,11.);
-   vec3 dt=mix(mix(gd,rd,rw),sd,bw);c*=mix(vec3(1.),dt,.85*fdT);vec3 tn=mix(mix(tN(uv,8.),tN(ru,10.),rw),tN(uv*1.5,11.),bw);n=normalize(n+vec3(tn.x,0.,-tn.y)*.45*fdT);}}
+   vec3 dt=mix(mix(gd,rd,rw),sd,bw);c*=mix(vec3(1.),dt,.85*fdT);vec3 tn=mix(mix(tN(uv,8.),tN(ru,10.),rw),tN(uv*1.5,11.),bw);n=normalize(n+vec3(tn.x,0.,-tn.y)*.45*fdT);}
+  if(uTMon>0.){float um=texture(uTMk,vW.xz/uMS).r,pv=smoothstep(.6,.8,um),gr=smoothstep(.28,.42,um)*(1.-pv),hard=smoothstep(.8,.92,um);
+   float pn=vn(vW.xz*.35);vec3 lawn=c*mix(vec3(.72,.86,.62),vec3(.62,.74,.5),pn);float veg=step(.62,vn(floor(vW.xz/6.)*1.7+3.));lawn=mix(lawn,pow(vec3(.42,.33,.22),vec3(2.2))*(.8+.4*vn(vec2(vW.x*2.,vW.z*.3))),veg*.7);
+   if(fdT>0.)lawn*=mix(vec3(1.),tD(vW.xz/4.,8.),.6*fdT);c=mix(c,lawn,gr);
+   vec3 gv=pow(vec3(.56,.52,.46),vec3(2.2)),pa=pow(vec3(.62,.6,.56),vec3(2.2));if(fdT>0.){gv*=mix(vec3(1.),tD(vW.xz/2.,15.),.9*fdT);pa*=mix(vec3(1.),tD(vW.xz/2.4,17.),.9*fdT);}
+   c=mix(c,mix(gv*1.9,pa,hard),pv);}}
  if(uMode==6){c*=.82+.36*vn(vW.xz*1.7+vW.y*1.3);c*=.75+.25*smoothstep(1.,6.,vW.y-vT.y);}
 
  if(uAut>0.&&(uMode==0||uMode==6)){float gd=vC.g-max(vC.r,vC.b);if(gd>.05){float h=hs(floor(vT.xz*.21)+floor(vW.xz*.05));vec3 au=pow(mix(vec3(.82,.36,.1),vec3(.93,.7,.18),h),vec3(2.2));c=mix(c,au*(.35+length(c)*1.6),uAut*smoothstep(.05,.14,gd)*(.55+.45*h));}}
@@ -109,7 +115,7 @@ vC3=mix(aC.rgb,aC.rgb*ic3.rgb,aC.a);vU3=aC.rg;if(uMode==8)vC3=vec3(aC.b)*mix(vec
 if((uMode==6||uMode==8)&&position.y>1.){float k=(position.y-1.)*(position.y-1.)*.0075,s=sin(uTime*1.3+IM3[3].x*.031+IM3[3].z*.017)+.45*sin(uTime*2.7+IM3[3].z*.05);transformed.xz+=vec2(s,s*.55+.3)*k;}
 vW3=(modelMatrix*IM3*vec4(transformed,1.)).xyz;vWN3=mat3(modelMatrix*IM3)*normal;`);
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uNight,uSnow,uAut,uTime,uWet;uniform int uMode;uniform sampler2D uLeaf;
+uniform float uNight,uSnow,uAut,uTime,uWet;uniform int uMode;uniform sampler2D uLeaf;uniform sampler2D uTMk;uniform vec2 uMS;uniform float uTMon;
 ${VARS}
 ${NOISE}
 uniform highp sampler2DArray uTA,uTN;uniform float uTexOn;uniform vec3 uTM[20];
