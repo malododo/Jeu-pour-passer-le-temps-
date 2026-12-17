@@ -1,0 +1,28 @@
+name: Récupérer les modèles et textures réalistes (Poly Haven, CC0)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/polyhaven.yml', 'outils/polyhaven.py']
+
+permissions:
+  contents: write
+
+jobs:
+  polyhaven:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Télécharger depuis l'API publique de Poly Haven
+        run: python3 outils/polyhaven.py out
+      - name: Envoyer sur la branche polyhaven
+        run: |
+          du -sh out/* || true
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan polyhaven
+          git rm -rfq .
+          mv out polyhaven
+          git add polyhaven
+          git commit -qm "Modèles et textures CC0 de Poly Haven"
+          git push -f origin polyhaven
