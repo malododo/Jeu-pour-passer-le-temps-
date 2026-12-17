@@ -1,0 +1,41 @@
+name: Récupérer les modèles 3D libres (CC0)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/assets.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Télécharger les packs CC0 de Kenney depuis OpenGameArt
+        run: |
+          mkdir -p dl out
+          for slug in train-kit car-kit city-kit-suburban city-kit-commercial city-kit-industrial city-kit-roads nature-kit; do
+            curl -sL -A "Mozilla/5.0" "https://opengameart.org/content/$slug" -o "dl/$slug.html" || continue
+            url=$(grep -o 'https://opengameart.org/sites/default/files/[^"]*\.zip' "dl/$slug.html" | head -1)
+            echo "$slug -> $url"
+            [ -z "$url" ] && continue
+            curl -sL -A "Mozilla/5.0" "$url" -o "dl/$slug.zip" || continue
+            mkdir -p "dl/$slug" && unzip -q -o "dl/$slug.zip" -d "dl/$slug" || continue
+            mkdir -p "out/$slug"
+            find "dl/$slug" -ipath '*gltf*' \( -iname '*.glb' -o -iname '*.gltf' -o -iname '*.bin' -o -iname '*.png' \) -exec cp -n {} "out/$slug/" \;
+            find "dl/$slug" -maxdepth 2 -iname 'license*' -exec cp -n {} "out/$slug/" \;
+            ls "out/$slug" > "out/$slug/LISTE.txt"
+          done
+          du -sh out/*
+      - name: Envoyer sur la branche assets
+        run: |
+          git config user.name "ci" && git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan assets
+          git rm -rfq .
+          mv out modeles
+          git add modeles
+          git commit -qm "Modèles 3D CC0 de Kenney récupérés depuis OpenGameArt"
+          git push -f origin assets
