@@ -47,21 +47,9 @@ json.dump(textures, open(f"{OUT}/catalogue_textures.json", "w"), ensure_ascii=Fa
 print(len(modeles), "modèles,", len(textures), "textures au catalogue")
 
 # --- Modèles : nature et mobilier urbain, pas trop lourds pour un téléphone
-GROUPES = {
-    "arbres": ["tree", "fir", "pine", "birch", "oak", "maple"],
-    "buissons": ["shrub", "bush", "hedge", "fern", "grass"],
-    "rochers": ["rock", "boulder", "stone"],
-    "ville": ["bench", "lamp", "street", "barrier", "bollard", "bin", "barrel", "crate", "pallet", "fence", "sign", "hydrant", "planter", "bicycle", "wheelbarrow"],
-}
-pris = {}
-for gid, mots in GROUPES.items():
-    cand = [(k, v) for k, v in modeles.items() if has(v, mots) and k not in pris]
-    cand.sort(key=lambda kv: (kv[1].get("polycount") or 10**7))
-    for k, v in cand[:18]:
-        pc = v.get("polycount") or 0
-        if pc > 120000:
-            continue
-        pris[k] = gid
+# Les arbres et rochers de Poly Haven font des millions de polygones : trop lourds pour un téléphone.
+# On ne garde que quelques objets de rue légers.
+pris = {k: "ville" for k in ["painted_wooden_bench", "metal_trash_can", "Barrel_01", "barrel_03", "old_tyre", "planter_pot_clay"] if k in modeles}
 print("modèles retenus :", len(pris))
 manifeste = {}
 for k, gid in pris.items():
@@ -78,35 +66,36 @@ for k, gid in pris.items():
         manifeste[k] = {"groupe": gid, "nom": modeles[k].get("name"), "polycount": modeles[k].get("polycount"), "auteurs": list((modeles[k].get("authors") or {}).keys())}
         print("  ok", gid, k, modeles[k].get("polycount"))
 
-# --- Textures photo pour bâtiments, sols et voies
-TGROUPES = {
-    "brique": ["brick"],
-    "toit": ["roof", "tiles", "slate", "shingle"],
-    "enduit": ["plaster", "stucco", "concrete wall", "painted"],
-    "pierre": ["stone wall", "castle", "sandstone", "limestone"],
-    "paves": ["cobble", "paving", "pavement", "sett"],
-    "bitume": ["asphalt", "road"],
-    "bois": ["wood", "plank"],
-    "herbe": ["grass", "meadow", "forest ground", "moss"],
-    "ballast": ["gravel", "rocks ground", "ballast"],
+# --- Textures photo choisies une par une pour le jeu (murs, toits, sols, voies)
+CHOIX = {
+    "enduit": ["white_plaster_rough_01", "yellow_plaster", "beige_wall_001"],
+    "brique": ["red_brick_03", "factory_brick", "medieval_red_brick"],
+    "pierre": ["white_sandstone_blocks_02", "stone_wall", "castle_wall_slates"],
+    "toit": ["roof_slates_02", "clay_roof_tiles_02", "corrugated_iron", "roof_tiles"],
+    "sol": ["leafy_grass", "sparse_grass", "forest_leaves_02", "rock_face_03", "coast_sand_01", "snow_02", "dry_mud_field_001"],
+    "voie": ["cobblestone_floor_04", "asphalt_02", "gravel_stones", "stone_pavers"],
+    "bois": ["brown_planks_05", "weathered_planks"],
 }
 tman = {}
-for gid, mots in TGROUPES.items():
-    cand = [k for k, v in textures.items() if has(v, mots) and k not in tman]
-    cand.sort(key=lambda k: -(textures[k].get("download_count") or 0))
-    for k in cand[:6]:
+for gid, ids in CHOIX.items():
+    for k in ids:
+        if k not in textures:
+            print("  absent du catalogue :", k)
+            continue
         f = get(f"{API}/files/{k}")
         if not f:
             continue
         cartes = {}
-        for carte in ["Diffuse", "nor_gl", "Rough", "AO", "Displacement"]:
-            try:
-                u = f[carte]["1k"]["jpg"]["url"]
-            except (KeyError, TypeError):
+        for carte in ["Diffuse", "nor_gl", "Rough"]:
+            u = None
+            for fmt in ["jpg", "png"]:
                 try:
-                    u = f[carte]["1k"]["png"]["url"]
+                    u = f[carte]["1k"][fmt]["url"]
+                    break
                 except (KeyError, TypeError):
-                    continue
+                    pass
+            if not u:
+                continue
             ext = u.rsplit(".", 1)[-1]
             p = f"{OUT}/textures/{gid}/{k}/{carte}.{ext}"
             if save(u, p):
