@@ -1,0 +1,289 @@
+{
+ "modeles": {
+  "painted_wooden_bench": {
+   "groupe": "ville",
+   "nom": "Painted Wooden Bench",
+   "polycount": 630,
+   "auteurs": [
+    "Kirill Sannikov"
+   ]
+  },
+  "metal_trash_can": {
+   "groupe": "ville",
+   "nom": "Metal Trash Can",
+   "polycount": 13960,
+   "auteurs": [
+    "GurJas Studios"
+   ]
+  },
+  "Barrel_01": {
+   "groupe": "ville",
+   "nom": "Barrel_01",
+   "polycount": 2682,
+   "auteurs": [
+    "Jorge Camacho"
+   ]
+  },
+  "barrel_03": {
+   "groupe": "ville",
+   "nom": "Barrel 03",
+   "polycount": 1473,
+   "auteurs": [
+    "Serhii Khromov"
+   ]
+  },
+  "old_tyre": {
+   "groupe": "ville",
+   "nom": "Old Tyre",
+   "polycount": 2880,
+   "auteurs": [
+    "MP"
+   ]
+  },
+  "planter_pot_clay": {
+   "groupe": "ville",
+   "nom": "Planter Pot Clay",
+   "polycount": 3080,
+   "auteurs": [
+    "Amal Kumar"
+   ]
+  }
+ },
+ "textures": {
+  "white_plaster_rough_01": {
+   "groupe": "enduit",
+   "nom": "White Plaster Rough 01",
+   "cartes": {
+    "Diffuse": "textures/enduit/white_plaster_rough_01/Diffuse.jpg",
+    "nor_gl": "textures/enduit/white_plaster_rough_01/nor_gl.jpg",
+    "Rough": "textures/enduit/white_plaster_rough_01/Rough.jpg"
+   }
+  },
+  "yellow_plaster": {
+   "groupe": "enduit",
+   "nom": "Yellow Plaster",
+   "cartes": {
+    "Diffuse": "textures/enduit/yellow_plaster/Diffuse.jpg",
+    "nor_gl": "textures/enduit/yellow_plaster/nor_gl.jpg",
+    "Rough": "textures/enduit/yellow_plaster/Rough.jpg"
+   }
+  },
+  "beige_wall_001": {
+   "groupe": "enduit",
+   "nom": "Beige Wall 001",
+   "cartes": {
+    "Diffuse": "textures/enduit/beige_wall_001/Diffuse.jpg",
+    "nor_gl": "textures/enduit/beige_wall_001/nor_gl.jpg",
+    "Rough": "textures/enduit/beige_wall_001/Rough.jpg"
+   }
+  },
+  "red_brick_03": {
+   "groupe": "brique",
+   "nom": "Red Brick 03",
+   "cartes": {
+    "Diffuse": "textures/brique/red_brick_03/Diffuse.jpg",
+    "nor_gl": "textures/brique/red_brick_03/nor_gl.jpg",
+    "Rough": "textures/brique/red_brick_03/Rough.jpg"
+   }
+  },
+  "factory_brick": {
+   "groupe": "brique",
+   "nom": "Factory Brick",
+   "cartes": {
+    "Diffuse": "textures/brique/factory_brick/Diffuse.jpg",
+    "nor_gl": "textures/brique/factory_brick/nor_gl.jpg",
+    "Rough": "textures/brique/factory_brick/Rough.jpg"
+   }
+  },
+  "medieval_red_brick": {
+   "groupe": "brique",
+   "nom": "Medieval Red Brick",
+   "cartes": {
+    "Diffuse": "textures/brique/medieval_red_brick/Diffuse.jpg",
+    "nor_gl": "textures/brique/medieval_red_brick/nor_gl.jpg",
+    "Rough": "textures/brique/medieval_red_brick/Rough.jpg"
+   }
+  },
+  "white_sandstone_blocks_02": {
+   "groupe": "pierre",
+   "nom": "White Sandstone Blocks 02",
+   "cartes": {
+    "Diffuse": "textures/pierre/white_sandstone_blocks_02/Diffuse.jpg",
+    "nor_gl": "textures/pierre/white_sandstone_blocks_02/nor_gl.jpg",
+    "Rough": "textures/pierre/white_sandstone_blocks_02/Rough.jpg"
+   }
+  },
+  "stone_wall": {
+   "groupe": "pierre",
+   "nom": "Stone Wall",
+   "cartes": {
+    "Diffuse": "textures/pierre/stone_wall/Diffuse.jpg",
+    "nor_gl": "textures/pierre/stone_wall/nor_gl.jpg",
+    "Rough": "textures/pierre/stone_wall/Rough.jpg"
+   }
+  },
+  "castle_wall_slates": {
+   "groupe": "pierre",
+   "nom": "Castle Wall Slates",
+   "cartes": {
+    "Diffuse": "textures/pierre/castle_wall_slates/Diffuse.jpg",
+    "nor_gl": "textures/pierre/castle_wall_slates/nor_gl.jpg",
+    "Rough": "textures/pierre/castle_wall_slates/Rough.jpg"
+   }
+  },
+  "roof_slates_02": {
+   "groupe": "toit",
+   "nom": "Roof Slates 02",
+   "cartes": {
+    "Diffuse": "textures/toit/roof_slates_02/Diffuse.jpg",
+    "nor_gl": "textures/toit/roof_slates_02/nor_gl.jpg",
+    "Rough": "textures/toit/roof_slates_02/Rough.jpg"
+   }
+  },
+  "clay_roof_tiles_02": {
+   "groupe": "toit",
+   "nom": "Clay Roof Tiles 02",
+   "cartes": {
+    "Diffuse": "textures/toit/clay_roof_tiles_02/Diffuse.jpg",
+    "nor_gl": "textures/toit/clay_roof_tiles_02/nor_gl.jpg",
+    "Rough": "textures/toit/clay_roof_tiles_02/Rough.jpg"
+   }
+  },
+  "corrugated_iron": {
+   "groupe": "toit",
+   "nom": "Corrugated Iron",
+   "cartes": {
+    "Diffuse": "textures/toit/corrugated_iron/Diffuse.jpg",
+    "nor_gl": "textures/toit/corrugated_iron/nor_gl.jpg",
+    "Rough": "textures/toit/corrugated_iron/Rough.jpg"
+   }
+  },
+  "roof_tiles": {
+   "groupe": "toit",
+   "nom": "Roof Tiles",
+   "cartes": {
+    "Diffuse": "textures/toit/roof_tiles/Diffuse.jpg",
+    "nor_gl": "textures/toit/roof_tiles/nor_gl.jpg",
+    "Rough": "textures/toit/roof_tiles/Rough.jpg"
+   }
+  },
+  "leafy_grass": {
+   "groupe": "sol",
+   "nom": "Leafy Grass",
+   "cartes": {
+    "Diffuse": "textures/sol/leafy_grass/Diffuse.jpg",
+    "nor_gl": "textures/sol/leafy_grass/nor_gl.jpg",
+    "Rough": "textures/sol/leafy_grass/Rough.jpg"
+   }
+  },
+  "sparse_grass": {
+   "groupe": "sol",
+   "nom": "Sparse Grass",
+   "cartes": {
+    "Diffuse": "textures/sol/sparse_grass/Diffuse.jpg",
+    "nor_gl": "textures/sol/sparse_grass/nor_gl.jpg",
+    "Rough": "textures/sol/sparse_grass/Rough.jpg"
+   }
+  },
+  "forest_leaves_02": {
+   "groupe": "sol",
+   "nom": "Forest Leaves 02",
+   "cartes": {
+    "Diffuse": "textures/sol/forest_leaves_02/Diffuse.jpg",
+    "nor_gl": "textures/sol/forest_leaves_02/nor_gl.jpg",
+    "Rough": "textures/sol/forest_leaves_02/Rough.jpg"
+   }
+  },
+  "rock_face_03": {
+   "groupe": "sol",
+   "nom": "Rock Face 03",
+   "cartes": {
+    "Diffuse": "textures/sol/rock_face_03/Diffuse.jpg",
+    "nor_gl": "textures/sol/rock_face_03/nor_gl.jpg",
+    "Rough": "textures/sol/rock_face_03/Rough.jpg"
+   }
+  },
+  "coast_sand_01": {
+   "groupe": "sol",
+   "nom": "Coast Sand 01",
+   "cartes": {
+    "Diffuse": "textures/sol/coast_sand_01/Diffuse.jpg",
+    "nor_gl": "textures/sol/coast_sand_01/nor_gl.jpg",
+    "Rough": "textures/sol/coast_sand_01/Rough.jpg"
+   }
+  },
+  "snow_02": {
+   "groupe": "sol",
+   "nom": "Snow 02",
+   "cartes": {
+    "Diffuse": "textures/sol/snow_02/Diffuse.jpg",
+    "nor_gl": "textures/sol/snow_02/nor_gl.jpg",
+    "Rough": "textures/sol/snow_02/Rough.jpg"
+   }
+  },
+  "dry_mud_field_001": {
+   "groupe": "sol",
+   "nom": "Dry Mud Field 001",
+   "cartes": {
+    "Diffuse": "textures/sol/dry_mud_field_001/Diffuse.jpg",
+    "nor_gl": "textures/sol/dry_mud_field_001/nor_gl.jpg",
+    "Rough": "textures/sol/dry_mud_field_001/Rough.jpg"
+   }
+  },
+  "cobblestone_floor_04": {
+   "groupe": "voie",
+   "nom": "Cobblestone Floor 04",
+   "cartes": {
+    "Diffuse": "textures/voie/cobblestone_floor_04/Diffuse.jpg",
+    "nor_gl": "textures/voie/cobblestone_floor_04/nor_gl.jpg",
+    "Rough": "textures/voie/cobblestone_floor_04/Rough.jpg"
+   }
+  },
+  "asphalt_02": {
+   "groupe": "voie",
+   "nom": "Asphalt 02",
+   "cartes": {
+    "Diffuse": "textures/voie/asphalt_02/Diffuse.jpg",
+    "nor_gl": "textures/voie/asphalt_02/nor_gl.jpg",
+    "Rough": "textures/voie/asphalt_02/Rough.jpg"
+   }
+  },
+  "gravel_stones": {
+   "groupe": "voie",
+   "nom": "Gravel Stones",
+   "cartes": {
+    "Diffuse": "textures/voie/gravel_stones/Diffuse.jpg",
+    "nor_gl": "textures/voie/gravel_stones/nor_gl.jpg",
+    "Rough": "textures/voie/gravel_stones/Rough.jpg"
+   }
+  },
+  "stone_pavers": {
+   "groupe": "voie",
+   "nom": "Stone Pavers",
+   "cartes": {
+    "Diffuse": "textures/voie/stone_pavers/Diffuse.jpg",
+    "nor_gl": "textures/voie/stone_pavers/nor_gl.jpg",
+    "Rough": "textures/voie/stone_pavers/Rough.jpg"
+   }
+  },
+  "brown_planks_05": {
+   "groupe": "bois",
+   "nom": "Brown Planks 05",
+   "cartes": {
+    "Diffuse": "textures/bois/brown_planks_05/Diffuse.jpg",
+    "nor_gl": "textures/bois/brown_planks_05/nor_gl.jpg",
+    "Rough": "textures/bois/brown_planks_05/Rough.jpg"
+   }
+  },
+  "weathered_planks": {
+   "groupe": "bois",
+   "nom": "Weathered Planks",
+   "cartes": {
+    "Diffuse": "textures/bois/weathered_planks/Diffuse.jpg",
+    "nor_gl": "textures/bois/weathered_planks/nor_gl.jpg",
+    "Rough": "textures/bois/weathered_planks/Rough.jpg"
+   }
+  }
+ },
+ "licence": "CC0 - Poly Haven (polyhaven.com)"
+}
