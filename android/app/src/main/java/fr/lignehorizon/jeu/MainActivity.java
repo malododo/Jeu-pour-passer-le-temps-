@@ -38,7 +38,8 @@ public class MainActivity extends Activity {
                             : p.endsWith(".glb") ? "model/gltf-binary"
                             : p.endsWith(".json") ? "application/json"
                             : p.endsWith(".html") ? "text/html"
-                            : p.endsWith(".png") ? "image/png" : r.getMimeType();
+                            : p.endsWith(".png") ? "image/png"
+                            : p.endsWith(".jpg") || p.endsWith(".jpeg") ? "image/jpeg" : r.getMimeType();
                     return new WebResourceResponse(mime, "utf-8", r.getData());
                 })
                 .build();
