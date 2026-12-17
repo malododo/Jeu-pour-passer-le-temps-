@@ -25,9 +25,13 @@ jobs:
             curl -sL -A "Mozilla/5.0" "$url" -o "dl/$slug.zip" || continue
             mkdir -p "dl/$slug" && unzip -q -o "dl/$slug.zip" -d "dl/$slug" || continue
             mkdir -p "out/$slug"
-            find "dl/$slug" -ipath '*gltf*' \( -iname '*.glb' -o -iname '*.gltf' -o -iname '*.bin' -o -iname '*.png' \) -exec cp -n {} "out/$slug/" \;
+            dir=$(find "dl/$slug" -type d -iname '*glb*' | head -1)
+            [ -z "$dir" ] && dir=$(find "dl/$slug" -type d -iname '*gltf*' | head -1)
+            echo "dossier : $dir"
+            [ -n "$dir" ] && cp -r "$dir"/. "out/$slug/"
+            find "dl/$slug" -type d | head -20
             find "dl/$slug" -maxdepth 2 -iname 'license*' -exec cp -n {} "out/$slug/" \;
-            ls "out/$slug" > "out/$slug/LISTE.txt"
+            ls -R "out/$slug" > "out/$slug/LISTE.txt"
           done
           du -sh out/*
       - name: Envoyer sur la branche assets
