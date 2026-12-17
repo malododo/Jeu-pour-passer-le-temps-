@@ -226,7 +226,8 @@ body.photo #phX{display:block;position:fixed;z-index:30;top:calc(var(--st) + 10p
 <script src="engine.js"></script>
 <script src="render3.js"></script>
 <script src="assets.js"></script>
-<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script>{/* three.js : copie locale dans l'appli, sinon version figée du CDN */const loc=location.protocol==='file:'||/^(localhost|127\.|appassets\.)/.test(location.hostname),c='https://cdn.jsdelivr.net/npm/three@0.170.0/';
+const m=document.createElement('script');m.type='importmap';m.textContent=JSON.stringify({imports:{three:loc?'./lib/three.module.js':c+'build/three.module.js','three/addons/':loc?'./lib/addons/':c+'examples/jsm/'}});document.currentScript.after(m)}</script>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
