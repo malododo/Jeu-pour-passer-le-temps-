@@ -123,11 +123,11 @@ const TPAL=[
  {w:['#efd7aa','#e8c493','#f2e4c6','#dfb487','#e9cfae','#e3bba0','#f0dcc0'],r:['#c4643e','#b9583a','#cf7a4c','#a9503a','#bf7a52'],tim:0,brk:.02,hip:.55},
  {w:['#a5543e','#b0624a','#9a4b38','#b86f55','#8f4433','#e6dcc6','#a85c45'],r:['#3f4349','#4a4f57','#59443b','#6a3f33','#46494f'],tim:.22,brk:.7},
  {w:['#e6dcc6','#ddd0b6','#e9e2d2','#d6c8ab','#e2d5bd','#ebe3d1'],r:['#7d858c','#6b737a','#8a9096','#5f676e'],tim:0,brk:.04}];
-const TK_KEYS=['w','g','h','ms','f','sw','dm','bl','aw','c','tu','tr','tp'];
+const TK_KEYS=['w','g','h','ms','f','sw','dm','bl','aw','c','tu','tr','tp','te','mc'];
 function buildTown(t,year){let o=SC.towns[t.ti];
- if(!o){o=SC.towns[t.ti]={};const src={w:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP};for(const k of TK_KEYS)o[k]=E.clone(src[k])}
+ if(!o){o=SC.towns[t.ti]={};const src={w:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP,te:MOD.terr,mc:MOD.morris};for(const k of TK_KEYS)o[k]=E.clone(src[k])}
  const n=townCount(t);o.n=n;o.year=year;o.blk=t.blocked.size;
- const capF={w:10,g:2,h:2,ms:1,f:1,sw:1,dm:1,bl:2,aw:1,c:3,tu:.3,tr:2.2,tp:.6};for(const k of TK_KEYS)E.inst(o[k],Math.ceil(n*capF[k])+8);
+ const capF={w:10,g:2,h:2,ms:1,f:1,sw:1,dm:1,bl:2,aw:1,c:3,tu:.3,tr:2.2,tp:.6,te:.5,mc:.1};for(const k of TK_KEYS)E.inst(o[k],Math.ceil(n*capF[k])+8);
  o.cull=[t.x,W.hAt(t.x,t.z),t.z,t.Rs*1.08+60];
  const pal=TPAL[t.style],m=new Float32Array(16),paris=t.tier===0,big=t.tier<=1;
  const pk=(a,q)=>C(a[Math.min(a.length-1,(q*a.length)|0)]);
@@ -149,10 +149,10 @@ function buildTown(t,year){let o=SC.towns[t.ti];
   const tim=r3<pal.tim&&year<1950,brick=r3>1-pal.brk,code=tim?.965:brick?.945:1;
   if(kind==='hauss'){const fl=paris?5+(r2<.5?1:0):4+(r2<.4?1:0),H=4+(fl-1)*3.1,col=pk(TPAL[3].w,r2);wall(0,0,w,H,l,col,.99);
    plain(0,H-.25,0,w+.35,.35,l+.35,C('#efe8d8'));P('bl',0,4+3.1-.05,0,0,w,1,l+.5,DARK,1);P('bl',0,H-3.1-.05,0,0,w,1,l+.5,DARK,1);
-   P('ms',0,H,0,0,w,4.2,l,ZINC,1);P('dm',0,H,0,0,w,4.2,l,col,1);P('c',w*.3,H+2.2,-l*.2,0,1.6,2.6,1.6,[1,1,1],1);if(w>12)P('c',-w*.3,H+2.2,-l*.25,0,1.6,2.6,1.6,[1,1,1],1)}
+   P('ms',0,H,0,0,w,4.2,l,ZINC,1);P('dm',0,H,0,0,w,4.2,l,col,1);P('c',w*.3,H+2.2,-l*.2,0,1.6,2.6,1.6,[1,1,1],1);if(w>12)P('c',-w*.3,H+2.2,-l*.25,0,1.6,2.6,1.6,[1,1,1],1);if(r3<.12&&w>9)P('te',0,0,l*.5+2.4,0,1,1,1,pk(AWN,r1),1);if(paris&&r1>.93)P('mc',w*.5+1.2,0,l*.5+2,0,1,1,1,[1,1,1],1)}
   else if(kind==='immeuble'){const fl=3+(r2<.45?1:0),H=fl*3.1+.6;wall(0,0,w,H,l,brick?pk(TPAL[2].w,r2*.7):wc,code);gable(0,H,0,w,2.4+l*.12,l,rc,false);P('c',w*.38,H+.8,0,0,1.2,3,1.2,[1,1,1],1);P('c',-w*.38,H+.8,0,0,1.2,3,1.2,[1,1,1],1);if(r2>.6)P('dm',0,H,0,0,w,2.4+l*.12,l,wc,1)}
   else if(kind==='commerce'){const fl=big?3:2,H=fl*3.1+.6,a=pk(AWN,r2);wall(0,0,w,H,l,wc,.98);P('aw',0,3.1,l*.02,0,w,1,l,a,1);
-   if(pal.hip&&r2<pal.hip)P('h',0,H,0,0,w,1.8+w*.1,l,rc,1);else gable(0,H,0,w,2.2+l*.12,l,rc,false);P('c',w*.35,H+.6,0,0,1,2.6,1,[1,1,1],1)}
+   if(pal.hip&&r2<pal.hip)P('h',0,H,0,0,w,1.8+w*.1,l,rc,1);else gable(0,H,0,w,2.2+l*.12,l,rc,false);P('c',w*.35,H+.6,0,0,1,2.6,1,[1,1,1],1);if(r3<.55&&w>8)P('te',0,0,l*.5+2.8,0,1,1,1,a,1)}
   else if(kind==='mville'){const fl=2+(r2<.35?1:0),H=fl*3.1+.6;wall(0,0,w,H,l,brick?pk(TPAL[2].w,r2*.7):wc,code);gable(0,H,0,w,2.2+l*.13,l,rc,false);if(r2>.55)P('dm',0,H,0,0,w,2.2+l*.13,l,wc,1);P('c',w*.4*(r1<.5?1:-1),H+.6,-l*.15,0,1,2.8,1,[1,1,1],1)}
   else if(kind==='villa'){const fl=2,H=fl*3.1+.7,bw=w*.82,bl=l*.78,col=r2<.5?C('#efe7d6'):wc;wall(0,-l*.05,bw,H,bl,col,brick?.945:1);plain(0,H-.3,-l*.05,bw+.3,.3,bl+.3,STONE);
    P('h',0,H,-l*.05,0,bw,3.2,bl,rc,1);P('dm',0,H,-l*.05,0,bw,3.2,bl,col,1);P('c',bw*.3,H+1,-l*.2,0,1.1,3.2,1.1,[1,1,1],1);
@@ -177,5 +177,5 @@ function buildTown(t,year){let o=SC.towns[t.ti];
 function townObjs(o,cx,cz,BR,dist){for(const t of W.towns){const s=SC.towns[t.ti];if(!s)continue;if(Math.hypot(t.x-cx,t.z-cz)-t.Rs>BR)continue;const sh=dist<2400,c=s.cull;
  const far=Math.hypot(t.x-cx,t.z-cz)-t.Rs>Math.max(900,dist*.9);
  o.push({m:s.w,mode:4,shadow:sh,cull:c},{m:s.g,mode:5,shadow:sh,cull:c},{m:s.h,mode:5,shadow:sh,cull:c},{m:s.ms,mode:5,shadow:sh,cull:c},{m:s.f,shadow:sh,cull:c},{m:s.sw,cull:c},{m:s.tu,shadow:sh,cull:c});
- if(!far)o.push({m:s.dm,cull:c},{m:s.bl,cull:c},{m:s.aw,cull:c},{m:s.c,cull:c});
+ if(!far)o.push({m:s.dm,cull:c},{m:s.bl,cull:c},{m:s.aw,cull:c},{m:s.c,cull:c},{m:s.te,cull:c},{m:s.mc,cull:c});
  if(dist<2600&&!far)o.push({m:s.tr,mode:6,shadow:sh,cull:c},{m:s.tp,mode:6,shadow:sh,cull:c})}}

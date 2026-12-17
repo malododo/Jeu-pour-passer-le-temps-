@@ -29,6 +29,10 @@ function buildModels(){
  g=new Geo();g.box(null,0,0,0,2.2,1,3.2,C('#a59d8e'));MOD.pier=E.mesh(g);
  /* fumée */
  g=new Geo();g.ball(null,0,0,0,1,C('#ffffff',1),6);MOD.puff=E.mesh(g);
+ g=new Geo();{const T=C('#ffffff',1),mt=C('#2d2f31'),wd=C('#7a5a3a'),cl=C('#eeeae0');for(let k=-1;k<=1;k++){const x=k*2.4;g.cyl(null,x,0,0,.05,.05,.72,5,mt);g.cyl(null,x,.72,0,.38,.38,.04,10,cl);for(const s of[-1,1]){g.box(null,x+s*.62,0,0,.38,.45,.38,wd);g.box(null,x+s*.8,.45,0,.06,.45,.38,wd)}
+  g.cyl(null,x,.76,0,.03,.03,1.7,4,mt);g.cyl(null,x,2.2,0,1.15,0,.5,8,T);g.cyl(null,x,2.08,0,1.15,1.15,.12,8,T)}}MOD.terr=E.mesh(g);
+ g=new Geo();{const gr=C('#2f4a38'),po=C('#e8dcc0');g.cyl(null,0,0,0,.72,.66,.35,12,gr);g.cyl(null,0,.35,0,.6,.6,2.5,12,po);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;g.box(M4.trs(Math.cos(a)*.6,.9,Math.sin(a)*.6,-a,1,1,1),0,0,0,.03,1.2,.5,C(['#c0392b','#2c5d9a','#d9a52b','#3f7f4a','#8e3b6e','#d96d2b'][k]))}
+  g.cyl(null,0,2.85,0,.7,.7,.15,12,gr);g.ball(M4.trs(0,0,0,0,1,.6,1),0,5.1,0,.62,gr,8);g.cyl(null,0,3.4,0,.08,.03,.5,4,gr)}MOD.morris=E.mesh(g);
  /* industries */
  MOD.ind={};for(const t of Object.keys(INDT))MOD.ind[t]=E.mesh(indGeo(t));
  /* véhicules */
@@ -40,7 +44,7 @@ function buildModels(){
  g=new Geo();g.box(null,0,2.2,0,1,1,2.2,C('#7a3d2e'),C('#6a3426'));MOD.load.fer=E.mesh(g);
  g=new Geo();for(let k=0;k<4;k++)g.box(null,0,1.55+Math.floor(k/2)*.45,(k%2-.5)*1.2,1,.4,.9,C('#8c98a3'));MOD.load.acier=E.mesh(g);
  MOD.mark={};for(const t of['cathedrale','eglise','chapelle','mairie','beffroi','halle','chateau_eau','moulin','chateau','phare','tour_fer','arc'])MOD.mark[t]=E.mesh(markGeo(t));
- g=new Geo();for(let k=0;k<4;k++){const a=k*Math.PI/2,c=Math.cos(a),s2=Math.sin(a);const m=new Float32Array([1,0,0,0,0,c,s2,0,0,-s2,c,0,0,0,0,1]);g.box(m,0,0,0,.25,7.5,1.4,C('#efe6d0'));g.box(m,0,.5,0,.12,7,.15,C('#6b4a30'))}g.cyl(null,0,0,0,.4,.4,.5,8,C('#4a3a2a'));MOD.blades=E.mesh(g);
+ g=new Geo();for(let k=0;k<4;k++){const a=k*Math.PI/2,c=Math.cos(a),s2=Math.sin(a);const m=new Float32Array([1,0,0,0,0,c,s2,0,0,-s2,c,0,0,0,0,1]);const wd=C('#6b4a30');g.box(m,0,0,0,.28,8.2,.32,wd);for(const z of[.25,1.75])g.box(m,0,1.4,z,.1,6.7,.1,wd);for(let y=1.4;y<=8.1;y+=.75)g.box(m,0,y,1,.1,.08,1.6,wd);g.box(m,.06,1.6,1,.04,6.2,1.4,C('#efe6d0'))}g.cyl(null,0,0,0,.4,.4,.5,8,C('#4a3a2a'));MOD.blades=E.mesh(g);
  MOD.bus={};for(const v of RVEH)MOD.bus[v.id]=E.mesh(busGeo(v));
  g=new Geo();g.box(null,0,0,0,.25,1.3,.25,C('#d8d8d8'));g.box(null,0,0,0,.4,.3,.4,C('#555555'));g.box(null,0,1.3,0,.3,1.6,.3,C('#e6e6e6'));g.box(null,0,2.9,0,.9,.05,.08,C('#c8372d'));MOD.bpost=E.mesh(g);
  g=new Geo();for(let k=0;k<6;k++)g.box(null,.2+k*.66+.33,-.06,0,.66,.12,.1,k%2?C('#f2f2f2'):C('#d32f2f'));MOD.barm=E.mesh(g);
