@@ -113,7 +113,7 @@ const W={
   const n=this.nd(x/40,z/40),mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
   let c;
   if(h<-.3){const d=Math.min(1,-h/14);c=mix([.62,.64,.46],[.14,.27,.3],d)}
-  else if(h<1.6)c=mix([.84,.79,.6],[.6,.66,.38],sstep(.6,1.6,h));
+  else if(h<1.1)c=mix([.8,.76,.58],[.5,.63,.31],sstep(.15,1.1,h));
   else{c=mix([.47,.62,.28],[.56,.66,.33],n);c=mix(c,[.5,.57,.32],sstep(30,55,h));c=mix(c,[.58,.57,.48],sstep(62,80,h));
    const f=this.forestN(x,z);if(f>.5&&h<100)c=mix(c,[.33,.43,.21],sstep(.5,.6,f));
    const fl=this.fieldAt(x,z);if(fl>=0){const P=[[.82,.72,.38],[.55,.67,.3],[.62,.5,.33],[.74,.76,.4],[.45,.58,.26]];c=mix(c,P[Math.floor(fl*5)%5],.85)}}

@@ -124,7 +124,7 @@ function industrySmoke(dt){for(const d of W.inds){if(!d.served)continue;d.sm-=dt
 function monthTick(){
  G.month++;const yr=year();
  for(const st of TK.sts.values())catchment(st);
- const allSt=[...TK.sts.values(),...RD.stops.values()];
+ const allSt=[...TK.sts.values(),...RD.stops.values(),...RIV.stops.values()];
  W.towns.forEach((t,k)=>{const cov=allSt.filter(s=>s.served&&s.towns.includes(k));
   if(cov.length){t.pop=Math.min((t.cum&&t.cum.length?t.cum[t.cum.length-1]:16000)*.98,t.pop*(1.005+(t.goods>0?.004:0)+(cov.some(s=>!s.bus)?.002:0))+2);const em=evPax(k);for(const s of cov)addCargo(s,'pax',t.pop/12/cov.length*(s.bus?.7:1)*em)}else t.pop*=1.001;t.goods=Math.max(0,(t.goods||0)*.85)});
  W.inds.forEach((d,k)=>{const cov=allSt.filter(s=>s.served&&s.inds.includes(k)),I=INDT[d.type];d.served=cov.length>0;if(!cov.length){d.last=0;return}
@@ -166,7 +166,7 @@ function checkObj(){while(G.obj<OBJ.length&&OBJ[G.obj].ok()){earn(OBJ[G.obj].r);
 const KEY='ldh3d-3';
 function ser(){return{v:3,seed:W.seed,G:{money:Math.round(G.money),month:G.month,loan:G.loan,obj:G.obj,nid:G.nid,stats:G.stats,yr:G.yr,lyr:G.lyr,xp:Math.round(G.xp),lvl:G.lvl,diff:G.diff,co:G.co,missions:G.missions,events:G.events,wx:G.wx,ach:G.ach,autoRenew:G.autoRenew,misOk:G.misOk,repaid:G.repaid,hist:(G.hist||[]).slice(-480),tod:G.tod},
  roads:RD.built||[],
- buses:G.buses.map(b=>({id:b.id,name:b.name,line:b.line,v:b.v,liv:b.liv,k:b.k,py:Math.round(b.py),ply:Math.round(b.ply),built:b.built,cur:b.cur})),
+ rivals:rivSer(),buses:G.buses.map(b=>({id:b.id,name:b.name,line:b.line,v:b.v,liv:b.liv,k:b.k,py:Math.round(b.py),ply:Math.round(b.ply),built:b.built,cur:b.cur})),
  stops:[...RD.stops.values()].map(s=>({id:s.id,e:s.e,s:s.s,x:s.x,z:s.z,ang:s.ang,name:s.name,cargo:s.cargo,served:s.served,m:s.m,y0:s.y0})),
  lines:G.lines,trains:G.trains.map(t=>({id:t.id,name:t.name,line:t.line,cons:t.cons,liv:t.liv,k:t.k,py:Math.round(t.py),ply:Math.round(t.ply),built:t.built,flip:t.flip})),
  order:TK.order||[],towns:W.towns.map(t=>({p:Math.round(t.pop),b:[...t.blocked]})),inds:W.inds.map(d=>({l:d.lvl,s:d.stock})),

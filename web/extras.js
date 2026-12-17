@@ -27,7 +27,7 @@ const WXS={dark:0,fog:1,rain:0,flash:0,drops:null};
 function applyWeather(dt){const t=playing?G.wx||'clair':'clair',tg={clair:[0,1,0],nuages:[.18,.85,0],pluie:[.38,.6,.55],orage:[.55,.5,1],brouillard:[.25,.22,0],neige:[.3,.6,0]}[t];
  const k=Math.min(1,dt*.6);WXS.dark+=(tg[0]-WXS.dark)*k;WXS.fog+=(tg[1]-WXS.fog)*k;WXS.rain+=(tg[2]-WXS.rain)*k;
  const mo=G.month%12,cold=(mo===0||mo===1||mo===11)&&hh(W.seed+Math.floor(G.month/12))<.5?.3:0;E.snow=Math.max(E.snow,t==='neige'?.75:cold);
- E.aut=playing?seasonAut():0;E.fogK=WXS.fog;const d=WXS.dark;
+ E.aut=playing?seasonAut():0;E.fogK=WXS.fog;const cl={clair:.22,nuages:.62,pluie:.88,orage:.96,brouillard:.55,neige:.82}[t];E.cloud=(E.cloud==null?cl:E.cloud)+(cl-(E.cloud==null?cl:E.cloud))*k;E.wet=(E.wet||0)+(((t==='pluie'||t==='orage')?1:0)-(E.wet||0))*Math.min(1,dt*.15);const d=WXS.dark;
  if(d>.01){for(let i=0;i<3;i++){E.sunC[i]*=1-d*.75;E.ambS[i]=E.ambS[i]*(1-d*.3)+.25*d*.3;E.ambG[i]*=1-d*.2;E.sky[i]=E.sky[i]*(1-d*.6)+.55*d*.6;E.zen[i]=E.zen[i]*(1-d*.6)+.5*d*.6}}
  if(t==='orage'&&Math.random()<dt*.15)WXS.flash=1;if(WXS.flash>0){for(let i=0;i<3;i++){E.ambS[i]+=WXS.flash*.6;E.sky[i]+=WXS.flash*.3}WXS.flash=Math.max(0,WXS.flash-dt*5)}
  drawRain(dt)}
@@ -62,7 +62,9 @@ const ACH=[
  ['big','Métropole','Faire grandir une ville au-delà de 30 000 habitants',()=>W.towns.some(t=>t.pop>=30000)],
  ['renew','Flotte entretenue','Renouveler 5 véhicules',()=>(G.stats.renew||0)>=5],
  ['y1950','Un demi-siècle','Faire vivre la compagnie jusqu’en 1950',()=>year()>=1950],
- ['lvl5','Empire du rail','Atteindre le niveau 5',()=>G.lvl>=5]];
+ ['lvl5','Empire du rail','Atteindre le niveau 5',()=>G.lvl>=5],
+ ['buyr','Requin de la finance','Racheter une compagnie concurrente',()=>(G.bought||0)>=1],
+ ['top1','Numéro un','Devenir la compagnie la plus puissante du pays',()=>RIV.list.length&&G.month>24&&RIV.list.filter(R=>R.alive).every(R=>playerValue()>rivValue(R)*1.5)]];
 function achTick(){G.ach=G.ach||{};for(const[id,n,d,f]of ACH){if(G.ach[id])continue;let ok=false;try{ok=f()}catch(e){}if(ok){G.ach[id]=G.month;notify('🏆 Trophée débloqué : '+n+' — '+d,'good');sfx('win');vib(30)}}}
 function achHtml(){G.ach=G.ach||{};const n=ACH.filter(a=>G.ach[a[0]]!=null).length;return'<p class="sub">'+n+' trophée'+(n>1?'s':'')+' sur '+ACH.length+'</p><div class="prog" style="margin:6px 0 10px"><span style="width:'+(n/ACH.length*100)+'%;background:#d9a52b"></span></div>'+
  ACH.map(([id,nm,d])=>{const g=G.ach[id]!=null;return'<div class="mis'+(g?'':' dim')+'" style="'+(g?'':'opacity:.55')+'"><b>'+(g?'🏆 ':'🔒 ')+esc(nm)+'</b><small>'+esc(d)+(g?' · '+(YEAR0+Math.floor(G.ach[id]/12)):'')+'</small></div>'}).join('')}
@@ -83,4 +85,4 @@ function showJournal(){const d=$('dlg');d.innerHTML=journal();d.hidden=false;d.o
 function photoMode(on){document.body.classList.toggle('photo',on);UI.photo=on;if(on){closePanel();toast('Mode photo : touche le bouton en haut pour sortir')}}
 
 /* ---------- hook mensuel ---------- */
-function extrasMonth(){weatherTick();achTick();if(G.month%12===0&&G.month>0){yearlyFleet();notify('L’Écho des Transports '+year()+' est paru.','info',null,'journal')}}
+function extrasMonth(){weatherTick();rivalsMonth();if(G.month%12===0){G.lastPaxY=G.stats.pax-(G.paxMark||0);G.paxMark=G.stats.pax}achTick();if(G.month%12===0&&G.month>0){yearlyFleet();notify('L’Écho des Transports '+year()+' est paru.','info',null,'journal')}}

@@ -14,7 +14,7 @@ const pick=(x,y)=>E.pick(x,y,W.pickH);
 function resetAll(cfg){cfg=cfg||{};TK.nodes.clear();TK.segs.clear();TK.sts.clear();TK.res.clear();TK.nid=1;TK.sid=1;TK.dirty=true;SC.marks=[];RD.built=[];const d=cfg.diff??1;
  Object.assign(G,{money:DIFF[d].money,month:0,loan:0,obj:0,nid:1,xp:0,lvl:1,lines:[],trains:[],buses:[],stats:{del:0,pax:0,dbl:0,bus:0,frt:0},yr:{inc:0,cost:0},lyr:{inc:0,cost:0},acc:0,puffs:[],pops:[],started:false,
   diff:d,co:{name:cfg.name||'Compagnie de l’Horizon',color:cfg.color||'#e0552b'},missions:[],events:[],hist:[],feed:[],tod:.32});mRng=null;eRng=null}
-function newWorld(seed,cfg){resetAll(cfg);SC.towns=[];W.gen(seed);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
+function newWorld(seed,cfg){resetAll(cfg);SC.towns=[];W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
 function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
  d.towns.forEach((t,k)=>{const o=W.towns[k];if(o){o.pop=t.p;o.blocked=new Set(t.b)}});d.inds.forEach((o,k)=>{if(W.inds[k]){W.inds[k].lvl=o.l;W.inds[k].stock=o.s}});
  for(const n of d.nodes){TK.nodes.set(n[0],{id:n[0],x:n[1],z:n[2],y:n[3],ax:n[4],az:n[5],segs:[],st:n[6]});TK.nid=Math.max(TK.nid,n[0]+1)}
@@ -29,7 +29,7 @@ function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
   const tr={...t,st:'dwell',t:4+Math.random()*6,v:0,F:0,cargo:t.cons.map(()=>({c:null,q:0,from:0,t0:0})),sm:0};
   for(let j=0;j<n&&!placed;j++){const st=TK.sts.get(line.stops[(t.k-1+n+j)%n]);if(!st)continue;const sg=freePlatform(st,0,-1,TK.sts.get(line.stops[(t.k+j)%n]));if(sg){placeAt(tr,sg,1);tr.k=(t.k+j)%n;placed=true}}
   if(placed)G.trains.push(tr)}
- for(const b of d.buses||[])if(RD.stops.has(b.cur))G.buses.push({...b,bus:true,st:'dwell',t:2+Math.random()*5,sp:0,F:0,path:null,cargo:{c:null,q:0,from:0,t0:0}});
+ rivLoad(d.rivals);for(const b of d.buses||[])if(RD.stops.has(b.cur))G.buses.push({...b,bus:true,st:'dwell',t:2+Math.random()*5,sp:0,F:0,path:null,cargo:{c:null,q:0,from:0,t0:0}});
  RD.cutByStations();rebuildTrees();rebuildTrackMesh();rebuildTowns(year(),true);UI.ver++}
 
 /* ---------- outils ---------- */
@@ -207,7 +207,7 @@ function svgChart(series,w,h,fmtY){const all=series.flatMap(s=>s.v);if(!all.leng
   else g+='<polyline fill="none" stroke="'+s.c+'" stroke-width="2.5" stroke-linejoin="round" points="'+s.v.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')+'"/>'}
  g+='<text x="10" y="12" font-size="11" fill="#5b6b5e">'+esc(fmtY(mx))+'</text></svg>';return g}
 function yearly(){const out=[];const H=G.hist||[];for(const h of H)if(h.m%12===0&&h.m>0)out.push({y:YEAR0+h.m/12-1});return out}
-function menuPanel(){const tab=UI.ctab||'fin',net=G.money-G.loan,y=G.yr,l=G.lyr,L=LEVELS[G.lvl-1],nx=LEVELS[G.lvl],lim=L.loan,tabs=[['fin','Finances'],['stats','Statistiques'],['ev','Événements'],['obj','Objectifs'],['ach','Trophées']];
+function menuPanel(){const tab=UI.ctab||'fin',net=G.money-G.loan,y=G.yr,l=G.lyr,L=LEVELS[G.lvl-1],nx=LEVELS[G.lvl],lim=L.loan,tabs=[['fin','Finances'],['stats','Statistiques'],['conc','Concurrence'],['ev','Événements'],['obj','Objectifs'],['ach','Trophées']];
  let h=head(G.co.name,'co')+'<p class="sub">Niveau '+G.lvl+' · '+esc(L.n)+(nx?' · prochain niveau à '+fmtk(nx.xp)+' ('+fmtk(G.xp)+')':'')+' · '+DIFF[G.diff??1].n+'</p><div class="tabs">'+tabs.map(([k,n])=>'<button data-a="ctab" data-v="'+k+'" class="'+(k===tab?'on':'')+'">'+n+'</button>').join('')+'</div>';
  if(tab==='fin')h+='<div class="kv" style="margin-top:10px"><span>Trésorerie</span><b>'+fmt(G.money)+'</b><span>Emprunt (5 %/an, max '+fmtk(lim)+')</span><b>'+fmt(G.loan)+'</b><span>Valeur nette</span><b>'+fmt(net)+'</b></div>'+
   '<div class="acts"><button class="btn alt sm" data-a="borrow"'+(G.loan+50000>lim?' disabled':'')+'>Emprunter '+fmtk(Math.max(50000,Math.round(lim/6/50000)*50000))+'</button><button class="btn alt sm" data-a="repay"'+(G.loan<=0?' disabled':'')+'>Rembourser</button></div>'+
@@ -216,6 +216,7 @@ function menuPanel(){const tab=UI.ctab||'fin',net=G.money-G.loan,y=G.yr,l=G.lyr,
   '<h3>Flotte</h3><div class="setrow"><span>Renouvellement automatique<small>Remplace chaque janvier les véhicules usés si la trésorerie le permet</small></span><button class="btn alt sm" data-a="arenew">'+(G.autoRenew?'Activé':'Désactivé')+'</button></div><div class="acts"><button class="btn alt sm" data-a="journal">Lire le journal de l’année</button></div>'+
   '<h3>Couleur de la compagnie</h3><div class="pal">'+LIVERIES.map(c=>'<button data-a="cocol" data-v="'+c+'" class="'+(c===G.co.color?'on':'')+'" style="background:'+c+'" aria-label="Couleur"></button>').join('')+'</div>';
  else if(tab==='ach')h+=achHtml();
+ else if(tab==='conc')h+=rivHtml();
  else if(tab==='stats'){const H=(G.hist||[]).filter((x,i,a)=>i%Math.max(1,Math.floor(a.length/80))===0);const Y=[];for(const x of G.hist||[])if(x.m%12===11)Y.push(x);
   h+='<h3>Trésorerie</h3>'+svgChart([{v:H.map(x=>x.money),c:'#e0552b'}],360,150,fmtk)+'<h3>Recettes et dépenses par an</h3>'+svgChart([{v:Y.map(x=>x.inc),c:'#2f8a4a',bar:1,off:-.55},{v:Y.map(x=>x.cost),c:'#c8372d',bar:1,off:.55}],360,150,fmtk)+
   '<h3>Voyageurs et fret cumulés</h3>'+svgChart([{v:H.map(x=>x.pax),c:'#2f5d8c'},{v:H.map(x=>x.frt),c:'#9a6332'}],360,150,v=>Math.round(v).toLocaleString('fr-FR'))+'<p class="sub">Bleu : voyageurs. Brun : fret.</p>'}
@@ -230,7 +231,7 @@ function missionsPanel(){const M=G.missions||[],on=M.filter(m=>m.st==='on'),off=
   (done.length?'<h3>Terminées</h3>'+done.map(m=>'<div class="ev">'+(m.st==='ok'?'✓ ':'✕ ')+esc(missionText(m))+'</div>').join(''):''))}
 function setPanel_(){const seg=(k,items)=>'<div class="seg2">'+items.map(([v,l])=>'<button data-a="set" data-k="'+k+'" data-v="'+v+'" class="'+(String(SET[k])===String(v)?'on':'')+'">'+l+'</button>').join('')+'</div>';
  setPanel(head('Paramètres')+
-  '<div class="setrow"><span>Qualité graphique<small>Ombres, résolution et distance d’affichage</small></span>'+seg('quality',[['bas','Basse'],['moyen','Moyenne'],['haut','Haute']])+'</div>'+
+  '<div class="setrow"><span>Qualité graphique<small>Ombres, effets de lumière, résolution et distance d’affichage</small></span>'+seg('quality',[['bas','Basse'],['moyen','Moyenne'],['haut','Haute'],['ultra','Ultra']])+'</div>'+
   '<div class="setrow"><span>Jour et nuit<small>Les fenêtres s’allument la nuit</small></span>'+seg('daynight',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="setrow"><span>Durée d’une journée<small>En minutes réelles à vitesse 1×</small></span>'+seg('daylen',[[2,'2'],[4,'4'],[8,'8']])+'</div>'+
   '<h3>Commandes</h3>'+
@@ -243,7 +244,7 @@ function setPanel_(){const seg=(k,items)=>'<div class="seg2">'+items.map(([v,l])
   '<div class="setrow"><span>Noms sur la carte</span>'+seg('labels',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="setrow"><span>Sauvegarde automatique<small>Chaque mois de jeu</small></span>'+seg('autosave',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="acts"><button class="btn" data-a="savenow">Sauvegarder maintenant</button><button class="btn alt" data-a="newgame">Nouvelle partie</button></div>')}
-function applySet(){document.body.classList.toggle('big',!!SET.big);const q=QUAL[SET.quality]||QUAL.haut;E.maxDpr=q.dpr;E.shadowOn=q.sh;SC.treeF=q.tree;SC.bldF=q.bld;resize();document.documentElement.style.setProperty('--co',G.co?G.co.color:'#e0552b')}
+function applySet(){document.body.classList.toggle('big',!!SET.big);const q=QUAL[SET.quality]||QUAL.haut;E.maxDpr=q.dpr;E.shadowOn=q.sh;E.post=q.post;E.msaa=q.msaa;E.bloom=q.bloom;SC.treeF=q.tree;SC.bldF=q.bld;resize();document.documentElement.style.setProperty('--co',G.co?G.co.color:'#e0552b')}
 function ask(title,val,cb){const d=$('dlg');d.innerHTML='<div><h2>'+esc(title)+'</h2><input type="text" id="dlgI" maxlength="32"><div class="acts"><button class="btn alt" id="dlgC">Annuler</button><button class="btn" id="dlgO">Valider</button></div></div>';
  const i=$('dlgI');i.value=val;d.hidden=false;setTimeout(()=>{i.focus();i.select()},50);const close=()=>{d.hidden=true;d.innerHTML=''};$('dlgC').onclick=close;
  const ok=()=>{const v=i.value.trim().slice(0,32);close();if(v)cb(v)};$('dlgO').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape')close()}}
@@ -255,6 +256,8 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
  switch(a){
   case'close':closePanel();if(UI.lpick){UI.lpick=null;hint()}break;
   case'ctab':UI.ctab=v;break;
+  case'rbuy':{const R=RIV.by(v);if(!R)break;const r=rivBuy(R);if(r!==true)toast(r,'bad');else{toast(R.name+' rachetée ! Ses lignes et ses bus sont à toi.','good');sfx('win');achTick();save()}break}
+  case'rgo':{const s=[...RIV.stops.values()].find(s=>s.own===v);if(s){closePanel();camGo(s.x,s.z,Math.min(E.cam.dist,900))}break}
   case'renew':{const r=renew(o);if(r!==true)toast(r,'bad');else{toast(o.name+' remis à neuf','good');sfx('build');achTick()}break}
   case'arenew':G.autoRenew=!G.autoRenew;break;
   case'journal':showJournal();break;
@@ -468,11 +471,11 @@ function lineOverlay(){const g=new Geo();
  if(!TMESH.lines)TMESH.lines=E.mesh(g,true);else E.update(TMESH.lines,g)}
 
 /* ---------- bus : rendu ---------- */
-function busMats(){const cnt={};for(const b of G.buses)cnt[b.v]=(cnt[b.v]||0)+1;for(const v of RVEH)E.inst(MOD.bus[v.id],cnt[v.id]||0);const m=new Float32Array(16);
- for(const b of G.buses){const v=RVEHI[b.v];let x,y,z,dx,dz;
+function busMats(){const cnt={};const AB=[...G.buses,...RIV.buses];for(const b of AB)cnt[b.v]=(cnt[b.v]||0)+1;for(const v of RVEH)E.inst(MOD.bus[v.id],cnt[v.id]||0);const m=new Float32Array(16);
+ for(const b of AB){const v=RVEHI[b.v];let x,y,z,dx,dz;
   let dy=0;const vm=vMode(v);
   if(b.path){const q=busPos(b,b.F-v.len/2);x=q.x;y=q.y;z=q.z;const f=busPos(b,b.F),r=busPos(b,b.F-v.len);dx=f.x-r.x;dz=f.z-r.z;dy=vm==='air'?f.y-r.y:0}
-  else{const s=RD.stops.get(b.cur);if(!s)continue;const ca=Math.cos(s.ang),sa=Math.sin(s.ang),idx=G.buses.filter(o=>o.cur===s.id&&!o.path).indexOf(b);
+  else{const s=stopGet(b.cur);if(!s)continue;const ca=Math.cos(s.ang),sa=Math.sin(s.ang),idx=AB.filter(o=>o.cur===s.id&&!o.path).indexOf(b);
    if(vm==='eau'){x=s.x+ca*30-sa*(idx*14-8);z=s.z+sa*30+ca*(idx*14-8);y=-.15;dx=-sa;dz=ca}else if(vm==='air'){x=s.x+ca*(-110+idx*42)-sa*58;z=s.z+sa*(-110+idx*42)+ca*58;y=s.y0+.3+(v.mod==='plane1'?2.6:v.mod==='plane2'?2.4:3);dx=-sa;dz=ca}
    else{x=s.x-Math.sin(s.ang)*1.7;z=s.z+Math.cos(s.ang)*1.7;y=RD.y(x,z);dx=Math.cos(s.ang);dz=Math.sin(s.ang)}}
   if(vm==='air'&&b.path)y+=v.mod==='plane1'?2.6:v.mod==='plane2'?2.4:3;
@@ -486,7 +489,7 @@ function hud(){const m=$('money'),t=fmt(G.money);if(m.textContent!==t){m.textCon
  if($('coN').textContent!==G.co.name){$('coN').textContent=G.co.name;$('coL').textContent=G.co.name.replace(/^(Compagnie|Société|Les|La|Le)\s+(d[eu’']\s*|des\s+|de l’)?/i,'').charAt(0).toUpperCase()||'C'}
  const nOff=(G.missions||[]).filter(m=>m.st==='offre').length,bd=$('misBd');bd.hidden=!nOff;bd.textContent=nOff;
  $('sunI').style.color=E.night>.5?'#9fb7ff':'#f0c34a'}
-function step(h){G.acc+=h;G.tod=((G.tod||0)+h/(SET.daylen*60))%1;while(G.acc>=MONTH){G.acc-=MONTH;monthTick()}for(const tr of G.trains)upTrain(tr,h);for(const b of G.buses)upBus(b,h);industrySmoke(h);updateXings(h)}
+function step(h){G.acc+=h;G.tod=((G.tod||0)+h/(SET.daylen*60))%1;while(G.acc>=MONTH){G.acc-=MONTH;monthTick()}for(const tr of G.trains)upTrain(tr,h);for(const b of G.buses)upBus(b,h);for(const b of RIV.buses)upBus(b,h);industrySmoke(h);updateXings(h)}
 function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;E.time+=dt;
  if(playing&&G.spd>0){let s=dt*G.spd;while(s>1e-6){const h=Math.min(s,.1);step(h);s-=h}}
  const c=E.cam;
@@ -499,15 +502,15 @@ function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;E.time+=dt;
  E.camUpdate();
  if(TK.dirty){rebuildTrackMesh();UI.ver++}if(TK.treesDirty){rebuildTrees();TK.treesDirty=false}if(TK.townDirty){rebuildTowns(year());TK.townDirty=false}
  const showLines=UI.tool==='lines'||(UI.sel&&UI.sel.k==='line');if(showLines&&UI.lineVer!==UI.ver){lineOverlay();UI.lineVer=UI.ver}
- trainMats();busMats();puffMats(dt);ghostUpdate(dt);bladeMats(E.time);stopMats();barrierMats();
- const o=sceneObjs().concat(trackObjs());for(const v of VEH)o.push({m:MOD.veh[v.id],shadow:true});for(const k in MOD.load)o.push({m:MOD.load[k]});for(const v of RVEH)o.push({m:MOD.bus[v.id],shadow:true});o.push({m:MOD.bpost,shadow:true},{m:MOD.barm,shadow:true},{m:MOD.blight});
+ trainMats();busMats();trafficTick(dt);trafficMats();puffMats(dt);ghostUpdate(dt);bladeMats(E.time);stopMats();barrierMats();
+ const o=sceneObjs().concat(trackObjs());for(const m of MOD.cars)o.push({m,shadow:E.cam.dist<900});for(const v of VEH)o.push({m:MOD.veh[v.id],shadow:true});for(const k in MOD.load)o.push({m:MOD.load[k]});for(const v of RVEH)o.push({m:MOD.bus[v.id],shadow:true});o.push({m:MOD.bpost,shadow:true},{m:MOD.barm,shadow:true},{m:MOD.blight});
  o.push({m:W.water,mode:2,blend:true});
  if(showLines)o.push({m:TMESH.lines});
  if(UI.plan&&TMESH.prev)o.push({m:TMESH.prev,mode:3,blend:true});if(UI.selSeg&&TMESH.sel)o.push({m:TMESH.sel,mode:3,blend:true});
  if(UI.tool==='station'&&UI.ghost&&UI.ghostSt)o.push({m:UI.ghost,mode:3,blend:true});
  o.push({m:MOD.puff,mode:3,blend:true});
  E.render(o);drawOverlay(dt);
- if(playing&&!perf.done){perf.t+=dt;perf.n++;if(perf.t>6){perf.done=true;const fps=perf.n/perf.t;if(fps<24){E.shadowOn=false;if(E.dpr>1.25){E.maxDpr=1.25;resize()}toast('Qualité graphique réduite pour plus de fluidité')}}}
+ if(playing&&!perf.done&&!window.__noPerf){perf.t+=dt;perf.n++;if(perf.t>6){perf.done=true;const fps=perf.n/perf.t;if(fps<24){E.bloom=false;E.msaa=0;if(fps<18)E.shadowOn=false;if(E.dpr>1.25){E.maxDpr=1.25;resize()}toast('Qualité graphique réduite pour plus de fluidité')}}}
  uiT+=dt;if(uiT>.25){uiT=0;hud();opts();pT++;if(UI.panelFn&&pT%2===0&&!UI.comp)UI.panelFn()}
  requestAnimationFrame(loop)}
 function goFull(force){const d=document.documentElement;if(document.fullscreenElement){if(force)document.exitFullscreen().catch(()=>{});return}

@@ -178,4 +178,4 @@ function townObjs(o,cx,cz,BR,dist){for(const t of W.towns){const s=SC.towns[t.ti
  const far=Math.hypot(t.x-cx,t.z-cz)-t.Rs>Math.max(900,dist*.9);
  o.push({m:s.w,mode:4,shadow:sh,cull:c},{m:s.g,mode:5,shadow:sh,cull:c},{m:s.h,mode:5,shadow:sh,cull:c},{m:s.ms,mode:5,shadow:sh,cull:c},{m:s.f,shadow:sh,cull:c},{m:s.sw,cull:c},{m:s.tu,shadow:sh,cull:c});
  if(!far)o.push({m:s.dm,cull:c},{m:s.bl,cull:c},{m:s.aw,cull:c},{m:s.c,cull:c});
- if(dist<2600&&!far)o.push({m:s.tr,shadow:sh,cull:c},{m:s.tp,shadow:sh,cull:c})}}
+ if(dist<2600&&!far)o.push({m:s.tr,mode:6,shadow:sh,cull:c},{m:s.tp,mode:6,shadow:sh,cull:c})}}

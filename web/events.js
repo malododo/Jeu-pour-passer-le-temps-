@@ -3,7 +3,7 @@
 const DIFF=[{n:'Facile',money:250000,rev:1.25,run:.8},{n:'Normal',money:120000,rev:1,run:1},{n:'Difficile',money:70000,rev:.85,run:1.2}];
 const SET=Object.assign({quality:'haut',daynight:true,sound:true,labels:true,autosave:true,daylen:4,haptic:true,big:false,fs:true,tuto:false},(()=>{try{return JSON.parse(localStorage.getItem('ldh-set')||'{}')}catch(e){return{}}})());
 function saveSet(){try{localStorage.setItem('ldh-set',JSON.stringify(SET))}catch(e){}}
-const QUAL={bas:{dpr:1,sh:false,tree:.55,bld:.6},moyen:{dpr:1.3,sh:true,tree:.8,bld:.85},haut:{dpr:1.6,sh:true,tree:1.1,bld:1}};
+const QUAL={bas:{dpr:1,sh:false,tree:.55,bld:.6,post:false},moyen:{dpr:1.25,sh:true,tree:.8,bld:.85,post:true,msaa:0,bloom:false},haut:{dpr:1.5,sh:true,tree:1.1,bld:1,post:true,msaa:4,bloom:true},ultra:{dpr:2,sh:true,tree:1.4,bld:1.2,post:true,msaa:4,bloom:true}};
 
 /* ---------- notifications ---------- */
 function notify(t,kind,at,act){G.feed=G.feed||[];const n={t,kind:kind||'info',at:at||null,act,date:MOIS[G.month%12]+' '+year(),time:performance.now()};G.feed.unshift(n);if(G.feed.length>60)G.feed.length=60;if(typeof showFeed==='function')showFeed(n)}

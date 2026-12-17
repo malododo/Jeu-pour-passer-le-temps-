@@ -5,8 +5,8 @@ function cylZ(g,m,x,y,z,r,len,seg,col){const rot=new Float32Array([1,0,0,0,0,0,1
 
 function buildModels(){
  /* arbres */
- let g=new Geo();g.cyl(null,0,0,0,.35,.25,3.2,5,C('#5b4330'));g.ball(null,0,5.6,0,3.3,C('#557f38',1),6);g.ball(null,1.2,4.6,.6,2.2,C('#4f7a33',1),5);MOD.treeD=E.mesh(g);
- g=new Geo();g.cyl(null,0,0,0,.3,.22,2,5,C('#5b4330'));g.cyl(null,0,1.6,0,2.8,0,6,6,C('#35603a',1));g.cyl(null,0,4.6,0,2.1,0,5.5,6,C('#386540',1));MOD.treeC=E.mesh(g);
+ let g=new Geo();g.cyl(null,0,0,0,.38,.22,4,6,C('#4e3b2b'));g.cyl(M4.trs(0,3.2,0,0,1,1,1),0,0,0,.16,.08,2.2,4,C('#4e3b2b'));g.ball(null,0,5.9,0,3.1,C('#557f38',1),7);g.ball(null,1.6,5,.8,2.3,C('#4d7633',1),6);g.ball(null,-1.4,5.2,-.9,2.2,C('#5e8a3e',1),6);g.ball(null,.3,7.3,-.4,2,C('#64923f',1),6);MOD.treeD=E.mesh(g);
+ g=new Geo();g.cyl(null,0,0,0,.3,.2,2.2,5,C('#4e3b2b'));g.cyl(null,0,1.5,0,3,0,4.2,7,C('#30573a',1));g.cyl(null,0,3.6,0,2.4,0,4,7,C('#35603e',1));g.cyl(null,0,5.6,0,1.7,0,3.6,7,C('#3a6942',1));g.cyl(null,0,7.4,0,1,0,2.8,6,C('#3f7046',1));MOD.treeC=E.mesh(g);
  g=new Geo();g.cyl(null,0,0,0,.3,.2,2.5,5,C('#5b4330'));g.ball(M4.trs(0,0,0,0,1,2.4,1),0,3.6,0,2.1,C('#5c8a3a',1),6);MOD.treeP=E.mesh(g);
  /* bâtiments : murs et toits unitaires */
  g=new Geo();g.box(null,0,0,0,1,1,1,C('#ffffff',1));MOD.wall=E.mesh(g);
@@ -21,6 +21,7 @@ function buildModels(){
  g=new Geo();g.box(null,0,0,0,1.05,.1,1.05,C('#3d3f42'));g.box(null,0,.1,.52,1.04,.5,.02,C('#4a4c50'));g.box(null,0,.1,-.52,1.04,.5,.02,C('#4a4c50'));MOD.balc=E.mesh(g);
  g=new Geo();g.box(null,0,0,0,1.06,.18,1.06,C('#ffffff',1));for(const s2 of[-1,1])g.quad(null,[-.53,.18,s2*.53],[.53,.18,s2*.53],[.53,-.25,s2*.68],[-.53,-.25,s2*.68],C('#ffffff',1));MOD.awn=E.mesh(g);
  g=new Geo();g.cyl(null,0,0,0,.5,.5,1,10,C('#ffffff',1));g.cyl(null,0,1,0,.6,0,.45,10,C('#4f5660'));g.cyl(null,0,1.45,0,.04,.02,.12,4,C('#3a3d40'));MOD.turret=E.mesh(g);
+ MOD.cars=carGeos();
  MOD.port=E.mesh(portGeo());MOD.aero=E.mesh(aeroGeo());
  /* traverse, poteau caténaire, pile de pont */
  g=new Geo();g.box(null,0,-.16,0,.24,.16,2.5,C('#5d4a3b'));MOD.sleeper=E.mesh(g);
@@ -77,7 +78,9 @@ function markGeo(t){const g=new Geo(),st=C('#d8cdb5'),st2=C('#c9bda3'),sl=C('#4f
    for(const[x,z]of[[-S,-S],[S,-S],[-S,S],[S,S]]){g.cyl(null,x,0,z,5,5,17,12,st);g.cyl(null,x,17,z,5.6,0,8,12,sl)}g.box(null,4,0,3,18,24,16,st2);g.roof(null,4,24,3,19,7,17,sl);g.box(null,-S-1.4,0,0,.3,6,5,dk);g.cyl(null,-8,0,-8,4,4,30,10,st);g.cyl(null,-8,30,-8,4.4,0,9,10,sl);break}
   case'phare':g.box(null,6,0,0,9,4.5,7,wh);g.roof(null,6,4.5,0,10,2.6,8,C('#7a3b2e'));for(let k=0;k<4;k++)g.cyl(null,0,k*7,0,3.6-k*.25,3.35-k*.25,7,12,k%2?C('#c8372d'):wh);g.cyl(null,0,28,0,3.2,3.2,.6,12,dk);g.cyl(null,0,28.6,0,2.2,2.2,2.6,12,C('#f4e79a'));g.cyl(null,0,31.2,0,2.6,0,2,12,dk);break}
  return g}
-function busGeo(v){if(v.m)return fleetGeo(v);const g=new Geo(),L=v.len,T=C('#ffffff',1),dk=C('#1f2326'),win=C('#2a3440'),wh=C('#1a1a1a');
+const LAMP='#fff2b3';
+function busGeo(v){if(v.m)return fleetGeo(v);const g=busGeo0(v);if(v.mod!=='omni'){const L=v.len;for(const s of[-1,1])g.box(null,L/2+.01,.75,s*.8,.08,.22,.34,C(LAMP));for(const s of[-1,1])g.box(null,-L/2-.01,.85,s*.85,.06,.18,.22,C('#c0281e'))}return g}
+function busGeo0(v){const g=new Geo(),L=v.len,T=C('#ffffff',1),dk=C('#1f2326'),win=C('#2a3440'),wh=C('#1a1a1a');
  const wheels=(xs,r)=>{for(const x of xs)for(const s of[-1,1])cylZ(g,null,x,r,s*1.15,r,.35,10,wh)};
  if(v.mod==='omni'){g.box(null,-1.6,.9,0,5.4,2.4,2.2,T,C('#3a3a3a'));g.box(null,-1.6,2.1,0,5.6,.25,2.3,C('#2a2a2a'));for(const s of[-1,1])g.box(null,-1.6,1.9,s*1.12,4.4,.6,.05,win);wheels([-3.4,.2],.75);
   g.box(null,1.6,.9,0,1.2,.15,.15,C('#5b4636'));for(const z of[-.6,.6]){const c=C('#6b4a32');g.box(null,3.1,1.1,z,2,.9,.6,c);g.box(null,4.2,1.6,z,.6,.9,.4,c);g.box(null,4.6,2.1,z,.7,.4,.35,c);for(const x of[2.4,3.8])g.box(null,x,0,z,.2,1.1,.2,C('#3b2a1e'))}return g}
@@ -191,7 +194,8 @@ const VEH=[
  {id:'a2',k:'wag',n:'Plat à acier à bogies',y:1932,vmax:100,wt:20,len:16,p:29000,run:1500,cap:40,cg:'acier',mod:'flat2',col:'#4f5a63'}];
 const VEHI={};for(const v of VEH)VEHI[v.id]=v;
 
-function vehGeo(v){const g=new Geo(),L=v.len,T=C('#ffffff',1),dk=C('#232628'),gr=C('#55595c'),blk=C('#1c1c1c'),red=C('#b0362a');
+function vehGeo(v){const g=vehGeo0(v);if(v.k==='loco'){const L=v.len;g.box(null,L/2+.02,2.6,0,.1,.38,.38,C(LAMP));for(const s of[-1,1])g.box(null,L/2+.02,1.25,s*.9,.1,.26,.26,C(LAMP))}return g}
+function vehGeo0(v){const g=new Geo(),L=v.len,T=C('#ffffff',1),dk=C('#232628'),gr=C('#55595c'),blk=C('#1c1c1c'),red=C('#b0362a');
  const under=(h=1.15,w=2.6)=>{g.box(null,0,.35,0,L-1,h-.35,w,dk);for(const s of[-1,1])g.box(null,s*(L/2-.25),.9,0,.3,.5,2.8,red)};
  const bogie=x=>{g.box(null,x,.15,0,2.6,.7,2.4,blk)};
  const win=(y0,h,inset)=>{for(const s of[-1,1])g.box(null,0,y0,s*1.43,L-inset,h,.06,C('#2a3138'))};
@@ -225,3 +229,16 @@ function vehGeo(v){const g=new Geo(),L=v.len,T=C('#ffffff',1),dk=C('#232628'),gr
    for(const s of[-1,1])g.box(null,0,1.4,s*1.43,2.4,2.1,.06,C('#00000040'.slice(0,7)))}
  }
  return g}
+
+/* voitures de la circulation urbaine : fiacre, voiture des années 20, 50 et 70 */
+function carGeos(){const out=[],T=C('#ffffff',1),dk=C('#1d2125'),gl=C('#2a3440'),wh=C('#151515'),cr=C('#c9c9c4'),L=C(LAMP),R=C('#b3241b');
+ const wheels=(g,xs,r,z)=>{for(const x of xs)for(const s of[-1,1])cylZ(g,null,x,r,s*z,r,.22,8,wh)};
+ let g=new Geo();g.box(null,-.4,.55,0,2.4,1.2,1.5,T,dk);g.box(null,-.4,1.75,0,2.5,.12,1.6,dk);for(const s of[-1,1])g.box(null,-.4,1.2,s*.76,1.6,.45,.03,gl);wheels(g,[-1.2,.5],.55,.78);
+  g.box(null,1.4,.75,0,1.6,.1,.1,C('#5b4636'));g.box(null,2.4,.9,0,1.6,.85,.5,C('#6b4a32'));g.box(null,3.2,1.35,0,.5,.8,.35,C('#6b4a32'));for(const x of[1.9,2.9])for(const z of[-.15,.15])g.box(null,x,0,z,.14,.95,.14,C('#3b2a1e'));out.push(E.mesh(g));
+ g=new Geo();g.box(null,0,.45,0,3.9,.55,1.6,T,dk);g.box(null,1.25,.95,0,1.3,.5,1.3,T);g.box(null,-.55,.95,0,1.8,.95,1.45,T);g.box(null,-.55,1.9,0,1.9,.08,1.5,dk);for(const s of[-1,1])g.box(null,-.4,1.35,s*.73,1.4,.4,.03,gl);g.box(null,.4,1.3,0,.05,.45,1.3,gl);
+  wheels(g,[-1.25,1.25],.38,.8);for(const s of[-1,1])g.box(null,1.95,.95,s*.5,.08,.2,.2,L);out.push(E.mesh(g));
+ g=new Geo();g.box(null,0,.35,0,4.3,.65,1.75,T,dk);g.box(null,-.2,1,0,2.3,.65,1.6,T);g.box(null,-.2,1.33,0,2.1,.05,1.5,T);for(const s of[-1,1])g.box(null,-.2,1.05,s*.81,2,.42,.03,gl);g.box(null,1,1.05,0,.05,.4,1.4,gl);g.box(null,-1.35,1.05,0,.05,.4,1.4,gl);
+  wheels(g,[-1.4,1.35],.34,.84);g.box(null,2.16,.55,0,.05,.18,1.5,cr);for(const s of[-1,1]){g.box(null,2.16,.72,s*.62,.06,.22,.22,L);g.box(null,-2.16,.72,s*.65,.05,.16,.22,R)}out.push(E.mesh(g));
+ g=new Geo();g.box(null,0,.3,0,4.1,.6,1.7,T,dk);g.box(null,-.35,.9,0,2.1,.55,1.55,T);for(const s of[-1,1])g.box(null,-.35,.95,s*.78,1.9,.38,.03,gl);g.box(null,.72,.95,0,.05,.38,1.4,gl);g.box(null,-1.42,.95,0,.05,.38,1.4,gl);
+  wheels(g,[-1.35,1.3],.32,.82);for(const s of[-1,1]){g.box(null,2.06,.5,s*.55,.05,.16,.34,L);g.box(null,-2.06,.55,s*.6,.05,.14,.32,R)}out.push(E.mesh(g));
+ return out}

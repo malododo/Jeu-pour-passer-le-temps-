@@ -32,11 +32,11 @@ function markObjs(){if(!SC.marks.length)for(const k of W.marks)SC.marks.push({m:
 function bladeMats(time){const mills=W.marks.filter(m=>m.type==='moulin');E.inst(MOD.blades,mills.length);
  for(const k of mills){const ry=k.ry,y=W.hAt(k.x,k.z)+12,hx=k.x-5.4*Math.sin(ry),hz=k.z-5.4*Math.cos(ry),a=time*.6;
   const T=M4.trs(hx,y,hz,ry-Math.PI/2,1,1,1),c=Math.cos(a),s=Math.sin(a),R=new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);E.put(MOD.blades,M4.mul(T,R),1,1,1,1)}E.flush(MOD.blades)}
-function stopMats(){const all=[...RD.stops.values()],ps=all.filter(s=>s.m==='eau'),as=all.filter(s=>s.m==='air');E.inst(MOD.port,ps.length);E.inst(MOD.aero,as.length);
+function stopMats(){const all=[...RD.stops.values(),...RIV.stops.values()],ps=all.filter(s=>s.m==='eau'),as=all.filter(s=>s.m==='air');E.inst(MOD.port,ps.length);E.inst(MOD.aero,as.length);
  for(const st of ps)E.put(MOD.port,M4.trs(st.x,W.hAt(st.x,st.z)+.1,st.z,-st.ang,1,1,1),1,1,1,1);for(const st of as)E.put(MOD.aero,M4.trs(st.x,st.y0+.05,st.z,-st.ang,1,1,1),1,1,1,1);E.flush(MOD.port);E.flush(MOD.aero);
  E.inst(MOD.stop,all.length-ps.length-as.length);for(const st of all){if(st.m)continue;const nx=-Math.sin(st.ang),nz=Math.cos(st.ang),x=st.x+nx*5.5,z=st.z+nz*5.5;E.put(MOD.stop,M4.trs(x,RD.y(x,z),z,-st.ang+Math.PI,1,1,1),1,1,1,1)}E.flush(MOD.stop)}
 function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base},{m:RD.mesh});const cx=E.cam.tx,cz=E.cam.tz,dist=E.cam.dist,TR=Math.min(3200,900+dist*1.1)*(SC.treeF||1),BR=Math.min(7000,2200+dist*2)*(SC.bldF||1);
- for(const ch of SC.tchunks){if(!ch.d)continue;if(Math.hypot(ch.x-cx,ch.z-cz)>TR+560)continue;const c=[ch.x,ch.y||30,ch.z,600];o.push({m:ch.d,shadow:true,shDist:1600,cull:c},{m:ch.c,shadow:true,shDist:1600,cull:c},{m:ch.p,shadow:true,shDist:1600,cull:c})}
+ for(const ch of SC.tchunks){if(!ch.d)continue;if(Math.hypot(ch.x-cx,ch.z-cz)>TR+560)continue;const c=[ch.x,ch.y||30,ch.z,600];o.push({m:ch.d,mode:6,shadow:true,shDist:1600,cull:c},{m:ch.c,mode:6,shadow:true,shDist:1600,cull:c},{m:ch.p,mode:6,shadow:true,shDist:1600,cull:c})}
  townObjs(o,cx,cz,BR,dist);
  for(const d of W.inds){if(Math.hypot(d.x-cx,d.z-cz)>BR)continue;o.push({m:MOD.ind[d.type],M:d.M||(d.M=indMatrix(d)),shadow:true,cull:[d.x,W.hAt(d.x,d.z),d.z,80]})}
  for(const k of markObjs())if(Math.hypot(k.x-cx,k.z-cz)<BR+2000)o.push(k);o.push({m:MOD.blades,shadow:true},{m:MOD.stop,shadow:true},{m:MOD.port,shadow:true},{m:MOD.aero,shadow:true});return o}
