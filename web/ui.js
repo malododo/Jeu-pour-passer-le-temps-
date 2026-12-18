@@ -5,7 +5,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const UI={tool:'explore',topt:{count:1,type:0,elec:false,mode:'draw',flat:false},sopt:{n:2,len:120,style:0,ang:0},dopt:'piece',sel:null,panelFn:null,anchor:null,plan:null,pend:null,apick:null,lpick:null,comp:null,follow:0,
  ghost:null,ghostSt:null,ghostWhy:'',ghostT:0,autoPitch:true,top:false,lineVer:-1,ver:0};
 const ov=$('ov'),oc=ov.getContext('2d');let playing=false;
-function toast(t,k){const e=document.createElement('div');e.className='toast'+(k?' '+k:'');e.textContent=t;$('toasts').appendChild(e);const a=$('toasts').children;if(a.length>3)a[0].remove();setTimeout(()=>e.remove(),3400)}
+function toast(t,k){const T=$('toasts');T.innerHTML='';const e=document.createElement('div');e.className='toast'+(k?' '+k:'');e.textContent=t;T.appendChild(e);setTimeout(()=>e.remove(),k==='bad'?3000:2200)}
 function resize(){E.resize();ov.width=E.cv.width;ov.height=E.cv.height}
 const wpp=()=>2*E.cam.dist*Math.tan(E.cam.fov/2)/E.H;
 const pick=(x,y)=>E.pick(x,y,W.pickH);
@@ -45,7 +45,7 @@ function hint(){const h=$('hint');let t;
   else t=UI.pend?'Ajuste en touchant un autre point, puis <b>Construire</b>.':UI.anchor?'Touche le point d’arrivée.':'Touche un point de départ (bout de voie ou de gare), puis le point d’arrivée. Tu peux aussi glisser.'}
  else if(HINTS[UI.tool])t=HINTS[UI.tool];
  else t=G.obj<OBJ.length?'<b>Objectif</b> · '+OBJ[G.obj].t:'Tous les objectifs sont atteints. Fais grandir ton empire !';
- if(UI.lastHint!==t){UI.lastHint=t;h.innerHTML=t}}
+ if(UI.lastHint!==t){UI.lastHint=t;h.innerHTML=t;h.classList.remove('fade');clearTimeout(UI.hintT);if(t)UI.hintT=setTimeout(()=>h.classList.add('fade'),4200)}}
 function lockTools(){for(const b of document.querySelectorAll('#sub button')){const lv=+(b.dataset.lv||1);b.classList.toggle('lock',G.lvl<lv)}}
 function clearPlan(){if(UI.link)linkReset();UI.anchor=null;UI.plan=null;UI.pend=null;UI.apick=null;UI.ranchor=null;UI.rpend=null;previewMesh([],true)}
 function setTool(t){const lv=TOOLV[t]||1;if(G.lvl<lv){toast('Débloqué au niveau '+lv+' : '+LEVELS[lv-1].n,'bad');return}
@@ -447,18 +447,18 @@ function camTick(dt){const c=E.cam;
  const cp=$('cmpI');if(cp)cp.style.transform='rotate('+(c.yaw*180/Math.PI)+'deg)'}
 
 /* ---------- surcouche 2D ---------- */
-function pill(x,y,t,font,bg,fg){oc.font=font;const w=oc.measureText(t).width+14,h=parseInt(font.match(/(\d+)px/)[1])+9;oc.fillStyle=bg;oc.beginPath();oc.roundRect?oc.roundRect(x-w/2,y-h/2,w,h,h/2):oc.rect(x-w/2,y-h/2,w,h);oc.fill();
+function pill(x,y,t,font,bg,fg){oc.font=font;const w=oc.measureText(t).width+10,h=parseInt(font.match(/(\d+)px/)[1])+6;oc.fillStyle=bg;oc.beginPath();oc.roundRect?oc.roundRect(x-w/2,y-h/2,w,h,h/2):oc.rect(x-w/2,y-h/2,w,h);oc.fill();
  oc.fillStyle=fg;oc.textAlign='center';oc.textBaseline='middle';oc.fillText(t,x,y+.5);return w}
 const onScr=(p,m)=>p&&p.w<E.cam.dist*2.6+1800&&p.x>-m&&p.y>-m&&p.x<E.W+m&&p.y<E.H+m;
 function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);oc.setTransform(d,0,0,d,0,0);if(!playing)return;
  const far=E.cam.dist;
  if(SET.labels)for(const t of W.towns){if(far>[1e9,9500,5200,2600][t.tier])continue;const p=E.proj(t.x,W.hAt(t.x,t.z)+60,t.z);if(!onScr(p,80))continue;
-  pill(p.x,p.y-10,t.name,"700 "+[19,16,15,13][t.tier]+"px 'Barlow Condensed',sans-serif",'rgba(18,40,27,.84)','#fff');if(far<[1e9,6000,3500,1800][t.tier])pill(p.x,p.y+12,Math.round(t.pop).toLocaleString('fr-FR')+' hab.','600 12px Barlow,sans-serif','rgba(246,240,224,.9)','#1c2a21')}
- if(SET.labels&&far<480)for(const m of W.marks){const p=E.proj(m.x,W.hAt(m.x,m.z)+(m.type==='cathedrale'||m.type==='chateau'?48:30),m.z);if(onScr(p,40))pill(p.x,p.y,m.name,'italic 600 11.5px Barlow,sans-serif','rgba(255,255,255,.78)','#3a2f22')}
- if(SET.labels&&far<1200)for(const dd of W.inds){const p=E.proj(dd.x,W.hAt(dd.x,dd.z)+8,dd.z);if(onScr(p,60))pill(p.x,p.y,INDT[dd.type].s,'600 11px Barlow,sans-serif','rgba(255,255,255,.82)','#2a2a2a')}
+  pill(p.x,p.y-10,t.name,"700 "+[16,14,12.5,11.5][t.tier]+"px 'Barlow Condensed',sans-serif",'rgba(18,40,27,.7)','#fff');if(far<[3200,1700,1000,650][t.tier])pill(p.x,p.y+8,Math.round(t.pop).toLocaleString('fr-FR')+' hab.','600 10px Barlow,sans-serif','rgba(246,240,224,.82)','#1c2a21')}
+ if(SET.labels&&far<300)for(const m of W.marks){const p=E.proj(m.x,W.hAt(m.x,m.z)+(m.type==='cathedrale'||m.type==='chateau'?48:30),m.z);if(onScr(p,40))pill(p.x,p.y,m.name,'italic 600 10px Barlow,sans-serif','rgba(255,255,255,.7)','#3a2f22')}
+ if(SET.labels&&far<700)for(const dd of W.inds){const p=E.proj(dd.x,W.hAt(dd.x,dd.z)+8,dd.z);if(onScr(p,60))pill(p.x,p.y,INDT[dd.type].s,'600 10px Barlow,sans-serif','rgba(255,255,255,.75)','#2a2a2a')}
  /* icônes d'arrêts et de gares, visibles à toutes les distances */
  const linesOf=id=>G.lines.filter(l=>l.stops.includes(id));
- const pin=(s,y,kind)=>{const p=E.proj(s.x,y,s.z);if(!onScr(p,30))return null;const ls=linesOf(s.id),R=far<1500?12:far<5000?10:8;
+ const pin=(s,y,kind)=>{const p=E.proj(s.x,y,s.z);if(!onScr(p,30))return null;const ls=linesOf(s.id),R=far<1500?9.5:far<5000?8:6.5;
   const bg=kind==='rail'?'#9a3f2c':s.m==='eau'?'#1f6f8b':s.m==='air'?'#5b4a8c':'#2f5d8c';
   oc.save();oc.translate(p.x,p.y);oc.fillStyle='rgba(0,0,0,.28)';oc.beginPath();oc.arc(0,1.5,R+2,0,7);oc.fill();
   oc.fillStyle='#fff';oc.beginPath();oc.arc(0,0,R+2,0,7);oc.fill();oc.fillStyle=bg;oc.beginPath();oc.arc(0,0,R,0,7);oc.fill();
@@ -469,8 +469,8 @@ function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect
   else if(s.m==='air'){oc.beginPath();oc.moveTo(0,-8);oc.lineTo(1.6,-2);oc.lineTo(8,2);oc.lineTo(8,3.5);oc.lineTo(1.6,1.5);oc.lineTo(1,6);oc.lineTo(3,7.5);oc.lineTo(-3,7.5);oc.lineTo(-1,6);oc.lineTo(-1.6,1.5);oc.lineTo(-8,3.5);oc.lineTo(-8,2);oc.lineTo(-1.6,-2);oc.closePath();oc.fill()}
   else{oc.beginPath();oc.roundRect(-6,-7,12,12,2.5);oc.fill();oc.fillStyle=bg;oc.fillRect(-4.5,-5,9,4.5);oc.fillStyle='#fff';oc.beginPath();oc.arc(-3.5,6,1.6,0,7);oc.arc(3.5,6,1.6,0,7);oc.fill()}
   oc.restore();return{p,R}};
- const stopLbl=(s,y,bg,kind)=>{const pp=pin(s,y,kind);if(!pp)return;const{p,R}=pp;if(far>(kind==='rail'?2600:1600)&&UI.tool!=='lines'&&UI.tool!=='stop')return;
-  const w=pill(p.x,p.y-R-14,s.name,'600 12px Barlow,sans-serif',bg,'#fff');let bx=p.x-w/2+4;
+ const stopLbl=(s,y,bg,kind)=>{const pp=pin(s,y,kind);if(!pp)return;const{p,R}=pp;if(far>(kind==='rail'?900:420)&&UI.tool!=='lines'&&UI.tool!=='stop'&&!UI.lpick)return;
+  const w=pill(p.x,p.y-R-11,s.name,'600 10.5px Barlow,sans-serif',bg,'#fff');let bx=p.x-w/2+4;
   for(const c of supplies(s)){const q=s.cargo[c]||0,bw=Math.min(40,3+q/10);oc.fillStyle=CARGO[c].c;oc.fillRect(bx,p.y-R-14+11,bw,5);bx+=bw+3}
   if(UI.lpick){const i=UI.lpick.stops.indexOf(s.id);if(i>=0)pill(p.x+R+10,p.y-R-4,String(i+1),"700 14px 'Barlow Condensed',sans-serif",'#f0c34a','#1c2a21')}};
  for(const s of TK.sts.values())stopLbl(s,s.y+14,'#9a3f2c','rail');
@@ -478,7 +478,7 @@ function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect
  if(UI.apick){const p=E.proj(UI.apick.x,UI.apick.y+30,UI.apick.z);if(p)pill(p.x,p.y,'Départ','700 13px Barlow,sans-serif','#f0c34a','#1c2a21')}
  for(const tr of[...G.trains,...G.buses]){if(tr.st!=='nopath'||!tr.pos)continue;const q=tr.pos[0],p=E.proj(q[0],q[1]+9,q[2]);if(p)pill(p.x,p.y,'⚠','700 13px Barlow,sans-serif','#e0552b','#fff')}
  if(UI.sel&&UI.sel.k==='veh'&&UI.sel.o.pos){const q=UI.sel.o.pos[0],p=E.proj(q[0],q[1]+3,q[2]);if(p){oc.strokeStyle='#fff';oc.lineWidth=2;oc.setLineDash([5,4]);oc.beginPath();oc.arc(p.x,p.y,22,0,7);oc.stroke();oc.setLineDash([])}}
- for(const pp of G.pops){if(!pp.snd){pp.snd=1;if(pp.t[0]==='+'&&Math.hypot(pp.x-E.cam.tx,pp.z-E.cam.tz)<E.cam.dist*1.5&&E.time-(UI.lastCash||0)>.4){UI.lastCash=E.time;sfx('cash')}}pp.l+=dt;const p=E.proj(pp.x,pp.y,pp.z);if(!p)continue;oc.globalAlpha=Math.min(1,(2.2-pp.l)*2);oc.font="700 17px 'Barlow Condensed',sans-serif";oc.textAlign='center';oc.lineWidth=3.5;oc.strokeStyle='rgba(20,30,20,.85)';
+ for(const pp of G.pops){if(!pp.snd){pp.snd=1;if(pp.t[0]==='+'&&Math.hypot(pp.x-E.cam.tx,pp.z-E.cam.tz)<E.cam.dist*1.5&&E.time-(UI.lastCash||0)>.4){UI.lastCash=E.time;sfx('cash')}}pp.l+=dt;const p=E.proj(pp.x,pp.y,pp.z);if(!p)continue;oc.globalAlpha=Math.min(1,(2.2-pp.l)*2);oc.font="700 14px 'Barlow Condensed',sans-serif";oc.textAlign='center';oc.lineWidth=3;oc.strokeStyle='rgba(20,30,20,.85)';
   const y=p.y-pp.l*28;oc.strokeText(pp.t,p.x,y);oc.fillStyle=pp.c;oc.fillText(pp.t,p.x,y)}oc.globalAlpha=1;G.pops=G.pops.filter(p=>p.l<2.2);
  if(UI.tool==='rail'&&far<2000)for(const n of TK.nodes.values()){if(n.segs.length>1)continue;const p=E.proj(n.x,n.y+.5,n.z);if(!onScr(p,0))continue;oc.fillStyle='rgba(255,255,255,.95)';oc.strokeStyle='#16301f';oc.lineWidth=2.5;oc.beginPath();oc.arc(p.x,p.y,7,0,7);oc.fill();oc.stroke()}
  if(UI.anchor){const p=E.proj(UI.anchor.x,W.pickH(UI.anchor.x,UI.anchor.z)+1,UI.anchor.z);if(p){const a=.5+.5*Math.sin(E.time*5);oc.strokeStyle='rgba(240,195,74,'+(.6+a*.4)+')';oc.lineWidth=3.5;oc.beginPath();oc.arc(p.x,p.y,11+a*5,0,7);oc.stroke()}}
