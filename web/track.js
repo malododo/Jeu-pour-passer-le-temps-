@@ -57,7 +57,7 @@ function findRoute(starts,targets,opts){
  if(!found)return null;const path=[];let e=found;while(e){path.push([e.sg,e.dir]);if(!e.prev)break;e=e.prev}path.reverse();return{path,start:e.start,cost:found.g}}
 
 /* ---------- accroche ---------- */
-function snapAt(x,z,r,opt={}){let bn=null,bd=r;for(const n of TK.nodes.values()){const d=Math.hypot(n.x-x,n.z-z);if(d<bd){bd=d;bn=n}}
+function snapAt(x,z,r,opt={}){let bn=null,bd=r;for(const n of TK.nodes.values()){if(n.term)continue;const d=Math.hypot(n.x-x,n.z-z);if(d<bd){bd=d;bn=n}}
  if(bn)return{kind:'node',node:bn,x:bn.x,z:bn.z};
  let bs=null,bq=null;bd=r*.85;for(const sg of TK.segs.values()){if(opt.noStation&&sg.st)continue;for(const q of sg.sm){const d=Math.hypot(q.x-x,q.z-z);if(d<bd){bd=d;bs=sg;bq=q}}}
  if(bs){if(bq.s<6||bq.s>bs.len-6)return null;return{kind:'seg',sg:bs,q:bq,x:bq.x,z:bq.z}}return null}
@@ -132,7 +132,7 @@ function applyTrack(plan,o){
 
 /* ---------- gares ---------- */
 function stFrame(x,z,a){return{d:[Math.cos(a),Math.sin(a)],s:[-Math.sin(a),Math.cos(a)]}}
-function stRect(st,pad){const half=(st.n-1)/2*TRK;return{x0:-st.len/2-pad,x1:st.len/2+pad,z0:-half-7.5-pad,z1:half+6.8+(st.style>=1&&st.len>=52?37:st.style===1?27:23)+pad}}
+function stRect(st,pad){const half=(st.n-1)/2*TRK;return{x0:-st.len/2-pad,x1:st.len/2+(st.term?20:0)+pad,z0:-half-7.5-pad,z1:half+6.8+(st.style>=1&&st.len>=52?37:st.style===1?27:23)+pad}}
 function toLocal(st,x,z){const f=stFrame(st.x,st.z,st.ang),dx=x-st.x,dz=z-st.z;return[dx*f.d[0]+dz*f.d[1],dx*f.s[0]+dz*f.s[1]]}
 function inStation(x,z,pad,skip){for(const st of TK.sts.values()){if(st===skip)continue;const[u,v]=toLocal(st,x,z),r=stRect(st,pad);if(u>r.x0&&u<r.x1&&v>r.z0&&v<r.z1)return st}return null}
 function stationCheck(st){const r=stRect(st,0),f=stFrame(st.x,st.z,st.ang);let mn=1e9,mx=-1e9,sum=0,c=0;
@@ -155,14 +155,14 @@ function buildStation(st){
  st.segs=[];st.nodes=[];const half=(st.n-1)/2*TRK;
  for(let k=0;k<st.n;k++){const off=k*TRK-half,ax=st.x+f.s[0]*off-f.d[0]*st.len/2,az=st.z+f.s[1]*off-f.d[1]*st.len/2,bx=ax+f.d[0]*st.len,bz2=az+f.d[1]*st.len;
   const A=st.nodeIds?TK.nodes.get(st.nodeIds[k*2]):null,B=st.nodeIds?TK.nodes.get(st.nodeIds[k*2+1]):null;
-  const na=A||mkNode(ax,az,st.y,f.d[0],f.d[1],st.id),nb=B||mkNode(bx,bz2,st.y,f.d[0],f.d[1],st.id);na.st=nb.st=st.id;
+  const na=A||mkNode(ax,az,st.y,f.d[0],f.d[1],st.id),nb=B||mkNode(bx,bz2,st.y,f.d[0],f.d[1],st.id);na.st=nb.st=st.id;nb.term=!!st.term;
   const L=st.len,p=[[ax,az],[ax+f.d[0]*L/3,az+f.d[1]*L/3],[ax+f.d[0]*L*2/3,az+f.d[1]*L*2/3],[bx,bz2]];
   const sg=mkSeg(na,nb,p,{type:st.ttype||0,elec:st.elec,st:st.id,pl:k,id:st.segIds?st.segIds[k]:0});for(const q of sg.sm){q.y=st.y;q.br=false}
   st.segs.push(sg.id);st.nodes.push(na.id,nb.id)}
  const pts=[];for(let u=r.x0;u<=r.x1;u+=6)for(let v=r.z0;v<=r.z1;v+=6)pts.push({x:st.x+f.d[0]*u+f.s[0]*v,z:st.z+f.d[1]*u+f.s[1]*v});
  if(clearTreesNear(pts,8))TK.treesDirty=true;if(blockTownNear(pts,9))TK.townDirty=true;
  if(typeof RD!=='undefined'&&RD.cutByStations())TK.townDirty=true;
- st.mesh=E.mesh(stationGeo(st.n,st.len,st.style,st.id,typeof year==='function'?year():1900));st.M=M4.trs(st.x,st.y,st.z,-st.ang,1,1,1);TK.sts.set(st.id,st);TK.dirty=true}
+ window.__stTerm=!!st.term;st.mesh=E.mesh(stationGeo(st.n,st.len,st.style,st.id,typeof year==='function'?year():1900));window.__stTerm=false;st.M=M4.trs(st.x,st.y,st.z,-st.ang,1,1,1);TK.sts.set(st.id,st);TK.dirty=true}
 function removeStation(st){for(const id of st.segs){const sg=TK.segs.get(id);if(sg)delSeg(sg)}for(const id of st.nodes){const n=TK.nodes.get(id);if(n){n.st=0;if(!n.segs.length)TK.nodes.delete(id)}}TK.sts.delete(st.id);TK.dirty=true;if(RD.cutByStations())TK.townDirty=true}
 
 /* ---------- maillage des voies ---------- */
@@ -220,7 +220,7 @@ function cutSeg(sg,s0){if(sg.st||TK.res.get(sg.id))return false;const R=15;
  return true}
 
 /* ---------- tracé automatique entre deux gares ---------- */
-function stEnds(st){const f=stFrame(st.x,st.z,st.ang),out=[];for(const side of[-1,1]){const ids=[];for(let k=0;k<st.n;k++)ids.push(st.nodes[k*2+(side>0?1:0)]);
+function stEnds(st){const f=stFrame(st.x,st.z,st.ang),out=[];for(const side of[-1,1]){if(st.term&&side>0)continue;const ids=[];for(let k=0;k<st.n;k++)ids.push(st.nodes[k*2+(side>0?1:0)]);
  const ns=ids.map(id=>TK.nodes.get(id)).filter(Boolean);out.push({nodes:ns,x:ns.reduce((a,n)=>a+n.x,0)/ns.length,z:ns.reduce((a,n)=>a+n.z,0)/ns.length,y:ns[0].y,dx:f.d[0]*side,dz:f.d[1]*side})}return out}
 function autoPlan(A,B,o){
  const EA=stEnds(A),EB=stEnds(B);let best=null;

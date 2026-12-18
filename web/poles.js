@@ -55,3 +55,23 @@ function stationAccess(st,charge){try{const half=(st.n-1)/2*TRK,bz=half+6.8+7+14
 window.preOverlay=function(){const far=E.cam.dist;if(far<=950||!TK.segs.size)return;const a=Math.min(1,(far-950)/500);oc.lineCap='round';oc.lineJoin='round';
  const st=far>3000?6:3;for(const pass of[0,1]){oc.strokeStyle=pass?'rgba(92,64,44,'+(.95*a)+')':'rgba(255,248,230,'+(.55*a)+')';oc.lineWidth=pass?(far>3000?1.6:2.2):(far>3000?3.2:4.2);
   for(const sg of TK.segs.values()){const S=sg.sm;if(!S||S.length<2)continue;oc.beginPath();let on=false;for(let i=0;i<S.length+st-1;i+=st){const q=S[Math.min(i,S.length-1)],p=E.proj(q.x,q.y+1,q.z);if(!p){on=false;continue}if(on)oc.lineTo(p.x,p.y);else{oc.moveTo(p.x,p.y);on=true}}oc.stroke()}}};
+/* règle : une gare donne sur une rue. Le parvis se tourne tout seul vers la rue la plus proche ;
+   s'il n'y a aucune route à moins de 400 m, la gare est refusée. */
+function stFront(st,flip){const half=(st.n-1)/2*TRK,bz=half+6.8+7+14.5,a=st.ang+(flip?Math.PI:0),ca=Math.cos(a),sa=Math.sin(a);return[st.x-sa*bz,st.z+ca*bz]}
+function roadDist(x,z,R){const s=RD.snap(x,z,R);let d=s?Math.hypot(s.x-x,s.z-z):1e9;for(const n of RD.nodes){if(n.dead)continue;const q=Math.hypot(n.x-x,n.z-z);if(q<d&&n.e.some(id=>RD.edges[id]&&!RD.edges[id].dead))d=q}return d}
+{const _sc=stationCheck;stationCheck=function(st){const why=_sc(st);if(why||st._acc)return why;
+ const[ax,az]=stFront(st,false),[bx,bz]=stFront(st,true),da=roadDist(ax,az,450),db=roadDist(bx,bz,450);
+ if(db+6<da){const a0=st.ang;st.ang=a0+Math.PI;const w2=_sc(st);if(w2){st.ang=a0}else{st._acc=db;return ''}}
+ st._acc=Math.min(da,db);if(Math.min(da,db)>420)return 'Une gare doit donner sur une rue : aucune route à moins de 400 m';return why}}
+/* gare terminus : heurtoirs au bout des voies et bâtiment voyageurs en tête de quai */
+{const _sg=stationGeo;stationGeo=function(n,len,style,vid,yr){const g=_sg(n,len,style,vid,yr);if(!window.__stTerm||typeof roundBox!=='function')return g;
+ const half=(n-1)/2*TRK,x0=len/2,WC=C(['#efe3c6','#e8d6b4','#ddd5c6'][style%3]),RC=C(['#5b636c','#2e6b4f','#8a4b3a'][(vid||0)%3]),WH=C('#fbf8f0'),GL=C('#8fd0f5'),RD2=C('#d9412b'),DK=C('#2b2f36'),YE=C('#f2c14e');
+ for(let k=0;k<n;k++){const z=k*TRK-half;roundBox(g,x0-2.2,-.2,z,1.4,1.5,3.2,.3,DK);roundBox(g,x0-2.8,.7,z,.4,.7,2.6,.15,RD2);for(const s of[-1,1])g.ball(null,x0-3.05,1.05,z+s*.8,.28,YE,8)}
+ const bw=2*half+18,bx=x0+9.5,H=style>=1?11:8;roundBox(g,bx,-.3,0,16,H,bw,.8,WC);roundBox(g,bx,H-.6,0,16.8,.8,bw+.8,.3,WH);
+ if(window.TOON_ROOF)addGeo(g,window.TOON_ROOF,bx,H,0,bw+.6,3.6,16.6,Math.PI/2,RC);
+ const nw=Math.max(2,Math.floor(bw/5));for(let i=0;i<nw;i++){const z=-bw/2+(i+.5)*bw/nw;roundBox(g,bx-8.05,1.2,z,.15,3.8,2.4,.6,WH);roundBox(g,bx-8.15,1.4,z,.1,3.3,1.9,.5,GL);if(H>9){roundBox(g,bx-8.05,6.2,z,.15,2.6,2,.5,WH);roundBox(g,bx-8.15,6.4,z,.1,2.2,1.6,.4,GL)}}
+ g.cyl(new Float32Array([0,0,1,0,0,1,0,0,-1,0,0,0,bx+8.1,H-2.6,0,1]),0,0,0,1.6,1.6,.25,20,WH);g.cyl(new Float32Array([0,0,1,0,0,1,0,0,-1,0,0,0,bx+8.2,H-2.6,0,1]),0,0,0,1.85,1.85,.2,20,YE);
+ roundBox(g,bx+8.3,-.3,0,4,.7,bw*.6,.3,C('#d8ccb0'));return g}}
+/* terrain retouché (gare, aplanissement) : les tuiles de routes concernées sont refaites à la bonne hauteur */
+{const _rt=W.refreshTerrain;if(_rt)W.refreshTerrain=function(i0,j0,i1,j1,...a){const r=_rt.call(this,i0,j0,i1,j1,...a);try{if(RD.tiles){const G=WD.G,TS=1000;if(!RD.dirtyT)RD.dirtyT=new Set();
+ for(let x=Math.floor(i0*G/TS)-1;x<=Math.floor(i1*G/TS)+1;x++)for(let z=Math.floor(j0*G/TS)-1;z<=Math.floor(j1*G/TS)+1;z++)RD.dirtyT.add(x*4096+z);RD.needMesh=true}}catch(e){}return r}}

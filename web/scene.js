@@ -26,11 +26,13 @@ function rebuildTowns(year,force){
  if(SC.gDirty&&E.townMask){SC.gDirty=false;townGround()}
  const stamp=W.towns.reduce((a,t)=>a+Math.round(townCount(t)/40),0);
  if(force||RD.needMesh||RD.lastYear===undefined||[1910,1925,1950,1960,1975].some(y=>(RD.lastYear<y)!==(year<y))||RD.stamp!==stamp){RD.lastYear=year;RD.needMesh=false;RD.stamp=stamp;RD.buildMesh(year)}}
-function blockTownNear(pts,r){let ch=false;for(const t of W.towns){let near=false;for(const p of pts)if(Math.abs(p.x-t.x)<t.Rs*1.3+r+30&&Math.abs(p.z-t.z)<t.Rs*1.3+r+30){near=true;break}if(!near)continue;
+function blockTownNear(pts,r){let ch=false;const CG=32,grid=new Map();for(const p of pts){const k=Math.floor(p.x/CG)*65536+Math.floor(p.z/CG);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(p)}
+ for(const t of W.towns){let near=false;for(const p of pts)if(Math.abs(p.x-t.x)<t.Rs*1.3+r+30&&Math.abs(p.z-t.z)<t.Rs*1.3+r+30){near=true;break}if(!near)continue;
  for(let k=0;k<t.slots.length;k++){const s=t.slots[k];if(t.blocked.has(k))continue;
   // on teste toute l'emprise du bâtiment (tournée), pas seulement son centre
   const c=Math.cos(s.ry||0),sn=Math.sin(s.ry||0),hw=(s.w||10)/2+r*.75,hl=(s.l||10)/2+r*.75,R=Math.hypot(hw,hl);
-  for(const p of pts){const dx=p.x-s.x,dz=p.z-s.z;if(Math.abs(dx)>R||Math.abs(dz)>R)continue;const u=dx*c-dz*sn,v=dx*sn+dz*c;if(Math.abs(u)<hw&&Math.abs(v)<hl){t.blocked.add(k);ch=true;break}}}}return ch}
+  const gi0=Math.floor((s.x-R)/CG),gi1=Math.floor((s.x+R)/CG),gj0=Math.floor((s.z-R)/CG),gj1=Math.floor((s.z+R)/CG);
+  scan:for(let gi=gi0;gi<=gi1;gi++)for(let gj=gj0;gj<=gj1;gj++){const A=grid.get(gi*65536+gj);if(!A)continue;for(const p of A){const dx=p.x-s.x,dz=p.z-s.z;if(Math.abs(dx)>R||Math.abs(dz)>R)continue;const u=dx*c-dz*sn,v=dx*sn+dz*c;if(Math.abs(u)<hw&&Math.abs(v)<hl){t.blocked.add(k);ch=true;break scan}}}}}return ch}
 /* au chargement d'une partie : rails, gares et routes du joueur libèrent à nouveau leur emprise */
 function reblockAll(){let ch=false;const pts=[];for(const sg of TK.segs.values())for(const q of sg.sm||[])if(!q.tn)pts.push(q);if(pts.length&&blockTownNear(pts,11))ch=true;
  for(const st of TK.sts.values()){const P=[];const f=stFrame(st.x,st.z,st.ang),half=(st.n-1)/2*TRK+9;for(let u=-st.len/2-4;u<=st.len/2+4;u+=6)for(let v=-half;v<=half+16;v+=6)P.push({x:st.x+f.d[0]*u+f.s[0]*v,z:st.z+f.d[1]*u+f.s[1]*v});if(blockTownNear(P,8))ch=true}
@@ -43,7 +45,7 @@ function bladeMats(time){const mills=W.marks.filter(m=>m.type==='moulin');E.inst
 function stopMats(){const all=[...RD.stops.values(),...RIV.stops.values()],ps=all.filter(s=>s.m==='eau'),as=all.filter(s=>s.m==='air');E.inst(MOD.port,ps.length);E.inst(MOD.aero,as.length);
  for(const st of ps)E.put(MOD.port,M4.trs(st.x,W.hAt(st.x,st.z)+.1,st.z,-st.ang,1,1,1),1,1,1,1);for(const st of as)E.put(MOD.aero,M4.trs(st.x,st.y0+.05,st.z,-st.ang,1,1,1),1,1,1,1);E.flush(MOD.port);E.flush(MOD.aero);
  E.inst(MOD.stop,all.length-ps.length-as.length);for(const st of all){if(st.m)continue;const nx=-Math.sin(st.ang),nz=Math.cos(st.ang),x=st.x+nx*5.5,z=st.z+nz*5.5;E.put(MOD.stop,M4.trs(x,RD.y(x,z),z,-st.ang+Math.PI,1,1,1),1,1,1,1)}E.flush(MOD.stop)}
-function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base},{m:RD.mesh,mode:9});const cx=E.cam.tx,cz=E.cam.tz,dist=E.cam.dist,TR=Math.min(3200,900+dist*1.1)*(SC.treeF||1),BR=Math.min(7000,2200+dist*2)*(SC.bldF||1);
+function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base});if(RD.tiles)for(const T of RD.tiles.values()){if(T.mesh&&!T.empty)o.push({m:T.mesh,mode:9})}else if(RD.mesh)o.push({m:RD.mesh,mode:9});const cx=E.cam.tx,cz=E.cam.tz,dist=E.cam.dist,TR=Math.min(3200,900+dist*1.1)*(SC.treeF||1),BR=Math.min(7000,2200+dist*2)*(SC.bldF||1);
  const ex=E.eye[0],ez=E.eye[2],L=MOD.lo||{};
  for(const ch of SC.tchunks){if(!ch.d)continue;if(Math.hypot(ch.x-cx,ch.z-cz)>TR+560)continue;const c=[ch.x,ch.y||30,ch.z,600],de=Math.max(0,Math.hypot(ch.x-ex,ch.z-ez)-420);
   // niveau de détail selon la distance à l'œil : complet, allégé, très allégé et éclairci

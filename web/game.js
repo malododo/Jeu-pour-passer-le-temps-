@@ -126,7 +126,7 @@ function monthTick(){
  for(const st of TK.sts.values())catchment(st);
  const allSt=[...TK.sts.values(),...RD.stops.values(),...RIV.stops.values()];
  W.towns.forEach((t,k)=>{const cov=allSt.filter(s=>s.served&&s.towns.includes(k));
-  if(cov.length){t.pop=Math.min((t.cum&&t.cum.length?t.cum[t.cum.length-1]:16000)*.98,t.pop*(1.005+(t.goods>0?.004:0)+(cov.some(s=>!s.bus)?.002:0))+2);const em=evPax(k);for(const s of cov)addCargo(s,'pax',t.pop/12/cov.length*(s.bus?.7:1)*em)}else t.pop*=1.001;t.goods=Math.max(0,(t.goods||0)*.85)});
+  if(cov.length){t.pop=Math.min((t.cum&&t.cum.length?t.cum[t.cum.length-1]:16000)*.98,t.pop*(1.005+(t.goods>0?.004:0)+(cov.some(s=>!s.bus)?.002:0))+2);const em=evPax(k);const D=typeof paxDemand==='function'?paxDemand(t,k):{w:t.pop/12,tou:0};for(const s of cov){const q=(D.w*(s.bus?.7:1)+D.tou*(s.bus?.5:1))/cov.length*em;addCargo(s,'pax',q);s.tq=(s.tq||0)*.7+D.tou*(s.bus?.5:1)/cov.length*em*.3;s.wq=(s.wq||0)*.7+D.w*(s.bus?.7:1)/cov.length*em*.3}}else t.pop*=1.001;t.goods=Math.max(0,(t.goods||0)*.85)});
  W.inds.forEach((d,k)=>{const cov=allSt.filter(s=>s.served&&s.inds.includes(k)),I=INDT[d.type];d.served=cov.length>0;if(!cov.length){d.last=0;return}
   if(I.prod){d.lvl=Math.min(4,d.lvl+.012);const p=I.base*d.lvl*evInd(k);d.last=p;for(const s of cov)addCargo(s,I.prod,p/cov.length)}
   if(I.out&&d.stock>0){const p=d.stock*.9;d.last=p;d.stock=0;for(const s of cov)addCargo(s,I.out,p/cov.length)}});
@@ -170,7 +170,7 @@ function ser(){return{v:3,seed:W.seed,G:{gv:G.gv||1,money:Math.round(G.money),mo
  stops:[...RD.stops.values()].map(s=>({id:s.id,e:s.e,s:s.s,x:s.x,z:s.z,ang:s.ang,name:s.name,cargo:s.cargo,served:s.served,m:s.m,y0:s.y0})),
  lines:G.lines,trains:G.trains.map(t=>({id:t.id,name:t.name,line:t.line,cons:t.cons,liv:t.liv,k:t.k,py:Math.round(t.py),ply:Math.round(t.ply),built:t.built,flip:t.flip})),
  order:TK.order||[],towns:W.towns.map(t=>({p:Math.round(t.pop),b:[...t.blocked]})),inds:W.inds.map(d=>({l:d.lvl,s:d.stock})),
- sts:[...TK.sts.values()].map(s=>({id:s.id,x:s.x,z:s.z,ang:s.ang,n:s.n,len:s.len,style:s.style,name:s.name,cargo:s.cargo,served:s.served,elec:s.elec,segIds:s.segs,nodeIds:s.nodes})),
+ sts:[...TK.sts.values()].map(s=>({id:s.id,x:s.x,z:s.z,ang:s.ang,n:s.n,len:s.len,style:s.style,name:s.name,cargo:s.cargo,served:s.served,elec:s.elec,term:s.term?1:0,segIds:s.segs,nodeIds:s.nodes})),
  nodes:[...TK.nodes.values()].map(n=>[n.id,+n.x.toFixed(2),+n.z.toFixed(2),+n.y.toFixed(2),+n.ax.toFixed(5),+n.az.toFixed(5),n.st]),
  segs:[...TK.segs.values()].filter(s=>!s.st).map(s=>[s.id,s.a,s.b,s.p.map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)]),s.type,s.elec?1:0,s.flat?1:0])}}
 function save(){if(!G.started)return;try{localStorage.setItem(KEY,JSON.stringify(ser()))}catch(e){}}

@@ -69,9 +69,9 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
  snap(x,z,r){let best=null,bd=r;for(const e of this.edges){if(e.cut||!e.on)continue;for(let i=0;i<e.pts.length;i++){const q=e.pts[i],d=Math.hypot(q.x-x,q.z-z);if(d<bd){bd=d;best={e,i,s:e.cum[i],x:q.x,z:q.z}}}}return best},
  cutByStations(){let ch=false;for(const e of this.edges){const c=e.pts.some(q=>inStation(q.x,q.z,1));if(c!==e.scut){e.scut=c;e.cut=!!e.dead||e.scut||e.rcut;ch=true}}if(ch)this.mkGrid();return ch},
  /* croisements avec les voies : passages à niveau, ou route supprimée si la voie la recouvre */
- applyTracks(){const cr=[],xs=[];let ch=false;
+ applyTracks(){/* en ville et au village : jamais de route qui traverse les rails (la rue est coupée) ; passages à niveau en campagne */const cr=[],xs=[];let ch=false;
   for(const e of this.edges){let run=0,maxRun=0,hits=[],grp=[];for(let i=0;i<e.pts.length;i++){const q=e.pts[i],s=nearTrackSample(q.x,q.z,6.5);if(s){run++;hits.push(s);grp.push([i,s])}else{if(run)maxRun=Math.max(maxRun,run);run=0}}maxRun=Math.max(maxRun,run);
-   if(e.dead)continue;const rc=maxRun>=4;if(rc!==e.rcut){e.rcut=rc;ch=true}e.cut=e.scut||e.rcut;if(rc)continue;for(const s of hits)cr.push({x:s.x,z:s.z,y:s.y+.4});
+   if(e.dead)continue;const rc=maxRun>=4||(hits.length>0&&(e.len||0)<260&&hits.some(h=>inTownZone(h.x,h.z)));if(rc!==e.rcut){e.rcut=rc;ch=true}e.cut=e.scut||e.rcut;if(rc)continue;for(const s of hits)cr.push({x:s.x,z:s.z,y:s.y+.4});
    // un passage à niveau par voie croisée
    for(const[i,s]of grp){if(xs.some(x=>x.sg===s.sg&&Math.hypot(x.x-s.x,x.z-s.z)<14))continue;const a=e.pts[Math.max(0,i-1)],b=e.pts[Math.min(e.pts.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;
     xs.push({x:s.x,z:s.z,y:s.y+.4,sg:s.sg,dx:dx/l,dz:dz/l,tx:s.tx,tz:s.tz,closed:false,arm:0,e:e.id})}}
@@ -93,14 +93,24 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const[eid,to]of chain){const e=this.edges[eid];pts=pts.concat(this.part(e,to===e.b?0:e.len,to===e.b?e.len:0).slice(1))}
   pts=pts.concat(this.part(eb,bestN===eb.a?0:eb.len,B.s).slice(1));return pts},
  part(e,s0,s1){const out=[this.at(e,s0)];const C=e.cum;if(s0<s1){for(let i=0;i<C.length;i++)if(C[i]>s0&&C[i]<s1)out.push(e.pts[i])}else{for(let i=C.length-1;i>=0;i--)if(C[i]<s0&&C[i]>s1)out.push(e.pts[i])}out.push(this.at(e,s1));return out},
- buildMesh(year){this.activate();const g=new Geo(),tn=E.toon,dirt=C(tn?'#cfa874':'#bfae8c'),asph=C(tn?(year<1950?'#8a8d94':year<1975?'#5f6470':'#4a4f5c'):'#6f6e6b'),pav=C(tn?'#9b958f':'#a89f90'),edgeC=C(tn?'#ffffff':'#d9d2c2'),side=C(tn?'#e6dccb':'#c2baa9'),side0=C(tn?'#d8c9ad':'#b3a98f');
+ buildMesh(year){this.activate();
+  /* maillage découpé en tuiles de 1 km : on ne reconstruit que les tuiles où quelque chose a changé (fini le gel à chaque construction) */
+  const TS=1000,tk=(x,z)=>Math.floor(x/TS)*4096+Math.floor(z/TS),yb=[1910,1925,1950,1960,1975].filter(q=>year>=q).length,sig=new Map(),addS=(k,v)=>{const a=sig.get(k);if(a)a.push(v);else sig.set(k,[v])};
+  for(const t of W.towns)addS(tk(t.x,t.z),'t'+t.ti+':'+(townCount(t)?1:0));
+  for(const e of this.edges){if(e.cut||!e.on)continue;const p=e.pts[e.pts.length>>1];addS(tk(p.x,p.z),e.id+':'+e.pts.length+':'+e.kind+(e.av?1:0)+':'+Math.round(e.pts[0].x)+':'+Math.round(e.pts[e.pts.length-1].z))}
+  for(const n of this.nodes){if(!n.e.some(id=>!this.edges[id].cut&&this.edges[id].on))continue;addS(tk(n.x,n.z),'n'+n.id)}
+  if(!this.tiles)this.tiles=new Map();const dirtyT=this.dirtyT||new Set();this.dirtyT=new Set();const todo=new Map();
+  for(const[k,v]of sig){const sg=yb+'|'+v.join(','),T=this.tiles.get(k);if(!T||T.sig!==sg||dirtyT.has(k)){todo.set(k,new Geo());this.tiles.set(k,T||{sig:'',mesh:null});this.tiles.get(k).sig=sg}}
+  for(const[k,T]of this.tiles)if(!sig.has(k)&&T.mesh){E.update(T.mesh,new Geo());T.sig='';T.empty=true}
+  if(!todo.size)return;let g=null;const at=(x,z)=>{g=todo.get(tk(x,z))||null;return g};
+  const tn=E.toon,dirt=C(tn?'#cfa874':'#bfae8c'),asph=C(tn?(year<1950?'#8a8d94':year<1975?'#5f6470':'#4a4f5c'):'#6f6e6b'),pav=C(tn?'#9b958f':'#a89f90'),edgeC=C(tn?'#ffffff':'#d9d2c2'),side=C(tn?'#e6dccb':'#c2baa9'),side0=C(tn?'#d8c9ad':'#b3a98f');
   const coreE=e=>{const t=this.nodes[e.a].town,p=e.pts[e.pts.length>>1];return t&&Math.hypot(p.x-t.x,p.z-t.z)<t.Rs*.45};
   const strip=(P,w,dy,col)=>{for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy,ex=dx/l*.6,ez=dz/l*.6;
    g.quad(null,[a.x+nx*w-ex,ya,a.z+nz*w-ez],[a.x-nx*w-ex,ya,a.z-nz*w-ez],[b.x-nx*w+ex,yb,b.z-nz*w+ez],[b.x+nx*w+ex,yb,b.z+nz*w+ez],col)}};
   // places centrales pavées
-  for(const t of W.towns){if(!townCount(t)||t.pf)continue;const rr=(TOWN_PLAN[t.tier].r0)-1,y=W.hAt(t.x,t.z)+.03,N=28;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;
+  for(const t of W.towns){if(!at(t.x,t.z))continue;if(!townCount(t)||t.pf)continue;const rr=(TOWN_PLAN[t.tier].r0)-1,y=W.hAt(t.x,t.z)+.03,N=28;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;
    g.tri(null,[t.x,y,t.z],[t.x+Math.cos(a1)*rr,W.hAt(t.x+Math.cos(a1)*rr,t.z+Math.sin(a1)*rr)+.03,t.z+Math.sin(a1)*rr],[t.x+Math.cos(a0)*rr,W.hAt(t.x+Math.cos(a0)*rr,t.z+Math.sin(a0)*rr)+.03,t.z+Math.sin(a0)*rr],year<1910?side0:side)}}
-  for(const e of this.edges){if(e.cut||!e.on)continue;const col=year<1910?(e.kind==='rue'?pav:dirt):(tn&&year<1950&&e.kind==='rue'&&coreE(e))?pav:(tn&&year<1925&&e.kind==='route')?dirt:asph,w=e.av?5.4:e.kind==='rue'?3.6:3.1;const P=e.pts;
+  for(const e of this.edges){if(e.cut||!e.on)continue;{const p=e.pts[e.pts.length>>1];if(!at(p.x,p.z))continue}const col=year<1910?(e.kind==='rue'?pav:dirt):(tn&&year<1950&&e.kind==='rue'&&coreE(e))?pav:(tn&&year<1925&&e.kind==='route')?dirt:asph,w=e.av?5.4:e.kind==='rue'?3.6:3.1;const P=e.pts;
    if(e.kind==='rue')strip(P,w+(e.av?2.2:1.6),.015,year<1910?side0:side);
    if(e.kind==='rue'&&(e.av||e.main||!W.towns[0].pf||RD.nodes[e.a].town!==W.towns[0])){let acc=e.id*7%30,sd=1;const LC=C('#fff2b3'),PC=C('#2d3033');for(let i=1;i<P.length;i++){const q0=P[i-1],q1=P[i],L=Math.hypot(q1.x-q0.x,q1.z-q0.z)||1;acc+=L;if(acc<(e.av?24:34))continue;acc=0;sd=-sd;const nx=-(q1.z-q0.z)/L,nz=(q1.x-q0.x)/L,x=q1.x+nx*sd*(w+1.25),z=q1.z+nz*sd*(w+1.25),y=this.y(q1.x,q1.z);
     g.cyl(null,x,y,z,.08,.06,4.3,4,PC);g.box(null,x,y+4.1,z,.5,.6,.5,LC)}}
@@ -119,9 +129,10 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
      g.quad(null,[a.x+nx*w,ya-1.4,a.z+nz*w],[b.x+nx*w,yb-1.4,b.z+nz*w],[b.x-nx*w,yb-1.4,b.z-nz*w],[a.x-nx*w,ya-1.4,a.z-nz*w],SD);
      e.bacc=(e.bacc||0)+l;if(e.bacc>22&&W.h0At(b.x,b.z)<.2){e.bacc=0;const bed=Math.min(W.hAt(b.x,b.z),-1),hh=yb-1.4-bed;if(hh>.5)g.box(M4.trs(b.x,bed,b.z,-Math.atan2(dz,dx),1,1,1),0,0,0,1.8,hh,w*2+1.2,SD)}}
     else if(year>=1910&&(e.kind==='route'||e.av)&&i%3===0)g.quad(null,[a.x+dx/l*.2-nx*.08,ya,a.z+dz/l*.2-nz*.08],[a.x+dx/l*.2+nx*.08,ya,a.z+dz/l*.2+nz*.08],[a.x+dx/l*3.5+nx*.08,ya,a.z+dz/l*3.5+nz*.08],[a.x+dx/l*3.5-nx*.08,ya,a.z+dz/l*3.5-nz*.08],edgeC)}}
-  for(const n of this.nodes){if(!n.e.some(id=>!this.edges[id].cut&&this.edges[id].on))continue;const y=this.y(n.x,n.z)+.045;const w=n.e.some(id=>this.edges[id].av)?5.6:3.9;const N=10;
+  for(const n of this.nodes){if(!n.e.some(id=>!this.edges[id].cut&&this.edges[id].on))continue;if(!at(n.x,n.z))continue;const y=this.y(n.x,n.z)+.045;const w=n.e.some(id=>this.edges[id].av)?5.6:3.9;const N=10;
    for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;g.tri(null,[n.x,y,n.z],[n.x+Math.cos(a1)*w,y,n.z+Math.sin(a1)*w],[n.x+Math.cos(a0)*w,y,n.z+Math.sin(a0)*w],year<1910||(tn&&year<1950&&n.town&&Math.hypot(n.x-n.town.x,n.z-n.town.z)<n.town.Rs*.45)?pav:(tn&&year<1925&&!n.town)?dirt:asph)}}
-  if(this.mesh)E.update(this.mesh,g);else this.mesh=E.mesh(g,true)}
+  for(const[k,G2]of todo){const T=this.tiles.get(k);T.empty=!G2.i.length;if(T.mesh)E.update(T.mesh,G2);else T.mesh=E.mesh(G2,true)}
+  this.mesh=null;for(const T of this.tiles.values())if(T.mesh&&!T.empty){this.mesh=this.mesh||T.mesh}}
 };
 /* ---------- arrêts et bus ---------- */
 function stopName(x,z){let t=W.towns[0],bd=1e9;for(const o of W.towns){const d=Math.hypot(o.x-x,o.z-z);if(d<bd){bd=d;t=o}}let suf;
@@ -187,7 +198,7 @@ function roadSnap(x,z,r){let bn=null,bd=r;for(const n of RD.nodes){if(n.dead||!n
 function planRoad(a,b){const L=Math.hypot(b.x-a.x,b.z-a.z),res={a,b,ok:true,why:'',cost:0,pts:[]};if(L<16){res.ok=false;res.why='Trop court';return res}
  const N=Math.ceil(L/8);let br=0;for(let i=0;i<=N;i++){const x=a.x+(b.x-a.x)*i/N,z=a.z+(b.z-a.z)*i/N;res.pts.push({x,z});
   if(x<20||z<20||x>WD.MW-20||z>WD.MD-20){res.ok=false;res.why='Hors de la carte'}if(W.h0At(x,z)<.5)br+=L/N;
-  if(i>1&&i<N-1){if(W.inds.some(d=>Math.abs(d.x-x)<55&&Math.abs(d.z-z)<55&&Math.hypot(d.x-x,d.z-z)<55)){res.ok=false;res.why='Une industrie bloque la route'}if(inStation(x,z,2)){res.ok=false;res.why='Une gare bloque la route'}}}
+  if(i>1&&i<N-1){if(W.inds.some(d=>Math.abs(d.x-x)<55&&Math.abs(d.z-z)<55&&Math.hypot(d.x-x,d.z-z)<55)){res.ok=false;res.why='Une industrie bloque la route'}if(inStation(x,z,2)){res.ok=false;res.why='Une gare bloque la route'}if(typeof nearTrackSample==='function'&&nearTrackSample(x,z,5)&&inTownZone(x,z)){res.ok=false;res.why='En ville, une route ne peut pas traverser les rails'}}}
  for(let i=1;i<res.pts.length;i++){const p0=res.pts[i-1],p1=res.pts[i];if(Math.abs(W.hAt(p1.x,p1.z)-W.hAt(p0.x,p0.z))/8>.16&&W.h0At(p1.x,p1.z)>.5){res.ok=false;res.why='Pente trop forte pour une route'}}
  if(br>260){res.ok=false;res.why='Pont routier trop long'}
  res.cost=Math.round((L*60+br*350)/100)*100;return res}
@@ -203,3 +214,5 @@ function applyRoad(p){const end=s=>s.kind==='node'?s.n:s.kind==='edge'&&!s.e.dea
  if(clearTreesNear(pts,7))TK.treesDirty=true;blockTownNear(pts,9);RD.applyTracks();RD.mkGrid();RD.needMesh=true;TK.townDirty=true;return e}
 function removeRoad(e){if(!e.user)return false;e.dead=e.cut=true;e.on=false;for(const nid of[e.a,e.b]){const n=RD.nodes[nid];n.e=n.e.filter(id=>id!==e.id)}
  for(const st of[...RD.stops.values()])if(st.e===e.id)RD.stops.delete(st.id);RD.mkGrid();RD.needMesh=true;TK.townDirty=true;return true}
+
+function inTownZone(x,z){for(const t of W.towns){const R=t.Rs*(W.gv>=2?1.12:1)+25;if(Math.abs(t.x-x)<R&&Math.abs(t.z-z)<R&&Math.hypot(t.x-x,t.z-z)<R)return true}return false}

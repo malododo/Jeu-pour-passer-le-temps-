@@ -54,9 +54,9 @@ function lkPlanBus(P){const{A,B}=P,taken=[],veh=lkBusVeh(A===B&&A.tier<=1);if(!v
  P.items.push(['Ligne de bus '+(A===B?'dans '+A.name:A.name+' ↔ '+B.name),0]);P.veh=veh;P.items.push(['1 × '+veh.n,veh.p]);P.cost+=veh.p}
 function lkPlanRail(P){const{A,B}=P,cons=lkRailCons();if(!cons){P.ok=false;P.why='Aucun train disponible';return}
  P.snap=W.towns.map(t=>[t,new Set(t.blocked)]);P.temp=[];const sts=[];
- const mkSt=(t,o)=>{const g=lkSpot(t,o);if(!g)return null;const s=newStation(g.x,g.z,g.ang,g.n,g.len,g.style);s.y=g.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);P.temp.push(s);P.items.push(['Gare '+deN(s.name),stationCost(s)]);P.cost+=stationCost(s);return s};
+ const mkSt=(t,o)=>{const g=lkSpot(t,o);if(!g)return null;const s=newStation(g.x,g.z,g.ang,g.n,g.len,g.style);lkTerm(s,t,o);s.y=g.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);P.temp.push(s);P.items.push(['Gare '+deN(s.name),stationCost(s)]);P.cost+=stationCost(s);return s};
  for(const[t,o]of[[A,B],[B,A]]){let s=lkStationOf(t,o);if(!s){const g=lkSpot(t,o);if(!g){P.ok=false;P.why='Pas de place pour une gare à '+t.name;return}
-   s=newStation(g.x,g.z,g.ang,g.n,g.len,g.style);s.y=g.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);P.temp.push(s);P.items.push(['Gare '+deN(s.name),stationCost(s)]);P.cost+=stationCost(s)}
+   s=newStation(g.x,g.z,g.ang,g.n,g.len,g.style);lkTerm(s,t,o);s.y=g.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);P.temp.push(s);P.items.push(['Gare '+deN(s.name),stationCost(s)]);P.cost+=stationCost(s)}
   sts.push(s)}
  TK.dirty=true;let ty=0;TTYPE.forEach((q,i)=>{if(q.y<=year()&&i<2)ty=i});
  let p=autoPlan(sts[0],sts[1],{count:1,type:ty,flat:false,elec:false,mode:'auto'});
@@ -98,7 +98,7 @@ function lkPlanFret(P){const{A,B,c}=P,cons=lkFretCons(c);if(!cons){P.ok=false;P.
  P.snap=W.towns.map(t=>[t,new Set(t.blocked)]);P.temp=[];const sts=[];
  for(const[e,o]of[[A,B],[B,A]]){const isT=!!e.Rs;let s=isT?lkStationOf(e,o):lkStationNearInd(e);
   if(!s){const g=isT?lkSpot(e,o):lkSpotNear(e,o);if(!g){P.ok=false;P.why='Pas de place pour une gare près de '+(e.name||INDT[e.type].n);return}
-   s=newStation(g.x,g.z,g.ang,g.n,g.len,g.style);s.y=g.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);P.temp.push(s);P.items.push(['Gare '+deN(s.name),stationCost(s)]);P.cost+=stationCost(s)}
+   s=newStation(g.x,g.z,g.ang,g.n,g.len,g.style);lkTerm(s,t,o);s.y=g.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);P.temp.push(s);P.items.push(['Gare '+deN(s.name),stationCost(s)]);P.cost+=stationCost(s)}
   sts.push(s)}
  if(!supplies(sts[0]).includes(c)){P.ok=false;P.why='La gare de départ ne dessert pas l’industrie';return}if(!accepts(sts[1],c)){P.ok=false;P.why='L’arrivée n’accepte pas cette marchandise';return}
  TK.dirty=true;let ty=0;TTYPE.forEach((q,i)=>{if(q.y<=year()&&i<2)ty=i});
@@ -116,3 +116,6 @@ function lkPlanFret(P){const{A,B,c}=P,cons=lkFretCons(c);if(!cons){P.ok=false;P.
   if(P.ok&&P.cost>G.money){P.ok=false;P.why='Il manque '+fmt(P.cost-G.money)+' pour cette liaison'}opts();hint();openPanel(linkPanel);if(!P.ok)toast(P.why,'bad')}}
 {const _h=linkHint;linkHint=function(){const L=lkState();if(L.mode!=='fret'||L.plan)return _h();return!L.a?'Fret express : touche une <b>industrie</b> qui produit (mine, forêt, ferme…).':'Touche maintenant le <b>client</b> : une usine qui accepte '+esc((CARGO[L.c]&&CARGO[L.c].n)||L.c)+(TOWN_ACC.includes(L.c)?' ou une ville':'')+'.'}}
 {const _o=linkOpts;linkOpts=function(){let h=_o();return h.replace('</div>',"<button data-o=\"lkmode\" data-v=\"fret\""+(lkState().mode==='fret'?' class="on"':'')+(can('freight')?'':' disabled')+">📦 Fret</button></div>")}}
+
+/* Paris : les grandes gares sont des terminus en cul-de-sac, tournées vers la ville d'arrivée */
+function lkTerm(s,t,o){if(!t||t.tier!==0)return;s.term=true;const f=stFrame(s.x,s.z,s.ang);if(f.d[0]*(o.x-s.x)+f.d[1]*(o.z-s.z)>0)s.ang+=Math.PI}

@@ -18,7 +18,7 @@ function newWorld(seed,cfg){resetAll(cfg);W.gv=cfg&&cfg.money!==undefined?(cfg.g
 function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
  d.towns.forEach((t,k)=>{const o=W.towns[k];if(o){o.pop=t.p;o.blocked=new Set(t.b)}});setTimeout(()=>{try{reblockAll()}catch(e){console.error(e)}},0);d.inds.forEach((o,k)=>{if(W.inds[k]){W.inds[k].lvl=o.l;W.inds[k].stock=o.s}});
  for(const n of d.nodes){TK.nodes.set(n[0],{id:n[0],x:n[1],z:n[2],y:n[3],ax:n[4],az:n[5],segs:[],st:n[6]});TK.nid=Math.max(TK.nid,n[0]+1)}
- for(const s of d.sts){const st=newStation(s.x,s.z,s.ang,s.n,s.len,s.style);Object.assign(st,{id:s.id,name:s.name,cargo:s.cargo||{},served:s.served,elec:s.elec,segIds:s.segIds,nodeIds:s.nodeIds});
+ for(const s of d.sts){const st=newStation(s.x,s.z,s.ang,s.n,s.len,s.style);Object.assign(st,{id:s.id,name:s.name,cargo:s.cargo||{},served:s.served,elec:s.elec,term:!!s.term,segIds:s.segIds,nodeIds:s.nodeIds});
   const n0=TK.nodes.get(s.nodeIds[0]);st.y=n0?n0.y:W.hAt(s.x,s.z)+.25;buildStation(st);catchment(st)}
  for(const s of d.segs){const a=TK.nodes.get(s[1]),b=TK.nodes.get(s[2]);if(!a||!b)continue;const sg=mkSeg(a,b,s[3],{id:s[0],type:s[4],elec:!!s[5],flat:!!s[6]});
   const pts=[];for(const q of sg.sm)if(!q.br&&!q.tn)pts.push({x:q.x,z:q.z,h:q.y-.5});W.deform(pts,3.6,11);clearTreesNear(sg.sm.filter(q=>!q.tn),7.5)}
@@ -66,7 +66,7 @@ function opts(){const o=$('opts'),y=year();let h='';
   if(UI.pend){const p=UI.pend;h='<button class="ob" data-o="cancel" data-v="0">✕ Annuler</button><button class="ob '+(p.ok?'ok':'')+'" data-o="confirm" data-v="0"'+(p.ok?'':' disabled')+'>'+(p.ok?'✓ Construire · '+fmtk(p.cost):esc(p.why))+'</button>'}
   else h=segBtn([['draw','Tracer'],['auto','Relier 2 gares']],t.mode,'mode')+segBtn([[1,'1 voie'],[2,'2 voies',maxTk()<2],[3,'3 voies',maxTk()<3]],t.count,'cnt')+segBtn(TTYPE.map((q,i)=>[i,q.n,q.y>y]),t.type,'typ')+segBtn([[0,'Suit le relief'],[1,'Niveau (ponts, tunnels)']],t.flat?1:0,'flat')+
    '<button class="ob'+(t.elec?' go':'')+'" data-o="elec" data-v="1"'+(y<ELEC.y?' disabled':'')+'>Électrifiée</button>'+(UI.anchor||UI.apick?'<button class="ob" data-o="cancel" data-v="0">✕</button>':'')}
- else if(UI.tool==='station'){const s=UI.sopt;h=segBtn([[1,'1'],[2,'2'],[3,'3',maxSt()<3],[4,'4 voies',maxSt()<4]],s.n,'sn')+segBtn([[90,'Courte'],[120,'Moyenne'],[170,'Longue',!can('long')]],s.len,'sl')+
+ else if(UI.tool==='station'){const s=UI.sopt;h=segBtn([[1,'1'],[2,'2'],[3,'3',maxSt()<3],[4,'4 voies',maxSt()<4]],s.n,'sn')+segBtn([[90,'Courte'],[120,'Moyenne'],[170,'Longue',!can('long')]],s.len,'sl')+segBtn([[0,'Traversante'],[1,'Terminus']],s.term?1:0,'sterm')+
   segBtn(STYLES.map((q,i)=>[i,q.n,q.y>y]),s.style,'ss')+'<button class="ob" data-o="rot" data-v="-1" aria-label="Pivoter à gauche">⟲</button><button class="ob" data-o="rot" data-v="1" aria-label="Pivoter à droite">⟳</button>'+
   '<button class="ob go" data-o="build" data-v="1" id="stBuild">Construire</button>'}
  else if(UI.tool==='road'){if(UI.rpend){const p=UI.rpend;h='<button class="ob" data-o="cancel" data-v="0">✕ Annuler</button><button class="ob '+(p.ok?'ok':'')+'" data-o="rconfirm" data-v="0"'+(p.ok?'':' disabled')+'>'+(p.ok?'✓ Construire · '+fmtk(p.cost):esc(p.why))+'</button>'}else if(UI.ranchor)h='<button class="ob" data-o="cancel" data-v="0">✕ Terminer</button>'}
@@ -76,7 +76,7 @@ $('opts').addEventListener('click',e=>{const b=e.target.closest('button[data-o]'
  if(k==='cnt')UI.topt.count=+v;else if(k==='typ')UI.topt.type=+v;else if(k==='elec')UI.topt.elec=!UI.topt.elec;else if(k==='flat'){UI.topt.flat=v==='1';clearPlan()}else if(k==='mode'){UI.topt.mode=v;UI.topt.userSet=1;clearPlan()}
  else if(k==='lslist'){openPanel(linesPanel);opts();return}else if(k==='depk'){UI.depk=v}else if(k==='lkmode'){lkState().mode=v;linkReset()}else if(k==='lkin'){const L=lkState();if(L.a)linkPlan(L.a,L.a);return}else if(k==='lkno'){linkReset()}
  else if(k==='cancel'){clearPlan()}else if(k==='confirm'){confirmPlan()}else if(k==='rconfirm'){confirmRoad()}else if(k==='dm')UI.dopt=v;
- else if(k==='sn'){UI.sopt.n=+v;UI.ghost=null}else if(k==='sl'){UI.sopt.len=+v;UI.ghost=null}else if(k==='ss'){UI.sopt.style=+v;UI.ghost=null}
+ else if(k==='sn'){UI.sopt.n=+v;UI.ghost=null}else if(k==='sl'){UI.sopt.len=+v;UI.ghost=null}else if(k==='sterm'){UI.sopt.term=+v===1;UI.ghost=null}else if(k==='ss'){UI.sopt.style=+v;UI.ghost=null}
  else if(k==='rot'){UI.sopt.ang+=(+v)*Math.PI/12;UI.sopt.set=1}else if(k==='build'){buildGhost();return}
  opts();hint()});
 $('sub').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b&&playing){if(UI.tool===b.dataset.t)setTool('explore');else setTool(b.dataset.t)}});
@@ -119,11 +119,11 @@ function buildPlan(p){if(!p||!p.lanes.length)return false;if(!p.ok){toast(p.why,
 function confirmRoad(){const p=UI.rpend;if(!p||!p.ok)return;if(G.money<p.cost)return toast('Fonds insuffisants','bad');const e=applyRoad(p);spend(p.cost);sfx('build');
  G.pops.push({x:p.b.x,y:RD.y(p.b.x,p.b.z)+8,z:p.b.z,t:'−'+fmt(p.cost),c:'#ffb59e',l:0});const n=RD.nodes[e.b];UI.rpend=null;UI.ranchor={kind:'node',n,x:n.x,z:n.z};previewMesh([],true);UI.plan=null;UI.ver++;opts();hint();save()}
 function buildGhost(){const st=UI.ghostSt;if(!st)return;if(UI.ghostWhy)return toast(UI.ghostWhy,'bad');const cost=stationCost(st);if(G.money<cost)return toast('Fonds insuffisants ('+fmt(cost)+')','bad');
- const s=newStation(st.x,st.z,st.ang,st.n,st.len,st.style);s.y=st.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);spend(cost);sfx('build');if(typeof stationAccess==='function'){const ac=stationAccess(s,true);if(ac)setTimeout(()=>toast('Route d’accès à la gare construite ('+fmt(ac)+')'),400)}
+ const s=newStation(st.x,st.z,st.ang,st.n,st.len,st.style);s.term=!!st.term;s.y=st.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);spend(cost);sfx('build');if(typeof stationAccess==='function'){const ac=stationAccess(s,true);if(ac)setTimeout(()=>toast('Route d’accès à la gare construite ('+fmt(ac)+')'),400)}
  G.pops.push({x:s.x,y:s.y+14,z:s.z,t:'−'+fmt(cost),c:'#ffb59e',l:0});toast('Gare '+deN(s.name)+' construite'+(supplies(s).length?'':' · rien à charger ici'));UI.ver++;checkObj();save()}
 function ghostUpdate(dt){if(UI.tool!=='station')return;const o=UI.sopt;
- if(!UI.ghost){const g=stationGeo(o.n,o.len,o.style),st={n:o.n,len:o.len,style:o.style},r=stRect(st,0);g.quad(null,[r.x0,.4,r.z0],[r.x1,.4,r.z0],[r.x1,.4,r.z1],[r.x0,.4,r.z1],C('#ffffff',1));UI.ghost=E.mesh(g)}
- UI.ghostT-=dt;if(UI.ghostT<=0){UI.ghostT=.15;const pw=$('panel').hidden?0:0;const w=pick(E.W/2,E.H*.5);if(w){const st=newStation(Math.round(w[0]),Math.round(w[2]),o.ang,o.n,o.len,o.style);UI.ghostWhy=stationCheck(st);UI.ghostSt=st;
+ if(!UI.ghost){window.__stTerm=!!o.term;const g=stationGeo(o.n,o.len,o.style);window.__stTerm=false;const st={n:o.n,len:o.len,style:o.style,term:!!o.term},r=stRect(st,0);g.quad(null,[r.x0,.4,r.z0],[r.x1,.4,r.z0],[r.x1,.4,r.z1],[r.x0,.4,r.z1],C('#ffffff',1));UI.ghost=E.mesh(g)}
+ UI.ghostT-=dt;if(UI.ghostT<=0){UI.ghostT=.15;const pw=$('panel').hidden?0:0;const w=pick(E.W/2,E.H*.5);if(w){const st=newStation(Math.round(w[0]),Math.round(w[2]),o.ang,o.n,o.len,o.style);st.term=!!o.term;UI.ghostWhy=stationCheck(st);UI.ghostSt=st;
   const b=$('stBuild');if(b)b.textContent='Construire · '+fmtk(stationCost(st))}}
  const st=UI.ghostSt;if(!st)return;const ok=!UI.ghostWhy;E.inst(UI.ghost,1);E.put(UI.ghost,M4.trs(st.x,st.y||W.hAt(st.x,st.z),st.z,-st.ang,1,1,1),ok?.5:1,ok?1:.4,ok?.55:.35,.62);E.flush(UI.ghost)}
 
@@ -533,7 +533,7 @@ function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;E.time+=dt;
  if(UI.autoPitch)c.pitch+=((UI.top?1.38:.46+.62*Math.max(0,Math.min(1,(c.dist-50)/2400))+.12*Math.max(0,Math.min(1,(c.dist-2500)/6000)))-c.pitch)*Math.min(1,dt*5);
  if(SET.daynight)E.setDay(G.tod||.32);else E.setDay(.42);E.snow+=((playing?snowLevel():0)-E.snow)*Math.min(1,dt*.5);applyWeather(dt);
  E.camUpdate();
- if(TK.dirty){rebuildTrackMesh();UI.ver++}if(TK.treesDirty){rebuildTrees();TK.treesDirty=false}if(TK.townDirty){rebuildTowns(year());TK.townDirty=false}
+ /* une seule grosse reconstruction par image : le travail est étalé, pas de gel */if(TK.dirty){rebuildTrackMesh();UI.ver++}else if(TK.treesDirty){rebuildTrees();TK.treesDirty=false}else if(TK.townDirty){rebuildTowns(year());TK.townDirty=false}
  const showLines=UI.tool==='lines'||(UI.sel&&UI.sel.k==='line');if(showLines&&UI.lineVer!==UI.ver){lineOverlay();UI.lineVer=UI.ver}
  trainMats();busMats();trafficTick(dt);trafficMats();puffMats(dt);ghostUpdate(dt);bladeMats(E.time);stopMats();barrierMats();
  const o=sceneObjs().concat(trackObjs());for(const m of MOD.cars)o.push({m,shadow:E.cam.dist<900});for(const v of VEH)o.push({m:MOD.veh[v.id],shadow:true});for(const k in MOD.load)o.push({m:MOD.load[k]});for(const v of RVEH)o.push({m:MOD.bus[v.id],shadow:true});o.push({m:MOD.bpost,shadow:true},{m:MOD.barm,shadow:true},{m:MOD.blight});
