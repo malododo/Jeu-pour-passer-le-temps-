@@ -44,7 +44,7 @@ const SEG1=`
    vec3 dt=mix(mix(gd,rd,rw),sd,bw);c*=mix(vec3(1.),dt,.85*fdT);vec3 tn=mix(mix(tN(uv,8.),tN(ru,10.),rw),tN(uv*1.5,11.),bw);n=normalize(n+vec3(tn.x,0.,-tn.y)*.45*fdT);}
   if(uToon>.5){float um0=uTMon>0.?texture(uTMk,vW.xz/uMS).r:0.;
    // herbe cartoon : verts francs et variés, plus sombres dans les creux
-   {vec3 gg=pow(mix(mix(vec3(.45,.68,.26),vec3(.6,.77,.32),d1),vec3(.32,.55,.2),smoothstep(.5,.8,d2)),vec3(2.2))*(.86+.28*d4)*(.9+.2*d3);float isg=smoothstep(.0,.05,c.g-max(c.r,c.b)*.92)*(1.-smoothstep(.2,.4,sl))*(1.-beach);c=mix(c,gg,isg*.7);}
+   {vec3 gg=pow(mix(mix(vec3(.45,.68,.26),vec3(.6,.77,.32),d1),vec3(.34,.56,.21),smoothstep(.45,.85,vn(vW.xz*.03+5.))),vec3(2.2))*(.93+.14*d4)*(.95+.1*d3);float isg=smoothstep(-.04,.12,c.g-max(c.r,c.b)*.9)*(1.-smoothstep(.2,.4,sl))*(1.-beach);c=mix(c,gg*(.92+.16*smoothstep(.3,.8,vn(vW.xz*.013))),isg*.62);}
    // champs cultivés en damier avec sillons et haies
    vec2 fc=vW.xz/150.;vec2 fi=floor(fc),ff=fract(fc);float fh=hs(fi+3.7),fld=step(.38,vn(fi*.37+11.))*(1.-smoothstep(.12,.2,sl))*(1.-step(.05,um0))*step(2.,vW.y)*(1.-smoothstep(55.,75.,vW.y));
    if(fld>.5&&fh<.8){float ang=hs(fi+9.1)*3.14,st=sin(dot(vW.xz,vec2(cos(ang),sin(ang)))*1.3);vec3 cr=fh<.22?vec3(.86,.72,.36):fh<.42?vec3(.5,.7,.3):fh<.56?vec3(.52,.4,.3):fh<.68?vec3(.66,.78,.36):fh<.73?vec3(.9,.82,.32):vec3(.4,.6,.28);cr=mix(vec3(dot(cr,vec3(.3,.55,.15))),cr,.8);
@@ -192,7 +192,7 @@ const OUTLINE={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:ne
  void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 p=th/res;float d=ld(vUv);if(d>far*.98){gl_FragColor=c;return;}
   float l=ld(vUv-vec2(p.x,0.)),r=ld(vUv+vec2(p.x,0.)),u=ld(vUv+vec2(0.,p.y)),b=ld(vUv-vec2(0.,p.y));
   float sil=max(max(d-l,d-r),max(d-u,d-b))/d;float es=smoothstep(.015,.04,sil);
-  float iw=1./d,lap=abs(1./l+1./r+1./u+1./b-4.*iw)/iw;float ec=smoothstep(.003,.009,lap);
+  float iw=1./d,lap=abs(1./l+1./r+1./u+1./b-4.*iw)/iw;float ec=smoothstep(.005,.014,lap);
   float e=max(es,ec*.85)*(1.-smoothstep(1400.,7000.,d))*str;
   c.rgb=mix(c.rgb,vec3(.018,.011,.006),clamp(e,0.,.95));gl_FragColor=c;}`};
 const GRADE={uniforms:{tDiffuse:{value:null},sat:{value:1.12},night:{value:0},toon:{value:0}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,

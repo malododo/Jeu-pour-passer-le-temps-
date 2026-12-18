@@ -78,7 +78,7 @@ buildModels=function(){_buildModelsC();if(!E.r3||!E.toon)return;
   for(const x of[-2.2,2.2])for(const z of[-1.6,-.2])g.cyl(null,x,0,z,.08,.08,2.6,8,fr);roundBox(g,0,2.55,-.85,5.2,.35,2.3,.17,rf);roundBox(g,0,2.45,-.85,5,.12,2.2,.06,C('#fbf8f0'));
   roundBox(g,-.4,.25,-1.62,3.4,2.1,.08,.04,gl);for(const x of[-2.2,2.2])roundBox(g,x,.25,-.9,.08,2.1,1.2,.04,gl);roundBox(g,1.7,.15,-1.6,1.2,2.3,.18,.08,C('#fff2b3'));
   roundBox(g,-.5,.45,-1.25,2.6,.14,.5,.06,wd);g.cyl(null,2.9,0,.4,.08,.08,3,8,C('#4a4f57'));g.cyl(new Float32Array([1,0,0,0,0,0,1,0,0,-1,0,0,2.9,2.95,.4,1]),0,0,0,.42,.42,.08,16,C('#2f6fb5'));g.cyl(new Float32Array([1,0,0,0,0,0,1,0,0,-1,0,0,2.9,2.95,.45,1]),0,0,0,.3,.3,.04,16,C('#ffffff'))}MOD.stop=E.mesh(g);
- g=new Geo();roundBox(g,0,-.2,0,.34,.2,2.6,.08,C('#8a5a3c'));MOD.sleeper=E.mesh(g);
+ g=new Geo();roundBox(g,0,-.16,0,.34,.15,2.6,.06,C('#a87452'));MOD.sleeper=E.mesh(g);
  g=new Geo();g.cyl(null,0,0,0,.18,.15,7.2,8,C('#5b6770'));roundBox(g,0,6.55,-1.6,.22,.22,3.4,.1,C('#5b6770'));MOD.pole=E.mesh(g);
  // tourelle ronde au toit pointu
  g=new Geo();g.cyl(null,0,0,0,.5,.5,1,14,T);g.cyl(null,0,1,0,.62,.62,.06,14,C('#e8e0d0'));g.cyl(null,0,1.06,0,.62,0,.55,14,C('#4f5660'));g.ball(null,0,1.62,0,.06,C('#d9a83a'),6);MOD.turret=E.mesh(g);

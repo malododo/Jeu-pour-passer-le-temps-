@@ -53,12 +53,14 @@ function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(
  const box=(cx,cz,ux,uz,hw,hl,v)=>{const R=Math.hypot(hw,hl),i0=Math.max(0,Math.floor((cx-R)/CS)),i1=Math.min(w-1,Math.ceil((cx+R)/CS)),j0=Math.max(0,Math.floor((cz-R)/CS)),j1=Math.min(h-1,Math.ceil((cz+R)/CS));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=(i+.5)*CS-cx,dz=(j+.5)*CS-cz,u=Math.abs(dx*ux+dz*uz),q=Math.abs(-dx*uz+dz*ux);if(u<hw&&q<hl){const k=j*w+i;if(M[k]<v)M[k]=v}}};
  // fond urbain : rues bordées de trottoirs et cœur de ville entièrement minéral
+ const AS=new Set(),ak=(x,z)=>Math.floor(x/30)*100000+Math.floor(z/30);for(const t of W.towns){const n=townCount(t);let fm=0;for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const q=t.slots[k];fm=Math.max(fm,Math.hypot(q.x-t.x,q.z-t.z));AS.add(ak(q.x,q.z))}t._fm=fm}
+ const nearAct=(x,z)=>{const i=Math.floor(x/30),j=Math.floor(z/30);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(AS.has((i+a)*100000+j+b))return true;return false};
  if(W.gv>=3)for(const e of RD.edges){if(!e.on||e.cut||e.kind!=='rue')continue;const t=RD.nodes[e.a].town;if(!t)continue;const hw=(e.av?7.6:4.7)+3.5;
-  for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,f=Math.hypot(mx-t.x,mz-t.z)/t.Rs;box(mx,mz,dx/l,dz/l,l/2+hw,hw,f<.45?240:180)}}
+  for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,f=Math.hypot(mx-t.x,mz-t.z)/t.Rs;if(!nearAct(mx,mz))continue;box(mx,mz,dx/l,dz/l,l/2+hw,hw,f<.45?240:180)}}
  for(const t of W.towns){if(!t.pf)continue;const R=t.Rs*.84,i0=Math.max(0,Math.floor((t.x-R)/CS)),i1=Math.min(w-1,Math.ceil((t.x+R)/CS)),j0=Math.max(0,Math.floor((t.z-R)/CS)),j1=Math.min(h-1,Math.ceil((t.z+R)/CS));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot((i+.5)*CS-t.x,(j+.5)*CS-t.z);if(d<R){const k=j*w+i;if(M[k]<118)M[k]=118}}}
  for(const t of W.towns){if(W.gv<3||t.pf)continue;const n=townCount(t);let fm=0;for(let k=0;k<n;k++)if(t.slots[k].zone!=='sub'&&t.slots[k].zone!=='farm')fm=Math.max(fm,Math.hypot(t.slots[k].x-t.x,t.slots[k].z-t.z));
-  if(fm>0){const R=Math.min(fm,t.Rs*.5),i0=Math.max(0,Math.floor((t.x-R)/CS)),i1=Math.min(w-1,Math.ceil((t.x+R)/CS)),j0=Math.max(0,Math.floor((t.z-R)/CS)),j1=Math.min(h-1,Math.ceil((t.z+R)/CS));
+  if(fm>0){const R=Math.min(fm,t.Rs*.24),i0=Math.max(0,Math.floor((t.x-R)/CS)),i1=Math.min(w-1,Math.ceil((t.x+R)/CS)),j0=Math.max(0,Math.floor((t.z-R)/CS)),j1=Math.min(h-1,Math.ceil((t.z+R)/CS));
    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot((i+.5)*CS-t.x,(j+.5)*CS-t.z);if(d<R){const k=j*w+i,v=d<R*.7?225:200;if(M[k]<v)M[k]=v}}}}
  for(const t of W.towns){const n=townCount(t);for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const s=t.slots[k],ux=Math.cos(s.ry),uz=-Math.sin(s.ry),bx=Math.sin(s.ry),bz=Math.cos(s.ry);
   // bx,bz : vers la rue (avant du bâtiment)
