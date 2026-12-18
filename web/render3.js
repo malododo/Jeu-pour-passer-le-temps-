@@ -52,7 +52,7 @@ const SEG1=`
    // montagnes : roche puis neige en altitude
    float alt=vW.y+(vn(vW.xz*.012)-.5)*25.;float rk=max(smoothstep(.42,.6,sl)*smoothstep(50.,80.,alt),smoothstep(130.,160.,alt));c=mix(c,pow(vec3(.47,.45,.44),vec3(2.2))*(.85+.3*vn(vW.xz*.05)),rk*.85);c=mix(c,vec3(.86,.9,.95),smoothstep(175.,195.,alt)*(1.-smoothstep(.55,.8,sl)*.5));}
   if(uTMon>0.){float um=texture(uTMk,vW.xz/uMS).r,pv=smoothstep(.6,.8,um),gr=smoothstep(.28,.42,um)*(1.-pv),hard=smoothstep(.8,.92,um);
-   float pn=vn(vW.xz*.35);vec3 lawn=c*mix(vec3(.72,.86,.62),vec3(.62,.74,.5),pn);float veg=step(.62,vn(floor(vW.xz/6.)*1.7+3.));lawn=mix(lawn,pow(vec3(.42,.33,.22),vec3(2.2))*(.8+.4*vn(vec2(vW.x*2.,vW.z*.3))),veg*.7);
+   float pn=vn(vW.xz*.35);vec3 lawn=c*mix(vec3(.72,.86,.62),vec3(.62,.74,.5),pn);float veg=smoothstep(.58,.72,vn(vW.xz/7.+3.))*.6;lawn=mix(lawn,pow(vec3(.42,.33,.22),vec3(2.2))*(.8+.4*vn(vec2(vW.x*2.,vW.z*.3))),veg*.7);
    if(fdT>0.)lawn*=mix(vec3(1.),tD(vW.xz/4.,8.),.6*fdT);c=mix(c,lawn,gr);
    vec3 gv=pow(uToon>.5?vec3(.4,.38,.35):vec3(.56,.52,.46),vec3(2.2)),pa=pow(uToon>.5?vec3(.72,.69,.64):vec3(.62,.6,.56),vec3(2.2));if(fdT>0.){gv*=mix(vec3(1.),tD(vW.xz/2.,15.),.9*fdT);pa*=mix(vec3(1.),tD(vW.xz/2.4,17.),.9*fdT);}
    c=mix(c,mix(gv*1.9,pa,hard),pv);}}
@@ -206,7 +206,7 @@ Object.assign(E,{
   this.hemi=new T.HemisphereLight(0xbcd0e0,0x5a5040,1);S.add(this.hemi);S.fog=new T.FogExp2(0xbcd0e0,.0003);
   this.skyM=skyMat();this.skyMesh=new T.Mesh(new T.SphereGeometry(1,32,16),this.skyM);this.skyMesh.frustumCulled=false;this.skyMesh.renderOrder=-1000;S.add(this.skyMesh);
   this.envScene=new T.Scene();this.envSky=new T.Mesh(new T.SphereGeometry(50,32,16),this.skyM);this.envScene.add(this.envSky);this.pmrem=new T.PMREMGenerator(r);this.envT=-99;
-  this.mats={};this.toon=((window.SET&&SET.style)||'dessin')==='dessin';for(const k of[0,1,3,4,5,6,8])this.mats[k]=stdMat(k);this.r3=true;this.mats[2]=waterMat();
+  this.mats={};this.toon=((window.SET&&SET.style)||'dessin')==='dessin';for(const k of[0,1,3,4,5,6,8])this.mats[k]=stdMat(k);this.mats[9]=stdMat(0);Object.assign(this.mats[9],{polygonOffset:true,polygonOffsetFactor:-1.5,polygonOffsetUnits:-4});this.r3=true;this.mats[2]=waterMat();
   this.hm=new T.DataTexture(new Uint16Array([T.DataUtils.toHalfFloat(-10)]),1,1,T.RedFormat,T.HalfFloatType);this.hm.needsUpdate=true;this.mapS=[1,1];
   this.live=new Set();this.cbf=true;this.postOk=true;
   const s=[.55,.62,.45],l=Math.hypot(...s);this.sun=s.map(v=>v/l);return true},

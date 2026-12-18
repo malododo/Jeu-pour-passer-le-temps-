@@ -202,7 +202,7 @@ function trackGrid(){const g=new Map();for(const sg of TK.segs.values())for(cons
 function nearTrackSample(x,z,r){if(!TK.grid)trackGrid();const g=TK.grid;let best=null,bd=r;for(let i=Math.floor((x-r)/16);i<=Math.floor((x+r)/16);i++)for(let j=Math.floor((z-r)/16);j<=Math.floor((z+r)/16);j++){const a=g.get(i*1000+j);if(a)for(const q of a){if(q.br||q.tn)continue;const d=Math.hypot(q.x-x,q.z-z);if(d<bd){bd=d;best=q}}}return best}
 function nearTrack(x,z,r){if(!TK.grid)trackGrid();const g=TK.grid,c0=Math.floor((x-r)/16),c1=Math.floor((x+r)/16),d0=Math.floor((z-r)/16),d1=Math.floor((z+r)/16);
  for(let i=c0;i<=c1;i++)for(let j=d0;j<=d1;j++){const a=g.get(i*1000+j);if(a)for(const q of a)if(Math.abs(q.x-x)<r&&Math.abs(q.z-z)<r)return true}return false}
-function trackObjs(){const o=[{m:TMESH.main,shadow:true},{m:MOD.sleeper},{m:MOD.pole,shadow:true},{m:MOD.pier,shadow:true}];
+function trackObjs(){const o=[{m:TMESH.main,shadow:true,mode:9},{m:MOD.sleeper},{m:MOD.pole,shadow:true},{m:MOD.pier,shadow:true}];
  for(const st of TK.sts.values())o.push({m:st.mesh,M:st.M,shadow:true});return o}
 
 /* ---------- démolition partielle ---------- */

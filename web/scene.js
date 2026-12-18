@@ -36,7 +36,7 @@ function bladeMats(time){const mills=W.marks.filter(m=>m.type==='moulin');E.inst
 function stopMats(){const all=[...RD.stops.values(),...RIV.stops.values()],ps=all.filter(s=>s.m==='eau'),as=all.filter(s=>s.m==='air');E.inst(MOD.port,ps.length);E.inst(MOD.aero,as.length);
  for(const st of ps)E.put(MOD.port,M4.trs(st.x,W.hAt(st.x,st.z)+.1,st.z,-st.ang,1,1,1),1,1,1,1);for(const st of as)E.put(MOD.aero,M4.trs(st.x,st.y0+.05,st.z,-st.ang,1,1,1),1,1,1,1);E.flush(MOD.port);E.flush(MOD.aero);
  E.inst(MOD.stop,all.length-ps.length-as.length);for(const st of all){if(st.m)continue;const nx=-Math.sin(st.ang),nz=Math.cos(st.ang),x=st.x+nx*5.5,z=st.z+nz*5.5;E.put(MOD.stop,M4.trs(x,RD.y(x,z),z,-st.ang+Math.PI,1,1,1),1,1,1,1)}E.flush(MOD.stop)}
-function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base},{m:RD.mesh});const cx=E.cam.tx,cz=E.cam.tz,dist=E.cam.dist,TR=Math.min(3200,900+dist*1.1)*(SC.treeF||1),BR=Math.min(7000,2200+dist*2)*(SC.bldF||1);
+function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base},{m:RD.mesh,mode:9});const cx=E.cam.tx,cz=E.cam.tz,dist=E.cam.dist,TR=Math.min(3200,900+dist*1.1)*(SC.treeF||1),BR=Math.min(7000,2200+dist*2)*(SC.bldF||1);
  const ex=E.eye[0],ez=E.eye[2],L=MOD.lo||{};
  for(const ch of SC.tchunks){if(!ch.d)continue;if(Math.hypot(ch.x-cx,ch.z-cz)>TR+560)continue;const c=[ch.x,ch.y||30,ch.z,600],de=Math.max(0,Math.hypot(ch.x-ex,ch.z-ez)-420);
   // niveau de détail selon la distance à l'œil : complet, allégé, très allégé et éclairci
