@@ -16,7 +16,7 @@ function resetAll(cfg){cfg=cfg||{};TK.nodes.clear();TK.segs.clear();TK.sts.clear
   diff:d,co:{name:cfg.name||'Compagnie de l’Horizon',color:cfg.color||'#e0552b'},missions:[],events:[],hist:[],feed:[],tod:.32});mRng=null;eRng=null}
 function newWorld(seed,cfg){resetAll(cfg);W.gv=cfg&&cfg.money!==undefined?(cfg.gv||1):4;G.gv=W.gv;freeTowns();W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
 function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
- d.towns.forEach((t,k)=>{const o=W.towns[k];if(o){o.pop=t.p;o.blocked=new Set(t.b)}});d.inds.forEach((o,k)=>{if(W.inds[k]){W.inds[k].lvl=o.l;W.inds[k].stock=o.s}});
+ d.towns.forEach((t,k)=>{const o=W.towns[k];if(o){o.pop=t.p;o.blocked=new Set(t.b)}});setTimeout(()=>{try{reblockAll()}catch(e){console.error(e)}},0);d.inds.forEach((o,k)=>{if(W.inds[k]){W.inds[k].lvl=o.l;W.inds[k].stock=o.s}});
  for(const n of d.nodes){TK.nodes.set(n[0],{id:n[0],x:n[1],z:n[2],y:n[3],ax:n[4],az:n[5],segs:[],st:n[6]});TK.nid=Math.max(TK.nid,n[0]+1)}
  for(const s of d.sts){const st=newStation(s.x,s.z,s.ang,s.n,s.len,s.style);Object.assign(st,{id:s.id,name:s.name,cargo:s.cargo||{},served:s.served,elec:s.elec,segIds:s.segIds,nodeIds:s.nodeIds});
   const n0=TK.nodes.get(s.nodeIds[0]);st.y=n0?n0.y:W.hAt(s.x,s.z)+.25;buildStation(st);catchment(st)}
@@ -54,12 +54,13 @@ function setTool(t){const lv=TOOLV[t]||1;if(G.lvl<lv){toast('Débloqué au nivea
  closePanel();if(t==='station'){let tw=null,bd=1e9;for(const o of W.towns){const d=Math.hypot(o.x-E.cam.tx,o.z-E.cam.tz);if(d<bd){bd=d;tw=o}}if(tw&&!UI.sopt.set)UI.sopt.ang=tw.ang;UI.ghost=null;
   if(UI.sopt.n>maxSt())UI.sopt.n=maxSt();if(UI.sopt.len>120&&!can('long'))UI.sopt.len=120}
  if(t==='rail'){if(UI.topt.count>maxTk())UI.topt.count=maxTk();if(!UI.topt.userSet)UI.topt.mode=TK.sts.size>=2?'auto':'draw'}
- if(t==='lines')openPanel(linesPanel);if(t==='veh')openPanel(vehPanel);opts();hint();sfx('click')}
+ if(t==='lines'&&!G.lines.length)openPanel(linesPanel);if(t==='veh')openPanel(vehPanel);opts();hint();sfx('click')}
 function dockState(){const b=UI.build,t=UI.tool;$('sub').hidden=!b;document.body.classList.toggle('subo',!!b);for(const x of document.querySelectorAll('#dock button')){const d=x.dataset.d;x.classList.toggle('open',d==='build'&&b);x.classList.toggle('on',(d==='build'&&TNAME[t])||d===t||(d==='missions'&&UI.panelFn===missionsPanel)||(d==='company'&&UI.panelFn===menuPanel))}}
 const maxSt=()=>can('st4')?4:can('st3')?3:2,maxTk=()=>can('triple')?3:can('double')?2:1;
 function segBtn(items,cur,act){return'<div class="seg">'+items.map(([v,l,dis])=>'<button data-o="'+act+'" data-v="'+v+'"'+(v===cur?' class="on"':'')+(dis?' disabled':'')+'>'+l+'</button>').join('')+'</div>'}
 function opts(){const o=$('opts'),y=year();let h='';
- if(UI.tool==='link')h=linkOpts();
+ if(UI.tool==='lines'&&G.lines.length&&!UI.lpick&&UI.panelFn!==linesPanel)h='<button class="lsbtn" data-o="lslist">☰ Mes lignes · '+G.lines.length+'</button>';
+ else if(UI.tool==='link')h=linkOpts();
  else if(UI.tool==='depot')h=segBtn([['bus','🚌 Bus · 25 k€'],['rail','🚆 Trains · 60 k€',G.lvl<2]],UI.depk||'bus','depk');
  else if(UI.tool==='rail'){const t=UI.topt;
   if(UI.pend){const p=UI.pend;h='<button class="ob" data-o="cancel" data-v="0">✕ Annuler</button><button class="ob '+(p.ok?'ok':'')+'" data-o="confirm" data-v="0"'+(p.ok?'':' disabled')+'>'+(p.ok?'✓ Construire · '+fmtk(p.cost):esc(p.why))+'</button>'}
@@ -73,7 +74,7 @@ function opts(){const o=$('opts'),y=year();let h='';
  const html=h?'<div>'+h+'</div>':'';if(UI.lastOpts!==html){UI.lastOpts=html;o.innerHTML=html}}
 $('opts').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.disabled)return;const k=b.dataset.o,v=b.dataset.v;
  if(k==='cnt')UI.topt.count=+v;else if(k==='typ')UI.topt.type=+v;else if(k==='elec')UI.topt.elec=!UI.topt.elec;else if(k==='flat'){UI.topt.flat=v==='1';clearPlan()}else if(k==='mode'){UI.topt.mode=v;UI.topt.userSet=1;clearPlan()}
- else if(k==='depk'){UI.depk=v}else if(k==='lkmode'){lkState().mode=v;linkReset()}else if(k==='lkin'){const L=lkState();if(L.a)linkPlan(L.a,L.a);return}else if(k==='lkno'){linkReset()}
+ else if(k==='lslist'){openPanel(linesPanel);opts();return}else if(k==='depk'){UI.depk=v}else if(k==='lkmode'){lkState().mode=v;linkReset()}else if(k==='lkin'){const L=lkState();if(L.a)linkPlan(L.a,L.a);return}else if(k==='lkno'){linkReset()}
  else if(k==='cancel'){clearPlan()}else if(k==='confirm'){confirmPlan()}else if(k==='rconfirm'){confirmRoad()}else if(k==='dm')UI.dopt=v;
  else if(k==='sn'){UI.sopt.n=+v;UI.ghost=null}else if(k==='sl'){UI.sopt.len=+v;UI.ghost=null}else if(k==='ss'){UI.sopt.style=+v;UI.ghost=null}
  else if(k==='rot'){UI.sopt.ang+=(+v)*Math.PI/12;UI.sopt.set=1}else if(k==='build'){buildGhost();return}
@@ -128,7 +129,7 @@ function ghostUpdate(dt){if(UI.tool!=='station')return;const o=UI.sopt;
 
 /* ---------- panneaux ---------- */
 function openPanel(fn){if(UI.panelFn!==fn)$('panel').scrollTop=0;UI.panelFn=fn;fn();$('panel').hidden=false;document.body.classList.add('pan')}
-function closePanel(){UI.panelFn=null;UI.sel=null;$('panel').hidden=true;document.body.classList.remove('pan');if(typeof dockState==='function')setTimeout(dockState,0);if(UI.tool!=='demolish'){UI.selSeg=null;selMesh(null)}}
+function closePanel(){UI.panelFn=null;if(UI.tool==='lines')setTimeout(opts,0);UI.sel=null;$('panel').hidden=true;document.body.classList.remove('pan');if(typeof dockState==='function')setTimeout(dockState,0);if(UI.tool!=='demolish'){UI.selSeg=null;selMesh(null)}}
 function setPanel(h){const p=$('panel');p.classList.toggle('mini',!!UI.lpick);if(UI.lastHtml!==h){UI.lastHtml=h;const sc=p.scrollTop;p.innerHTML=h;p.scrollTop=sc}}
 const head=(t,ren)=>'<div class="ph"><h2>'+esc(t)+'</h2>'+(ren?'<button class="ed" data-a="rename" data-v="'+ren+'" aria-label="Renommer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>':'')+'<button class="x" data-a="close" aria-label="Fermer">×</button></div>';
 const sw=c=>'<i style="background:'+CARGO[c].c+'"></i>';
@@ -458,7 +459,7 @@ function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect
  if(SET.labels&&far<700)for(const dd of W.inds){const p=E.proj(dd.x,W.hAt(dd.x,dd.z)+8,dd.z);if(onScr(p,60))pill(p.x,p.y,INDT[dd.type].s,'600 10px Barlow,sans-serif','rgba(255,255,255,.75)','#2a2a2a')}
  /* icônes d'arrêts et de gares, visibles à toutes les distances */
  const linesOf=id=>G.lines.filter(l=>l.stops.includes(id));
- const pin=(s,y,kind)=>{const p=E.proj(s.x,y,s.z);if(!onScr(p,30))return null;const ls=linesOf(s.id),R=far<1500?9.5:far<5000?8:6.5;
+ UI.pinsDone=[];const pin=(s,y,kind)=>{const p=E.proj(s.x,y,s.z);if(!onScr(p,30))return null;const dense=kind!=='rail'&&UI.tool!=='lines'&&UI.tool!=='stop'&&!UI.lpick&&(far>900||UI.pinsDone.some(q=>Math.abs(q[0]-p.x)<26&&Math.abs(q[1]-p.y)<26));if(!dense&&kind!=='rail')UI.pinsDone.push([p.x,p.y]);if(dense){const ls=G.lines.filter(l=>l.bus&&l.stops.includes(s.id));oc.fillStyle='#fff';oc.beginPath();oc.arc(p.x,p.y,far>2500?2.6:3.6,0,7);oc.fill();oc.fillStyle=ls.length?ls[0].color:'#2f5d8c';oc.beginPath();oc.arc(p.x,p.y,far>2500?1.7:2.5,0,7);oc.fill();return null}const ls=linesOf(s.id),R=far<1500?9.5:far<5000?8:6.5;
   const bg=kind==='rail'?'#9a3f2c':s.m==='eau'?'#1f6f8b':s.m==='air'?'#5b4a8c':'#2f5d8c';
   oc.save();oc.translate(p.x,p.y);oc.fillStyle='rgba(0,0,0,.28)';oc.beginPath();oc.arc(0,1.5,R+2,0,7);oc.fill();
   oc.fillStyle='#fff';oc.beginPath();oc.arc(0,0,R+2,0,7);oc.fill();oc.fillStyle=bg;oc.beginPath();oc.arc(0,0,R,0,7);oc.fill();

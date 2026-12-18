@@ -27,7 +27,14 @@ function rebuildTowns(year,force){
  const stamp=W.towns.reduce((a,t)=>a+Math.round(townCount(t)/40),0);
  if(force||RD.needMesh||RD.lastYear===undefined||[1910,1925,1950,1960,1975].some(y=>(RD.lastYear<y)!==(year<y))||RD.stamp!==stamp){RD.lastYear=year;RD.needMesh=false;RD.stamp=stamp;RD.buildMesh(year)}}
 function blockTownNear(pts,r){let ch=false;for(const t of W.towns){let near=false;for(const p of pts)if(Math.abs(p.x-t.x)<t.Rs*1.3+r+30&&Math.abs(p.z-t.z)<t.Rs*1.3+r+30){near=true;break}if(!near)continue;
- for(let k=0;k<t.slots.length;k++){const s=t.slots[k];if(t.blocked.has(k))continue;for(const p of pts)if(Math.abs(p.x-s.x)<r&&Math.abs(p.z-s.z)<r){t.blocked.add(k);ch=true;break}}}return ch}
+ for(let k=0;k<t.slots.length;k++){const s=t.slots[k];if(t.blocked.has(k))continue;
+  // on teste toute l'emprise du bâtiment (tournée), pas seulement son centre
+  const c=Math.cos(s.ry||0),sn=Math.sin(s.ry||0),hw=(s.w||10)/2+r*.75,hl=(s.l||10)/2+r*.75,R=Math.hypot(hw,hl);
+  for(const p of pts){const dx=p.x-s.x,dz=p.z-s.z;if(Math.abs(dx)>R||Math.abs(dz)>R)continue;const u=dx*c-dz*sn,v=dx*sn+dz*c;if(Math.abs(u)<hw&&Math.abs(v)<hl){t.blocked.add(k);ch=true;break}}}}return ch}
+/* au chargement d'une partie : rails, gares et routes du joueur libèrent à nouveau leur emprise */
+function reblockAll(){let ch=false;const pts=[];for(const sg of TK.segs.values())for(const q of sg.sm||[])if(!q.tn)pts.push(q);if(pts.length&&blockTownNear(pts,11))ch=true;
+ for(const st of TK.sts.values()){const P=[];const f=stFrame(st.x,st.z,st.ang),half=(st.n-1)/2*TRK+9;for(let u=-st.len/2-4;u<=st.len/2+4;u+=6)for(let v=-half;v<=half+16;v+=6)P.push({x:st.x+f.d[0]*u+f.s[0]*v,z:st.z+f.d[1]*u+f.s[1]*v});if(blockTownNear(P,8))ch=true}
+ if(ch)TK.townDirty=true;return ch}
 function indMatrix(d){return M4.trs(d.x,W.hAt(d.x,d.z)+.3,d.z,d.ry,1,1,1)}
 function markObjs(){if(!SC.marks.length)for(const k of W.marks)SC.marks.push({type:k.type,m:MOD.mark[k.type],M:M4.trs(k.x,W.hAt(k.x,k.z)-.2,k.z,k.ry,1,1,1),shadow:true,cull:[k.x,W.hAt(k.x,k.z),k.z,70],mode:0,x:k.x,z:k.z,y0:k.y0||0});const y=typeof year==='function'?year():3000;return SC.marks.filter(o=>!o.y0||y>=o.y0)}
 function bladeMats(time){const mills=W.marks.filter(m=>m.type==='moulin');E.inst(MOD.blades,mills.length);
