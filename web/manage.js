@@ -11,7 +11,7 @@ function cloneVeh(l){const vs=lineVehs(l);if(!vs.length){startComp(l);return}con
 
 {const _lp=linesPanel;linesPanel=function(){if(UI.lpick||!G.lines.length)return _lp();
  let tp=0,tv=0;const rows=G.lines.map(l=>{const s=lineStat(l);tp+=s.py;tv+=s.vs.length;
-  return'<div class="lrow"><button class="item" data-a="lopen" data-v="'+l.id+'">'+lineDot(l)+'<span><strong>'+esc(l.name)+'</strong><small>'+(l.bus?'Bus · ':'Train · ')+l.stops.map(id=>{const q=anyStop(id);return q?esc(q.name):'?'}).join(' → ')+'</small>'+lineBadge(s)+'</span><small class="'+(s.py>=0?'pos':'negv')+'">'+fmtk(s.py)+'<br>'+s.vs.length+' véh.</small></button>'+
+  return'<div class="lrow"><button class="item" data-a="lopen" data-v="'+l.id+'">'+lineDot(l)+'<span><strong>'+esc(l.name)+'</strong><small>'+(l.bus?'Bus':'Train')+' · '+l.stops.length+' arrêts · '+s.vs.length+' véh.</small>'+lineBadge(s)+'</span><small class="'+(s.py>=0?'pos':'negv')+'">'+fmtk(s.py)+'</small></button>'+
    '<button class="ob plus" data-a="lplus" data-v="'+l.id+'" aria-label="Ajouter un véhicule">＋</button></div>'}).join('');
  setPanel(head('Lignes')+'<div class="kv"><span>Lignes</span><b>'+G.lines.length+'</b><span>Véhicules</span><b>'+tv+'</b><span>Résultat de l’année</span><b class="'+(tp>=0?'pos':'negv')+'">'+fmt(tp)+'</b></div>'+rows+
   '<div class="acts"><button class="btn" data-a="lnew"'+(RD.stops.size+TK.sts.size<2?' disabled':'')+'>Nouvelle ligne</button><button class="btn alt" data-a="lexp">⚡ Liaison express</button></div>')}}
