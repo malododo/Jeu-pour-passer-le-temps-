@@ -34,8 +34,8 @@ function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
 
 /* ---------- outils ---------- */
 const TOOLV={rail:2,station:2,port:3,aero:4};
-const TNAME={link:'Liaison express',rail:'Voie',station:'Gare',road:'Route',stop:'Arrêt',port:'Port',aero:'Aéroport',demolish:'Démolir'};
-const HINTS={port:'Touche la rive d’un fleuve ou de la mer pour construire un port ('+PORT_COST.toLocaleString('fr-FR')+' €).',aero:'Touche un terrain plat, loin des maisons : la piste suit l’orientation de l’écran ('+AERO_COST.toLocaleString('fr-FR')+' €, dès 1929).',road:'Touche le point de départ (sur une route ou en pleine nature), puis le point d’arrivée. 60 €/m.',stop:'Touche une rue ou une route pour poser un arrêt de bus (2 000 €).',station:'Touche l’endroit voulu (ou fais glisser la carte), oriente avec ⟲ ⟳, puis <b>Construire</b>. Vert = possible, rouge = impossible.',
+const TNAME={link:'Liaison express',depot:'Dépôt',rail:'Voie',station:'Gare',road:'Route',stop:'Arrêt',port:'Port',aero:'Aéroport',demolish:'Démolir'};
+const HINTS={depot:'Touche un endroit d’une ville, près d’une rue. Le dépôt réduit de 25 % l’entretien des véhicules des lignes qui desservent la ville.',port:'Touche la rive d’un fleuve ou de la mer pour construire un port ('+PORT_COST.toLocaleString('fr-FR')+' €).',aero:'Touche un terrain plat, loin des maisons : la piste suit l’orientation de l’écran ('+AERO_COST.toLocaleString('fr-FR')+' €, dès 1929).',road:'Touche le point de départ (sur une route ou en pleine nature), puis le point d’arrivée. 60 €/m.',stop:'Touche une rue ou une route pour poser un arrêt de bus (2 000 €).',station:'Touche l’endroit voulu (ou fais glisser la carte), oriente avec ⟲ ⟳, puis <b>Construire</b>. Vert = possible, rouge = impossible.',
  lines:'Une ligne relie des arrêts ou des gares dans l’ordre. Les véhicules la parcourent en boucle.',veh:'Achète des bus et des trains pour tes lignes.',demolish:'Touche une voie, une gare ou un arrêt.'};
 function hint(){const h=$('hint');let t;
  if(UI.tool==='link')t=linkHint();
@@ -53,13 +53,14 @@ function setTool(t){const lv=TOOLV[t]||1;if(G.lvl<lv){toast('Débloqué au nivea
  for(const b of document.querySelectorAll('#sub button'))b.classList.toggle('on',b.dataset.t===t);dockState();
  closePanel();if(t==='station'){let tw=null,bd=1e9;for(const o of W.towns){const d=Math.hypot(o.x-E.cam.tx,o.z-E.cam.tz);if(d<bd){bd=d;tw=o}}if(tw&&!UI.sopt.set)UI.sopt.ang=tw.ang;UI.ghost=null;
   if(UI.sopt.n>maxSt())UI.sopt.n=maxSt();if(UI.sopt.len>120&&!can('long'))UI.sopt.len=120}
- if(t==='rail'){if(UI.topt.count>maxTk())UI.topt.count=maxTk()}
+ if(t==='rail'){if(UI.topt.count>maxTk())UI.topt.count=maxTk();if(!UI.topt.userSet)UI.topt.mode=TK.sts.size>=2?'auto':'draw'}
  if(t==='lines')openPanel(linesPanel);if(t==='veh')openPanel(vehPanel);opts();hint();sfx('click')}
 function dockState(){const b=UI.build,t=UI.tool;$('sub').hidden=!b;document.body.classList.toggle('subo',!!b);for(const x of document.querySelectorAll('#dock button')){const d=x.dataset.d;x.classList.toggle('open',d==='build'&&b);x.classList.toggle('on',(d==='build'&&TNAME[t])||d===t||(d==='missions'&&UI.panelFn===missionsPanel)||(d==='company'&&UI.panelFn===menuPanel))}}
 const maxSt=()=>can('st4')?4:can('st3')?3:2,maxTk=()=>can('triple')?3:can('double')?2:1;
 function segBtn(items,cur,act){return'<div class="seg">'+items.map(([v,l,dis])=>'<button data-o="'+act+'" data-v="'+v+'"'+(v===cur?' class="on"':'')+(dis?' disabled':'')+'>'+l+'</button>').join('')+'</div>'}
 function opts(){const o=$('opts'),y=year();let h='';
  if(UI.tool==='link')h=linkOpts();
+ else if(UI.tool==='depot')h=segBtn([['bus','🚌 Bus · 25 k€'],['rail','🚆 Trains · 60 k€',G.lvl<2]],UI.depk||'bus','depk');
  else if(UI.tool==='rail'){const t=UI.topt;
   if(UI.pend){const p=UI.pend;h='<button class="ob" data-o="cancel" data-v="0">✕ Annuler</button><button class="ob '+(p.ok?'ok':'')+'" data-o="confirm" data-v="0"'+(p.ok?'':' disabled')+'>'+(p.ok?'✓ Construire · '+fmtk(p.cost):esc(p.why))+'</button>'}
   else h=segBtn([['draw','Tracer'],['auto','Relier 2 gares']],t.mode,'mode')+segBtn([[1,'1 voie'],[2,'2 voies',maxTk()<2],[3,'3 voies',maxTk()<3]],t.count,'cnt')+segBtn(TTYPE.map((q,i)=>[i,q.n,q.y>y]),t.type,'typ')+segBtn([[0,'Suit le relief'],[1,'Niveau (ponts, tunnels)']],t.flat?1:0,'flat')+
@@ -71,8 +72,8 @@ function opts(){const o=$('opts'),y=year();let h='';
  else if(UI.tool==='demolish')h=segBtn([['piece','Un morceau'],['all','Voie entière']],UI.dopt,'dm');
  const html=h?'<div>'+h+'</div>':'';if(UI.lastOpts!==html){UI.lastOpts=html;o.innerHTML=html}}
 $('opts').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.disabled)return;const k=b.dataset.o,v=b.dataset.v;
- if(k==='cnt')UI.topt.count=+v;else if(k==='typ')UI.topt.type=+v;else if(k==='elec')UI.topt.elec=!UI.topt.elec;else if(k==='flat'){UI.topt.flat=v==='1';clearPlan()}else if(k==='mode'){UI.topt.mode=v;clearPlan()}
- else if(k==='lkmode'){lkState().mode=v;linkReset()}else if(k==='lkin'){const L=lkState();if(L.a)linkPlan(L.a,L.a);return}else if(k==='lkno'){linkReset()}
+ if(k==='cnt')UI.topt.count=+v;else if(k==='typ')UI.topt.type=+v;else if(k==='elec')UI.topt.elec=!UI.topt.elec;else if(k==='flat'){UI.topt.flat=v==='1';clearPlan()}else if(k==='mode'){UI.topt.mode=v;UI.topt.userSet=1;clearPlan()}
+ else if(k==='depk'){UI.depk=v}else if(k==='lkmode'){lkState().mode=v;linkReset()}else if(k==='lkin'){const L=lkState();if(L.a)linkPlan(L.a,L.a);return}else if(k==='lkno'){linkReset()}
  else if(k==='cancel'){clearPlan()}else if(k==='confirm'){confirmPlan()}else if(k==='rconfirm'){confirmRoad()}else if(k==='dm')UI.dopt=v;
  else if(k==='sn'){UI.sopt.n=+v;UI.ghost=null}else if(k==='sl'){UI.sopt.len=+v;UI.ghost=null}else if(k==='ss'){UI.sopt.style=+v;UI.ghost=null}
  else if(k==='rot'){UI.sopt.ang+=(+v)*Math.PI/12;UI.sopt.set=1}else if(k==='build'){buildGhost();return}
@@ -254,11 +255,14 @@ function ask(title,val,cb){const d=$('dlg');d.innerHTML='<div><h2>'+esc(title)+'
  const ok=()=>{const v=i.value.trim().slice(0,32);close();if(v)cb(v)};$('dlgO').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape')close()}}
 /* ---------- notifications ---------- */
 function showFeed(n){if(!playing)return;const f=$('feed'),b=document.createElement('button');b.className='fc '+n.kind;b.innerHTML='<span>'+esc(n.t)+'<small>'+esc(n.date)+'</small></span>';
- b.onclick=()=>{if(n.at)camGo(n.at.x,n.at.z,Math.min(E.cam.dist,900));if(n.kind==='mission')openPanel(missionsPanel);if(n.act==='journal')showJournal();b.remove()};
+ b.onclick=()=>{if(n.at)camGo(n.at.x,n.at.z,Math.min(E.cam.dist,900));if(n.kind==='mission')openPanel(missionsPanel);if(n.act==='journal')showJournal();if(typeof n.act==='string'&&n.act.startsWith('line:')){const l=G.lines.find(x=>x.id===+n.act.slice(5));if(l){UI.sel={k:'line',o:l};openPanel(linePanel)}}b.remove()};
  f.prepend(b);while(f.children.length>4)f.lastChild.remove();setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),700)},9000)}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,o=UI.sel&&UI.sel.o;
  switch(a){
   case'lkgo':linkGo();break;
+  case'depdel':{const i=(G.depots||[]).findIndex(d=>d.id===+v);if(i>=0){G.depots.splice(i,1);toast('Dépôt démoli');closePanel();save()}break}
+  case'lplus':{const l=G.lines.find(x=>x.id===+v);if(l)cloneVeh(l);break}
+  case'lexp':closePanel();UI.build=true;setTool('link');break;
   case'lkno':linkReset();opts();hint();break;
   case'close':closePanel();if(UI.lpick){UI.lpick=null;hint()}break;
   case'ctab':UI.ctab=v;break;
