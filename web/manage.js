@@ -28,3 +28,18 @@ function advisor(){G.adv=G.adv||{};const A=G.adv,y=year();
   for(const t of s.vs)if(t.st==='nopath'&&!A['n'+t.id]){A['n'+t.id]=1;notify(t.name+' est bloqué : '+(t.msg||'pas de chemin')+'. Vérifie la ligne '+l.name+'.','bad',anyStop(l.stops[0])||null,'line:'+l.id)}else if(t.st!=='nopath')A['n'+t.id]=0;
   if(G.month%12===1&&s.ply<0&&s.vs.length&&A['d'+l.id]!==y){A['d'+l.id]=y;notify(l.name+' a perdu '+fmt(-s.ply)+' l’an dernier. Essaie moins de véhicules, des arrêts plus fréquentés ou un véhicule plus récent.','bad',anyStop(l.stops[0])||null,'line:'+l.id)}}}
 {const _mt=monthTick;monthTick=function(){_mt.apply(this,arguments);try{advisor()}catch(e){console.error(e)}}}
+
+/* ---------- Nouveautés : affichées une fois après une mise à jour ---------- */
+const NEWS_V=19;
+function showNews(){const d=$('dlg');const old=G.gv&&G.gv<4;
+ d.innerHTML='<div class="news"><h2>Quoi de neuf ?</h2><ul>'+
+  '<li><b>⚡ Express</b> (bus, train et fret) : touche deux villes, ou une industrie et son client. Le jeu pose les arrêts ou les gares, la route ou la voie, crée la ligne et achète le véhicule.</li>'+
+  '<li><b>↶ Annuler</b> : ta dernière construction est remboursée pendant 20 secondes.</li>'+
+  '<li><b>Lignes</b> : bilan de chaque ligne, bouton ＋ pour ajouter le même véhicule, et un conseiller qui te prévient.</li>'+
+  '<li><b>Dépôts</b> de bus et de trains : −25 % d’entretien. <b>Tramways</b> dès 1890.</li>'+
+  '<li><b>Un vrai Paris</b> avec la Seine, l’île de la Cité, l’Étoile et la tour Eiffel.</li>'+
+  '<li>Jeu bien plus fluide, nouveau sol, ponts en pierre, voyageurs aux arrêts.</li></ul>'+
+  (old?'<p class="sub">Ta partie garde sa carte. Lance une <b>nouvelle partie</b> pour découvrir le nouveau Paris.</p>':'')+
+  '<div class="acts"><button class="btn" id="newsOk">C’est parti</button></div></div>';
+ d.hidden=false;$('newsOk').onclick=()=>{d.hidden=true;d.innerHTML=''};SET.seenV=NEWS_V;saveSet()}
+{const _st=start;start=function(){const r=_st.apply(this,arguments);try{if(SET.seenV!==NEWS_V&&SET.tuto)setTimeout(showNews,900)}catch(e){}return r}}

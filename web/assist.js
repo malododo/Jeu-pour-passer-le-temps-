@@ -60,12 +60,13 @@ function lkPlanRail(P){const{A,B}=P,cons=lkRailCons();if(!cons){P.ok=false;P.why
  TK.dirty=true;let ty=0;TTYPE.forEach((q,i)=>{if(q.y<=year()&&i<2)ty=i});
  const p=autoPlan(sts[0],sts[1],{count:1,type:ty,flat:false,elec:false,mode:'auto'});
  if(!p||!p.ok){P.ok=false;P.why=(p&&p.why)||'Aucun tracé possible entre ces gares';return}
- P.track=p;P.sts=sts;let len=0;for(const l of p.lanes)if(l.sm&&l.sm.length)len+=l.sm[l.sm.length-1].s||0;
+ P.track=p;P.sts=sts;let len=0;for(const l of p.lanes){const S=l.sm||[];for(let i=1;i<S.length;i++)len+=Math.hypot(S[i].x-S[i-1].x,S[i].z-S[i-1].z)}
  P.items.push(['Voie '+(len?(len/1000).toFixed(1)+' km':'')+' '+TTYPE[ty].n.toLowerCase(),p.cost]);P.cost+=p.cost;previewMesh(p.lanes,true);
  const ci=consInfo(cons);P.cons=cons;P.items.push(['Ligne '+A.name+' ↔ '+B.name,0]);P.items.push(['1 train : '+VEHI[cons[0]].n+' + 3 voitures',ci.price]);P.cost+=ci.price}
 
+function lkName(o){return o.name||((INDT[o.type]?INDT[o.type].s:'Industrie')+(o.near?' de '+o.near:''))}
 function linkPanel(){const L=lkState(),P=L.plan;if(!P)return closePanel();
- setPanel(head('Liaison express')+'<p class="sub">'+(P.mode==='bus'?'🚌 ':'🚆 ')+esc(P.A===P.B?'Ligne dans '+P.A.name:P.A.name+' → '+P.B.name)+'</p>'+
+ setPanel(head('Liaison express')+'<p class="sub">'+(P.mode==='bus'?'🚌 ':P.mode==='fret'?'📦 ':'🚆 ')+esc(P.A===P.B?'Ligne dans '+lkName(P.A):lkName(P.A)+' → '+lkName(P.B))+'</p>'+
   (P.items.length?'<div class="lkl">'+P.items.map(([n,c])=>'<div class="lki"><span>'+esc(n)+'</span><b>'+(c?fmt(c):'inclus')+'</b></div>').join('')+'<div class="lki tot"><span>Total</span><b>'+fmt(P.cost)+'</b></div></div>':'')+
   (P.ok?'':'<p class="sub bad">'+esc(P.why)+'</p>')+
   '<div class="acts stick"><button class="btn" data-a="lkgo"'+(P.ok?'':' disabled')+'>✓ Tout construire</button><button class="btn alt" data-a="lkno">Annuler</button></div>')}
@@ -76,7 +77,37 @@ function linkGo(){const L=lkState(),P=L.plan;if(!P||!P.ok)return;if(G.money<P.co
   for(const id of ids){const s=RD.stops.get(id);if(s)s.served=true}
   const r=buyBus(line,P.veh.id,G.co.color);if(typeof r==='string')toast(r,'bad')}
  else{for(const s of P.temp)spend(stationCost(s));P.temp=null;const made=buildPlan(P.track);if(!made){toast('La voie n’a pas pu être posée','bad');return}
-  const n=G.lines.filter(l=>lineMode(l)==='rail').length+1;line={id:G.nid++,name:'Ligne '+n,bus:false,color:LINE_COLS[G.lines.length%LINE_COLS.length],stops:P.sts.map(s=>s.id)};G.lines.push(line);
+  const n=G.lines.filter(l=>lineMode(l)==='rail').length+1;line={id:G.nid++,name:(P.mode==='fret'?'Fret ':'Ligne ')+n,bus:false,color:LINE_COLS[G.lines.length%LINE_COLS.length],stops:P.sts.map(s=>s.id)};G.lines.push(line);
   const r=buyTrain(line,P.cons,G.co.color);if(typeof r==='string')toast('Ligne créée, mais '+r.charAt(0).toLowerCase()+r.slice(1),'bad')}
- sfx('build');vib([10,40,10]);toast('Liaison '+(P.A===P.B?'dans '+P.A.name:P.A.name+' ↔ '+P.B.name)+' en service !','good');
+ sfx('build');vib([10,40,10]);toast('Liaison '+(P.A===P.B?'dans '+lkName(P.A):lkName(P.A)+' ↔ '+lkName(P.B))+' en service !','good');
  L.plan=null;L.a=null;L.b=null;previewMesh([],true);UI.ver++;RD.needMesh=true;checkObj();save();UI.build=false;setTool('explore');UI.sel={k:'line',o:line};openPanel(linePanel)}
+
+/* ---------- Express fret : relier une industrie à son client (usine, centrale, ville) ---------- */
+function indAt(x,z){let b=null,bd=150;for(const d of W.inds){const q=Math.hypot(d.x-x,d.z-z);if(q<bd){bd=q;b=d}}return b}
+function indProd(d){const I=INDT[d.type];return I.prod||I.out||null}
+function lkFretCons(c){const y=year(),lv=VEH.filter(x=>x.k==='loco'&&x.y<=y&&!x.elec),wg=VEH.filter(x=>x.k==='wag'&&x.cg===c&&x.y<=y);if(!lv.length||!wg.length)return null;
+ const loco=lv.reduce((a,b)=>(b.pw||0)>(a.pw||0)?b:a),w=wg[wg.length-1];return[loco.id,w.id,w.id,w.id,w.id]}
+function lkSpotNear(p,o){const by=Math.atan2(o.z-p.z,o.x-p.x),y=year();let style=0;STYLES.forEach((s,i)=>{if(s.y<=y&&i<2)style=i});
+ for(const len of[120,90])for(const rr of[110,140,170,200])for(const dp of[0,.4,-.4,.8,-.8,1.3,-1.3,1.8,-1.8,2.4,-2.4,3.1])for(const da of[0,.3,-.3]){
+  const a=by+dp,st=newStation(Math.round(p.x+Math.cos(a)*rr),Math.round(p.z+Math.sin(a)*rr),by+da,2,len,style);if(!stationCheck(st))return st}return null}
+function lkStationNearInd(d){let b=null,bd=R_ST-20;for(const s of TK.sts.values()){const q=Math.hypot(s.x-d.x,s.z-d.z);if(q<bd){bd=q;b=s}}return b}
+function lkPlanFret(P){const{A,B,c}=P,cons=lkFretCons(c);if(!cons){P.ok=false;P.why='Aucun wagon pour '+((CARGO[c]&&CARGO[c].n)||c)+' cette année';return}
+ P.snap=W.towns.map(t=>[t,new Set(t.blocked)]);P.temp=[];const sts=[];
+ for(const[e,o]of[[A,B],[B,A]]){const isT=!!e.Rs;let s=isT?lkStationOf(e,o):lkStationNearInd(e);
+  if(!s){const g=isT?lkSpot(e,o):lkSpotNear(e,o);if(!g){P.ok=false;P.why='Pas de place pour une gare près de '+(e.name||INDT[e.type].n);return}
+   s=newStation(g.x,g.z,g.ang,g.n,g.len,g.style);s.y=g.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);P.temp.push(s);P.items.push(['Gare '+deN(s.name),stationCost(s)]);P.cost+=stationCost(s)}
+  sts.push(s)}
+ if(!supplies(sts[0]).includes(c)){P.ok=false;P.why='La gare de départ ne dessert pas l’industrie';return}if(!accepts(sts[1],c)){P.ok=false;P.why='L’arrivée n’accepte pas cette marchandise';return}
+ TK.dirty=true;let ty=0;TTYPE.forEach((q,i)=>{if(q.y<=year()&&i<2)ty=i});
+ const p=autoPlan(sts[0],sts[1],{count:1,type:ty,flat:false,elec:false,mode:'auto'});if(!p||!p.ok){P.ok=false;P.why=(p&&p.why)||'Aucun tracé possible';return}
+ P.track=p;P.sts=sts;let len=0;for(const l of p.lanes){const S=l.sm||[];for(let i=1;i<S.length;i++)len+=Math.hypot(S[i].x-S[i-1].x,S[i].z-S[i-1].z)}P.items.push(['Voie '+(len?(len/1000).toFixed(1)+' km':''),p.cost]);P.cost+=p.cost;previewMesh(p.lanes,true);
+ const ci=consInfo(cons);P.cons=cons;P.items.push(['Ligne de fret : '+((CARGO[c]&&CARGO[c].n)||c),0]);P.items.push(['1 train : '+VEHI[cons[0]].n+' + 4 × '+VEHI[cons[1]].n.toLowerCase(),ci.price]);P.cost+=ci.price}
+{const _tap=linkTap;linkTap=function(sx,sy){const L=lkState();if(L.mode!=='fret')return _tap(sx,sy);if(L.plan)return;const w=pick(sx,sy);if(!w)return;
+  if(!L.a){const d=indAt(w[0],w[2]);if(!d||!indProd(d))return toast('Touche une industrie qui produit (mine, forêt, ferme, puits…)','bad');L.a=d;L.c=indProd(d);vib(8);sfx('click');opts();hint();return}
+  const d=indAt(w[0],w[2]),t=d?null:townAt(w[0],w[2]),c=L.c;let B=null;
+  if(d&&d!==L.a&&(INDT[d.type].acc||[]).includes(c))B=d;else if(t&&TOWN_ACC.includes(c))B=t;
+  if(!B)return toast('Choisis une destination qui accepte '+((CARGO[c]&&CARGO[c].n)||c)+(TOWN_ACC.includes(c)?' (une usine ou une ville)':' (une usine)'),'bad');
+  L.b=B;const P={ok:true,why:'',items:[],cost:0,mode:'fret',A:L.a,B,c};L.plan=P;try{lkPlanFret(P)}catch(e){console.error(e);P.ok=false;P.why='Impossible de calculer cette liaison'}
+  if(P.ok&&P.cost>G.money){P.ok=false;P.why='Il manque '+fmt(P.cost-G.money)+' pour cette liaison'}opts();hint();openPanel(linkPanel);if(!P.ok)toast(P.why,'bad')}}
+{const _h=linkHint;linkHint=function(){const L=lkState();if(L.mode!=='fret'||L.plan)return _h();return!L.a?'Fret express : touche une <b>industrie</b> qui produit (mine, forêt, ferme…).':'Touche maintenant le <b>client</b> : une usine qui accepte '+esc((CARGO[L.c]&&CARGO[L.c].n)||L.c)+(TOWN_ACC.includes(L.c)?' ou une ville':'')+'.'}}
+{const _o=linkOpts;linkOpts=function(){let h=_o();return h.replace('</div>',"<button data-o=\"lkmode\" data-v=\"fret\""+(lkState().mode==='fret'?' class="on"':'')+(can('freight')?'':' disabled')+">📦 Fret</button></div>")}}
