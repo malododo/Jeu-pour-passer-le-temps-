@@ -33,7 +33,7 @@ function advisor(){G.adv=G.adv||{};const A=G.adv,y=year();
 const NEWS_V=24;
 function showNews(){const d=$('dlg');const old=G.gv&&G.gv<4;
  d.innerHTML='<div class="news"><h2>Quoi de neuf ?</h2><ul>'+
-  '<li><b>🏘 Des villes qui ont chacune leur caractère</b> : couleurs de toits et d’enduits propres à chaque ville, zones d’usines et d’entrepôts, faubourgs de Paris, squares, cimetières, stades et jardins ouvriers.</li>'+
+  '<li><b>🏘 Des villes qui ont chacune leur caractère</b> : couleurs de toits et d’enduits propres à chaque ville, zones d’usines et d’entrepôts, faubourgs de Paris, squares, cimetières, stades, jardins ouvriers, ports de pêche et plages (dès 1920) sur la côte.</li>'+
   '<li><b>🚉 Gares terminus</b> (cul-de-sac) : option « Terminus » dans l’outil Gare ; les grandes gares de Paris le sont d’office. Les trains y font demi-tour.</li>'+
   '<li><b>Règles réalistes</b> : une gare donne toujours sur une rue (le parvis se tourne vers elle, la route d’accès est construite) ; en ville et au village, aucune rue ne traverse les rails (passages à niveau seulement en campagne).</li>'+
   '<li><b>🚦 Signalisation</b> : sémaphores puis feux lumineux dès 1950, panneaux de vitesse.</li>'+

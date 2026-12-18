@@ -75,3 +75,5 @@ function roadDist(x,z,R){const s=RD.snap(x,z,R);let d=s?Math.hypot(s.x-x,s.z-z):
 /* terrain retouché (gare, aplanissement) : les tuiles de routes concernées sont refaites à la bonne hauteur */
 {const _rt=W.refreshTerrain;if(_rt)W.refreshTerrain=function(i0,j0,i1,j1,...a){const r=_rt.call(this,i0,j0,i1,j1,...a);try{if(RD.tiles){const G=WD.G,TS=1000;if(!RD.dirtyT)RD.dirtyT=new Set();
  for(let x=Math.floor(i0*G/TS)-1;x<=Math.floor(i1*G/TS)+1;x++)for(let z=Math.floor(j0*G/TS)-1;z<=Math.floor(j1*G/TS)+1;z++)RD.dirtyT.add(x*4096+z);RD.needMesh=true}}catch(e){}return r}}
+/* un bus qui ne trouve plus de chemin vers un arrêt (rue coupée par une voie…) passe au suivant au lieu de rester bloqué */
+{const _bd=busDepart;busDepart=function(b){_bd(b);if(b.st==='nopath'&&/^Pas de route/.test(b.msg||'')){b.skip=(b.skip||0)+1;if(b.skip>=2){const l=lineGet(b.line);if(l&&l.stops.length>2){b.k=(b.k+1)%l.stops.length;b.skip=0;b.msg+=' · arrêt sauté'}}}else if(b.st==='run')b.skip=0}}

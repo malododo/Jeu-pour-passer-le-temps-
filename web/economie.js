@@ -1,7 +1,7 @@
 /* Économie logique : la demande vient de la population (travailleurs) et de l'attrait des villes (touristes) ;
    l'État verse des subventions de service public, car le rail seul ne peut pas être rentable */
 'use strict';
-function townAttr(t){if(t._attr!=null&&t._attrY===year())return t._attr;let a=0;for(const m of W.marks)if(m.town===t.name&&(!m.y0||year()>=m.y0))a+=({cathedrale:.12,chateau:.1,tour_fer:.25,arc:.08,basilique:.1,opera:.08,abbaye:.08,arenes:.1,phare:.05,grande_roue:.06,theatre:.04}[m.type]||.015);
+function townAttr(t){if(t._attr!=null&&t._attrY===year())return t._attr;let a=0;for(const m of W.marks)if(m.town===t.name&&(!m.y0||year()>=m.y0))a+=({cathedrale:.12,chateau:.1,tour_fer:.25,arc:.08,basilique:.1,opera:.08,abbaye:.08,arenes:.1,phare:.05,grande_roue:.06,theatre:.04,port:.06,plage:.12}[m.type]||.015);
  if(t.coast)a+=.15;if(t.tier===0)a+=.2;t._attrY=year();return t._attr=Math.min(.7,a)}
 function paxDemand(t,k){const pop=t.pop,m=G.month%12,big=Math.min(1,pop/15000);
  // travailleurs : les grandes villes ont plus d'emplois et plus de trajets domicile-travail

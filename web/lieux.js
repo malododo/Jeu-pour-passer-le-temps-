@@ -12,19 +12,36 @@ Object.assign(MONU3D,{
   for(const[x,z]of[[-12.5,12.5],[12.5,12.5],[12.5,-12.5],[-12.5,-12.5],[-3,12.5],[3,12.5]]){g.cyl(null,x,0,z,.6,.1,6.5,8,CY)}
   return liftG(g,.3)},
  stade(){const g=new Geo(),GR=C('#5fa042'),G2=C('#6db24d'),WH=C('#fbf8f0'),TR=C('#b5553f'),ST=C('#cfc6b4'),RF=C('#2f5d9c'),DK=C('#3d4248');
-  roundBox(g,0,-.12,0,62,.5,40,.3,TR);for(let k=0;k<8;k++)roundBox(g,-24.5+k*7,0,0,7,.14,28,.02,k%2?GR:G2);
-  for(const s of[-1,1]){roundBox(g,0,.15,s*14,56,.03,.25,.01,WH);roundBox(g,s*28,.15,0,.25,.03,28,.01,WH);roundBox(g,s*25,1.2,0,.2,2.4,7,.05,WH)}
-  roundBox(g,0,.15,0,.25,.03,28,.01,WH);g.cyl(null,0,.14,0,4,4,.03,24,WH);g.cyl(null,0,.15,0,3.7,3.7,.03,24,GR);
+  roundBox(g,0,-.12,0,62,.5,40,.3,TR);for(let k=0;k<8;k++)roundBox(g,-24.5+k*7,.36,0,7,.14,28,.02,k%2?GR:G2);
+  for(const s of[-1,1]){roundBox(g,0,.5,s*14,56,.03,.25,.01,WH);roundBox(g,s*28,.5,0,.25,.03,28,.01,WH);roundBox(g,s*25,1.2,0,.2,2.4,7,.05,WH)}
+  roundBox(g,0,.51,0,.25,.03,28,.01,WH);g.cyl(null,0,.5,0,4,4,.03,24,WH);g.cyl(null,0,.51,0,3.7,3.7,.03,24,GR);
   for(let k=0;k<4;k++)roundBox(g,0,k*1.1,-19-k*1.3,44,1.1,1.4,.1,ST);for(let x=-21;x<=21;x+=7)g.cyl(null,x,0,-23.4,.15,.15,7.6,8,DK);roundBox(g,0,7.5,-21.5,46,.4,6,.2,RF);
   for(const[x,z]of[[-31,-20],[31,-20],[-31,20],[31,20]]){g.cyl(null,x,0,z,.2,.2,14,8,DK);roundBox(g,x,14,z,2.4,1.4,.5,.2,C('#fff2b3'))}
   return liftG(g,.3)},
+ port(){const g=new Geo(),ST=C('#cfc6b4'),S2=C('#b9b09c'),WD2=C('#8a6a44'),WH=C('#fbf8f0'),RD2=C('#d9412b'),BL=C('#2f5d9c'),GR=C('#4a6b3a'),DK=C('#2b2f36'),RF=C('#8a4b3a');
+  // quai le long du rivage (x) et jetée vers le large (-z)
+  roundBox(g,0,-2.2,4,54,3,10,.4,ST);roundBox(g,0,.75,-.9,54,.25,.4,.1,S2);roundBox(g,-8,-2.2,-16,7,3,32,.4,ST);g.cyl(null,-8,.8,-31,1.1,1.1,5,12,WH);g.cyl(null,-8,5.8,-31,1.2,1.2,.8,12,RD2);
+  for(let x=-24;x<=24;x+=6)g.cyl(null,x,.8,-.6,.25,.3,.6,8,DK);
+  // bateaux de pêche colorés
+  const boat=(x,z,a,c)=>{const m=M4.trs(x,-.6,z,a,1,1,1);roundBox(g,0,0,0,1,1,1,0,c);};
+  for(const[x,z,c]of[[4,-6,BL],[11,-7,RD2],[18,-5.5,C('#2e6b4f')],[-16,-9,C('#c98a1e')],[-1,-12,BL]]){roundBox(g,x,-1,z,6,1.4,2.2,.9,c);roundBox(g,x,.3,z,5.4,.2,1.8,.3,WD2);roundBox(g,x-1,.4,z,1.8,1.3,1.4,.4,WH);g.cyl(null,x+1.2,.4,z,.08,.08,4.2,6,WD2)}
+  // entrepôts et grue
+  for(const x of[-18,0,16]){roundBox(g,x,0,8,11,5,6,.5,x===0?C('#b4553d'):C('#d8cbb0'));if(window.TOON_ROOF)addGeo(g,window.TOON_ROOF,x,5,8,11.4,2.2,6.4,0,RF)}
+  roundBox(g,24,0,2,1.6,.6,1.6,.2,DK);g.cyl(null,24,.6,2,.25,.25,9,8,C('#c98a1e'));roundBox(g,21,9.4,1,8,.5,.6,.2,C('#c98a1e'));g.cyl(null,18,0,1,.04,.04,9.4,4,DK);
+  for(let i=0;i<4;i++)roundBox(g,-24+i*2.4,.9,1.5,2,1.6,2,.2,[C('#8a6a44'),BL,RD2,C('#2e6b4f')][i]);
+  return liftG(g,.3)},
+ plage(){const g=new Geo(),SA=C('#f2dfae'),WH=C('#fbf8f0'),cols=[C('#d9412b'),C('#2f6fb5'),C('#f2c14e'),C('#2e6b4f')],WD2=C('#b97a45');
+  roundBox(g,0,-.3,0,60,.45,16,.4,SA);roundBox(g,0,-.1,7.5,60,.6,2,.3,C('#d8ccae'));
+  for(let i=0;i<10;i++){const x=-26+i*5.8;roundBox(g,x,0,4.5,2.2,2.2,2,.4,i%2?WH:cols[i%4]);for(let k=0;k<3;k++)roundBox(g,x-.75+k*.75,.1,3.44,.6,1.9,.05,.05,k%2?WH:cols[i%4])}
+  for(let i=0;i<9;i++){const x=-24+i*6+((i*7)%3),z=-2-((i*5)%4);g.cyl(null,x,0,z,.06,.06,2.4,6,WD2);g.cyl(null,x,2.2,z,1.5,0,.6,12,cols[i%4]);roundBox(g,x+1,.0,z+.6,1.6,.15,.8,.1,WH)}
+  return liftG(g,.25)},
  jardins(){const g=new Geo(),SO=C('#8a6a44'),S2=C('#7a5a3a'),GR=C('#6f9a46'),G2=C('#93b55a'),PA=C('#d8ccae'),FE=C('#e8e0cc'),CB=[C('#b97a45'),C('#5b8a9a'),C('#c9a227'),C('#8a4b3a')];
   roundBox(g,0,-.1,0,26,.45,22,.2,PA);let k=0;
   for(let x=-9.5;x<=9.5;x+=6.3)for(const z of[-5.5,5.5]){roundBox(g,x,0,z,5.6,.2,9,.15,k%2?SO:S2);for(let r=-3.6;r<=3.6;r+=1.2)roundBox(g,x,.2,z+r,4.8,.25,.45,.1,(k+r*2)%3<1?G2:GR);
    roundBox(g,x+2,0,z-4.2,1.6,1.8,1.4,.2,CB[k%4]);k++}
   for(const s of[-1,1]){roundBox(g,0,0,s*11,26,.9,.12,.03,FE);roundBox(g,s*13,0,0,.12,.9,22,.03,FE)}
   return liftG(g,.3)}});
-{const _bm=buildModels;buildModels=function(){_bm();for(const t of['cimetiere','stade','jardins'])MOD.mark[t]=E.mesh(markGeo(t))}}
+{const _bm=buildModels;buildModels=function(){_bm();for(const t of['cimetiere','stade','jardins','port','plage'])MOD.mark[t]=E.mesh(markGeo(t))}}
 {const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);const W2=this;
  const add=(t,type,x,z,ry,name,rad,y0)=>{W2.marks.push({type,x,z,ry,town:t.name,name,y0:y0||0});W2.flatten(x,z,rad,W2.h0At(x,z));t.slots.forEach((s,k)=>{if(Math.hypot(s.x-x,s.z-z)<rad+Math.max(s.w,s.l)*.45)t.blocked.add(k)})};
  const edge=t=>{const n=Math.max(1,townCount(t)),fs=t.slots.slice(0,n).map(s=>s.f).sort((a,b)=>a-b);return Math.max(.3,fs[Math.floor(fs.length*.85)]||.5)};
@@ -32,7 +49,12 @@ Object.assign(MONU3D,{
    if(x<90||z<90||x>WD.MW-90||z>WD.MD-90)continue;if(RD.near(x,z,clear+4)||!RD.near(x,z,clear+45))continue;if(W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<clear+34))continue;if(W2.inds&&W2.inds.some(q=>Math.hypot(q.x-x,q.z-z)<clear+80))continue;
    let hmin=1e9,hmax=-1e9;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]]){const h=W2.h0At(x+u*clear,z+v*clear);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h)}if(hmin<1.5||hmax-hmin>4)continue;
    return{x,z,ry:-a+Math.PI/2}}return null};
+ // rivage : un point de terre basse avec la mer devant ; orientation : -z local vers le large
+ const blk=(t,c,R)=>t.slots.forEach((s,k)=>{if(Math.hypot(s.x-c.x,s.z-c.z)<R+Math.max(s.w,s.l)*.45)t.blocked.add(k)});
+ const coastSpot=(t,avoid)=>{let best=null;for(let a=0;a<48;a++){const th=a/48*6.2832;for(let d=t.Rs*.4;d<t.Rs*1.15+160;d+=12){const x=t.x+Math.cos(th)*d,z=t.z+Math.sin(th)*d;if(x<60||z<60||x>WD.MW-60||z>WD.MD-60)break;
+   if(W2.h0At(x,z)<0){const bx=t.x+Math.cos(th)*(d-14),bz=t.z+Math.sin(th)*(d-14);const h=W2.h0At(bx,bz);if(h>.6&&h<4&&!RD.near(bx,bz,22)&&!(avoid&&Math.hypot(avoid.x-bx,avoid.z-bz)<120)&&!W2.marks.some(m=>Math.hypot(m.x-bx,m.z-bz)<50)){const sc=d;if(!best||sc<best.sc)best={sc,x:bx,z:bz,ry:-th-Math.PI/2}}break}}}return best};
  for(const t of this.towns){if(!t.slots||!t.slots.length)continue;
   if(t.tier<=2||r()<.5){const s=pick(t,.85,1.15,20);if(s)add(t,'cimetiere',s.x,s.z,s.ry,'Cimetière '+deN(t.name),17)}
   if(t.tier<=1){const s=pick(t,.9,1.2,34)||pick(t,1,1.6,32);if(s)add(t,'stade',s.x,s.z,s.ry,'Stade '+deN(t.name),31,1920)}
+  if(t.coast){const c=coastSpot(t);if(c){add(t,'port',c.x,c.z,c.ry,'Port de '+t.name,10);blk(t,c,36);const b=coastSpot(t,c);if(b){add(t,'plage',b.x,b.z,b.ry,'Plage de '+t.name,10,1920);blk(t,b,34)}}}
   if(t.tier<=2&&t.tier>0&&r()<.7){const s=pick(t,.85,1.2,16);if(s)add(t,'jardins',s.x,s.z,s.ry,'Jardins ouvriers '+deN(t.name),14,1900)}}}}
