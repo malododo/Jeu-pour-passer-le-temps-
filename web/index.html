@@ -286,6 +286,7 @@ window.__threeReady=true;
 <script src="depot.js"></script>
 <script src="undo.js"></script>
 <script src="hud.js"></script>
+<script src="play.js"></script>
 
 
 <style id="hudB">
@@ -327,7 +328,7 @@ window.__threeReady=true;
 body.subo .undo,body.pan .undo{bottom:calc(var(--sb) + 52px)!important}
 #panel{top:calc(var(--st) + 44px)!important;bottom:auto!important;max-height:calc(100vh - var(--st) - var(--sb) - 54px)!important;right:calc(var(--sr) + 52px)!important;width:min(272px,34vw)!important;padding:10px 12px 12px!important;border-radius:14px!important;font-size:13px;border:0!important;box-shadow:0 6px 20px rgba(0,0,0,.3)!important}
 #panel h2{font-size:18px!important}#panel .sub{font-size:12px}#panel .btn{min-height:36px;padding:7px 12px;font-size:13.5px;border-radius:11px!important;border-width:1.5px!important;box-shadow:0 2px 0 #3b2414!important}#panel .item{padding:6px 8px;font-size:13px}#panel .item small{font-size:11px}.lbadge{display:inline!important;margin-left:6px;font-size:10.5px!important}
-body.pan #opts{right:calc(var(--sr) + min(272px,34vw) + 60px)!important}
+body.pan #opts{right:calc(var(--sr) + min(272px,34vw) + 60px)!important}body.pan #hint{left:calc((100% - min(272px,34vw) - 52px)/2)!important;max-width:calc(100% - min(272px,34vw) - 120px)!important}
 #panel .acts{display:flex;gap:6px;flex-wrap:wrap}#panel .acts .btn{width:auto!important;flex:1 1 auto;margin-top:6px!important;min-height:32px!important;padding:5px 10px!important;font-size:13px!important}#panel p.sub{margin:4px 0 6px}#panel .ph{margin-bottom:4px}#panel h3{font-size:14px;margin:8px 0 4px}#panel .kv{gap:3px 8px}
 #panel .acts.stick{margin:8px -12px -12px!important;padding:8px 12px 10px!important}
 </style>
