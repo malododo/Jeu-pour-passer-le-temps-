@@ -93,7 +93,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const[eid,to]of chain){const e=this.edges[eid];pts=pts.concat(this.part(e,to===e.b?0:e.len,to===e.b?e.len:0).slice(1))}
   pts=pts.concat(this.part(eb,bestN===eb.a?0:eb.len,B.s).slice(1));return pts},
  part(e,s0,s1){const out=[this.at(e,s0)];const C=e.cum;if(s0<s1){for(let i=0;i<C.length;i++)if(C[i]>s0&&C[i]<s1)out.push(e.pts[i])}else{for(let i=C.length-1;i>=0;i--)if(C[i]<s0&&C[i]>s1)out.push(e.pts[i])}out.push(this.at(e,s1));return out},
- buildMesh(year){this.activate();const g=new Geo(),tn=E.toon,dirt=C(tn?'#cfa874':'#bfae8c'),asph=C(tn?(year<1950?'#8a8d94':year<1975?'#5f6470':'#4a4f5c'):'#6f6e6b'),pav=C(tn?'#9b958e':'#a89f90'),edgeC=C(tn?'#ffffff':'#d9d2c2'),side=C(tn?'#e6dccb':'#c2baa9'),side0=C(tn?'#d8c9ad':'#b3a98f');
+ buildMesh(year){this.activate();const g=new Geo(),tn=E.toon,dirt=C(tn?'#cfa874':'#bfae8c'),asph=C(tn?(year<1950?'#8a8d94':year<1975?'#5f6470':'#4a4f5c'):'#6f6e6b'),pav=C(tn?'#9b958f':'#a89f90'),edgeC=C(tn?'#ffffff':'#d9d2c2'),side=C(tn?'#e6dccb':'#c2baa9'),side0=C(tn?'#d8c9ad':'#b3a98f');
   const coreE=e=>{const t=this.nodes[e.a].town,p=e.pts[e.pts.length>>1];return t&&Math.hypot(p.x-t.x,p.z-t.z)<t.Rs*.45};
   const strip=(P,w,dy,col)=>{for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy,ex=dx/l*.6,ez=dz/l*.6;
    g.quad(null,[a.x+nx*w-ex,ya,a.z+nz*w-ez],[a.x-nx*w-ex,ya,a.z-nz*w-ez],[b.x-nx*w+ex,yb,b.z-nz*w+ez],[b.x+nx*w+ex,yb,b.z+nz*w+ez],col)}};

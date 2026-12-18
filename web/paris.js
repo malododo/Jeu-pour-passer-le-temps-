@@ -24,8 +24,8 @@ function carveSeine(t){
   const de=Math.max(0,uMin-u,u-uMax);d=Math.hypot(d,de);const k=j*NX+i,w=wi(u),ww=wH(u)+w;let tg,H=H0[k];
   // dans Paris le relief est adouci (collines douces, pas de pentes raides près de la Seine)
   const dc=Math.hypot(i*G-t.x,j*G-t.z)/R;if(dc<1.45&&H>2.8){const wc=ss((1.45-dc)/.6),Hc=2.8+(H-2.8)*.3;H=H*(1-wc)+Hc*wc;H0[k]=H;Hh[k]=Math.min(Hh[k],H)}
-  if(w>8&&d<w-6&&de===0){H0[k]=Hh[k]=3.2;continue}
-  if(d<ww)tg=-4.5;else if(d<ww+5)tg=-4.5+7.3*(d-ww)/5;else{const bd=Math.max(45,(H-2.8)*(dc<1.3?9:5));tg=2.8+(H-2.8)*ss((d-ww-5)/bd)}
+  if(w>8&&d<w-2&&de===0){const s=ss((w-2-d)/9);const hv=-4.5+7.7*s;H0[k]=hv;Hh[k]=hv;continue}
+  if(d<ww-4)tg=-4.5;else if(d<ww+6)tg=-4.5+7.3*ss((d-ww+4)/10);else{const bd=Math.max(45,(H-2.8)*(dc<1.3?9:5));tg=2.8+(H-2.8)*ss((d-ww-5)/bd)}
   if(tg<H){H0[k]=tg;Hh[k]=Math.min(Hh[k],tg)}}
  t.seine={uMin,uMax}}
 
