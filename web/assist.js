@@ -118,4 +118,4 @@ function lkPlanFret(P){const{A,B,c}=P,cons=lkFretCons(c);if(!cons){P.ok=false;P.
 {const _o=linkOpts;linkOpts=function(){let h=_o();return h.replace('</div>',"<button data-o=\"lkmode\" data-v=\"fret\""+(lkState().mode==='fret'?' class="on"':'')+(can('freight')?'':' disabled')+">📦 Fret</button></div>")}}
 
 /* Paris : les grandes gares sont des terminus en cul-de-sac, tournées vers la ville d'arrivée */
-function lkTerm(s,t,o){if(!t||t.tier!==0)return;s.term=true;const f=stFrame(s.x,s.z,s.ang);if(f.d[0]*(o.x-s.x)+f.d[1]*(o.z-s.z)>0)s.ang+=Math.PI}
+function lkTerm(s,t,o){if(!t||t.tier!==0){if(typeof stFront==='function'){const a0=s.ang,y0=s.y;const w=stationCheck(s);if(w){s.ang=a0;s.y=y0}delete s._acc}return}s.term=true;const f=stFrame(s.x,s.z,s.ang);if(f.d[0]*(o.x-s.x)+f.d[1]*(o.z-s.z)>0)s.ang+=Math.PI}

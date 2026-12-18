@@ -26,3 +26,7 @@ function demandLine(o){const ts=o.towns||[];let w=0,tou=0;for(const k of ts){con
  return '👷 Travailleurs ~'+Math.round(w).toLocaleString('fr-FR')+' /mois · 📷 Touristes ~'+Math.round(tou).toLocaleString('fr-FR')+' /mois (zone desservie)'}
 {const _sp=stationPanel;stationPanel=function(){_sp();const o=UI.sel&&UI.sel.o;if(!o||document.querySelector('#panel .dem'))return;const s=demandLine(o);if(!s)return;const p=document.querySelector('#panel .sub');if(!p)return;const d=document.createElement('p');d.className='sub dem';d.textContent=s;p.after(d)}}
 {const _sp=stopPanel;stopPanel=function(){_sp();const o=UI.sel&&UI.sel.o;if(!o||document.querySelector('#panel .dem'))return;const s=demandLine(o);if(!s)return;const p=document.querySelector('#panel .sub');if(!p)return;const d=document.createElement('p');d.className='sub dem';d.textContent=s;p.after(d)}}
+// panneau de la ville : d'où viennent les voyageurs
+{const _tp=townPanel;townPanel=function(){_tp();const t=UI.sel&&UI.sel.o;if(!t||document.querySelector('#panel .dem'))return;const p=document.querySelector('#panel .sub');if(!p)return;
+ const D=t.dem||(()=>{const d=paxDemand(t,W.towns.indexOf(t));return{w:Math.round(d.w),tou:Math.round(d.tou)}})(),a=townAttr(t);
+ const d=document.createElement('p');d.className='sub dem';d.innerHTML='👷 '+D.w.toLocaleString('fr-FR')+' travailleurs /mois · 📷 '+D.tou.toLocaleString('fr-FR')+' touristes /mois · attrait '+(a>=.35?'très fort':a>=.18?'fort':a>=.07?'moyen':'faible')+(t.coast?' (côte : affluence l’été)':'');p.after(d)}}

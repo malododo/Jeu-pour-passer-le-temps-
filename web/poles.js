@@ -77,3 +77,7 @@ function roadDist(x,z,R){const s=RD.snap(x,z,R);let d=s?Math.hypot(s.x-x,s.z-z):
  for(let x=Math.floor(i0*G/TS)-1;x<=Math.floor(i1*G/TS)+1;x++)for(let z=Math.floor(j0*G/TS)-1;z<=Math.floor(j1*G/TS)+1;z++)RD.dirtyT.add(x*4096+z);RD.needMesh=true}}catch(e){}return r}}
 /* un bus qui ne trouve plus de chemin vers un arrêt (rue coupée par une voie…) passe au suivant au lieu de rester bloqué */
 {const _bd=busDepart;busDepart=function(b){_bd(b);if(b.st==='nopath'&&/^Pas de route/.test(b.msg||'')){b.skip=(b.skip||0)+1;if(b.skip>=2){const l=lineGet(b.line);if(l&&l.stops.length>2){b.k=(b.k+1)%l.stops.length;b.skip=0;b.msg+=' · arrêt sauté'}}}else if(b.st==='run')b.skip=0}}
+/* les grandes gares de Paris portent leurs vrais noms selon leur direction */
+{const _sn=stationName;stationName=function(x,z){const t=W.towns.find(o=>o.tier===0);if(t&&Math.hypot(t.x-x,t.z-z)<t.Rs*1.35){
+ const a=Math.atan2(-(z-t.z),x-t.x)*180/Math.PI,L=[[67.5,112.5,'Paris-Nord'],[22.5,67.5,'Paris-Est'],[-22.5,22.5,'Paris-Bercy'],[-67.5,-22.5,'Paris-Lyon'],[-112.5,-67.5,'Paris-Austerlitz'],[-157.5,-112.5,'Paris-Montparnasse'],[112.5,157.5,'Paris-Saint-Lazare']];
+ let n='Paris-Invalides';for(const[a0,a1,nm]of L)if(a>=a0&&a<a1){n=nm;break}if(![...TK.sts.values()].some(s=>s.name===n))return n}return _sn(x,z)}}
