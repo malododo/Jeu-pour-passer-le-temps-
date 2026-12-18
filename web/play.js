@@ -63,3 +63,5 @@ function lineHandles(){const out=[];for(const l of G.lines){if(l.stops.length<2)
    oc.lineCap='round';oc.lineJoin='round';oc.strokeStyle='rgba(255,255,255,.9)';oc.lineWidth=9;oc.beginPath();pts.forEach((p,i)=>i?oc.lineTo(p.x,p.y):oc.moveTo(p.x,p.y));oc.lineTo(LD.x,LD.y);oc.stroke();
    oc.strokeStyle=col;oc.lineWidth=5;oc.beginPath();pts.forEach((p,i)=>i?oc.lineTo(p.x,p.y):oc.moveTo(p.x,p.y));oc.lineTo(LD.x,LD.y);oc.stroke()}}}
 {const _h2=hint;hint=function(){_h2();if(UI.tool==='lines'&&!UI.lpick&&G.lines.length){const h=$('hint'),t='Glisse d’un arrêt à l’autre pour une nouvelle ligne · tire le bout « T » d’une ligne pour la prolonger';if(UI.lastHint!==t){UI.lastHint=t;h.innerHTML=t;h.classList.remove('fade');clearTimeout(UI.hintT);UI.hintT=setTimeout(()=>h.classList.add('fade'),6000)}}}}
+// garde-fou : les « +€ » flottants ne s'accumulent jamais (vitesse 8×, appli en arrière-plan…)
+{const _s=step;step=function(h){_s(h);if(G.pops.length>60)G.pops.splice(0,G.pops.length-60)}}
