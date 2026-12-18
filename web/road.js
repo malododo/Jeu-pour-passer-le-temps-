@@ -125,7 +125,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
 };
 /* ---------- arrêts et bus ---------- */
 function stopName(x,z){let t=W.towns[0],bd=1e9;for(const o of W.towns){const d=Math.hypot(o.x-x,o.z-z);if(d<bd){bd=d;t=o}}let suf;
- const m=W.marks.find(m=>Math.hypot(m.x-x,m.z-z)<90);if(m)suf={cathedrale:'Cathédrale',eglise:'Église',chapelle:'Chapelle',mairie:'Mairie',beffroi:'Beffroi',halle:'Halle',chateau_eau:'Château d’eau',moulin:'Moulin',chateau:'Château',phare:'Phare',tour_fer:'Tour Eiffel',arc:'Étoile',kiosque:'Kiosque',fontaine:'Fontaine',statue:'Statue',theatre:'Théâtre',marche:'Marché',grande_roue:'Grande roue',arenes:'Arènes',abbaye:'Abbaye',ecole:'École',poste:'Poste',cinema:'Cinéma',jardin:'Jardin',jardin2:'Square'}[m.type]||'Centre';
+ const m=W.marks.find(m=>Math.hypot(m.x-x,m.z-z)<90);if(m)suf={cathedrale:'Cathédrale',eglise:'Église',chapelle:'Chapelle',mairie:'Mairie',beffroi:'Beffroi',halle:'Halle',chateau_eau:'Château d’eau',moulin:'Moulin',chateau:'Château',phare:'Phare',tour_fer:'Tour Eiffel',arc:'Étoile',kiosque:'Kiosque',fontaine:'Fontaine',statue:'Statue',theatre:'Théâtre',marche:'Marché',grande_roue:'Grande roue',arenes:'Arènes',abbaye:'Abbaye',ecole:'École',poste:'Poste',cinema:'Cinéma',jardin:'Jardin',jardin2:'Square',basilique:'Sacré-Cœur',opera:'Opéra'}[m.type]||'Centre';
  else if(bd<t.Rs*.3)suf='Centre';else if(bd>t.Rs*1.2)suf='Route';else{const dx=x-t.x,dz=z-t.z;suf=Math.abs(dx)>Math.abs(dz)?(dx>0?'Est':'Ouest'):(dz>0?'Sud':'Nord')}
  let base=t.name+' · '+suf,n=base,k=2;const names=[...RD.stops.values()].map(s=>s.name);while(names.includes(n))n=base+' '+k++;return n}
 function placeStop(sn){const e=sn.e,i=Math.max(1,Math.min(e.pts.length-1,sn.i)),a=e.pts[i-1],b=e.pts[i],ang=Math.atan2(b.z-a.z,b.x-a.x);

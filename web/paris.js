@@ -135,3 +135,31 @@ function townParis(t,node,edge){
 
 /* la Seine est creusée juste après le placement des villes (nouvelles parties) */
 {const _pt=W.placeTowns;W.placeTowns=function(r){_pt.call(this,r);if(W.gv>=4&&this.towns[0]&&this.towns[0].tier===0)carveSeine(this.towns[0])}}
+
+/* ---------- monuments parisiens en plus : Sacré-Cœur sur sa butte, Opéra Garnier sur les grands boulevards ---------- */
+Object.assign(MONU3D,{
+ basilique(){const g=new Geo(),W1=C('#f7f3ea'),W2=C('#ebe4d6'),GL=C('#8fd0f5');
+  roundBox(g,0,0,0,34,6,40,1.2,W2);roundBox(g,0,6,0,26,12,30,1.4,W1);roundBox(g,0,0,22,30,4,6,.6,W2);
+  for(let k=0;k<5;k++)roundBox(g,-10+k*5,6,15.2,3,8,.6,1.4,W2);g.cyl(null,0,18,0,8.5,8.5,6,24,W1);
+  g.ball(new Float32Array([9,0,0,0,0,11,0,0,0,0,9,0,0,23,0,1]),0,0,0,1,W1,24);g.cyl(null,0,33.5,0,1.6,1.4,4,12,W1);g.ball(null,0,38,0,1.7,W1,12);
+  for(const[x,z]of[[-10,10],[10,10],[-10,-10],[10,-10]]){g.cyl(null,x,18,z,3,3,3,14,W1);g.ball(new Float32Array([3.2,0,0,0,0,4.2,0,0,0,0,3.2,0,x,21,z,1]),0,0,0,1,W1,14)}
+  g.cyl(null,0,0,-20,4.2,3.6,34,12,W1);g.ball(new Float32Array([4,0,0,0,0,5.5,0,0,0,0,4,0,0,34,-20,1]),0,0,0,1,W1,12);
+  for(let k=0;k<6;k++)roundBox(g,-12.5+k*5,10,13.9,2.2,4,.3,.8,GL);
+  // escaliers de la butte
+  for(let k=0;k<6;k++)roundBox(g,0,-k*.9,26+k*3,24-k*1.5,.9,3.2,.3,W2);return g},
+ opera(){const g=new Geo(),ST=C('#efe0bd'),GO=C('#e6b84a'),GN=C('#4f9a86'),GL=C('#8fd0f5'),RD=C('#b03a2e');
+  roundBox(g,0,0,0,40,14,56,1,ST);roundBox(g,0,14,0,40.6,1,56.6,.4,C('#f8efd8'));
+  for(let k=0;k<7;k++){const x=-15+k*5;roundBox(g,x,3,28.1,3,9,.5,1.4,GL);g.cyl(null,x+2.5,2.5,28.6,.6,.6,11,10,C('#f8efd8'))}
+  roundBox(g,0,0,30,40,2.2,5,.5,C('#d9cdb0'));for(const s of[-1,1])g.ball(null,s*17,17,26,1.6,GO,10);
+  g.cyl(null,0,15,-6,13,13,4,24,ST);g.ball(new Float32Array([13,0,0,0,0,7,0,0,0,0,13,0,0,19,-6,1]),0,0,0,1,GN,24);g.ball(null,0,26.3,-6,1.4,GO,10);
+  roundBox(g,0,15,-24,30,14,8,1,ST);g.cyl(new Float32Array([0,-1,0,0,1,0,0,0,0,0,1,0,-15,29,-24,1]),0,0,0,4,4,30,16,GN);
+  for(const s of[-1,1])roundBox(g,s*16,15,20,6,4,8,.8,RD);return g}});
+{const _bm=buildModels;buildModels=function(){_bm();for(const t of['basilique','opera'])MOD.mark[t]=E.mesh(markGeo(t))}}
+{const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);const t=this.towns[0];if(!t||!t.pf)return;const F=t.pf;
+  const add=(type,x,z,ry,name,rad)=>{this.marks.push({type,x,z,ry,town:t.name,name,y0:0});this.flatten(x,z,rad,this.h0At(x,z));t.slots.forEach((s,k)=>{if(Math.hypot(s.x-x,s.z-z)<rad+Math.max(s.w,s.l)*.45)t.blocked.add(k)})};
+  const free=(x,z,R)=>this.marks.every(m=>Math.hypot(m.x-x,m.z-z)>R+40)&&W.h0At(x,z)>2&&!t.parks.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+R);
+  // Sacré-Cœur : le point le plus haut de la rive nord, loin du centre
+  let best=null,bh=-1e9;for(let u=-.7*t.Rs;u<=.7*t.Rs;u+=40)for(let v=.3*t.Rs;v<=.55*t.Rs;v+=35){const q=F.L2W(u,F.vr(u)+v);if(!free(q.x,q.z,40))continue;const h=W.h0At(q.x,q.z);if(h>bh){bh=h;best=q}}
+  if(best)add('basilique',best.x,best.z,Math.atan2(t.z-best.z,t.x-best.x)-Math.PI/2,'Basilique du Sacré-Cœur',42);
+  // Opéra : sur les grands boulevards, rive nord
+  for(const a of[1.57,1.2,1.9,.9,2.2]){const u=Math.cos(a)*.4*t.Rs*1.15,q=F.L2W(u,F.vr(u)*.6+Math.sin(a)*.4*t.Rs*.88-30);if(free(q.x,q.z,40)){add('opera',q.x,q.z,Math.atan2(t.z-q.z,t.x-q.x)-Math.PI/2,'Opéra Garnier',38);break}}}}

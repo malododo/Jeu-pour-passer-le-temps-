@@ -45,7 +45,7 @@ function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base},{m:RD.mesh,mode:9
   o.push({m:D,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr},{m:Cc,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr},{m:P,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr})}
  townObjs(o,cx,cz,BR,dist);
  for(const d of W.inds){if(Math.hypot(d.x-cx,d.z-cz)>BR)continue;o.push({m:MOD.ind[d.type],M:d.M||(d.M=indMatrix(d)),shadow:true,cull:[d.x,W.hAt(d.x,d.z),d.z,80]})}
- const BIGM={cathedrale:1,tour_fer:1,chateau:1,beffroi:1,abbaye:1,arenes:1,grande_roue:1,phare:1,moulin:1,chateau_eau:1,arc:1,eglise:1,mairie:1};
+ const BIGM={basilique:1,opera:1,cathedrale:1,tour_fer:1,chateau:1,beffroi:1,abbaye:1,arenes:1,grande_roue:1,phare:1,moulin:1,chateau_eau:1,arc:1,eglise:1,mairie:1};
  for(const k of markObjs()){if(Math.hypot(k.x-cx,k.z-cz)>BR+2000)continue;const de=Math.hypot(k.x-ex,k.z-ez);if(de>(BIGM[k.type]?6000:1300))continue;k.shadow=de<900;o.push(k)}o.push({m:MOD.blades,shadow:true},{m:MOD.stop,shadow:true},{m:MOD.port,shadow:true},{m:MOD.aero,shadow:true});return o}
 
 /* sol des villes : cours pavées, trottoirs, jardins (masque lu par le shader du terrain) */
