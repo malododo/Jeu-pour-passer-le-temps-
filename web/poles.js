@@ -52,7 +52,7 @@ function stationAccess(st,charge){try{const half=(st.n-1)/2*TRK,bz=half+6.8+7+14
  if(!b)return 0;const p=planRoad({x:fx,z:fz},b);if(!p.ok||p.cost>90000||(charge&&G.money<p.cost))return 0;applyRoad(p);if(charge)spend(p.cost);return p.cost}catch(e){console.error(e);return 0}}
 {const _lg=linkGo;linkGo=function(){const L=lkState(),P=L.plan,neu=P&&P.mode!=='bus'&&P.temp?P.temp.slice():[];const r=_lg.apply(this,arguments);let c=0;for(const s of neu)if(TK.sts.has(s.id))c+=stationAccess(s,true);if(c)toast('Gare reliée à la ville par une route ('+fmt(c)+')');return r}}
 /* vue lointaine : les voies du joueur restent lisibles (trait fin sous les étiquettes) */
-window.preOverlay=function(){const far=E.cam.dist;if(far<=950||!TK.segs.size)return;const a=Math.min(1,(far-950)/500);oc.lineCap='round';oc.lineJoin='round';
+window.preOverlay=function(){const far=E.cam.dist;if(far<=750||!TK.segs.size)return;const a=Math.min(1,(far-750)/500);oc.lineCap='round';oc.lineJoin='round';
  const st=far>3000?6:3;for(const pass of[0,1]){oc.strokeStyle=pass?'rgba(92,64,44,'+(.95*a)+')':'rgba(255,248,230,'+(.55*a)+')';oc.lineWidth=pass?(far>3000?1.6:2.2):(far>3000?3.2:4.2);
   for(const sg of TK.segs.values()){const S=sg.sm;if(!S||S.length<2)continue;oc.beginPath();let on=false;for(let i=0;i<S.length+st-1;i+=st){const q=S[Math.min(i,S.length-1)],p=E.proj(q.x,q.y+1,q.z);if(!p){on=false;continue}if(on)oc.lineTo(p.x,p.y);else{oc.moveTo(p.x,p.y);on=true}}oc.stroke()}}};
 /* règle : une gare donne sur une rue. Le parvis se tourne tout seul vers la rue la plus proche ;

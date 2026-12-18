@@ -37,7 +37,7 @@ function showNews(){const d=$('dlg');const old=G.gv&&G.gv<4;
   '<li><b>🚉 Gares terminus</b> (cul-de-sac) : option « Terminus » dans l’outil Gare ; les grandes gares de Paris le sont d’office. Les trains y font demi-tour.</li>'+
   '<li><b>Règles réalistes</b> : une gare donne toujours sur une rue (le parvis se tourne vers elle, la route d’accès est construite) ; en ville et au village, aucune rue ne traverse les rails (passages à niveau seulement en campagne).</li>'+
   '<li><b>🚦 Signalisation</b> : sémaphores puis feux lumineux dès 1950, panneaux de vitesse.</li>'+
-  '<li><b>🏛 Subventions de l’État</b> chaque mois pour les villes desservies, prime au raccordement ; voyageurs = travailleurs + touristes (monuments, côte l’été, Paris).</li>'+
+  '<li><b>🏛 Subventions de l’État</b> chaque mois pour les villes desservies, prime au raccordement, 25 % du prix des voies remboursé ; voyageurs = travailleurs + touristes (monuments, côte l’été, Paris).</li>'+
   '<li><b>Plus fluide</b> : construire une voie ou une ligne ne gèle plus le jeu.</li>'+
   '<li><b>🔁 Pôles d’échanges</b> : un arrêt de bus près du parvis d’une gare desservie = +20 % de voyageurs et de recettes.</li>'+
   '<li><b>🚏 Arrêts selon l’époque</b> : poteau et banc, abri en bois, puis abribus vitré.</li>'+
