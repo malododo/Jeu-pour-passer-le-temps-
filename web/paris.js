@@ -163,3 +163,8 @@ Object.assign(MONU3D,{
   if(best)add('basilique',best.x,best.z,Math.atan2(t.z-best.z,t.x-best.x)-Math.PI/2,'Basilique du Sacré-Cœur',42);
   // Opéra : sur les grands boulevards, rive nord
   for(const a of[1.57,1.2,1.9,.9,2.2]){const u=Math.cos(a)*.4*t.Rs*1.15,q=F.L2W(u,F.vr(u)*.6+Math.sin(a)*.4*t.Rs*.88-30);if(free(q.x,q.z,40)){add('opera',q.x,q.z,Math.atan2(t.z-q.z,t.x-q.x)-Math.PI/2,'Opéra Garnier',38);break}}}}
+/* l'île de la Cité devient un jardin arboré autour de la cathédrale (plus d'esplanade nue) */
+{const _tt=townTrees;townTrees=function(r){_tt(r);for(const t of W.towns){if(t.tier!==0||!t.pf)continue;const F=t.pf;
+ for(let u=-F.Li*.85;u<=F.Li*.85;u+=7)for(let s=-1;s<=1;s+=.18){const half=(F.wi(u)-15)/F.cs(u);if(half<4)continue;const q=F.L2W(u,F.vr(u)+s*half),x=q.x,z=q.z;
+  if(Math.hypot(x-t.x,z-t.z)<44)continue;if(W.h0At(x,z)<1.2||RD.near(x,z,6))continue;if(r()<.45)continue;
+  W.trees.push({x:x+(r()-.5)*4,z:z+(r()-.5)*4,s:.6+r()*.3,t:r()<.2?2:0,c:r(),ok:true,town:t.name})}}}}

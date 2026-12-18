@@ -30,9 +30,13 @@ function advisor(){G.adv=G.adv||{};const A=G.adv,y=year();
 {const _mt=monthTick;monthTick=function(){_mt.apply(this,arguments);try{advisor()}catch(e){console.error(e)}}}
 
 /* ---------- Nouveautés : affichées une fois après une mise à jour ---------- */
-const NEWS_V=19;
+const NEWS_V=24;
 function showNews(){const d=$('dlg');const old=G.gv&&G.gv<4;
  d.innerHTML='<div class="news"><h2>Quoi de neuf ?</h2><ul>'+
+  '<li><b>🏘 Des villes qui ont chacune leur caractère</b> : couleurs de toits et d’enduits propres à chaque ville, zones d’usines et d’entrepôts, faubourgs de Paris, squares, cimetières, stades et jardins ouvriers.</li>'+
+  '<li><b>🔁 Pôles d’échanges</b> : un arrêt de bus près du parvis d’une gare desservie = +20 % de voyageurs et de recettes.</li>'+
+  '<li><b>🚏 Arrêts selon l’époque</b> : poteau et banc, abri en bois, puis abribus vitré.</li>'+
+  '<li><b>Lignes</b> : tire le bout « T » d’une ligne pour la prolonger ou la raccourcir.</li>'+
   '<li><b>⚡ Express</b> (bus, train et fret) : touche deux villes, ou une industrie et son client. Le jeu pose les arrêts ou les gares, la route ou la voie, crée la ligne et achète le véhicule.</li>'+
   '<li><b>↶ Annuler</b> : ta dernière construction est remboursée pendant 20 secondes.</li>'+
   '<li><b>Lignes</b> : bilan de chaque ligne, bouton ＋ pour ajouter le même véhicule, et un conseiller qui te prévient.</li>'+

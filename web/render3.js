@@ -229,7 +229,7 @@ Object.assign(E,{
  updateArr(m,which,arr){const k={pb:'position',nb:'normal',cb:'aC'}[which];const a=m.geo.getAttribute(k);a.array.set(arr);a.needsUpdate=true},
  inst(m,cap){if(cap>m.icap||!m.im){m.icap=Math.max(cap,1);m.im=new T.InstancedBufferAttribute(new Float32Array(m.icap*16),16);m.im.setUsage(T.DynamicDrawUsage);m.icA=new T.InstancedBufferAttribute(new Float32Array(m.icap*4),4);m.icA.setUsage(T.DynamicDrawUsage);
   m.geo.setAttribute('iC',m.icA);for(const k in m.o3){const o=m.o3[k];this.scene.remove(o);this.live.delete(o)}m.o3={}}m.ic=0;m.inst=true;return m.im.array},
- put(m,mat,r,g,b,a){if(m.ic>=m.icap)return;m.im.array.set(mat,m.ic*16);const o=m.ic*4,d=m.icA.array;d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=a;m.ic++},
+ put(m,mat,r,g,b,a){if(m.ic>=m.icap){this.drop=(this.drop||0)+1;return}m.im.array.set(mat,m.ic*16);const o=m.ic*4,d=m.icA.array;d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=a;m.ic++},
  flush(m){if(!m.im)return;m.im.needsUpdate=true;m.icA.needsUpdate=true;m.inst=true},
  /* niveau de détail : version allégée d'un maillage instancié, qui partage ses instances */
  lod(m,src){if(!src||!m)return m;if(!m.los)m.los=new Map();let l=m.los.get(src);if(!l){l=this.clone(src);m.los.set(src,l)}if(l.icA!==m.icA){for(const k in l.o3){const o=l.o3[k];this.scene.remove(o);this.live.delete(o)}l.o3={};if(m.icA)l.geo.setAttribute('iC',m.icA)}l.im=m.im;l.icA=m.icA;l.icap=m.icap;l.ic=m.ic;l.inst=m.inst;return l},

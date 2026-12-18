@@ -28,7 +28,7 @@ function buildModels(){
  g=new Geo();g.box(null,0,0,0,.3,7.2,.3,C('#7c8287'));g.box(null,0,6.6,-1.6,.18,.18,3.4,C('#7c8287'));MOD.pole=E.mesh(g);
  g=new Geo();g.box(null,0,0,0,2.2,1,3.2,C('#a59d8e'));MOD.pier=E.mesh(g);
  /* fumée */
- g=new Geo();g.ball(null,0,0,0,1,C('#ffffff',1),6);MOD.puff=E.mesh(g);
+ g=new Geo();g.ball(null,0,0,0,1,C('#ffffff',1),9);g.ball(null,.55,.25,.2,.62,C('#ffffff',1),7);g.ball(null,-.5,.15,-.25,.58,C('#ffffff',1),7);MOD.puff=E.mesh(g);
  g=new Geo();{const T=C('#ffffff',1),mt=C('#2d2f31'),wd=C('#7a5a3a'),cl=C('#eeeae0');for(let k=-1;k<=1;k++){const x=k*2.4;g.cyl(null,x,0,0,.05,.05,.72,5,mt);g.cyl(null,x,.72,0,.38,.38,.04,10,cl);for(const s of[-1,1]){g.box(null,x+s*.62,0,0,.38,.45,.38,wd);g.box(null,x+s*.8,.45,0,.06,.45,.38,wd)}
   g.cyl(null,x,.76,0,.03,.03,1.7,4,mt);g.cyl(null,x,2.2,0,1.15,0,.5,8,T);g.cyl(null,x,2.08,0,1.15,1.15,.12,8,T)}}MOD.terr=E.mesh(g);
  g=new Geo();{const gr=C('#2f4a38'),po=C('#e8dcc0');g.cyl(null,0,0,0,.72,.66,.35,12,gr);g.cyl(null,0,.35,0,.6,.6,2.5,12,po);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;g.box(M4.trs(Math.cos(a)*.6,.9,Math.sin(a)*.6,-a,1,1,1),0,0,0,.03,1.2,.5,C(['#c0392b','#2c5d9a','#d9a52b','#3f7f4a','#8e3b6e','#d96d2b'][k]))}

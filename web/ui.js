@@ -119,7 +119,7 @@ function buildPlan(p){if(!p||!p.lanes.length)return false;if(!p.ok){toast(p.why,
 function confirmRoad(){const p=UI.rpend;if(!p||!p.ok)return;if(G.money<p.cost)return toast('Fonds insuffisants','bad');const e=applyRoad(p);spend(p.cost);sfx('build');
  G.pops.push({x:p.b.x,y:RD.y(p.b.x,p.b.z)+8,z:p.b.z,t:'−'+fmt(p.cost),c:'#ffb59e',l:0});const n=RD.nodes[e.b];UI.rpend=null;UI.ranchor={kind:'node',n,x:n.x,z:n.z};previewMesh([],true);UI.plan=null;UI.ver++;opts();hint();save()}
 function buildGhost(){const st=UI.ghostSt;if(!st)return;if(UI.ghostWhy)return toast(UI.ghostWhy,'bad');const cost=stationCost(st);if(G.money<cost)return toast('Fonds insuffisants ('+fmt(cost)+')','bad');
- const s=newStation(st.x,st.z,st.ang,st.n,st.len,st.style);s.y=st.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);spend(cost);sfx('build');
+ const s=newStation(st.x,st.z,st.ang,st.n,st.len,st.style);s.y=st.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);spend(cost);sfx('build');if(typeof stationAccess==='function'){const ac=stationAccess(s,true);if(ac)setTimeout(()=>toast('Route d’accès à la gare construite ('+fmt(ac)+')'),400)}
  G.pops.push({x:s.x,y:s.y+14,z:s.z,t:'−'+fmt(cost),c:'#ffb59e',l:0});toast('Gare '+deN(s.name)+' construite'+(supplies(s).length?'':' · rien à charger ici'));UI.ver++;checkObj();save()}
 function ghostUpdate(dt){if(UI.tool!=='station')return;const o=UI.sopt;
  if(!UI.ghost){const g=stationGeo(o.n,o.len,o.style),st={n:o.n,len:o.len,style:o.style},r=stRect(st,0);g.quad(null,[r.x0,.4,r.z0],[r.x1,.4,r.z0],[r.x1,.4,r.z1],[r.x0,.4,r.z1],C('#ffffff',1));UI.ghost=E.mesh(g)}
@@ -451,11 +451,11 @@ function camTick(dt){const c=E.cam;
 function pill(x,y,t,font,bg,fg){oc.font=font;const w=oc.measureText(t).width+10,h=parseInt(font.match(/(\d+)px/)[1])+6;oc.fillStyle=bg;oc.beginPath();oc.roundRect?oc.roundRect(x-w/2,y-h/2,w,h,h/2):oc.rect(x-w/2,y-h/2,w,h);oc.fill();
  oc.fillStyle=fg;oc.textAlign='center';oc.textBaseline='middle';oc.fillText(t,x,y+.5);return w}
 const onScr=(p,m)=>p&&p.w<E.cam.dist*2.6+1800&&p.x>-m&&p.y>-m&&p.x<E.W+m&&p.y<E.H+m;
-function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);oc.setTransform(d,0,0,d,0,0);if(!playing)return;
- const far=E.cam.dist;
+function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);oc.setTransform(d,0,0,d,0,0);if(!playing)return;if(window.preOverlay)try{preOverlay()}catch(e){}
+ const far=E.cam.dist;const LB=[],hit=(x,y,w,h)=>{for(const q of LB)if(Math.abs(q[0]-x)<(q[2]+w)/2+4&&Math.abs(q[1]-y)<(q[3]+h)/2+2)return true;LB.push([x,y,w,h]);return false};
  if(SET.labels)for(const t of W.towns){if(far>[1e9,9500,5200,2600][t.tier])continue;const p=E.proj(t.x,W.hAt(t.x,t.z)+60,t.z);if(!onScr(p,80))continue;
-  pill(p.x,p.y-10,t.name,"700 "+[16,14,12.5,11.5][t.tier]+"px 'Barlow Condensed',sans-serif",'rgba(18,40,27,.7)','#fff');if(far<[3200,1700,1000,650][t.tier])pill(p.x,p.y+8,Math.round(t.pop).toLocaleString('fr-FR')+' hab.','600 10px Barlow,sans-serif','rgba(246,240,224,.82)','#1c2a21')}
- if(SET.labels&&far<300)for(const m of W.marks){const p=E.proj(m.x,W.hAt(m.x,m.z)+(m.type==='cathedrale'||m.type==='chateau'?48:30),m.z);if(onScr(p,40))pill(p.x,p.y,m.name,'italic 600 10px Barlow,sans-serif','rgba(255,255,255,.7)','#3a2f22')}
+  LB.push([p.x,p.y,140,40]);pill(p.x,p.y-10,t.name,"700 "+[16,14,12.5,11.5][t.tier]+"px 'Barlow Condensed',sans-serif",'rgba(18,40,27,.7)','#fff');if(far<[3200,1700,1000,650][t.tier])pill(p.x,p.y+8,Math.round(t.pop).toLocaleString('fr-FR')+' hab.','600 10px Barlow,sans-serif','rgba(246,240,224,.82)','#1c2a21')}
+ if(SET.labels&&far<300)for(const m of W.marks){if(m.y0&&year()<m.y0)continue;const p=E.proj(m.x,W.hAt(m.x,m.z)+(m.type==='cathedrale'||m.type==='chateau'?48:30),m.z);if(onScr(p,40)){oc.font='italic 600 10px Barlow,sans-serif';if(hit(p.x,p.y,oc.measureText(m.name).width+12,18))continue;pill(p.x,p.y,m.name,'italic 600 10px Barlow,sans-serif','rgba(255,255,255,.7)','#3a2f22')}}
  if(SET.labels&&far<700)for(const dd of W.inds){const p=E.proj(dd.x,W.hAt(dd.x,dd.z)+8,dd.z);if(onScr(p,60))pill(p.x,p.y,INDT[dd.type].s,'600 10px Barlow,sans-serif','rgba(255,255,255,.75)','#2a2a2a')}
  /* icônes d'arrêts et de gares, visibles à toutes les distances */
  const linesOf=id=>G.lines.filter(l=>l.stops.includes(id));

@@ -15,15 +15,18 @@ const BFAM={
  pav60:{y0:1950,w:['#f4ead6','#e9e4da','#f1dcc0','#d8e6ee','#f2e0c8','#f0d0d0','#dfe8d0','#f5e6b0','#e6dad0','#f0d6b8','#cfe3e0','#e8d8f0','#f6e3a8'],r:['#a9503a','#b9583a','#7d3d30','#5b626b','#8a4b3a','#c4643e'],code:1},
  artdeco:{y0:1925,w:['#f1e6d2','#e8dccb','#efe4d6','#dfd3bf','#f3ead9','#e5d7c0'],r:['#6f777e','#5f676e'],code:.98},
  immeuble:{y0:1800,w:['#ebe2ce','#ddd2b8','#efe8d8','#d8c9a8','#e4d6bf','#e8dcc4','#f0dcc0','#e9cfae','#e6d0c8','#dcd8c4','#efd9b0'],r:['#4f565f','#5a5f66','#9c4a36','#7d3d30','#6a5f58'],code:1},
+ villa30:{y0:1922,w:['#f6f1e6','#efe6d4','#f3ead8','#e9eef0','#f1e2cf'],r:['#c4643e','#8a9096'],code:1},
+ flamande:{y0:1650,w:['#a5543e','#9a4b38','#b0624a','#8f4433','#b86f55'],r:['#3f4349','#4a4f57','#59443b'],code:.945},
+ resid70:{y0:1966,w:['#e8e2d6','#dcd8cc','#efe9dc','#d9dfe2','#eadcc4','#d6d0c0'],r:['#7d858c'],code:.9},
  grandmag:{y0:1880,w:['#f1e6d2','#efe0c4','#e8dcc8','#f3e9d6'],r:['#5f676e'],code:.98},
  boutique:{y0:1800,w:['#efe3cc','#e8d4b0','#f1e6d0','#e3c9a3','#ece1cb','#f3e2c2','#d8e2e8','#f0d4c8','#e4e8d4'],r:['#4f565f','#9c4a36','#8a4b3a','#5a5f66'],code:.98}};
 const AWN2=['#b03a2e','#2e6b3f','#2c4f7c','#c8892a','#7a2f4a','#3d6b6b','#d0632c','#5a4a8c'];
 // familles possibles selon la région (style de la ville) et la zone
 const BREG=[
- {core:['bourg','immeuble','boutique','boutique','maitre','colombage','grandmag'],inner:['bourg','maitre','meuliere','colombage','brique'],sub:['bourg','longere','meuliere','pav60','colombage','maitre'],farm:['longere']},
- {core:['mas','immeuble','boutique','bourg'],inner:['mas','bourg','maitre','meuliere'],sub:['mas','pav60','mas','bourg','basque'],farm:['mas']},
- {core:['brique','immeuble','boutique','colombage'],inner:['brique','colombage','maitre','bourg'],sub:['brique','pav60','longere','bretonne','colombage'],farm:['longere','bretonne']},
- {core:['immeuble','boutique','boutique','artdeco','maitre','grandmag'],inner:['immeuble','maitre','meuliere','artdeco'],sub:['meuliere','pav60','maitre','bourg','chalet'],farm:['longere']}];
+ {core:['bourg','immeuble','boutique','boutique','maitre','colombage','grandmag','resid70'],inner:['bourg','maitre','meuliere','colombage','brique','villa30','resid70'],sub:['bourg','longere','meuliere','pav60','colombage','maitre','villa30'],farm:['longere']},
+ {core:['mas','immeuble','boutique','bourg','resid70'],inner:['mas','bourg','maitre','meuliere','villa30'],sub:['mas','pav60','mas','bourg','basque','villa30'],farm:['mas']},
+ {core:['brique','immeuble','boutique','colombage','flamande','flamande'],inner:['brique','colombage','maitre','bourg','flamande','resid70'],sub:['brique','pav60','longere','bretonne','colombage','flamande'],farm:['longere','bretonne']},
+ {core:['immeuble','boutique','boutique','artdeco','maitre','grandmag','resid70'],inner:['immeuble','maitre','meuliere','artdeco','villa30','resid70'],sub:['meuliere','pav60','maitre','bourg','chalet','villa30'],farm:['longere']}];
 function pickFam(r,region,zone,year){const L=(BREG[region]||BREG[0])[zone]||BREG[0].sub;for(let k=0;k<8;k++){const f=L[(r()*L.length)|0];if(BFAM[f].y0<=year)return f}return'bourg'}
 /* construit un bâtiment de la famille fam dans une parcelle w×l ; ctx fournit P/wall/plain/gable */
 function genBuilding(ctx,r,fam,year,w,l){const F=BFAM[fam],pk=a=>C(a[(r()*a.length)|0]),wc=pk(F.w),rc=pk(F.r),{P,wall,plain,gable}=ctx;
@@ -78,9 +81,38 @@ function genBuilding(ctx,r,fam,year,w,l){const F=BFAM[fam],pk=a=>C(a[(r()*a.leng
    if(sg<.2){sp(w*.5-.3,4.2,l*.5+.6,.25,1.4,1.4,C('#3caa4a'));sp(w*.5-.3,4.6,l*.5+.6,.3,.6,.4,C('#ffffff'));sp(w*.5-.3,4.2+.5,l*.5+.6,.3,.4,.4,C('#ffffff'))}
    else if(sg<.4){sp(0,3.95,l*.5+.45,w*.5,.7,.15,C('#f2c14e'));sp(0,4.05,l*.5+.55,1.2,.5,.12,C('#c98a4a'))}
    else if(sg<.55){sp(w*.5-.3,4,l*.5+.6,.2,.9,.9,C('#d9412b'))}}break}
+ case'villa30':{const fl=1+((r()*2)|0),H=fl*3.2+.6,bw=w*(.7+r()*.15),bl=l*(.6+r()*.15),flat=r()<.6;wall(0,0,bw,H,bl,wc,1);plain(0,H,0,bw+.4,.45,bl+.4,WH);
+  if(flat){plain(0,H+.45,0,bw,.8,bl,WH);if(r()<.6)P('tu',bw*.42,0,bl*.3,0,3.2,H+.4,3.2,wc,1)}else P('h',0,H,0,0,bw+.6,1.2+bw*.06,bl+.6,rc,1);
+  plain(-bw*.2,0,bl*.5+.6,bw*.45,.3,1.4,STONE);plain(-bw*.2,2.9,bl*.5+.7,bw*.5,.2,1.6,WH);garden(bw,bl,0);if(r()<.7)tree(bw*.55,-bl*.55);break}
+ case'flamande':{const fl=2+((r()*2)|0),H=fl*3.1+.6,bw=w*(.85+r()*.15),bl=l*(.8+r()*.15);wall(0,0,bw,H,bl,wc,.945);gable(0,H,0,bw,2.4+bw*.25,bl,rc,true);
+  for(let i=0;i<3;i++){const sw=bw*(.95-i*.3);plain(0,H+i*1.05,bl*.5-.15,sw,1.05,.5,wc)}plain(0,H-.25,0,bw+.2,.25,bl+.2,WH);chim(bw*.3,H+1,-bl*.2,1);break}
+ case'resid70':{const fl=4+((r()*4)|0),H=fl*2.9,bw=w*.95,bl=l*(.8+r()*.15);wall(0,0,bw,H,bl,wc,.9);P('f',0,H,0,0,bw,.5,bl,[.6,.61,.6],1);
+  for(let k=2;k<fl;k+=2)P('bl',0,k*2.9,0,0,bw*.9,.8,bl+.4,C(['#c9c4b8','#8a8f94','#b56a4a','#5f8a9a'][((r()*4)|0)]),1);plain(0,0,bl*.5+2,w+2,.25,2.4,GREEN);break}
  case'grandmag':{const fl=4+((r()*2)|0),H=fl*3.4+.8,a=C(AWN2[(r()*AWN2.length)|0]);wall(0,0,w,H,l,wc,.98);P('aw',0,3.4,l*.02,0,w,1,l,a,1);plain(0,H,0,w+.4,.6,l+.4,STONE);
   P('ms',0,H+.6,0,0,w,3.6,l,C('#5f676e'),1);P('tu',w*.5-2,0,l*.5-2,0,4,H+2,4,wc,1);for(let k=1;k<fl;k++)if(r()<.5)P('bl',0,k*3.4+.6,0,0,w*.8,1,l+.5,C('#3a3d40'),1);break}}
 }
 // signature d'un bâtiment (pour compter les variantes différentes)
 function buildingSig(seed,fam,year,w,l){const r=rng(seed),out=[];const ctx={P:(k,a,b,c,d,sx,sy,sz,col)=>k==='tr'||k==='tp'||k==='w'&&sx<.2?0:out.push(k,a.toFixed(1),b.toFixed(1),c.toFixed(1),sx.toFixed(1),sy.toFixed(1),sz.toFixed(1),col.map(v=>v.toFixed(2)).join()),wall:(lx,lz,w2,H,l2,col)=>out.push('w',lx.toFixed(1),lz.toFixed(1),w2.toFixed(1),H.toFixed(1),l2.toFixed(1),col.join()),plain:(lx,ly,lz,w2,H,l2,col)=>out.push('p',w2.toFixed(1),H.toFixed(1),col.join()),gable:(lx,ly,lz,w2,h,l2,col,perp)=>out.push('g',h.toFixed(1),col.join(),!!perp)};
  genBuilding(ctx,r,fam,year,w,l);return fam+':'+out.join('|')}
+
+/* ---------- identité de chaque ville : toits, enduits, zone d'activités ---------- */
+function townIdent(t){if(t._id)return t._id;const h=[...t.name].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,7),f=i=>((h>>>(i*3))%997)/997;
+ const RT=[['#5b626b','#9c4a36','#b5603f','#4a4f57','#a0522d','#6a5f58','#c06a45'],['#c4643e','#d27a4a','#b9583a','#cf8a5a','#a9503a'],['#3f4349','#59443b','#6a3f33','#4a4f57','#8a4b3a'],['#7d858c','#6b737a','#8a9096']][t.style|0]||['#5b626b'];
+ const WT=['#f1e3c6','#e8d2b0','#dcd6cc','#efe0d6','#e4d9c0','#f3e9d2','#d9c7a8','#e9d9c9','#f0dcc0','#d8d2c0'];
+ let ia=f(3)*6.2832;if(W.inds&&W.inds.length){let bd=2400;for(const d of W.inds){const q=Math.hypot(d.x-t.x,d.z-t.z);if(q<bd){bd=q;ia=Math.atan2(d.z-t.z,d.x-t.x)}}}
+ return t._id={roof:C(RT[(h>>>4)%RT.length]),wall:C(WT[(h>>>9)%WT.length]),mr:.22+f(1)*.4,mw:.12+f(2)*.25,ind:t.tier===0||t.tier===1||(t.tier===2&&h%3!==0),ia,iw:t.tier===0?.42:t.tier===1?.62:.5,if0:t.tier===0?.82:t.tier===1?.66:.62}}
+/* bâtiments d'activité : usines à sheds, entrepôts, halles, silos, cours */
+function indBuilding(ctx,r,year,w,l,ID){const{P,wall,plain,gable}=ctx,BR=C(['#a5543e','#9a4b38','#b0624a','#8f4433'][(r()*4)|0]),LT=C(['#cfc6b4','#bdb4a2','#d8d0c0','#b9ad99'][(r()*4)|0]),GR=C('#8a8178'),YD=C('#a59d8e'),DK=C('#4a4a48'),RF=C(['#6a6f74','#8a4b3a','#5b626b'][(r()*3)|0]);
+ const v=r(),bw=w*.96,bl=l*.92;plain(0,0,0,w+1.5,.18,l+1.5,YD);
+ if(v<.34){const H=6+r()*2.5;wall(0,0,bw,H,bl,year<1930?BR:LT,.945);P('sw',0,H,0,0,bw,2.6+r(),bl,GR,1);
+  if(r()<.45)P('c',bw*.38*(r()<.5?1:-1),H,-bl*.32,0,2.2,8+r()*6,2.2,[1.2,.75,.6],1);plain(0,0,bl*.5+.05,bw*.3,4,.2,DK)}
+ else if(v<.62){const H=5+r()*2;wall(0,0,bw,H,bl*.95,LT,.8);gable(0,H,0,bw+.4,2+bw*.1,bl*.95+.4,RF,true);for(let i=-1;i<=1;i+=2)plain(i*bw*.22,0,bl*.475+.05,bw*.22,3.6,.15,DK)}
+ else if(v<.8&&year>=1900){const H=7+r()*3;wall(0,0,bw,H,bl,C('#d8d6d0'),.9);P('f',0,H,0,0,bw,.5,bl,[.62,.63,.62],1);plain(0,H*.55,bl*.5+.05,bw*.9,1.4,.1,C('#7fa3b8'));plain(0,0,bl*.5+.05,bw*.25,4.5,.15,DK)}
+ else if(r()<.35){const sw=Math.min(bw*.4,4.4);for(const s of[-1,1]){wall(s*sw*.6,-bl*.15,sw,10+r()*3,sw,LT,.8);plain(s*sw*.6,10,-bl*.15,sw+.3,.6,sw+.3,GR)}wall(0,bl*.25,bw*.9,4,bl*.35,BR,.945);gable(0,4,bl*.25,bw*.9,1.4,bl*.35,RF,false)}
+ else{const H=4.5+r()*2;wall(0,0,bw,H,bl*.9,BR,.945);gable(0,H,0,bw+.4,1.6+bw*.12,bl*.9+.4,RF,false);plain(0,0,bl*.45+.05,bw*.35,3.4,.15,DK);if(r()<.2)P('c',-bw*.35,H,0,0,1.6,6,1.6,[1.2,.75,.6],1)}
+ for(let i=0,n=(r()*3)|0;i<n;i++)plain((r()-.5)*w*.8,0,l*.5+.6,1.2,1.1,1.2,C('#8a6a44'))}
+/* square ou cour plantée */
+function cityGarden(ctx,r,w,l){const{P,plain}=ctx,GR=C(['#5f8a3e','#6a9444','#557f38'][(r()*3)|0]),PA=C('#d8ccae'),FE=C('#2f3a34');
+ plain(0,0,0,w+2,.25,l+2,GR);plain(0,.02,0,w*.25,.25,l+2,PA);plain(0,0,l*.5+1,w+2,.9,.12,FE);plain(0,0,-l*.5-1,w+2,.9,.12,FE);
+ for(let i=0,n=3+((r()*3)|0);i<n;i++){const x=(r()-.5)*w*.85,z=(r()-.5)*l*.85;if(Math.abs(x)<w*.15)continue;if(r()<.6)P('tr',x,0,z,r()*6,.55+r()*.2,.6+r()*.25,.55+r()*.2,[.9,1,.85],1);else P('tp',x,0,z,0,.6,.75,.6,[1,1,1],1)}
+ if(r()<.5)P('te',0,0,0,0,.8,.8,.8,C('#2f6b4f'),1)}

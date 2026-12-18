@@ -273,7 +273,7 @@ void main(){vec3 c=tex(uv);if(any(isnan(c)))c=vec3(0.);
  updateArr(m,which,arr){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,m[which]);gl.bufferSubData(gl.ARRAY_BUFFER,0,arr)},
  /* instances : list = tableau de {m:Float32Array16, c:[r,g,b,a]} ou remplissage direct */
  inst(m,cap){if(cap>m.icap){m.icap=cap;m.idata=new Float32Array(cap*20);const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,m.it);gl.bufferData(gl.ARRAY_BUFFER,m.idata.byteLength,gl.DYNAMIC_DRAW)}m.ic=0;return m.idata},
- put(m,mat,r,g,b,a){if(m.ic>=m.icap)return;const o=m.ic*20,d=m.idata;d.set(mat,o);d[o+16]=r;d[o+17]=g;d[o+18]=b;d[o+19]=a;m.ic++},
+ put(m,mat,r,g,b,a){if(m.ic>=m.icap){this.drop=(this.drop||0)+1;return}const o=m.ic*20,d=m.idata;d.set(mat,o);d[o+16]=r;d[o+17]=g;d[o+18]=b;d[o+19]=a;m.ic++},
  flush(m){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,m.it);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.idata,0,m.ic*20);m.inst=true},
  /* caméra */
  camUpdate(){const c=this.cam,cp=Math.cos(c.pitch);this.eye=[c.tx+c.dist*cp*Math.sin(c.yaw),c.ty+c.dist*Math.sin(c.pitch),c.tz+c.dist*cp*Math.cos(c.yaw)];
