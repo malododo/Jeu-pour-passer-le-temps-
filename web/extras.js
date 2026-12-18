@@ -4,7 +4,7 @@
 const LIFE={route:15,eau:30,air:20,rail:25};
 const vehAge=o=>year()-(o.built||year()),vehLife=o=>o.bus?LIFE[vMode(RVEHI[o.v])]:LIFE.rail,worn=o=>vehAge(o)>=vehLife(o);
 const ageF=o=>1+Math.max(0,vehAge(o)-vehLife(o))*.07;
-function renewModel(o){const v=RVEHI[o.v],vm=vMode(v),c=RVEH.filter(x=>x.y<=year()&&vMode(x)===vm&&!!x.cg===!!v.cg);return c.length?c[c.length-1].id:o.v}
+function renewModel(o){const v=RVEHI[o.v],vm=vMode(v),c=RVEH.filter(x=>x.y<=year()&&vMode(x)===vm&&!!x.cg===!!v.cg&&/^tram/.test(x.mod)===/^tram/.test(v.mod));return c.length?c[c.length-1].id:o.v}
 function renewCost(o){if(o.bus){const nv=RVEHI[renewModel(o)],ov=RVEHI[o.v];return Math.max(Math.round(nv.p*.25/100)*100,Math.round((nv.p-ov.p*Math.max(.15,.5-vehAge(o)*.03))/100)*100)}return Math.round(consInfo(o.cons).price*.55/100)*100}
 function renew(o){const c=renewCost(o);if(G.money<c)return'Fonds insuffisants ('+fmt(c)+')';spend(c);if(o.bus)o.v=renewModel(o);o.built=year();G.stats.renew=(G.stats.renew||0)+1;return true}
 const _busDepart=busDepart;

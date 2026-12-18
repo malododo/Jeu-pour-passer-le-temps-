@@ -95,7 +95,7 @@ body.pan #dock{left:calc((100% - min(390px,44vw))/2)}
 #dock button.on,#sub button.on{background:var(--acc);color:#fff}#dock button.open{background:rgba(255,255,255,.12);color:#fff}
 #sub{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 72px);display:flex;gap:3px;padding:5px;border-radius:16px;background:var(--bar2);box-shadow:0 6px 22px rgba(0,0,0,.3)}
 body.pan #sub{left:calc((100% - min(390px,44vw))/2)}
-#sub button.lock{opacity:.35}#sub button.lock::after{content:'';position:absolute;top:6px;right:9px;width:7px;height:6px;border:1.6px solid currentColor;border-radius:1px}
+#sub button.star{color:#ffd56a}#sub button.star.on{color:#fff}#panel .acts.stick{position:sticky;bottom:-16px;margin:8px -16px -16px;padding:10px 16px 12px;background:var(--card);border-top:1px solid rgba(0,0,0,.08)}.lki{padding:5px 0!important}.lkl{margin:10px 0 4px;border-radius:12px;background:rgba(255,255,255,.06);padding:4px 10px}.lki{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13.5px}.lki b{white-space:nowrap}.lki.tot{border:0;font-size:15px}.lki.tot b{color:var(--acc)}p.sub.bad{color:#ff9d84}#sub button.lock{opacity:.35}#sub button.lock::after{content:'';position:absolute;top:6px;right:9px;width:7px;height:6px;border:1.6px solid currentColor;border-radius:1px}
 #opts{position:fixed;z-index:5;left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + 72px);display:flex;justify-content:center;pointer-events:none}
 body.subo #opts{bottom:calc(var(--sb) + 136px)}body.pan #opts{right:calc(var(--sr) + min(390px,44vw) + 16px)}
 #opts>div{pointer-events:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:7px;border-radius:16px;background:var(--bar);box-shadow:0 4px 18px rgba(0,0,0,.3);max-width:100%}
@@ -108,6 +108,7 @@ body.subo #opts{bottom:calc(var(--sb) + 136px)}body.pan #opts{right:calc(var(--s
 @keyframes tin{from{transform:translateY(-8px);opacity:0}}
 </style>
 <div id="sub" hidden>
+  <button data-t="link" class="star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Express</button>
   <button data-t="rail" data-lv="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 21c0-8 4-14 10-18M12 21c0-7 3-11 7-14"/><path d="M5 16l5 1M7 11l5 2M10 7l4 2" stroke-width="1.5"/></svg>Voie</button>
   <button data-t="station" data-lv="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-6 9 6"/><path d="M5 10v9h14v-9"/><path d="M10 19v-5h4v5"/></svg>Gare</button>
   <button data-t="road"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21L10 3M16 21L14 3"/><path d="M12 6v2M12 11v2M12 16v2" stroke-width="1.6"/></svg>Route</button>
@@ -271,11 +272,13 @@ window.__threeReady=true;
 <script src="cartoon3d.js"></script>
 <script src="scene.js"></script>
 <script src="town.js"></script>
+<script src="paris.js"></script>
 <script src="buildings3d.js"></script>
 <script src="track.js"></script>
 <script src="game.js"></script>
 <script src="events.js"></script>
 <script src="extras.js"></script>
+<script src="assist.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

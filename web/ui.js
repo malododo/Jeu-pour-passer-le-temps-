@@ -14,7 +14,7 @@ const pick=(x,y)=>E.pick(x,y,W.pickH);
 function resetAll(cfg){cfg=cfg||{};TK.nodes.clear();TK.segs.clear();TK.sts.clear();TK.res.clear();TK.nid=1;TK.sid=1;TK.dirty=true;SC.marks=[];RD.built=[];const d=cfg.diff??1;
  Object.assign(G,{money:DIFF[d].money,month:0,loan:0,obj:0,nid:1,xp:0,lvl:1,lines:[],trains:[],buses:[],stats:{del:0,pax:0,dbl:0,bus:0,frt:0},yr:{inc:0,cost:0},lyr:{inc:0,cost:0},acc:0,puffs:[],pops:[],started:false,
   diff:d,co:{name:cfg.name||'Compagnie de l’Horizon',color:cfg.color||'#e0552b'},missions:[],events:[],hist:[],feed:[],tod:.32});mRng=null;eRng=null}
-function newWorld(seed,cfg){resetAll(cfg);W.gv=cfg&&cfg.money!==undefined?(cfg.gv||1):3;G.gv=W.gv;SC.towns=[];W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
+function newWorld(seed,cfg){resetAll(cfg);W.gv=cfg&&cfg.money!==undefined?(cfg.gv||1):4;G.gv=W.gv;freeTowns();W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
 function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
  d.towns.forEach((t,k)=>{const o=W.towns[k];if(o){o.pop=t.p;o.blocked=new Set(t.b)}});d.inds.forEach((o,k)=>{if(W.inds[k]){W.inds[k].lvl=o.l;W.inds[k].stock=o.s}});
  for(const n of d.nodes){TK.nodes.set(n[0],{id:n[0],x:n[1],z:n[2],y:n[3],ax:n[4],az:n[5],segs:[],st:n[6]});TK.nid=Math.max(TK.nid,n[0]+1)}
@@ -34,11 +34,12 @@ function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
 
 /* ---------- outils ---------- */
 const TOOLV={rail:2,station:2,port:3,aero:4};
-const TNAME={rail:'Voie',station:'Gare',road:'Route',stop:'Arrêt',port:'Port',aero:'Aéroport',demolish:'Démolir'};
-const HINTS={port:'Touche la rive d’un fleuve ou de la mer pour construire un port ('+PORT_COST.toLocaleString('fr-FR')+' €).',aero:'Touche un terrain plat, loin des maisons : la piste suit l’orientation de l’écran ('+AERO_COST.toLocaleString('fr-FR')+' €, dès 1929).',road:'Touche le point de départ (sur une route ou en pleine nature), puis le point d’arrivée. 60 €/m.',stop:'Touche une rue ou une route pour poser un arrêt de bus (2 000 €).',station:'Déplace la carte pour placer la gare au centre, oriente-la, puis Construire.',
+const TNAME={link:'Liaison express',rail:'Voie',station:'Gare',road:'Route',stop:'Arrêt',port:'Port',aero:'Aéroport',demolish:'Démolir'};
+const HINTS={port:'Touche la rive d’un fleuve ou de la mer pour construire un port ('+PORT_COST.toLocaleString('fr-FR')+' €).',aero:'Touche un terrain plat, loin des maisons : la piste suit l’orientation de l’écran ('+AERO_COST.toLocaleString('fr-FR')+' €, dès 1929).',road:'Touche le point de départ (sur une route ou en pleine nature), puis le point d’arrivée. 60 €/m.',stop:'Touche une rue ou une route pour poser un arrêt de bus (2 000 €).',station:'Touche l’endroit voulu (ou fais glisser la carte), oriente avec ⟲ ⟳, puis <b>Construire</b>. Vert = possible, rouge = impossible.',
  lines:'Une ligne relie des arrêts ou des gares dans l’ordre. Les véhicules la parcourent en boucle.',veh:'Achète des bus et des trains pour tes lignes.',demolish:'Touche une voie, une gare ou un arrêt.'};
 function hint(){const h=$('hint');let t;
- if(UI.lpick)t='Touche les '+({bus:'arrêts',rail:'gares',eau:'ports',air:'aéroports'}[UI.lpick.kind]||'arrêts, gares, ports ou aéroports')+' dans l’ordre. <b>'+UI.lpick.stops.length+'</b> choisi'+(UI.lpick.stops.length>1?'s':'')+'.';
+ if(UI.tool==='link')t=linkHint();
+ else if(UI.lpick)t='Touche les '+({bus:'arrêts',rail:'gares',eau:'ports',air:'aéroports'}[UI.lpick.kind]||'arrêts, gares, ports ou aéroports')+' dans l’ordre. <b>'+UI.lpick.stops.length+'</b> choisi'+(UI.lpick.stops.length>1?'s':'')+'.';
  else if(UI.tool==='road')t=UI.rpend?'Vérifie le tracé puis touche <b>Construire</b>.':UI.ranchor?'Touche le point d’arrivée de la route.':HINTS.road;
  else if(UI.tool==='rail'){if(UI.topt.mode==='auto')t=UI.pend?'Vérifie le tracé puis touche <b>Construire</b>.':UI.apick?'Touche maintenant la gare d’arrivée.':'Touche la gare de départ puis la gare d’arrivée : le tracé se calcule tout seul.';
   else t=UI.pend?'Ajuste en touchant un autre point, puis <b>Construire</b>.':UI.anchor?'Touche le point d’arrivée.':'Touche un point de départ (bout de voie ou de gare), puis le point d’arrivée. Tu peux aussi glisser.'}
@@ -46,7 +47,7 @@ function hint(){const h=$('hint');let t;
  else t=G.obj<OBJ.length?'<b>Objectif</b> · '+OBJ[G.obj].t:'Tous les objectifs sont atteints. Fais grandir ton empire !';
  if(UI.lastHint!==t){UI.lastHint=t;h.innerHTML=t}}
 function lockTools(){for(const b of document.querySelectorAll('#sub button')){const lv=+(b.dataset.lv||1);b.classList.toggle('lock',G.lvl<lv)}}
-function clearPlan(){UI.anchor=null;UI.plan=null;UI.pend=null;UI.apick=null;UI.ranchor=null;UI.rpend=null;previewMesh([],true)}
+function clearPlan(){if(UI.link)linkReset();UI.anchor=null;UI.plan=null;UI.pend=null;UI.apick=null;UI.ranchor=null;UI.rpend=null;previewMesh([],true)}
 function setTool(t){const lv=TOOLV[t]||1;if(G.lvl<lv){toast('Débloqué au niveau '+lv+' : '+LEVELS[lv-1].n,'bad');return}
  UI.tool=t;clearPlan();UI.lpick=null;UI.selSeg=null;selMesh(null);
  for(const b of document.querySelectorAll('#sub button'))b.classList.toggle('on',b.dataset.t===t);dockState();
@@ -58,7 +59,8 @@ function dockState(){const b=UI.build,t=UI.tool;$('sub').hidden=!b;document.body
 const maxSt=()=>can('st4')?4:can('st3')?3:2,maxTk=()=>can('triple')?3:can('double')?2:1;
 function segBtn(items,cur,act){return'<div class="seg">'+items.map(([v,l,dis])=>'<button data-o="'+act+'" data-v="'+v+'"'+(v===cur?' class="on"':'')+(dis?' disabled':'')+'>'+l+'</button>').join('')+'</div>'}
 function opts(){const o=$('opts'),y=year();let h='';
- if(UI.tool==='rail'){const t=UI.topt;
+ if(UI.tool==='link')h=linkOpts();
+ else if(UI.tool==='rail'){const t=UI.topt;
   if(UI.pend){const p=UI.pend;h='<button class="ob" data-o="cancel" data-v="0">✕ Annuler</button><button class="ob '+(p.ok?'ok':'')+'" data-o="confirm" data-v="0"'+(p.ok?'':' disabled')+'>'+(p.ok?'✓ Construire · '+fmtk(p.cost):esc(p.why))+'</button>'}
   else h=segBtn([['draw','Tracer'],['auto','Relier 2 gares']],t.mode,'mode')+segBtn([[1,'1 voie'],[2,'2 voies',maxTk()<2],[3,'3 voies',maxTk()<3]],t.count,'cnt')+segBtn(TTYPE.map((q,i)=>[i,q.n,q.y>y]),t.type,'typ')+segBtn([[0,'Suit le relief'],[1,'Niveau (ponts, tunnels)']],t.flat?1:0,'flat')+
    '<button class="ob'+(t.elec?' go':'')+'" data-o="elec" data-v="1"'+(y<ELEC.y?' disabled':'')+'>Électrifiée</button>'+(UI.anchor||UI.apick?'<button class="ob" data-o="cancel" data-v="0">✕</button>':'')}
@@ -70,6 +72,7 @@ function opts(){const o=$('opts'),y=year();let h='';
  const html=h?'<div>'+h+'</div>':'';if(UI.lastOpts!==html){UI.lastOpts=html;o.innerHTML=html}}
 $('opts').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b||b.disabled)return;const k=b.dataset.o,v=b.dataset.v;
  if(k==='cnt')UI.topt.count=+v;else if(k==='typ')UI.topt.type=+v;else if(k==='elec')UI.topt.elec=!UI.topt.elec;else if(k==='flat'){UI.topt.flat=v==='1';clearPlan()}else if(k==='mode'){UI.topt.mode=v;clearPlan()}
+ else if(k==='lkmode'){lkState().mode=v;linkReset()}else if(k==='lkin'){const L=lkState();if(L.a)linkPlan(L.a,L.a);return}else if(k==='lkno'){linkReset()}
  else if(k==='cancel'){clearPlan()}else if(k==='confirm'){confirmPlan()}else if(k==='rconfirm'){confirmRoad()}else if(k==='dm')UI.dopt=v;
  else if(k==='sn'){UI.sopt.n=+v;UI.ghost=null}else if(k==='sl'){UI.sopt.len=+v;UI.ghost=null}else if(k==='ss'){UI.sopt.style=+v;UI.ghost=null}
  else if(k==='rot'){UI.sopt.ang+=(+v)*Math.PI/12;UI.sopt.set=1}else if(k==='build'){buildGhost();return}
@@ -232,7 +235,7 @@ function missionsPanel(){const M=G.missions||[],on=M.filter(m=>m.st==='on'),off=
 function setPanel_(){const seg=(k,items)=>'<div class="seg2">'+items.map(([v,l])=>'<button data-a="set" data-k="'+k+'" data-v="'+v+'" class="'+(String(SET[k])===String(v)?'on':'')+'">'+l+'</button>').join('')+'</div>';
  setPanel(head('Paramètres')+
   '<div class="setrow"><span>Style graphique<small>Dessiné (contours, couleurs douces) ou réaliste (textures photo). Le jeu se recharge.</small></span>'+seg('style',[['dessin','Dessiné'],['realiste','Réaliste']])+'</div>'+
-  '<div class="setrow"><span>Qualité graphique<small>Ombres, effets de lumière, résolution et distance d’affichage</small></span>'+seg('quality',[['bas','Basse'],['moyen','Moyenne'],['haut','Haute'],['ultra','Ultra']])+'</div>'+
+  '<div class="setrow"><span>Qualité graphique<small>Ombres, effets de lumière, résolution et distance d’affichage</small></span>'+seg('quality',[['auto','Auto'],['bas','Basse'],['moyen','Moyenne'],['haut','Haute'],['ultra','Ultra']])+'</div>'+
   '<div class="setrow"><span>Jour et nuit<small>Les fenêtres s’allument la nuit</small></span>'+seg('daynight',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="setrow"><span>Durée d’une journée<small>En minutes réelles à vitesse 1×</small></span>'+seg('daylen',[[2,'2'],[4,'4'],[8,'8']])+'</div>'+
   '<h3>Commandes</h3>'+
@@ -245,7 +248,7 @@ function setPanel_(){const seg=(k,items)=>'<div class="seg2">'+items.map(([v,l])
   '<div class="setrow"><span>Noms sur la carte</span>'+seg('labels',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="setrow"><span>Sauvegarde automatique<small>Chaque mois de jeu</small></span>'+seg('autosave',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="acts"><button class="btn" data-a="savenow">Sauvegarder maintenant</button><button class="btn alt" data-a="newgame">Nouvelle partie</button></div>')}
-function applySet(){document.body.classList.toggle('big',!!SET.big);const q=QUAL[SET.quality]||QUAL.haut;E.maxDpr=q.dpr;E.shadowOn=q.sh;E.post=q.post;E.msaa=q.msaa;E.bloom=q.bloom;E.ssao=!!q.ssao;E.tex=SET.quality!=='bas';SC.treeF=q.tree;SC.bldF=q.bld;resize();document.documentElement.style.setProperty('--co',G.co?G.co.color:'#e0552b')}
+function applySet(){document.body.classList.toggle('big',!!SET.big);const q=QUAL[SET.quality]||QUAL.haut;E.maxDpr=q.auto?Math.min(q.dpr,1.25):q.dpr;E.shadowOn=q.sh;E.post=q.post||E.toon;E.msaa=q.msaa;E.bloom=q.bloom;E.ssao=!!q.ssao;E.tex=SET.quality!=='bas';SC.treeF=q.tree;SC.bldF=q.bld;resize();document.documentElement.style.setProperty('--co',G.co?G.co.color:'#e0552b')}
 function ask(title,val,cb){const d=$('dlg');d.innerHTML='<div><h2>'+esc(title)+'</h2><input type="text" id="dlgI" maxlength="32"><div class="acts"><button class="btn alt" id="dlgC">Annuler</button><button class="btn" id="dlgO">Valider</button></div></div>';
  const i=$('dlgI');i.value=val;d.hidden=false;setTimeout(()=>{i.focus();i.select()},50);const close=()=>{d.hidden=true;d.innerHTML=''};$('dlgC').onclick=close;
  const ok=()=>{const v=i.value.trim().slice(0,32);close();if(v)cb(v)};$('dlgO').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape')close()}}
@@ -255,6 +258,8 @@ function showFeed(n){if(!playing)return;const f=$('feed'),b=document.createEleme
  f.prepend(b);while(f.children.length>4)f.lastChild.remove();setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),700)},9000)}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,o=UI.sel&&UI.sel.o;
  switch(a){
+  case'lkgo':linkGo();break;
+  case'lkno':linkReset();opts();hint();break;
   case'close':closePanel();if(UI.lpick){UI.lpick=null;hint()}break;
   case'ctab':UI.ctab=v;break;
   case'rbuy':{const R=RIV.by(v);if(!R)break;const r=rivBuy(R);if(r!==true)toast(r,'bad');else{toast(R.name+' rachetée ! Ses lignes et ses bus sont à toi.','good');sfx('win');achTick();save()}break}
@@ -337,6 +342,8 @@ function pickThing(sx,sy,only){
 function select(s){UI.sel=s;if(!s)return closePanel();UI.selSeg=s.k==='seg'?s.o:null;selMesh(UI.selSeg);
  openPanel({st:stationPanel,stop:stopPanel,veh:vehPanelOne,town:townPanel,ind:indPanel,seg:segPanel,mark:markPanel}[s.k])}
 function onTap(sx,sy){const t=UI.tool;
+ if(t==='link')return linkTap(sx,sy);
+ if(t==='station'){const w=pick(sx,sy);if(w){camGo(w[0],w[2]);vib(6)}return}
  if(UI.lpick){const p=UI.lpick;const s=pickThing(sx,sy,p.kind||undefined);const ok=s&&(s.k==='st'||s.k==='stop');
   if(ok){const kind=s.k==='stop'?(s.o.m||'bus'):'rail';if(p.kind&&p.kind!==kind)return toast({bus:'Une ligne de bus relie des arrêts de bus',rail:'Une ligne ferroviaire relie des gares',eau:'Une ligne maritime relie des ports',air:'Une ligne aérienne relie des aéroports'}[p.kind],'bad');p.kind=kind;if(p.stops[p.stops.length-1]!==s.o.id)p.stops.push(s.o.id);openPanel(linesPanel);hint()}
   else toast('Touche un arrêt ou une gare','bad');return}
@@ -497,6 +504,12 @@ function busMats(){const cnt={};const AB=[...G.buses,...RIV.buses];for(const b o
   if(Math.hypot(dx,dz)<.01){dx=1;dz=0}M4.basis(x,y,z,dx,dy,dz,1,m);const c=C(b.liv);E.put(MOD.bus[b.v],m,c[0],c[1],c[2],1);b.pos=[[x,y,z]]}
  for(const v of RVEH)E.flush(MOD.bus[v.id])}
 
+/* ---------- qualité automatique : la résolution et les effets s'adaptent au téléphone ---------- */
+function autoQual(dt){perf.t+=dt;perf.n++;if(perf.t<2.5)return;const fps=perf.n/perf.t;perf.t=0;perf.n=0;perf.cool=Math.max(0,(perf.cool||0)-1);
+ const q=QUAL[SET.quality]||QUAL.haut;
+ if(!q.auto){if(!perf.done&&fps<22){perf.done=true;E.bloom=false;E.msaa=0;if(E.dpr>1.25){E.maxDpr=1.25;resize()}}return}
+ if(fps<27){if(E.maxDpr>.8){E.maxDpr=Math.max(.8,+(E.maxDpr-.15).toFixed(2));resize()}else if(E.shadowOn){E.shadowOn=false;perf.noSh=1}perf.cool=4}
+ else if(fps>50&&!perf.cool){if(perf.noSh){E.shadowOn=true;perf.noSh=0;perf.cool=4}else if(E.maxDpr<q.dpr){E.maxDpr=Math.min(q.dpr,+(E.maxDpr+.1).toFixed(2));resize();perf.cool=2}}}
 /* ---------- boucle ---------- */
 let last=performance.now(),uiT=0,pT=0,perf={t:0,n:0,done:false};
 function hud(){const m=$('money'),t=fmt(G.money);if(m.textContent!==t){m.textContent=t;m.classList.toggle('neg',G.money<0)}const w=G.wx&&G.wx!=='clair'?' '+WX[G.wx].i:'',d=MOIS[G.month%12]+' '+year()+w;if($('dateT').textContent!==d)$('dateT').textContent=d;
@@ -525,7 +538,7 @@ function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;E.time+=dt;
  if(UI.tool==='station'&&UI.ghost&&UI.ghostSt)o.push({m:UI.ghost,mode:3,blend:true});
  o.push({m:MOD.puff,mode:3,blend:true});
  E.render(o);drawOverlay(dt);
- if(playing&&!perf.done&&!window.__noPerf){perf.t+=dt;perf.n++;if(perf.t>6){perf.done=true;const fps=perf.n/perf.t;if(fps<24){E.bloom=false;E.msaa=0;if(fps<18)E.shadowOn=false;if(E.dpr>1.25){E.maxDpr=1.25;resize()}toast('Qualité graphique réduite pour plus de fluidité')}}}
+ if(playing&&!window.__noPerf&&!document.hidden)autoQual(dt);
  uiT+=dt;if(uiT>.25){uiT=0;hud();opts();pT++;if(UI.panelFn&&pT%2===0&&!UI.comp)UI.panelFn()}
  requestAnimationFrame(loop)}
 function goFull(force){const d=document.documentElement;if(document.fullscreenElement){if(force)document.exitFullscreen().catch(()=>{});return}
@@ -535,7 +548,7 @@ const TUTO=[
  ['Déplacer la carte','Glisse un doigt pour te déplacer. Lâche d’un coup sec : la carte continue sur sa lancée.','<path d="M30 60c0-10 6-14 12-14s10 6 10 6V28c0-4 6-4 6 0v20l2-4c2-4 8-2 6 2l-6 16c-2 8-8 12-16 12s-14-6-14-14z" fill="#f7f2e4"/><path d="M14 30h-8m0 0l5-5m-5 5l5 5M86 30h8m0 0l-5-5m5 5l-5 5" stroke="#f0c34a" stroke-width="3" fill="none" stroke-linecap="round"/>'],
  ['Zoomer et pivoter','Écarte ou rapproche deux doigts pour zoomer, fais-les tourner pour pivoter. Double tape pour zoomer sur un endroit, tape à deux doigts pour reculer.','<circle cx="34" cy="46" r="9" fill="#f7f2e4"/><circle cx="66" cy="34" r="9" fill="#f7f2e4"/><path d="M24 56l-8 8m0 0h7m-7 0v-7M76 24l8-8m0 0h-7m7 0v7" stroke="#f0c34a" stroke-width="3" fill="none" stroke-linecap="round"/>'],
  ['Incliner la vue','Glisse deux doigts ensemble vers le haut ou vers le bas pour incliner la caméra. Le bouton montagne passe en vue 3D, de dessus ou rasante.','<circle cx="38" cy="44" r="9" fill="#f7f2e4"/><circle cx="62" cy="44" r="9" fill="#f7f2e4"/><path d="M50 14v14m0-14l-5 5m5-5l5 5M50 74v-14m0 14l-5-5m5 5l5-5" stroke="#f0c34a" stroke-width="3" fill="none" stroke-linecap="round"/>'],
- ['Construire','Ouvre « Construire », choisis un outil dans la barre de gauche, puis touche la carte. Un aperçu s’affiche : vérifie le prix et valide avec le bouton vert.','<rect x="16" y="20" width="22" height="50" rx="7" fill="#f7f2e4"/><rect x="20" y="26" width="14" height="10" rx="3" fill="#e0552b"/><path d="M48 58l30-30" stroke="#f0c34a" stroke-width="4" stroke-linecap="round"/><rect x="50" y="62" width="34" height="12" rx="6" fill="#2f8a4a"/>'],
+ ['Construire','Ouvre « Construire ». L’outil ⚡ Express fait tout pour toi : touche deux villes, il pose les arrêts ou les gares, trace la route ou la voie, crée la ligne et achète le véhicule. Les autres outils servent à tout construire à la main.','<rect x="16" y="20" width="22" height="50" rx="7" fill="#f7f2e4"/><rect x="20" y="26" width="14" height="10" rx="3" fill="#e0552b"/><path d="M48 58l30-30" stroke="#f0c34a" stroke-width="4" stroke-linecap="round"/><rect x="50" y="62" width="34" height="12" rx="6" fill="#2f8a4a"/>'],
  ['Tout savoir','Touche une ville, une gare, une usine ou un véhicule pour voir ses infos. Un appui long fonctionne même pendant la construction. Missions et compagnie sont en bas.','<circle cx="50" cy="40" r="24" fill="none" stroke="#f7f2e4" stroke-width="4"/><path d="M50 30v2M50 38v14" stroke="#f0c34a" stroke-width="5" stroke-linecap="round"/>']];
 function showTuto(i){i=i||0;const t=TUTO[i];const el=$('tuto');el.hidden=false;
  el.innerHTML='<div class="tc"><svg viewBox="0 0 100 86" class="ti">'+t[2]+'</svg><div><small>Prise en main · '+(i+1)+'/'+TUTO.length+'</small><h2>'+t[0]+'</h2><p>'+t[1]+'</p><div class="dots">'+TUTO.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('')+'</div>'+

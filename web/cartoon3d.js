@@ -28,6 +28,7 @@ vehGeo0=function(v){if(!E.r3||!E.toon)return _vehGeoC(v);const ob=Geo.prototype.
 
 const _buildModelsC=buildModels;
 buildModels=function(){_buildModelsC();if(!E.r3||!E.toon)return;
+ MOD.lo={wall:MOD.wall,roof:MOD.roof,hip:MOD.hip};
  const T=C('#ffffff',1);
  // prisme à coins arrondis : x,z dans [-.5,.5], y dans [0,1]
  function rounded(g,r,seg,col,top=true){const pts=[];const cs=[[.5-r,.5-r,0],[-.5+r,.5-r,1],[-.5+r,-.5+r,2],[.5-r,-.5+r,3]];
@@ -64,14 +65,14 @@ buildModels=function(){_buildModelsC();if(!E.r3||!E.toon)return;
  const ov=.09,y0=-.1,th=.12;
  const gableH=(x,z)=>{const z0=.5+ov;return 1-(1-y0)*sabs(z,.07)/sabs(z0,.07)};
  const hipH=(x,z)=>{const z0=.5+ov,a0=.5+ov,rx=.24,k=.045;const hz=1-(1-y0)*sabs(z,.06)/sabs(z0,.06),hx=1-(1-y0)*Math.max(0,sabs(x,.06)-rx)/(sabs(a0,.06)-rx);return -k*Math.log(Math.exp(-hz/k)+Math.exp(-hx/k))+k*Math.log(2)*.5};
- let g=new Geo();rbox(g,-.5,0,-.5,1,1,1,.09,.07,.09,T,true);MOD.wall=E.mesh(g);
+ let g=new Geo();rounded(g,.085,3,T,true);MOD.wall=E.mesh(g);
  g=new Geo();hfRoof(g,T,gableH,.5+ov*.7,.5+ov,th,true);{const dk=C('#cfcfcf',1);g.tri(null,[.5,0,.5],[.5,0,-.5],[.5,gableH(0,0)-th,0],dk);g.tri(null,[-.5,0,-.5],[-.5,0,.5],[-.5,gableH(0,0)-th,0],dk)}window.TOON_ROOF=g;MOD.roof=E.mesh(g);
  g=new Geo();hfRoof(g,T,hipH,.5+ov,.5+ov,th,false);window.TOON_HIP=g;MOD.hip=E.mesh(g);
  g=new Geo();rbox(g,-.51,0,-.51,1.02,1,1.02,.06,.06,.06,T,true);g.box(null,.2,1,.15,.18,1.2,.14,C('#9aa0a4'));MOD.flat=E.mesh(g);
  // cheminée ronde avec chapeau
- g=new Geo();g.cyl(null,0,0,0,.42,.4,.86,10,C('#b4553d'));g.cyl(null,0,.86,0,.5,.5,.12,10,C('#e8e0d0'));g.cyl(null,0,.98,0,.22,.22,.14,8,C('#3a3d40'));MOD.chim=E.mesh(g);
+ g=new Geo();g.cyl(null,0,0,0,.42,.4,.86,7,C('#b4553d'));g.cyl(null,0,.86,0,.5,.5,.12,7,C('#e8e0d0'));g.cyl(null,0,.98,0,.22,.22,.14,5,C('#3a3d40'));MOD.chim=E.mesh(g);
  // lucarnes arrondies
- g=new Geo();for(const x of[-.25,.25]){rbox(g,x-.08,.03,.19,.16,.3,.22,.25,.2,.25,T,true);g.cyl(new Float32Array([0,-1,0,0,1,0,0,0,0,0,1,0,x-.12,.34,.3,1]),0,0,0,.12,.12,.24,10,C('#5a5f66'));rbox(g,x-.045,.1,.405,.09,.17,.02,.4,.3,.5,C('#7fb8e6'));g.box(null,x,.1,.428,.012,.17,.008,C('#ffffff'))}MOD.dorm=E.mesh(g);
+ g=new Geo();for(const x of[-.25,.25]){g.box(null,x,.03,.3,.16,.3,.22,T);g.cyl(new Float32Array([0,-1,0,0,1,0,0,0,0,0,1,0,x-.12,.34,.3,1]),0,0,0,.12,.12,.24,6,C('#5a5f66'));g.quad(null,[x-.045,.1,.412],[x+.045,.1,.412],[x+.045,.27,.412],[x-.045,.27,.412],C('#7fb8e6'))}MOD.dorm=E.mesh(g);
  // abribus arrondi : vitrage, toit rouge, banc, poteau et panneau rond
  g=new Geo();{const fr=C('#2e6b4f'),gl=C('#a9dcf5'),rf=C('#d9412b'),pv=C('#e8dcc0'),wd=C('#b97a45');roundBox(g,0,-.1,-.7,5.8,.2,2.7,.1,pv);
   for(const x of[-2.2,2.2])for(const z of[-1.6,-.2])g.cyl(null,x,0,z,.08,.08,2.6,8,fr);roundBox(g,0,2.55,-.85,5.2,.35,2.3,.17,rf);roundBox(g,0,2.45,-.85,5,.12,2.2,.06,C('#fbf8f0'));
@@ -83,9 +84,17 @@ buildModels=function(){_buildModelsC();if(!E.r3||!E.toon)return;
  g=new Geo();g.cyl(null,0,0,0,.5,.5,1,14,T);g.cyl(null,0,1,0,.62,.62,.06,14,C('#e8e0d0'));g.cyl(null,0,1.06,0,.62,0,.55,14,C('#4f5660'));g.ball(null,0,1.62,0,.06,C('#d9a83a'),6);MOD.turret=E.mesh(g);
  // arbres en boules lisses
  const TR=C('#7a5236'),LF=C('#ffffff',1);
- g=new Geo();g.cyl(null,0,0,0,.42,.3,4.2,8,TR);for(const[x,y,z,r]of[[0,6.6,0,2.9],[1.5,5.6,.5,2.1],[-1.4,5.7,-.6,2.2]])g.ball(null,x,y,z,r,[LF[0]*.62,LF[1]*.86,LF[2]*.42,1],8);MOD.treeD=E.mesh(g);
+ g=new Geo();g.cyl(null,0,0,0,.42,.3,4.2,8,TR);for(const[x,y,z,r]of[[0,6.6,0,2.9],[1.5,5.6,.5,2.1],[-1.4,5.7,-.6,2.2]])g.ball(null,x,y,z,r,[LF[0]*.62,LF[1]*.86,LF[2]*.42,1],10);MOD.treeD=E.mesh(g);
  g=new Geo();g.cyl(null,0,0,0,.35,.25,2.2,8,TR);const DG=[.2,.48,.26,1];for(const[y,r,h]of[[1.6,3,3.6],[3.8,2.4,3.2],[5.8,1.8,2.8],[7.6,1.1,2.2]])g.cyl(null,0,y,0,r,0,h,9,DG);MOD.treeC=E.mesh(g);
  g=new Geo();g.cyl(null,0,0,0,.3,.22,3,8,TR);g.ball(new Float32Array([1.6,0,0,0,0,4.4,0,0,0,0,1.6,0,0,6.4,0,1]),0,0,0,1,[.5,.74,.32,1],8);MOD.treeP=E.mesh(g);
+ // arbres allégés pour le lointain (même silhouette, beaucoup moins de triangles)
+ {const LD=[LF[0]*.62,LF[1]*.86,LF[2]*.42,1],DG2=[.2,.48,.26,1],LP=[.5,.74,.32,1];
+  g=new Geo();g.cyl(null,0,0,0,.42,.3,4.2,4,TR);g.ball(new Float32Array([3.3,0,0,0,0,2.9,0,0,0,0,3.3,0,.1,6.3,0,1]),0,0,0,1,LD,6);MOD.lo.treeD=E.mesh(g);
+  g=new Geo();g.cyl(null,0,0,0,.35,.25,2.2,4,TR);g.cyl(null,0,1.6,0,3,0,4.6,6,DG2);g.cyl(null,0,4.6,0,2.1,0,5.2,6,DG2);MOD.lo.treeC=E.mesh(g);
+  g=new Geo();g.cyl(null,0,0,0,.3,.22,3,4,TR);g.ball(new Float32Array([1.6,0,0,0,0,4.4,0,0,0,0,1.6,0,0,6.4,0,1]),0,0,0,1,LP,6);MOD.lo.treeP=E.mesh(g);
+  g=new Geo();g.ball(new Float32Array([3.4,0,0,0,0,4.6,0,0,0,0,3.4,0,0,4.6,0,1]),0,0,0,1,LD,4);MOD.lo.treeD2=E.mesh(g);
+  g=new Geo();g.cyl(null,0,.3,0,3,0,9.5,4,DG2);MOD.lo.treeC2=E.mesh(g);
+  g=new Geo();g.ball(new Float32Array([1.6,0,0,0,0,5.6,0,0,0,0,1.6,0,0,5.2,0,1]),0,0,0,1,LP,4);MOD.lo.treeP2=E.mesh(g)}
 };
 
 /* copie d'un modèle (toit) dans une géométrie, avec placement, échelle et couleur */
@@ -152,6 +161,18 @@ function toonBusGeo(v){const g=new Geo(),L=v.len,T=C('#ffffff',1),GL=C('#8fd0f5'
  if(m==='omni'){for(const z of[-.45,.45]){ell(L/2+1.6,1.35,z,.9,.42,.3,BR);ell(L/2+2.5,1.85,z,.33,.25,.18,BR);for(const a of[-.5,.5])g.cyl(null,L/2+1.6+a,0,z,.08,.07,1.1,6,BR)}
   roundBox(g,-.5,.7,0,L-1.5,2.2,2.3,.5,T);roundBox(g,-.5,2.9,0,L-1.3,.2,2.4,.1,CR);winRow(-L/2+1.5,L/2-2.5,2,.7,4);for(let x=-L/2+1;x<L/2-1.5;x+=.8)g.cyl(null,x,3.1,1.1,.04,.04,.7,4,DK);wheels([-L/2+1.6,L/2-2.4],.7,1.05);return g}
  if(/^truck|^cart/.test(m)){const cab=1.9;roundBox(g,L/2-cab/2,.55,0,cab,2.3,2.3,.55,T);roundBox(g,L/2-cab/2+.3,1.75,0,1,.8,2.33,.3,GL);roundBox(g,-cab/2,.7,0,L-cab-.2,m==='truck1'?.5:2.4,2.35,m==='truck1'?.15:.4,m==='truck3'?C('#d9dde0'):CR);if(m==='truck1')for(let k=0;k<4;k++)roundBox(g,-cab/2-L/4+k*.9,1.2,0,.8,.8,1.8,.3,C('#b97a45'));wheels([-L/2+1.3,L/2-1.2],.5,1);return g}
+ if(/^tram/.test(m)){const RF=C('#d9dde0');
+  if(m==='tram3'){const n=3,sl=(L-.6)/n;for(let k=0;k<n;k++){const x=-L/2+.3+sl*(k+.5);roundBox(g,x,.32,0,sl-.35,3.05,2.4,.85,T);roundBox(g,x,1.45,0,sl-.9,1.35,2.44,.45,GL);roundBox(g,x,3.3,0,sl*.55,.42,1.5,.2,RF);if(k<n-1)roundBox(g,x+sl/2,.45,0,.5,2.7,2.1,.25,DK);
+    for(const s of[-1,1])roundBox(g,x-sl*.18,.2,s*1.0,1.6,.5,.35,.15,DK)}
+   for(const s of[-1,1]){ell(s*(L/2-.25),1.75,0,.75,1.4,1.18,T);ell(s*(L/2-.3),2.15,0,.55,.6,1.05,GL);for(const z of[-.6,.6])g.ball(null,s*(L/2+.38),.95,z,.13,s>0?YL:C('#e0402a'),8)}
+   g.cyl(null,0,3.7,0,.05,.05,1.1,5,DK);g.box(null,0,4.75,0,1.2,.06,.5,DK);return g}
+  roundBox(g,0,.45,0,L-1.2,2.55,2.3,.55,T);roundBox(g,0,1.3,0,L-1.15,.16,2.33,.08,CR);winRow(-L/2+1.4,L/2-1.4,2.05,.8,Math.max(4,Math.floor(L/1.7)));
+  for(const s of[-1,1]){roundBox(g,s*(L/2-.35),.45,0,.9,2.2,2,.4,T);g.ball(null,s*(L/2+.15),1.2,0,.17,YL,8)}
+  if(m==='tram1'){roundBox(g,0,3.0,0,L-1.3,.14,2.3,.07,CR);for(let x=-L/2+1;x<=L/2-1;x+=1.3)for(const s of[-1,1])g.cyl(null,x,3.1,s*1.1,.04,.04,.75,4,DK);
+   for(const s of[-1,1])roundBox(g,0,3.82,s*1.1,L-1.4,.08,.08,.04,DK);for(let x=-L/2+1.8;x<L/2-1.5;x+=1.6)roundBox(g,x,3.15,0,.6,.45,1.7,.2,C('#9a6a42'));
+   for(let k=0;k<5;k++)roundBox(g,-L/2+.6+k*.18,.5+k*.55,0,.3,.12,.8,.05,DK)}
+  else{roundBox(g,0,3.0,0,L-1.3,.32,2.2,.16,RF);const pm=new Float32Array([.55,.83,0,0,-.83,.55,0,0,0,0,1,0,-L/4,3.3,0,1]);g.cyl(pm,0,0,0,.045,.045,3.4,5,DK)}
+  wheels([-L/2+2.2,L/2-2.2],.38,1.0);return g}
  const old=m==='bus1',round=m==='bus2';
  if(round){roundBox(g,-.6,.45,0,L-1.6,2.6,2.5,.9,T);ell(L/2-1.4,1.55,0,1.5,1.12,1.25,T);ell(L/2-1.1,2.25,0,1.05,.42,1.1,GL);roundBox(g,0,1.3,0,L-.4,.22,2.53,.1,CR)}
  else{roundBox(g,0,.4,0,L,old?2.6:2.9,2.5,old?.5:.7,T);roundBox(g,0,old?2.95:3.2,0,L-.4,.25,2.35,.12,old?DK:C('#d9dde0'));roundBox(g,L/2-.02,1.6,0,.08,1.25,2,.3,GL);roundBox(g,0,1.25,0,L+.02,.18,2.52,.08,old?CR:WH)}

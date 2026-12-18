@@ -2,9 +2,12 @@
 'use strict';
 const RVEH=[
  {id:'omni',n:'Omnibus à chevaux',y:1850,vmax:22,cap:14,len:9,p:7000,run:700,mod:'omni',desc:'Deux chevaux, quatorze places.'},
+ {id:'tram1',n:'Tramway à impériale',y:1890,vmax:24,cap:50,len:11,p:30000,run:2200,mod:'tram1',desc:'Tramway à deux étages : l’impériale à ciel ouvert. Beaucoup de places en ville.'},
  {id:'bus1',n:'Autobus Schneider',y:1906,vmax:35,cap:30,len:8,p:22000,run:1800,mod:'bus1',desc:'Le premier autobus à moteur.'},
+ {id:'tram2',n:'Tramway électrique',y:1925,vmax:40,cap:70,len:13,p:52000,run:3600,mod:'tram2',desc:'Silencieux et électrique, idéal pour les grandes villes.'},
  {id:'bus2',n:'Autocar Isobloc',y:1938,vmax:70,cap:42,len:10,p:45000,run:3200,mod:'bus2',desc:'Rapide et confortable.'},
  {id:'bus3',n:'Bus Saviem',y:1966,vmax:80,cap:70,len:11,p:80000,run:5000,mod:'bus3',desc:'Grande capacité pour les villes.'},
+ {id:'tram3',n:'Tramway moderne',y:2000,vmax:70,cap:220,len:32,p:420000,run:14000,mod:'tram3',desc:'Le retour du tramway : long, rapide, plancher bas. Le roi des grandes villes.'},
  {id:'bus4',n:'Bus articulé',y:1988,vmax:85,cap:110,len:18,p:160000,run:8000,mod:'bus4',desc:'Le géant des lignes urbaines.'},
  {id:'char',n:'Chariot à chevaux',y:1850,vmax:14,cap:8,len:8,p:6000,run:600,mod:'cart',cg:'fret',desc:'Fret routier, tout type de marchandise.'},
  {id:'cam1',n:'Camion Berliet',y:1910,vmax:30,cap:14,len:7,p:18000,run:1500,mod:'truck1',cg:'fret',desc:'Premier camion à moteur.'},
@@ -16,7 +19,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   const node=(x,z,town)=>{const n={id:this.nodes.length,x,z,e:[],town};this.nodes.push(n);return n};
   const edge=(a,b,pts,kind)=>{const e={id:this.edges.length,a:a.id,b:b.id,pts,kind,cut:false,scut:false,rcut:false,on:true};let c=0;e.cum=[0];for(let i=1;i<pts.length;i++){c+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);e.cum.push(c)}e.len=c;this.edges.push(e);a.e.push(e.id);b.e.push(e.id);return e};
   const line=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),N=Math.max(1,Math.ceil(L/8)),p=[];for(let i=0;i<=N;i++)p.push({x:x0+(x1-x0)*i/N,z:z0+(z1-z0)*i/N});return p};
-  for(const t of W.towns){t.ti=W.towns.indexOf(t);(W.gv>=3&&t.tier>0?townStreets3:W.gv>=2?townStreets2:townStreets)(t,node,edge)}
+  for(const t of W.towns){t.ti=W.towns.indexOf(t);(W.gv>=4&&t.tier===0?townParis:W.gv>=3&&t.tier>0?townStreets3:W.gv>=2?townStreets2:townStreets)(t,node,edge)}
   // routes entre villes : arbre couvrant + voisins proches
   const T=W.towns,pairs=[],inT=new Set([0]);
   while(inT.size<T.length){let best=null;for(const i of inT)for(let j=0;j<T.length;j++){if(inT.has(j))continue;const d=Math.hypot(T[i].x-T[j].x,T[i].z-T[j].z);if(!best||d<best[2])best=[i,j,d]}if(!best)break;pairs.push(best);inT.add(best[1])}
@@ -90,17 +93,17 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const[eid,to]of chain){const e=this.edges[eid];pts=pts.concat(this.part(e,to===e.b?0:e.len,to===e.b?e.len:0).slice(1))}
   pts=pts.concat(this.part(eb,bestN===eb.a?0:eb.len,B.s).slice(1));return pts},
  part(e,s0,s1){const out=[this.at(e,s0)];const C=e.cum;if(s0<s1){for(let i=0;i<C.length;i++)if(C[i]>s0&&C[i]<s1)out.push(e.pts[i])}else{for(let i=C.length-1;i>=0;i--)if(C[i]<s0&&C[i]>s1)out.push(e.pts[i])}out.push(this.at(e,s1));return out},
- buildMesh(year){this.activate();const g=new Geo(),tn=E.toon,dirt=C(tn?'#d9b98a':'#bfae8c'),asph=C(tn?(year<1950?'#8a8d94':year<1975?'#5f6470':'#4a4f5c'):'#6f6e6b'),pav=C(tn?'#c2b29a':'#a89f90'),edgeC=C(tn?'#ffffff':'#d9d2c2'),side=C(tn?'#e6dccb':'#c2baa9'),side0=C(tn?'#d8c9ad':'#b3a98f');
+ buildMesh(year){this.activate();const g=new Geo(),tn=E.toon,dirt=C(tn?'#cfa874':'#bfae8c'),asph=C(tn?(year<1950?'#8a8d94':year<1975?'#5f6470':'#4a4f5c'):'#6f6e6b'),pav=C(tn?'#9b958e':'#a89f90'),edgeC=C(tn?'#ffffff':'#d9d2c2'),side=C(tn?'#e6dccb':'#c2baa9'),side0=C(tn?'#d8c9ad':'#b3a98f');
   const coreE=e=>{const t=this.nodes[e.a].town,p=e.pts[e.pts.length>>1];return t&&Math.hypot(p.x-t.x,p.z-t.z)<t.Rs*.45};
   const strip=(P,w,dy,col)=>{for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy,ex=dx/l*.6,ez=dz/l*.6;
    g.quad(null,[a.x+nx*w-ex,ya,a.z+nz*w-ez],[a.x-nx*w-ex,ya,a.z-nz*w-ez],[b.x-nx*w+ex,yb,b.z-nz*w+ez],[b.x+nx*w+ex,yb,b.z+nz*w+ez],col)}};
   // places centrales pavées
-  for(const t of W.towns){if(!townCount(t))continue;const rr=(TOWN_PLAN[t.tier].r0)-1,y=W.hAt(t.x,t.z)+.03,N=28;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;
+  for(const t of W.towns){if(!townCount(t)||t.pf)continue;const rr=(TOWN_PLAN[t.tier].r0)-1,y=W.hAt(t.x,t.z)+.03,N=28;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;
    g.tri(null,[t.x,y,t.z],[t.x+Math.cos(a1)*rr,W.hAt(t.x+Math.cos(a1)*rr,t.z+Math.sin(a1)*rr)+.03,t.z+Math.sin(a1)*rr],[t.x+Math.cos(a0)*rr,W.hAt(t.x+Math.cos(a0)*rr,t.z+Math.sin(a0)*rr)+.03,t.z+Math.sin(a0)*rr],year<1910?side0:side)}}
   for(const e of this.edges){if(e.cut||!e.on)continue;const col=year<1910?(e.kind==='rue'?pav:dirt):(tn&&year<1950&&e.kind==='rue'&&coreE(e))?pav:(tn&&year<1925&&e.kind==='route')?dirt:asph,w=e.av?5.4:e.kind==='rue'?3.6:3.1;const P=e.pts;
    if(e.kind==='rue')strip(P,w+(e.av?2.2:1.6),.015,year<1910?side0:side);
-   if(e.kind==='rue'){let acc=e.id*7%30,sd=1;const LC=C('#fff2b3'),PC=C('#2d3033');for(let i=1;i<P.length;i++){const q0=P[i-1],q1=P[i],L=Math.hypot(q1.x-q0.x,q1.z-q0.z)||1;acc+=L;if(acc<(e.av?24:34))continue;acc=0;sd=-sd;const nx=-(q1.z-q0.z)/L,nz=(q1.x-q0.x)/L,x=q1.x+nx*sd*(w+1.25),z=q1.z+nz*sd*(w+1.25),y=this.y(q1.x,q1.z);
-    g.cyl(null,x,y,z,.08,.06,4.3,5,PC);g.box(null,x,y+4.1,z,.5,.55,.5,LC);g.box(null,x,y+4.6,z,.5,.12,.5,PC)}}
+   if(e.kind==='rue'&&(e.av||e.main||!W.towns[0].pf||RD.nodes[e.a].town!==W.towns[0])){let acc=e.id*7%30,sd=1;const LC=C('#fff2b3'),PC=C('#2d3033');for(let i=1;i<P.length;i++){const q0=P[i-1],q1=P[i],L=Math.hypot(q1.x-q0.x,q1.z-q0.z)||1;acc+=L;if(acc<(e.av?24:34))continue;acc=0;sd=-sd;const nx=-(q1.z-q0.z)/L,nz=(q1.x-q0.x)/L,x=q1.x+nx*sd*(w+1.25),z=q1.z+nz*sd*(w+1.25),y=this.y(q1.x,q1.z);
+    g.cyl(null,x,y,z,.08,.06,4.3,4,PC);g.box(null,x,y+4.1,z,.5,.6,.5,LC)}}
    strip(P,w,.04,col);
    if(tn&&col===asph){const dash=(year>=1950&&(e.kind==='route'||e.av))||(year>=1975&&e.kind==='rue');let acc=0;
     if(dash)for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;for(let s=0;s<l;s+=1.5){acc+=1.5;if(acc%9>4.5)continue;const x=a.x+dx/l*s,z=a.z+dz/l*s,y=this.y(x,z)+.07;
@@ -108,7 +111,13 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
     if(year>=1960&&e.kind==='rue'&&e.len>30)for(const end of[0,1]){const i=end?P.length-1:0,j=end?P.length-2:1,a=P[i],b=P[j],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz,nz=ux,cx=a.x+ux*7,cz=a.z+uz*7,y=this.y(cx,cz)+.075;
      for(let k=-w+.5;k<w-.3;k+=1.1)g.quad(null,[cx+nx*k-ux*1.2,y,cz+nz*k-uz*1.2],[cx+nx*(k+.55)-ux*1.2,y,cz+nz*(k+.55)-uz*1.2],[cx+nx*(k+.55)+ux*1.2,y,cz+nz*(k+.55)+uz*1.2],[cx+nx*k+ux*1.2,y,cz+nz*k+uz*1.2],edgeC)}}
    for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=this.y(a.x,a.z)+.06,yb=this.y(b.x,b.z)+.06;
-    if(W.h0At(a.x,a.z)<.5){for(const sd of[1,-1])g.quad(null,[a.x+nx*w*sd,ya,a.z+nz*w*sd],[b.x+nx*w*sd,yb,b.z+nz*w*sd],[b.x+nx*w*sd,yb-1.4,b.z+nz*w*sd],[a.x+nx*w*sd,ya-1.4,a.z+nz*w*sd],C('#9d978b'))}
+    if(W.h0At(a.x,a.z)<.5||W.h0At(b.x,b.z)<.5){const SC=C(tn?'#d8ccb4':'#9d978b'),SD=C(tn?'#b9ab92':'#8a8478');
+     // pont : tablier épais, parapets et piles en pierre
+     for(const sd of[1,-1]){const o=w+.35;g.quad(null,[a.x+nx*w*sd,ya,a.z+nz*w*sd],[b.x+nx*w*sd,yb,b.z+nz*w*sd],[b.x+nx*w*sd,yb-1.4,b.z+nz*w*sd],[a.x+nx*w*sd,ya-1.4,a.z+nz*w*sd],SD);
+      g.quad(null,[a.x+nx*o*sd,ya+.95,a.z+nz*o*sd],[b.x+nx*o*sd,yb+.95,b.z+nz*o*sd],[b.x+nx*o*sd,yb-.05,b.z+nz*o*sd],[a.x+nx*o*sd,ya-.05,a.z+nz*o*sd],SC);
+      g.quad(null,[a.x+nx*(o-.35)*sd,ya+.95,a.z+nz*(o-.35)*sd],[b.x+nx*(o-.35)*sd,yb+.95,b.z+nz*(o-.35)*sd],[b.x+nx*o*sd,yb+.95,b.z+nz*o*sd],[a.x+nx*o*sd,ya+.95,a.z+nz*o*sd],SC)}
+     g.quad(null,[a.x+nx*w,ya-1.4,a.z+nz*w],[b.x+nx*w,yb-1.4,b.z+nz*w],[b.x-nx*w,yb-1.4,b.z-nz*w],[a.x-nx*w,ya-1.4,a.z-nz*w],SD);
+     e.bacc=(e.bacc||0)+l;if(e.bacc>22&&W.h0At(b.x,b.z)<.2){e.bacc=0;const bed=Math.min(W.hAt(b.x,b.z),-1),hh=yb-1.4-bed;if(hh>.5)g.box(M4.trs(b.x,bed,b.z,-Math.atan2(dz,dx),1,1,1),0,0,0,1.8,hh,w*2+1.2,SD)}}
     else if(year>=1910&&(e.kind==='route'||e.av)&&i%3===0)g.quad(null,[a.x+dx/l*.2-nx*.08,ya,a.z+dz/l*.2-nz*.08],[a.x+dx/l*.2+nx*.08,ya,a.z+dz/l*.2+nz*.08],[a.x+dx/l*3.5+nx*.08,ya,a.z+dz/l*3.5+nz*.08],[a.x+dx/l*3.5-nx*.08,ya,a.z+dz/l*3.5-nz*.08],edgeC)}}
   for(const n of this.nodes){if(!n.e.some(id=>!this.edges[id].cut&&this.edges[id].on))continue;const y=this.y(n.x,n.z)+.045;const w=n.e.some(id=>this.edges[id].av)?5.6:3.9;const N=10;
    for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;g.tri(null,[n.x,y,n.z],[n.x+Math.cos(a1)*w,y,n.z+Math.sin(a1)*w],[n.x+Math.cos(a0)*w,y,n.z+Math.sin(a0)*w],year<1910||(tn&&year<1950&&n.town&&Math.hypot(n.x-n.town.x,n.z-n.town.z)<n.town.Rs*.45)?pav:(tn&&year<1925&&!n.town)?dirt:asph)}}

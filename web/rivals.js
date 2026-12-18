@@ -18,7 +18,7 @@ function rivInit(){RIV.reset();const n=(G.diff??1)===0?1:(G.diff??1)===2?3:2;for
 function rivStop(R,sn){const e=sn.e,i=Math.max(1,Math.min(e.pts.length-1,sn.i)),a=e.pts[i-1],b=e.pts[i];
  for(const s of[...RD.stops.values(),...RIV.stops.values()])if(Math.hypot(s.x-sn.x,s.z-sn.z)<45)return null;
  const st={id:G.nid++,bus:true,own:R.id,e:e.id,s:sn.s,x:sn.x,z:sn.z,ang:Math.atan2(b.z-a.z,b.x-a.x),name:stopName(sn.x,sn.z),cargo:{},served:true,towns:[],inds:[],n:1};RIV.stops.set(st.id,st);stopCatch(st);return st}
-function rivBus(R,line){const av=RVEH.filter(v=>v.y<=year()&&vMode(v)==='route'&&!v.cg),v=av[av.length-1];if(!v||R.money<v.p)return null;R.money-=v.p;
+function rivBus(R,line){const av=RVEH.filter(v=>v.y<=year()&&vMode(v)==='route'&&!v.cg&&!/^tram/.test(v.mod)),v=av[av.length-1];if(!v||R.money<v.p)return null;R.money-=v.p;
  const st=RIV.stops.get(line.stops[0]),b={id:G.nid++,bus:true,own:R.id,name:R.name,line:line.id,v:v.id,liv:R.color,k:1%line.stops.length,st:'dwell',t:2+Math.random()*6,sp:0,F:0,path:null,cargo:{c:null,q:0,from:0,t0:0},py:0,ply:0,built:year(),cur:st.id};RIV.buses.push(b);return b}
 function rivOpenLine(R){const yr=year(),r=Math.random;
  // villes candidates : assez peuplées, peu couvertes par ce concurrent
@@ -46,7 +46,7 @@ function rivalsMonth(){if(!RIV.list.length)return;const rm=DIFF[G.diff??1].run;
    const lines=[...RIV.lines.values()].filter(l=>l.own===R.id);
    const best=lines.map(l=>({l,py:RIV.buses.filter(b=>b.line===l.id).reduce((a,b)=>a+b.py,0)/Math.max(1,RIV.buses.filter(b=>b.line===l.id).length)})).sort((a,b)=>b.py-a.py)[0];
    if(best&&best.py>3000&&Math.random()<.6){if(rivBus(R,best.l))continue}
-   const v=RVEH.filter(x=>x.y<=year()&&vMode(x)==='route'&&!x.cg).pop();
+   const v=RVEH.filter(x=>x.y<=year()&&vMode(x)==='route'&&!x.cg&&!/^tram/.test(x.mod)).pop();
    if(v&&R.money>v.p*2+20000){const o=rivOpenLine(R);if(o){const nb=1+(R.money>v.p*5?1:0)+(R.style==='agressif'&&R.money>v.p*8?1:0);for(let k=0;k<nb;k++)rivBus(R,o.L);
      if(o.L.stops.some(id=>{const s=RIV.stops.get(id);return s&&s.towns.some(k=>[...TK.sts.values(),...RD.stops.values()].some(p=>p.served&&p.towns.includes(k)))})||Math.random()<.35)notify(R.name+' '+o.txt+'.','event',o.at)}}}
   // lignes déficitaires abandonnées, faillite

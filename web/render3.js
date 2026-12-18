@@ -43,10 +43,12 @@ const SEG1=`
    vec3 gd=mix(tD(uv,8.),tD(uv*.29+.37,8.),.45);gd=mix(gd,tD(uv*.8,12.),dry*.6);vec2 ru=vec2(vW.x+vW.z,vW.y*1.4)/9.;vec3 rd=tD(ru,10.),sd=tD(uv*1.5,11.);
    vec3 dt=mix(mix(gd,rd,rw),sd,bw);c*=mix(vec3(1.),dt,.85*fdT);vec3 tn=mix(mix(tN(uv,8.),tN(ru,10.),rw),tN(uv*1.5,11.),bw);n=normalize(n+vec3(tn.x,0.,-tn.y)*.45*fdT);}
   if(uToon>.5){float um0=uTMon>0.?texture(uTMk,vW.xz/uMS).r:0.;
+   // herbe cartoon : verts francs et variés, plus sombres dans les creux
+   {vec3 gg=pow(mix(mix(vec3(.45,.68,.26),vec3(.6,.77,.32),d1),vec3(.32,.55,.2),smoothstep(.5,.8,d2)),vec3(2.2))*(.86+.28*d4)*(.9+.2*d3);float isg=smoothstep(.0,.05,c.g-max(c.r,c.b)*.92)*(1.-smoothstep(.2,.4,sl))*(1.-beach);c=mix(c,gg,isg*.7);}
    // champs cultivés en damier avec sillons et haies
    vec2 fc=vW.xz/150.;vec2 fi=floor(fc),ff=fract(fc);float fh=hs(fi+3.7),fld=step(.38,vn(fi*.37+11.))*(1.-smoothstep(.12,.2,sl))*(1.-step(.05,um0))*step(2.,vW.y)*(1.-smoothstep(55.,75.,vW.y));
-   if(fld>.5&&fh<.8){float ang=hs(fi+9.1)*3.14,st=sin(dot(vW.xz,vec2(cos(ang),sin(ang)))*1.3);vec3 cr=fh<.25?vec3(.93,.78,.3):fh<.45?vec3(.55,.78,.28):fh<.6?vec3(.62,.42,.25):fh<.75?vec3(.8,.85,.35):vec3(.7,.6,.85);
-    cr=pow(cr,vec3(2.2))*(.9+.1*st);float hedge=1.-smoothstep(.0,.025,min(min(ff.x,1.-ff.x),min(ff.y,1.-ff.y)));c=mix(cr,pow(vec3(.2,.42,.18),vec3(2.2)),hedge);}
+   if(fld>.5&&fh<.8){float ang=hs(fi+9.1)*3.14,st=sin(dot(vW.xz,vec2(cos(ang),sin(ang)))*1.3);vec3 cr=fh<.22?vec3(.86,.72,.36):fh<.42?vec3(.5,.7,.3):fh<.56?vec3(.52,.4,.3):fh<.68?vec3(.66,.78,.36):fh<.73?vec3(.9,.82,.32):vec3(.4,.6,.28);cr=mix(vec3(dot(cr,vec3(.3,.55,.15))),cr,.8);
+    cr=pow(cr,vec3(2.2))*(.8+.2*st)*(.88+.24*vn(vW.xz*.04));float hedge=1.-smoothstep(.0,.025,min(min(ff.x,1.-ff.x),min(ff.y,1.-ff.y)));c=mix(cr,pow(vec3(.2,.42,.18),vec3(2.2)),hedge);}
    // montagnes : roche puis neige en altitude
    float alt=vW.y+(vn(vW.xz*.012)-.5)*25.;float rk=max(smoothstep(.42,.6,sl)*smoothstep(50.,80.,alt),smoothstep(130.,160.,alt));c=mix(c,pow(vec3(.47,.45,.44),vec3(2.2))*(.85+.3*vn(vW.xz*.05)),rk*.85);c=mix(c,vec3(.86,.9,.95),smoothstep(175.,195.,alt)*(1.-smoothstep(.55,.8,sl)*.5));}
   if(uTMon>0.){float um=texture(uTMk,vW.xz/uMS).r,pv=smoothstep(.6,.8,um),gr=smoothstep(.28,.42,um)*(1.-pv),hard=smoothstep(.8,.92,um);
@@ -194,7 +196,7 @@ const OUTLINE={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:ne
   float e=max(es,ec*.85)*(1.-smoothstep(1400.,7000.,d))*str;
   c.rgb=mix(c.rgb,vec3(.018,.011,.006),clamp(e,0.,.95));gl_FragColor=c;}`};
 const GRADE={uniforms:{tDiffuse:{value:null},sat:{value:1.12},night:{value:0},toon:{value:0}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform sampler2D tDiffuse;uniform float sat,night,toon;varying vec2 vUv;void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat);c=mix(c,c*c*(3.-2.*c),.18*(1.-toon));c=mix(c,c*vec3(1.02,.99,.9)*.92+vec3(.07,.06,.035),toon*(1.-night*.8));c*=mix(vec3(1.02,1.,.97),vec3(.93,.97,1.07),night);vec2 q=vUv-.5;c*=1.-dot(q,q)*.36;gl_FragColor=vec4(c,1.);}`};
+ fragmentShader:`uniform sampler2D tDiffuse;uniform float sat,night,toon;varying vec2 vUv;void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat);c=mix(c,c*c*(3.-2.*c),.18*(1.-toon));c=mix(c,c*vec3(1.02,.99,.92)*.95+vec3(.045,.04,.025),toon*(1.-night*.8));c=mix(c,c*c*(3.-2.*c),.12*toon);c*=mix(vec3(1.02,1.,.97),vec3(.93,.97,1.07),night);vec2 q=vUv-.5;c*=1.-dot(q,q)*.36;gl_FragColor=vec4(c,1.);}`};
 
 Object.assign(E,{
  init(cv){this.cv=cv;let r;try{r=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',stencil:false})}catch(e){return false}
@@ -216,13 +218,15 @@ Object.assign(E,{
  mesh(g,dyn){const m={geo:this.geo(new Float32Array(g.p),new Float32Array(g.n),new Float32Array(g.c),new Uint32Array(g.i)),n:g.i.length,o3:{},icap:0,ic:0,inst:false};return m},
  meshRaw(P,N,Cc,I){return{geo:this.geo(P,N,Cc,I),n:I.length,o3:{},icap:0,ic:0,inst:false,raw:true}},
  clone(src){const g=new T.BufferGeometry();for(const k of['position','normal','aC'])g.setAttribute(k,src.geo.getAttribute(k));g.setIndex(src.geo.index);g.boundingSphere=src.geo.boundingSphere;g.userData.leaf=src.geo.userData.leaf;return{geo:g,n:src.n,o3:{},icap:0,ic:0,inst:false,src}},
- free(m){if(!m)return;for(const k in m.o3){const o=m.o3[k];this.scene.remove(o);this.live.delete(o)}m.o3={};if(!m.src)m.geo.dispose()},
+ free(m){if(!m)return;if(m.los){for(const l of m.los.values())this.free(l);m.los=null}for(const k in m.o3){const o=m.o3[k];this.scene.remove(o);this.live.delete(o)}m.o3={};if(!m.src)m.geo.dispose()},
  update(m,g){const old=m.geo;m.geo=this.geo(new Float32Array(g.p),new Float32Array(g.n),new Float32Array(g.c),new Uint32Array(g.i));m.n=g.i.length;for(const k in m.o3)m.o3[k].geometry=m.geo;old.dispose()},
  updateArr(m,which,arr){const k={pb:'position',nb:'normal',cb:'aC'}[which];const a=m.geo.getAttribute(k);a.array.set(arr);a.needsUpdate=true},
  inst(m,cap){if(cap>m.icap||!m.im){m.icap=Math.max(cap,1);m.im=new T.InstancedBufferAttribute(new Float32Array(m.icap*16),16);m.im.setUsage(T.DynamicDrawUsage);m.icA=new T.InstancedBufferAttribute(new Float32Array(m.icap*4),4);m.icA.setUsage(T.DynamicDrawUsage);
   m.geo.setAttribute('iC',m.icA);for(const k in m.o3){const o=m.o3[k];this.scene.remove(o);this.live.delete(o)}m.o3={}}m.ic=0;m.inst=true;return m.im.array},
  put(m,mat,r,g,b,a){if(m.ic>=m.icap)return;m.im.array.set(mat,m.ic*16);const o=m.ic*4,d=m.icA.array;d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=a;m.ic++},
  flush(m){if(!m.im)return;m.im.needsUpdate=true;m.icA.needsUpdate=true;m.inst=true},
+ /* niveau de détail : version allégée d'un maillage instancié, qui partage ses instances */
+ lod(m,src){if(!src||!m)return m;if(!m.los)m.los=new Map();let l=m.los.get(src);if(!l){l=this.clone(src);m.los.set(src,l)}if(l.icA!==m.icA){for(const k in l.o3){const o=l.o3[k];this.scene.remove(o);this.live.delete(o)}l.o3={};if(m.icA)l.geo.setAttribute('iC',m.icA)}l.im=m.im;l.icA=m.icA;l.icap=m.icap;l.ic=m.ic;l.inst=m.inst;return l},
  obj(m,mode,blend){if(m.geo.userData.leaf)mode=8;const key=mode+(blend?'b':'');let o=m.o3[key];if(o)return o;const mat=this.mats[mode]||this.mats[0];
   if(m.inst&&m.im){o=new T.InstancedMesh(m.geo,mat,m.icap);o.instanceMatrix=m.im}else o=new T.Mesh(m.geo,mat);
   o.matrixAutoUpdate=false;o.frustumCulled=false;if(mode===8){if(!LEAFDEPTH)LEAFDEPTH=leafDepthMat();o.customDepthMaterial=LEAFDEPTH}o.receiveShadow=mode!==2&&mode!==3;if(mode===2)o.renderOrder=5;if(mode===3)o.renderOrder=6;m.o3[key]=o;this.scene.add(o);return o},
@@ -250,13 +254,13 @@ Object.assign(E,{
   this.skyMesh.position.copy(cm.position);this.skyMesh.scale.setScalar(far*.9);this.skyMesh.updateMatrixWorld();
   const wu=this.mats[2].uniforms;wu.uSun.value.set(...sun);wu.uSunC.value.set(...sc);wu.uFogC.value.set(...this.sky);wu.uZen.value.set(...this.zen);wu.uAmbS.value.set(...a);wu.uAmbG.value.set(...g);wu.uHm.value=this.hm;wu.uMapS.value.set(this.mapS[0],this.mapS[1]);wu.uFogD.value=(c.dist*3.4+1600)*(this.fogK||1);
   // éclairage d'environnement recalculé depuis le ciel de temps en temps
-  if(this.time-this.envT>2.5||Math.abs((this.envNight??-1)-this.night)>.08){this.envT=this.time;this.envNight=this.night;const prev=this.envRT;this.envSky.updateMatrixWorld();this.envRT=this.pmrem.fromScene(this.envScene,0,.1,200);S.environment=this.envRT.texture;if(prev)prev.dispose()}
+  if(this.time-this.envT>40||Math.abs((this.envNight??-1)-this.night)>.08){this.envT=this.time;this.envNight=this.night;const prev=this.envRT;this.envSky.updateMatrixWorld();this.envRT=this.pmrem.fromScene(this.envScene,0,.1,200);S.environment=this.envRT.texture;if(prev)prev.dispose()}
   // objets
   const seen=new Set();
   for(const o of objs){const m=o.m;if(!m||!m.n||o.show===false)continue;if(m.inst&&m.ic===0)continue;if(o.cull&&!this.vis(o.cull[0],o.cull[1],o.cull[2],o.cull[3]))continue;
    const ob=this.obj(m,o.mode||0,o.blend);if(seen.has(ob))continue;seen.add(ob);
    if(o.M)ob.matrix.fromArray(o.M);else ob.matrix.identity();ob.matrixWorld.copy(ob.matrix);
-   if(ob.isInstancedMesh){ob.count=m.ic;if(ob.instanceMatrix!==m.im)ob.instanceMatrix=m.im}
+   if(ob.isInstancedMesh){ob.count=o.frac?Math.ceil(m.ic*o.frac):m.ic;if(ob.instanceMatrix!==m.im)ob.instanceMatrix=m.im}
    ob.castShadow=!!o.shadow&&(!o.shDist||c.dist<o.shDist);ob.visible=true}
   for(const ob of this.live)if(!seen.has(ob))ob.visible=false;this.live=seen;
   for(const ch of S.children)if(ch.isMesh&&ch!==this.skyMesh&&!seen.has(ch))ch.visible=false;

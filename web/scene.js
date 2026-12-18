@@ -29,7 +29,7 @@ function rebuildTowns(year,force){
 function blockTownNear(pts,r){let ch=false;for(const t of W.towns){let near=false;for(const p of pts)if(Math.abs(p.x-t.x)<t.Rs*1.3+r+30&&Math.abs(p.z-t.z)<t.Rs*1.3+r+30){near=true;break}if(!near)continue;
  for(let k=0;k<t.slots.length;k++){const s=t.slots[k];if(t.blocked.has(k))continue;for(const p of pts)if(Math.abs(p.x-s.x)<r&&Math.abs(p.z-s.z)<r){t.blocked.add(k);ch=true;break}}}return ch}
 function indMatrix(d){return M4.trs(d.x,W.hAt(d.x,d.z)+.3,d.z,d.ry,1,1,1)}
-function markObjs(){if(!SC.marks.length)for(const k of W.marks)SC.marks.push({m:MOD.mark[k.type],M:M4.trs(k.x,W.hAt(k.x,k.z)-.2,k.z,k.ry,1,1,1),shadow:true,cull:[k.x,W.hAt(k.x,k.z),k.z,70],mode:0,x:k.x,z:k.z,y0:k.y0||0});const y=typeof year==='function'?year():3000;return SC.marks.filter(o=>!o.y0||y>=o.y0)}
+function markObjs(){if(!SC.marks.length)for(const k of W.marks)SC.marks.push({type:k.type,m:MOD.mark[k.type],M:M4.trs(k.x,W.hAt(k.x,k.z)-.2,k.z,k.ry,1,1,1),shadow:true,cull:[k.x,W.hAt(k.x,k.z),k.z,70],mode:0,x:k.x,z:k.z,y0:k.y0||0});const y=typeof year==='function'?year():3000;return SC.marks.filter(o=>!o.y0||y>=o.y0)}
 function bladeMats(time){const mills=W.marks.filter(m=>m.type==='moulin');E.inst(MOD.blades,mills.length);
  for(const k of mills){const ry=k.ry,y=W.hAt(k.x,k.z)+12,hx=k.x-5.4*Math.sin(ry),hz=k.z-5.4*Math.cos(ry),a=time*.6;
   const T=M4.trs(hx,y,hz,ry-Math.PI/2,1,1,1),c=Math.cos(a),s=Math.sin(a),R=new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);E.put(MOD.blades,M4.mul(T,R),1,1,1,1)}E.flush(MOD.blades)}
@@ -37,10 +37,16 @@ function stopMats(){const all=[...RD.stops.values(),...RIV.stops.values()],ps=al
  for(const st of ps)E.put(MOD.port,M4.trs(st.x,W.hAt(st.x,st.z)+.1,st.z,-st.ang,1,1,1),1,1,1,1);for(const st of as)E.put(MOD.aero,M4.trs(st.x,st.y0+.05,st.z,-st.ang,1,1,1),1,1,1,1);E.flush(MOD.port);E.flush(MOD.aero);
  E.inst(MOD.stop,all.length-ps.length-as.length);for(const st of all){if(st.m)continue;const nx=-Math.sin(st.ang),nz=Math.cos(st.ang),x=st.x+nx*5.5,z=st.z+nz*5.5;E.put(MOD.stop,M4.trs(x,RD.y(x,z),z,-st.ang+Math.PI,1,1,1),1,1,1,1)}E.flush(MOD.stop)}
 function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base},{m:RD.mesh});const cx=E.cam.tx,cz=E.cam.tz,dist=E.cam.dist,TR=Math.min(3200,900+dist*1.1)*(SC.treeF||1),BR=Math.min(7000,2200+dist*2)*(SC.bldF||1);
- for(const ch of SC.tchunks){if(!ch.d)continue;if(Math.hypot(ch.x-cx,ch.z-cz)>TR+560)continue;const c=[ch.x,ch.y||30,ch.z,600];o.push({m:ch.d,mode:6,shadow:true,shDist:1600,cull:c},{m:ch.c,mode:6,shadow:true,shDist:1600,cull:c},{m:ch.p,mode:6,shadow:true,shDist:1600,cull:c})}
+ const ex=E.eye[0],ez=E.eye[2],L=MOD.lo||{};
+ for(const ch of SC.tchunks){if(!ch.d)continue;if(Math.hypot(ch.x-cx,ch.z-cz)>TR+560)continue;const c=[ch.x,ch.y||30,ch.z,600],de=Math.max(0,Math.hypot(ch.x-ex,ch.z-ez)-420);
+  // niveau de détail selon la distance à l'œil : complet, allégé, très allégé et éclairci
+  const lv=de<260?0:de<1500?1:2,fr=lv<2?0:Math.max(.3,.7-de/9000),sh=lv<2;
+  const D=lv===0?ch.d:E.lod(ch.d,lv===1?L.treeD:L.treeD2),Cc=lv===0?ch.c:E.lod(ch.c,lv===1?L.treeC:L.treeC2),P=lv===0?ch.p:E.lod(ch.p,lv===1?L.treeP:L.treeP2);
+  o.push({m:D,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr},{m:Cc,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr},{m:P,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr})}
  townObjs(o,cx,cz,BR,dist);
  for(const d of W.inds){if(Math.hypot(d.x-cx,d.z-cz)>BR)continue;o.push({m:MOD.ind[d.type],M:d.M||(d.M=indMatrix(d)),shadow:true,cull:[d.x,W.hAt(d.x,d.z),d.z,80]})}
- for(const k of markObjs())if(Math.hypot(k.x-cx,k.z-cz)<BR+2000)o.push(k);o.push({m:MOD.blades,shadow:true},{m:MOD.stop,shadow:true},{m:MOD.port,shadow:true},{m:MOD.aero,shadow:true});return o}
+ const BIGM={cathedrale:1,tour_fer:1,chateau:1,beffroi:1,abbaye:1,arenes:1,grande_roue:1,phare:1,moulin:1,chateau_eau:1,arc:1,eglise:1,mairie:1};
+ for(const k of markObjs()){if(Math.hypot(k.x-cx,k.z-cz)>BR+2000)continue;const de=Math.hypot(k.x-ex,k.z-ez);if(de>(BIGM[k.type]?6000:1300))continue;k.shadow=de<900;o.push(k)}o.push({m:MOD.blades,shadow:true},{m:MOD.stop,shadow:true},{m:MOD.port,shadow:true},{m:MOD.aero,shadow:true});return o}
 
 /* sol des villes : cours pavées, trottoirs, jardins (masque lu par le shader du terrain) */
 function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(!SC.gM||SC.gM.length!==w*h)SC.gM=new Uint8Array(w*h);const M=SC.gM;M.fill(0);
@@ -49,7 +55,9 @@ function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(
  // fond urbain : rues bordées de trottoirs et cœur de ville entièrement minéral
  if(W.gv>=3)for(const e of RD.edges){if(!e.on||e.cut||e.kind!=='rue')continue;const t=RD.nodes[e.a].town;if(!t)continue;const hw=(e.av?7.6:4.7)+3.5;
   for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,f=Math.hypot(mx-t.x,mz-t.z)/t.Rs;box(mx,mz,dx/l,dz/l,l/2+hw,hw,f<.45?240:180)}}
- for(const t of W.towns){if(W.gv<3)continue;const n=townCount(t);let fm=0;for(let k=0;k<n;k++)if(t.slots[k].zone!=='sub'&&t.slots[k].zone!=='farm')fm=Math.max(fm,Math.hypot(t.slots[k].x-t.x,t.slots[k].z-t.z));
+ for(const t of W.towns){if(!t.pf)continue;const R=t.Rs*.84,i0=Math.max(0,Math.floor((t.x-R)/CS)),i1=Math.min(w-1,Math.ceil((t.x+R)/CS)),j0=Math.max(0,Math.floor((t.z-R)/CS)),j1=Math.min(h-1,Math.ceil((t.z+R)/CS));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot((i+.5)*CS-t.x,(j+.5)*CS-t.z);if(d<R){const k=j*w+i;if(M[k]<118)M[k]=118}}}
+ for(const t of W.towns){if(W.gv<3||t.pf)continue;const n=townCount(t);let fm=0;for(let k=0;k<n;k++)if(t.slots[k].zone!=='sub'&&t.slots[k].zone!=='farm')fm=Math.max(fm,Math.hypot(t.slots[k].x-t.x,t.slots[k].z-t.z));
   if(fm>0){const R=Math.min(fm,t.Rs*.5),i0=Math.max(0,Math.floor((t.x-R)/CS)),i1=Math.min(w-1,Math.ceil((t.x+R)/CS)),j0=Math.max(0,Math.floor((t.z-R)/CS)),j1=Math.min(h-1,Math.ceil((t.z+R)/CS));
    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot((i+.5)*CS-t.x,(j+.5)*CS-t.z);if(d<R){const k=j*w+i,v=d<R*.7?225:200;if(M[k]<v)M[k]=v}}}}
  for(const t of W.towns){const n=townCount(t);for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const s=t.slots[k],ux=Math.cos(s.ry),uz=-Math.sin(s.ry),bx=Math.sin(s.ry),bz=Math.cos(s.ry);
@@ -59,3 +67,6 @@ function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(
   else if(s.zone==='farm'){box(s.x,s.z,ux,uz,s.w/2+6,s.l/2+6,190)}
   else{box(s.x-bx*4,s.z-bz*4,ux,uz,s.w/2+6,s.l/2+10,105);box(s.x+bx*1,s.z+bz*1,ux,uz,s.w/2+1.5,s.l/2+2,200)}}}
  E.townMask(M,w,h,WD.MW,WD.MD)}
+
+/* libère la mémoire graphique des villes (nouvelle partie, chargement) */
+function freeTowns(){for(const o of SC.towns){if(o&&o.sec)for(const q of o.sec.values())for(const k in q.m)E.free(q.m[k])}SC.towns=[]}

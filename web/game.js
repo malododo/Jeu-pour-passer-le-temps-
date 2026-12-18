@@ -144,13 +144,13 @@ function addCargo(st,c,p){st.cargo[c]=Math.min(1500,(st.cargo[c]||0)+p)}
 
 /* ---------- objectifs ---------- */
 const OBJ=[
- {t:'Pose deux arrêts de bus dans une ville : outil Arrêt, touche une rue.',ok:()=>RD.stops.size>=2,r:5000},
+ {t:'Crée ta première ligne de bus : Construire → ⚡ Express, touche une ville puis « Ligne dans… ». (Ou pose deux arrêts avec l’outil Arrêt.)',ok:()=>RD.stops.size>=2,r:5000},
  {t:'Crée une ligne de bus : outil Lignes, touche les arrêts dans l’ordre.',ok:()=>G.lines.some(l=>l.bus&&l.stops.length>=2),r:5000},
  {t:'Mets un omnibus en service : outil Véhicules.',ok:()=>G.buses.length>=1,r:8000},
  {t:'Transporte 300 voyageurs.',ok:()=>G.stats.pax>=300,r:10000},
  {t:'Relie deux villes par une ligne de bus.',ok:()=>G.lines.some(l=>l.bus&&new Set(l.stops.map(id=>{const s=RD.stops.get(id);return s?s.towns[0]:-1})).size>=2),r:15000},
  {t:'Atteins le niveau 2 pour débloquer le train (80 000 € de recettes cumulées).',ok:()=>G.lvl>=2,r:20000},
- {t:'Construis deux gares dans deux villes et relie-les par une voie.',ok:()=>TK.sts.size>=2&&[...TK.segs.values()].some(s=>!s.st),r:40000},
+ {t:'Relie deux villes par le train : ⚡ Express en mode Train, touche les deux villes. (Ou construis gares et voie toi-même.)',ok:()=>TK.sts.size>=2&&[...TK.segs.values()].some(s=>!s.st),r:40000},
  {t:'Mets un train en service sur une ligne.',ok:()=>G.trains.length>=1,r:60000},
  {t:'Transporte 10 000 voyageurs.',ok:()=>G.stats.pax>=10000,r:120000},
  {t:'Au niveau 3, dessers une industrie avec un train de marchandises.',ok:()=>W.inds.some(d=>d.served),r:150000},

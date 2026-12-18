@@ -20,6 +20,7 @@ W.placeTowns=function(r){
   const h=this.h0At(x,z);if(h<4||h>70)continue;
   let bad=0;for(let a=0;a<16;a++){const xx=x+Math.cos(a*.39)*Rs*.65,zz=z+Math.sin(a*.39)*Rs*.65;if(this.h0At(xx,zz)<.8)bad++;if(this.slope(xx,zz)>.2)bad++}
   if(bad>(k<45000?(tier===0?3:2):6))continue;
+  if(W.gv>=4&&tier===0&&k<40000){let wet=0;for(let a=0;a<32&&!wet;a++)for(const f of[.3,.65,1,1.4])if(this.h0At(x+Math.cos(a*.196)*Rs*f,z+Math.sin(a*.196)*Rs*f)<.8){wet=1;break}if(wet)continue}
   const relax=k>50000;if(this.towns.some((t,i)=>!(idx===1&&i===0)&&Math.hypot(t.x-x,t.z-z)<(t.Rs+Rs)*(relax?1.12:1.45)+(relax?300:800)))continue;
   const name=idx===0?'Paris':idx===1?'Cergy':pools[tier].pop()||('Bourg '+idx);
   const style=idx===0?3:z<WD.MD*.34?2:z>WD.MD*.68?1:0;
@@ -173,7 +174,7 @@ function makeSlots(t){
    if(ok){const i0=Math.floor(cx/10)-2,j0=Math.floor(cz/10)-2;scan:for(let i=i0;i<=i0+4;i++)for(let j=j0;j<=j0+4;j++){const a=RG.get((i+5000)*100000+j+5000);if(!a)continue;
      for(const q of a){const dx=q.x-cx,dz=q.z-cz,u=Math.abs(dx*tg.x+dz*tg.z),v=Math.abs(-dx*tg.z+dz*tg.x);if(u<w/2+q.hw-.4&&v<l/2+q.hw-.4){ok=false;break scan}}}}
    if(ok){const gi=Math.floor(cx/24),gj=Math.floor(cz/24);scan2:for(let i=gi-1;i<=gi+1;i++)for(let j=gj-1;j<=gj+1;j++){const a=SG.get(i*10000+j);if(!a)continue;for(const o of a)if(obb(S,o)){ok=false;break scan2}}}
-   if(ok){const a=Math.atan2(tg.z,tg.x),th=Math.atan2(cz-t.z,cx-t.x),slot={x:cx,z:cz,w,l,ry:-(a+(side>0?Math.PI:0)),f,zone,e:e.id,d:W.gv>=2?f*R*(.72+.56*gN(Math.cos(th)*1.6+5,Math.sin(th)*1.6+9))*(e.main?.62:1)+r()*20:f*R*(.9+r()*.2)+r()*14,c:r(),h:r(),k:r(),cap:ZCAP[zone][ti],ux:S.ux,uz:S.uz,hw:S.hw,hl:S.hl};
+   if(ok){const a=Math.atan2(tg.z,tg.x),th=Math.atan2(cz-t.z,cx-t.x),slot={x:cx,z:cz,w,l,ry:-(a+(side>0?Math.PI:0)),f,zone,e:e.id,d:t.pf?(()=>{const L=t.pf.W2L(cx,cz),dv=L[1]-t.pf.vr(L[0]);return Math.hypot(L[0]/1.18,dv/.82)*(.8+.4*gN(Math.cos(th)*2.2+5,Math.sin(th)*2.2+9))*(e.main?.82:1)+r()*30})():W.gv>=2?f*R*(.72+.56*gN(Math.cos(th)*1.6+5,Math.sin(th)*1.6+9))*(e.main?.62:1)+r()*20:f*R*(.9+r()*.2)+r()*14,c:r(),h:r(),k:r(),cap:ZCAP[zone][ti],ux:S.ux,uz:S.uz,hw:S.hw,hl:S.hl};
     t.slots.push(slot);put(slot);s+=w+gap}else s+=2.5}}
  t.slots.sort((a,b)=>a.d-b.d);let c=0;t.cum=t.slots.map(s=>c+=s.cap)}
 function townCount(t){const c=t.cum;if(!c||!c.length)return 0;let lo=0,hi=c.length;while(lo<hi){const m=(lo+hi)>>1;if(c[m]<t.pop)lo=m+1;else hi=m}return Math.min(c.length,lo+1)}
@@ -230,19 +231,26 @@ const TPAL=[
  {w:['#e6dcc6','#ddd0b6','#e9e2d2','#d6c8ab','#e2d5bd','#ebe3d1'],r:['#7d858c','#6b737a','#8a9096','#5f676e'],tim:0,brk:.04}];
 const TK_KEYS=['w','g','h','ms','f','sw','dm','bl','aw','c','tu','tr','tp','te','mc'];
 function buildTown(t,year){let o=SC.towns[t.ti];
- if(!o){o=SC.towns[t.ti]={};const src={w:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP,te:MOD.terr,mc:MOD.morris};for(const k of TK_KEYS)o[k]=E.clone(src[k])}
+ if(!o||!o.sec)o=SC.towns[t.ti]={sec:new Map()};const SRC={w:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP,te:MOD.terr,mc:MOD.morris};
  const n=townCount(t);o.n=n;o.year=year;o.blk=t.blocked.size;
- const capF={w:14,g:3,h:2,ms:1,f:1,sw:1,dm:1.5,bl:2,aw:1,c:4,tu:.6,tr:3,tp:2,te:.5,mc:.1};for(const k of TK_KEYS)E.inst(o[k],Math.ceil(n*capF[k])+8);
+ const capF={w:14,g:3,h:2,ms:1,f:1,sw:1,dm:1.5,bl:2,aw:1,c:4,tu:.6,tr:3,tp:2,te:.5,mc:.1};
+ // la ville est découpée en secteurs : chacun a son niveau de détail selon la distance
+ const SCS=420,sk=S=>Math.floor(S.x/SCS)*4096+Math.floor(S.z/SCS),cnt=new Map();
+ for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const S=t.slots[k],q=sk(S);let e=cnt.get(q);if(!e)cnt.set(q,e={n:0,x0:1e9,x1:-1e9,z0:1e9,z1:-1e9});e.n++;const r=Math.max(S.w,S.l)*.8+6;e.x0=Math.min(e.x0,S.x-r);e.x1=Math.max(e.x1,S.x+r);e.z0=Math.min(e.z0,S.z-r);e.z1=Math.max(e.z1,S.z+r)}
+ for(const[q,sec]of o.sec)if(!cnt.has(q)){for(const k of TK_KEYS){E.inst(sec.m[k],1);E.flush(sec.m[k])}}
+ for(const[q,e]of cnt){let sec=o.sec.get(q);if(!sec){sec={m:{}};for(const k of TK_KEYS)sec.m[k]=E.clone(SRC[k]);o.sec.set(q,sec)}
+  for(const k of TK_KEYS)E.inst(sec.m[k],Math.ceil(e.n*capF[k])+8);const mx=(e.x0+e.x1)/2,mz=(e.z0+e.z1)/2;sec.cull=[mx,W.hAt(mx,mz)+8,mz,Math.hypot(e.x1-e.x0,e.z1-e.z0)/2+25]}
+ let cur=null;
  o.cull=[t.x,W.hAt(t.x,t.z),t.z,t.Rs*1.3+60];
  const pal=TPAL[t.style],m=new Float32Array(16),paris=t.tier===0,big=t.tier<=1;
  const pk=(a,q)=>C(a[Math.min(a.length-1,(q*a.length)|0)]);
  let S,cs,sn,y0;
- const P=(key,lx,ly,lz,dr,sx,sy,sz,col,al)=>{M4.trs(S.x+lx*cs+lz*sn,y0+ly,S.z-lx*sn+lz*cs,S.ry+dr,sx,sy,sz,m);E.put(o[key],m,col[0],col[1],col[2],al)};
+ const P=(key,lx,ly,lz,dr,sx,sy,sz,col,al)=>{M4.trs(S.x+lx*cs+lz*sn,y0+ly,S.z-lx*sn+lz*cs,S.ry+dr,sx,sy,sz,m);E.put(cur[key],m,col[0],col[1],col[2],al)};
  const wall=(lx,lz,w,H,l,col,code)=>P('w',lx,0,lz,0,w,H,l,col,code);
  const plain=(lx,ly,lz,w,H,l,col)=>P('w',lx,ly,lz,0,w,H,l,col,.5);
  const gable=(lx,ly,lz,w,h,l,col,perp)=>perp?P('g',lx,ly,lz,Math.PI/2,l,h,w,col,1):P('g',lx,ly,lz,0,w,h,l,col,1);
  const GREEN=C('#4c6e34'),STONE=C('#d6ccb6'),WOOD=C('#86684a'),ZINC=C('#6f777e'),DARK=C('#3a3d40'),BRICKC=C('#9a4b38');
- for(let k=0;k<n;k++){if(t.blocked.has(k))continue;S=t.slots[k];cs=Math.cos(S.ry);sn=Math.sin(S.ry);
+ for(let k=0;k<n;k++){if(t.blocked.has(k))continue;S=t.slots[k];cur=o.sec.get(sk(S)).m;cs=Math.cos(S.ry);sn=Math.sin(S.ry);
   let hm=1e9;for(const[a,b]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])hm=Math.min(hm,W.hAt(S.x+a*S.w*S.ux-b*S.l*S.uz,S.z+a*S.w*S.uz+b*S.l*S.ux));y0=hm-.35;
   const r1=hh(t.seed+k*7),r2=hh(t.seed+k*13+5),r3=hh(t.seed+k*29+11),wc=pk(pal.w,S.c),rc=pk(pal.r,S.h),w=S.w,l=S.l,z=S.zone;
   let kind;
@@ -280,9 +288,12 @@ function buildTown(t,year){let o=SC.towns[t.ti];
   else if(kind==='moderne'){const fl=Math.max(4,Math.min(8,Math.round(4+t.pop/4000+r2*3))),H=fl*3.1;wall(0,0,w,H,l,pk(MODERN,r2),.9);P('f',0,H,0,0,w,.5,l,[.6,.6,.58],1)}
   else if(kind==='tour'){const fl=14+((r2*10)|0),H=fl*3.1,ww=Math.min(w,16),ll=Math.min(l,16);wall(0,0,ww,H,ll,pk(TOWER,r2),.9);P('f',0,H,0,0,ww,.6,ll,[.55,.56,.58],1)}
   else if(kind==='barre'){const fl=8+((r2*4)|0),H=fl*3.1;wall(0,0,w,H,l,pk(MODERN,r2),.9);P('f',0,H,0,0,w,.5,l,[.6,.6,.58],1)}}
- for(const k of TK_KEYS)E.flush(o[k])}
-function townObjs(o,cx,cz,BR,dist){for(const t of W.towns){const s=SC.towns[t.ti];if(!s)continue;if(Math.hypot(t.x-cx,t.z-cz)-t.Rs>BR)continue;const sh=dist<2400,c=s.cull;
- const far=Math.hypot(t.x-cx,t.z-cz)-t.Rs>Math.max(900,dist*.9);
- o.push({m:s.w,mode:4,shadow:sh,cull:c},{m:s.g,mode:5,shadow:sh,cull:c},{m:s.h,mode:5,shadow:sh,cull:c},{m:s.ms,mode:5,shadow:sh,cull:c},{m:s.f,shadow:sh,cull:c},{m:s.sw,cull:c},{m:s.tu,shadow:sh,cull:c});
- if(!far)o.push({m:s.dm,cull:c},{m:s.bl,cull:c},{m:s.aw,cull:c},{m:s.c,cull:c},{m:s.te,cull:c},{m:s.mc,cull:c});
- if(dist<2600&&!far)o.push({m:s.tr,mode:6,shadow:sh,cull:c},{m:s.tp,mode:6,shadow:sh,cull:c})}}
+ for(const sec of o.sec.values())for(const k of TK_KEYS)E.flush(sec.m[k])}
+function townObjs(o,cx,cz,BR,dist){const ex=E.eye[0],ez=E.eye[2],L=MOD.lo||{};
+ for(const t of W.towns){const s=SC.towns[t.ti];if(!s||!s.sec)continue;if(Math.hypot(t.x-cx,t.z-cz)-t.Rs>BR)continue;
+  for(const q of s.sec.values()){const M=q.m,c=q.cull;if(!M.w.ic&&!M.g.ic&&!M.tr.ic)continue;const de=Math.max(0,Math.hypot(c[0]-ex,c[2]-ez)-c[3]);
+   const near=de<380,mid=de<1700,sh=dist<2400&&de<900;
+   o.push({m:near?M.w:E.lod(M.w,L.wall),mode:4,shadow:sh,cull:c},{m:near?M.g:E.lod(M.g,L.roof),mode:5,shadow:sh,cull:c},{m:near?M.h:E.lod(M.h,L.hip),mode:5,shadow:sh,cull:c},{m:M.ms,mode:5,shadow:sh,cull:c},{m:M.f,shadow:sh,cull:c});
+   if(mid)o.push({m:M.sw,cull:c},{m:M.tu,shadow:sh,cull:c});
+   if(near)o.push({m:M.dm,cull:c},{m:M.bl,cull:c},{m:M.aw,cull:c},{m:M.c,cull:c},{m:M.te,cull:c},{m:M.mc,cull:c});
+   const nt=de<140;if(mid&&dist<2600)o.push({m:nt?M.tr:E.lod(M.tr,L.treeD),mode:6,shadow:sh,cull:c},{m:nt?M.tp:E.lod(M.tp,L.treeP),mode:6,shadow:sh,cull:c})}}}
