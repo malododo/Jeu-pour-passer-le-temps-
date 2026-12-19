@@ -153,9 +153,8 @@ Object.assign(MONU3D,{
   roundBox(g,0,5.4,5.1,9,1.3,.25,.5,YE);roundBox(g,0,5.6,5.25,7,.9,.1,.4,BL);for(let k=0;k<4;k++){roundBox(g,-5.4+k*3.6,1,5.03,1.8,3,.12,.35,WH);roundBox(g,-5.4+k*3.6,1.15,5.08,1.4,2.7,.1,.3,GL)}g.cyl(null,7,0,6.5,.45,.45,1.4,12,YE);g.ball(null,7,1.4,6.5,.45,YE,10);return g},
  cinema(){const g=new Geo(),WC=C('#f2d9b8'),WH=C('#fbf8f0'),RD=C('#d9412b'),YE=C('#fff2b3');roundBox(g,0,0,0,16,11,18,.8,WC);roundBox(g,0,7,9.2,10,4.8,.6,.5,RD);for(let k=0;k<12;k++)g.ball(null,-4.6+k*.84,9.6,9.55,.2,YE,6);roundBox(g,0,3.6,9.4,14,1.2,2.6,.4,WH);
   for(let k=0;k<3;k++)roundBox(g,-4+k*4,0,9.05,2.6,3.2,.15,.8,C('#2b2f36'));roundBox(g,0,10.8,0,16.6,.6,18.6,.3,WH);return g},
- jardin(R=44){const k=R/44;const g=new Geo(),GN=C('#7fcf5a'),PA=C('#efdcb0'),WA=C('#6fc3ee'),ST=C('#e8dcc0'),FL=['#e0553a','#f2b632','#b0508a','#fbf8f0'];g.cyl(null,0,-.15,0,R,R,.3,32,GN);
-  for(const a of[0,Math.PI/2])roundBox(g,0,.1,0,a?3.4:R*1.95,.1,a?R*1.95:3.4,.05,PA);g.cyl(null,0,.1,0,12,12,.12,24,PA);g.cyl(null,0,.15,0,8,8.4,.6,24,ST);g.cyl(null,0,.5,0,7.4,7.4,.3,24,WA);g.cyl(null,0,.5,0,.5,.4,2.2,10,ST);g.ball(null,0,2.8,0,.5,C('#f2c14e'),8);
-  for(let k=0;k<8;k++){const a=k/8*6.283+.39;g.ball(new Float32Array([5,0,0,0,0,.6,0,0,0,0,3,0,Math.cos(a)*24*k,0,Math.sin(a)*24*k,1]),0,0,0,1,C(FL[k%4]),12);
-   roundBox(g,Math.cos(a)*14.5*k,.1,Math.sin(a)*14.5*k,2.2,.5,.6,.2,C('#b97a45'))}return g},
+ jardin(R=44){// pelouse et haie basse : l'aménagement (allées, fontaine, massifs, bancs) est dessiné par parcs.js
+  const g=new Geo(),GN=C('#7fcf5a'),HD=C('#4f8a3a');g.cyl(null,0,-.15,0,R,R,.3,40,GN);
+  for(let i=0;i<40;i++){const a0=i/40*6.283,a1=(i+1)/40*6.283,am=(a0+a1)/2,l=2*R*Math.sin(3.1416/40)+.3;g.box(M4.trs(Math.cos(am)*(R-.6),.1,Math.sin(am)*(R-.6),-am,1,1,1),0,0,0,.9,.9,l,HD)}return g},
  jardin2(){return MONU3D.jardin(30)}});
 const _bmMon=buildModels;buildModels=function(){_bmMon();for(const t of['kiosque','fontaine','statue','theatre','marche','grande_roue','arenes','abbaye','ecole','poste','cinema','jardin','jardin2'])MOD.mark[t]=E.mesh(markGeo(t))};

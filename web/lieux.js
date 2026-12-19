@@ -78,7 +78,8 @@ Object.assign(MONU3D,{
    return C2.length?C2[(r()*C2.length)|0]:null};
  const blk=(t,c,R)=>t.slots.forEach((s,k)=>{if(Math.hypot(s.x-c.x,s.z-c.z)<R+Math.max(s.w,s.l)*.45)t.blocked.add(k)});
  const coastSpot=(t,avoid)=>{let best=null;for(let a=0;a<48;a++){const th=a/48*6.2832;for(let d=t.Rs*.4;d<t.Rs*1.15+160;d+=12){const x=t.x+Math.cos(th)*d,z=t.z+Math.sin(th)*d;if(x<60||z<60||x>WD.MW-60||z>WD.MD-60)break;
-   if(W2.h0At(x,z)<0){const bx=t.x+Math.cos(th)*(d-14),bz=t.z+Math.sin(th)*(d-14);const h=W2.h0At(bx,bz);if(h>.6&&h<4&&!RD.near(bx,bz,22)&&!(avoid&&Math.hypot(avoid.x-bx,avoid.z-bz)<120)&&!W2.marks.some(m=>Math.hypot(m.x-bx,m.z-bz)<50)){const sc=d;if(!best||sc<best.sc)best={sc,x:bx,z:bz,ry:-th-Math.PI/2}}break}}}return best};
+   if(W2.h0At(x,z)<0){/* vraie étendue d'eau devant (mer ou large estuaire), pas une rivière étroite */let open=true;const cx=Math.cos(th),cz=Math.sin(th);for(let q=10;q<=60&&open;q+=10){if(W2.h0At(x+cx*q,z+cz*q)>=-.5)open=false;else if(q>=30)for(const lat of[-32,32])if(W2.h0At(x+cx*q-cz*lat,z+cz*q+cx*lat)>=-.5)open=false}if(!open)break;
+    const bx=t.x+Math.cos(th)*(d-14),bz=t.z+Math.sin(th)*(d-14);const h=W2.h0At(bx,bz);if(h>.6&&h<4&&!RD.near(bx,bz,22)&&!(avoid&&Math.hypot(avoid.x-bx,avoid.z-bz)<120)&&!W2.marks.some(m=>Math.hypot(m.x-bx,m.z-bz)<50)){const sc=d;if(!best||sc<best.sc)best={sc,x:bx,z:bz,ry:-th-Math.PI/2}}break}}}return best};
  for(const t of this.towns){if(!t.slots||!t.slots.length)continue;
   if(t.tier<=2||r()<.5){const s=pick(t,.85,1.15,20);if(s)add(t,'cimetiere',s.x,s.z,s.ry,'Cimetière '+deN(t.name),17)}
   if(t.tier<=1){const s=pick(t,.9,1.2,34)||pick(t,1,1.6,32);if(s)add(t,'stade',s.x,s.z,s.ry,'Stade '+deN(t.name),31,1920)}

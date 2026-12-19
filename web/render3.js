@@ -165,8 +165,8 @@ void main(){vec3 vv=normalize(cameraPosition-vW);vec2 p=vW.xz;float t=uTime,th=t
  vec3 nn=normalize(vec3((e1-.5)*.45+(e2-.5)*.25+(e3-.5)*.12,1.,(f1-.5)*.45+(f2-.5)*.25+(f3-.5)*.12));
  float fr=.02+.98*pow(1.-max(dot(nn,vv),0.),5.);vec3 sky=skyc(reflect(-vv,nn));
  vec3 wc=mix(pow(vec3(.2,.55,.52),vec3(2.2)),pow(vec3(.025,.11,.17),vec3(2.2)),1.-exp(-depth*.16));vec3 amb=mix(uAmbG,uAmbS,.8);
- vec3 hh=normalize(vv+uSun);float sp=pow(max(dot(nn,hh),0.),260.);
- vec3 col=mix(wc*(amb*.8+uSunC*.3),sky,fr*.85)+uSunC*sp*5.;
+ vec3 hh=normalize(vv+uSun);float sp=pow(max(dot(nn,hh),0.),700.)*(.35+.65*e3);
+ vec3 col=mix(wc*(amb*.8+uSunC*.3),sky,fr*.85)+uSunC*sp*3.;
  float fm=(1.-smoothstep(.05,.7,depth))*smoothstep(.45,.85,vn(p*.4+t*.25)*.55+vn(p*1.6-t*.45)*.45+(.6-depth)*.3);
  col=mix(col,pow(vec3(.9,.93,.95),vec3(2.2))*(amb+uSunC*.7),fm*.75);
  float a=max(mix(.55,.94,smoothstep(0.,2.5,depth)),fm*.9);
