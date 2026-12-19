@@ -14,6 +14,12 @@ const RVEH=[
  {id:'cam2',n:'Camion Renault',y:1935,vmax:60,cap:22,len:8,p:38000,run:2600,mod:'truck2',cg:'fret',desc:'Robuste et rapide.'},
  {id:'cam3',n:'Semi-remorque',y:1965,vmax:80,cap:36,len:14,p:75000,run:4500,mod:'truck3',cg:'fret',desc:'Grande capacité.'}];
 const RVEHI={};for(const v of RVEH)RVEHI[v.id]=v;
+/* triangulation par oreilles d'un polygone simple (sens quelconque) ; null si impossible */
+function earcut2(P){const n=P.length;if(n<3)return null;let A=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];A+=a.x*b.z-b.x*a.z}const s=A>0?1:-1,V=[...Array(n).keys()],T=[];
+ const cr=(a,b,c)=>((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))*s,inside=(p,a,b,c)=>cr(a,b,p)>=0&&cr(b,c,p)>=0&&cr(c,a,p)>=0;
+ let guard=0;while(V.length>3&&guard++<n*n){let found=false;for(let i=0;i<V.length;i++){const i0=V[(i+V.length-1)%V.length],i1=V[i],i2=V[(i+1)%V.length],a=P[i0],b=P[i1],c=P[i2];if(cr(a,b,c)<=1e-9)continue;
+   let ok=true;for(const j of V){if(j===i0||j===i1||j===i2)continue;if(inside(P[j],a,b,c)){ok=false;break}}if(!ok)continue;T.push([i0,i1,i2]);V.splice(i,1);found=true;break}if(!found)return null}
+ if(V.length===3)T.push([V[0],V[1],V[2]]);return T}
 const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
  gen(r){this.nodes=[];this.edges=[];this.stops=new Map();const nk=new Map();
   const node=(x,z,town)=>{const n={id:this.nodes.length,x,z,e:[],town};this.nodes.push(n);return n};
@@ -43,6 +49,17 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
    const rs=[p[0]];let acc=0;for(let k=1;k<p.length;k++){acc+=Math.hypot(p[k].x-p[k-1].x,p[k].z-p[k-1].z);if(acc>=8||k===p.length-1){rs.push(p[k]);acc=0}}
    edge(na,nb,rs,'route');
    }
+  /* nouvelles parties : deux carrefours à moins de 12 m n'en font plus qu'un (fini les petits bouts de rue et les carrefours qui se chevauchent) */
+  if(W.gv>=5){const recum=e=>{let c=0;e.cum=[0];for(let i=1;i<e.pts.length;i++){c+=Math.hypot(e.pts[i].x-e.pts[i-1].x,e.pts[i].z-e.pts[i-1].z);e.cum.push(c)}e.len=c};
+   for(let pass=0;pass<3;pass++){let ch=0;for(const e of this.edges){if(e.dead||e.kind!=='rue'||e.len>=12||e.a===e.b)continue;const A=this.nodes[e.a],B=this.nodes[e.b];if(!A.town||A.town!==B.town)continue;
+     const mx=(A.x+B.x)/2,mz=(A.z+B.z)/2;e.dead=true;A.e=A.e.filter(id=>id!==e.id);B.e=B.e.filter(id=>id!==e.id);
+     for(const id of B.e){const f=this.edges[id];if(f.a===B.id)f.a=A.id;if(f.b===B.id)f.b=A.id;A.e.push(id)}B.e=[];B.dead=true;A.x=mx;A.z=mz;
+     for(const id of A.e){const f=this.edges[id];if(f.a===f.b){f.dead=true;continue}if(f.a===A.id)f.pts[0]={x:mx,z:mz};if(f.b===A.id)f.pts[f.pts.length-1]={x:mx,z:mz};recum(f)}
+     // deux rues entre les mêmes carrefours : on garde la plus courte
+     const seen=new Map();for(const id of A.e){const f=this.edges[id];if(f.dead)continue;const o=f.a===A.id?f.b:f.a,g=seen.get(o);if(g){const lose=g.len<=f.len?f:g;lose.dead=true;if(lose===g)seen.set(o,f)}else seen.set(o,f)}
+     A.e=A.e.filter(id=>!this.edges[id].dead);ch++}if(!ch)break}
+   for(const n of this.nodes)n.e=n.e.filter(id=>!this.edges[id].dead);
+   for(const t of W.towns)if(t.rn)for(const[k,n]of[...t.rn.entries()])if(n.dead)t.rn.delete(k)}
   this.mkGrid()},
  activate2(){const want=new Set();for(const s of this.stops.values())if(s.e!=null)want.add(s.e);
   for(const t of W.towns){const n=townCount(t);for(let k=0;k<n;k++){const s=t.slots[k];if(!t.blocked.has(k)&&s.e!=null)want.add(s.e)}}
@@ -61,7 +78,18 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   this.mkGrid()},
  mkGrid(){const g=new Map();for(const e of this.edges){if(e.cut||!e.on)continue;for(const q of e.pts){const k=((q.x/20)|0)*1000+((q.z/20)|0);let a=g.get(k);if(!a)g.set(k,a=[]);a.push(q)}}this.grid=g},
  near(x,z,r){const g=this.grid;if(!g)return false;for(let i=Math.floor((x-r)/20);i<=Math.floor((x+r)/20);i++)for(let j=Math.floor((z-r)/20);j<=Math.floor((z+r)/20);j++){const a=g.get(i*1000+j);if(a)for(const q of a)if(Math.abs(q.x-x)<r&&Math.abs(q.z-z)<r)return true}return false},
- y(x,z){const h0=W.h0At(x,z);let y=h0<.5?Math.max(W.hAt(x,z),0)+3.2:W.hAt(x,z)+.14;const g=this.cgrid;
+ /* profil des ponts : le tablier part au niveau des quais/berges (pas de marche au départ) et ne monte que s'il faut laisser passer les bateaux */
+ bridgeProf(){const BG=new Map(),put=(x,z,y)=>{const k=((x/30)|0)*1000+((z/30)|0);let a=BG.get(k);if(!a)BG.set(k,a=[]);a.push({x,z,y})};
+  for(const e of this.edges){if(e.dead||!e.pts||e.pts.length<2)continue;const S=[];for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2));for(let k=(i===1?0:1);k<=n;k++){const x=a.x+(b.x-a.x)*k/n,z=a.z+(b.z-a.z)*k/n;S.push({x,z,w:W.h0At(x,z)<.5})}}
+   for(let i=0;i<S.length;i++){if(!S[i].w)continue;let j=i;while(j+1<S.length&&S[j+1].w)j++;const A=S[Math.max(0,i-1)],B=S[Math.min(S.length-1,j+1)];
+    const hA=A.w?Math.max(W.hAt(A.x,A.z),0)+2.4:W.hAt(A.x,A.z)+.14,hB=B.w?Math.max(W.hAt(B.x,B.z),0)+2.4:W.hAt(B.x,B.z)+.14;let wt=0;for(let k=i;k<=j;k++)wt=Math.max(wt,W.hAt(S[k].x,S[k].z),0);const span=(j-i+1)*2,need=span<12?0:wt+2.2,n=j-i+2;/* simple frôlement de berge : pas d'arche */
+    for(let k=i-1;k<=j+1;k++){if(k<0||k>=S.length)continue;const t=Math.min(1,Math.max(0,(k-i+1)/n)),base=hA+(hB-hA)*t;put(S[k].x,S[k].z,base+Math.max(0,need-base)*Math.sin(Math.PI*t))}
+    i=j}}
+  this.bgrid=BG},
+ y(x,z){const h0=W.h0At(x,z);let y=h0<.5?Math.max(W.hAt(x,z)+.14,.6):W.hAt(x,z)+.14;
+  const B=this.bgrid;if(B){const i0=((x-24)/30)|0,i1=((x+24)/30)|0,j0=((z-24)/30)|0,j1=((z+24)/30)|0;let best=null,bd=24;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const a=B.get(i*1000+j);if(a)for(const c of a){const d=Math.hypot(c.x-x,c.z-z);if(d<bd){bd=d;best=c}}}
+   if(best){if(h0<.5&&bd<8)y=Math.max(best.y,W.hAt(x,z)+.14);else if(h0>=.5){const w=1-sstep(2,20,bd);y=Math.max(y,y*(1-w)+best.y*w)}}}
+  const g=this.cgrid;
   if(g){const i0=((x-18)/40)|0,i1=((x+18)/40)|0,j0=((z-18)/40)|0,j1=((z+18)/40)|0;let best=null,bd=18;
    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const a=g.get(i*1000+j);if(a)for(const c of a){const d=Math.hypot(c.x-x,c.z-z);if(d<bd){bd=d;best=c}}}
    if(best){const w=1-sstep(4.5,18,bd);y=Math.max(y,y*(1-w)+best.y*w)}}return y},
@@ -93,7 +121,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const[eid,to]of chain){const e=this.edges[eid];pts=pts.concat(this.part(e,to===e.b?0:e.len,to===e.b?e.len:0).slice(1))}
   pts=pts.concat(this.part(eb,bestN===eb.a?0:eb.len,B.s).slice(1));return pts},
  part(e,s0,s1){const out=[this.at(e,s0)];const C=e.cum;if(s0<s1){for(let i=0;i<C.length;i++)if(C[i]>s0&&C[i]<s1)out.push(e.pts[i])}else{for(let i=C.length-1;i>=0;i--)if(C[i]<s0&&C[i]>s1)out.push(e.pts[i])}out.push(this.at(e,s1));return out},
- buildMesh(year){this.activate();
+ buildMesh(year){this.activate();this.bridgeProf();{let sg=0;for(const e of this.edges)if(e.av&&e.on)sg=(sg*31+e.id)>>>0;if(sg!==this.avSig){this.avSig=sg;if(typeof SC!=='undefined')SC.treeSrc=null}}
   /* maillage découpé en tuiles de 1 km : on ne reconstruit que les tuiles où quelque chose a changé (fini le gel à chaque construction) */
   const TS=1000,tk=(x,z)=>Math.floor(x/TS)*4096+Math.floor(z/TS),yb=[1910,1925,1950,1960,1975].filter(q=>year>=q).length,sig=new Map(),addS=(k,v)=>{const a=sig.get(k);if(a)a.push(v);else sig.set(k,[v])};
   for(const t of W.towns)addS(tk(t.x,t.z),'t'+t.ti+':'+(townCount(t)?1:0));
@@ -110,18 +138,27 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const e of this.edges){if(e.cut||!e.on||e.dead)continue;const w=RWc(e)+.2;for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i];const x0=Math.floor((Math.min(a.x,b.x)-w)/CG),x1=Math.floor((Math.max(a.x,b.x)+w)/CG),z0=Math.floor((Math.min(a.z,b.z)-w)/CG),z1=Math.floor((Math.max(a.z,b.z)+w)/CG);
    for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const k=gx*100000+gz;let L=cgrid.get(k);if(!L)cgrid.set(k,L=[]);L.push([a.x,a.z,b.x,b.z,w,e.id])}}}
   const onRoad=(x,z,eid)=>{const L=cgrid.get(Math.floor(x/CG)*100000+Math.floor(z/CG));if(!L)return false;for(const[ax,az,bx,bz,w,id]of L){if(id===eid)continue;const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),px=ax+dx*f-x,pz=az+dz*f-z;if(px*px+pz*pz<w*w)return true}return false};
+  /* triangle toujours tourné vers le ciel (sinon il paraît sombre) */
+  const triUp=(a,b,c,col)=>{const ux=b[0]-a[0],uz=b[2]-a[2],vx=c[0]-a[0],vz=c[2]-a[2];if(uz*vx-ux*vz<0)g.tri(null,a,c,b,col);else g.tri(null,a,b,c,col)};
+  /* grand triangle découpé en petits morceaux qui suivent tous le sol (plus de sol qui perce au milieu d'un carrefour ou d'un angle de trottoir) */
+  const triFine=(A,B,Cc,dy,col)=>{const L=Math.max(Math.hypot(B.x-A.x,B.z-A.z),Math.hypot(Cc.x-A.x,Cc.z-A.z),Math.hypot(Cc.x-B.x,Cc.z-B.z));let n=1;if(L>5){const yA=this.y(A.x,A.z),yB=this.y(B.x,B.z),yC=this.y(Cc.x,Cc.z),m=(p,q,yp,yq)=>Math.abs(this.y((p.x+q.x)/2,(p.z+q.z)/2)-(yp+yq)/2),dv=Math.max(m(A,B,yA,yB),m(B,Cc,yB,yC),m(A,Cc,yA,yC),Math.abs(this.y((A.x+B.x+Cc.x)/3,(A.z+B.z+Cc.z)/3)-(yA+yB+yC)/3));if(dv>.04)n=Math.min(8,Math.ceil(L/5))}
+   const P=(i,j)=>{const u=i/n,v=j/n,x=A.x+(B.x-A.x)*u+(Cc.x-A.x)*v,z=A.z+(B.z-A.z)*u+(Cc.z-A.z)*v;return[x,this.y(x,z)+dy,z]};
+   for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){triUp(P(i,j),P(i+1,j),P(i,j+1),col);if(i+j<n-1)triUp(P(i+1,j),P(i+1,j+1),P(i,j+1),col)}};
   const miter=P0=>{const P=[P0[0]];for(let i=1;i<P0.length;i++){const q=P[P.length-1];if(Math.hypot(P0[i].x-q.x,P0[i].z-q.z)>.05)P.push(P0[i])}if(P.length<2)return null;
    const N=[];for(let i=1;i<P.length;i++){const dx=P[i].x-P[i-1].x,dz=P[i].z-P[i-1].z,l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l])}
    const O=P.map((p,i)=>{const a=N[Math.max(0,i-1)],c=N[Math.min(N.length-1,i)];let mx=a[0]+c[0],mz=a[1]+c[1];const ml=Math.hypot(mx,mz);if(ml<.3)return[a[0],a[1]];mx/=ml;mz/=ml;const k=1/Math.max(.5,mx*a[0]+mz*a[1]);return[mx*k,mz*k]});return[P,N,O]};
-  const band=(P0,w0,w1,dy,col,eid)=>{const M=miter(P0);if(!M)return;const[P,N,O]=M;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],nx=N[i-1][0],nz=N[i-1][1],oa=O[i-1],ob=O[i],ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy;
-   for(const sd of[1,-1]){const wm=(w0+w1)/2*sd,mx=(a.x+b.x)/2+nx*wm,mz=(a.z+b.z)/2+nz*wm;if(onRoad(mx,mz,eid)||onRoad(a.x+nx*wm,a.z+nz*wm,eid)||onRoad(b.x+nx*wm,b.z+nz*wm,eid))continue;
-    const p0=w0*sd,p1=w1*sd;g.quad(null,[a.x+oa[0]*p1,ya,a.z+oa[1]*p1],[a.x+oa[0]*p0,ya,a.z+oa[1]*p0],[b.x+ob[0]*p0,yb,b.z+ob[1]*p0],[b.x+ob[0]*p1,yb,b.z+ob[1]*p1],col)}}};
-  const strip=(P0,w,dy,col)=>{/* joints en onglet : plus d'encoches ni de pointes dans les virages */
-   const P=[P0[0]];for(let i=1;i<P0.length;i++){const q=P[P.length-1];if(Math.hypot(P0[i].x-q.x,P0[i].z-q.z)>.05)P.push(P0[i])}if(P.length<2)return;
-   const N=[];for(let i=1;i<P.length;i++){const dx=P[i].x-P[i-1].x,dz=P[i].z-P[i-1].z,l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l])}
-   const O=P.map((p,i)=>{const a=N[Math.max(0,i-1)],c=N[Math.min(N.length-1,i)];let mx=a[0]+c[0],mz=a[1]+c[1];const ml=Math.hypot(mx,mz);if(ml<.3)return[a[0],a[1]];mx/=ml;mz/=ml;const k=1/Math.max(.5,mx*a[0]+mz*a[1]);return[mx*k,mz*k]});
-   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],oa=O[i-1],ob=O[i],ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy;
-    g.quad(null,[a.x+oa[0]*w,ya,a.z+oa[1]*w],[a.x-oa[0]*w,ya,a.z-oa[1]*w],[b.x-ob[0]*w,yb,b.z-ob[1]*w],[b.x+ob[0]*w,yb,b.z+ob[1]*w],col)}};
+  const band=(P0,w0,w1,dy,col,eid)=>{const M=miter(P0);if(!M)return;const[P,N,O]=M;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],nx=N[i-1][0],nz=N[i-1][1],oa=O[i-1],ob=O[i];
+   const L=Math.hypot(b.x-a.x,b.z-a.z),K=Math.max(1,Math.ceil(L/1.2));
+   for(const sd of[1,-1]){const p0=w0*sd,p1=w1*sd,wm=(p0+p1)/2;
+    // découpe en petits morceaux : on ne retire que ceux qui tombent sur la chaussée d'une autre rue (plus d'encoches visibles)
+    const P=(f,p)=>{const ox=oa[0]+(ob[0]-oa[0])*f,oz=oa[1]+(ob[1]-oa[1])*f;return[a.x+(b.x-a.x)*f+ox*p,a.z+(b.z-a.z)*f+oz*p]};
+    const emit=(f0,f1)=>{const q0=P(f0,p1),q1=P(f0,p0),q2=P(f1,p0),q3=P(f1,p1);g.quad(null,[q0[0],this.y(q0[0],q0[1])+dy,q0[1]],[q1[0],this.y(q1[0],q1[1])+dy,q1[1]],[q2[0],this.y(q2[0],q2[1])+dy,q2[1]],[q3[0],this.y(q3[0],q3[1])+dy,q3[1]],col)};
+    let st=-1;for(let k=0;k<K;k++){const c=P((k+.5)/K,wm),off=onRoad(c[0],c[1],eid);if(!off&&st<0)st=k;if(off&&st>=0){emit(st/K,k/K);st=-1}}if(st>=0)emit(st/K,1)}}};
+  const strip=(P0,w,dy,col)=>{/* joints en onglet, hauteur prise à chaque bord (la chaussée suit le sol au lieu de s'y enfoncer d'un côté) */
+   const M=miter(P0);if(!M)return;const[P,N,O]=M;
+   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],oa=O[i-1],ob=O[i],L=Math.hypot(b.x-a.x,b.z-a.z);/* découpe seulement si le sol n'est pas plan sur ce tronçon (mémoire) */let K=1;if(L>5){const ya=this.y(a.x,a.z),yb=this.y(b.x,b.z),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,nx=(oa[0]+ob[0])/2*w,nz=(oa[1]+ob[1])/2*w;const dv=Math.max(Math.abs(this.y(mx,mz)-(ya+yb)/2),Math.abs(this.y(mx+nx,mz+nz)-(this.y(a.x+oa[0]*w,a.z+oa[1]*w)+this.y(b.x+ob[0]*w,b.z+ob[1]*w))/2),Math.abs(this.y(mx-nx,mz-nz)-(this.y(a.x-oa[0]*w,a.z-oa[1]*w)+this.y(b.x-ob[0]*w,b.z-ob[1]*w))/2));if(dv>.04)K=Math.min(4,Math.ceil(L/4))}
+    for(let k=0;k<K;k++){const f0=k/K,f1=(k+1)/K,pt=(f,sd)=>{const ox=oa[0]+(ob[0]-oa[0])*f,oz=oa[1]+(ob[1]-oa[1])*f,cx=a.x+(b.x-a.x)*f,cz=a.z+(b.z-a.z)*f,x=cx+ox*w*sd,z=cz+oz*w*sd,yc=this.y(cx,cz);/* dévers limité : la chaussée ne plonge pas dans la berge */return[x,Math.min(yc+.6,Math.max(yc-.25,this.y(x,z)))+dy,z]};
+     g.quad(null,pt(f0,1),pt(f0,-1),pt(f1,-1),pt(f1,1),col)}}};
   // places centrales pavées
   for(const t of W.towns){if(!at(t.x,t.z))continue;if(!townCount(t)||t.pf)continue;const rr=(TOWN_PLAN[t.tier].r0)-1,y=W.hAt(t.x,t.z)+.03,N=28;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;
    g.tri(null,[t.x,y,t.z],[t.x+Math.cos(a1)*rr,W.hAt(t.x+Math.cos(a1)*rr,t.z+Math.sin(a1)*rr)+.03,t.z+Math.sin(a1)*rr],[t.x+Math.cos(a0)*rr,W.hAt(t.x+Math.cos(a0)*rr,t.z+Math.sin(a0)*rr)+.03,t.z+Math.sin(a0)*rr],year<1910?side0:side)}}
@@ -137,8 +174,10 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
      if(A.length<2||cr<.26){const bx=p.lx-q.lx,bz=p.lz-q.lz,bl=Math.hypot(bx,bz)||1,ww=(wp+wq)/2;return{x:n.x+bx/bl*ww,z:n.z+bz/bl*ww,a:Math.max(0,(p.lx*wp)*0),b:0,par:true}}
      const rx=(-q.lx*wq)-(p.lx*wp),rz=(-q.lz*wq)-(p.lz*wp),a=(rx*q.uz-rz*q.ux)/cr,b=(rx*p.uz-rz*p.ux)/cr;const far=a>60||b>60,aa=Math.min(Math.max(a,0),60),bb=Math.min(Math.max(b,0),60);
      return{x:n.x+p.lx*wp+p.ux*aa,z:n.z+p.lz*wp+p.uz*aa,a:aa,b:bb,far}};
-   for(let i=0;i<A.length;i++){const p=A[i],q=A[(i+1)%A.length];if(A.length===1)break;const ci=cross(p,q,p.w,q.w),co=cross(p,q,p.s,q.s);C.push({ci,co,p,q});
-    p.t=Math.max(p.t,co.a,ci.a);q.t=Math.max(q.t,co.b,ci.b)}
+   for(let i=0;i<A.length;i++){const p=A[i],q=A[(i+1)%A.length];if(A.length===1)break;const ci=cross(p,q,p.w,q.w),co=cross(p,q,p.s,q.s);
+    /* arrondi de bordure : rayon fixe, tangent aux deux bords (congé circulaire) */
+    let fr=0,ft=0;const dot=Math.max(-1,Math.min(1,p.ux*q.ux+p.uz*q.uz)),th=Math.acos(dot);if(!ci.par&&!ci.far&&th>.2&&th<2.9){const R0=(p.e.av||q.e.av)?6.5:p.e.kind==='rue'&&q.e.kind==='rue'?4.5:5.5;ft=Math.min(R0/Math.tan(th/2),12);fr=ft*Math.tan(th/2)}
+    C.push({ci,co,p,q,fr,ft,th});p.t=Math.max(p.t,co.a,ci.a+ft);q.t=Math.max(q.t,co.b,ci.b+ft)}
    for(const p of A){p.t=A.length>1?Math.min(p.t+.4,Math.max(2,(p.e.len||20)*.48)):0;trim.set(p.e.id*2+p.end,p.t)}
    JN.push({n,A,C})}
   this.trim=trim;this.JN=JN;
@@ -148,17 +187,24 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const J of JN){const n=J.n;if(!at(n.x,n.z)||J.A.length<2&&!J.A.length)continue;const yN=k=>this.y(k.x,k.z);
    const town=!!n.town,rueN=J.A.some(p=>p.e.kind==='rue'),old=year<1910||(tn&&year<1950&&n.town&&Math.hypot(n.x-n.town.x,n.z-n.town.z)<n.town.Rs*.45);
    const roadC=old?pav:(tn&&year<1925&&!n.town)?dirt:asph,sideC=year<1910?side0:side,curbC=C(year<1910?'#b9ab90':'#c9c0b0');
-   if(J.A.length===1){const p=J.A[0],y=yN(n)+.045,N=12;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;g.tri(null,[n.x,y,n.z],[n.x+Math.cos(a1)*p.w,y,n.z+Math.sin(a1)*p.w],[n.x+Math.cos(a0)*p.w,y,n.z+Math.sin(a0)*p.w],roadC)}continue}
-   // chaussée du carrefour : bouches des rues + angles intérieurs, en éventail depuis le centre
-   const ring=[];for(let i=0;i<J.A.length;i++){const p=J.A[i],c=J.C[i],mx=n.x+p.ux*p.t,mz=n.z+p.uz*p.t;ring.push({x:mx-p.lx*p.w,z:mz-p.lz*p.w},{x:mx+p.lx*p.w,z:mz+p.lz*p.w},{x:c.ci.x,z:c.ci.z})}
-   const yc=yN(n)+.046;for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];g.tri(null,[n.x,yc,n.z],[b.x,yN(b)+.046,b.z],[a.x,yN(a)+.046,a.z],roadC)}
+   if(J.A.length===1){const p=J.A[0],y=yN(n)+.04,N=16;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;g.tri(null,[n.x,y,n.z],[n.x+Math.cos(a1)*p.w,y,n.z+Math.sin(a1)*p.w],[n.x+Math.cos(a0)*p.w,y,n.z+Math.sin(a0)*p.w],roadC)}continue}
+   // arc de bordure de chaque angle : T1 (sur le bord de p) → T2 (sur le bord de q)
+   const arcOf=c=>{const I=c.ci;if(!c.ft)return[{x:I.x,z:I.z}];const p=c.p,q=c.q,T1={x:I.x+p.ux*c.ft,z:I.z+p.uz*c.ft},T2={x:I.x+q.ux*c.ft,z:I.z+q.uz*c.ft};
+    let bx=p.ux+q.ux,bz=p.uz+q.uz;const bl=Math.hypot(bx,bz)||1;bx/=bl;bz/=bl;const dC=c.fr/Math.sin(c.th/2),O={x:I.x+bx*dC,z:I.z+bz*dC};
+    let a0=Math.atan2(T1.z-O.z,T1.x-O.x),a1=Math.atan2(T2.z-O.z,T2.x-O.x),da=a1-a0;while(da>Math.PI)da-=6.2832;while(da<-Math.PI)da+=6.2832;const N=Math.max(3,Math.ceil(Math.abs(da)/.2)),out=[];
+    for(let k=0;k<=N;k++){const a=a0+da*k/N;out.push({x:O.x+Math.cos(a)*c.fr,z:O.z+Math.sin(a)*c.fr})}return out};
+   const ARC=J.C.map(arcOf);
+   // chaussée du carrefour : bouches des rues + arrondis des angles, en éventail depuis le centre (même hauteur que la chaussée : plus de trait au raccord)
+   const ring=[];for(let i=0;i<J.A.length;i++){const p=J.A[i],mx=n.x+p.ux*p.t,mz=n.z+p.uz*p.t;ring.push({x:mx-p.lx*p.w,z:mz-p.lz*p.w},{x:mx+p.lx*p.w,z:mz+p.lz*p.w});for(const v of ARC[i])ring.push(v)}
+   {const T=earcut2(ring);if(T){for(const[i0,i1,i2]of T)triFine(ring[i0],ring[i1],ring[i2],.04,roadC)}
+    else{const yc=yN(n)+.04;for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];g.tri(null,[n.x,yc,n.z],[b.x,yN(b)+.04,b.z],[a.x,yN(a)+.04,a.z],roadC)}}}
    // angles de trottoir (et bordure) entre deux rues voisines
    if(town&&rueN)for(const c of J.C){const p=c.p,q=c.q;if(p.s<=p.w&&q.s<=q.w)continue;if(c.ci.far||c.co.far)continue;const pm={x:n.x+p.ux*p.t,z:n.z+p.uz*p.t},qm={x:n.x+q.ux*q.t,z:n.z+q.uz*q.t};
     const P1={x:pm.x+p.lx*p.w,z:pm.z+p.lz*p.w},P2={x:pm.x+p.lx*p.s,z:pm.z+p.lz*p.s},Q2={x:qm.x-q.lx*q.s,z:qm.z-q.lz*q.s},Q1={x:qm.x-q.lx*q.w,z:qm.z-q.lz*q.w},O=c.co,I=c.ci;
     {let bad=false;for(const v of[O,P2,Q2,{x:(I.x+O.x)/2,z:(I.z+O.z)/2}]){const L=cgrid.get(Math.floor(v.x/CG)*100000+Math.floor(v.z/CG));if(L)for(const[ax,az,bx,bz,w,id]of L){if(id===p.e.id||id===q.e.id)continue;const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((v.x-ax)*dx+(v.z-az)*dz)/l2)),px=ax+dx*f-v.x,pz=az+dz*f-v.z;if(px*px+pz*pz<(w-.6)*(w-.6)){bad=true;break}}if(bad)break}if(bad)continue}
-    const poly=[I,P1,P2,O,Q2,Q1];for(let i=1;i<poly.length-1;i++){const a=poly[0],b=poly[i],d=poly[i+1];g.tri(null,[a.x,yN(a)+.02,a.z],[d.x,yN(d)+.02,d.z],[b.x,yN(b)+.02,b.z],sideC)}
-    // bordure arrondie qui suit l'angle intérieur
-    const pts=[P1];for(let k=1;k<6;k++){const f=k/6,u=1-f;pts.push({x:u*u*P1.x+2*u*f*I.x+f*f*Q1.x,z:u*u*P1.z+2*u*f*I.z+f*f*Q1.z})}pts.push(Q1);strip(pts,.18,.035,curbC)}
+    const arc=ARC[J.C.indexOf(c)],curb=[P1,...arc,Q1],poly=[P2,...curb,Q2];for(let i=0;i<poly.length-1;i++)triFine(O,poly[i],poly[i+1],.015,sideC)
+    // bordure qui suit l'arrondi
+    strip(curb,.18,.03,curbC)}
    // passages piétons à l'entrée de chaque rue de ville (dès 1925)
    if(tn&&town&&J.A.length>=3&&year>=1925)for(const p of J.A){if(p.e.kind!=='rue'||(p.e.len||0)<p.t+8||(p.e.ped&&year>=1975))continue;const d0=p.t+1.6,cx=n.x+p.ux*d0,cz=n.z+p.uz*d0,yy=this.y(cx,cz)+.085,ux=p.ux,uz=p.uz,nx=p.lx,nz=p.lz,we=p.w;
     for(let k=-we+.45;k<we-.3;k+=1.05)g.quad(null,[cx+nx*k-ux*1.1,yy,cz+nz*k-uz*1.1],[cx+nx*(k+.55)-ux*1.1,yy,cz+nz*(k+.55)-uz*1.1],[cx+nx*(k+.55)+ux*1.1,yy,cz+nz*(k+.55)+uz*1.1],[cx+nx*k+ux*1.1,yy,cz+nz*k+uz*1.1],edgeC)}}

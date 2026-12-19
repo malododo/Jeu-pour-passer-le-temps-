@@ -33,9 +33,9 @@ const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-
 const W={
  seed:1,H0:null,Hh:null,towns:[],inds:[],trees:[],
  hAt(x,z){const G=WD.G;x=Math.max(0,Math.min(WD.MW-.001,x))/G;z=Math.max(0,Math.min(WD.MD-.001,z))/G;const i=x|0,j=z|0,u=x-i,v=z-j,N=WD.NX,H=this.Hh;
-  const a=H[j*N+i],b=H[j*N+i+1],c=H[(j+1)*N+i],d=H[(j+1)*N+i+1];return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v},
+  const a=H[j*N+i],b=H[j*N+i+1],c=H[(j+1)*N+i],d=H[(j+1)*N+i+1];/* mêmes triangles que le maillage du terrain : routes, bâtiments et arbres posés exactement sur le sol */return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)},
  h0At(x,z){const G=WD.G;x=Math.max(0,Math.min(WD.MW-.001,x))/G;z=Math.max(0,Math.min(WD.MD-.001,z))/G;const i=x|0,j=z|0,u=x-i,v=z-j,N=WD.NX,H=this.H0;
-  const a=H[j*N+i],b=H[j*N+i+1],c=H[(j+1)*N+i],d=H[(j+1)*N+i+1];return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v},
+  const a=H[j*N+i],b=H[j*N+i+1],c=H[(j+1)*N+i],d=H[(j+1)*N+i+1];/* mêmes triangles que le maillage du terrain : routes, bâtiments et arbres posés exactement sur le sol */return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)},
  pickH(x,z){return(x<0||z<0||x>WD.MW||z>WD.MD)?-14:Math.max(0,W.hAt(x,z))},
  slope(x,z){const e=6;return Math.hypot(this.hAt(x+e,z)-this.hAt(x-e,z),this.hAt(x,z+e)-this.hAt(x,z-e))/(2*e)},
  gen(seed){

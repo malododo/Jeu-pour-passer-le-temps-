@@ -43,11 +43,32 @@ function nudgeMarks(W2){const SKIP=new Set(['port','plage','notredame','tour_fer
  for(const m of W2.marks){if(SKIP.has(m.type))continue;const f=markFootprint(m.type,true);if(!f)continue;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0);
   const big=Math.hypot(f[1]-f[0],f[3]-f[2])>45;for(const e of RD.edges){if(!e||e.dead||e.kind!=='rue'||((e.av||e.main)&&!big))continue;const p0=e.pts[0];if(Math.abs(p0.x-m.x)>220||Math.abs(p0.z-m.z)>220)continue;
    let hit=false;for(let i=1;i<e.pts.length&&!hit;i++){const a=e.pts[i-1],b=e.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2));for(let k=0;k<=n;k++){const px=a.x+(b.x-a.x)*k/n-m.x,pz=a.z+(b.z-a.z)*k/n-m.z,lx=px*c-pz*s,lz=px*s+pz*c;if(lx>f[0]+2&&lx<f[1]-2&&lz>f[2]+2&&lz<f[3]-2){hit=true;break}}}
-   if(!hit)continue;const A=RD.nodes[e.a],B=RD.nodes[e.b];if(!big&&(deg(A)<3||deg(B)<3))continue;e.dead=true;e.on=false;
+   if(!hit||W.gv<5)continue;const A=RD.nodes[e.a],B=RD.nodes[e.b];if(!big&&(deg(A)<3||deg(B)<3))continue;e.dead=true;e.on=false;
    const t=A.town;if(t&&t.slots)t.slots.forEach((S,k)=>{if(S.e===e.id)t.blocked.add(k)})}}}
-{const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);try{nudgeMarks(this)}catch(e){console.error(e)}try{blockFootprints(this)}catch(e){console.error(e)}}}
+/* chaque port reçoit une rue d'accès jusqu'au réseau de la ville (nouvelles parties) */
+function portRoads(W2){if(W2.gv<5)return;for(const m of W2.marks){if(m.type!=='port')continue;const t=W2.towns.find(q=>q.name===m.town);if(!t)continue;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0);
+  const sx=m.x+21*s,sz=m.z+21*c;// derrière les entrepôts, côté terre
+  const cand=RD.nodes.filter(n=>n.town===t&&n.e.some(id=>{const e=RD.edges[id];return e&&!e.dead})).map(n=>[n,Math.hypot(n.x-sx,n.z-sz)]).filter(q=>q[1]<600).sort((a,b)=>a[1]-b[1]).slice(0,8);
+  for(const[n,d]of cand){const N=Math.max(2,Math.ceil(d/8)),pts=[];let ok=true;for(let i=0;i<=N;i++){const x=sx+(n.x-sx)*i/N,z=sz+(n.z-sz)*i/N;pts.push({x,z});if(i>0&&i<N&&W2.h0At(x,z)<1.2)ok=false}
+   for(let i=1;i<pts.length&&ok;i++)if(Math.abs(W2.h0At(pts[i].x,pts[i].z)-W2.h0At(pts[i-1].x,pts[i-1].z))/(d/N)>.14)ok=false;
+   if(ok)for(const o of W2.marks){if(o===m)continue;const f=markFootprint(o.type,true);if(!f)continue;const oc=Math.cos(o.ry||0),os=Math.sin(o.ry||0);for(const p of pts){const dx=p.x-o.x,dz=p.z-o.z,lx=dx*oc-dz*os,lz=dx*os+dz*oc;if(lx>f[0]-5&&lx<f[1]+5&&lz>f[2]-5&&lz<f[3]+5){ok=false;break}}if(!ok)break}
+   if(!ok)continue;const A=rdNode(sx,sz);A.town=t;const e=rdEdge(A,n,pts,'rue');e.user=false;e.ever=true;e.port=true;break}}}
+/* sols à plat sous les jardins publics et sous les quais du port (plus de pelouse en surplomb) */
+function flatPads(W2){for(const m of W2.marks){if(m.type==='jardin'||m.type==='jardin2'){const R=m.type==='jardin'?44:30;W2.flatten(m.x,m.z,R*.85,W2.h0At(m.x,m.z))}
+ else if(m.type==='port'){const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0),x=m.x+8*s,z=m.z+8*c,h=Math.max(1.4,W2.h0At(x,z));W2.flatten(x,z,22,h)}}}
+{const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);try{flatPads(this)}catch(e){console.error(e)}try{nudgeMarks(this)}catch(e){console.error(e)}try{portRoads(this)}catch(e){console.error(e)}try{blockFootprints(this)}catch(e){console.error(e)}}}
 
 /* aucun arbre dans un monument */
 {const _pt=W.placeTrees;W.placeTrees=function(r){_pt.call(this,r);try{const W2=this,F=[];for(const m of W2.marks){const f=markFootprint(m.type,true);if(!f)continue;F.push([m,f,Math.cos(m.ry||0),Math.sin(m.ry||0),Math.hypot(f[1]-f[0],f[3]-f[2])/2+3])}
  const G=new Map(),gk=(x,z)=>Math.floor(x/100)*100000+Math.floor(z/100);for(const q of F){const R=Math.ceil(q[4]/100);for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const k=gk(q[0].x+i*100,q[0].z+j*100);let L=G.get(k);if(!L)G.set(k,L=[]);L.push(q)}}
  W2.trees=W2.trees.filter(t=>{const L=G.get(gk(t.x,t.z));if(!L)return true;for(const[m,f,c,s,R]of L){const dx=t.x-m.x,dz=t.z-m.z;if(dx*dx+dz*dz>R*R)continue;const lx=dx*c-dz*s,lz=dx*s+dz*c;if(lx>f[0]-2.5&&lx<f[1]+2.5&&lz>f[2]-2.5&&lz<f[3]+2.5)return false}return true})}catch(e){console.error(e)}}}
+
+/* lit des routes : le terrain sous chaque rue et chaque route est mis au niveau d'un profil lissé (plus de sol qui perce la chaussée, plus de chaussée en dévers ou en bosses) */
+function roadBeds(W2){const G=WD.G,NX=WD.NX,NZ=WD.NZ,TW=new Float32Array(NX*NZ),TH=new Float32Array(NX*NZ);let any=false;
+ for(const e of RD.edges){if(!e||e.dead||!e.pts||e.pts.length<2)continue;const hw=(e.av?7.6:e.kind==='route'?4.4:5.4),R=hw+11;
+  const P=[];for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/4));for(let k=(i===1?0:1);k<=n;k++)P.push({x:a.x+(b.x-a.x)*k/n,z:a.z+(b.z-a.z)*k/n})}
+  const raw=P.map(p=>W2.h0At(p.x,p.z)<.6?null:W2.hAt(p.x,p.z)),sm=raw.map((h,i)=>{if(h==null)return null;let s=0,c=0;for(let k=Math.max(0,i-3);k<=Math.min(raw.length-1,i+3);k++)if(raw[k]!=null){s+=raw[k];c++}return s/c});
+  for(let q=0;q<P.length;q++){const h=sm[q];if(h==null)continue;const p=P[q],i0=Math.max(0,Math.floor((p.x-R)/G)),i1=Math.min(NX-1,Math.ceil((p.x+R)/G)),j0=Math.max(0,Math.floor((p.z-R)/G)),j1=Math.min(NZ-1,Math.ceil((p.z+R)/G));
+   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*NX+i;const d=Math.hypot(i*G-p.x,j*G-p.z);if(d>R)continue;if(W2.H0[k]<.3&&d>hw+7)continue;/* sous la chaussée, la berge est remblayée */const wv=1-sstep(hw,R,d);if(wv>TW[k]){TW[k]=wv;TH[k]=h;any=true}}}}
+ if(!any)return;for(let k=0;k<TW.length;k++)if(TW[k]>0)W2.Hh[k]=W2.Hh[k]*(1-TW[k])+TH[k]*TW[k];if(W2.markDirty&&Array.isArray(W2.tiles))W2.markDirty(0,0,WD.MW,WD.MD)}
+{const _pt=W.placeTrees;W.placeTrees=function(r){try{roadBeds(this)}catch(e){console.error(e)}_pt.call(this,r)}}

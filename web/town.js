@@ -221,7 +221,7 @@ W.placeMarks=function(r){
 function townTrees(r){for(const t of W.towns){
  for(const p of t.parks){for(let k=0;k<(p.main?70:22);k++){const a=r()*6.283,d=Math.sqrt(r())*p.r*.95,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(d<(p.main?34:16))continue;if(RD.near(x,z,6))continue;W.trees.push({x,z,s:.7+r()*.35,t:r()<.15?2:0,c:r(),ok:true,town:t.name})}}
  for(const e of RD.edges){if(!e.av||RD.nodes[e.a].town!==t)continue;for(let i=1;i<e.pts.length;i+=2){const a=e.pts[i-1],b=e.pts[i],l=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=-(b.z-a.z)/l,nz=(b.x-a.x)/l;
-   for(const sd of[-1,1]){const x=b.x+nx*sd*6.6,z=b.z+nz*sd*6.6;if(W.h0At(x,z)<1)continue;W.trees.push({x,z,s:.62+r()*.12,t:0,c:.4+r()*.2,ok:true,town:t.name,av:1})}}}}}
+   for(const sd of[-1,1]){const x=b.x+nx*sd*6.6,z=b.z+nz*sd*6.6;if(W.h0At(x,z)<1)continue;W.trees.push({x,z,s:.62+r()*.12,t:0,c:.4+r()*.2,ok:true,town:t.name,av:1,e:e.id})}}}}}
 
 /* ---------- bâtiments ---------- */
 const TPAL=[

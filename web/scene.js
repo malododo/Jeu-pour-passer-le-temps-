@@ -13,9 +13,10 @@ function rebuildTrees(){
  if(SC.tchunks.length!==cx*cz){SC.tchunks=[];for(let j=0;j<cz;j++)for(let i=0;i<cx;i++)SC.tchunks.push({x:(i+.5)*S,z:(j+.5)*S,d:null,c:null,p:null,list:[]});full=true}
  if(SC.treeSrc!==W.trees){SC.treeSrc=W.trees;full=true;for(const ch of SC.tchunks)ch.list=[];for(const t of W.trees)SC.tchunks[treeKey(t.x,t.z)].list.push(t)}
  const keys=full||!SC.tdirty?SC.tchunks.map((c,i)=>i):[...SC.tdirty];SC.tdirty=new Set();const m=new Float32Array(16);
- for(const k of keys){const ch=SC.tchunks[k],n=[0,0,0];for(const t of ch.list)if(t.ok)n[t.t]++;if(!ch.d&&n[0]+n[1]+n[2]){ch.d=E.clone(MOD.treeD);ch.c=E.clone(MOD.treeC);ch.p=E.clone(MOD.treeP)}if(!ch.d)continue;
+ /* les arbres d'avenue n'apparaissent qu'avec leur avenue */const vis=t=>t.ok&&!(t.e!=null&&RD.edges[t.e]&&!RD.edges[t.e].on);
+ for(const k of keys){const ch=SC.tchunks[k],n=[0,0,0];for(const t of ch.list)if(vis(t))n[t.t]++;if(!ch.d&&n[0]+n[1]+n[2]){ch.d=E.clone(MOD.treeD);ch.c=E.clone(MOD.treeC);ch.p=E.clone(MOD.treeP)}if(!ch.d)continue;
   E.inst(ch.d,n[0]);E.inst(ch.c,n[1]);E.inst(ch.p,n[2]);
-  for(const t of ch.list){if(!t.ok)continue;const h=W.hAt(t.x,t.z)-.3,v=.85+t.c*.3;M4.trs(t.x,h,t.z,t.c*6.28,t.s,t.s*(.9+t.c*.3),t.s,m);
+  for(const t of ch.list){if(!vis(t))continue;const h=W.hAt(t.x,t.z)-.3,v=.85+t.c*.3;M4.trs(t.x,h,t.z,t.c*6.28,t.s,t.s*(.9+t.c*.3),t.s,m);
    if(t.t===1)E.put(ch.c,m,.95*v,v,.95*v,1);else if(t.t===2)E.put(ch.p,m,v,1.02*v,.9*v,1);else E.put(ch.d,m,(.9+t.c*.25)*v,v,.85*v,1)}
   E.flush(ch.d);E.flush(ch.c);E.flush(ch.p);ch.y=W.hAt(ch.x,ch.z)}}
 function clearTreesNear(pts,r){let ch=false;if(SC.treeSrc!==W.trees)rebuildTrees();if(!SC.tdirty)SC.tdirty=new Set();const seen=new Set();
