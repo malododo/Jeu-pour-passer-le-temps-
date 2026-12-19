@@ -8,8 +8,9 @@ const lancet=(g,x,y,z,w,h,face,col)=>{ // fenêtre en arc brisé sur une face (f
  if(face==='x'){g.box(null,x,y,z,.12,h,w,col);g.tri(null,[x,y+h,z-w/2],[x,y+h,z+w/2],[x,y+h+w*.75,z],col);g.tri(null,[x,y+h,z+w/2],[x,y+h,z-w/2],[x,y+h+w*.75,z],col)}
  else{g.box(null,x,y,z,w,h,.12,col);g.tri(null,[x-w/2,y+h,z],[x+w/2,y+h,z],[x,y+h+w*.75,z],col);g.tri(null,[x+w/2,y+h,z],[x-w/2,y+h,z],[x,y+h+w*.75,z],col)}};
 const MONU3D={
- cathedrale(){const g=new Geo(),st=C('#ddd1b5'),st2=C('#cbbd9e'),dk=C('#2a2b2f'),lead=C('#56616a'),gl=C('#34405a'),gl2=C('#5a3d63');
-  g.box(null,0,-.6,0,96,1,54,C('#c2b8a3'));
+ notredame(){return MONU3D.cathedrale(true)},
+ cathedrale(onIsland){const g=new Geo(),st=C('#ddd1b5'),st2=C('#cbbd9e'),dk=C('#2a2b2f'),lead=C('#56616a'),gl=C('#34405a'),gl2=C('#5a3d63');
+  if(onIsland){/* sur l'île : parvis pavé devant la façade seulement, jardin au chevet */g.box(null,-38,-.6,0,34,.9,40,C('#d8ccae'));g.box(null,42,-.6,0,22,.8,30,C('#6f9a46'))}else g.box(null,0,-.6,0,96,1,54,C('#c2b8a3'));
   const x0=-16,nl=48,xe=x0+nl,xc=x0+nl*.6;
   // nef, bas-côtés, transept, abside
   g.box(null,x0+nl/2,0,0,nl,19,14,st);g.roof(null,x0+nl/2,19,0,nl,10,15,lead);g.box(null,x0+nl/2,19,0,nl,.5,14.4,st2);

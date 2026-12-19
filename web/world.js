@@ -55,7 +55,7 @@ const W={
   // deux rivières sinueuses
   const rivers=[x=>WD.MD*(.32+.36*nr(x/4200,3.3))+Math.sin(x/900+seed%7)*220,x=>WD.MD*(.6+.3*nr(x/3800,7.7))+Math.sin(x/700+seed%5)*180];this.riverZ=rivers[0];
   for(const rz of rivers){const x0=WD.MW*(.08+.3*r()),x1=WD.MW*(.62+.3*r());for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=i*G;if(x<x0||x>x1)continue;const z=j*G,d=Math.abs(z-rz(x)),k=j*NX+i;
-   const wid=sstep(x0,x0+1500,x)*(1-sstep(x1-200,x1,x)*0)*1;if(d<150){const w=sstep(18+wid*10,150,d);H[k]=Math.min(H[k],H[k]*w-5.5*(1-w))}}}
+   const wid=sstep(x0,x0+1500,x);if(d<150){const w=sstep(18+wid*10,150,d),e=sstep(x0,x0+450,x)*(1-sstep(x1-450,x1,x)),cv=H[k]*w-5.5*(1-w);H[k]=Math.min(H[k],H[k]*(1-e)+cv*e)}}}/* fondu aux deux bouts : plus de mur en travers de la vallée */
   // bords en pente douce vers le socle
   this.H0=H;this.Hh=Float32Array.from(H);
   this.forestN=(x,z)=>.62*nf(x/420,z/420)+.38*nf(x/110+20,z/110);

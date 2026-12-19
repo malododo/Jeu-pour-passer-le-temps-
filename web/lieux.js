@@ -18,6 +18,26 @@ Object.assign(MONU3D,{
   for(let k=0;k<4;k++)roundBox(g,0,k*1.1,-19-k*1.3,44,1.1,1.4,.1,ST);for(let x=-21;x<=21;x+=7)g.cyl(null,x,0,-23.4,.15,.15,7.6,8,DK);roundBox(g,0,7.5,-21.5,46,.4,6,.2,RF);
   for(const[x,z]of[[-31,-20],[31,-20],[-31,20],[31,20]]){g.cyl(null,x,0,z,.2,.2,14,8,DK);roundBox(g,x,14,z,2.4,1.4,.5,.2,C('#fff2b3'))}
   return liftG(g,.3)},
+ station_service(){const g=new Geo(),WH=C('#fbf8f0'),RD2=C('#d9412b'),YE=C('#f2c14e'),DK=C('#2b2f36'),AS=C('#6f737b'),GL=C('#8fd0f5'),BL=C('#2f6fb5');
+  roundBox(g,0,-.1,0,30,.3,22,.3,AS);for(let i=-1;i<=1;i+=2)roundBox(g,i*4,.15,4,.25,.02,9,.01,WH);
+  // auvent sur deux piliers, pompes
+  for(const x of[-6,6])roundBox(g,x,0,4,.6,5,.6,.15,WH);roundBox(g,0,5,4,16,.9,9,.35,WH);roundBox(g,0,5.3,4,16.2,.5,9.2,.2,RD2);
+  for(const x of[-3,3]){roundBox(g,x,0,4,1.3,.3,2.4,.15,C('#cfc6b4'));roundBox(g,x,.3,4,.8,1.8,.6,.25,RD2);roundBox(g,x,1.5,4.32,.5,.4,.05,.1,WH)}
+  // boutique et enseigne
+  roundBox(g,0,0,-6,12,3.6,6,.4,WH);roundBox(g,0,3.6,-6,12.4,.5,6.4,.2,RD2);roundBox(g,0,.3,-2.95,8,2.4,.1,.1,GL);
+  g.cyl(null,12,0,8,.18,.18,7,8,DK);g.cyl(new Float32Array([1,0,0,0,0,0,1,0,0,-1,0,0,12,7.4,8,1]),0,0,0,1.4,1.4,.3,20,YE);g.cyl(new Float32Array([1,0,0,0,0,0,1,0,0,-1,0,0,12,7.4,8.18,1]),0,0,0,1,1,.06,20,RD2);
+  return liftG(g,.3)},
+ centre_co(){const g=new Geo(),WH=C('#f1ede4'),BD=[C('#2f6fb5'),C('#d9412b'),C('#f2c14e')],AS=C('#6f737b'),GL=C('#8fd0f5'),DK=C('#2b2f36'),GR=C('#5e8c3e');
+  roundBox(g,0,-.1,0,96,.3,70,.4,AS);
+  // grand bâtiment plat, bandeau coloré, entrée vitrée
+  roundBox(g,0,0,-18,80,9,30,.6,WH);roundBox(g,0,7,-2.9,80.4,1.6,.4,.2,BD[0]);roundBox(g,0,0,-2.85,22,5.5,.3,.2,GL);roundBox(g,0,5.5,-1.5,24,.5,3.5,.2,BD[1]);
+  roundBox(g,-28,9,-20,10,1.4,8,.4,C('#b9bdc2'));roundBox(g,25,9,-22,7,1.2,6,.4,C('#b9bdc2'));
+  // parking : lignes, voitures colorées, arbres
+  const CC=[C('#c0392b'),C('#2f6fb5'),C('#f2c14e'),C('#ecf0f1'),C('#2e6b4f'),C('#8e5ea2'),C('#e67e22'),C('#34495e')];let k=0;
+  for(const z of[10,24])for(let x=-40;x<=40;x+=4){roundBox(g,x-2,.12,z,.15,.02,5.5,.01,WH);if(((x*7+z*3)&7)<5){const c=CC[(k++)%CC.length];roundBox(g,x,.1,z,2.1,1.1,4.2,.45,c);roundBox(g,x,1,z+.2,1.8,.7,2.2,.3,C('#a9dcf5'))}}
+  for(let x=-44;x<=44;x+=11){g.cyl(null,x,0,32,.25,.2,2,5,C('#7a5535'));g.ball(null,x,3.4,32,2.2,GR,6)}
+  g.cyl(null,44,0,-2,.4,.4,12,8,DK);roundBox(g,44,10,-2,6,4,1,.5,BD[1]);roundBox(g,44,10.3,-1.45,4.4,2.6,.1,.3,WH);
+  return liftG(g,.3)},
  port(){const g=new Geo(),ST=C('#cfc6b4'),S2=C('#b9b09c'),WD2=C('#8a6a44'),WH=C('#fbf8f0'),RD2=C('#d9412b'),BL=C('#2f5d9c'),GR=C('#4a6b3a'),DK=C('#2b2f36'),RF=C('#8a4b3a');
   // quai le long du rivage (x) et jetée vers le large (-z)
   roundBox(g,0,-2.2,4,54,3,10,.4,ST);roundBox(g,0,.75,-.9,54,.25,.4,.1,S2);roundBox(g,-8,-2.2,-16,7,3,32,.4,ST);g.cyl(null,-8,.8,-31,1.1,1.1,5,12,WH);g.cyl(null,-8,5.8,-31,1.2,1.2,.8,12,RD2);
@@ -41,7 +61,7 @@ Object.assign(MONU3D,{
    roundBox(g,x+2,0,z-4.2,1.6,1.8,1.4,.2,CB[k%4]);k++}
   for(const s of[-1,1]){roundBox(g,0,0,s*11,26,.9,.12,.03,FE);roundBox(g,s*13,0,0,.12,.9,22,.03,FE)}
   return liftG(g,.3)}});
-{const _bm=buildModels;buildModels=function(){_bm();for(const t of['cimetiere','stade','jardins','port','plage'])MOD.mark[t]=E.mesh(markGeo(t))}}
+{const _bm=buildModels;buildModels=function(){_bm();for(const t of['cimetiere','stade','jardins','port','plage','station_service','centre_co'])MOD.mark[t]=E.mesh(markGeo(t))}}
 {const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);const W2=this;
  const add=(t,type,x,z,ry,name,rad,y0)=>{W2.marks.push({type,x,z,ry,town:t.name,name,y0:y0||0});W2.flatten(x,z,rad,W2.h0At(x,z));t.slots.forEach((s,k)=>{if(Math.hypot(s.x-x,s.z-z)<rad+Math.max(s.w,s.l)*.45)t.blocked.add(k)})};
  const edge=t=>{const n=Math.max(1,townCount(t)),fs=t.slots.slice(0,n).map(s=>s.f).sort((a,b)=>a-b);return Math.max(.3,fs[Math.floor(fs.length*.85)]||.5)};
@@ -57,4 +77,6 @@ Object.assign(MONU3D,{
   if(t.tier<=2||r()<.5){const s=pick(t,.85,1.15,20);if(s)add(t,'cimetiere',s.x,s.z,s.ry,'Cimetière '+deN(t.name),17)}
   if(t.tier<=1){const s=pick(t,.9,1.2,34)||pick(t,1,1.6,32);if(s)add(t,'stade',s.x,s.z,s.ry,'Stade '+deN(t.name),31,1920)}
   if(t.coast){const c=coastSpot(t);if(c){add(t,'port',c.x,c.z,c.ry,'Port de '+t.name,10);blk(t,c,36);const b=coastSpot(t,c);if(b){add(t,'plage',b.x,b.z,b.ry,'Plage de '+t.name,10,1920);blk(t,b,34)}}}
+  if(t.tier<=2){const s=pick(t,.9,1.2,14);if(s)add(t,'station_service',s.x,s.z,s.ry,'Station-service '+deN(t.name),16,1925)}
+  if(t.tier<=1){const s=pick(t,1,1.35,50);if(s)add(t,'centre_co',s.x,s.z,s.ry,'Centre commercial '+deN(t.name),52,1968)}
   if(t.tier<=2&&t.tier>0&&r()<.7){const s=pick(t,.85,1.2,16);if(s)add(t,'jardins',s.x,s.z,s.ry,'Jardins ouvriers '+deN(t.name),14,1900)}}}}

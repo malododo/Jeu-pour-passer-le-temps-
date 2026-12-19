@@ -18,14 +18,20 @@ function carveSeine(t){
  const ends=[0,0];for(const sg of[-1,1]){let u=0,joined=-1;for(;Math.abs(u)<9000;u+=sg*40){const q=L2W(u,vr(u));if(q.x<80||q.z<80||q.x>WD.MW-80||q.z>WD.MD-80)break;
    if(Math.abs(u)>R*1.5&&W.h0At(q.x,q.z)<-1){if(joined<0)joined=u;if(Math.abs(u-joined)>120)break}}ends[sg<0?0:1]=u}
  const uMin=ends[0],uMax=ends[1];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let u=uMin;u<=uMax;u+=40){const q=L2W(u,vr(u));x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z)}
- const pad=420,i0=Math.max(0,Math.floor((x0-pad)/G)),i1=Math.min(NX-1,Math.ceil((x1+pad)/G)),j0=Math.max(0,Math.floor((z0-pad)/G)),j1=Math.min(NZ-1,Math.ceil((z1+pad)/G));
+ const ss0=s=>{s=Math.max(0,Math.min(1,s));return s*s*(3-2*s)};
+ /* relief adouci dans tout Paris (et pas seulement près de la Seine : c'était la cause des falaises) */
+ {const RR=R*1.45,a0=Math.max(0,Math.floor((t.x-RR)/G)),a1=Math.min(NX-1,Math.ceil((t.x+RR)/G)),b0=Math.max(0,Math.floor((t.z-RR)/G)),b1=Math.min(NZ-1,Math.ceil((t.z+RR)/G));
+  for(let j=b0;j<=b1;j++)for(let i=a0;i<=a1;i++){const k=j*NX+i,H=H0[k],dc=Math.hypot(i*G-t.x,j*G-t.z)/R;if(dc>=1.45||H<=2.8)continue;const wc=ss0((1.45-dc)/.6),Hn=H*(1-wc)+(2.8+(H-2.8)*.3)*wc;H0[k]=Hn;Hh[k]=Math.min(Hh[k],Hn)}}
+ const pad=720,i0=Math.max(0,Math.floor((x0-pad)/G)),i1=Math.min(NX-1,Math.ceil((x1+pad)/G)),j0=Math.max(0,Math.floor((z0-pad)/G)),j1=Math.min(NZ-1,Math.ceil((z1+pad)/G));
  const ss=s=>{s=Math.max(0,Math.min(1,s));return s*s*(3-2*s)};
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const[u,v]=W2L(i*G,j*G);if(u<uMin-300||u>uMax+300)continue;let d=Math.abs(v-vr(u))*cs(u);if(d>pad)continue;
   const de=Math.max(0,uMin-u,u-uMax);d=Math.hypot(d,de);const k=j*NX+i,w=wi(u),ww=wH(u)+w;let tg,H=H0[k];
   // dans Paris le relief est adouci (collines douces, pas de pentes raides près de la Seine)
-  const dc=Math.hypot(i*G-t.x,j*G-t.z)/R;if(dc<1.45&&H>2.8){const wc=ss((1.45-dc)/.6),Hc=2.8+(H-2.8)*.3;H=H*(1-wc)+Hc*wc;H0[k]=H;Hh[k]=Math.min(Hh[k],H)}
+  const dc=Math.hypot(i*G-t.x,j*G-t.z)/R;
   if(w>8&&d<w-2&&de===0){const s=ss((w-2-d)/9);const hv=-4.5+7.7*s;H0[k]=hv;Hh[k]=hv;continue}
-  if(d<ww-4)tg=-4.5;else if(d<ww+6)tg=-4.5+7.3*ss((d-ww+4)/10);else{const bd=Math.max(45,(H-2.8)*(dc<1.3?9:5));tg=2.8+(H-2.8)*ss((d-ww-5)/bd)}
+  if(d<ww-4)tg=-4.5;else if(d<ww+6)tg=-4.5+7.3*ss((d-ww+4)/10);else{const bd=Math.min(Math.max(45,(H-2.8)*(dc<1.3?9:5)),pad-ww-60);tg=2.8+(H-2.8)*ss((d-ww-5)/bd)}
+  // fondu en bord de zone : jamais de marche entre le terrain retouché et le terrain naturel
+  const fe=ss((pad-d)/140);tg=H+(tg-H)*fe;
   if(tg<H){H0[k]=tg;Hh[k]=Math.min(Hh[k],tg)}}
  t.seine={uMin,uMax}}
 
@@ -159,7 +165,9 @@ Object.assign(MONU3D,{
   const add=(type,x,z,ry,name,rad)=>{this.marks.push({type,x,z,ry,town:t.name,name,y0:0});this.flatten(x,z,rad,this.h0At(x,z));t.slots.forEach((s,k)=>{if(Math.hypot(s.x-x,s.z-z)<rad+Math.max(s.w,s.l)*.45)t.blocked.add(k)})};
   const free=(x,z,R)=>this.marks.every(m=>Math.hypot(m.x-x,m.z-z)>R+40)&&W.h0At(x,z)>2&&!t.parks.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+R);
   // Sacré-Cœur : le point le plus haut de la rive nord, loin du centre
-  let best=null,bh=-1e9;for(let u=-.7*t.Rs;u<=.7*t.Rs;u+=40)for(let v=.3*t.Rs;v<=.55*t.Rs;v+=35){const q=F.L2W(u,F.vr(u)+v);if(!free(q.x,q.z,40))continue;const h=W.h0At(q.x,q.z);if(h>bh){bh=h;best=q}}
+  // … mais dans la ville déjà bâtie (plus de basilique perdue au milieu des champs)
+  const nb=Math.max(1,townCount(t)),fs=t.slots.slice(0,nb).map(s=>Math.hypot(s.x-t.x,s.z-t.z)).sort((a,b)=>a-b),inR=(fs[Math.floor(fs.length*.8)]||t.Rs*.5)*.92;
+  let best=null,bh=-1e9;for(let u=-.7*t.Rs;u<=.7*t.Rs;u+=30)for(let v=.18*t.Rs;v<=.55*t.Rs;v+=25){const q=F.L2W(u,F.vr(u)+v);if(Math.hypot(q.x-t.x,q.z-t.z)>inR||!RD.near(q.x,q.z,60))continue;if(!free(q.x,q.z,40))continue;const h=W.h0At(q.x,q.z);if(h>bh){bh=h;best=q}}
   if(best)add('basilique',best.x,best.z,Math.atan2(t.z-best.z,t.x-best.x)-Math.PI/2,'Basilique du Sacré-Cœur',42);
   // Opéra : sur les grands boulevards, rive nord
   for(const a of[1.57,1.2,1.9,.9,2.2]){const u=Math.cos(a)*.4*t.Rs*1.15,q=F.L2W(u,F.vr(u)*.6+Math.sin(a)*.4*t.Rs*.88-30);if(free(q.x,q.z,40)){add('opera',q.x,q.z,Math.atan2(t.z-q.z,t.x-q.x)-Math.PI/2,'Opéra Garnier',38);break}}}}

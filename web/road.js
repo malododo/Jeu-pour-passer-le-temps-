@@ -105,20 +105,58 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   if(!todo.size)return;let g=null;const at=(x,z)=>{g=todo.get(tk(x,z))||null;return g};
   const tn=E.toon,dirt=C(tn?'#cfa874':'#bfae8c'),asph=C(tn?(year<1950?'#8a8d94':year<1975?'#5f6470':'#4a4f5c'):'#6f6e6b'),pav=C(tn?'#9b958f':'#a89f90'),edgeC=C(tn?'#ffffff':'#d9d2c2'),side=C(tn?'#e6dccb':'#c2baa9'),side0=C(tn?'#d8c9ad':'#b3a98f');
   const coreE=e=>{const t=this.nodes[e.a].town,p=e.pts[e.pts.length>>1];return t&&Math.hypot(p.x-t.x,p.z-t.z)<t.Rs*.45};
-  const strip=(P,w,dy,col)=>{for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy,ex=dx/l*.6,ez=dz/l*.6;
+  const strip=(P,w,dy,col)=>{for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy,ex=dx/l*.08,ez=dz/l*.08;
    g.quad(null,[a.x+nx*w-ex,ya,a.z+nz*w-ez],[a.x-nx*w-ex,ya,a.z-nz*w-ez],[b.x-nx*w+ex,yb,b.z-nz*w+ez],[b.x+nx*w+ex,yb,b.z+nz*w+ez],col)}};
   // places centrales pavées
   for(const t of W.towns){if(!at(t.x,t.z))continue;if(!townCount(t)||t.pf)continue;const rr=(TOWN_PLAN[t.tier].r0)-1,y=W.hAt(t.x,t.z)+.03,N=28;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;
    g.tri(null,[t.x,y,t.z],[t.x+Math.cos(a1)*rr,W.hAt(t.x+Math.cos(a1)*rr,t.z+Math.sin(a1)*rr)+.03,t.z+Math.sin(a1)*rr],[t.x+Math.cos(a0)*rr,W.hAt(t.x+Math.cos(a0)*rr,t.z+Math.sin(a0)*rr)+.03,t.z+Math.sin(a0)*rr],year<1910?side0:side)}}
-  for(const e of this.edges){if(e.cut||!e.on)continue;{const p=e.pts[e.pts.length>>1];if(!at(p.x,p.z))continue}const col=year<1910?(e.kind==='rue'?pav:dirt):(tn&&year<1950&&e.kind==='rue'&&coreE(e))?pav:(tn&&year<1925&&e.kind==='route')?dirt:asph,w=e.av?5.4:e.kind==='rue'?3.6:3.1;const P=e.pts;
+  /* ---- carrefours : vraie géométrie. Chaque rue s'arrête à l'entrée du carrefour ; la chaussée du carrefour et
+     les angles de trottoir sont calculés à partir des bords réels des rues (plus de disques qui débordent) ---- */
+  const live=e=>e&&e.on&&!e.cut&&!e.dead,RW=e=>e.av?5.4:e.kind==='rue'?3.6:3.1,SW=e=>e.kind==='rue'?RW(e)+(e.av?2.2:1.6):RW(e);
+  const trim=new Map(),JN=[];
+  for(const n of this.nodes){const es=n.e.map(id=>this.edges[id]).filter(live);if(!es.length)continue;const A=[];
+   for(const e of es){const P=this.nodes[e.a]===n?e.pts:e.pts.slice().reverse();let q=P[1],acc=0;for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z);q=P[i];if(acc>5)break}
+    const dx=q.x-n.x,dz=q.z-n.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;A.push({e,ux,uz,lx:-uz,lz:ux,w:RW(e),s:SW(e),a:Math.atan2(uz,ux),end:this.nodes[e.a]===n?0:1,t:0})}
+   A.sort((p,q)=>p.a-q.a);const C=[];
+   const cross=(p,q,wp,wq)=>{/* bord gauche de p (décalé de wp) ∩ bord droit de q (décalé de wq) */const cr=p.ux*q.uz-p.uz*q.ux;
+     if(A.length<2||cr<.26){const bx=p.lx-q.lx,bz=p.lz-q.lz,bl=Math.hypot(bx,bz)||1,ww=(wp+wq)/2;return{x:n.x+bx/bl*ww,z:n.z+bz/bl*ww,a:Math.max(0,(p.lx*wp)*0),b:0,par:true}}
+     const rx=(-q.lx*wq)-(p.lx*wp),rz=(-q.lz*wq)-(p.lz*wp),a=(rx*q.uz-rz*q.ux)/cr,b=(rx*p.uz-rz*p.ux)/cr;const aa=Math.min(Math.max(a,0),30),bb=Math.min(Math.max(b,0),30);
+     return{x:n.x+p.lx*wp+p.ux*aa,z:n.z+p.lz*wp+p.uz*aa,a:aa,b:bb}};
+   for(let i=0;i<A.length;i++){const p=A[i],q=A[(i+1)%A.length];if(A.length===1)break;const ci=cross(p,q,p.w,q.w),co=cross(p,q,p.s,q.s);C.push({ci,co,p,q});
+    p.t=Math.max(p.t,co.a,ci.a);q.t=Math.max(q.t,co.b,ci.b)}
+   for(const p of A){p.t=A.length>1?Math.min(p.t+.4,Math.max(2,(p.e.len||20)*.45)):0;trim.set(p.e.id*2+p.end,p.t)}
+   JN.push({n,A,C})}
+  this.trim=trim;
+  const cut=(P,t0,t1)=>{const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z));const T=L[L.length-1];if(T-t0-t1<1)return null;
+   const pt=s2=>{let i=1;while(i<P.length-1&&L[i]<s2)i++;const f=(s2-L[i-1])/((L[i]-L[i-1])||1);return{x:P[i-1].x+(P[i].x-P[i-1].x)*f,z:P[i-1].z+(P[i].z-P[i-1].z)*f}};
+   const out=[pt(t0)];for(let i=1;i<P.length-1;i++)if(L[i]>t0&&L[i]<T-t1)out.push(P[i]);out.push(pt(T-t1));return out};
+  for(const J of JN){const n=J.n;if(!at(n.x,n.z)||J.A.length<2&&!J.A.length)continue;const yN=k=>this.y(k.x,k.z);
+   const town=!!n.town,rueN=J.A.some(p=>p.e.kind==='rue'),old=year<1910||(tn&&year<1950&&n.town&&Math.hypot(n.x-n.town.x,n.z-n.town.z)<n.town.Rs*.45);
+   const roadC=old?pav:(tn&&year<1925&&!n.town)?dirt:asph,sideC=year<1910?side0:side,curbC=C(year<1910?'#b9ab90':'#c9c0b0');
+   if(J.A.length===1){const p=J.A[0],y=yN(n)+.045,N=12;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;g.tri(null,[n.x,y,n.z],[n.x+Math.cos(a1)*p.w,y,n.z+Math.sin(a1)*p.w],[n.x+Math.cos(a0)*p.w,y,n.z+Math.sin(a0)*p.w],roadC)}continue}
+   // chaussée du carrefour : bouches des rues + angles intérieurs, en éventail depuis le centre
+   const ring=[];for(let i=0;i<J.A.length;i++){const p=J.A[i],c=J.C[i],mx=n.x+p.ux*p.t,mz=n.z+p.uz*p.t;ring.push({x:mx-p.lx*p.w,z:mz-p.lz*p.w},{x:mx+p.lx*p.w,z:mz+p.lz*p.w},{x:c.ci.x,z:c.ci.z})}
+   const yc=yN(n)+.046;for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];g.tri(null,[n.x,yc,n.z],[b.x,yN(b)+.046,b.z],[a.x,yN(a)+.046,a.z],roadC)}
+   // angles de trottoir (et bordure) entre deux rues voisines
+   if(town&&rueN)for(const c of J.C){const p=c.p,q=c.q;if(p.s<=p.w&&q.s<=q.w)continue;const pm={x:n.x+p.ux*p.t,z:n.z+p.uz*p.t},qm={x:n.x+q.ux*q.t,z:n.z+q.uz*q.t};
+    const P1={x:pm.x+p.lx*p.w,z:pm.z+p.lz*p.w},P2={x:pm.x+p.lx*p.s,z:pm.z+p.lz*p.s},Q2={x:qm.x-q.lx*q.s,z:qm.z-q.lz*q.s},Q1={x:qm.x-q.lx*q.w,z:qm.z-q.lz*q.w},O=c.co,I=c.ci;
+    const poly=[I,P1,P2,O,Q2,Q1];for(let i=1;i<poly.length-1;i++){const a=poly[0],b=poly[i],d=poly[i+1];g.tri(null,[a.x,yN(a)+.02,a.z],[d.x,yN(d)+.02,d.z],[b.x,yN(b)+.02,b.z],sideC)}
+    // bordure arrondie qui suit l'angle intérieur
+    const pts=[P1];for(let k=1;k<6;k++){const f=k/6,u=1-f;pts.push({x:u*u*P1.x+2*u*f*I.x+f*f*Q1.x,z:u*u*P1.z+2*u*f*I.z+f*f*Q1.z})}pts.push(Q1);strip(pts,.18,.035,curbC)}
+   // passages piétons à l'entrée de chaque rue de ville (dès 1925)
+   if(tn&&town&&J.A.length>=3&&year>=1925)for(const p of J.A){if(p.e.kind!=='rue'||(p.e.len||0)<p.t+8)continue;const d0=p.t+1.6,cx=n.x+p.ux*d0,cz=n.z+p.uz*d0,yy=this.y(cx,cz)+.085,ux=p.ux,uz=p.uz,nx=p.lx,nz=p.lz,we=p.w;
+    for(let k=-we+.45;k<we-.3;k+=1.05)g.quad(null,[cx+nx*k-ux*1.1,yy,cz+nz*k-uz*1.1],[cx+nx*(k+.55)-ux*1.1,yy,cz+nz*(k+.55)-uz*1.1],[cx+nx*(k+.55)+ux*1.1,yy,cz+nz*(k+.55)+uz*1.1],[cx+nx*k+ux*1.1,yy,cz+nz*k+uz*1.1],edgeC)}}
+  for(const e of this.edges){if(e.cut||!e.on)continue;{const p=e.pts[e.pts.length>>1];if(!at(p.x,p.z))continue}const col=year<1910?(e.kind==='rue'?pav:dirt):(tn&&year<1950&&e.kind==='rue'&&coreE(e))?pav:(tn&&year<1925&&e.kind==='route')?dirt:asph,w=e.av?5.4:e.kind==='rue'?3.6:3.1;const t0=trim.get(e.id*2)||0,t1=trim.get(e.id*2+1)||0,P=cut(e.pts,t0,t1);if(!P)continue;const PM=cut(e.pts,t0+(t0>0?4:0),t1+(t1>0?4:0));
    if(e.kind==='rue')strip(P,w+(e.av?2.2:1.6),.015,year<1910?side0:side);
+   if(tn&&e.kind==='rue')strip(P,w+.32,.03,C(year<1910?'#b9ab90':'#c9c0b0'));/* bordure de trottoir */
    if(e.kind==='rue'&&(e.av||e.main||!W.towns[0].pf||RD.nodes[e.a].town!==W.towns[0])){let acc=e.id*7%30,sd=1;const LC=C('#fff2b3'),PC=C('#2d3033');for(let i=1;i<P.length;i++){const q0=P[i-1],q1=P[i],L=Math.hypot(q1.x-q0.x,q1.z-q0.z)||1;acc+=L;if(acc<(e.av?24:34))continue;acc=0;sd=-sd;const nx=-(q1.z-q0.z)/L,nz=(q1.x-q0.x)/L,x=q1.x+nx*sd*(w+1.25),z=q1.z+nz*sd*(w+1.25),y=this.y(q1.x,q1.z);
     g.cyl(null,x,y,z,.08,.06,4.3,4,PC);g.box(null,x,y+4.1,z,.5,.6,.5,LC)}}
    strip(P,w,.04,col);
+   if(tn&&e.av&&year>=1950&&col===asph&&PM){let acc=0;for(let i=1;i<PM.length;i++){const a=PM[i-1],b=PM[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz,nz=ux;for(let q=0;q<l;q+=5.5){acc+=5.5;if(acc<14)continue;const x=a.x+ux*q,z=a.z+uz*q,y=this.y(x,z)+.08;for(const sd of[1,-1]){const o=w-2.3;g.quad(null,[x+nx*sd*o-ux*.07,y,z+nz*sd*o-uz*.07],[x+nx*sd*(o+2.1)-ux*.07,y,z+nz*sd*(o+2.1)-uz*.07],[x+nx*sd*(o+2.1)+ux*.07,y,z+nz*sd*(o+2.1)+uz*.07],[x+nx*sd*o+ux*.07,y,z+nz*sd*o+uz*.07],edgeC)}}}}/* places de stationnement */
    if(tn&&col===asph){const dash=(year>=1950&&(e.kind==='route'||e.av))||(year>=1975&&e.kind==='rue');let acc=0;
-    if(dash)for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;for(let s=0;s<l;s+=1.5){acc+=1.5;if(acc%9>4.5)continue;const x=a.x+dx/l*s,z=a.z+dz/l*s,y=this.y(x,z)+.07;
+    if(dash&&PM)for(let i=1;i<PM.length;i++){const a=PM[i-1],b=PM[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;for(let s=0;s<l;s+=1.5){acc+=1.5;if(acc%9>4.5)continue;const x=a.x+dx/l*s,z=a.z+dz/l*s,y=this.y(x,z)+.07;
       g.quad(null,[x-nx*.13,y,z-nz*.13],[x+nx*.13,y,z+nz*.13],[x+nx*.13+dx/l*1.5,y,z+nz*.13+dz/l*1.5],[x-nx*.13+dx/l*1.5,y,z-nz*.13+dz/l*1.5],edgeC)}}
-    if(year>=1960&&e.kind==='rue'&&e.len>30)for(const end of[0,1]){const i=end?P.length-1:0,j=end?P.length-2:1,a=P[i],b=P[j],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz,nz=ux,cx=a.x+ux*7,cz=a.z+uz*7,y=this.y(cx,cz)+.075;
+    if(false)for(const end of[0,1]){const i=end?P.length-1:0,j=end?P.length-2:1,a=P[i],b=P[j],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz,nz=ux,cx=a.x+ux*7,cz=a.z+uz*7,y=this.y(cx,cz)+.075;
      for(let k=-w+.5;k<w-.3;k+=1.1)g.quad(null,[cx+nx*k-ux*1.2,y,cz+nz*k-uz*1.2],[cx+nx*(k+.55)-ux*1.2,y,cz+nz*(k+.55)-uz*1.2],[cx+nx*(k+.55)+ux*1.2,y,cz+nz*(k+.55)+uz*1.2],[cx+nx*k+ux*1.2,y,cz+nz*k+uz*1.2],edgeC)}}
    for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=this.y(a.x,a.z)+.06,yb=this.y(b.x,b.z)+.06;
     if(W.h0At(a.x,a.z)<.5||W.h0At(b.x,b.z)<.5){const SC=C(tn?'#d8ccb4':'#9d978b'),SD=C(tn?'#b9ab92':'#8a8478');
@@ -129,14 +167,12 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
      g.quad(null,[a.x+nx*w,ya-1.4,a.z+nz*w],[b.x+nx*w,yb-1.4,b.z+nz*w],[b.x-nx*w,yb-1.4,b.z-nz*w],[a.x-nx*w,ya-1.4,a.z-nz*w],SD);
      e.bacc=(e.bacc||0)+l;if(e.bacc>22&&W.h0At(b.x,b.z)<.2){e.bacc=0;const bed=Math.min(W.hAt(b.x,b.z),-1),hh=yb-1.4-bed;if(hh>.5)g.box(M4.trs(b.x,bed,b.z,-Math.atan2(dz,dx),1,1,1),0,0,0,1.8,hh,w*2+1.2,SD)}}
     else if(year>=1910&&(e.kind==='route'||e.av)&&i%3===0)g.quad(null,[a.x+dx/l*.2-nx*.08,ya,a.z+dz/l*.2-nz*.08],[a.x+dx/l*.2+nx*.08,ya,a.z+dz/l*.2+nz*.08],[a.x+dx/l*3.5+nx*.08,ya,a.z+dz/l*3.5+nz*.08],[a.x+dx/l*3.5-nx*.08,ya,a.z+dz/l*3.5-nz*.08],edgeC)}}
-  for(const n of this.nodes){if(!n.e.some(id=>!this.edges[id].cut&&this.edges[id].on))continue;if(!at(n.x,n.z))continue;const y=this.y(n.x,n.z)+.045;const w=n.e.some(id=>this.edges[id].av)?5.6:3.9;const N=10;
-   for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;g.tri(null,[n.x,y,n.z],[n.x+Math.cos(a1)*w,y,n.z+Math.sin(a1)*w],[n.x+Math.cos(a0)*w,y,n.z+Math.sin(a0)*w],year<1910||(tn&&year<1950&&n.town&&Math.hypot(n.x-n.town.x,n.z-n.town.z)<n.town.Rs*.45)?pav:(tn&&year<1925&&!n.town)?dirt:asph)}}
   for(const[k,G2]of todo){const T=this.tiles.get(k);T.empty=!G2.i.length;if(T.mesh)E.update(T.mesh,G2);else T.mesh=E.mesh(G2,true)}
   this.mesh=null;for(const T of this.tiles.values())if(T.mesh&&!T.empty){this.mesh=this.mesh||T.mesh}}
 };
 /* ---------- arrêts et bus ---------- */
 function stopName(x,z){let t=W.towns[0],bd=1e9;for(const o of W.towns){const d=Math.hypot(o.x-x,o.z-z);if(d<bd){bd=d;t=o}}let suf;
- const m=W.marks.find(m=>Math.hypot(m.x-x,m.z-z)<90);if(m)suf={cathedrale:'Cathédrale',eglise:'Église',chapelle:'Chapelle',mairie:'Mairie',beffroi:'Beffroi',halle:'Halle',chateau_eau:'Château d’eau',moulin:'Moulin',chateau:'Château',phare:'Phare',tour_fer:'Tour Eiffel',arc:'Étoile',kiosque:'Kiosque',fontaine:'Fontaine',statue:'Statue',theatre:'Théâtre',marche:'Marché',grande_roue:'Grande roue',arenes:'Arènes',abbaye:'Abbaye',ecole:'École',poste:'Poste',cinema:'Cinéma',jardin:'Jardin',jardin2:'Square',basilique:'Sacré-Cœur',opera:'Opéra'}[m.type]||'Centre';
+ const m=W.marks.find(m=>Math.hypot(m.x-x,m.z-z)<90);if(m)suf={notredame:'Notre-Dame',cathedrale:'Cathédrale',eglise:'Église',chapelle:'Chapelle',mairie:'Mairie',beffroi:'Beffroi',halle:'Halle',chateau_eau:'Château d’eau',moulin:'Moulin',chateau:'Château',phare:'Phare',tour_fer:'Tour Eiffel',arc:'Étoile',kiosque:'Kiosque',fontaine:'Fontaine',statue:'Statue',theatre:'Théâtre',marche:'Marché',grande_roue:'Grande roue',arenes:'Arènes',abbaye:'Abbaye',ecole:'École',poste:'Poste',cinema:'Cinéma',jardin:'Jardin',jardin2:'Square',basilique:'Sacré-Cœur',opera:'Opéra'}[m.type]||'Centre';
  else if(bd<t.Rs*.3)suf='Centre';else if(bd>t.Rs*1.2)suf='Route';else{const dx=x-t.x,dz=z-t.z;suf=Math.abs(dx)>Math.abs(dz)?(dx>0?'Est':'Ouest'):(dz>0?'Sud':'Nord')}
  let base=t.name+' · '+suf,n=base,k=2;const names=[...RD.stops.values()].map(s=>s.name);while(names.includes(n))n=base+' '+k++;return n}
 function placeStop(sn){const e=sn.e,i=Math.max(1,Math.min(e.pts.length-1,sn.i)),a=e.pts[i-1],b=e.pts[i],ang=Math.atan2(b.z-a.z,b.x-a.x);

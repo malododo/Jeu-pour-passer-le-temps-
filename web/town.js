@@ -186,7 +186,7 @@ W.placeMarks=function(r){
  const add=(t,type,x,z,ry,name,rad)=>{this.marks.push({type,x,z,ry,town:t.name,name});this.flatten(x,z,rad,this.h0At(x,z));t.slots.forEach((s,k)=>{if(Math.hypot(s.x-x,s.z-z)<rad+Math.max(s.w,s.l)*.45)t.blocked.add(k)})};
  const pick=(t,f0,f1,minW)=>{const c=t.slots.filter((s,k)=>s.f>=f0&&s.f<=f1&&s.w>=minW&&!t.blocked.has(k));return c.length?c[(r()*c.length)|0]:null};
  this.towns.forEach((t,ti)=>{const paris=t.tier===0;
-  if(paris){add(t,'cathedrale',t.x,t.z,-t.ang,'Cathédrale Notre-Dame',30);
+  if(paris){let nx=t.x,nz=t.z,nr=-t.ang;if(t.pf){const F=t.pf,q0=F.L2W(-25,F.vr(-25)),q1=F.L2W(25,F.vr(25)),c=F.L2W(0,F.vr(0));nx=c.x;nz=c.z;nr=-Math.atan2(q1.z-q0.z,q1.x-q0.x)}add(t,'notredame',nx,nz,nr,'Cathédrale Notre-Dame',14);t.slots.forEach((s,k)=>{if(Math.hypot(s.x-nx,s.z-nz)<44+Math.max(s.w,s.l)*.45)t.blocked.add(k)});
    const pk=t.parks.find(p=>p.main);if(pk)add(t,'tour_fer',pk.x,pk.z,Math.atan2(t.z-pk.z,t.x-pk.x),'Tour Eiffel',0);
    const k=Math.max(1,Math.floor(t.radii.length*.55)),th=t.base[(r()*t.base.length)|0],q=t.pos(th,t.radii[k]),q2=t.pos(th,t.radii[k]+10);add(t,'arc',q.x,q.z,-Math.atan2(q2.z-q.z,q2.x-q.x),'Arc de Triomphe',14);
    const s=pick(t,.04,.25,10);if(s)add(t,'mairie',s.x,s.z,s.ry,'Hôtel de ville de Paris',16);

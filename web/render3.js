@@ -69,7 +69,7 @@ const SEG1=`
   float ao=.72+.28*smoothstep(0.,2.2,y);float grime=.94+.06*vn(vec2((u+vT.x)*1.7,y*.25));
   if(uToon>.5){ao=.9+.1*smoothstep(0.,1.2,y);grime=1.;float gy=clamp(fract(y/3.1)*1.6-.35,0.,1.);gl=mix(vec3(.1,.3,.62),vec3(.45,.75,.98),gy);if(abs(fract((u+hw)*.9+y*.6)-.5)<.07)gl=mix(gl,vec3(.9,.96,1.),.6);
    SH=th<.25?vec3(.12,.42,.2):th<.45?vec3(.15,.32,.7):th<.6?vec3(.62,.12,.08):th<.8?vec3(.85,.82,.76):vec3(.08,.14,.4);}
-  if(vA>.75){
+  if(vA>.75){vec3 cW0=c;
    float Nb=max(1.,floor(hw*2./2.7+.35)),sp=hw*2./Nb,bu=(u+hw)/sp,fu=fract(bu),bi=floor(bu),fv=fract(y/3.1),fl=floor(y/3.1);bool door=front&&bi==floor(Nb*.5)&&y<2.6;
    if(vA>.995){ // maison : volets, encadrements, porte, soubassement
     if(y<.65)c*=.7;
@@ -97,7 +97,8 @@ const SEG1=`
     else if(y>.8&&fu>.28&&fu<.72&&fv>.78&&fv<.86)c=vec3(.88,.84,.76);}
    else if(vA>.85){if(y>.6&&fv>.32&&fv<.82){{gz=1.;c=mix(gl,vec3(.45,.55,.6),.25);}em=wl*step(.3,hs(floor(vec2(u/3.,y/3.1)+vT.xz*.07)));}else if(fv<.05)c*=.9;}
    else{float fu6=fract((u+40.)/6.),fv5=fract(y/5.);if(y>1.&&fu6>.15&&fu6<.85&&fv5>.25&&fv5<.7){gz=1.;c=mix(gl,vec3(.5,.6,.55),.3);}}
-   c*=grime;}
+   c*=grime;
+   /* au loin, les fenêtres se fondent dans la façade : plus de grain ni de moiré */float aaW=smoothstep(.28,.85,fwidth(y));c=mix(c,mix(cW0,gl,.22),aaW);em*=1.-aaW*.5;}
   if(gz>0.)n=n0;c*=ao;}
  if((uMode==0||uMode==9)&&vC.r>.99&&abs(vC.g-.949)<.012&&abs(vC.b-.702)<.014)em=uNight>.05?3.5:0.;
  // routes : pavés, asphalte, dalles de trottoir et terre battue dessinés de près
