@@ -221,12 +221,17 @@ Object.assign(E,{
  setHeightMap(H,nx,nz,w,d){const a=new Uint16Array(H.length);for(let i=0;i<H.length;i++)a[i]=T.DataUtils.toHalfFloat(Math.max(-60000,Math.min(60000,H[i])));
   const t=new T.DataTexture(a,nx,nz,T.RedFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;if(this.hm)this.hm.dispose();this.hm=t;this.mapS=[w,d]},
  /* ---------- maillages ---------- */
- geo(P,N,Cc,I){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('aC',new T.BufferAttribute(Cc,4));g.setIndex(new T.BufferAttribute(I,1));g.computeBoundingSphere();return g},
- mesh(g,dyn){const m={geo:this.geo(new Float32Array(g.p),new Float32Array(g.n),new Float32Array(g.c),new Uint32Array(g.i)),n:g.i.length,o3:{},icap:0,ic:0,inst:false};return m},
+ geo(P,N,Cc,I){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,N instanceof Int8Array));g.setAttribute('aC',new T.BufferAttribute(Cc,4,Cc instanceof Uint8Array));g.setIndex(new T.BufferAttribute(I,1));g.computeBoundingSphere();return g},
+ /* mémoire : normales sur 1 octet, couleurs sur 1 octet, index sur 2 octets quand c'est possible (≈ moitié moins de mémoire) */
+ pack(g){const nv=g.p.length/3,N=new Int8Array(nv*3),Cc=new Uint8Array(nv*4),gn=g.n,gc=g.c;
+  for(let i=0;i<nv*3;i++){const v=gn[i];N[i]=v>=1?127:v<=-1?-127:Math.round(v*127)}
+  for(let i=0;i<nv*4;i++){const v=gc[i];Cc[i]=v>=1?255:v<=0?0:Math.round(v*255)}
+  return[new Float32Array(g.p),N,Cc,nv<65535?new Uint16Array(g.i):new Uint32Array(g.i)]},
+ mesh(g,dyn){const m={geo:this.geo(...this.pack(g)),n:g.i.length,o3:{},icap:0,ic:0,inst:false};return m},
  meshRaw(P,N,Cc,I){return{geo:this.geo(P,N,Cc,I),n:I.length,o3:{},icap:0,ic:0,inst:false,raw:true}},
  clone(src){const g=new T.BufferGeometry();for(const k of['position','normal','aC'])g.setAttribute(k,src.geo.getAttribute(k));g.setIndex(src.geo.index);g.boundingSphere=src.geo.boundingSphere;g.userData.leaf=src.geo.userData.leaf;return{geo:g,n:src.n,o3:{},icap:0,ic:0,inst:false,src}},
  free(m){if(!m)return;if(m.los){for(const l of m.los.values())this.free(l);m.los=null}for(const k in m.o3){const o=m.o3[k];this.scene.remove(o);this.live.delete(o)}m.o3={};if(!m.src)m.geo.dispose()},
- update(m,g){const old=m.geo;m.geo=this.geo(new Float32Array(g.p),new Float32Array(g.n),new Float32Array(g.c),new Uint32Array(g.i));m.n=g.i.length;for(const k in m.o3)m.o3[k].geometry=m.geo;old.dispose()},
+ update(m,g){const old=m.geo;m.geo=this.geo(...this.pack(g));m.n=g.i.length;for(const k in m.o3)m.o3[k].geometry=m.geo;old.dispose()},
  updateArr(m,which,arr){const k={pb:'position',nb:'normal',cb:'aC'}[which];const a=m.geo.getAttribute(k);a.array.set(arr);a.needsUpdate=true},
  inst(m,cap){if(cap>m.icap||!m.im){m.icap=Math.max(cap,1);m.im=new T.InstancedBufferAttribute(new Float32Array(m.icap*16),16);m.im.setUsage(T.DynamicDrawUsage);m.icA=new T.InstancedBufferAttribute(new Float32Array(m.icap*4),4);m.icA.setUsage(T.DynamicDrawUsage);
   m.geo.setAttribute('iC',m.icA);for(const k in m.o3){const o=m.o3[k];this.scene.remove(o);this.live.delete(o)}m.o3={}}m.ic=0;m.inst=true;return m.im.array},

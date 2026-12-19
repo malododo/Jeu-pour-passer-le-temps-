@@ -113,9 +113,9 @@ function trainMats(){const cnt={},lc={};for(const tr of G.trains)for(const id of
     if(cg.c==='charbon'||cg.c==='cereales'||cg.c==='fer'){const k=.25+.75*cg.q/v.cap;mm[4]*=k;mm[5]*=k;mm[6]*=k}E.put(MOD.load[cg.c],mm,1,1,1,1)}
    o+=v.len+GAP;tr.pos=tr.pos||[];tr.pos[i]=[cx,cy,cz]})}
  for(const v of VEH)E.flush(MOD.veh[v.id]);for(const k in MOD.load)E.flush(MOD.load[k])}
-function puffMats(dt){const P=G.puffs;for(const p of P){p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy*=.985;p.r+=dt*1.6}G.puffs=P.filter(p=>p.l<p.m);
+function puffMats(dt){const P=G.puffs;for(const p of P){p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.gr){p.vy-=p.gr*dt;p.r+=dt*(p.dr||0)}else{p.vy*=.985;p.r+=dt*1.6}}G.puffs=P.filter(p=>p.l<p.m);
  if(G.puffs.length>500)G.puffs.splice(0,G.puffs.length-500);E.inst(MOD.puff,G.puffs.length);const m=new Float32Array(16);
- for(const p of G.puffs){M4.trs(p.x,p.y,p.z,0,p.r,p.r*.8,p.r,m);const a=(1-p.l/p.m)*.55;E.put(MOD.puff,m,p.g,p.g,p.g*.98,a)}E.flush(MOD.puff)}
+ for(const p of G.puffs){M4.trs(p.x,p.y,p.z,0,p.r,p.r*.8,p.r,m);const a=(1-p.l/p.m)*(p.a||.55);if(p.c)E.put(MOD.puff,m,p.c[0],p.c[1],p.c[2],a);else E.put(MOD.puff,m,p.g,p.g,p.g*.98,a)}E.flush(MOD.puff)}
 function industrySmoke(dt){for(const d of W.inds){if(!d.served)continue;d.sm-=dt;if(d.sm>0)continue;d.sm=.5;const c=Math.cos(d.ry),s=Math.sin(d.ry),y0=W.hAt(d.x,d.z);
  const em=(lx,lz,h,g,r)=>G.puffs.push({x:d.x+lx*c+lz*s,y:y0+h,z:d.z-lx*s+lz*c,r,l:0,m:4,vx:1.6,vy:2.6,vz:.4,g});
  if(d.type==='centrale'){em(16,-8,59,.55,1.6);em(16,8,59,.55,1.6);em(-24,30,34,.97,4)}else if(d.type==='usine')em(28,10,33,.7,1.3);else if(d.type==='scierie')em(30,-16,23,.75,1)}}
