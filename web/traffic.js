@@ -3,9 +3,9 @@
 const TRF={cars:[],t:0,col:['#8c2f2a','#2f4f7a','#2d5a3d','#d8d2c4','#1f2326','#7a6a52','#b8892f','#5d6e7e','#a3a8ab','#6b2f4f'],on:true};
 function carKind(y){const r=Math.random(),M=MOD.cars.modern||[],pickM=()=>M[(Math.random()*M.length)|0];if(y<1912)return r<.8?0:1;if(y<1935)return r<.15?0:1;if(y<1955)return r<.3?1:2;
  if(M.length){if(y<1968)return r<.35?(r<.15?2:3):pickM();return r<.08?3:pickM()}if(y<1968)return r<.6?2:3;return r<.15?2:3}
-function carPath(t){const nodes=[...t.rn.values()].filter(n=>n.e.some(id=>{const e=RD.edges[id];return e.on&&!e.cut&&!e.dead}));if(!nodes.length)return null;
+function carPath(t){const nodes=[...t.rn.values()].filter(n=>n.e.some(id=>{const e=RD.edges[id];return e.on&&!e.cut&&!e.dead&&!e.ped}));if(!nodes.length)return null;
  let n=nodes[(Math.random()*nodes.length)|0],prev=-1;const pts=[];const steps=5+((Math.random()*8)|0);
- for(let k=0;k<steps;k++){const opts=n.e.filter(id=>{const e=RD.edges[id];return id!==prev&&e.on&&!e.cut&&!e.dead});if(!opts.length)break;const id=opts[(Math.random()*opts.length)|0],e=RD.edges[id],fw=RD.nodes[e.a]===n;
+ for(let k=0;k<steps;k++){const opts=n.e.filter(id=>{const e=RD.edges[id];return id!==prev&&e.on&&!e.cut&&!e.dead&&!e.ped});if(!opts.length)break;const id=opts[(Math.random()*opts.length)|0],e=RD.edges[id],fw=RD.nodes[e.a]===n;
   const P=fw?e.pts:e.pts.slice().reverse();for(let i=pts.length?1:0;i<P.length;i++)pts.push(P[i]);n=RD.nodes[fw?e.b:e.a];prev=id}
  if(pts.length<4)return null;
  const out=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],c=pts[Math.min(pts.length-1,i+1)],dx=c.x-a.x,dz=c.z-a.z,l=Math.hypot(dx,dz)||1;out.push({x:pts[i].x-dz/l*1.75,z:pts[i].z+dx/l*1.75})}
