@@ -110,11 +110,18 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const e of this.edges){if(e.cut||!e.on||e.dead)continue;const w=RWc(e)+.2;for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i];const x0=Math.floor((Math.min(a.x,b.x)-w)/CG),x1=Math.floor((Math.max(a.x,b.x)+w)/CG),z0=Math.floor((Math.min(a.z,b.z)-w)/CG),z1=Math.floor((Math.max(a.z,b.z)+w)/CG);
    for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const k=gx*100000+gz;let L=cgrid.get(k);if(!L)cgrid.set(k,L=[]);L.push([a.x,a.z,b.x,b.z,w,e.id])}}}
   const onRoad=(x,z,eid)=>{const L=cgrid.get(Math.floor(x/CG)*100000+Math.floor(z/CG));if(!L)return false;for(const[ax,az,bx,bz,w,id]of L){if(id===eid)continue;const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),px=ax+dx*f-x,pz=az+dz*f-z;if(px*px+pz*pz<w*w)return true}return false};
-  const band=(P,w0,w1,dy,col,eid)=>{for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy,ex=dx/l*.08,ez=dz/l*.08;
+  const miter=P0=>{const P=[P0[0]];for(let i=1;i<P0.length;i++){const q=P[P.length-1];if(Math.hypot(P0[i].x-q.x,P0[i].z-q.z)>.05)P.push(P0[i])}if(P.length<2)return null;
+   const N=[];for(let i=1;i<P.length;i++){const dx=P[i].x-P[i-1].x,dz=P[i].z-P[i-1].z,l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l])}
+   const O=P.map((p,i)=>{const a=N[Math.max(0,i-1)],c=N[Math.min(N.length-1,i)];let mx=a[0]+c[0],mz=a[1]+c[1];const ml=Math.hypot(mx,mz);if(ml<.3)return[a[0],a[1]];mx/=ml;mz/=ml;const k=1/Math.max(.5,mx*a[0]+mz*a[1]);return[mx*k,mz*k]});return[P,N,O]};
+  const band=(P0,w0,w1,dy,col,eid)=>{const M=miter(P0);if(!M)return;const[P,N,O]=M;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],nx=N[i-1][0],nz=N[i-1][1],oa=O[i-1],ob=O[i],ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy;
    for(const sd of[1,-1]){const wm=(w0+w1)/2*sd,mx=(a.x+b.x)/2+nx*wm,mz=(a.z+b.z)/2+nz*wm;if(onRoad(mx,mz,eid)||onRoad(a.x+nx*wm,a.z+nz*wm,eid)||onRoad(b.x+nx*wm,b.z+nz*wm,eid))continue;
-    const p0=w0*sd,p1=w1*sd;g.quad(null,[a.x+nx*p1-ex,ya,a.z+nz*p1-ez],[a.x+nx*p0-ex,ya,a.z+nz*p0-ez],[b.x+nx*p0+ex,yb,b.z+nz*p0+ez],[b.x+nx*p1+ex,yb,b.z+nz*p1+ez],col)}}};
-  const strip=(P,w,dy,col)=>{for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy,ex=dx/l*.08,ez=dz/l*.08;
-   g.quad(null,[a.x+nx*w-ex,ya,a.z+nz*w-ez],[a.x-nx*w-ex,ya,a.z-nz*w-ez],[b.x-nx*w+ex,yb,b.z-nz*w+ez],[b.x+nx*w+ex,yb,b.z+nz*w+ez],col)}};
+    const p0=w0*sd,p1=w1*sd;g.quad(null,[a.x+oa[0]*p1,ya,a.z+oa[1]*p1],[a.x+oa[0]*p0,ya,a.z+oa[1]*p0],[b.x+ob[0]*p0,yb,b.z+ob[1]*p0],[b.x+ob[0]*p1,yb,b.z+ob[1]*p1],col)}}};
+  const strip=(P0,w,dy,col)=>{/* joints en onglet : plus d'encoches ni de pointes dans les virages */
+   const P=[P0[0]];for(let i=1;i<P0.length;i++){const q=P[P.length-1];if(Math.hypot(P0[i].x-q.x,P0[i].z-q.z)>.05)P.push(P0[i])}if(P.length<2)return;
+   const N=[];for(let i=1;i<P.length;i++){const dx=P[i].x-P[i-1].x,dz=P[i].z-P[i-1].z,l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l])}
+   const O=P.map((p,i)=>{const a=N[Math.max(0,i-1)],c=N[Math.min(N.length-1,i)];let mx=a[0]+c[0],mz=a[1]+c[1];const ml=Math.hypot(mx,mz);if(ml<.3)return[a[0],a[1]];mx/=ml;mz/=ml;const k=1/Math.max(.5,mx*a[0]+mz*a[1]);return[mx*k,mz*k]});
+   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],oa=O[i-1],ob=O[i],ya=this.y(a.x,a.z)+dy,yb=this.y(b.x,b.z)+dy;
+    g.quad(null,[a.x+oa[0]*w,ya,a.z+oa[1]*w],[a.x-oa[0]*w,ya,a.z-oa[1]*w],[b.x-ob[0]*w,yb,b.z-ob[1]*w],[b.x+ob[0]*w,yb,b.z+ob[1]*w],col)}};
   // places centrales pavées
   for(const t of W.towns){if(!at(t.x,t.z))continue;if(!townCount(t)||t.pf)continue;const rr=(TOWN_PLAN[t.tier].r0)-1,y=W.hAt(t.x,t.z)+.03,N=28;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;
    g.tri(null,[t.x,y,t.z],[t.x+Math.cos(a1)*rr,W.hAt(t.x+Math.cos(a1)*rr,t.z+Math.sin(a1)*rr)+.03,t.z+Math.sin(a1)*rr],[t.x+Math.cos(a0)*rr,W.hAt(t.x+Math.cos(a0)*rr,t.z+Math.sin(a0)*rr)+.03,t.z+Math.sin(a0)*rr],year<1910?side0:side)}}
@@ -160,7 +167,9 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
    if(e.kind==='rue'&&!short){band(P,w-.1,w+(e.av?2.2:1.6),.015,year<1910?side0:side,e.id);if(tn)band(P,w-.05,w+.32,.03,C(year<1910?'#b9ab90':'#c9c0b0'),e.id)}/* trottoirs et bordures, coupés là où passe une autre rue */
    if(e.kind==='rue'&&(e.av||e.main||!W.towns[0].pf||RD.nodes[e.a].town!==W.towns[0])){let acc=e.id*7%30,sd=1;const LC=C('#fff2b3'),PC=C('#2d3033');for(let i=1;i<P.length;i++){const q0=P[i-1],q1=P[i],L=Math.hypot(q1.x-q0.x,q1.z-q0.z)||1;acc+=L;if(acc<(e.av?24:34))continue;acc=0;sd=-sd;const nx=-(q1.z-q0.z)/L,nz=(q1.x-q0.x)/L,x=q1.x+nx*sd*(w+1.25),z=q1.z+nz*sd*(w+1.25),y=this.y(q1.x,q1.z);
     g.cyl(null,x,y,z,.08,.06,4.3,4,PC);g.box(null,x,y+4.1,z,.5,.6,.5,LC)}}
+   if(e.kind==='route'&&!short)band(P,w-.15,w+1.15,.012,year<1925?C('#bfb48f'):C('#b9b493'),e.id);/* accotements */
    strip(P,w,.04,col);
+   if(e.kind==='route'&&year>=1960&&col===asph&&PM){/* lignes de rive discontinues */for(const sd of[-1,1]){let acc=0;for(let i=1;i<PM.length;i++){const a=PM[i-1],b=PM[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz*sd,nz=ux*sd;for(let q=0;q<l;q+=1){acc+=1;if(acc%6.5>3)continue;const x=a.x+ux*q+nx*(w-.4),z=a.z+uz*q+nz*(w-.4),y=this.y(x,z)+.07;g.quad(null,[x-nx*.09,y,z-nz*.09],[x+nx*.09,y,z+nz*.09],[x+nx*.09+ux,y,z+nz*.09+uz],[x-nx*.09+ux,y,z-nz*.09+uz],edgeC)}}}}
    if(tn&&e.av&&year>=1950&&col===asph&&PM){let acc=0;for(let i=1;i<PM.length;i++){const a=PM[i-1],b=PM[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz,nz=ux;for(let q=0;q<l;q+=5.5){acc+=5.5;if(acc<14)continue;const x=a.x+ux*q,z=a.z+uz*q,y=this.y(x,z)+.08;for(const sd of[1,-1]){const o=w-2.3;g.quad(null,[x+nx*sd*o-ux*.07,y,z+nz*sd*o-uz*.07],[x+nx*sd*(o+2.1)-ux*.07,y,z+nz*sd*(o+2.1)-uz*.07],[x+nx*sd*(o+2.1)+ux*.07,y,z+nz*sd*(o+2.1)+uz*.07],[x+nx*sd*o+ux*.07,y,z+nz*sd*o+uz*.07],edgeC)}}}}/* places de stationnement */
    if(tn&&col===asph){const dash=(year>=1950&&(e.kind==='route'||e.av))||(year>=1975&&e.kind==='rue');let acc=0;
     if(dash&&PM)for(let i=1;i<PM.length;i++){const a=PM[i-1],b=PM[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;for(let s=0;s<l;s+=1.5){acc+=1.5;if(acc%9>4.5)continue;const x=a.x+dx/l*s,z=a.z+dz/l*s,y=this.y(x,z)+.07;

@@ -9,7 +9,7 @@ const PLACE_NOMS=['Place du Marché','Place de la République','Place de l’Hô
 function placesGen(W2,r){const R=rng((W2.seed|0)^0x5a17);
  const alive=n=>n.e.filter(id=>{const e=RD.edges[id];return e&&!e.dead&&e.kind==='rue'});
  const dirOf=(n,e)=>{const P=e.a===n.id?e.pts:e.pts.slice().reverse();let d=0,q=P[0];for(let i=1;i<P.length;i++){d+=Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z);q=P[i];if(d>9)break}return Math.atan2(q.z-n.z,q.x-n.x)};
- for(const t of W2.towns){t.places=[];t.parkings=[];if(!t.slots||!t.slots.length)continue;
+ for(const t of W2.towns){t.places=[];t.parkings=[];t.lots=[];if(!t.slots||!t.slots.length)continue;
   const nMax=[6,3,2,1][t.tier],rq=[26,22,18,15][t.tier],inner=t.Rs*[.55,.55,.5,.4][t.tier];
   const cand=RD.nodes.filter(n=>n.town===t&&Math.hypot(n.x-t.x,n.z-t.z)<inner&&alive(n).length>=3).sort((a,b)=>Math.hypot(a.x-t.x,a.z-t.z)-Math.hypot(b.x-t.x,b.z-t.z));
   let ni=(t.name.length*7)%PLACE_NOMS.length;
@@ -33,7 +33,16 @@ function placesGen(W2,r){const R=rng((W2.seed|0)^0x5a17);
     // un parking prend aussi l'îlot voisin s'il est dans l'alignement : on obtient de vraies rangées
     const pk={x:S.x,z:S.z,w:S.w,l:S.l,ry:S.ry,k,e:S.e};const nb=t.slots.findIndex((Q,j)=>j!==k&&!t.blocked.has(j)&&Q.e===S.e&&Math.abs(Q.ry-S.ry)<.05&&Math.hypot(Q.x-S.x,Q.z-S.z)<(Q.w+S.w)/2+1.5);
     if(nb>=0){const Q=t.slots[nb];pk.x=(S.x+Q.x)/2;pk.z=(S.z+Q.z)/2;pk.w=S.w+Q.w;pk.l=Math.min(S.l,Q.l);t.blocked.add(nb)}
-    t.blocked.add(k);t.parkings.push(pk)}}}
+    t.blocked.add(k);t.parkings.push(pk)}}
+  // équipements de quartier dans les zones résidentielles : aires de jeux, terrains de basket, courts de tennis
+  t.lots=[];if(t.tier<=2){const plan=[['jeux',1955,[3,2,1][t.tier],false],['basket',1965,[2,1,1][t.tier],true],['tennis',1960,[2,1,0][t.tier],true]];
+   const cs=t.slots.map((S,k)=>[S,k]).filter(([S,k])=>!t.blocked.has(k)&&(S.zone==='sub'||S.zone==='inner')&&S.w>=7.5&&S.l>=9);
+   for(const[type,y0,want,pair]of plan){let got=0;for(let i=0;i<cs.length*2&&got<want;i++){const[S,k]=cs[(R()*cs.length)|0];if(t.blocked.has(k))continue;
+     if(t.lots.some(p=>Math.hypot(p.x-S.x,p.z-S.z)<140)||t.parkings.some(p=>Math.hypot(p.x-S.x,p.z-S.z)<60)||t.places.some(p=>Math.hypot(p.x-S.x,p.z-S.z)<60))continue;
+     const L={type,x:S.x,z:S.z,w:S.w,l:S.l,ry:S.ry,k,e:S.e,y0};
+     if(pair){const nb=t.slots.findIndex((Q,j)=>j!==k&&!t.blocked.has(j)&&Q.e===S.e&&Math.abs(Q.ry-S.ry)<.05&&Math.hypot(Q.x-S.x,Q.z-S.z)<(Q.w+S.w)/2+3);if(nb<0)continue;const Q=t.slots[nb];L.x=(S.x+Q.x)/2;L.z=(S.z+Q.z)/2;L.w=S.w+Q.w+1;L.l=Math.min(S.l,Q.l)+1;t.blocked.add(nb)}
+     if(type==='tennis'&&(L.w<17||L.l<10))continue;
+     t.blocked.add(k);t.lots.push(L);got++}}}}
  PLC.key=''}
 function placeGeo(t,pl){const g=new Geo(),gs=new Geo(),rr=rng(pl.seed),H=(x,z)=>W.hAt(x,z),cx=pl.x,cz=pl.z,R=pl.r;
  const PV=C('#e6d2a8'),PV3=C('#d3b98b'),PV2=C('#a8916b'),ST=C('#cfc6b4'),WA=C('#5fa7c9'),WD2=C('#8a6a44'),DK=C('#3d4248'),LP=C('#fff2b3'),TR=C('#7a5535'),TC=[C('#5e8c3e'),C('#6a9a46'),C('#4f7f39')];
@@ -79,6 +88,31 @@ function pedGeo(t){const g=new Geo(),H=(x,z)=>W.hAt(x,z),rr=rng((t.seed|0)^777),
     for(const sd of[-1,1]){const tx=x+nx*sd*2.3,tz=z+nz*sd*2.3,ty=H(tx,tz);g.cyl(null,tx,ty,tz,.4,.4,.75,8,C('#f2f2ee'));g.cyl(null,tx,ty,tz,.04,.04,2.2,4,DK);g.cyl(null,tx,ty+2,tz,1.1,0,.4,10,[C('#d9412b'),C('#2e6b4f'),C('#f2f2ee')][(i+sd+3)%3])}}
    const lx=x+nx*3.1,lz=z+nz*3.1;if(k!==2){g.cyl(null,lx,H(lx,lz),lz,.08,.06,3.8,5,DK);g.ball(null,lx,H(lx,lz)+3.9,lz,.28,LP,6)}}}}
  return g}
+function lotGeo(L){const g=new Geo(),H=(x,z)=>W.hAt(x,z),c=Math.cos(L.ry),s=Math.sin(L.ry),at=(lx,lz,dy)=>{const x=L.x+lx*c+lz*s,z=L.z-lx*s+lz*c;return[x,H(x,z)+dy,z]};
+ const quadL=(x0,z0,x1,z1,dy,col)=>{const nx=Math.max(1,Math.ceil((x1-x0)/6)),nz=Math.max(1,Math.ceil((z1-z0)/6));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const a0=x0+(x1-x0)*i/nx,a1=x0+(x1-x0)*(i+1)/nx,b0=z0+(z1-z0)*j/nz,b1=z0+(z1-z0)*(j+1)/nz;const a=at(a0,b0,dy),b=at(a1,b0,dy),cc=at(a1,b1,dy),d=at(a0,b1,dy);g.tri(null,a,cc,b,col);g.tri(null,a,d,cc,col)}};
+ const box=(lx,lz,dy,w,h,d,col,rot)=>{const p=at(lx,lz,dy);g.box(M4.trs(p[0],p[1],p[2],L.ry+(rot||0),1,1,1),0,0,0,w,h,d,col)};
+ const cyl=(lx,lz,dy,r0,r1,h,col)=>{const p=at(lx,lz,dy);g.cyl(null,p[0],p[1],p[2],r0,r1,h,8,col)};
+ const W2=L.w-1,L2=L.l-1.2,WH=C('#f6f6f0'),DK=C('#3d4248'),HE=C('#4f8a3a');
+ // haie basse sur trois côtés (le côté rue reste ouvert)
+ const hedge=()=>{for(const sd of[-1,1])box(sd*W2/2,0,0,.7,.9,L2,HE);box(0,L2/2,0,W2,.9,.7,HE)};
+ if(L.type==='jeux'){quadL(-W2/2,-L2/2,W2/2,L2/2,.03,C('#8fbf5a'));quadL(-W2/2+1,-L2/2+1,-.5,L2/2-1,.05,C('#e8d39a'));hedge();
+  // bac à sable, toboggan, balançoire, tourniquet, bancs
+  box(-W2/4-.2,-L2/4,0,2.6,.3,2.6,C('#c98a4a'));box(-W2/4-.2,-L2/4,.25,2.2,.08,2.2,C('#f2dfae'));
+  box(W2/4,-L2/5,0,1.2,2,1.2,C('#d9412b'));const p0=at(W2/4,-L2/5+.6,2),p1=at(W2/4,-L2/5+3.4,.2);{const m=M4.basis((p0[0]+p1[0])/2,(p0[1]+p1[1])/2,(p0[2]+p1[2])/2,p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2],1,new Float32Array(16));g.box(m,0,0,0,Math.hypot(p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]),.1,.8,C('#f2c14e'))}
+  for(const sd of[-1,1])box(-W2/4+sd*1.6,L2/4,0,.12,2.4,.12,C('#2f6fb5'));box(-W2/4,L2/4,2.35,3.4,.14,.14,C('#2f6fb5'));for(const sd of[-.6,.6])box(-W2/4+sd,L2/4,.6,.6,.08,.3,C('#d9412b'));
+  cyl(W2/4,L2/4,0,1.1,1.1,.25,C('#4caf63'));cyl(W2/4,L2/4,.25,.12,.12,.8,DK);
+  for(const sd of[-1,1]){box(sd*(W2/2-1.4),-L2/2+1.2,.45,1.8,.12,.5,C('#8a6a44'));box(sd*(W2/2-1.4),-L2/2+.98,.85,1.8,.35,.08,C('#8a6a44'))}}
+ else if(L.type==='basket'){quadL(-W2/2,-L2/2,W2/2,L2/2,.03,C('#7d8a8f'));const cw=Math.min(W2-2,15),cl=Math.min(L2-2,14);quadL(-cw/2,-cl/2,cw/2,cl/2,.05,C('#d27d3f'));
+  for(const[x0,z0,x1,z1]of[[-cw/2,-cl/2,cw/2,-cl/2],[-cw/2,cl/2,cw/2,cl/2],[-cw/2,-cl/2,-cw/2,cl/2],[cw/2,-cl/2,cw/2,cl/2]])box((x0+x1)/2,(z0+z1)/2,.06,Math.max(.22,Math.abs(x1-x0)),.03,Math.max(.22,Math.abs(z1-z0)),WH);
+  quadL(-2.4,cl/2-5.6,2.4,cl/2,.065,C('#c46a30'));box(0,cl/2-5.6,.07,4.8,.02,.12,WH);
+  box(0,cl/2+.4,0,.18,3.4,.18,DK);box(0,cl/2-.2,3.05,1.8,1.05,.08,WH);cyl(0,cl/2-.75,3.05,.25,.25,.05,C('#e0553a'));
+  // grillage
+  for(const sd of[-1,1])box(sd*W2/2,0,0,.06,2.2,L2,C('#5a6a60'));box(0,L2/2,0,W2,2.2,.06,C('#5a6a60'))}
+ else if(L.type==='tennis'){quadL(-W2/2,-L2/2,W2/2,L2/2,.03,C('#a8513a'));const cw=Math.min(W2-3,23.8),cl=Math.min(L2-2,10.97);quadL(-cw/2,-cl/2,cw/2,cl/2,.05,C('#c3623f'));
+  for(const z of[-cl/2,cl/2,-cl/2+1.37,cl/2-1.37])box(0,z,.06,cw,.02,.1,WH);for(const x of[-cw/2,cw/2])box(x,0,.06,.1,.02,cl,WH);for(const x of[-cw/2+5.5,cw/2-5.5])box(x,0,.06,.1,.02,cl-2.74,WH);box(0,0,.06,11,.02,.1,WH);
+  box(0,0,0,.08,.95,cl+1,C('#f2f2f2'));for(const sd of[-1,1])box(0,sd*(cl/2+.5),0,.12,1.07,.12,DK);
+  for(const sd of[-1,1])box(sd*W2/2,0,0,.06,3,L2,C('#2e5a3a'));for(const sd of[-1,1])box(0,sd*L2/2,0,W2,3,.06,C('#2e5a3a'))}
+ return g}
 function parkingGeo(t,P,yr){const g=new Geo(),H=(x,z)=>W.hAt(x,z),c=Math.cos(P.ry),s=Math.sin(P.ry),AS=C('#5d6268'),LN=C('#eef0f0'),CU=C('#c9c0b0');
  const W2=P.w-1,L2=P.l-1.4,at=(lx,lz,dy)=>{const x=P.x+lx*c+lz*s,z=P.z-lx*s+lz*c;return[x,H(x,z)+dy,z]};
  const NX=Math.max(2,Math.ceil(W2/6)),NZ=Math.max(2,Math.ceil(L2/6));for(let i=0;i<NX;i++)for(let j=0;j<NZ;j++){const x0=-W2/2+W2*i/NX,x1=-W2/2+W2*(i+1)/NX,z0=-L2/2+L2*j/NZ,z1=-L2/2+L2*(j+1)/NZ;const a=at(x0,z0,.02),b=at(x1,z0,.02),cc=at(x1,z1,.02),d=at(x0,z1,.02);g.tri(null,a,cc,b,AS);g.tri(null,a,d,cc,AS)}
@@ -91,11 +125,12 @@ function parkingGeo(t,P,yr){const g=new Geo(),H=(x,z)=>W.hAt(x,z),c=Math.cos(P.r
    g.box(m,0,.3,0,4.1,.7,1.75,col);g.box(m,.25,1,0,2.2,.55,1.55,col);g.box(m,.25,1.02,0,2.26,.42,1.6,C('#9fc3d8'));for(const wx of[-1.3,1.3])for(const wz of[-.8,.8])g.box(m,wx,0,wz,.62,.6,.22,C('#25282c'))}}
  return g}
 const TRF_COLS=['#d9412b','#2f6fb5','#f2f2ee','#3a3d40','#c9a227','#6b8e9b','#8a2b2b','#2e6b4f','#b8bcc0'];
-function placesBuild(){const yr=year(),key=W.seed+':'+W.towns.map(t=>(t.places||[]).length+'/'+(t.parkings||[]).length).join(',')+':'+(yr>=1955)+(yr>=1975)+':'+W.towns.map(t=>(t.parkings||[]).filter(P=>P.k<=townCount(t)*.85&&RD.edges[P.e]&&RD.edges[P.e].on).length).join('');if(key===PLC.key)return;PLC.key=key;
+function placesBuild(){const yr=year(),key=W.seed+':'+W.towns.map(t=>(t.places||[]).length+'/'+(t.parkings||[]).length).join(',')+':'+(yr>=1955)+(yr>=1960)+(yr>=1965)+(yr>=1975)+':'+W.towns.map(t=>(t.lots||[]).filter(L=>L.k<=townCount(t)*.9&&RD.edges[L.e]&&RD.edges[L.e].on).length).join('')+':'+W.towns.map(t=>(t.parkings||[]).filter(P=>P.k<=townCount(t)*.85&&RD.edges[P.e]&&RD.edges[P.e].on).length).join('');if(key===PLC.key)return;PLC.key=key;
  for(const q of PLC.list)E.free(q.m);PLC.list=[];
  for(const t of W.towns){for(const pl of t.places||[]){const[g,gs]=placeGeo(t,pl),y=W.hAt(pl.x,pl.z);PLC.list.push({m:E.mesh(gs),x:pl.x,z:pl.z,r:pl.r,y,mode:9},{m:E.mesh(g),x:pl.x,z:pl.z,r:pl.r,y,mode:0});
    const Q=[];for(let a=0;a<12;a++)for(const f of[.3,.7,1])Q.push({x:pl.x+Math.cos(a/12*6.283)*pl.r*f,z:pl.z+Math.sin(a/12*6.283)*pl.r*f});if(clearTreesNear(Q,pl.r*.25))TK.treesDirty=true}
   if(yr>=1975&&t.pedE&&t.pedE.length){const e=RD.edges[t.pedE[0]],q=e.pts[e.pts.length>>1];PLC.list.push({m:E.mesh(pedGeo(t)),x:q.x,z:q.z,r:180,y:W.hAt(q.x,q.z),mode:0})}
+  for(const L of t.lots||[]){if(yr<L.y0||L.k>townCount(t)*.9||!(RD.edges[L.e]&&RD.edges[L.e].on))continue;PLC.list.push({m:E.mesh(lotGeo(L)),x:L.x,z:L.z,r:Math.max(L.w,L.l),y:W.hAt(L.x,L.z),mode:0});if(clearTreesNear([{x:L.x,z:L.z}],Math.max(L.w,L.l)*.6))TK.treesDirty=true}
   const tc=townCount(t);if(yr>=1955)for(const P of t.parkings||[]){if(P.k>tc*.85||!(RD.edges[P.e]&&RD.edges[P.e].on))continue;PLC.list.push({m:E.mesh(parkingGeo(t,P,yr)),x:P.x,z:P.z,r:Math.max(P.w,P.l),y:W.hAt(P.x,P.z),mode:0});const Q=[{x:P.x,z:P.z}];if(clearTreesNear(Q,Math.max(P.w,P.l)*.6))TK.treesDirty=true}}}
 {const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);try{placesGen(this,r)}catch(e){console.error(e)}}}
 {const _so=sceneObjs;sceneObjs=function(){const o=_so();if(W.towns&&W.towns.length&&typeof roundBox==='function'){try{placesBuild()}catch(e){console.error("places "+e.stack.replace(/\n/g," <- "))}
