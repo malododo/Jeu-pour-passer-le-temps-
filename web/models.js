@@ -18,7 +18,7 @@ function buildModels(){
  g=new Geo();g.box(null,0,0,0,.08,1,.08,C('#8a5a48'));MOD.chim=E.mesh(g);
  g=new Geo();for(let k=0;k<4;k++){const x=-.375+k*.25;g.quad(null,[x-.125,0,-.52],[x-.125,0,.52],[x+.125,.55,.52],[x+.125,.55,-.52],C('#ffffff',1));g.quad(null,[x+.125,.55,-.52],[x+.125,.55,.52],[x+.125,0,.52],[x+.125,0,-.52],C('#cfe0e6'))}MOD.saw=E.mesh(g);
  g=new Geo();for(const x of[-.25,.25]){g.box(null,x,.05,.3,.16,.35,.22,C('#ffffff',1));g.roof(null,x,.4,.3,.2,.18,.26,C('#5a5f66'));g.box(null,x,.12,.415,.1,.2,.01,C('#26303a'))}MOD.dorm=E.mesh(g);
- g=new Geo();g.box(null,0,0,0,1.05,.1,1.05,C('#3d3f42'));g.box(null,0,.1,.52,1.04,.5,.02,C('#4a4c50'));g.box(null,0,.1,-.52,1.04,.5,.02,C('#4a4c50'));MOD.balc=E.mesh(g);
+ g=new Geo();g.box(null,0,0,0,1.05,.1,1.05,C('#3d3f42'));g.box(null,0,.1,.52,1.04,.5,.02,C('#4a4c50'));g.box(null,0,.1,-.52,1.04,.5,.02,C('#4a4c50'));/* jardinières fleuries accrochées aux balcons */{const FLc=['#e0553a','#f2b632','#e86aa0','#ffffff','#c0392b'];for(const zz of[.5,-.5])for(let k=0;k<7;k++){if((k*3+(zz>0?1:0))%4===3)continue;const x=-.43+k*.143;g.box(null,x,.6,zz,.075,.16,.022,C('#9a6a3a'));g.box(null,x,.76,zz,.08,.12,.03,C('#4f8a3a'));g.box(null,x,.86,zz,.06,.06,.022,C(FLc[(k+(zz>0?2:0))%5]))}}MOD.balc=E.mesh(g);
  g=new Geo();g.box(null,0,0,0,1.06,.18,1.06,C('#ffffff',1));for(const s2 of[-1,1])g.quad(null,[-.53,.18,s2*.53],[.53,.18,s2*.53],[.53,-.25,s2*.68],[-.53,-.25,s2*.68],C('#ffffff',1));MOD.awn=E.mesh(g);
  g=new Geo();g.cyl(null,0,0,0,.5,.5,1,10,C('#ffffff',1));g.cyl(null,0,1,0,.6,0,.45,10,C('#4f5660'));g.cyl(null,0,1.45,0,.04,.02,.12,4,C('#3a3d40'));MOD.turret=E.mesh(g);
  MOD.cars=carGeos();

@@ -105,6 +105,7 @@ const SEG1=`
  if(uMode==9){float dc=length(vW-cameraPosition),fd=1.-smoothstep(60.,240.,dc);
   if(distance(vC,vec3(.608,.584,.561))<.012){vec2 q=vW.xz*vec2(1.5,2.3);q.x+=floor(q.y)*.5;vec2 f=fract(q)-.5;float j=smoothstep(.34,.47,max(abs(f.x),abs(f.y)));float h=hs(floor(q)+3.);c=mix(c*(.92+.1*vn(vW.xz*.15)),mix(c*(.8+.4*h),c*.52,j),fd);}
   else if(distance(vC,vec3(.902,.863,.796))<.02||distance(vC,vec3(.847,.788,.678))<.02){vec2 f=fract(vW.xz/1.5)-.5;float j=smoothstep(.44,.49,max(abs(f.x),abs(f.y)));c=mix(c,c*.78,j*fd);}
+  else if(distance(vC,vec3(.863,.773,.604))<.02){/* rue piétonne : dallage en chevrons, teintes chaudes alternées, caniveau central */vec2 r=vec2(vW.x+vW.z,vW.x-vW.z)*.7071;vec2 q=r/vec2(1.3,.65);float row=floor(q.y);q.x+=mod(row,2.)*.5;vec2 f=fract(q)-.5;float j=smoothstep(.40,.48,max(abs(f.x)*1.,abs(f.y)));float h=hs(floor(q)+7.);c=mix(c,mix(c*(.9+.18*h),c*.7,j),fd);}
   else if(distance(vC,vec3(.812,.659,.455))<.02){c*=.86+.24*vn(vW.xz*.7)*(.4+.6*fd)+.06*vn(vW.xz*.05);}
   else if(vC.g<.62&&abs(vC.r-vC.b)<.09&&abs(vC.r-vC.g)<.06){c*=.93+.1*vn(vW.xz*1.9)*fd+.05*vn(vW.xz*.12);}}
  if(uMode==5){if(fdT>0.){bool ax=abs(vLN.x)>abs(vLN.z);float ay=abs(vLN.y);bool chm=distance(vC,vec3(.541,.353,.282))<.02;vec2 ru=ay>.85?vL.xz/2.6:ay<.3?vec2(ax?vL.z:vL.x,vL.y)/(chm?1.3:2.6):vec2(ax?vL.z:vL.x,-vL.y*1.3)/2.6;float ly=chm?1.:vC.r>vC.b+.12?6.:5.;c*=mix(vec3(1.),tD(ru,ly),.92*fdT)*(.9+.14*vn(vW.xz*.9+vT.xz));

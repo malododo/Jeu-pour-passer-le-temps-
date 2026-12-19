@@ -88,7 +88,10 @@ function pedGeo(t){const g=new Geo(),H=(x,z)=>W.hAt(x,z),rr=rng((t.seed|0)^777),
     g.box(null,x,y,z,1.2,.7,1.2,PL);g.cyl(null,x,y+.7,z,.12,.1,1.6,5,C('#7a5535'));g.ball(null,x,y+3,z,1.35,TC,6)}
    else{// terrasse : deux tables et un parasol de chaque côté
     for(const sd of[-1,1]){const tx=x+nx*sd*2.3,tz=z+nz*sd*2.3,ty=H(tx,tz);g.cyl(null,tx,ty,tz,.4,.4,.75,8,C('#f2f2ee'));g.cyl(null,tx,ty,tz,.04,.04,2.2,4,DK);g.cyl(null,tx,ty+2,tz,1.1,0,.4,10,[C('#d9412b'),C('#2e6b4f'),C('#f2f2ee')][(i+sd+3)%3])}}
-   const lx=x+nx*3.1,lz=z+nz*3.1;if(k!==2){g.cyl(null,lx,H(lx,lz),lz,.08,.06,3.8,5,DK);g.ball(null,lx,H(lx,lz)+3.9,lz,.28,LP,6)}}}}
+   const lx=x+nx*3.1,lz=z+nz*3.1;if(k!==2){g.cyl(null,lx,H(lx,lz),lz,.08,.06,3.8,5,DK);g.ball(null,lx,H(lx,lz)+3.9,lz,.28,LP,6)}}}
+  // bornes aux deux entrées de la rue piétonne
+  for(const end of[0,1]){const q0=end?P[P.length-1]:P[0],q1=end?P[P.length-2]:P[1],l=Math.hypot(q1.x-q0.x,q1.z-q0.z)||1,ux=(q1.x-q0.x)/l,uz=(q1.z-q0.z)/l,nx=-uz,nz=ux,d0=Math.min(l*.5,(RD.trim&&RD.trim.get(e.id*2+end))||8)+1.5;
+   for(let k=-2;k<=2;k++){const x=q0.x+ux*d0+nx*k*1.5,z=q0.z+uz*d0+nz*k*1.5,y=H(x,z);g.cyl(null,x,y,z,.16,.14,.9,8,DK);g.cyl(null,x,y+.75,z,.17,.17,.12,8,C('#e0c040'))}}}
  return g}
 function lotGeo(L){const g=new Geo(),H=(x,z)=>W.hAt(x,z),c=Math.cos(L.ry),s=Math.sin(L.ry),at=(lx,lz,dy)=>{const x=L.x+lx*c+lz*s,z=L.z-lx*s+lz*c;return[x,H(x,z)+dy,z]};
  const quadL=(x0,z0,x1,z1,dy,col)=>{const nx=Math.max(1,Math.ceil((x1-x0)/6)),nz=Math.max(1,Math.ceil((z1-z0)/6));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const a0=x0+(x1-x0)*i/nx,a1=x0+(x1-x0)*(i+1)/nx,b0=z0+(z1-z0)*j/nz,b1=z0+(z1-z0)*(j+1)/nz;const a=at(a0,b0,dy),b=at(a1,b0,dy),cc=at(a1,b1,dy),d=at(a0,b1,dy);g.tri(null,a,cc,b,col);g.tri(null,a,d,cc,col)}};
@@ -132,8 +135,20 @@ function pathGeo(list,yr){const g=new Geo(),H=(x,z)=>W.hAt(x,z),PA=C('#d9c9a3'),
   g.quad(null,[a.x+nx-ex,H(a.x+nx,a.z+nz)+.035,a.z+nz-ez],[a.x-nx-ex,H(a.x-nx,a.z-nz)+.035,a.z-nz-ez],[b.x-nx+ex,H(b.x-nx,b.z-nz)+.035,b.z-nz+ez],[b.x+nx+ex,H(b.x+nx,b.z+nz)+.035,b.z+nz+ez],PA);
   for(const sd of[1,-1]){const ox=nx*sd*1.08,oz=nz*sd*1.08;g.quad(null,[a.x+ox,H(a.x+ox,a.z+oz)+.04,a.z+oz],[a.x+ox*.92,H(a.x,a.z)+.04,a.z+oz*.92],[b.x+ox*.92,H(b.x,b.z)+.04,b.z+oz*.92],[b.x+ox,H(b.x+ox,b.z+oz)+.04,b.z+oz],BO)}}}
  return g}
-function placesBuild(){const yr=year(),key=W.seed+':'+(W.paths||[]).filter(P=>yr>=P.y0).length+':'+W.towns.map(t=>(t.places||[]).length+'/'+(t.parkings||[]).length).join(',')+':'+(yr>=1955)+(yr>=1960)+(yr>=1965)+(yr>=1975)+':'+W.towns.map(t=>(t.lots||[]).filter(L=>L.k<=townCount(t)*.9&&RD.edges[L.e]&&RD.edges[L.e].on).length).join('')+':'+W.towns.map(t=>(t.parkings||[]).filter(P=>P.k<=townCount(t)*.85&&RD.edges[P.e]&&RD.edges[P.e].on).length).join('');if(key===PLC.key)return;PLC.key=key;
+/* les îlots laissés vides en ville (bâtiment retiré pour un monument, une allée…) deviennent de petits squares pavés : plus de trous de pelouse */
+function fillGeo(list){const g=new Geo(),H=(x,z)=>W.hAt(x,z),PV=C('#ddd0b4'),PV2=C('#c9b994'),TR=C('#7a5535'),TC=[C('#5e8c3e'),C('#6a9a46')],WD2=C('#8a6a44'),DK=C('#3d4248');
+ for(const S of list){const c=Math.cos(S.ry),s=Math.sin(S.ry),at=(lx,lz,dy)=>{const x=S.x+lx*c+lz*s,z=S.z-lx*s+lz*c;return[x,H(x,z)+dy,z]},w=S.w/2-.3,l=S.l/2-.3;
+  const n=Math.max(1,Math.ceil(Math.max(S.w,S.l)/5));for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x0=-w+2*w*i/n,x1=-w+2*w*(i+1)/n,z0=-l+2*l*j/n,z1=-l+2*l*(j+1)/n,col=(i+j)%2?PV:PV2;const a=at(x0,z0,.025),b=at(x1,z0,.025),d=at(x1,z1,.025),e=at(x0,z1,.025);g.tri(null,a,d,b,col);g.tri(null,a,e,d,col)}
+  const t=at(0,0,0),k=((S.x*7+S.z*3)|0)%2;g.cyl(null,t[0],t[1],t[2],.26,.2,2.3,5,TR);g.ball(null,t[0],t[1]+3.3,t[2],1.9,TC[k],6);g.cyl(null,t[0],t[1],t[2],1,1,.12,10,PV2);
+  const b0=at(w*.55,0,0);g.box(M4.trs(b0[0],b0[1],b0[2],S.ry+Math.PI/2,1,1,1),0,.45,0,1.8,.12,.5,WD2);g.box(M4.trs(b0[0],b0[1],b0[2],S.ry+Math.PI/2,1,1,1),0,0,0,.1,.45,.45,DK)}
+ return g}
+function placesBuild(){const yr=year(),key=W.seed+':'+(W.paths||[]).filter(P=>yr>=P.y0).length+':'+W.towns.map(t=>(t.places||[]).length+'/'+(t.parkings||[]).length).join(',')+':'+W.towns.map(t=>t.tier<=1?Math.floor(townCount(t)/60):0).join('.')+':'+(yr>=1955)+(yr>=1960)+(yr>=1965)+(yr>=1975)+':'+W.towns.map(t=>(t.lots||[]).filter(L=>L.k<=townCount(t)*.9&&RD.edges[L.e]&&RD.edges[L.e].on).length).join('')+':'+W.towns.map(t=>(t.parkings||[]).filter(P=>P.k<=townCount(t)*.85&&RD.edges[P.e]&&RD.edges[P.e].on).length).join('');if(key===PLC.key)return;PLC.key=key;
  for(const q of PLC.list)E.free(q.m);PLC.list=[];PLC.fount=[];
+ {const FL=[];for(const t of W.towns){if(t.tier>1)continue;const n=townCount(t),occ=[...(t.places||[]).map(p=>({x:p.x,z:p.z,r:p.r+6})),...(t.parkings||[]).map(p=>({x:p.x,z:p.z,r:Math.max(p.w,p.l)*.7})),...(t.lots||[]).map(p=>({x:p.x,z:p.z,r:Math.max(p.w,p.l)*.7})),...t.parks.map(p=>({x:p.x,z:p.z,r:p.r+6}))];
+   const mk=W.marks.filter(m=>m.town===t.name);for(let k=0;k<n;k++){if(!t.blocked.has(k))continue;const S=t.slots[k];if(S.zone!=='core'&&S.zone!=='inner')continue;if(!(RD.edges[S.e]&&RD.edges[S.e].on))continue;
+    if(occ.some(o=>Math.hypot(o.x-S.x,o.z-S.z)<o.r))continue;if(mk.some(m=>{const f=typeof markFootprint==='function'?markFootprint(m.type):null,R=f?Math.hypot(f[1]-f[0],f[3]-f[2])/2+Math.max(S.w,S.l)*.5:30;return Math.hypot(m.x-S.x,m.z-S.z)<R}))continue;
+    if((W.paths||[]).some(P=>P.pts.some(q=>Math.hypot(q.x-S.x,q.z-S.z)<Math.max(S.w,S.l)*.6)))continue;if(RD.near&&RD.near(S.x,S.z,4))continue;FL.push(S)}}
+  if(FL.length){const g=fillGeo(FL);PLC.list.push({m:E.mesh(g),x:WD.MW/2,z:WD.MD/2,r:1e5+1,y:0,mode:0})}}
  if(W.paths&&W.paths.length){const g=pathGeo(W.paths,yr);if(g.i.length)PLC.list.push({m:E.mesh(g),x:WD.MW/2,z:WD.MD/2,r:1e5,y:0,mode:9})}
  for(const t of W.towns)for(const pk of t.parks||[]){if(W.h0At(pk.x,pk.z)<.8)continue;if(W.marks.some(m=>m.type==='tour_fer'&&Math.hypot(m.x-pk.x,m.z-pk.z)<pk.r*.6))continue;PLC.fount.push({x:pk.x,y:W.hAt(pk.x,pk.z)+4.4,z:pk.z,s:1.2})}
  for(const m of W.marks)if(m.type==='fontaine')PLC.fount.push({x:m.x,y:W.hAt(m.x,m.z)+3.7,z:m.z,s:1});

@@ -122,6 +122,8 @@ const W={
    const f=this.forestN(x,z);if(f>.5&&h<100)c=mix(c,[.33,.43,.21],sstep(.5,.6,f));
    const fl=this.fieldAt(x,z);if(fl>=0){const P=[[.82,.72,.38],[.55,.67,.3],[.62,.5,.33],[.74,.76,.4],[.45,.58,.26]];c=mix(c,P[Math.floor(fl*5)%5],.85)}}
   if(this.Hh[k]!==this.H0[k]&&h>0)c=mix(c,[.62,.55,.44],Math.min(1,Math.abs(this.Hh[k]-this.H0[k])/2.5)*.8);
+  /* centres-villes : sol de pierre et de cours pavées au lieu de la pelouse entre les immeubles */
+  if(h>0&&this.towns)for(const t of this.towns){if(t.tier>2)continue;const dx=x-t.x,dz=z-t.z,R=t.Rs*(t.tier===0?.7:t.tier===1?.5:.32);if(dx*dx+dz*dz>R*R*1.3)continue;const f=Math.sqrt(dx*dx+dz*dz)/R,u=(1-sstep(.7,1.12,f))*(t.tier===0?.9:.75);if(u>0){const st=mix([.70,.665,.585],[.63,.6,.53],n);c=mix(c,st,u)}}
   c=mix(c,[.55,.53,.5],sstep(.45,.75,sl));
   return c},
  /* déformation le long d'une voie : pts = [{x,z,h}] (non pont) */
