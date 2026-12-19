@@ -18,7 +18,7 @@ function newWorld(seed,cfg){resetAll(cfg);W.gv=cfg&&cfg.money!==undefined?(cfg.g
 function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
  d.towns.forEach((t,k)=>{const o=W.towns[k];if(o){o.pop=t.p;o.blocked=new Set(t.b)}});setTimeout(()=>{try{reblockAll()}catch(e){console.error(e)}},0);d.inds.forEach((o,k)=>{if(W.inds[k]){W.inds[k].lvl=o.l;W.inds[k].stock=o.s}});
  for(const n of d.nodes){TK.nodes.set(n[0],{id:n[0],x:n[1],z:n[2],y:n[3],ax:n[4],az:n[5],segs:[],st:n[6]});TK.nid=Math.max(TK.nid,n[0]+1)}
- for(const s of d.sts){const st=newStation(s.x,s.z,s.ang,s.n,s.len,s.style);Object.assign(st,{id:s.id,name:s.name,cargo:s.cargo||{},served:s.served,elec:s.elec,term:!!s.term,segIds:s.segIds,nodeIds:s.nodeIds});
+ for(const s of d.sts){const st=newStation(s.x,s.z,s.ang,s.n,s.len,s.style);Object.assign(st,{id:s.id,name:s.name,cargo:s.cargo||{},served:s.served,elec:s.elec,term:!!s.term,segIds:s.segIds,nodeIds:s.nodeIds,lvl:s.lvl||0});
   const n0=TK.nodes.get(s.nodeIds[0]);st.y=n0?n0.y:W.hAt(s.x,s.z)+.25;buildStation(st);catchment(st)}
  for(const s of d.segs){const a=TK.nodes.get(s[1]),b=TK.nodes.get(s[2]);if(!a||!b)continue;const sg=mkSeg(a,b,s[3],{id:s[0],type:s[4],elec:!!s[5],flat:!!s[6]});
   const pts=[];for(const q of sg.sm)if(!q.br&&!q.tn)pts.push({x:q.x,z:q.z,h:q.y-.5});W.deform(pts,3.6,11);clearTreesNear(sg.sm.filter(q=>!q.tn),7.5)}
