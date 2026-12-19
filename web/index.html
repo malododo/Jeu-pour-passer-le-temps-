@@ -294,6 +294,7 @@ window.__threeReady=true;
 <script src="fermes.js"></script>
 <script src="parcs.js"></script>
 <script src="rues.js"></script>
+<script src="vie.js"></script>
 
 
 <style id="hudB">
@@ -340,6 +341,12 @@ body.pan #opts{right:calc(var(--sr) + min(272px,34vw) + 60px)!important}body.pan
 #panel .acts.stick{margin:8px -12px -12px!important;padding:8px 12px 10px!important}
 #opts .lsbtn{border:0;background:transparent;color:inherit;font-weight:600;font-size:13px;font-family:inherit;padding:6px 10px;white-space:nowrap}
 body:not(.play) #top,body.dessin:not(.play) #top,body:not(.play) #sub,body:not(.play) #dock,body:not(.play) #opts,body:not(.play) #hint,body:not(.play) #camb,body:not(.play) #feed,body:not(.play) #mapB,body:not(.play) #cmpB,body:not(.play) #panel,body:not(.play) .undo,body:not(.play) .toast{display:none!important}
+
+/* --- smartphone : petits écrans paysage --- */
+@media (max-height:430px){#title h1{font-size:40px!important}#title p{font-size:13px!important;margin:6px 0 8px!important}#title .btn{min-height:42px!important;font-size:16px!important;margin-top:5px!important}#title small{font-size:11.5px!important;margin-top:6px!important}#title{padding-top:10px!important;padding-bottom:calc(var(--sb) + 10px)!important}#title .in{max-height:calc(100vh - 20px)!important}}
+@media (max-width:900px){#opts>div{gap:4px!important;padding:5px 6px!important}#opts .seg button,#opts .seg2 button{padding:0 6px!important;font-size:11.5px!important}#opts .spin{height:30px}#opts .btn,#opts>div>button:last-child{font-size:12px!important;padding:0 9px!important}}
+/* cibles tactiles d'au moins 32 px */
+@media (pointer:coarse){#chipR #spd button{min-width:32px!important;height:32px!important}#chipR .tb{width:34px!important;height:32px!important}#chipR{padding:2px 6px!important}}
 </style>
 </body>
 </html>

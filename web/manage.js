@@ -30,9 +30,11 @@ function advisor(){G.adv=G.adv||{};const A=G.adv,y=year();
 {const _mt=monthTick;monthTick=function(){_mt.apply(this,arguments);try{advisor()}catch(e){console.error(e)}}}
 
 /* ---------- Nouveautés : affichées une fois après une mise à jour ---------- */
-const NEWS_V=24;
+const NEWS_V=25;
 function showNews(){const d=$('dlg');const old=G.gv&&G.gv<4;
  d.innerHTML='<div class="news"><h2>Quoi de neuf ?</h2><ul>'+
+  '<li><b>🛠 Grande refonte</b> : fin des falaises dans Paris et au bout des rivières, carrefours entièrement redessinés (trottoirs raccordés, bordures, passages piétons), plus aucun arbre sur la route, Notre-Dame posée sur l’île.</li>'+
+  '<li><b>🌳 Villes vivantes</b> : parcs aménagés (allées, fontaine, fleurs, kiosque, bassin), feux tricolores, panneaux stop, bancs, colonnes Morris, voitures garées, piétons, péniches et voiliers, vols d’oiseaux, stations-service et centres commerciaux.</li>'+
   '<li><b>🏘 Des villes qui ont chacune leur caractère</b> : couleurs de toits et d’enduits propres à chaque ville, zones d’usines et d’entrepôts, faubourgs de Paris, squares, cimetières, stades, jardins ouvriers, ports de pêche et plages (dès 1920) sur la côte.</li>'+
   '<li><b>🚉 Gares terminus</b> (cul-de-sac) : option « Terminus » dans l’outil Gare ; les grandes gares de Paris le sont d’office. Les trains y font demi-tour.</li>'+
   '<li><b>Règles réalistes</b> : une gare donne toujours sur une rue (le parvis se tourne vers elle, la route d’accès est construite) ; en ville et au village, aucune rue ne traverse les rails (passages à niveau seulement en campagne).</li>'+

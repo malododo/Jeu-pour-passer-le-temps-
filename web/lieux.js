@@ -70,6 +70,12 @@ Object.assign(MONU3D,{
    let hmin=1e9,hmax=-1e9;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]]){const h=W2.h0At(x+u*clear,z+v*clear);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h)}if(hmin<1.5||hmax-hmin>4)continue;
    return{x,z,ry:-a+Math.PI/2}}return null};
  // rivage : un point de terre basse avec la mer devant ; orientation : -z local vers le large
+ // au bord d'une route qui sort de la ville, façade tournée vers la route
+ const roadside=(t,off,clear,f0,f1)=>{const fe=edge(t),C2=[];for(const e of RD.edges){if(e.dead||e.cut||(e.kind!=='route'&&!e.av))continue;
+   for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],d=Math.hypot(b.x-t.x,b.z-t.z)/(t.Rs*fe);if(d<f0||d>f1)continue;const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;
+    for(const sd of[1,-1]){const nx=-dz/l*sd,nz=dx/l*sd,x=b.x+nx*off,z=b.z+nz*off;if(x<90||z<90||x>WD.MW-90||z>WD.MD-90)continue;if(RD.near(x,z,off-5))continue;if(W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<clear+34))continue;if(W2.inds&&W2.inds.some(q=>Math.hypot(q.x-x,q.z-z)<clear+80))continue;
+     let hmin=1e9,hmax=-1e9;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]]){const h=W2.h0At(x+u*clear,z+v*clear);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h)}if(hmin<1.5||hmax-hmin>3.5)continue;C2.push({x,z,ry:Math.atan2(-nx,-nz)})}}}
+   return C2.length?C2[(r()*C2.length)|0]:null};
  const blk=(t,c,R)=>t.slots.forEach((s,k)=>{if(Math.hypot(s.x-c.x,s.z-c.z)<R+Math.max(s.w,s.l)*.45)t.blocked.add(k)});
  const coastSpot=(t,avoid)=>{let best=null;for(let a=0;a<48;a++){const th=a/48*6.2832;for(let d=t.Rs*.4;d<t.Rs*1.15+160;d+=12){const x=t.x+Math.cos(th)*d,z=t.z+Math.sin(th)*d;if(x<60||z<60||x>WD.MW-60||z>WD.MD-60)break;
    if(W2.h0At(x,z)<0){const bx=t.x+Math.cos(th)*(d-14),bz=t.z+Math.sin(th)*(d-14);const h=W2.h0At(bx,bz);if(h>.6&&h<4&&!RD.near(bx,bz,22)&&!(avoid&&Math.hypot(avoid.x-bx,avoid.z-bz)<120)&&!W2.marks.some(m=>Math.hypot(m.x-bx,m.z-bz)<50)){const sc=d;if(!best||sc<best.sc)best={sc,x:bx,z:bz,ry:-th-Math.PI/2}}break}}}return best};
@@ -77,6 +83,6 @@ Object.assign(MONU3D,{
   if(t.tier<=2||r()<.5){const s=pick(t,.85,1.15,20);if(s)add(t,'cimetiere',s.x,s.z,s.ry,'Cimetière '+deN(t.name),17)}
   if(t.tier<=1){const s=pick(t,.9,1.2,34)||pick(t,1,1.6,32);if(s)add(t,'stade',s.x,s.z,s.ry,'Stade '+deN(t.name),31,1920)}
   if(t.coast){const c=coastSpot(t);if(c){add(t,'port',c.x,c.z,c.ry,'Port de '+t.name,10);blk(t,c,36);const b=coastSpot(t,c);if(b){add(t,'plage',b.x,b.z,b.ry,'Plage de '+t.name,10,1920);blk(t,b,34)}}}
-  if(t.tier<=2){const s=pick(t,.9,1.2,14);if(s)add(t,'station_service',s.x,s.z,s.ry,'Station-service '+deN(t.name),16,1925)}
-  if(t.tier<=1){const s=pick(t,1,1.35,50);if(s)add(t,'centre_co',s.x,s.z,s.ry,'Centre commercial '+deN(t.name),52,1968)}
+  if(t.tier<=2){const s=roadside(t,19,14,1.0,1.35)||pick(t,.9,1.2,14);if(s)add(t,'station_service',s.x,s.z,s.ry,'Station-service '+deN(t.name),16,1925)}
+  if(t.tier<=1){const s=roadside(t,48,44,1.05,1.5)||pick(t,1,1.35,50);if(s)add(t,'centre_co',s.x,s.z,s.ry,'Centre commercial '+deN(t.name),52,1968)}
   if(t.tier<=2&&t.tier>0&&r()<.7){const s=pick(t,.85,1.2,16);if(s)add(t,'jardins',s.x,s.z,s.ry,'Jardins ouvriers '+deN(t.name),14,1900)}}}}
