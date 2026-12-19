@@ -3,9 +3,9 @@
    et les segments complets des routes, pas seulement leurs points. */
 'use strict';
 const EMPR={fp:{}};
-function markFootprint(type){if(EMPR.fp[type]!==undefined)return EMPR.fp[type];let r=null;
- try{const g=markGeo(type);if(g&&g.p&&g.p.length){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const P=g.p;for(let i=0;i<P.length;i+=3){const y=P[i+1];if(y>60)continue;x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);z0=Math.min(z0,P[i+2]);z1=Math.max(z1,P[i+2])}if(x1>x0)r=[x0,x1,z0,z1]}}catch(e){}
- return EMPR.fp[type]=r}
+function markFootprint(type,body){const key=type+(body?'#b':'');if(EMPR.fp[key]!==undefined)return EMPR.fp[key];let r=null;
+ try{const g=markGeo(type);if(g&&g.p&&g.p.length){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const P=g.p;for(let i=0;i<P.length;i+=3){const y=P[i+1];if(y>60||(body&&y<1.2))continue;x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);z0=Math.min(z0,P[i+2]);z1=Math.max(z1,P[i+2])}if(x1>x0)r=[x0,x1,z0,z1]}}catch(e){}
+ return EMPR.fp[key]=r}
 function slotPoly(S,sh){const hw=S.w/2-sh,hl=S.l/2-sh,c=Math.cos(S.ry),s=Math.sin(S.ry);return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const lx=a*hw,lz=b*hl;return[S.x+lx*c+lz*s,S.z-lx*s+lz*c]})}
 function polyHit(A,B){for(const P of[A,B])for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],ax=-(c[1]-a[1]),az=c[0]-a[0];let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(const q of A){const v=q[0]*ax+q[1]*az;a0=Math.min(a0,v);a1=Math.max(a1,v)}for(const q of B){const v=q[0]*ax+q[1]*az;b0=Math.min(b0,v);b1=Math.max(b1,v)}if(a1<=b0||b1<=a0)return false}return true}
 function blockFootprints(W2){
@@ -18,6 +18,36 @@ function blockFootprints(W2){
  for(const e of RD.edges){if(!e||e.dead)continue;const hw=e.av?7:e.kind==='route'?4.2:3.6;for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/20));
   for(let k=0;k<=n;k++){const key=gk(a.x+(b.x-a.x)*k/n,a.z+(b.z-a.z)*k/n);let L=G.get(key);if(!L)G.set(key,L=[]);if(L[L.length-1]!==a)L.push(a,b,hw)}}}
  const sd=(px,pz,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((px-a.x)*dx+(pz-a.z)*dz)/l));return Math.hypot(px-a.x-dx*t,pz-a.z-dz*t)};
- for(const t of W2.towns)t.slots.forEach((S,k)=>{if(t.blocked.has(k))return;const smp=[[S.x,S.z],...slotPoly(S,.8)];const gi=Math.floor(S.x/40),gj=Math.floor(S.z/40);
-  for(let i=gi-1;i<=gi+1;i++)for(let j=gj-1;j<=gj+1;j++){const L=G.get(i*100000+j);if(!L)continue;for(let q=0;q<L.length;q+=3){for(const p of smp)if(sd(p[0],p[1],L[q],L[q+1])<L[q+2]){t.blocked.add(k);return}}}})}
-{const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);try{blockFootprints(this)}catch(e){console.error(e)}}}
+ for(const t of W2.towns)t.slots.forEach((S,k)=>{if(t.blocked.has(k))return;const smp=[[S.x,S.z],...slotPoly(S,.8)],rS=Math.hypot(S.w,S.l)/2;const gi=Math.floor(S.x/40),gj=Math.floor(S.z/40);
+  for(let i=gi-1;i<=gi+1;i++)for(let j=gj-1;j<=gj+1;j++){const L=G.get(i*100000+j);if(!L)continue;for(let q=0;q<L.length;q+=3){const hw=L[q+2],d0=sd(S.x,S.z,L[q],L[q+1]);if(d0<hw){t.blocked.add(k);return}if(d0>rS+hw)continue;for(let c=1;c<5;c++)if(sd(smp[c][0],smp[c][1],L[q],L[q+1])<hw){t.blocked.add(k);return}}}})}
+/* un monument traversé par une rue est décalé juste assez pour la dégager (jamais plus de 40 m, jamais dans l'eau ni sur une autre rue) */
+function nudgeMarks(W2){const SKIP=new Set(['port','plage','notredame','tour_fer','jardin','jardin2','cimetiere','arc']);
+ const segs=[];for(const e of RD.edges){if(!e||e.dead)continue;const hw=(e.av?7:e.kind==='route'?4.2:3.6)+.6;for(let i=1;i<e.pts.length;i++)segs.push([e.pts[i-1],e.pts[i],hw])}
+ const G=new Map(),gk=(x,z)=>Math.floor(x/60)*100000+Math.floor(z/60);for(const sg of segs){const a=sg[0],b=sg[1],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/30));for(let k=0;k<=n;k++){const key=gk(a.x+(b.x-a.x)*k/n,a.z+(b.z-a.z)*k/n);let L=G.get(key);if(!L)G.set(key,L=new Set());L.add(sg)}}
+ const intr=(x,z,ry,f)=>{const c=Math.cos(ry),s=Math.sin(ry),R=Math.ceil(Math.hypot(f[1]-f[0],f[3]-f[2])/120)+1,gi=Math.floor(x/60),gj=Math.floor(z/60),pts=[];const seen=new Set();
+  for(let i=gi-R;i<=gi+R;i++)for(let j=gj-R;j<=gj+R;j++){const L=G.get(i*100000+j);if(!L)continue;for(const sg of L){if(seen.has(sg))continue;seen.add(sg);const a=sg[0],b=sg[1],hw=sg[2],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2));
+   for(let k=0;k<=n;k++){const px=a.x+(b.x-a.x)*k/n-x,pz=a.z+(b.z-a.z)*k/n-z,lx=px*c-pz*s,lz=px*s+pz*c;if(lx>f[0]-hw+1&&lx<f[1]+hw-1&&lz>f[2]-hw+1&&lz<f[3]+hw-1)pts.push([lx,lz,hw])}}}return pts};
+ for(const m of W2.marks){if(SKIP.has(m.type))continue;const f=markFootprint(m.type,true);if(!f)continue;let x=m.x,z=m.z,ok=false;
+  for(let it=0;it<3;it++){const P=intr(x,z,m.ry||0,f);if(!P.length){ok=true;break}
+   const opt=[[Math.max(...P.map(p=>p[0]-f[0]+p[2])),0],[-Math.max(...P.map(p=>f[1]+p[2]-p[0])),0],[0,Math.max(...P.map(p=>p[1]-f[2]+p[2]))],[0,-Math.max(...P.map(p=>f[3]+p[2]-p[1]))]].sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
+   const[dl,dz2]=opt[0];if(Math.hypot(dl,dz2)>40)break;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0);x+=dl*c+dz2*s;z+=-dl*s+dz2*c}
+  if(!ok){// recherche d'un emplacement libre tout autour (jusqu'à 130 m, en tournant aussi le monument d'un quart de tour)
+   const big=Math.hypot(f[1]-f[0],f[3]-f[2])>50,lim=big?130:70;
+   search:for(let r=6;r<=lim;r+=6)for(let a=0;a<24;a++){const th=a/24*6.2832,cx=m.x+Math.cos(th)*r,cz=m.z+Math.sin(th)*r;for(const dr of[0,Math.PI/2]){const ry=(m.ry||0)+dr;if(intr(cx,cz,ry,f).length)continue;
+     const c=Math.cos(ry),s=Math.sin(ry);let bad=false,hmin=1e9,hmax=-1e9;for(const[lx,lz]of[[f[0],f[2]],[f[1],f[2]],[f[1],f[3]],[f[0],f[3]],[0,0]]){const h=W2.h0At(cx+lx*c+lz*s,cz-lx*s+lz*c);if(h<1.2)bad=true;hmin=Math.min(hmin,h);hmax=Math.max(hmax,h)}
+     if(bad||hmax-hmin>6)continue;if(W2.marks.some(o=>o!==m&&Math.hypot(o.x-cx,o.z-cz)<Math.hypot(f[1]-f[0],f[3]-f[2])*.5+12))continue;x=cx;z=cz;m.ry=ry;ok=true;break search}}}
+  if(ok&&(x!==m.x||z!==m.z)){let wet=false;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0);for(const[lx,lz]of[[f[0],f[2]],[f[1],f[2]],[f[1],f[3]],[f[0],f[3]],[0,0]])if(W2.h0At(x+lx*c+lz*s,z-lx*s+lz*c)<1.2)wet=true;
+   if(!wet&&Math.hypot(x-m.x,z-m.z)<=140){m.x=x;m.z=z;W2.flatten(x,z,Math.max(10,Math.min(30,Math.hypot(f[1]-f[0],f[3]-f[2])*.35)),W2.h0At(x,z));m.nudged=true}}}
+ // il reste une petite rue qui traverse le monument : on la supprime si le quartier reste desservi par ailleurs
+ const deg=n=>n.e.filter(id=>{const e=RD.edges[id];return e&&!e.dead}).length;
+ for(const m of W2.marks){if(SKIP.has(m.type))continue;const f=markFootprint(m.type,true);if(!f)continue;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0);
+  const big=Math.hypot(f[1]-f[0],f[3]-f[2])>45;for(const e of RD.edges){if(!e||e.dead||e.kind!=='rue'||((e.av||e.main)&&!big))continue;const p0=e.pts[0];if(Math.abs(p0.x-m.x)>220||Math.abs(p0.z-m.z)>220)continue;
+   let hit=false;for(let i=1;i<e.pts.length&&!hit;i++){const a=e.pts[i-1],b=e.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2));for(let k=0;k<=n;k++){const px=a.x+(b.x-a.x)*k/n-m.x,pz=a.z+(b.z-a.z)*k/n-m.z,lx=px*c-pz*s,lz=px*s+pz*c;if(lx>f[0]+2&&lx<f[1]-2&&lz>f[2]+2&&lz<f[3]-2){hit=true;break}}}
+   if(!hit)continue;const A=RD.nodes[e.a],B=RD.nodes[e.b];if(!big&&(deg(A)<3||deg(B)<3))continue;e.dead=true;e.on=false;
+   const t=A.town;if(t&&t.slots)t.slots.forEach((S,k)=>{if(S.e===e.id)t.blocked.add(k)})}}}
+{const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);try{nudgeMarks(this)}catch(e){console.error(e)}try{blockFootprints(this)}catch(e){console.error(e)}}}
+
+/* aucun arbre dans un monument */
+{const _pt=W.placeTrees;W.placeTrees=function(r){_pt.call(this,r);try{const W2=this,F=[];for(const m of W2.marks){const f=markFootprint(m.type,true);if(!f)continue;F.push([m,f,Math.cos(m.ry||0),Math.sin(m.ry||0),Math.hypot(f[1]-f[0],f[3]-f[2])/2+3])}
+ const G=new Map(),gk=(x,z)=>Math.floor(x/100)*100000+Math.floor(z/100);for(const q of F){const R=Math.ceil(q[4]/100);for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const k=gk(q[0].x+i*100,q[0].z+j*100);let L=G.get(k);if(!L)G.set(k,L=[]);L.push(q)}}
+ W2.trees=W2.trees.filter(t=>{const L=G.get(gk(t.x,t.z));if(!L)return true;for(const[m,f,c,s,R]of L){const dx=t.x-m.x,dz=t.z-m.z;if(dx*dx+dz*dz>R*R)continue;const lx=dx*c-dz*s,lz=dx*s+dz*c;if(lx>f[0]-2.5&&lx<f[1]+2.5&&lz>f[2]-2.5&&lz<f[3]+2.5)return false}return true})}catch(e){console.error(e)}}}
