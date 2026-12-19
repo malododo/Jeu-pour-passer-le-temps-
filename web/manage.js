@@ -30,9 +30,12 @@ function advisor(){G.adv=G.adv||{};const A=G.adv,y=year();
 {const _mt=monthTick;monthTick=function(){_mt.apply(this,arguments);try{advisor()}catch(e){console.error(e)}}}
 
 /* ---------- Nouveautés : affichées une fois après une mise à jour ---------- */
-const NEWS_V=26;
+const NEWS_V=27;
 function showNews(){const d=$('dlg');const old=G.gv&&G.gv<4;
  d.innerHTML='<div class="news"><h2>Quoi de neuf ?</h2><ul>'+
+  '<li><b>📊 Gérer ses lignes</b> : remplissage et destinations des voyageurs, conseils pour ajouter ou retirer des véhicules, gares et arrêts agrandissables, alertes de saturation, carte de desserte en couleurs quand on pose un arrêt ou une gare, lignes en aller-retour (ou en boucle).</li>'+
+  '<li><b>🚆 Trains réversibles</b> : les trains modernes ont une motrice à chaque bout.</li>'+
+  '<li><b>🛣 Routes refaites</b> : le sol ne perce plus la chaussée, ponts au niveau des quais, carrefours arrondis, ponts vers l’île de la Cité, allées vers les monuments, arrêts jamais dans un carrefour.</li>'+
   '<li><b>⛲ Places, marchés et rues piétonnes</b> : places pavées aux carrefours du centre avec marché, terrasses de café, fontaines animées et statues ; rues piétonnes fleuries (dès 1975), parkings (dès 1955), aires de jeux, basket et tennis.</li>'+
   '<li><b>🧹 Villes plus propres</b> : plus aucun bâtiment sur une rue ou un monument, cathédrales dégagées sur leur parvis, routes sans encoches dans les virages avec accotements et lignes de rive, jardins sans fleurs perdues dans les champs, et moins de mémoire utilisée.</li>'+
   '<li><b>🛠 Grande refonte</b> : fin des falaises dans Paris et au bout des rivières, carrefours entièrement redessinés (trottoirs raccordés, bordures, passages piétons), plus aucun arbre sur la route, Notre-Dame posée sur l’île.</li>'+

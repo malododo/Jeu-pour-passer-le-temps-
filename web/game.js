@@ -34,8 +34,12 @@ function stationName(x,z){let t=W.towns[0],bd=1e9;for(const o of W.towns){const 
 function newStation(x,z,ang,n,len,style){return{id:G.nid++,x,z,ang,n,len,style,cargo:{},served:false,towns:[],inds:[],name:''}}
 
 /* ---------- trains ---------- */
+/* trains modernes réversibles : une motrice (ou une voiture-pilote motorisée) à chaque bout, plus de demi-tour de la locomotive au terminus */
+function isPP(cons){const v=cons&&cons.length>1&&VEHI[cons[0]];return!!(v&&v.k==='loco'&&v.y>=1955&&!/^steam|^railcar|^ter$/.test(v.mod||''))}
 function consInfo(cons){let L=0,wt=0,pw=0,vmax=999,cap={},price=0,run=0,elec=false;cons.forEach((id,i)=>{const v=VEHI[id];L+=v.len+(i?GAP:0);wt+=v.wt;price+=v.p;run+=v.run;vmax=Math.min(vmax,v.vmax);
- if(v.k==='loco'){pw+=v.pw;if(v.elec)elec=true}else cap[v.cg]=(cap[v.cg]||0)+v.cap});return{L,wt,pw,vmax:vmax/3.6,cap,price,run,elec}}
+ if(v.k==='loco'){pw+=v.pw;if(v.elec)elec=true}else cap[v.cg]=(cap[v.cg]||0)+v.cap});
+ if(isPP(cons)){const v=VEHI[cons[0]];L+=v.len+GAP;wt+=v.wt;pw+=v.pw*.8;price+=Math.round(v.p*.5);run+=Math.round(v.run*.3)}
+ return{L,wt,pw,vmax:vmax/3.6,cap,price,run,elec,pp:isPP(cons)}}
 function lineMinPlatform(line){let m=1e9;for(const id of line.stops){const st=TK.sts.get(id);if(st)m=Math.min(m,st.len)}return m}
 function freePlatform(st,L,self,dest){let best=null,bs=-1;for(const id of st.segs){const sg=TK.segs.get(id),r=TK.res.get(id);if(!sg||(r&&r!==self))continue;
  let sc=sg.len;if(dest){const ok=findRoute([{sg,dir:1,rem:sg.len},{sg,dir:-1,rem:sg.len}],new Set(dest.segs),{vmax:99,ignoreRes:true});sc+=ok?1e5:0}
@@ -101,17 +105,17 @@ function arrive(tr){
 function sellTrain(tr){const ci=consInfo(tr.cons),age=year()-tr.built,val=ci.price*Math.max(.15,.55-age*.02);earn(val);G.yr.inc-=val;G.xp-=val;
  for(const[id,t]of[...TK.res])if(t===tr.id)TK.res.delete(id);G.trains=G.trains.filter(t=>t!==tr);return val}
 /* ---------- rendu des trains ---------- */
-function trainMats(){const cnt={},lc={};for(const tr of G.trains)for(const id of tr.cons)cnt[id]=(cnt[id]||0)+1;
+function trainMats(){const cnt={},lc={};for(const tr of G.trains){for(const id of tr.cons)cnt[id]=(cnt[id]||0)+1;if(isPP(tr.cons))cnt[tr.cons[0]]=(cnt[tr.cons[0]]||0)+1}
  for(const v of VEH)E.inst(MOD.veh[v.id],cnt[v.id]||0);{let nw=1;for(const k in cnt)if(VEHI[k].k==='wag')nw+=cnt[k];for(const k in MOD.load)E.inst(MOD.load[k],nw)}
  const m=new Float32Array(16);
  for(const tr of G.trains){if(!tr.route)continue;const ci=tr.ci||(tr.ci=consInfo(tr.cons)),L=ci.L,liv=C(tr.liv);let o=0;
-  tr.cons.forEach((id,i)=>{const v=VEHI[id];let fa,fb;if(!tr.flip){fa=tr.F-o;fb=fa-v.len}else{fa=tr.F-L+o;fb=fa+v.len}
+  const CS=isPP(tr.cons)?[...tr.cons,tr.cons[0]]:tr.cons,nC=tr.cons.length;CS.forEach((id,i)=>{const v=VEHI[id],rear=i>=nC;let fa,fb;if(!tr.flip){fa=tr.F-o;fb=fa-v.len}else{fa=tr.F-L+o;fb=fa+v.len}if(rear){const t=fa;fa=fb;fb=t}
    const A=routePos(tr,Math.max(0,fa)),B=routePos(tr,Math.max(0,fb));
    const cx=(A.x+B.x)/2,cy=(A.y+B.y)/2,cz=(A.z+B.z)/2;let dx=A.x-B.x,dy=A.y-B.y,dz=A.z-B.z;if(Math.hypot(dx,dz)<.01){dx=tr.flip?-A.tx:A.tx;dz=tr.flip?-A.tz:A.tz;dy=0}
    M4.basis(cx,cy+.36,cz,dx,dy,dz,1,m);const lv=v.k==='loco'||v.cg==='pax'?liv:C(v.col);E.put(MOD.veh[id],m,lv[0],lv[1],lv[2],1);
-   const cg=tr.cargo[i];if(cg&&cg.q>0&&MOD.load[cg.c]){const s=(v.len-1.6)*Math.min(1,.3+cg.q/v.cap*.7),mm=Float32Array.from(m);mm[0]*=v.len-1.6;mm[1]*=v.len-1.6;mm[2]*=v.len-1.6;
+   const cg=rear?null:tr.cargo[i];if(cg&&cg.q>0&&MOD.load[cg.c]){const s=(v.len-1.6)*Math.min(1,.3+cg.q/v.cap*.7),mm=Float32Array.from(m);mm[0]*=v.len-1.6;mm[1]*=v.len-1.6;mm[2]*=v.len-1.6;
     if(cg.c==='charbon'||cg.c==='cereales'||cg.c==='fer'){const k=.25+.75*cg.q/v.cap;mm[4]*=k;mm[5]*=k;mm[6]*=k}E.put(MOD.load[cg.c],mm,1,1,1,1)}
-   o+=v.len+GAP;tr.pos=tr.pos||[];tr.pos[i]=[cx,cy,cz]})}
+   o+=v.len+GAP;if(!rear){tr.pos=tr.pos||[];tr.pos[i]=[cx,cy,cz]}})}
  for(const v of VEH)E.flush(MOD.veh[v.id]);for(const k in MOD.load)E.flush(MOD.load[k])}
 function puffMats(dt){const P=G.puffs;for(const p of P){p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.gr){p.vy-=p.gr*dt;p.r+=dt*(p.dr||0)}else{p.vy*=.985;p.r+=dt*1.6}}G.puffs=P.filter(p=>p.l<p.m);
  if(G.puffs.length>500)G.puffs.splice(0,G.puffs.length-500);E.inst(MOD.puff,G.puffs.length);const m=new Float32Array(16);

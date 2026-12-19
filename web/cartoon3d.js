@@ -66,7 +66,9 @@ buildModels=function(){_buildModelsC();if(!E.r3||!E.toon)return;
  const gableH=(x,z)=>{const z0=.5+ov;return 1-(1-y0)*sabs(z,.07)/sabs(z0,.07)};
  const hipH=(x,z)=>{const z0=.5+ov,a0=.5+ov,rx=.24,k=.045;const hz=1-(1-y0)*sabs(z,.06)/sabs(z0,.06),hx=1-(1-y0)*Math.max(0,sabs(x,.06)-rx)/(sabs(a0,.06)-rx);return -k*Math.log(Math.exp(-hz/k)+Math.exp(-hx/k))+k*Math.log(2)*.5};
  let g=new Geo();rounded(g,.085,3,T,true);MOD.wall=E.mesh(g);
- g=new Geo();hfRoof(g,T,gableH,.5+ov*.7,.5+ov,th,true);{const dk=C('#cfcfcf',1);g.tri(null,[.5,0,.5],[.5,0,-.5],[.5,gableH(0,0)-th,0],dk);g.tri(null,[-.5,0,-.5],[-.5,0,.5],[-.5,gableH(0,0)-th,0],dk)}window.TOON_ROOF=g;MOD.roof=E.mesh(g);
+ g=new Geo();hfRoof(g,T,gableH,.5+ov*.7,.5+ov,th,true);{const dk=C('#cfcfcf',1);g.tri(null,[.5,0,.5],[.5,0,-.5],[.5,gableH(0,0)-th,0],dk);g.tri(null,[-.5,0,-.5],[-.5,0,.5],[-.5,gableH(0,0)-th,0],dk)}
+ {/* faîtage plus sombre et gouttières sous les avant-toits */const xa=.5+ov*.7;roundBox(g,0,gableH(0,0)-.035,0,xa*2+.02,.06,.032,.012,C('#8f8f8f',1));for(const sd of[-1,1])roundBox(g,0,y0-.07,sd*(.5+ov-.012),xa*2,.045,.028,.01,C('#7a8288'))}
+ window.TOON_ROOF=g;MOD.roof=E.mesh(g);
  g=new Geo();hfRoof(g,T,hipH,.5+ov,.5+ov,th,false);window.TOON_HIP=g;MOD.hip=E.mesh(g);
  g=new Geo();rbox(g,-.51,0,-.51,1.02,1,1.02,.06,.06,.06,T,true);g.box(null,.2,1,.15,.18,1.2,.14,C('#9aa0a4'));MOD.flat=E.mesh(g);
  // cheminée ronde avec chapeau
