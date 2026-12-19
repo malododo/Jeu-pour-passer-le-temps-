@@ -56,12 +56,35 @@ function portRoads(W2){if(W2.gv<5)return;for(const m of W2.marks){if(m.type!=='p
 /* sols à plat sous les jardins publics et sous les quais du port (plus de pelouse en surplomb) */
 function flatPads(W2){for(const m of W2.marks){if(m.type==='jardin'||m.type==='jardin2'){const R=m.type==='jardin'?44:30;W2.flatten(m.x,m.z,R*.85,W2.h0At(m.x,m.z))}
  else if(m.type==='port'){const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0),x=m.x+8*s,z=m.z+8*c,h=Math.max(1.4,W2.h0At(x,z));W2.flatten(x,z,22,h)}}}
-{const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);try{flatPads(this)}catch(e){console.error(e)}try{nudgeMarks(this)}catch(e){console.error(e)}try{portRoads(this)}catch(e){console.error(e)}try{blockFootprints(this)}catch(e){console.error(e)}}}
+/* Paris : deux ponts relient l'île de la Cité aux quais, devant le parvis de Notre-Dame (nouvelles parties) */
+function islandBridges(W2){if(W2.gv<5)return;const m=W2.marks.find(q=>q.type==='notredame');if(!m)return;const t=W2.towns.find(q=>q.name===m.town);if(!t)return;
+ const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0),L2W=(lx,lz)=>({x:m.x+lx*c+lz*s,z:m.z-lx*s+lz*c});
+ let P0=null;for(const ox of[-62,-56,-38]){const q=L2W(ox,0);if(W2.h0At(q.x,q.z)>=1){P0=q;break}}if(!P0)return;
+ const live=n=>n.e.some(id=>{const e=RD.edges[id];return e&&!e.dead});let A=null;
+ for(const sd of[-1,1]){const dx=s*sd,dz=c*sd;let wet=false,land=null,dry=0;for(let d=4;d<220;d+=3){const x=P0.x+dx*d,z=P0.z+dz*d,h=W2.h0At(x,z);if(h<.5)wet=true;else if(wet&&h>=1){if(++dry>=2){land={x,z,d};break}}else dry=0}
+  if(!land)continue;const cand=RD.nodes.filter(n=>n.town===t&&!n.dead&&live(n)&&Math.hypot(n.x-land.x,n.z-land.z)<80).sort((a,b)=>Math.hypot(a.x-land.x,a.z-land.z)-Math.hypot(b.x-land.x,b.z-land.z));if(!cand.length)continue;
+  const n=cand[0];if(!A){A=rdNode(P0.x,P0.z);A.town=t}const pts=[];const N1=Math.max(1,Math.ceil(land.d/8));for(let i=0;i<=N1;i++)pts.push({x:P0.x+dx*land.d*i/N1,z:P0.z+dz*land.d*i/N1});
+  const N2=Math.max(1,Math.ceil(Math.hypot(n.x-land.x,n.z-land.z)/8));for(let i=1;i<=N2;i++)pts.push({x:land.x+(n.x-land.x)*i/N2,z:land.z+(n.z-land.z)*i/N2});
+  const e=rdEdge(A,n,pts,'rue');e.user=false;e.ever=true;e.isle=true}}
+/* chaque monument ou lieu éloigné de la rue reçoit une allée qui le relie à la rue la plus proche */
+function markPaths(W2){W2.paths=[];const SKIP=new Set(['port','plage','notredame','tour_fer','arc','jardin','jardin2']);
+ const segs=[];for(const e of RD.edges){if(!e||e.dead)continue;const hw=e.av?5.4:e.kind==='route'?3.1:3.6;for(let i=1;i<e.pts.length;i++)segs.push([e.pts[i-1],e.pts[i],hw])}
+ const G=new Map(),gk=(x,z)=>Math.floor(x/80)*100000+Math.floor(z/80);for(const sg of segs){const k=gk((sg[0].x+sg[1].x)/2,(sg[0].z+sg[1].z)/2);let L=G.get(k);if(!L)G.set(k,L=[]);L.push(sg)}
+ const closest=(x,z,R)=>{let best=null,bd=R;const gi=Math.floor(x/80),gj=Math.floor(z/80),r=Math.ceil(R/80);for(let i=gi-r;i<=gi+r;i++)for(let j=gj-r;j<=gj+r;j++){const L=G.get(i*100000+j);if(!L)continue;for(const[a,b,hw]of L){const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)),px=a.x+dx*f,pz=a.z+dz*f,d=Math.hypot(px-x,pz-z)-hw;if(d<bd){bd=d;best={x:px,z:pz,hw,d,ux:dx/Math.sqrt(l2),uz:dz/Math.sqrt(l2)}}}}return best};
+ for(const m of W2.marks){if(SKIP.has(m.type))continue;const f=markFootprint(m.type,true)||markFootprint(m.type);if(!f)continue;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0),W2L=(lx,lz)=>({x:m.x+lx*c+lz*s,z:m.z-lx*s+lz*c});
+  // points du pourtour (milieux des côtés et coins), on garde celui qui est le plus près d'une rue
+  let best=null;for(const[lx,lz]of[[(f[0]+f[1])/2,f[3]],[(f[0]+f[1])/2,f[2]],[f[0],(f[2]+f[3])/2],[f[1],(f[2]+f[3])/2]]){const p=W2L(lx,lz),q=closest(p.x,p.z,160);if(q&&(!best||q.d<best.q.d))best={p,q}}
+  if(!best||best.q.d<3)continue;const{p,q}=best;const dx=p.x-q.x,dz=p.z-q.z,l=Math.hypot(dx,dz)||1,ex=q.x+dx/l*(q.hw+.2),ez=q.z+dz/l*(q.hw+.2);
+  const pts=[];const N=Math.max(1,Math.ceil(Math.hypot(p.x-ex,p.z-ez)/4));let wet=false;for(let i=0;i<=N;i++){const x=ex+(p.x-ex)*i/N,z=ez+(p.z-ez)*i/N;if(W2.h0At(x,z)<.8)wet=true;pts.push({x,z})}if(wet)continue;
+  W2.paths.push({pts,w:m.type==='cimetiere'||m.type==='stade'||m.type==='centre_co'?3.2:2.2,town:m.town,y0:m.y0||0});
+  const t=W2.towns.find(o=>o.name===m.town);if(t)t.slots.forEach((S,k)=>{if(t.blocked.has(k))return;for(const pt of pts){const ddx=pt.x-S.x,ddz=pt.z-S.z,cc=Math.cos(S.ry),ss=Math.sin(S.ry),lx=ddx*cc-ddz*ss,lz=ddx*ss+ddz*cc;if(Math.abs(lx)<S.w/2+1.6&&Math.abs(lz)<S.l/2+1.6){t.blocked.add(k);return}}})}}
+{const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);try{flatPads(this)}catch(e){console.error(e)}try{islandBridges(this)}catch(e){console.error(e)}try{nudgeMarks(this)}catch(e){console.error(e)}try{portRoads(this)}catch(e){console.error(e)}try{markPaths(this)}catch(e){console.error(e)}try{blockFootprints(this)}catch(e){console.error(e)}}}
 
 /* aucun arbre dans un monument */
 {const _pt=W.placeTrees;W.placeTrees=function(r){_pt.call(this,r);try{const W2=this,F=[];for(const m of W2.marks){const f=markFootprint(m.type,true);if(!f)continue;F.push([m,f,Math.cos(m.ry||0),Math.sin(m.ry||0),Math.hypot(f[1]-f[0],f[3]-f[2])/2+3])}
  const G=new Map(),gk=(x,z)=>Math.floor(x/100)*100000+Math.floor(z/100);for(const q of F){const R=Math.ceil(q[4]/100);for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const k=gk(q[0].x+i*100,q[0].z+j*100);let L=G.get(k);if(!L)G.set(k,L=[]);L.push(q)}}
- W2.trees=W2.trees.filter(t=>{const L=G.get(gk(t.x,t.z));if(!L)return true;for(const[m,f,c,s,R]of L){const dx=t.x-m.x,dz=t.z-m.z;if(dx*dx+dz*dz>R*R)continue;const lx=dx*c-dz*s,lz=dx*s+dz*c;if(lx>f[0]-2.5&&lx<f[1]+2.5&&lz>f[2]-2.5&&lz<f[3]+2.5)return false}return true})}catch(e){console.error(e)}}}
+ const PG=new Map();for(const P of W2.paths||[])for(const q of P.pts){const k=Math.floor(q.x/20)*100000+Math.floor(q.z/20);let L=PG.get(k);if(!L)PG.set(k,L=[]);L.push(q)}
+ W2.trees=W2.trees.filter(t=>{{const i=Math.floor(t.x/20),j=Math.floor(t.z/20);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const L=PG.get(a*100000+b);if(L)for(const q of L)if(Math.hypot(q.x-t.x,q.z-t.z)<3.2)return false}}const L=G.get(gk(t.x,t.z));if(!L)return true;for(const[m,f,c,s,R]of L){const dx=t.x-m.x,dz=t.z-m.z;if(dx*dx+dz*dz>R*R)continue;const lx=dx*c-dz*s,lz=dx*s+dz*c;if(lx>f[0]-2.5&&lx<f[1]+2.5&&lz>f[2]-2.5&&lz<f[3]+2.5)return false}return true})}catch(e){console.error(e)}}}
 
 /* lit des routes : le terrain sous chaque rue et chaque route est mis au niveau d'un profil lissé (plus de sol qui perce la chaussée, plus de chaussée en dévers ou en bosses) */
 function roadBeds(W2){const G=WD.G,NX=WD.NX,NZ=WD.NZ,TW=new Float32Array(NX*NZ),TH=new Float32Array(NX*NZ);let any=false;

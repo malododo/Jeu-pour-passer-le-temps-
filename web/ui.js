@@ -353,8 +353,11 @@ function onTap(sx,sy){const t=UI.tool;
   if(ok){const kind=s.k==='stop'?(s.o.m||'bus'):'rail';if(p.kind&&p.kind!==kind)return toast({bus:'Une ligne de bus relie des arrêts de bus',rail:'Une ligne ferroviaire relie des gares',eau:'Une ligne maritime relie des ports',air:'Une ligne aérienne relie des aéroports'}[p.kind],'bad');p.kind=kind;if(p.stops[p.stops.length-1]!==s.o.id)p.stops.push(s.o.id);openPanel(linesPanel);hint()}
   else toast('Touche un arrêt ou une gare','bad');return}
  if(t==='explore'||t==='lines'||t==='veh'){const s=pickThing(sx,sy);if(s)select(s);else if(t==='explore')closePanel();return}
- if(t==='stop'){const w=pick(sx,sy);if(!w)return;const sn=RD.snap(w[0],w[2],Math.max(10,30*wpp()));if(!sn)return toast('Touche une rue ou une route','bad');
-  for(const s of RD.stops.values())if(Math.hypot(s.x-sn.x,s.z-sn.z)<110)return toast('Trop près d’un autre arrêt (110 m minimum)','bad');if(G.money<2000)return toast('Fonds insuffisants','bad');
+ if(t==='stop'){const w=pick(sx,sy);if(!w)return;let sn=RD.snap(w[0],w[2],Math.max(10,30*wpp()));if(!sn)return toast('Touche une rue ou une route','bad');
+  {/* jamais au milieu d'un carrefour : l'arrêt glisse le long de la rue, à au moins 8 m de la sortie du carrefour */const e=sn.e,t0=(RD.trim&&RD.trim.get(e.id*2))||0,t1=(RD.trim&&RD.trim.get(e.id*2+1))||0,lo=t0+8,hi=e.len-t1-8;
+   if(hi<lo)return toast('Trop près d’un carrefour : pose l’arrêt un peu plus loin dans la rue','bad');const s2=Math.max(lo,Math.min(hi,sn.s));if(s2!==sn.s){const q=RD.at(e,s2);sn={...sn,s:s2,x:q.x,z:q.z,i:Math.max(1,e.cum.findIndex(c=>c>=s2))}}}
+  {const near=[...RD.stops.values()].find(s=>Math.hypot(s.x-sn.x,s.z-sn.z)<35);if(near){select({k:'stop',o:near});return toast('L’arrêt « '+near.name+' » est juste là : plusieurs lignes peuvent s’y arrêter, inutile d’en poser un autre','bad')}}
+  if(G.money<2000)return toast('Fonds insuffisants','bad');
   const st=placeStop(sn);spend(2000);toast('Arrêt « '+st.name+' » posé');G.pops.push({x:st.x,y:RD.y(st.x,st.z)+8,z:st.z,t:'−2 000 €',c:'#ffb59e',l:0});UI.ver++;checkObj();save();return}
  if(t==='port'||t==='aero'){const w=pick(sx,sy);if(!w)return;const cost=t==='port'?PORT_COST:AERO_COST;if(t==='aero'&&year()<1929)return toast('Les premières lignes aériennes arrivent en 1929','bad');
   const ang=t==='aero'?Math.round((-E.cam.yaw)/(Math.PI/12))*(Math.PI/12):0,ck=t==='port'?portCheck(w[0],w[2]):aeroCheck(w[0],w[2],ang);if(ck.why)return toast(ck.why,'bad');if(G.money<cost)return toast('Fonds insuffisants','bad');

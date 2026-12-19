@@ -127,8 +127,14 @@ function parkingGeo(t,P,yr){const g=new Geo(),H=(x,z)=>W.hAt(x,z),c=Math.cos(P.r
    g.box(m,0,.3,0,4.1,.7,1.75,col);g.box(m,.25,1,0,2.2,.55,1.55,col);g.box(m,.25,1.02,0,2.26,.42,1.6,C('#9fc3d8'));for(const wx of[-1.3,1.3])for(const wz of[-.8,.8])g.box(m,wx,0,wz,.62,.6,.22,C('#25282c'))}}
  return g}
 const TRF_COLS=['#d9412b','#2f6fb5','#f2f2ee','#3a3d40','#c9a227','#6b8e9b','#8a2b2b','#2e6b4f','#b8bcc0'];
-function placesBuild(){const yr=year(),key=W.seed+':'+W.towns.map(t=>(t.places||[]).length+'/'+(t.parkings||[]).length).join(',')+':'+(yr>=1955)+(yr>=1960)+(yr>=1965)+(yr>=1975)+':'+W.towns.map(t=>(t.lots||[]).filter(L=>L.k<=townCount(t)*.9&&RD.edges[L.e]&&RD.edges[L.e].on).length).join('')+':'+W.towns.map(t=>(t.parkings||[]).filter(P=>P.k<=townCount(t)*.85&&RD.edges[P.e]&&RD.edges[P.e].on).length).join('');if(key===PLC.key)return;PLC.key=key;
+function pathGeo(list,yr){const g=new Geo(),H=(x,z)=>W.hAt(x,z),PA=C('#d9c9a3'),BO=C('#b8a682');
+ for(const P of list){if(yr<P.y0)continue;const pts=P.pts,w=P.w/2;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w,ex=dx/l*.1,ez=dz/l*.1;
+  g.quad(null,[a.x+nx-ex,H(a.x+nx,a.z+nz)+.035,a.z+nz-ez],[a.x-nx-ex,H(a.x-nx,a.z-nz)+.035,a.z-nz-ez],[b.x-nx+ex,H(b.x-nx,b.z-nz)+.035,b.z-nz+ez],[b.x+nx+ex,H(b.x+nx,b.z+nz)+.035,b.z+nz+ez],PA);
+  for(const sd of[1,-1]){const ox=nx*sd*1.08,oz=nz*sd*1.08;g.quad(null,[a.x+ox,H(a.x+ox,a.z+oz)+.04,a.z+oz],[a.x+ox*.92,H(a.x,a.z)+.04,a.z+oz*.92],[b.x+ox*.92,H(b.x,b.z)+.04,b.z+oz*.92],[b.x+ox,H(b.x+ox,b.z+oz)+.04,b.z+oz],BO)}}}
+ return g}
+function placesBuild(){const yr=year(),key=W.seed+':'+(W.paths||[]).filter(P=>yr>=P.y0).length+':'+W.towns.map(t=>(t.places||[]).length+'/'+(t.parkings||[]).length).join(',')+':'+(yr>=1955)+(yr>=1960)+(yr>=1965)+(yr>=1975)+':'+W.towns.map(t=>(t.lots||[]).filter(L=>L.k<=townCount(t)*.9&&RD.edges[L.e]&&RD.edges[L.e].on).length).join('')+':'+W.towns.map(t=>(t.parkings||[]).filter(P=>P.k<=townCount(t)*.85&&RD.edges[P.e]&&RD.edges[P.e].on).length).join('');if(key===PLC.key)return;PLC.key=key;
  for(const q of PLC.list)E.free(q.m);PLC.list=[];PLC.fount=[];
+ if(W.paths&&W.paths.length){const g=pathGeo(W.paths,yr);if(g.i.length)PLC.list.push({m:E.mesh(g),x:WD.MW/2,z:WD.MD/2,r:1e5,y:0,mode:9})}
  for(const t of W.towns)for(const pk of t.parks||[]){if(W.h0At(pk.x,pk.z)<.8)continue;if(W.marks.some(m=>m.type==='tour_fer'&&Math.hypot(m.x-pk.x,m.z-pk.z)<pk.r*.6))continue;PLC.fount.push({x:pk.x,y:W.hAt(pk.x,pk.z)+4.4,z:pk.z,s:1.2})}
  for(const m of W.marks)if(m.type==='fontaine')PLC.fount.push({x:m.x,y:W.hAt(m.x,m.z)+3.7,z:m.z,s:1});
  for(const t of W.towns){for(const pl of t.places||[]){const[g,gs]=placeGeo(t,pl),y=W.hAt(pl.x,pl.z);PLC.list.push({m:E.mesh(gs),x:pl.x,z:pl.z,r:pl.r,y,mode:9},{m:E.mesh(g),x:pl.x,z:pl.z,r:pl.r,y,mode:0});
@@ -138,4 +144,4 @@ function placesBuild(){const yr=year(),key=W.seed+':'+W.towns.map(t=>(t.places||
   const tc=townCount(t);if(yr>=1955)for(const P of t.parkings||[]){if(P.k>tc*.85||!(RD.edges[P.e]&&RD.edges[P.e].on))continue;PLC.list.push({m:E.mesh(parkingGeo(t,P,yr)),x:P.x,z:P.z,r:Math.max(P.w,P.l),y:W.hAt(P.x,P.z),mode:0});const Q=[{x:P.x,z:P.z}];if(clearTreesNear(Q,Math.max(P.w,P.l)*.6))TK.treesDirty=true}}}
 {const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);try{placesGen(this,r)}catch(e){console.error(e)}}}
 {const _so=sceneObjs;sceneObjs=function(){const o=_so();if(W.towns&&W.towns.length&&typeof roundBox==='function'){try{placesBuild();fountainSpray()}catch(e){console.error("places "+e.stack.replace(/\n/g," <- "))}
- const cx=E.cam.tx,cz=E.cam.tz,lim=Math.min(4500,1400+E.cam.dist*1.4);for(const q of PLC.list)if(Math.hypot(q.x-cx,q.z-cz)<lim)o.push(q.mode===9?{m:q.m,mode:9}:{m:q.m,shadow:E.cam.dist<1200,cull:[q.x,q.y,q.z,q.r+10]})}return o}}
+ const cx=E.cam.tx,cz=E.cam.tz,lim=Math.min(4500,1400+E.cam.dist*1.4);for(const q of PLC.list)if(q.r>1e4||Math.hypot(q.x-cx,q.z-cz)<lim)o.push(q.mode===9?{m:q.m,mode:9}:{m:q.m,shadow:E.cam.dist<1200,cull:[q.x,q.y,q.z,q.r+10]})}return o}}
