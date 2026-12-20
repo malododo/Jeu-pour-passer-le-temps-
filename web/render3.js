@@ -46,11 +46,11 @@ const SEG1=`
    // herbe cartoon : verts francs et variés, plus sombres dans les creux
    {vec3 gg=pow(mix(mix(vec3(.45,.68,.26),vec3(.6,.77,.32),d1),vec3(.34,.56,.21),smoothstep(.45,.85,vn(vW.xz*.03+5.))),vec3(2.2))*(.93+.14*d4)*(.95+.1*d3);float isg=smoothstep(-.04,.12,c.g-max(c.r,c.b)*.9)*(1.-smoothstep(.2,.4,sl))*(1.-beach);c=mix(c,gg*(.92+.16*smoothstep(.3,.8,vn(vW.xz*.013))),isg*.62);}
    // champs cultivés en damier avec sillons et haies
-   vec2 fc=vW.xz/150.;vec2 fi=floor(fc),ff=fract(fc);float fh=hs(fi+3.7),fld=step(.38,vn(fi*.37+11.))*(1.-smoothstep(.12,.2,sl))*(1.-step(.05,um0))*step(2.,vW.y)*(1.-smoothstep(55.,75.,vW.y));
+   vec2 fc=vW.xz/150.;vec2 fi=floor(fc),ff=fract(fc);float fh=hs(fi+3.7),fld=step(vA,.1)*step(.38,vn(fi*.37+11.))*(1.-smoothstep(.12,.2,sl))*(1.-step(.05,um0))*step(2.,vW.y)*(1.-smoothstep(55.,75.,vW.y));
    if(fld>.5&&fh<.8){float ang=hs(fi+9.1)*3.14,st=sin(dot(vW.xz,vec2(cos(ang),sin(ang)))*1.3);vec3 cr=fh<.22?vec3(.86,.72,.36):fh<.42?vec3(.5,.7,.3):fh<.56?vec3(.52,.4,.3):fh<.68?vec3(.66,.78,.36):fh<.73?vec3(.9,.82,.32):vec3(.4,.6,.28);cr=mix(vec3(dot(cr,vec3(.3,.55,.15))),cr,.8);
     cr=pow(cr,vec3(2.2))*(.8+.2*st)*(.88+.24*vn(vW.xz*.04));float hedge=1.-smoothstep(.0,.025,min(min(ff.x,1.-ff.x),min(ff.y,1.-ff.y)));c=mix(cr,pow(vec3(.2,.42,.18),vec3(2.2)),hedge);}
    // montagnes : roche puis neige en altitude
-   float alt=vW.y+(vn(vW.xz*.012)-.5)*25.;float rk=max(smoothstep(.42,.6,sl)*smoothstep(50.,80.,alt),smoothstep(130.,160.,alt));c=mix(c,pow(vec3(.47,.45,.44),vec3(2.2))*(.85+.3*vn(vW.xz*.05)),rk*.85);c=mix(c,vec3(.86,.9,.95),smoothstep(175.,195.,alt)*(1.-smoothstep(.55,.8,sl)*.5));}
+   float alt=(vW.y+(vn(vW.xz*.012)-.5)*25.)/((vA>.2&&vA<.4)?2.3:vA>.4?1.5:1.);float rk=max(smoothstep(.42,.6,sl)*smoothstep(50.,80.,alt),smoothstep(130.,160.,alt));c=mix(c,pow(vec3(.47,.45,.44),vec3(2.2))*(.85+.3*vn(vW.xz*.05)),rk*.85);c=mix(c,vec3(.86,.9,.95),smoothstep(175.,195.,alt)*(1.-smoothstep(.55,.8,sl)*.5)*(vA>.4?0.:1.));}
   if(uTMon>0.){float um=texture(uTMk,vW.xz/uMS).r,pv=smoothstep(.6,.8,um),gr=smoothstep(.28,.42,um)*(1.-pv),hard=smoothstep(.8,.92,um);
    float pn=vn(vW.xz*.35);vec3 lawn=c*mix(vec3(.72,.86,.62),vec3(.62,.74,.5),pn);float veg=smoothstep(.58,.72,vn(vW.xz/7.+3.))*.6;lawn=mix(lawn,pow(vec3(.42,.33,.22),vec3(2.2))*(.8+.4*vn(vec2(vW.x*2.,vW.z*.3))),veg*.7);
    if(fdT>0.)lawn*=mix(vec3(1.),tD(vW.xz/4.,8.),.6*fdT);c=mix(c,lawn,gr);
@@ -130,7 +130,7 @@ mat4 IM3=mat4(1.);vec4 ic3=vec4(1.);
 IM3=instanceMatrix;ic3=iC;
 #endif
 vec3 sc3=vec3(length(IM3[0].xyz),length(IM3[1].xyz),length(IM3[2].xyz));
-vC3=mix(aC.rgb,aC.rgb*ic3.rgb,aC.a);vU3=aC.rg;if(uMode==8)vC3=vec3(aC.b)*mix(vec3(1.),ic3.rgb,aC.a);vA3=ic3.a;vL3=position*sc3;vLN3=normal;vT3=IM3[3].xyz;vH3=.5*sc3;
+vC3=mix(aC.rgb,aC.rgb*ic3.rgb,aC.a);vU3=aC.rg;if(uMode==8)vC3=vec3(aC.b)*mix(vec3(1.),ic3.rgb,aC.a);vA3=uMode==1?aC.a:ic3.a;vL3=position*sc3;vLN3=normal;vT3=IM3[3].xyz;vH3=.5*sc3;
 if((uMode==6||uMode==8)&&position.y>1.){float k=(position.y-1.)*(position.y-1.)*.0075,s=sin(uTime*1.3+IM3[3].x*.031+IM3[3].z*.017)+.45*sin(uTime*2.7+IM3[3].z*.05);transformed.xz+=vec2(s,s*.55+.3)*k;}
 vW3=(modelMatrix*IM3*vec4(transformed,1.)).xyz;vWN3=mat3(modelMatrix*IM3)*normal;`);
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>

@@ -43,6 +43,7 @@ linePanel=inject(linePanel,'<h3>Véhicules',()=>{const l=UI.sel.o,A=lineAdvice(l
  return'<h3>Fréquentation</h3><p class="sub">Remplissage moyen'+bar(o,col)+'<b>'+Math.round(o*100)+' %</b></p><p class="sub">'+w+' voyageurs attendent aux arrêts · '+cap+' places en circulation</p>'+
   '<p class="sub" style="color:'+col+';font-weight:600">'+(A.k==='bad'?'🔴 ':A.k==='warn'?'🟠 ':A.k==='good'?'🟢 ':'ℹ️ ')+esc(A.t)+'</p>'+
   (A.a==='add'?'<div class="acts"><button class="btn" data-a="lplus" data-v="'+l.id+'">＋ Ajouter un véhicule</button></div>':A.a==='rm'?'<div class="acts"><button class="btn alt" data-a="fxrm" data-v="'+l.id+'">－ Retirer un véhicule (vendre)</button></div>':'')+
+  (typeof mobOn==='function'&&mobOn()?(()=>{const Y=lineWhy(l),cc={good:'#3a9a4a',warn:'#e0a020',bad:'#d9412b',info:'#6b7680'};return'<h3>Pourquoi ce résultat</h3>'+Y.rows.map(([a,b,k])=>'<p class="sub">'+a+' : <b style="color:'+cc[k]+'">'+b+'</b></p>').join('')+Y.tips.map(t=>'<p class="sub" style="color:#b5651d">💡 '+esc(t)+'</p>').join('')})():'')+
   '<h3>Où vont les voyageurs</h3>'+D.map(([n,q])=>'<p class="sub">'+esc(n)+bar(q/mx,'#2f6fb5')+q+'</p>').join('')+
   '<h3>Parcours</h3><div class="seg2"><button data-a="fxloop" data-v="0" class="'+(l.loop?'':'on')+'">Aller-retour</button><button data-a="fxloop" data-v="1" class="'+(l.loop?'on':'')+'">Boucle</button></div>'});
 const stExtra=()=>{const o=UI.sel.o,s=stSat(o),L=o.lvl||0,col=s>.7?'#d9412b':s>.45?'#e0a020':'#3a9a4a';
@@ -64,7 +65,8 @@ function covBuild(){const y=year(),pts=[...RD.stops.values()].filter(s=>!s.m&&!s
  const key=pts.map(p=>p[0]|0).join(',')+':'+W.towns.map(t=>townCount(t)>>4).join('.');if(key===COV.key&&COV.m)return COV.m;COV.key=key;if(COV.m)E.free(COV.m);
  const g=new Geo(),S=36,GR=[.25,.78,.35,.42],OR=[1,.62,.12,.42],RE=[.92,.2,.15,.42];
  for(const t of W.towns){const n=townCount(t);if(!n)continue;const cells=new Map();for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const s=t.slots[k];const key=Math.floor(s.x/S)+','+Math.floor(s.z/S);cells.set(key,(cells.get(key)||0)+1)}
-  for(const key of cells.keys()){const[i,j]=key.split(',').map(Number),x=(i+.5)*S,z=(j+.5)*S;let d=1e9;for(const p of pts){const q=Math.hypot(p[0]-x,p[1]-z)/p[2];if(q<d)d=q}
+  for(const key of cells.keys()){const[i,j]=key.split(',').map(Number),x=(i+.5)*S,z=(j+.5)*S;let d=1e9;
+   if(typeof mobOn==='function'&&mobOn()){let F=0;for(const s of mobStops()){if(!s.served&&!s.bus)continue;const r=s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0);F+=walkF(Math.hypot(s.x-x,s.z-z),[r[0]*Lv,r[1]*Lv])}d=F>=.75?1:F>.2?1.5:9}else for(const p of pts){const q=Math.hypot(p[0]-x,p[1]-z)/p[2];if(q<d)d=q}
    const col=d<=1?GR:d<=1.7?OR:RE,h=W.hAt(x,z)+.6,a=S*.46;g.quad(null,[x-a,h,z-a],[x+a,h,z-a],[x+a,h,z+a],[x-a,h,z+a],col)}}
  COV.m=E.mesh(g);return COV.m}
 {const _so=sceneObjs;sceneObjs=function(){const o=_so();try{if(UI&&(UI.tool==='stop'||UI.tool==='station')&&W.towns&&W.towns.length){const m=covBuild();if(m)o.push({m,mode:3,blend:true})}}catch(e){console.error(e)}return o}}

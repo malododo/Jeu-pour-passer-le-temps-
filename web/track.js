@@ -135,10 +135,15 @@ function stFrame(x,z,a){return{d:[Math.cos(a),Math.sin(a)],s:[-Math.sin(a),Math.
 function stRect(st,pad){const half=(st.n-1)/2*TRK;return{x0:-st.len/2-pad,x1:st.len/2+(st.term?20:0)+pad,z0:-half-7.5-pad,z1:half+6.8+(st.style>=1&&st.len>=52?37:st.style===1?27:23)+pad}}
 function toLocal(st,x,z){const f=stFrame(st.x,st.z,st.ang),dx=x-st.x,dz=z-st.z;return[dx*f.d[0]+dz*f.d[1],dx*f.s[0]+dz*f.s[1]]}
 function inStation(x,z,pad,skip){for(const st of TK.sts.values()){if(st===skip)continue;const[u,v]=toLocal(st,x,z),r=stRect(st,pad);if(u>r.x0&&u<r.x1&&v>r.z0&&v<r.z1)return st}return null}
+/* une gare ne doit jamais couper une route entre villes ni une rue où passe un bus */
+function stCutsRoad(st,x,z){if(typeof RD==='undefined'||!RD.edges.length||(G.gv|0)<6)return false;if(st.__rk!==RD.edges.length+':'+RD.stops.size){st.__rk=RD.edges.length+':'+RD.stops.size;const se=new Set();for(const s of RD.stops.values())se.add(s.e);
+  for(const l of G.lines){if(!l.bus)continue;const S=l.stops.map(id=>RD.stops.get(id)).filter(Boolean);for(let i=0;i<S.length;i++){const a=S[i],b=S[(i+1)%S.length];if(a&&b&&a.e!==b.e){const p=RD.route(a,b);if(p&&p.edges)for(const id of p.edges)se.add(id)}}}
+  st.__ce=RD.edges.filter(e=>e&&!e.dead&&!e.cut&&(e.kind==='route'||se.has(e.id))&&e.pts.some(q=>Math.abs(q.x-st.x)<260&&Math.abs(q.z-st.z)<260))}
+ for(const e of st.__ce)for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz||1,k=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/L));if(Math.hypot(a.x+dx*k-x,a.z+dz*k-z)<6)return true}return false}
 function stationCheck(st){const r=stRect(st,0),f=stFrame(st.x,st.z,st.ang);let mn=1e9,mx=-1e9,sum=0,c=0;
  for(let u=r.x0;u<=r.x1;u+=8)for(let v=r.z0;v<=r.z1;v+=6){const x=st.x+f.d[0]*u+f.s[0]*v,z=st.z+f.d[1]*u+f.s[1]*v;
   if(x<10||z<10||x>WD.MW-10||z>WD.MD-10)return'Hors de la carte';const h=W.h0At(x,z);if(h<1)return'Impossible sur l’eau';
-  if(W.inds.some(d=>Math.hypot(d.x-x,d.z-z)<55))return'Trop près d’une industrie';if(inStation(x,z,3,st))return'Chevauche une autre gare';
+  if(W.inds.some(d=>Math.hypot(d.x-x,d.z-z)<55))return'Trop près d’une industrie';if(inStation(x,z,3,st))return'Chevauche une autre gare';if(stCutsRoad(st,x,z))return'Couperait une route principale ou une ligne de bus';
   const hh=W.hAt(x,z);mn=Math.min(mn,hh);mx=Math.max(mx,hh);sum+=hh;c++}
  if(mx-mn>40)return'Terrain trop accidenté';
  for(const sg of TK.segs.values())for(const q of sg.sm){const[u,v]=toLocal(st,q.x,q.z);if(u>r.x0-2&&u<r.x1+2&&v>r.z0-2&&v<r.z1+2)return'Une voie traverse l’emplacement'}

@@ -119,7 +119,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   if(bestN<0)return null;const chain=[];let k=bestN;while(fe[k]>=0){chain.push([fe[k],k]);k=fr[k]}chain.reverse();
   const startNode=k;let pts=this.part(ea,A.s,startNode===ea.a?0:ea.len);
   for(const[eid,to]of chain){const e=this.edges[eid];pts=pts.concat(this.part(e,to===e.b?0:e.len,to===e.b?e.len:0).slice(1))}
-  pts=pts.concat(this.part(eb,bestN===eb.a?0:eb.len,B.s).slice(1));return pts},
+  pts=pts.concat(this.part(eb,bestN===eb.a?0:eb.len,B.s).slice(1));pts.edges=[ea.id,...chain.map(c=>c[0]),eb.id];return pts},
  part(e,s0,s1){const out=[this.at(e,s0)];const C=e.cum;if(s0<s1){for(let i=0;i<C.length;i++)if(C[i]>s0&&C[i]<s1)out.push(e.pts[i])}else{for(let i=C.length-1;i>=0;i--)if(C[i]<s0&&C[i]>s1)out.push(e.pts[i])}out.push(this.at(e,s1));return out},
  buildMesh(year){this.activate();this.bridgeProf();{let sg=0;for(const e of this.edges)if(e.av&&e.on)sg=(sg*31+e.id)>>>0;if(sg!==this.avSig){this.avSig=sg;if(typeof SC!=='undefined')SC.treeSrc=null}}
   /* maillage découpé en tuiles de 1 km : on ne reconstruit que les tuiles où quelque chose a changé (fini le gel à chaque construction) */

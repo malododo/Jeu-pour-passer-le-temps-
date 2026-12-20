@@ -129,7 +129,7 @@ function monthTick(){
  G.month++;const yr=year();
  for(const st of TK.sts.values())catchment(st);
  const allSt=[...TK.sts.values(),...RD.stops.values(),...RIV.stops.values()];
- W.towns.forEach((t,k)=>{const cov=allSt.filter(s=>s.served&&s.towns.includes(k));
+ if(typeof mobOn==='function'&&mobOn())mobTowns(allSt);else W.towns.forEach((t,k)=>{const cov=allSt.filter(s=>s.served&&s.towns.includes(k));
   if(cov.length){t.pop=Math.min((t.cum&&t.cum.length?t.cum[t.cum.length-1]:16000)*.98,t.pop*(1.005+(t.goods>0?.004:0)+(cov.some(s=>!s.bus)?.002:0))+2);const em=evPax(k);const D=typeof paxDemand==='function'?paxDemand(t,k):{w:t.pop/12,tou:0};for(const s of cov){const q=(D.w*(s.bus?.7:1)+D.tou*(s.bus?.5:1))/cov.length*em;addCargo(s,'pax',q);s.tq=(s.tq||0)*.7+D.tou*(s.bus?.5:1)/cov.length*em*.3;s.wq=(s.wq||0)*.7+D.w*(s.bus?.7:1)/cov.length*em*.3}}else t.pop*=1.001;t.goods=Math.max(0,(t.goods||0)*.85)});
  W.inds.forEach((d,k)=>{const cov=allSt.filter(s=>s.served&&s.inds.includes(k)),I=INDT[d.type];d.served=cov.length>0;if(!cov.length){d.last=0;return}
   if(I.prod){d.lvl=Math.min(4,d.lvl+.012);const p=I.base*d.lvl*evInd(k);d.last=p;for(const s of cov)addCargo(s,I.prod,p/cov.length)}

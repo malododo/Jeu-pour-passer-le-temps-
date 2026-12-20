@@ -42,14 +42,18 @@ function lkPlanBus(P){const{A,B}=P,taken=[],veh=lkBusVeh(A===B&&A.tier<=1);if(!v
  if(A===B){const R=A.Rs,a0=A.ang||0;stops=lkStops(A,[[A.x+Math.cos(a0)*R*.15,A.z+Math.sin(a0)*R*.15],...[0,2.1,4.2].map(k=>[A.x+Math.cos(a0+k)*R*.55,A.z+Math.sin(a0+k)*R*.55])],taken)}
  else{const ab=Math.atan2(B.z-A.z,B.x-A.x);stops=lkStops(A,[[A.x-Math.cos(ab)*A.Rs*.45,A.z-Math.sin(ab)*A.Rs*.45],[A.x+Math.cos(ab)*A.Rs*.1,A.z+Math.sin(ab)*A.Rs*.1]],taken)
   .concat(lkStops(B,[[B.x-Math.cos(ab)*B.Rs*.1,B.z-Math.sin(ab)*B.Rs*.1],[B.x+Math.cos(ab)*B.Rs*.45,B.z+Math.sin(ab)*B.Rs*.45]],taken))}
+ {/* un arrêt sur un bout de rue isolé ne sert à rien : on le retire */const pk=q=>q.old?anyStop(q.id):q,near=(q,t)=>Math.hypot(q.x-t.x,q.z-t.z);
+  const grp=A===B?[stops]:[stops.filter(q=>near(q,A)<=near(q,B)),stops.filter(q=>near(q,A)>near(q,B))];
+  stops=[].concat(...grp.map(g=>{if(g.length<2)return g;let best=[];for(const q of g){const comp=g.filter(o=>o===q||(RD.route(pk(q),pk(o))&&RD.route(pk(o),pk(q))));if(comp.length>best.length)best=comp}return best.length?best:g.slice(0,1)}))}
  if(stops.length<2){P.ok=false;P.why='Pas assez de rues pour poser des arrêts ici';return}
  P.stops=stops;const nNew=stops.filter(s=>!s.old).length;
  // la route existe-t-elle entre les arrêts ? sinon on propose d'en construire une
  if(A!==B){const ia=stops.findIndex(s=>Math.hypot(s.x-B.x,s.z-B.z)<Math.hypot(s.x-A.x,s.z-A.z));const sa=stops[Math.max(0,ia-1)],sb=stops[Math.max(1,ia)];
-  if(!RD.route(sa,sb)){const ab=Math.atan2(B.z-A.z,B.x-A.x),na=roadSnap(A.x+Math.cos(ab)*A.Rs*.9,A.z+Math.sin(ab)*A.Rs*.9,A.Rs),nb=roadSnap(B.x-Math.cos(ab)*B.Rs*.9,B.z-Math.sin(ab)*B.Rs*.9,B.Rs);
+  const pk2=q=>q.old?anyStop(q.id):q;if(!RD.route(pk2(sa),pk2(sb))||!RD.route(pk2(sb),pk2(sa))){const ab=Math.atan2(B.z-A.z,B.x-A.x),na=roadSnap(A.x+Math.cos(ab)*A.Rs*.9,A.z+Math.sin(ab)*A.Rs*.9,A.Rs),nb=roadSnap(B.x-Math.cos(ab)*B.Rs*.9,B.z-Math.sin(ab)*B.Rs*.9,B.Rs);
    const rp=na&&nb&&na.kind==='node'&&nb.kind==='node'?planRoad(na,nb):null;if(!rp||!rp.ok){P.ok=false;P.why=rp&&rp.why?'Route impossible : '+rp.why:'Aucune route ne relie ces villes';return}
    P.road=rp;let rl=0;for(let i=1;i<rp.pts.length;i++)rl+=Math.hypot(rp.pts[i].x-rp.pts[i-1].x,rp.pts[i].z-rp.pts[i-1].z);P.items.push(['Route de '+(rl/1000).toFixed(1)+' km entre les deux villes',rp.cost]);P.cost+=rp.cost;
    const sm=rp.pts.map((q,i)=>{const c=rp.pts[Math.min(rp.pts.length-1,i+1)],o=rp.pts[Math.max(0,i-1)],dx=c.x-o.x,dz=c.z-o.z,l=Math.hypot(dx,dz)||1;return{x:q.x,z:q.z,y:RD.y(q.x,q.z),tx:dx/l,tz:dz/l}});previewMesh([{sm}],true)}}
+ if(!P.road){const pk3=q=>q.old?anyStop(q.id):q;for(let k=0;k<stops.length;k++){const a=pk3(stops[k]),b=pk3(stops[(k+1)%stops.length]);if(!RD.route(a,b)){P.ok=false;P.why='Ces arrêts ne sont pas reliés par la route';return}}}
  if(nNew)P.items.push([nNew+(nNew>1?' nouveaux arrêts':' nouvel arrêt')+(stops.length>nNew?' (+'+(stops.length-nNew)+' déjà en place)':''),nNew*2000]);P.cost+=nNew*2000;
  P.items.push(['Ligne de bus '+(A===B?'dans '+A.name:A.name+' ↔ '+B.name),0]);P.veh=veh;P.items.push(['1 × '+veh.n,veh.p]);P.cost+=veh.p}
 function lkPlanRail(P){const{A,B}=P,cons=lkRailCons();if(!cons){P.ok=false;P.why='Aucun train disponible';return}

@@ -14,11 +14,12 @@ function rebuildTrees(){
  if(SC.treeSrc!==W.trees){SC.treeSrc=W.trees;full=true;for(const ch of SC.tchunks)ch.list=[];for(const t of W.trees)SC.tchunks[treeKey(t.x,t.z)].list.push(t)}
  const keys=full||!SC.tdirty?SC.tchunks.map((c,i)=>i):[...SC.tdirty];SC.tdirty=new Set();const m=new Float32Array(16);
  /* les arbres d'avenue n'apparaissent qu'avec leur avenue */const vis=t=>t.ok&&!(t.e!=null&&RD.edges[t.e]&&!RD.edges[t.e].on);
- for(const k of keys){const ch=SC.tchunks[k],n=[0,0,0];for(const t of ch.list)if(vis(t))n[t.t]++;if(!ch.d&&n[0]+n[1]+n[2]){ch.d=E.clone(MOD.treeD);ch.c=E.clone(MOD.treeC);ch.p=E.clone(MOD.treeP)}if(!ch.d)continue;
-  E.inst(ch.d,n[0]);E.inst(ch.c,n[1]);E.inst(ch.p,n[2]);
+ for(const k of keys){const ch=SC.tchunks[k],n=[0,0,0,0,0];for(const t of ch.list)if(vis(t))n[t.t]++;if(!ch.d&&n[0]+n[1]+n[2]+n[3]+n[4]){ch.d=E.clone(MOD.treeD);ch.c=E.clone(MOD.treeC);ch.p=E.clone(MOD.treeP)}if(!ch.d)continue;
+  if(n[3]&&!ch.q&&MOD.treePin)ch.q=E.clone(MOD.treePin);if(n[4]&&!ch.a&&MOD.treePalm)ch.a=E.clone(MOD.treePalm);
+  E.inst(ch.d,n[0]);E.inst(ch.c,n[1]);E.inst(ch.p,n[2]);if(ch.q)E.inst(ch.q,n[3]);if(ch.a)E.inst(ch.a,n[4]);
   for(const t of ch.list){if(!vis(t))continue;const h=W.hAt(t.x,t.z)-.3,v=.85+t.c*.3;M4.trs(t.x,h,t.z,t.c*6.28,t.s,t.s*(.9+t.c*.3),t.s,m);
-   if(t.t===1)E.put(ch.c,m,.95*v,v,.95*v,1);else if(t.t===2)E.put(ch.p,m,v,1.02*v,.9*v,1);else E.put(ch.d,m,(.9+t.c*.25)*v,v,.85*v,1)}
-  E.flush(ch.d);E.flush(ch.c);E.flush(ch.p);ch.y=W.hAt(ch.x,ch.z)}}
+   if(t.t===1)E.put(ch.c,m,.95*v,v,.95*v,1);else if(t.t===2)E.put(ch.p,m,v,1.02*v,.9*v,1);else if(t.t===3){if(ch.q)E.put(ch.q,m,v,v,v,1)}else if(t.t===4){if(ch.a)E.put(ch.a,m,v,v,v,1)}else E.put(ch.d,m,(.9+t.c*.25)*v,v,.85*v,1)}
+  E.flush(ch.d);E.flush(ch.c);E.flush(ch.p);if(ch.q)E.flush(ch.q);if(ch.a)E.flush(ch.a);ch.y=W.hAt(ch.x,ch.z)}}
 function clearTreesNear(pts,r){let ch=false;if(SC.treeSrc!==W.trees)rebuildTrees();if(!SC.tdirty)SC.tdirty=new Set();const seen=new Set();
  for(const p of pts)for(const dx of[-r,r])for(const dz of[-r,r])seen.add(treeKey(p.x+dx,p.z+dz));
  for(const k of seen){const c=SC.tchunks[k];for(const t of c.list){if(!t.ok)continue;for(const p of pts){if(Math.abs(p.x-t.x)<r&&Math.abs(p.z-t.z)<r&&Math.hypot(p.x-t.x,p.z-t.z)<r){t.ok=false;ch=true;SC.tdirty.add(k);break}}}}return ch}
@@ -54,7 +55,7 @@ function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base});if(RD.tiles)for(
   // niveau de détail selon la distance à l'œil : complet, allégé, très allégé et éclairci
   const lv=de<260?0:de<1500?1:2,fr=lv<2?0:Math.max(.3,.7-de/9000),sh=lv<2;
   const D=lv===0?ch.d:E.lod(ch.d,lv===1?L.treeD:L.treeD2),Cc=lv===0?ch.c:E.lod(ch.c,lv===1?L.treeC:L.treeC2),P=lv===0?ch.p:E.lod(ch.p,lv===1?L.treeP:L.treeP2);
-  o.push({m:D,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr},{m:Cc,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr},{m:P,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr})}
+  o.push({m:D,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr},{m:Cc,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr},{m:P,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr});if(ch.q)o.push({m:ch.q,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr});if(ch.a)o.push({m:ch.a,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr})}
  townObjs(o,cx,cz,BR,dist);
  for(const d of W.inds){if(Math.hypot(d.x-cx,d.z-cz)>BR)continue;o.push({m:MOD.ind[d.type],M:d.M||(d.M=indMatrix(d)),shadow:true,cull:[d.x,W.hAt(d.x,d.z),d.z,80]})}
  const BIGM={basilique:1,opera:1,notredame:1,cathedrale:1,tour_fer:1,chateau:1,beffroi:1,abbaye:1,arenes:1,grande_roue:1,phare:1,moulin:1,chateau_eau:1,arc:1,eglise:1,mairie:1};

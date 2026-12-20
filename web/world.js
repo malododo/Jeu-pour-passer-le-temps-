@@ -49,12 +49,13 @@ const W={
   const smp=[];for(let k=0;k<raw.length;k+=37)smp.push(raw[k]);smp.sort((a,b)=>a-b);const wl=smp[(smp.length*.23)|0],hi=smp[(smp.length*.997)|0];
   const H=new Float32Array(NX*NZ);for(let k=0;k<H.length;k++){const t=(raw[k]-wl)/(hi-wl);H[k]=t>0?Math.pow(t,1.5)*78:Math.max(-24,t*90)}
   // massifs montagneux (nouvelles parties) : un ou deux, loin des bords
-  if(W.gv>=3){const nm=1+(r()<.5?1:0),nmo=mkNoise(seed+9);for(let q=0;q<nm;q++){const cx=WD.MW*(.15+.7*r()),cz=WD.MD*(.18+.64*r()),RR=1800+r()*1400,ax=.7+r()*.6;
+  if(W.gv>=6&&typeof regionsTerrain==='function')regionsTerrain(H,NX,NZ,G,seed,r);
+  if(W.gv>=3&&W.gv<6){const nm=1+(r()<.5?1:0),nmo=mkNoise(seed+9);for(let q=0;q<nm;q++){const cx=WD.MW*(.15+.7*r()),cz=WD.MD*(.18+.64*r()),RR=1800+r()*1400,ax=.7+r()*.6;
     for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=i*G,z=j*G,dx=(x-cx)/(RR*ax),dz=(z-cz)/RR,d=Math.hypot(dx,dz);if(d>1)continue;const k=j*NX+i;if(H[k]<1)continue;
      const fall=Math.pow(1-d*d,2.2),r1=1-Math.abs(nmo(x/520,z/520)*2-1),r2=1-Math.abs(nmo(x/210+40,z/210)*2-1);H[k]+=fall*(30+170*(r1*r1*.65+r2*r2*.35)*Math.min(1,(1-d)*2.2))}}}
   // deux rivières sinueuses
-  const rivers=[x=>WD.MD*(.32+.36*nr(x/4200,3.3))+Math.sin(x/900+seed%7)*220,x=>WD.MD*(.6+.3*nr(x/3800,7.7))+Math.sin(x/700+seed%5)*180];this.riverZ=rivers[0];
-  for(const rz of rivers){const x0=WD.MW*(.08+.3*r()),x1=WD.MW*(.62+.3*r());for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=i*G;if(x<x0||x>x1)continue;const z=j*G,d=Math.abs(z-rz(x)),k=j*NX+i;
+  const g6=W.gv>=6,rivers=g6?[x=>WD.MD*(.22+.24*nr(x/4200,3.3))+Math.sin(x/900+seed%7)*220,x=>WD.MD*(.44+.2*nr(x/3800,7.7))+Math.sin(x/700+seed%5)*180]:[x=>WD.MD*(.32+.36*nr(x/4200,3.3))+Math.sin(x/900+seed%7)*220,x=>WD.MD*(.6+.3*nr(x/3800,7.7))+Math.sin(x/700+seed%5)*180];this.riverZ=rivers[0];
+  for(const rz of rivers){const x0=g6?WD.MW*(.03+.12*r()):WD.MW*(.08+.3*r()),x1=g6?WD.MW*(.42+.15*r()):WD.MW*(.62+.3*r());for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=i*G;if(x<x0||x>x1)continue;const z=j*G,d=Math.abs(z-rz(x)),k=j*NX+i;
    const wid=sstep(x0,x0+1500,x);if(d<150){const w=sstep(18+wid*10,150,d),e=sstep(x0,x0+450,x)*(1-sstep(x1-450,x1,x)),cv=H[k]*w-5.5*(1-w);H[k]=Math.min(H[k],H[k]*(1-e)+cv*e)}}}/* fondu aux deux bouts : plus de mur en travers de la vallée */
   // bords en pente douce vers le socle
   this.H0=H;this.Hh=Float32Array.from(H);
@@ -98,7 +99,7 @@ const W={
   let v=0;const put=(gi,gj,dy)=>{gi=Math.min(NX-1,gi);gj=Math.min(NZ-1,gj);const k=gj*NX+gi,h=H[k];
    const hl=H[gj*NX+Math.max(0,gi-st)],hr=H[gj*NX+Math.min(NX-1,gi+st)],hd=H[Math.max(0,gj-st)*NX+gi],hu=H[Math.min(NZ-1,gj+st)*NX+gi];
    let nx=hl-hr,ny=2*G*st,nz=hd-hu;const l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;const x=gi*G,z=gj*G;
-   P[v*3]=x;P[v*3+1]=h+dy;P[v*3+2]=z;N[v*3]=nx;N[v*3+1]=ny;N[v*3+2]=nz;const c=this.groundCol(x,z,h,1-ny,k);Cc[v*4]=c[0];Cc[v*4+1]=c[1];Cc[v*4+2]=c[2];Cc[v*4+3]=0;v++};
+   P[v*3]=x;P[v*3+1]=h+dy;P[v*3+2]=z;N[v*3]=nx;N[v*3+1]=ny;N[v*3+2]=nz;const c=this.groundCol(x,z,h,1-ny,k);Cc[v*4]=c[0];Cc[v*4+1]=c[1];Cc[v*4+2]=c[2];Cc[v*4+3]=W.gv>=6&&typeof regionAt==='function'?regionAt(x,z)*.25:0;v++};
   const i0=t.i*T,j0=t.j*T;for(let b=0;b<n;b++)for(let a=0;a<n;a++)put(i0+a*st,j0+b*st,0);
   const sk=v;for(let a=0;a<n;a++)put(i0+a*st,j0,-14);for(let a=0;a<n;a++)put(i0+a*st,j0+(n-1)*st,-14);for(let b=0;b<n;b++)put(i0,j0+b*st,-14);for(let b=0;b<n;b++)put(i0+(n-1)*st,j0+b*st,-14);
   const I=new Uint32Array((n-1)*(n-1)*6+4*(n-1)*6);let q=0;

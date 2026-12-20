@@ -228,7 +228,9 @@ const TPAL=[
  {w:['#ebe2ce','#ddd2b8','#efe8d8','#d8c9a8','#e4d6bf','#e8dcc4','#d2c4a6'],r:['#4f565f','#5a5f66','#9c4a36','#8a4b3a','#6a5f58','#7d3d30'],tim:.18,brk:.08},
  {w:['#efd7aa','#e8c493','#f2e4c6','#dfb487','#e9cfae','#e3bba0','#f0dcc0'],r:['#c4643e','#b9583a','#cf7a4c','#a9503a','#bf7a52'],tim:0,brk:.02,hip:.55},
  {w:['#a5543e','#b0624a','#9a4b38','#b86f55','#8f4433','#e6dcc6','#a85c45'],r:['#3f4349','#4a4f57','#59443b','#6a3f33','#46494f'],tim:.22,brk:.7},
- {w:['#e6dcc6','#ddd0b6','#e9e2d2','#d6c8ab','#e2d5bd','#ebe3d1','#efe0bf','#e3cfae','#d9d6cf','#f1e6d0','#e8d3b5','#cfc6b8'],r:['#7d858c','#6b737a','#8a9096','#5f676e'],tim:0,brk:.04}];
+ {w:['#e6dcc6','#ddd0b6','#e9e2d2','#d6c8ab','#e2d5bd','#ebe3d1','#efe0bf','#e3cfae','#d9d6cf','#f1e6d0','#e8d3b5','#cfc6b8'],r:['#7d858c','#6b737a','#8a9096','#5f676e'],tim:0,brk:.04},
+ {w:['#e8a24e','#e48c6e','#f0c05a','#e9a07a','#d9785a','#f1d08a','#efc89a','#f3e3c8'],r:['#c4643e','#cf7a4c','#b9583a','#d08356'],tim:0,brk:0,hip:.7},
+ {w:['#e6e0d2','#d9d2c2','#8a6040','#cfc8b8','#7d5536','#e2d8c4'],r:['#3f4349','#4a4f57','#5b4a40','#53585f'],tim:.3,brk:0}];
 const ZINCS=['#6f777e','#7d8890','#5d646b','#8a9399','#4f565e','#8b9aa8','#9aa4ad','#6b7f8f','#7e8a84','#a0a8b0'],SHOPF=['#2f5b46','#7a2f2f','#2d4a73','#3b3b3b','#8a6a2e','#5a2d4f','#2e6a6a'];
 const TK_KEYS=['w','g','h','ms','f','sw','dm','bl','aw','c','tu','tr','tp','te','mc'];
 function buildTown(t,year){let o=SC.towns[t.ti];
@@ -272,7 +274,7 @@ continue}
   else if(z==='farm')kind='ferme';
   else{kind=r1<.16?'villa':'maison';if(big&&r1>.965)kind='atelier';if(year>=1956&&big&&S.f<.85&&r2<.07)kind='barre'}
   if(W.gv>=3&&kind!=='hauss'&&kind!=='moderne'&&kind!=='tour'&&kind!=='barre'&&kind!=='atelier'){const rr=rng(t.seed*31+k*7919+3),zz=z==='core'||z==='inner'||z==='farm'?z:'sub';
-   const fam=kind==='commerce'?'boutique':kind==='ferme'?(t.style===1?'mas':'longere'):pickFam(rr,t.style|0,zz,year);genBuilding({P,wall,plain,gable},rr,fam,year,w,l);continue}
+   const fam=kind==='commerce'?'boutique':kind==='ferme'?(t.style===1||t.style===4?'mas':t.style===5?'savoyard':'longere'):pickFam(rr,t.style|0,zz,year);genBuilding({P,wall,plain,gable},rr,fam,year,w,l);continue}
   const tim=r3<pal.tim&&year<1950,brick=r3>1-pal.brk,code=tim?.965:brick?.945:1;
   if(kind==='hauss'){const fl=paris?4+Math.floor(r2*3.2+(1-Math.min(1,S.f||0))*1.2):4+(r2<.4?1:0),H=4+(fl-1)*3.1,col=pk(TPAL[3].w,(r2*7.31+r3*3.7)%1);wall(0,0,w,H,l,col,.99);
    if(paris&&r1<.6)plain(0,0,0,w+.18,3.7,l+.18,C(SHOPF[Math.floor(r3*SHOPF.length)%SHOPF.length]));

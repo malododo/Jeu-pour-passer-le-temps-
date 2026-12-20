@@ -19,6 +19,10 @@ const BFAM={
  flamande:{y0:1650,w:['#a5543e','#9a4b38','#b0624a','#8f4433','#b86f55'],r:['#3f4349','#4a4f57','#59443b'],code:.945},
  resid70:{y0:1966,w:['#e8e2d6','#dcd8cc','#efe9dc','#d9dfe2','#eadcc4','#d6d0c0'],r:['#7d858c'],code:.9},
  grandmag:{y0:1880,w:['#f1e6d2','#efe0c4','#e8dcc8','#f3e9d6'],r:['#5f676e'],code:.98},
+ nicois:{y0:1800,w:['#e8a24e','#e48c6e','#f0c05a','#e9a07a','#d9785a','#f1d08a','#e6b06a','#dd8a5e','#efc89a','#e9946a'],r:['#c4643e','#cf7a4c','#b9583a','#d08356'],code:1},
+ villaRiv:{y0:1860,w:['#f3e3c8','#f1d6c8','#f6ead2','#e9d8e6','#f3e0b6','#dfe9e0','#f4d9b0'],r:['#c4643e','#cf7a4c','#b9583a'],code:1},
+ savoyard:{y0:1750,w:['#8a6040','#7d5536','#9a6c48','#6e4a30'],r:['#4a4f57','#5b4a40','#3f4349','#6a5f58'],code:.965},
+ immAlp:{y0:1820,w:['#e6e0d2','#d9d2c2','#efe9dc','#cfc8b8','#e2d8c4'],r:['#3f4349','#4a4f57','#53585f'],code:1},
  boutique:{y0:1800,w:['#efe3cc','#e8d4b0','#f1e6d0','#e3c9a3','#ece1cb','#f3e2c2','#d8e2e8','#f0d4c8','#e4e8d4'],r:['#4f565f','#9c4a36','#8a4b3a','#5a5f66'],code:.98}};
 const AWN2=['#b03a2e','#2e6b3f','#2c4f7c','#c8892a','#7a2f4a','#3d6b6b','#d0632c','#5a4a8c'];
 // familles possibles selon la région (style de la ville) et la zone
@@ -27,6 +31,8 @@ const BREG=[
  {core:['mas','immeuble','boutique','bourg','resid70'],inner:['mas','bourg','maitre','meuliere','villa30'],sub:['mas','pav60','mas','bourg','basque','villa30'],farm:['mas']},
  {core:['brique','immeuble','boutique','colombage','flamande','flamande'],inner:['brique','colombage','maitre','bourg','flamande','resid70'],sub:['brique','pav60','longere','bretonne','colombage','flamande'],farm:['longere','bretonne']},
  {core:['immeuble','boutique','boutique','artdeco','maitre','grandmag','resid70'],inner:['immeuble','maitre','meuliere','artdeco','villa30','resid70'],sub:['meuliere','pav60','maitre','bourg','chalet','villa30'],farm:['longere']}];
+BREG[4]={core:['nicois','nicois','immeuble','boutique','nicois','resid70'],inner:['nicois','villaRiv','nicois','mas','resid70'],sub:['villaRiv','mas','villaRiv','pav60','mas'],farm:['mas']};
+BREG[5]={core:['immAlp','immAlp','boutique','savoyard','immAlp'],inner:['savoyard','immAlp','chalet','savoyard'],sub:['chalet','savoyard','chalet','pav60'],farm:['savoyard']};
 function pickFam(r,region,zone,year){const L=(BREG[region]||BREG[0])[zone]||BREG[0].sub;for(let k=0;k<8;k++){const f=L[(r()*L.length)|0];if(BFAM[f].y0<=year)return f}return'bourg'}
 /* construit un bâtiment de la famille fam dans une parcelle w×l ; ctx fournit P/wall/plain/gable */
 function genBuilding(ctx,r,fam,year,w,l){const F=BFAM[fam],pk=a=>C(a[(r()*a.length)|0]),wc=pk(F.w),rc=pk(F.r),{P,wall,plain,gable}=ctx;
@@ -56,6 +62,18 @@ function genBuilding(ctx,r,fam,year,w,l){const F=BFAM[fam],pk=a=>C(a[(r()*a.leng
  case'basque':{const H=2*3.1+.6,bw=w*(.85+r()*.1),bl=l*(.75+r()*.15);wall(0,0,bw,H,bl,wc,.965);gable(0,H,0,bw+.8,2+bw*.2,bl+.8,rc,true);chim(bw*.2,H+1,0,1);if(r()<.5)P('bl',0,3.6,0,0,bw*.7,1,bl+.3,C('#7a2a22'),1);garden(bw,bl,0);break}
  case'bretonne':{const fl=1+((r()*2)|0),H=fl*3.1+.6,bw=w*(.85+r()*.15),bl=l*(.7+r()*.15),ph=3.8+r()*1.2;wall(0,0,bw,H,bl,wc,1);gable(0,H,0,bw+.2,ph,bl+.4,rc,false);
   plain(-bw*.5+.3,H,0,.7,ph*.8,1.4,wc);plain(bw*.5-.3,H,0,.7,ph*.8,1.4,wc);chim(-bw*.5+.3,H+ph*.8,0,1.3);chim(bw*.5-.3,H+ph*.8,0,1.3);if(r()<.7)P('dm',0,H,0,0,bw*.6,ph,bl,WH,1);garden(bw,bl,0);break}
+ case'nicois':{/* immeuble niçois : façade ocre ou rose, volets verts, balcons en fer forgé, toit de tuiles presque plat */const fl=3+((r()*3)|0),H=fl*3.15+.6,bw=w*(.92+r()*.08),bl=l*(.78+r()*.15);
+  wall(0,0,bw,H,bl,wc,1);plain(0,H-.05,0,bw+.6,.35,bl+.6,C('#efe4cc'));P('h',0,H+.3,0,0,bw+.5,.9+bw*.04,bl+.5,rc,1);
+  for(let f=1;f<fl;f++)if(r()<.75)P('bl',0,f*3.15+.3,0,0,bw*.92,1,bl+.35,C('#3a3d40'),1);chim(bw*.3,H+.6,0,.8);break}
+ case'villaRiv':{/* villa Belle Époque : enduit pastel, corniche, tour d'angle, jardin méditerranéen */const fl=2+((r()*2)|0),H=fl*3.3+.6,bw=w*(.7+r()*.15),bl=l*(.62+r()*.15);
+  wall(0,0,bw,H,bl,wc,1);plain(0,H-.1,0,bw+.5,.4,bl+.5,WH);P('h',0,H+.3,0,0,bw+.6,1.3+bw*.05,bl+.6,rc,1);
+  if(r()<.45){const tx=bw*.5*(r()<.5?1:-1),tz=bl*.35;P('tu',tx,0,tz,0,3.2,H+2.2,3.2,wc,1)}
+  if(r()<.6)P('bl',0,3.6,0,0,bw*.6,1,bl+.5,WH,1);for(let i=0;i<2;i++)tree((r()-.5)*w*.9,-l*.5-1.5-r()*2);plain(0,0,l*.5+1.4,w+1.5,1,.35,WH);break}
+ case'savoyard':{/* ferme savoyarde : soubassement de pierre, étage en bois, grand toit très débordant, balcon courant */const H=2*3.1+.6,bw=w*(.8+r()*.12),bl=l*(.72+r()*.15);
+  plain(0,0,0,bw,3.1,bl,STONE);P('w',0,3.1,0,0,bw,H-3.1,bl,wc,.965);gable(0,H,0,bw+3,2.4+bw*.2,bl+2.6,rc,true);
+  P('bl',0,3.5,0,0,bw+1.6,1,bl+1.8,WOOD,1);chim(-bw*.2,H+1.6,0,1);if(r()<.5){for(let i=0;i<3;i++)plain(-bw*.5-1.2,0,-bl*.3+i*1.2,1.2,1.1,1,C('#8a6a44'))}garden(bw,bl,0);break}
+ case'immAlp':{/* immeuble de bourg alpin : pierre claire, toit d'ardoise pentu, lucarnes */const fl=2+((r()*3)|0),H=fl*3.1+.6,bw=w*(.88+r()*.1),bl=l*(.75+r()*.15),ph=3+bl*.28;
+  wall(0,0,bw,H,bl,wc,1);plain(0,0,0,bw+.15,.9,bl+.15,STONE);gable(0,H,0,bw+.6,ph,bl+.6,rc,false);P('dm',0,H,0,0,bw,ph,bl,WH,1);chim(bw*.35,H+ph*.5,0,1);if(fl>=3&&r()<.5)P('bl',0,3.5,0,0,bw*.8,1,bl+.3,WOOD,1);break}
  case'chalet':{const H=2*3.1+.4,bw=w*(.75+r()*.15),bl=l*(.7+r()*.15);plain(0,0,0,bw,1.2,bl,STONE);P('w',0,1.2,0,0,bw,H-1.2,bl,wc,.965);gable(0,H,0,bw+2.4,1.8+bw*.18,bl+2.2,rc,true);
   P('bl',0,3.8,0,0,bw+1,1,bl+1.4,WOOD,1);chim(bw*.25,H+1.2,-bl*.2,1);garden(bw,bl,0);break}
  case'maitre':{const fl=2+((r()*2)|0),H=fl*3.3+.8,bw=Math.min(w*.9,9+r()*4),bl=Math.min(l*.85,8+r()*3),ph=2.6+r()*1.6;wall(0,0,bw,H,bl,wc,1);plain(0,0,0,bw+.2,.9,bl+.2,STONE);plain(0,H-.35,0,bw+.4,.35,bl+.4,STONE);
