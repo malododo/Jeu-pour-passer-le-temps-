@@ -247,7 +247,7 @@ function anyStop(id){return TK.sts.get(id)||RD.stops.get(id)}
 function busInfo(id){return RVEHI[id]}
 function buyBus(line,id,liv){const v=RVEHI[id],st=RD.stops.get(line.stops[0]);if(!st)return'Ligne sans arrêt';if(G.money<v.p)return'Fonds insuffisants';
  const vm=vMode(v),pre={route:v.cg?'Camion ':'Bus ',eau:'Bateau ',air:'Avion '}[vm],b={id:G.nid++,bus:true,name:pre+(G.buses.filter(o=>vMode(RVEHI[o.v])===vm&&!!RVEHI[o.v].cg===!!v.cg).length+1),line:line.id,v:id,liv,k:1%line.stops.length,st:'dwell',t:3+Math.random()*4,sp:0,F:0,path:null,cargo:{c:null,q:0,from:0,t0:0},py:0,ply:0,built:year(),cur:st.id};
- spend(v.p);G.buses.push(b);for(const s of line.stops){const o=RD.stops.get(s);if(o)o.served=true}return b}
+ spend(v.p,'buy');G.buses.push(b);for(const s of line.stops){const o=RD.stops.get(s);if(o)o.served=true}return b}
 function busDepart(b){const line=lineGet(b.line);if(!line||line.stops.length<2){b.st='nopath';b.msg='Ligne incomplète';b.t=3;return}
  b.k%=line.stops.length;const A=stopGet(b.cur),B=stopGet(line.stops[b.k]);if(!A||!B){b.st='nopath';b.msg='Arrêt supprimé';b.t=3;return}
  const vm=vMode(RVEHI[b.v]);let P;
@@ -273,11 +273,11 @@ function upBus(b,dt){if(b.st!=='run'){b.t-=dt;if(b.t<=0)busDepart(b);return}
  if(b.F>=end-.05){b.F=end;const st=stopGet(b.dst);b.cur=b.dst;b.st='dwell';b.sp=0;
   if(st){st.served=true;const cg=b.cargo;if(cg.q&&accepts(st,cg.c)){const fr=stopGet(cg.from)||TK.sts.get(cg.from),dist=fr?Math.hypot(fr.x-st.x,fr.z-st.z)/1000:.3;
     const secs=Math.max(5,(G.month+G.acc/MONTH-cg.t0)*MONTH),kmh=dist/(secs/3600),pay=Math.round(cg.q*(CARGO[cg.c].b+CARGO[cg.c].r*Math.max(.2,dist))*(.65+.35*Math.min(1,kmh/60))*revMult(st)*(vm==='air'?1.7:vm==='eau'?1.1:1));
-    if(!b.own)delivered(st,cg.c,cg.q,cg.from);if(pay>0&&b.own)rivEarn(b,pay,cg);else if(pay>0){earn(pay);b.py+=pay;G.stats.del+=cg.q;if(cg.c==='pax'){G.stats.pax+=cg.q;G.stats.bus=(G.stats.bus||0)+cg.q}else G.stats.frt=(G.stats.frt||0)+cg.q;G.pops.push({x:st.x,y:RD.y(st.x,st.z)+12,z:st.z,t:'+'+fmt(pay),c:'#ffe27a',l:0})}b.cargo={c:null,q:0,from:0,t0:0}}}
+    if(!b.own)delivered(st,cg.c,cg.q,cg.from);if(pay>0&&b.own)rivEarn(b,pay,cg);else if(pay>0){earn(pay,'road');b.py+=pay;G.stats.del+=cg.q;if(cg.c==='pax'){G.stats.pax+=cg.q;G.stats.bus=(G.stats.bus||0)+cg.q}else G.stats.frt=(G.stats.frt||0)+cg.q;G.pops.push({x:st.x,y:RD.y(st.x,st.z)+12,z:st.z,t:'+'+fmt(pay),c:'#ffe27a',l:0})}b.cargo={c:null,q:0,from:0,t0:0}}}
   const line=lineGet(b.line);b.t=6+(b.cargo.q||0)*.05;if(line)b.k=(b.k+1)%line.stops.length;checkObj()}}
 function busPos(b,d){const P=b.path,C=b.cum;let lo=0,hi=C.length-1;d=Math.max(0,Math.min(C[hi],d));while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}
  const a=P[lo],c=P[hi],k=(d-C[lo])/((C[hi]-C[lo])||1),x=a.x+(c.x-a.x)*k,z=a.z+(c.z-a.z)*k;return{x,z,y:a.y!=null?a.y+(c.y-a.y)*k:RD.y(x,z),dx:c.x-a.x,dz:c.z-a.z,dy:a.y!=null?c.y-a.y:0}}
-function sellBus(b){const v=RVEHI[b.v],val=v.p*Math.max(.15,.5-(year()-b.built)*.03);earn(val);G.yr.inc-=val;G.xp-=val;G.buses=G.buses.filter(x=>x!==b);return val}
+function sellBus(b){const v=RVEHI[b.v],val=v.p*Math.max(.15,.5-(year()-b.built)*.03);earn(val,'_');G.yr.inc-=val;G.xp-=val;G.buses=G.buses.filter(x=>x!==b);return val}
 
 function updateXings(dt){const X=RD.xings;if(!X||!X.length)return;
  for(const x of X){let c=false;for(const tr of G.trains){if(!tr.pos||tr.st!=='run'&&!tr.pos.some(p=>Math.abs(p[0]-x.x)<14&&Math.abs(p[2]-x.z)<14))continue;

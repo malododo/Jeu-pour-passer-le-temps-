@@ -19,8 +19,8 @@ const fmtk=n=>Math.abs(n)>=1e6?(n<0?'−':'')+(Math.abs(n)/1e6).toLocaleString('
 const TOWN_ACC=['pax','march','carburant','acier'];
 const accepts=(st,c)=>TOWN_ACC.includes(c)?st.towns.length>0:st.inds.some(k=>(INDT[W.inds[k].type].acc||[]).includes(c));
 const supplies=st=>{const r=[];if(st.towns.length)r.push('pax');for(const k of st.inds){const p=INDT[W.inds[k].type].prod||INDT[W.inds[k].type].out;if(p&&!r.includes(p))r.push(p)}return r};
-function spend(v,what){G.money-=v;G.yr.cost+=v}
-function earn(v){G.money+=v;G.yr.inc+=v;G.xp+=v;checkLevel()}
+function spend(v,what){G.money-=v;G.yr.cost+=v;const c=G.yr.cat||(G.yr.cat={});const k=what||'build';c[k]=(c[k]||0)+v}
+function earn(v,what){G.money+=v;G.yr.inc+=v;if(what!=='_'){const c=G.yr.icat||(G.yr.icat={});const k=what||'other';c[k]=(c[k]||0)+v}G.xp+=v;checkLevel()}
 
 /* ---------- gares ---------- */
 function townRad(t){const n=townCount(t);return n?t.slots[n-1].d*.8:60}
@@ -49,7 +49,7 @@ function buyTrain(line,cons,liv,name){
  const sg=freePlatform(st,ci.L,-1,TK.sts.get(line.stops[1%line.stops.length]));if(!sg)return'Aucun quai libre à '+st.name;
  const tr={id:G.nid++,name:name||('Train '+(G.trains.length+1)),line:line.id,cons:cons.slice(),liv:liv,k:1%line.stops.length,st:'dwell',t:6,v:0,F:0,flip:false,
   cargo:cons.map(()=>({c:null,q:0,from:0,t0:0})),py:0,ply:0,built:year(),sm:0};
- placeAt(tr,sg,1);spend(ci.price);G.trains.push(tr);for(const id of line.stops){const s=TK.sts.get(id);if(s)s.served=true}return tr}
+ placeAt(tr,sg,1);spend(ci.price,"buy");G.trains.push(tr);for(const id of line.stops){const s=TK.sts.get(id);if(s)s.served=true}return tr}
 function placeAt(tr,sg,dir){const ci=consInfo(tr.cons),L=ci.L,len=sg.len,head=Math.min(len-1,Math.max(Math.min(L,len-1),len/2+L/2));
  const s=dir>0?head:len-head,tail=Math.max(0,Math.min(len,s-dir*L));
  tr.at={sg:sg.id,s,dir};tr.route=[{sg,dir,from:tail,to:s,c0:0,c1:Math.abs(s-tail),rel:false}];tr.F=Math.abs(s-tail);TK.res.set(sg.id,tr.id)}
@@ -96,13 +96,13 @@ function arrive(tr){
    const pay=cg.q*(CARGO[cg.c].b+Math.max(.3,dist)*CARGO[cg.c].r)*sf*revMult(st,true);inc+=pay;G.stats.del+=cg.q;if(cg.c==='pax')G.stats.pax+=cg.q;else G.stats.frt=(G.stats.frt||0)+cg.q;
    delivered(st,cg.c,cg.q,cg.from);
    units+=cg.q;cg.q=0;cg.c=null});
-  if(inc>0){inc=Math.round(inc);earn(inc);tr.py+=inc;G.pops.push({x:st.x,y:st.y+16,z:st.z,t:'+'+fmt(inc),c:'#ffe27a',l:0})}
+  if(inc>0){inc=Math.round(inc);earn(inc,'rail');tr.py+=inc;G.pops.push({x:st.x,y:st.y+16,z:st.z,t:'+'+fmt(inc),c:'#ffe27a',l:0})}
   // chargement
   const others=line?line.stops.filter(id=>id!==st.id).map(id=>TK.sts.get(id)).filter(Boolean):[];
   tr.cons.forEach((id,i)=>{const v=VEHI[id];if(v.k!=='wag')return;const cg=tr.cargo[i];if(cg.q>0)return;const c=v.cg;
    if(!others.some(o=>accepts(o,c)))return;const q=Math.min(v.cap,Math.floor(st.cargo[c]||0));if(q<=0)return;st.cargo[c]-=q;cg.c=c;cg.q=q;cg.from=st.id;cg.t0=G.month+G.acc/MONTH;units+=q})}
  tr.t=10+units*.04;if(line)tr.k=(tr.k+1)%line.stops.length;checkObj()}
-function sellTrain(tr){const ci=consInfo(tr.cons),age=year()-tr.built,val=ci.price*Math.max(.15,.55-age*.02);earn(val);G.yr.inc-=val;G.xp-=val;
+function sellTrain(tr){const ci=consInfo(tr.cons),age=year()-tr.built,val=ci.price*Math.max(.15,.55-age*.02);earn(val,'_');G.yr.inc-=val;G.xp-=val;
  for(const[id,t]of[...TK.res])if(t===tr.id)TK.res.delete(id);G.trains=G.trains.filter(t=>t!==tr);return val}
 /* ---------- rendu des trains ---------- */
 function trainMats(){const cnt={},lc={};for(const tr of G.trains){for(const id of tr.cons)cnt[id]=(cnt[id]||0)+1;if(isPP(tr.cons))cnt[tr.cons[0]]=(cnt[tr.cons[0]]||0)+1}
@@ -134,9 +134,12 @@ function monthTick(){
  W.inds.forEach((d,k)=>{const cov=allSt.filter(s=>s.served&&s.inds.includes(k)),I=INDT[d.type];d.served=cov.length>0;if(!cov.length){d.last=0;return}
   if(I.prod){d.lvl=Math.min(4,d.lvl+.012);const p=I.base*d.lvl*evInd(k);d.last=p;for(const s of cov)addCargo(s,I.prod,p/cov.length)}
   if(I.out&&d.stock>0){const p=d.stock*.9;d.last=p;d.stock=0;for(const s of cov)addCargo(s,I.out,p/cov.length)}});
- const rm=DIFF[G.diff??1].run;let c=0;for(const tr of G.trains){const r=consInfo(tr.cons).run/12*rm*ageF(tr);c+=r;tr.py-=r}for(const b of G.buses){const r=RVEHI[b.v].run/12*rm*ageF(b);c+=r;b.py-=r}c+=RD.stops.size*120/12;
- let tl=0;for(const sg of TK.segs.values())if(!sg.st)tl+=sg.len*(1+(sg.elec?.6:0)+(sg.type?.5*sg.type:0));c+=tl*3.2/12;
- for(const st of TK.sts.values())c+=stationCost(st)*.012/12;c+=G.loan*.05/12;spend(c);
+ const rm=DIFF[G.diff??1].run;let c=0;for(const tr of G.trains){const r=consInfo(tr.cons).run/12*rm*ageF(tr);c+=r;tr.py-=r}for(const b of G.buses){const r=RVEHI[b.v].run/12*rm*ageF(b);c+=r;b.py-=r}/* exploitation détaillée : personnel, énergie, entretien des véhicules ; voies ; gares ; intérêts */
+ let ce=0;for(const tr of G.trains){const ci=consInfo(tr.cons);if(ci.elec)ce+=ci.run/12*rm*ageF(tr)*.1}
+ spend(c*.45,'staff');spend(c*.33+ce,'energy');spend(c*.22-ce,'vmaint');
+ spend(RD.stops.size*120/12,'stops');
+ let tl=0;for(const sg of TK.segs.values())if(!sg.st)tl+=sg.len*(1+(sg.elec?.6:0)+(sg.type?.5*sg.type:0));spend(tl*3.2/12,'track');
+ let cs=0;for(const st of TK.sts.values())cs+=stationCost(st)*.012/12;spend(cs,'stations');spend(G.loan*.05/12,'loan');
  if(G.month%12===0){G.lyr={...G.yr};G.yr={inc:0,cost:0};for(const tr of[...G.trains,...G.buses]){tr.ply=tr.py;tr.py=0}
   for(const v of RVEH)if(v.y===yr)toast('Nouveau véhicule routier : '+v.n,'good');
   const nv=VEH.filter(v=>v.y===yr);for(const v of nv)toast('Nouveau : '+v.n+(v.k==='loco'?' ('+v.vmax+' km/h)':''),'good');
@@ -164,7 +167,7 @@ const OBJ=[
  {t:'Fais rouler un train électrique (dès 1957).',ok:()=>G.trains.some(t=>consInfo(t.cons).elec),r:800000},
  {t:'Atteins 25 M€ de trésorerie nette.',ok:()=>G.money-G.loan>=25e6,r:1000000},
  {t:'Mets en service un TGV (dès 1981).',ok:()=>G.trains.some(t=>t.cons[0]==='tgv'),r:2000000}];
-function checkObj(){while(G.obj<OBJ.length&&OBJ[G.obj].ok()){earn(OBJ[G.obj].r);toast('Objectif atteint ! +'+fmtk(OBJ[G.obj].r),'good');G.obj++}if(typeof hint==='function')hint()}
+function checkObj(){while(G.obj<OBJ.length&&OBJ[G.obj].ok()){earn(OBJ[G.obj].r,'mis');toast('Objectif atteint ! +'+fmtk(OBJ[G.obj].r),'good');G.obj++}if(typeof hint==='function')hint()}
 
 /* ---------- sauvegarde ---------- */
 const KEY='ldh3d-3';

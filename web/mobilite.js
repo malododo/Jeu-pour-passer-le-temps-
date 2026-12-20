@@ -62,3 +62,17 @@ function lineWhy(l){mobCompute();const T=l.tm||lineTiming(l);let A=0,n=0;for(con
  const tips=[];if(sh<.2&&pop<4000)tips.push('Rapproche les arrêts des quartiers habités : chacun ne dessert qu’environ 400 m autour de lui.');if(A<.3)tips.push('La ligne ne mène nulle part d’intéressant : relie un centre-ville, une gare ou une autre ville.');if(T.head>45)tips.push('Trop peu de passages : ajoute des véhicules pour attirer plus de monde.');
  return{rows:r,tips}}
 {const _mt=monthTick;monthTick=function(){if(mobOn())MOB.active=true;_mt()}}
+/* ---------- demandes des habitants (liées à la simulation) ---------- */
+{const _mt=missionText,_mp=missionProg,_gm=genMission;
+ missionText=function(m){const T=W.towns;switch(m.type){
+  case'couvrir':return'Les habitants '+deN(T[m.town].name)+' veulent un arrêt près de chez eux : desservir '+Math.round(m.goal*100)+' % de la ville à pied';
+  case'frequence':{const l=G.lines.find(x=>x.id===m.line);return'Les usagers de '+(l?l.name:'la ligne')+' réclament un passage toutes les '+m.goal+' min au plus'}
+  case'tourisme':return'L’office du tourisme '+deN(T[m.b].name)+' veut un train direct depuis '+T[m.a].name}return _mt(m)};
+ missionProg=function(m){switch(m.type){case'couvrir':{mobCompute();return Math.min(1,(W.towns[m.town].cov||0)/m.goal)}
+  case'frequence':{const l=G.lines.find(x=>x.id===m.line);if(!l)return 0;const T=lineTiming(l);return T.n?Math.min(1,m.goal/T.head):0}
+  case'tourisme':return railCovers(m.a,m.b)?1:0}return _mp(m)};
+ genMission=function(r){if(!mobOn()||r()<.45)return _gm(r);mobCompute();const T=W.towns,pick=a=>a[(r()*a.length)|0],k=r();let m=null;
+  if(k<.45){/* villes déjà touchées mais mal desservies, ou grandes villes oubliées */const c=T.map((t,i)=>[t,i]).filter(([t])=>t.pop>800&&(t.cov||0)<.45);if(!c.length)return _gm(r);const[t,i]=pick(c.sort((a,b)=>b[0].pop-a[0].pop).slice(0,6));const goal=Math.min(.8,Math.max(.3,Math.round(((t.cov||0)+.25)*20)/20));m={type:'couvrir',town:i,goal,reward:25000+Math.round(t.pop*goal*12),months:30}}
+  else if(k<.75){const c=G.lines.filter(l=>{const t=lineTiming(l);return t.n&&t.head>18});if(!c.length)return _gm(r);const l=pick(c),h=lineTiming(l).head,goal=Math.max(6,Math.round(h*.55/5)*5);m={type:'frequence',line:l.id,goal,reward:25000+Math.round(h*900),months:24}}
+  else{/* tourisme : relier une grande ville à une ville touristique d'une autre région */const tou=T.map((t,i)=>[t,i]).filter(([t])=>t.reg||t.tou),big=T.map((t,i)=>[t,i]).filter(([t])=>t.tier<=1);if(!tou.length||!big.length||G.lvl<2)return _gm(r);const[b,bi]=pick(tou),cand=big.filter(([t])=>t!==b&&Math.hypot(t.x-b.x,t.z-b.z)>3000).sort((x,y)=>Math.hypot(x[0].x-b.x,x[0].z-b.z)-Math.hypot(y[0].x-b.x,y[0].z-b.z));if(!cand.length)return _gm(r);const[a,ai]=cand[0],d=Math.hypot(a.x-b.x,a.z-b.z);m={type:'tourisme',a:ai,b:bi,reward:Math.round(d/1000*55)*1000+60000,months:60}}
+  m.id=G.nid++;m.st='offre';m.reward=Math.round(m.reward/1000)*1000;m.xp=Math.round(m.reward*.5);return m}}

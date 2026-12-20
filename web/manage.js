@@ -30,9 +30,15 @@ function advisor(){G.adv=G.adv||{};const A=G.adv,y=year();
 {const _mt=monthTick;monthTick=function(){_mt.apply(this,arguments);try{advisor()}catch(e){console.error(e)}}}
 
 /* ---------- Nouveautés : affichées une fois après une mise à jour ---------- */
-const NEWS_V=27;
+const NEWS_V=28;
 function showNews(){const d=$('dlg');const old=G.gv&&G.gv<4;
  d.innerHTML='<div class="news"><h2>Quoi de neuf ?</h2><ul>'+
+  '<li><b>🗺 Une carte 2,25 fois plus grande</b> (nouvelle partie) : l’Île-de-France, la <b>Côte d’Azur</b> (Nice, Cannes, Menton, Saint-Tropez : plages, criques rocheuses, promenades bordées de palmiers, villas), les <b>Alpes</b> (Grenoble, Chamonix, Annecy : vallées, roche, neiges éternelles, chalets savoyards, tunnels et viaducs) et la <b>Provence</b> (Avignon, Aix, Arles : lavande, vignes, oliviers). Forêts denses par essence, avec clairières.</li>'+
+  '<li><b>🚶 Voyageurs réalistes</b> : un arrêt de bus ne dessert qu’environ 400 m à pied autour de lui, une gare un peu plus. Plus il y a de destinations utiles sur le réseau (correspondances comprises) et de passages, plus les gens prennent tes lignes. Une ville ne grandit que si ses habitants sont vraiment desservis.</li>'+
+  '<li><b>❓ Pourquoi ce résultat</b> dans chaque ligne : habitants à pied, destinations, un passage toutes les X min, temps de trajet et conseils.</li>'+
+  '<li><b>💶 Comptes détaillés</b> (menu de la compagnie) : salaires, énergie, entretien des véhicules, des voies, des gares, achats, constructions, et si les billets paient les frais.</li>'+
+  '<li><b>🗣 Demandes des habitants</b> : quartiers mal desservis, usagers qui réclament plus de passages, offices du tourisme qui veulent un train direct.</li>'+
+  '<li><b>🐛 Bus bloqués corrigés</b> : une gare ne coupe plus une route principale ni une rue où passe un bus.</li>'+
   '<li><b>📊 Gérer ses lignes</b> : remplissage et destinations des voyageurs, conseils pour ajouter ou retirer des véhicules, gares et arrêts agrandissables, alertes de saturation, carte de desserte en couleurs quand on pose un arrêt ou une gare, lignes en aller-retour (ou en boucle).</li>'+
   '<li><b>🚆 Trains réversibles</b> : les trains modernes ont une motrice à chaque bout.</li>'+
   '<li><b>🛣 Routes refaites</b> : le sol ne perce plus la chaussée, ponts au niveau des quais, carrefours arrondis, ponts vers l’île de la Cité, allées vers les monuments, arrêts jamais dans un carrefour.</li>'+

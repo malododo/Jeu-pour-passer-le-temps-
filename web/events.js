@@ -49,7 +49,7 @@ function genMission(r){const T=W.towns,lv=G.lvl,y=year(),pick=a=>a[(r()*a.length
  m.id=G.nid++;m.st='offre';m.reward=Math.round(m.reward/1000)*1000;m.xp=Math.round(m.reward*.5);return m}
 let mRng=null;
 function missionsTick(){G.missions=G.missions||[];if(!mRng)mRng=rng(W.seed*7+G.month);
- for(const m of G.missions){if(m.st==='on'){if(missionProg(m)>=1){m.st='ok';G.misOk=(G.misOk||0)+1;earn(m.reward);G.xp+=m.xp;checkLevel();notify('Mission réussie : '+missionText(m)+' · +'+fmtk(m.reward),'mission');sfx('win')}
+ for(const m of G.missions){if(m.st==='on'){if(missionProg(m)>=1){m.st='ok';G.misOk=(G.misOk||0)+1;earn(m.reward,'mis');G.xp+=m.xp;checkLevel();notify('Mission réussie : '+missionText(m)+' · +'+fmtk(m.reward),'mission');sfx('win')}
    else if(G.month>=m.end){m.st='ko';notify('Mission échouée : '+missionText(m),'bad')}}
   if(m.st==='offre'&&G.month>=m.exp)m.st='old'}
  G.missions=G.missions.filter(m=>m.st==='on'||m.st==='offre'||(m.st==='ok'||m.st==='ko')&&G.month-m.end<24);
@@ -80,9 +80,9 @@ function monthEvents(){G.events=G.events||[];if(!eRng)eRng=rng(W.seed*13+G.month
  const mo=G.month%12,keys=Object.keys(EVDEF).filter(k=>(k!=='hiver'||mo===11||mo===0)&&(k!=='bain'||mo===5||mo===6)&&(k!=='jo'||(year()===1924||year()===1964&&!G.events.some(x=>x.t==='jo')))&&(k!=='poste'||RD.stops&&[...RD.stops.values()].some(s=>s.m==='air'))&&(k!=='record'||G.trains.length>=3));const t=keys[(r()*keys.length)|0];const e={t,id:G.nid++,end:G.month+EVDEF[t].d};
  if(t==='expo'){const c=W.towns.map((x,k)=>k).filter(k=>W.towns[k].tier<=1);e.town=c[(r()*c.length)|0]}
  if(t==='fete'||t==='pelerinage')e.town=(r()*W.towns.length)|0;
- if(t==='record'){e.amt=Math.round((50000+G.lvl*60000)/1000)*1000;earn(e.amt);G.xp-=e.amt}
+ if(t==='record'){e.amt=Math.round((50000+G.lvl*60000)/1000)*1000;earn(e.amt,'event');G.xp-=e.amt}
  if(t==='boom'||t==='incendie'){const c=W.inds.map((d,k)=>k).filter(k=>INDT[W.inds[k].type].prod&&(t==='incendie'||W.inds[k].served));if(!c.length)return;e.ind=c[(r()*c.length)|0]}
- if(t==='subv'){e.amt=Math.round((30000+G.lvl*G.lvl*40000)/1000)*1000;earn(e.amt);G.xp-=e.amt;G.yr.inc-=0}
+ if(t==='subv'){e.amt=Math.round((30000+G.lvl*G.lvl*40000)/1000)*1000;earn(e.amt,'event');G.xp-=e.amt;G.yr.inc-=0}
  if(t==='greve'&&!G.trains.length)return;
  G.events.push(e);const at=e.town!=null?W.towns[e.town]:e.ind!=null?W.inds[e.ind]:null;if(t==='record')e.end=G.month;notify(EVDEF[t].txt(e),t==='crise'||t==='greve'||t==='incendie'||t==='hiver'?'bad':'event',at?{x:at.x,z:at.z}:null);sfx(t==='subv'?'win':'event')}
 

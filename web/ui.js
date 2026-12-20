@@ -212,12 +212,20 @@ function svgChart(series,w,h,fmtY){const all=series.flatMap(s=>s.v);if(!all.leng
   else g+='<polyline fill="none" stroke="'+s.c+'" stroke-width="2.5" stroke-linejoin="round" points="'+s.v.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')+'"/>'}
  g+='<text x="10" y="12" font-size="11" fill="#5b6b5e">'+esc(fmtY(mx))+'</text></svg>';return g}
 function yearly(){const out=[];const H=G.hist||[];for(const h of H)if(h.m%12===0&&h.m>0)out.push({y:YEAR0+h.m/12-1});return out}
+/* comptes détaillés : d'où vient l'argent, où il part */
+const FIN_IN={rail:'🚆 Billets et fret (trains)',road:'🚌 Billets et fret (bus, bateaux, avions)',sub:'🏛 Subventions de l’État',mis:'🎯 Missions et objectifs',event:'🎉 Événements',other:'Divers'},
+ FIN_OUT={staff:'👷 Salaires du personnel',energy:'⚡ Énergie (charbon, gazole, électricité)',vmaint:'🔧 Entretien des véhicules',track:'🛤 Entretien des voies',stations:'🚉 Entretien des gares',stops:'🚏 Entretien des arrêts',loan:'💳 Intérêts de l’emprunt',buy:'🛒 Achat de véhicules',build:'🏗 Constructions'};
+function finDetail(y,l){const row=(D,o,cls)=>Object.keys(D).filter(k=>(o[k]||0)>=1).sort((a,b)=>o[b]-o[a]).map(k=>'<span>'+D[k]+'</span><b class="'+cls+'">'+fmt(o[k])+'</b>').join('');
+ const ic=y.icat||{},oc=y.cat||{},li=l&&l.icat,lo=l&&l.cat;let h='<h3>D’où vient l’argent ('+year()+')</h3><div class="kv">'+(row(FIN_IN,ic,'pos')||'<span>Rien encore cette année</span><b></b>')+'</div><h3>Où part l’argent ('+year()+')</h3><div class="kv">'+(row(FIN_OUT,oc,'negv')||'<span>Rien encore cette année</span><b></b>')+'</div>';
+ const run=['staff','energy','vmaint','track','stations','stops','loan'].reduce((a,k)=>a+(oc[k]||0),0),op=(ic.rail||0)+(ic.road||0);
+ h+='<p class="sub">Exploitation seule (billets − frais courants) : <b class="'+(op-run>=0?'pos':'negv')+'">'+fmt(op-run)+'</b>. '+(op-run<0?'Les billets ne couvrent pas encore les frais : ajoute des arrêts là où vivent les gens ou supprime les véhicules vides.':'Le réseau paie ses frais courants.')+'</p>';return h}
 function menuPanel(){const tab=UI.ctab||'fin',net=G.money-G.loan,y=G.yr,l=G.lyr,L=LEVELS[G.lvl-1],nx=LEVELS[G.lvl],lim=L.loan,tabs=[['fin','Finances'],['stats','Statistiques'],['conc','Concurrence'],['ev','Événements'],['obj','Objectifs'],['ach','Trophées']];
  let h=head(G.co.name,'co')+'<p class="sub">Niveau '+G.lvl+' · '+esc(L.n)+(nx?' · prochain niveau à '+fmtk(nx.xp)+' ('+fmtk(G.xp)+')':'')+' · '+DIFF[G.diff??1].n+'</p><div class="tabs">'+tabs.map(([k,n])=>'<button data-a="ctab" data-v="'+k+'" class="'+(k===tab?'on':'')+'">'+n+'</button>').join('')+'</div>';
  if(tab==='fin')h+='<div class="kv" style="margin-top:10px"><span>Trésorerie</span><b>'+fmt(G.money)+'</b><span>Emprunt (5 %/an, max '+fmtk(lim)+')</span><b>'+fmt(G.loan)+'</b><span>Valeur nette</span><b>'+fmt(net)+'</b></div>'+
   '<div class="acts"><button class="btn alt sm" data-a="borrow"'+(G.loan+50000>lim?' disabled':'')+'>Emprunter '+fmtk(Math.max(50000,Math.round(lim/6/50000)*50000))+'</button><button class="btn alt sm" data-a="repay"'+(G.loan<=0?' disabled':'')+'>Rembourser</button></div>'+
   '<h3>Bilan</h3><div class="kv"><span>Recettes cette année</span><b class="pos">'+fmt(y.inc)+'</b><span>Dépenses cette année</span><b class="negv">'+fmt(y.cost)+'</b><span>Résultat '+(year()-1)+'</span><b class="'+(l.inc-l.cost>=0?'pos':'negv')+'">'+fmt(l.inc-l.cost)+'</b>'+
   '<span>Véhicules</span><b>'+(G.buses.length+G.trains.length)+'</b><span>Gares et arrêts</span><b>'+(TK.sts.size+RD.stops.size)+'</b><span>Voyageurs transportés</span><b>'+G.stats.pax.toLocaleString('fr-FR')+'</b><span>Fret transporté</span><b>'+(G.stats.frt||0).toLocaleString('fr-FR')+' t</b></div>'+
+  finDetail(y,l)+
   '<h3>Flotte</h3><div class="setrow"><span>Renouvellement automatique<small>Remplace chaque janvier les véhicules usés si la trésorerie le permet</small></span><button class="btn alt sm" data-a="arenew">'+(G.autoRenew?'Activé':'Désactivé')+'</button></div><div class="acts"><button class="btn alt sm" data-a="journal">Lire le journal de l’année</button></div>'+
   '<h3>Couleur de la compagnie</h3><div class="pal">'+LIVERIES.map(c=>'<button data-a="cocol" data-v="'+c+'" class="'+(c===G.co.color?'on':'')+'" style="background:'+c+'" aria-label="Couleur"></button>').join('')+'</div>';
  else if(tab==='ach')h+=achHtml();
@@ -275,7 +283,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
   case'photo':photoMode(true);break;
   case'cocol':G.co.color=v;applySet();break;
   case'macc':{const m=G.missions.find(x=>x.id===+v);if(m)acceptMission(m);break}
-  case'mgo':{const m=G.missions.find(x=>x.id===+v);if(!m)break;const t=m.town!=null?W.towns[m.town]:m.ind!=null?W.inds[m.ind]:m.a!=null?W.towns[m.a]:null;if(t){E.cam.tx=t.x;E.cam.tz=t.z;E.cam.dist=m.b!=null?Math.max(1200,Math.hypot(W.towns[m.b].x-t.x,W.towns[m.b].z-t.z)*1.3):700;if(m.b!=null){E.cam.tx=(t.x+W.towns[m.b].x)/2;E.cam.tz=(t.z+W.towns[m.b].z)/2}}break}
+  case'mgo':{const m=G.missions.find(x=>x.id===+v);if(!m)break;if(m.line!=null){const l=G.lines.find(x=>x.id===m.line);if(l){closePanel();UI.sel={k:'line',o:l};openPanel(linePanel)}break}const t=m.town!=null?W.towns[m.town]:m.ind!=null?W.inds[m.ind]:m.a!=null?W.towns[m.a]:null;if(t){E.cam.tx=t.x;E.cam.tz=t.z;E.cam.dist=m.b!=null?Math.max(1200,Math.hypot(W.towns[m.b].x-t.x,W.towns[m.b].z-t.z)*1.3):700;if(m.b!=null){E.cam.tx=(t.x+W.towns[m.b].x)/2;E.cam.tz=(t.z+W.towns[m.b].z)/2}}break}
   case'set':{const k=b.dataset.k;let val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;SET[k]=val;saveSet();if(k==='style'){try{save()}catch(e){}location.reload();break}if(k==='quality'||k==='big')applySet();break}
   case'tuto':closePanel();showTuto();break;
   case'fsnow':goFull(true);break;
@@ -324,11 +332,11 @@ function startComp(line){if(!line)return;if(line.bus){const lm=lineMode(line),av
 function compBuy(){const c=UI.comp,y=year(),wags=VEH.filter(v=>v.k==='wag'&&v.y<=y);const cons=[c.loco];for(const v of wags)for(let i=0;i<(c.wag[v.id]||0);i++)cons.push(v.id);
  const line=G.lines.find(l=>l.id===c.line);if(!line)return;
  if(c.edit){const tr=c.edit,old=consInfo(tr.cons),ci=consInfo(cons),cost=ci.price-old.price*.5;if(G.money<cost)return toast('Fonds insuffisants','bad');
-  spend(cost);tr.cons=cons;tr.liv=c.liv;tr.line=c.line;tr.ci=ci;tr.cargo=cons.map(()=>({c:null,q:0,from:0,t0:0}));tr.built=y;toast(tr.name+' modifié');UI.comp=null;UI.sel={k:'veh',o:tr};openPanel(vehPanelOne);checkObj();return}
+  spend(cost,'buy');tr.cons=cons;tr.liv=c.liv;tr.line=c.line;tr.ci=ci;tr.cargo=cons.map(()=>({c:null,q:0,from:0,t0:0}));tr.built=y;toast(tr.name+' modifié');UI.comp=null;UI.sel={k:'veh',o:tr};openPanel(vehPanelOne);checkObj();return}
  const r=buyTrain(line,cons,c.liv);if(typeof r==='string')return toast(r,'bad');toast(r.name+' en service sur '+line.name,'good');UI.comp=null;UI.sel={k:'veh',o:r};openPanel(vehPanelOne);checkObj();save()}
 function delStation(st){for(const id of st.segs){const t=TK.res.get(id);if(t&&G.trains.find(x=>x.id===t&&x.st==='run')){toast('Un train arrive en gare, réessaie dans un instant','bad');return}}
  let ref=0;G.trains=G.trains.filter(tr=>{const sg=TK.segs.get(tr.at&&tr.at.sg);if(sg&&sg.st===st.id){ref+=consInfo(tr.cons).price*.3;for(const[id,t]of[...TK.res])if(t===tr.id)TK.res.delete(id);return false}return true});
- earn(ref);G.xp-=ref;G.yr.inc-=ref;removeStation(st);for(const l of G.lines)l.stops=l.stops.filter(id=>id!==st.id);UI.ver++;toast('Gare démolie'+(ref?' · trains vendus +'+fmt(ref):''))}
+ earn(ref,'_');G.xp-=ref;G.yr.inc-=ref;removeStation(st);for(const l of G.lines)l.stops=l.stops.filter(id=>id!==st.id);UI.ver++;toast('Gare démolie'+(ref?' · trains vendus +'+fmt(ref):''))}
 function delStop(st){RD.stops.delete(st.id);for(const l of G.lines)l.stops=l.stops.filter(id=>id!==st.id);for(const b of G.buses)if(b.cur===st.id){const l=G.lines.find(x=>x.id===b.line);b.cur=l&&l.stops[0]||0;if(!RD.stops.has(b.cur)){b.st='nopath';b.msg='Arrêt supprimé'}}
  G.buses=G.buses.filter(b=>RD.stops.has(b.cur)||b.st==='run');toast('Arrêt supprimé')}
 

@@ -27,8 +27,8 @@ function regionsTerrain(H,NX,NZ,G,seed,r){const MW=WD.MW,MD=WD.MD,nc=mkNoise(see
    // mer et côte
    const c=coastZ(x),dz=z-c,sea=sstep(MW*.26,MW*.33,x);
    if(sea>0){if(dz>0){const d=Math.min(1,dz/900);h=h*(1-sea)+sea*(-1.5-d*26-(nh(x/400,z/400)-.5)*3)}
-    else if(dz>-160){/* plage de sable ou rochers selon la côte */const t=(dz+160)/160,rocky=nh(x/900,7)>.62||REG.alp(x,z)>.5;h=h*(1-sea)+sea*(rocky?Math.max(h,3+t*2):1.6*(1-t)+.25)}
-    else if(dz>-3400){/* l'arrière-pays monte vite vers les collines et les baous */const t=Math.min(1,1-(dz+3400)/3240),e=sstep(WD.MW*.4,WD.MW*.7,x);h=Math.max(h,2.5,h*(1-t*.3)+t*(16+(40+120*e)*ridge(nh(x/1300,z/1300))*sstep(0,.5,t)))}}
+    else if(dz>-160){/* plage de sable ou rochers selon la côte */const t=(dz+160)/160,rocky=nh(x/900,7)>.62||REG.alp(x,z)>.5;h=h*(1-sea)+sea*(rocky?2.2+t*3.5+(nh(x/60,z/60)-.5)*1.5:1.6*(1-t)+.25)}
+    else if(dz>-3400){/* l'arrière-pays monte vite vers les collines et les baous */const t=Math.min(1,1-(dz+3400)/3240),e=sstep(WD.MW*.4,WD.MW*.7,x);const hi=Math.max(h,2.5,h*(1-t*.3)+t*(16+(40+120*e)*ridge(nh(x/1300,z/1300))*sstep(0,.5,t))),u=sstep(-160,-1900,dz);/* rampe douce depuis le haut de la plage */const b0=1.9+1.1*sstep(-160,-235,dz);h=h*(1-sea)+sea*(b0+(hi-b0)*u*u)}}
    H[k]=h}}}
 
 /* ---------- villes des régions ---------- */
@@ -42,9 +42,9 @@ const REGTOWNS={
  const MW=WD.MW,MD=WD.MD;WD.MW=Math.round(MW*.6/WD.G)*WD.G;WD.MD=Math.round(MD*.57/WD.G)*WD.G;try{_pt.call(this,r)}finally{WD.MW=MW;WD.MD=MD}
  for(const t of this.towns)t.reg=0;
  const place=(name,tier,reg,ok)=>{const Rs=TIER_RS[tier]*(.9+r()*.2);for(let k=0;k<26000;k++){let x,z;
-   if(reg===2){x=MW*(.33+.64*r());const c=coastZ(x);z=c-Rs*(.55+r()*.9)-(name==='Grasse'||name==='Vence'?2600+r()*1500:0)}
+   if(reg===2){x=MW*(.33+.64*r());const c=coastZ(x);z=c-Rs*(.42+r()*.2)-120-(name==='Grasse'||name==='Vence'?2600+r()*1500:0)}
    else if(reg===1){x=MW*(.71+.27*r());z=MD*(.05+.6*r())}else{x=MW*(.04+.28*r());z=MD*(.72+.24*r())}
-   if(x<Rs+150||z<Rs+150||x>MW-Rs-150||z>MD-Rs-150)continue;const h=this.h0At(x,z);if(h<2.5)continue;
+   if(x<Rs+150||z<Rs+150||x>MW-Rs-150||z>MD-Rs-150)continue;const h=this.h0At(x,z);if(h<(reg===2?1.85:2.5))continue;
    let bad=0,hmax=-1e9,hmin=1e9;for(let a=0;a<16;a++){const xx=x+Math.cos(a*.39)*Rs*.6,zz=z+Math.sin(a*.39)*Rs*.6,hh=this.h0At(xx,zz);hmax=Math.max(hmax,hh);hmin=Math.min(hmin,hh);if(this.slope(xx,zz)>(reg===1?.22:.2))bad++;if(hh<.8&&reg!==2)bad++}
    if(bad>(k<14000?2:5))continue;if(reg===1&&(hmax-hmin>(k<14000?40:70)))continue;if(reg===2){let wet=0;for(let a=0;a<16;a++)if(this.h0At(x+Math.cos(a*.39)*Rs*.5,z+Math.sin(a*.39)*Rs*.5)<.8)wet++;if(wet>5)continue}
    if(this.towns.some(t=>Math.hypot(t.x-x,t.z-z)<(t.Rs+Rs)*1.3+(k<14000?600:200)))continue;
@@ -61,11 +61,12 @@ const REGTOWNS={
  if(R===2||R===3){// garrigue et herbe sèche, terre ocre ; en Provence, lavande et vignes à la place des blés
   const dry=mix([.62,.6,.36],[.7,.62,.4],n);c=mix(c,dry,R===3?.55:.45);
   if(fl>=0){if(R===3){const P=[[.56,.46,.72],[.6,.5,.76],[.48,.56,.3],[.78,.7,.42],[.52,.55,.34]],col=P[Math.floor(fl*5)%5];const st=Math.sin((x*.7+z*.7)*1.6)>0;c=mix(dry,st?col:mix(col,[.45,.38,.28],.45),.85)}else c=mix(dry,[.5,.55,.32],(fl*7)%1<.5?.35:0)}
-  if(h<2.2&&z>coastZ(x)-170&&x>WD.MW*.28)c=mix(c,[.9,.83,.62],.8)}
+  if(h<2.2&&z>coastZ(x)-170&&x>WD.MW*.28)c=mix(c,[.9,.83,.62],.8);
+  else if(h<7&&z>coastZ(x)-165&&x>WD.MW*.28)c=mix(c,mix([.66,.62,.54],[.52,.49,.44],n),.75);/* côte rocheuse : calcaire clair */}
  const A=alpF(x,z);if(A>.05){// alpages, éboulis, falaises et neiges éternelles
   if(fl>=0)c=mix(c,mix([.46,.64,.3],[.52,.68,.33],fl),.8*A);
-  const meadow=mix([.42,.6,.27],[.5,.66,.3],n);c=mix(c,meadow,.3*A);
-  const rock=mix([.5,.47,.43],[.6,.57,.52],n);c=mix(c,rock,Math.max(sstep(.38,.7,sl),sstep(250,340,h)*.85)*A);
+  const meadow=mix(mix([.36,.56,.24],[.47,.63,.28],n),[.55,.6,.36],sstep(260,380,h)*.6);c=mix(c,meadow,Math.min(1,.9*A+.1));
+  const rock=mix([.5,.47,.43],[.6,.57,.52],n);c=mix(c,rock,Math.max(sstep(.38,.7,sl),sstep(340,400,h)*.8)*A);
   c=mix(c,[.94,.95,.97],sstep(400,460,h+(n-.5)*50)*A*(1-sstep(.55,.9,sl)*.75))}
  return c}}
 
@@ -83,7 +84,11 @@ const REGTOWNS={
   this.trees.push({x:px,z:pz,s:.85+r()*.65+(f>.62?.2:0),t:ty,c:r(),ok:true})
   // sous-bois : un petit arbre de plus au cœur des forêts
   if(f>.62&&r()<.12&&ty!==4){const sx=px+(r()-.5)*8,sz=pz+(r()-.5)*8;if(!near(sx,sz))this.trees.push({x:sx,z:sz,s:.45+r()*.25,t:ty===3?3:ty,c:r(),ok:true})}}
- townTrees(r)}}
+ townTrees(r);
+ /* promenade du bord de mer : une rangée de palmiers derrière la plage des villes de la Côte d'Azur */
+ for(const t of tw){if(regionAt(t.x,t.z)!==2)continue;const cz=coastZ(t.x);if(cz-t.z>t.Rs+700)continue;
+  for(let x=t.x-t.Rs*1.25;x<=t.x+t.Rs*1.25;x+=15){const pz=coastZ(x)-182;if(this.h0At(x,pz)<1.5||this.h0At(x,pz)>9)continue;if(RD.near(x,pz,6))continue;if(t.slots.some(S=>Math.abs(S.x-x)<S.w+6&&Math.abs(S.z-pz)<S.l+6))continue;if(this.marks.some(m=>Math.hypot(m.x-x,m.z-pz)<30))continue;
+   this.trees.push({x,z:pz,s:1.05+r()*.15,t:4,c:r(),ok:true,prom:1})}}}}
 
 /* ---------- arbres du Midi : pin parasol et palmier ---------- */
 {const _bm=buildModels;buildModels=function(){_bm();const TR=C('#6a4a32'),TR2=C('#8a6a48');

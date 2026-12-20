@@ -190,9 +190,15 @@ function segGeo(sg,g,inst){const tn=E.toon,sm=sg.sm,bal=tn?(sg.type===2?C('#b8ad
  if(sg.elec)for(let d=8;d<sg.len-4;d+=48){const q=segAt(sg,d);if(q.tn)continue;const nx=-q.tz,nz=q.tx,px=q.x+nx*3.4,pz=q.z+nz*3.4;inst.po.push(M4.trs(px,q.y-.6,pz,Math.atan2(nx,nz),1,1,1))}
  for(let d=10;d<sg.len-5;d+=22){const q=segAt(sg,d);const k=sm.findIndex(s=>s.s>=d);if(k<0||!sm[k].br)continue;const base=Math.max(W.h0At(q.x,q.z),-12)-.5,top=q.y-1.6;if(top-base<1)continue;
   inst.pi.push(M4.trs(q.x,base,q.z,Math.atan2(-q.tz,q.tx),1,top-base,1))}}
-function portal(g,q,dir){const m=M4.basis(q.x,q.y-.9,q.z,q.tx*dir,0,q.tz*dir,1),st=C('#a39a88'),dk=C('#0d0f10'),ct=C('#8c8474');
- g.box(m,.6,0,-4.6,1.6,9.5,2.6,st);g.box(m,.6,0,4.6,1.6,9.5,2.6,st);g.box(m,.6,6.8,0,1.6,2.7,6.6,st);g.box(m,.7,9.3,0,1.8,.5,12,ct);g.box(m,1.6,-.1,0,.6,6.9,6.6,dk);
- for(const sd of[-1,1])g.quad(m,[0,9.5,sd*5.9],[0,0,sd*5.9],[-6,0,sd*9],[-6,4,sd*9],st)}
+function portal(g,q,dir){const m=M4.basis(q.x,q.y-1.2,q.z,q.tx*dir,0,q.tz*dir,1),st=C('#8a8275'),st2=C('#9b9384'),dk=C('#07090a'),ct=C('#6f685c');
+ /* mur de tête en pierre : piédroits, voûte en plein cintre (gradins), corniche */
+ g.box(m,.9,0,-6.2,2.2,12.5,3.4,st);g.box(m,.9,0,6.2,2.2,12.5,3.4,st);
+ for(let k=0;k<5;k++){const a=(k+.5)/5*Math.PI,w=4.6*Math.cos(a),y0=7.2+4.4*Math.sin(a);g.box(m,.9,y0,w,2.2,12.5-y0+.2,1.9,k%2?st:st2)}
+ g.box(m,.9,7.2,0,2.2,5.3,9.2,st);g.box(m,1,12.4,0,2.6,.7,16.4,ct);g.box(m,1.2,13.1,0,1.4,.5,15,st2);
+ /* intérieur sombre : on ne voit pas le fond */
+ g.box(m,5,-.2,0,8,7.6,9,dk);for(let k=0;k<4;k++){const a=(k+.5)/4*Math.PI;g.box(m,5,7.2+3.6*Math.sin(a)-.6,3.6*Math.cos(a)-0,8,1.6,2.6,dk)}
+ /* murs en aile qui retiennent la montagne */
+ for(const sd of[-1,1]){g.quad(m,[-.2,12.5,sd*7.9],[-.2,0,sd*7.9],[-9,0,sd*13],[-9,3,sd*13],st);g.quad(m,[-9,3,sd*13.6],[-9,0,sd*13.6],[-.2,0,sd*8.5],[-.2,12.5,sd*8.5],st)}}
 function rebuildTrackMesh(){
  const g=new Geo(),inst={sl:[],po:[],pi:[]};for(const sg of TK.segs.values())segGeo(sg,g,inst);
  if(TMESH.main)E.update(TMESH.main,g);else TMESH.main=E.mesh(g,true);

@@ -6,7 +6,7 @@ const vehAge=o=>year()-(o.built||year()),vehLife=o=>o.bus?LIFE[vMode(RVEHI[o.v])
 const ageF=o=>1+Math.max(0,vehAge(o)-vehLife(o))*.07;
 function renewModel(o){const v=RVEHI[o.v],vm=vMode(v),c=RVEH.filter(x=>x.y<=year()&&vMode(x)===vm&&!!x.cg===!!v.cg&&/^tram/.test(x.mod)===/^tram/.test(v.mod));return c.length?c[c.length-1].id:o.v}
 function renewCost(o){if(o.bus){const nv=RVEHI[renewModel(o)],ov=RVEHI[o.v];return Math.max(Math.round(nv.p*.25/100)*100,Math.round((nv.p-ov.p*Math.max(.15,.5-vehAge(o)*.03))/100)*100)}return Math.round(consInfo(o.cons).price*.55/100)*100}
-function renew(o){const c=renewCost(o);if(G.money<c)return'Fonds insuffisants ('+fmt(c)+')';spend(c);if(o.bus)o.v=renewModel(o);o.built=year();G.stats.renew=(G.stats.renew||0)+1;return true}
+function renew(o){const c=renewCost(o);if(G.money<c)return'Fonds insuffisants ('+fmt(c)+')';spend(c,'buy');if(o.bus)o.v=renewModel(o);o.built=year();G.stats.renew=(G.stats.renew||0)+1;return true}
 const _busDepart=busDepart;
 busDepart=function(b){if(worn(b)&&Math.random()<.04+.01*(vehAge(b)-vehLife(b))){b.st='dwell';b.t=22;b.msg='En panne : réparation en cours';G.stats.pannes=(G.stats.pannes||0)+1;return}_busDepart(b)};
 function yearlyFleet(){const old=[...G.trains,...G.buses].filter(worn);if(!old.length)return;
