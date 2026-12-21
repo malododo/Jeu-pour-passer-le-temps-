@@ -55,6 +55,7 @@ const SEG1=`
      else if(fh<.7)cr=vec3(.88,.76,.38);
      else{vec2 og=fract(vW.xz/9.)-.5;cr=length(og)<.28?vec3(.36,.47,.3):vec3(.74,.66,.48);}st=1.;}
     cr=pow(cr,vec3(2.2))*(.8+.2*st)*(.88+.24*vn(vW.xz*.04));float hedge=1.-smoothstep(.0,.025,min(min(ff.x,1.-ff.x),min(ff.y,1.-ff.y)));c=mix(cr,pow(vec3(.2,.42,.18),vec3(2.2)),hedge);}
+   /* Riviera : garrigue plus sèche, vert olive plutôt que vert pré */if(vA>.4&&vA<.6&&fld<.5){float lu=dot(c,vec3(.3,.55,.15));c=mix(vec3(lu),c,.6)*vec3(1.05,1.,.8);}
    // montagnes : roche puis neige en altitude
    bool alp=vA>.2&&vA<.4;float alt=(vW.y+(vn(vW.xz*.012)-.5)*(alp?60.:25.))/(alp?3.4:vA>.4?1.5:1.);float rk=max(smoothstep(.42,.6,sl)*smoothstep(50.,80.,alt),(vA>.2&&vA<.4)?smoothstep(165.,180.,alt):smoothstep(130.,160.,alt));c=mix(c,pow(vec3(.47,.45,.44),vec3(2.2))*(.85+.3*vn(vW.xz*.05)),rk*.85);c=mix(c,vec3(.86,.9,.95),smoothstep(175.,195.,alt)*(1.-smoothstep(.55,.8,sl)*.5)*(vA>.4?0.:1.));if(alp){c=mix(c,c*vec3(.92,.97,1.08),smoothstep(170.,190.,alt));c*=mix(1.,.74,smoothstep(.2,.75,sl));}}
   if(uTMon>0.){float um=texture(uTMk,vW.xz/uMS).r,pv=smoothstep(.6,.8,um),gr=smoothstep(.28,.42,um)*(1.-pv),hard=smoothstep(.8,.92,um);

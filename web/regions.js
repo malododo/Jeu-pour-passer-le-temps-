@@ -74,7 +74,7 @@ const REALPOP_KNOWN=n=>['Étretat','Fécamp','Honfleur','Deauville','Trouville',
   if(x>WD.MW*.28&&z>coastZ(x)-50){const d=Math.min(1,-h/18);c=mix([.36,.72,.70],[.07,.27,.45],d)}return c}
  const fl=(R!==0&&h>1.1)?this.fieldAt(x,z):-1;
  if(R===2||R===3){// garrigue et herbe sèche, terre ocre ; en Provence, lavande et vignes à la place des blés
-  const dry=R===3?mix([.62,.6,.36],[.7,.62,.4],n):mix([.5,.58,.32],[.6,.6,.36],n);c=mix(c,dry,R===3?.55:.32);
+  const dry=R===3?mix([.62,.6,.36],[.7,.62,.4],n):mix([.47,.5,.33],[.58,.56,.4],n);c=mix(c,dry,R===3?.55:.52);/* Riviera : garrigue vert olive, moins de vert pré */
   if(fl>=0){if(R===3){const P=[[.56,.46,.72],[.6,.5,.76],[.48,.56,.3],[.78,.7,.42],[.52,.55,.34]],col=P[Math.floor(fl*5)%5];c=mix(dry,col,.25)}else c=mix(dry,[.5,.55,.32],(fl*7)%1<.5?.35:0)}
   if(h<2.2&&z>coastZ(x)-75&&x>WD.MW*.28)c=mix(c,[.9,.83,.62],.8);
   else if(h<7&&z>coastZ(x)-72&&x>WD.MW*.28)c=mix(c,mix([.66,.62,.54],[.52,.49,.44],n),.75);/* côte rocheuse : calcaire clair */}
