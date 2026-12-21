@@ -151,14 +151,29 @@ const MONV={};
   for(let k=0;k<4;k++){const x=-34+k*20;B(g,x,.1,-22,2.2,.4,44,WD);for(let z=-6;z>-42;z-=5.5)for(const sd of[-1,1]){const big=((k*7+z*3)&3)===0,hx=x+sd*3.2,m=M4.trs(hx,0,z,0,1,1,1);
     g.box(m,0,-.4,0,2.2,1.1,big?8:6.4,WH);g.box(m,0,.2,0,2.25,.25,big?8:6.4,((k+z)&1)?BL:C('#e0e6ea'));if(((k+(z|0))&3)!==1){g.cyl(m,0,.7,.4,.1,.08,big?11:8.5,4,C('#d0d0d0'));g.box(m,0,.7,1.2,.05,big?7:5.5,1.6,C('#f6f3ea'))}else g.box(m,0,.7,.8,1.6,1,2.4,WH)}}
   B(g,40,0,8,14,6,8,C('#f1e3c6'));g.roof(null,40,6,8,15,2,9,C('#b5603f'));B(g,40,0,3.9,14,2.6,.2,C('#2f5d9c'));return g};
- MONV.falaises=()=>{const g=new Geo(),ch=C('#efece2'),ch2=C('#dcd8cc'),gr=C('#6f9a4a');
+ MONV.falaises=()=>{const g=new Geo(),ch=C('#efece2'),ch2=C('#d3cfc2'),gr=C('#8ab955');
   /* falaises de craie d'Étretat : mur de falaise, Porte d'Aval (arche) et Aiguille dans la mer ; -z vers le large */
-  for(let x=-90;x<=90;x+=15){const h=28+Math.sin(x*.07)*4,h2=28+Math.sin((x+15)*.07)*4;B(g,x,-6,6,15.5,h+6,14,ch);B(g,x,h,6,15.6,1.4,14.2,gr);/* plateau qui redescend vers les terres */g.quad(null,[x-7.8,h+1.4,13],[x+7.8,h+1.4,13],[x+7.8,0,95],[x-7.8,0,95],gr);g.quad(null,[x-7.8,0,95],[x+7.8,0,95],[x+7.8,h+1.4,13],[x-7.8,h+1.4,13],gr)}
-  B(g,96,-6,-4,10,30,8,ch);B(g,104,-6,-10,8,30,8,ch);B(g,108,14,-18,8,12,10,ch);B(g,108,-6,-26,8,32,8,ch);B(g,104,24,-18,12,2,18,gr);
-  CY(g,120,-6,-40,4,1.4,40,6,ch2);for(const[x,z]of[[-60,-6],[-20,-8],[30,-5]])B(g,x,-6,z,6,4,4,ch2);return g};
+  const Q=(a,b,c,d,col)=>g.quad(null,a,b,c,d,col);
+  const hF=x=>(28+Math.sin(x*.045)*3+Math.sin(x*.19+1)*.9)*(x<0?1-.88*CLss((-x-60)/40):1-.3*CLss((x-66)/30)),zF=x=>Math.sin(x*.08)*3+Math.sin(x*.23)*1.4,gr2=gr;
+  for(let x=-100;x<96;x+=8){const x2=x+8,h=hF(x),h2=hF(x2),z=zF(x),z2=zF(x2);
+   /* paroi de craie irrégulière, avec ses lits de silex plus sombres */
+   Q([x,-6,z],[x2,-6,z2],[x2,h2,z2],[x,h,z],ch);
+   for(const y of[5,10,15])Q([x,y,z-.5],[x2,y,z2-.5],[x2,y+.9,z2-.5],[x,y+.9,z-.5],ch2);
+   /* liseré d'herbe en haut, puis plateau qui redescend doucement vers les terres */
+   Q([x,h,z],[x2,h2,z2],[x2,h2+.3,24],[x,h+.3,24],gr)}
+  /* bord latéral */Q([-100,-6,zF(-100)],[-100,hF(-100),zF(-100)],[-100,hF(-100),24],[-100,-6,24],ch2);
+  /* galets au pied */for(let x=-92;x<92;x+=9)B(g,x+Math.sin(x)*3,-6,zF(x)-4-Math.abs(Math.sin(x*1.7))*4,3.2,1.3,3,ch2);
+  B(g,96,-6,-4,10,22,8,ch);B(g,104,-6,-10,8,22,8,ch);B(g,108,8,-18,8,10,10,ch);B(g,108,-6,-26,8,24,8,ch);B(g,104,16,-18,12,2,18,gr);
+  CY(g,120,-6,-40,4.2,1.2,32,7,ch);return g};
  MONV.basilique_fourviere=null;
  MONV.telepherique=null;
 }
+/* le plateau de craie est le vrai sol : on relève le terrain derrière la paroi (la maquette ne garde que la falaise) */
+const CLss=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+function cliffRaise(sp,W2){const G=WD.G,NX=WD.NX,c=Math.cos(sp.ry),sn=Math.sin(sp.ry),y0=W2.hAt(sp.x,sp.z),hF=x=>(28+Math.sin(x*.045)*3+Math.sin(x*.19+1)*.9)*(x<0?1-.88*CLss((-x-60)/40):1-.3*CLss((x-66)/30)),ss=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+ const i0=Math.max(0,Math.floor((sp.x-260)/G)),i1=Math.min(NX-1,Math.ceil((sp.x+260)/G)),j0=Math.max(0,Math.floor((sp.z-260)/G)),j1=Math.min(WD.NZ-1,Math.ceil((sp.z+260)/G));
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=i*G-sp.x,dz=j*G-sp.z,lx=dx*c-dz*sn,lz=dx*sn+dz*c;if(lz<19||lz>200||Math.abs(lx)>130)continue;
+  const f=(1-ss((lz-45)/150))*(lx<-100?1-ss((-lx-100)/12):lx>96?1-ss((lx-96)/22):1);if(f<=0)continue;const k=j*NX+i,hn=y0+(hF(Math.max(-100,Math.min(96,lx)))-.4)*f;if(hn>W2.Hh[k]){W2.Hh[k]=hn;W2.H0[k]=Math.max(W2.H0[k],hn)}}}
 {const _mg=markGeo;markGeo=function(t){const f=MONV[t];if(!f)return _mg(t);const g=f();if(t==='rotonde')for(let i=0;i<g.p.length;i++)g.p[i]*=.62;return g}}
 {const _bm=buildModels;buildModels=function(){_bm();for(const t of Object.keys(MONV))if(MONV[t])MOD.mark[t]=E.mesh(markGeo(t))}}
 
@@ -193,12 +208,12 @@ const MON_CITY={
    if(type==='rotonde'){const f=W2.marks.find(m=>m.town===t.name&&m.type==='fontaine');if(f){f.type='rotonde';f.name=name;f.y0=y0||0;block(t,f.x,f.z,R);W2.flatten(f.x,f.z,R,W2.h0At(f.x,f.z));continue}}
    if(where==='centre'){/* une parcelle du centre, alignée sur sa rue, loin des autres monuments */const c=t.slots.map((s,k)=>[s,k]).filter(([s,k])=>s.f>.08&&s.f<.5&&!t.blocked.has(k)&&!W2.marks.some(m=>Math.hypot(m.x-s.x,m.z-s.z)<R+40));
     if(c.length){const[s]=c[(r()*c.length)|0];const ux=Math.sin(s.ry),uz=Math.cos(s.ry);spot={x:s.x-ux*R*.35,z:s.z-uz*R*.35,ry:s.ry}}}
-   else if(where==='seacoast'){/* rivage le plus proche : direction de la mer depuis la ville */let best=null;for(let a=0;a<48;a++){const th=a/48*6.2832;for(let d=t.Rs*.5;d<t.Rs+900;d+=15){const x=t.x+Math.cos(th)*d,z=t.z+Math.sin(th)*d;if(x<40||z<40||x>WD.MW-40||z>WD.MD-40)break;if(W2.h0At(x,z)<-.5){if(!best||d<best.d)best={d,x:x-Math.cos(th)*12,z:z-Math.sin(th)*12,ry:-th-Math.PI/2};break}}}spot=best}
+   else if(where==='seacoast'){/* rivage le plus proche : direction de la mer depuis la ville */let best=null;for(let a=0;a<48;a++){const th=a/48*6.2832;for(let d=t.Rs*.5;d<t.Rs+900;d+=15){const x=t.x+Math.cos(th)*d,z=t.z+Math.sin(th)*d;if(x<40||z<40||x>WD.MW-40||z>WD.MD-40)break;if(W2.h0At(x,z)<-.5){if(W2.h0At(x+Math.cos(th)*400,z+Math.sin(th)*400)>-.5||W2.h0At(x+Math.cos(th)*1000,z+Math.sin(th)*1000)>-.5)break;if(!best||d<best.d)best={d,x:x-Math.cos(th)*12,z:z-Math.sin(th)*12,ry:-th-Math.PI/2};break}}}spot=best}
    else if(where==='coast'){/* front de mer bâti, face à la mer, derrière la promenade, au plus près du centre */const n=Math.max(30,townCount(t)),dxs=[];for(let dx=-t.Rs*.7;dx<=t.Rs*.7;dx+=23)dxs.push(dx);dxs.sort((a,b)=>Math.abs(a)-Math.abs(b));for(const dx of dxs){if(spot)break;const x=t.x+dx,z=coastZ(x)-112-R*.5;if(!t.slots.slice(0,n).some(S=>Math.hypot(S.x-x,S.z-z)<R+70))continue;if(Math.abs(W2.h0At(x,z)-3)>6)continue;if(W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+30))continue;if(RD.near(x,z,R*.55))continue;spot={x,z,ry:Math.PI/2}}}
    else{/* en bordure de ville, côté le plus haut (fort) ou le plus dégagé (château) */let best=null;for(let k=0;k<70;k++){const a=r()*6.283,d=t.Rs*(.95+r()*.4)+R,x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d;if(x<120||z<120||x>WD.MW-120||z>WD.MD-120)continue;
      const h=W2.h0At(x,z);if(h<2||RD.near(x,z,R*.7)||!RD.near(x,z,R+70)||W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+50)||W2.inds.some(q=>Math.hypot(q.x-x,q.z-z)<R+90))continue;let hm=1e9,hx=-1e9;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const q=W2.h0At(x+u*R*.6,z+v*R*.6);hm=Math.min(hm,q);hx=Math.max(hx,q)}
      if(hm<1.2)continue;if((type==='bastille_gre'||type==='citadelle')&&(h-W2.h0At(t.x,t.z)>70||hx-hm>14))continue;const sc=type==='bastille_gre'||type==='citadelle'?h:-(hx-hm);if(!best||sc>best.sc)best={sc,x,z,ry:Math.atan2(t.z-z,t.x-x)}}spot=best}
-   if(spot)add(t,type,spot.x,spot.z,spot.ry,name,R,y0)}}
+   if(spot){add(t,type,spot.x,spot.z,spot.ry,name,R,y0);if(type==='falaises')cliffRaise(spot,W2)}}}
  /* Côte d'Azur : chaque ville du bord de mer a son port de plaisance et sa plage aménagée */
  for(const t of W2.towns){if(t.reg!==2||typeof coastZ!=='function')continue;if(coastZ(t.x)-t.z>t.Rs+650)continue;const spot=(dx,back)=>{const x=t.x+dx,s=(coastZ(x+20)-coastZ(x-20))/40,th=Math.atan2(1,-s),z=coastZ(x)-back;return{x,z,ry:-th-Math.PI/2}};
   if(!W2.marks.some(m=>m.town===t.name&&m.type==='marina')){let best=null;for(const dx of[0,-.3,.3,-.6,.6].map(f=>f*t.Rs)){const p=spot(dx,8);if(W2.marks.some(m=>Math.hypot(m.x-p.x,m.z-p.z)<90))continue;best=p;break}

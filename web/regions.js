@@ -44,6 +44,7 @@ const REGTOWNS={
  riv:[['Nice',1],['Cannes',2],['Antibes',2],['Menton',2],['Grasse',2],['Saint-Raphaël',3],['Villefranche-sur-Mer',3],['Èze',3],['Fréjus',3],['Saint-Tropez',3],['Beaulieu-sur-Mer',3],['Vence',3]],
  alp:[['Grenoble',1],['Chambéry',2],['Annecy',2],['Albertville',3],['Chamonix',3],['Briançon',3],['Modane',3],['Megève',3],['Bourg-Saint-Maurice',3],['Val-d’Isère',3]],
  pro:[['Avignon',2],['Aix-en-Provence',2],['Arles',3],['Gordes',3],['Salon-de-Provence',3],['Cavaillon',3]]};
+const REALPOP_KNOWN=n=>['Étretat','Fécamp','Honfleur','Deauville','Trouville','Dieppe','Le Havre','Rouen','Caen'].includes(n);
 {const _pt=W.placeTowns;W.placeTowns=function(r){
  if(!(W.gv>=6))return _pt.call(this,r);
  // Île-de-France : on réutilise la génération d'origine dans le quart nord-ouest
@@ -58,7 +59,13 @@ const REGTOWNS={
    if(this.towns.some(t=>Math.hypot(t.x-x,t.z-z)<(t.Rs+Rs)*1.3+(k<14000?600:200)))continue;
    const t={name,tier,Rs,x,z,ang:r()*Math.PI/2,ti:this.towns.length,pop:Math.round(TIER_POP[tier]*(.8+r()*.4)),slots:[],blocked:new Set(),style:reg===2?4:reg===1?5:1,seed:(r()*1e6)|0,parks:[],cum:[],reg};
    if(reg===2)t.tou=1;if(reg===1&&tier===3)t.tou=1;this.towns.push(t);return t}return null};
- for(const[n,tier]of REGTOWNS.riv)place(n,tier,2);for(const[n,tier]of REGTOWNS.alp)place(n,tier,1);for(const[n,tier]of REGTOWNS.pro)place(n,tier,3)}}
+ for(const[n,tier]of REGTOWNS.riv)place(n,tier,2);for(const[n,tier]of REGTOWNS.alp)place(n,tier,1);for(const[n,tier]of REGTOWNS.pro)place(n,tier,3);
+ /* les villes côtières normandes doivent être sur la côte : on échange le nom avec le village côtier le plus proche du Havre */
+ {const sea=t=>{for(let a=0;a<16;a++)for(const d of[t.Rs+250,t.Rs+700])if(this.h0At(t.x+Math.cos(a*.39)*d,t.z+Math.sin(a*.39)*d)<-1&&this.h0At(t.x+Math.cos(a*.39)*(d+1000),t.z+Math.sin(a*.39)*(d+1000))<-1)return true;return false};
+  const LH=this.towns.find(t=>t.name==='Le Havre');
+  for(const nm of['Étretat','Fécamp','Honfleur','Deauville','Trouville']){const E=this.towns.find(t=>t.name===nm);if(!E||!LH||sea(E))continue;
+   let best=null,bd=1e9;for(const t of this.towns){if(t===E||t===LH||t.tier!==E.tier||t.reg!==0||REALPOP_KNOWN(t.name)||!sea(t))continue;const d=Math.hypot(t.x-LH.x,t.z-LH.z);if(d>2200&&d<bd){bd=d;best=t}}
+   if(best&&bd<14000){const n=best.name;best.name=E.name;E.name=n}}}}}
 
 /* ---------- couleurs du sol selon la région ---------- */
 {const _gc=W.groundCol;W.groundCol=function(x,z,h,sl,k){let c=_gc.call(this,x,z,h,sl,k);if(!(W.gv>=6))return c;
