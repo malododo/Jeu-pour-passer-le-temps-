@@ -251,11 +251,11 @@ function autoPlan(A,B,o){
  const cget=i=>{if(cc[i]<0)cc[i]=cost(i);return cc[i]};
  const push=(f,i)=>{hp.push([f,i]);let k=hp.length-1;while(k>0){const p=(k-1)>>1;if(hp[p][0]<=hp[k][0])break;[hp[p],hp[k]]=[hp[k],hp[p]];k=p}};
  const pop=()=>{const t=hp[0],l=hp.pop();if(hp.length){hp[0]=l;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<hp.length&&hp[a][0]<hp[m][0])m=a;if(b<hp.length&&hp[b][0]<hp[m][0])m=b;if(m===k)break;[hp[m],hp[k]]=[hp[k],hp[m]];k=m}}return t};
- const tx=ti%GW,tz=(ti/GW)|0;let it=0;
- while(hp.length&&it++<600000){const[f,i]=pop();if(i===ti)break;const x=i%GW,z=(i/GW)|0;if(f-Math.hypot(x-tx,z-tz)>g[i]+1e-3)continue;
-  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=GW||nz>=GH)continue;const ni=nz*GW+nx,c=cget(ni);if(c>=1e9&&ni!==ti)continue;
-   const ng=g[i]+Math.hypot(dx,dz)*c;if(ng<g[ni]){g[ni]=ng;fr[ni]=i;push(ng+Math.hypot(nx-tx,nz-tz),ni)}}}
- if(fr[ti]<0&&si!==ti)return{ok:false,why:'Aucun passage trouvé entre ces gares',lanes:[],cost:0};
+ const tx=ti%GW,tz=(ti/GW)|0;let it=0;/* estimation pondérée : la recherche file vers l'arrivée au lieu d'explorer toute la montagne */const HW=(W.gv|0)>=6?1.5:1;
+ while(hp.length&&it++<2500000){const[f,i]=pop();if(i===ti)break;const x=i%GW,z=(i/GW)|0;if(f-HW*Math.hypot(x-tx,z-tz)>g[i]+1e-3)continue;
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=GW||nz>=GH)continue;const ni=nz*GW+nx;let c=cget(ni);if(c>=1e9&&(W.gv|0)>=6&&(Math.hypot(nx-tx,nz-tz)<4||Math.hypot(nx-(si%GW),nz-((si/GW)|0))<4))c=6;/* abords immédiats des gares : jamais enfermés */if(c>=1e9&&ni!==ti)continue;
+   const ng=g[i]+Math.hypot(dx,dz)*c;if(ng<g[ni]){g[ni]=ng;fr[ni]=i;push(ng+HW*Math.hypot(nx-tx,nz-tz),ni)}}}
+ if(fr[ti]<0&&si!==ti)return{ok:false,why:'Aucun passage trouvé entre ces gares'+(window.__dbgT?' ['+it+'/'+hp.length+']':''),lanes:[],cost:0};
  let path=[];let k=ti;while(k!==si&&k>=0){path.push({x:(k%GW)*CS+CS/2,z:((k/GW)|0)*CS+CS/2});k=fr[k]}path.reverse();
  let pts=[PA,...path.slice(1,-1),PB];
  for(let r=0;r<4;r++){const q=[pts[0]];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];q.push({x:a.x*.75+b.x*.25,z:a.z*.75+b.z*.25},{x:a.x*.25+b.x*.75,z:a.z*.25+b.z*.75})}q.push(pts[pts.length-1]);pts=q}
