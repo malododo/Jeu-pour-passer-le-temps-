@@ -168,3 +168,7 @@ function townAdvice(t){mobCompute();const n=townCount(t),c=t.cum,K=realPop(t)/Ma
  mobCompute();const T=W.towns.filter(t=>t.tier<=2).map(t=>({t,c:t.cov||0})).sort((a,b)=>realPop(b.t)-realPop(a.t)).slice(0,10);
  h+='<h3>Desserte des grandes villes</h3><table class="rk">'+T.map(q=>'<tr><td>'+esc(q.t.name)+'</td><td class="n">'+fmtPop(q.t)+' hab.</td><td class="'+(q.c>.5?'pos':q.c>.1?'':'neg')+'">'+Math.round(q.c*100)+' %</td></tr>').join('')+'</table>';
  P.insertAdjacentHTML('beforeend',h)}catch(e){console.error(e)}}}
+/* ---------- écran d'accueil : la caméra fait la visite des régions ---------- */
+{let k=0,t0=0;setInterval(()=>{try{if(typeof playing==='undefined'||playing||!(W.gv>=6)||!W.towns||!W.towns.length)return;const now=performance.now();
+ const T=[W.towns[0],W.towns.find(t=>t.name==='Nice'),W.towns.find(t=>t.name==='Chamonix'||t.name==='Annecy'),W.towns.find(t=>t.name==='Avignon')].filter(Boolean);if(!T.length)return;
+ if(t0&&now-t0<13000)return;t0=now;k=(k+1)%T.length;const t=T[k],c=E.cam;c.tx=t.x;c.tz=t.z;c.dist=t.tier===0?2600:t.reg===1?2300:1400;if(typeof CV!=='undefined')CV.zd=null}catch(e){}},500)}

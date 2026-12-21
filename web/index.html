@@ -33,6 +33,7 @@ body.dessin #title{background:linear-gradient(90deg,rgba(80,48,24,.88) 0%,rgba(8
 body.dessin .seg2 button.on{background:#e8632c;color:#fff}
 body.dessin #dlg{background:rgba(59,36,20,.45)}
 </style>
+<style>.regs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px!important}.regs span{background:rgba(255,255,255,.88);color:#1c2a21;border-radius:999px;padding:3px 10px;font:600 12px Barlow,sans-serif}</style>
 </head>
 <body>
 <canvas id="gl"></canvas><canvas id="wx" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1"></canvas><canvas id="ov"></canvas><button id="phX" aria-label="Quitter le mode photo">✕ Quitter le mode photo</button>
@@ -221,7 +222,8 @@ body.photo #phX{display:block;position:fixed;z-index:30;top:calc(var(--st) + 10p
 <div id="title">
   <div class="in">
     <h1>Ligne d'Horizon</h1>
-    <p>1900 : fonde ta compagnie avec des omnibus et des chariots, bâtis ton chemin de fer et relie toute une île jusqu'à l'ère du TGV.</p>
+    <p>1900 : fonde ta compagnie avec des omnibus et des chariots, puis relie Paris, la Côte d’Azur, les Alpes et la Provence jusqu’à l’ère du TGV.</p>
+    <p class="regs"><span>🗼 Île-de-France</span><span>🏖 Côte d’Azur</span><span>⛰ Alpes</span><span>🪻 Provence</span></p>
     <small id="load" style="color:#f0c34a;font-weight:600">Génération de l’île…</small>
     <div id="menu0">
       <button class="btn" id="bCont" hidden>Continuer la partie</button>

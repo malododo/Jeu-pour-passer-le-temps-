@@ -25,7 +25,7 @@ function carveSeine(t){
  const pad=720,i0=Math.max(0,Math.floor((x0-pad)/G)),i1=Math.min(NX-1,Math.ceil((x1+pad)/G)),j0=Math.max(0,Math.floor((z0-pad)/G)),j1=Math.min(NZ-1,Math.ceil((z1+pad)/G));
  const ss=s=>{s=Math.max(0,Math.min(1,s));return s*s*(3-2*s)};
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const[u,v]=W2L(i*G,j*G);if(u<uMin-300||u>uMax+300)continue;let d=Math.abs(v-vr(u))*cs(u);if(d>pad)continue;
-  const de=Math.max(0,uMin-u,u-uMax);d=Math.hypot(d,de);const k=j*NX+i,w=wi(u),ww=wH(u)+w;let tg,H=H0[k];
+  const de=Math.max(0,uMin-u,u-uMax);d=Math.hypot(d,de);const k=j*NX+i,w=wi(u),ww=((W.gv>=6&&Math.abs(u)>R*1.15)?Math.max(wH(u),24):wH(u))+w;let tg,H=H0[k];/* hors de Paris, la Seine garde une largeur continue (plus de pointillés) */
   // dans Paris le relief est adouci (collines douces, pas de pentes raides près de la Seine)
   const dc=Math.hypot(i*G-t.x,j*G-t.z)/R;
   if(w>8&&d<w-2&&de===0){const s=ss((w-2-d)/9);const hv=-4.5+7.7*s;H0[k]=hv;Hh[k]=hv;continue}
