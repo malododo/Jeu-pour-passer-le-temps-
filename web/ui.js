@@ -482,6 +482,7 @@ function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect
   else{oc.beginPath();oc.roundRect(-6,-7,12,12,2.5);oc.fill();oc.fillStyle=bg;oc.fillRect(-4.5,-5,9,4.5);oc.fillStyle='#fff';oc.beginPath();oc.arc(-3.5,6,1.6,0,7);oc.arc(3.5,6,1.6,0,7);oc.fill()}
   oc.restore();return{p,R}};
  const stopLbl=(s,y,bg,kind)=>{const pp=pin(s,y,kind);if(!pp)return;const{p,R}=pp;if(far>(kind==='rail'?900:420)&&UI.tool!=='lines'&&UI.tool!=='stop'&&!UI.lpick)return;
+  oc.font='600 10.5px Barlow,sans-serif';if(kind!=='rail'&&hit(p.x,p.y-R-11,oc.measureText(s.name).width+10,17))return;else if(kind==='rail')LB.push([p.x,p.y-R-11,oc.measureText(s.name).width+10,17]);
   const w=pill(p.x,p.y-R-11,s.name,'600 10.5px Barlow,sans-serif',bg,'#fff');let bx=p.x-w/2+4;
   for(const c of supplies(s)){const q=s.cargo[c]||0,bw=Math.min(40,3+q/10);oc.fillStyle=CARGO[c].c;oc.fillRect(bx,p.y-R-14+11,bw,5);bx+=bw+3}
   if(UI.lpick){const i=UI.lpick.stops.indexOf(s.id);if(i>=0)pill(p.x+R+10,p.y-R-4,String(i+1),"700 14px 'Barlow Condensed',sans-serif",'#f0c34a','#1c2a21')}};
