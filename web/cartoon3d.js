@@ -109,7 +109,7 @@ const _stationGeoC=stationGeo;
 stationGeo=function(n,len,style,vid,yr){if(!E.r3||!E.toon||!window.TOON_ROOF)return _stationGeoC(n,len,style);
  const hv=((vid||0)*2654435761>>>0)%997,va=hv%4,year=yr||1900,modern=year>=1960&&style>=1,deco=!modern&&year>=1925&&style>=1&&hv%3===0;
  const g=new Geo(),L=len-8,half=(n-1)/2*TRK,ST=C('#efe3c6'),YE=C('#f2c14e'),WH=C('#fbf8f0'),GL=C('#8fd0f5'),DK=C('#2b2f36');
- const RF=modern?C('#e9edf0'):C(['#d9412b','#2e6b4f','#2f5d9c','#c98a1e','#8a2f45'][(hv+style)%5]),WC=C(['#f3e6c8','#b4553d','#ddd5c6','#e8c28a'][va]),RC=C(['#d9412b','#5b636c','#4f8a6e','#3f5f8a'][(hv>>2)%4]);
+ const RF=modern?C('#e9edf0'):C(['#d9412b','#2e6b4f','#2f5d9c','#c98a1e','#8a2f45'][(hv+style)%5]),RG=window.__stReg|0,WC=C(RG===1?['#8b6a4c','#a5835f','#7a5a40','#c9bca2'][va]:RG===2?['#e8b866','#e09b7a','#f0d08a','#e6a77a'][va]:RG===3?['#dcc29a','#e3cfa8','#d2b88e','#e8d4ae'][va]:['#f3e6c8','#b4553d','#ddd5c6','#e8c28a'][va]),RC=C(RG===1?['#4f5660','#5a4636','#3f454c','#4f5660'][(hv>>2)%4]:RG===2||RG===3?['#b5603f','#c46a45','#a9563d','#b5603f'][(hv>>2)%4]:['#d9412b','#5b636c','#4f8a6e','#3f5f8a'][(hv>>2)%4]);
  const plats=[];for(let k=0;k<n-1;k++)plats.push((k+.5)*TRK-half);plats.push(-half-4.6,half+4.6);
  for(const z of plats){roundBox(g,0,-.3,z,L,1.25,4.3,.35,ST);for(const s of[-1,1])roundBox(g,0,.93,z+s*1.75,L-.6,.05,.28,.02,YE);
   const cl=style===2?L*.75:L*.45;for(let x=-cl/2;x<=cl/2+.1;x+=10){g.cyl(null,x,.95,z,.16,.13,3.4,10,RF);g.ball(null,x,4.3,z,.28,RF,8)}

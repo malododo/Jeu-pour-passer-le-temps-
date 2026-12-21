@@ -167,7 +167,7 @@ function buildStation(st){
  const pts=[];for(let u=r.x0;u<=r.x1;u+=6)for(let v=r.z0;v<=r.z1;v+=6)pts.push({x:st.x+f.d[0]*u+f.s[0]*v,z:st.z+f.d[1]*u+f.s[1]*v});
  if(clearTreesNear(pts,8))TK.treesDirty=true;if(blockTownNear(pts,9))TK.townDirty=true;
  if(typeof RD!=='undefined'&&RD.cutByStations())TK.townDirty=true;
- window.__stTerm=!!st.term;st.mesh=E.mesh(stationGeo(st.n,st.len,st.style,st.id,typeof year==='function'?year():1900));window.__stTerm=false;st.M=M4.trs(st.x,st.y,st.z,-st.ang,1,1,1);TK.sts.set(st.id,st);TK.dirty=true}
+ window.__stTerm=!!st.term;window.__stReg=(W.gv>=6&&typeof regionAt==='function')?regionAt(st.x,st.z):0;st.mesh=E.mesh(stationGeo(st.n,st.len,st.style,st.id,typeof year==='function'?year():1900));window.__stTerm=false;window.__stReg=0;st.M=M4.trs(st.x,st.y,st.z,-st.ang,1,1,1);TK.sts.set(st.id,st);TK.dirty=true}
 function removeStation(st){for(const id of st.segs){const sg=TK.segs.get(id);if(sg)delSeg(sg)}for(const id of st.nodes){const n=TK.nodes.get(id);if(n){n.st=0;if(!n.segs.length)TK.nodes.delete(id)}}TK.sts.delete(st.id);TK.dirty=true;if(RD.cutByStations())TK.townDirty=true}
 
 /* ---------- maillage des voies ---------- */

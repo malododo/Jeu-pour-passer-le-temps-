@@ -28,13 +28,15 @@ function lkBusVeh(tram){const av=RVEH.filter(x=>x.y<=year()&&vMode(x)==='route'&
 function lkRailCons(){const y=year(),lv=VEH.filter(x=>x.k==='loco'&&x.y<=y&&!x.elec),wg=VEH.filter(x=>x.k==='wag'&&x.cg==='pax'&&x.y<=y);if(!lv.length||!wg.length)return null;
  const loco=lv.reduce((a,b)=>b.vmax>a.vmax||(b.vmax===a.vmax&&b.y>a.y)?b:a),w=wg[wg.length-1];return[loco.id,w.id,w.id,w.id]}
 function lkSpot(t,o){const by=Math.atan2(o.z-t.z,o.x-t.x),y=year();let style=0;STYLES.forEach((s,i)=>{if(s.y<=y&&i<2)style=i});
- for(const len of[120,90])for(const rf of[.8,1,1.2,1.45,1.75])for(const dp of[0,.3,-.3,.6,-.6,1,-1,1.4,-1.4])for(const da of[0,.25,-.25,.5,-.5]){
+ /* au bord de la ville bâtie, pas en plein champ */let fe=1;if(W.gv>=6&&t.slots&&t.slots.length){const n=Math.max(1,townCount(t)),fs=t.slots.slice(0,n).map(s=>s.f).sort((a,b)=>a-b);fe=Math.max(.35,fs[Math.floor(fs.length*.85)]||1)}
+ const RFS=W.gv>=6&&!window.__lkWide?[fe*.9,fe*1.05,fe*1.2,fe*1.4,.8,1,1.2,1.45,1.75]:[.8,1,1.2,1.45,1.75];
+ for(const len of[120,90])for(const rf of RFS)for(const dp of[0,.3,-.3,.6,-.6,1,-1,1.4,-1.4])for(const da of[0,.25,-.25,.5,-.5]){
   const a=by+dp,st=newStation(Math.round(t.x+Math.cos(a)*t.Rs*rf),Math.round(t.z+Math.sin(a)*t.Rs*rf),by+da,2,len,style);if(!stationCheck(st))return st}
  return null}
 function lkStationOf(t,o){let best=null,bd=1e9;for(const s of TK.sts.values()){const d=Math.hypot(s.x-t.x,s.z-t.z);if(d<t.Rs*1.4+150&&d<bd){bd=d;best=s}}return best}
 
 function linkPlan(A,B){const L=lkState();L.b=B;const P={ok:true,why:'',items:[],cost:0,mode:L.mode,A,B};L.plan=P;
- try{if(L.mode==='bus')lkPlanBus(P);else lkPlanRail(P)}catch(e){console.error(e);P.ok=false;P.why='Impossible de calculer cette liaison'}
+ try{if(L.mode==='bus')lkPlanBus(P);else{lkPlanRail(P);/* second essai : gares plus à l'écart, mieux orientées vers la vallée */if(!P.ok&&W.gv>=6&&P.temp&&P.temp.length){linkUndoTemp(L);Object.assign(P,{ok:true,why:'',items:[],cost:0});window.__lkWide=1;try{lkPlanRail(P)}finally{window.__lkWide=0}}}}catch(e){console.error(e);P.ok=false;P.why='Impossible de calculer cette liaison'}
  if(P.ok&&P.cost>G.money){P.ok=false;P.why='Il manque '+fmt(P.cost-G.money)+' pour cette liaison'}
  opts();hint();openPanel(linkPanel);if(!P.ok)toast(P.why,'bad')}
 function lkPlanBus(P){const{A,B}=P,taken=[],veh=lkBusVeh(A===B&&A.tier<=1);if(!veh){P.ok=false;P.why='Aucun bus disponible';return}
