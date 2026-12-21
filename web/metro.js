@@ -23,8 +23,10 @@ function metroCheck(x,z){const t=metroTown(x,z);if(!t)return{why:'Le métro se c
 function placeMetro(ck){const{sn,t}=ck,e=sn.e,P=e.pts,a=P[Math.max(0,sn.i-1)],b=P[Math.min(P.length-1,sn.i+1)];
  let dx=b.x-a.x,dz=b.z-a.z;{const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L}
  /* l'entrée est sur le trottoir, à côté de la chaussée */const off=(e.av?5.4:e.kind==='rue'?3.6:3.1)+(e.av?1.3:.35),x=sn.x-dz*off,z=sn.z+dx*off;
- let nm=stopName(sn.x,sn.z);nm=nm.replace(/^.*· /,'');if(t.tier!==0)nm=t.name+' · '+nm;
- const used=new Set([...RD.stops.values()].filter(s=>s.m==='metro').map(s=>s.name));if(used.has(nm))for(const suf of[' – Nord',' – Sud',' – Est',' – Ouest',' II',' III']){if(!used.has(nm+suf)){nm+=suf;break}}
+ const used=new Set([...RD.stops.values()].filter(s=>s.m==='metro').map(s=>s.name)),tmp=[];let nm='';
+ /* nom réel encore libre : on masque temporairement les noms déjà pris par d'autres stations de métro */
+ for(const s of RD.stops.values())if(s.m==='metro'){const k=-1e6-tmp.length;RD.stops.set(k,{id:k,name:t.name+' · '+s.name.replace(/^.*· /,'')});tmp.push(k)}
+ try{for(let tr=0;tr<6;tr++){const full=stopName(sn.x,sn.z),base=full.replace(/^.*· /,''),cand=t.tier!==0?t.name+' · '+base:base;nm=cand;if(!used.has(cand)&&!/ – |Nord$|Sud$|Est$|Ouest$/.test(base))break;const k=-2e6-tr;RD.stops.set(k,{id:k,name:full});tmp.push(k)}}finally{for(const k of tmp)RD.stops.delete(k)}if(used.has(nm))for(const suf of[' – Nord',' – Sud',' – Est',' – Ouest',' II',' III']){if(!used.has(nm+suf)){nm+=suf;break}}
  const st={id:G.nid++,bus:true,m:'metro',e:null,s:0,x,z,ang:Math.atan2(dz,dx),name:nm,cargo:{},served:false,towns:[],inds:[],n:1,y0:W.hAt(x,z)};
  RD.stops.set(st.id,st);stopCatch(st);return st}
 {const _sc=stopCatch;stopCatch=function(st){if(st.m!=='metro')return _sc(st);st.towns=[];st.inds=[];W.towns.forEach((t,k)=>{if(Math.hypot(t.x-st.x,t.z-st.z)<townRad(t)+400)st.towns.push(k)})}}
@@ -44,3 +46,16 @@ function metroTrainGeo(v){const g=new Geo(),L=v.len,gn=C('#3f6b4a'),rd=C('#8a2f2
 function metroOverlay(oc,far){if(far>9000)return;for(const b of G.buses){const v=RVEHI[b.v];if(!v||v.m!=='metro'||!b.pos)continue;const[x,,z]=b.pos[0],p=E.proj(x,W.hAt(x,z)+2,z);if(!p||p.w>far*2.6+1800)continue;const l=G.lines.find(o=>o.id===b.line);
  oc.fillStyle='#fff';oc.beginPath();oc.roundRect?oc.roundRect(p.x-6,p.y-4,12,8,3):oc.rect(p.x-6,p.y-4,12,8);oc.fill();oc.fillStyle=l?l.color:'#2f5a3e';oc.beginPath();oc.roundRect?oc.roundRect(p.x-4.5,p.y-2.5,9,5,2):oc.rect(p.x-4.5,p.y-2.5,9,5);oc.fill()}}
 {const _so=sceneObjs;sceneObjs=function(){const o=_so.apply(this,arguments);if(MOD.metroK)o.push({m:MOD.metroK,shadow:true});return o}}
+/* ---------- bouton « Créer une ligne de métro » dans la fiche d'une ville ---------- */
+function metroAutoLine(t){if(!metroOK(t))return toast(t.tier===0?'Le premier métro ouvre en 1900':'Métro possible dans les grandes villes à partir de 1975','bad');
+ const k=G.lines.filter(l=>l.m==='metro'&&l.stops.some(id=>{const s=RD.stops.get(id);return s&&metroTown(s.x,s.z)===t})).length,a=(t.ang||0)+[0,Math.PI/2,Math.PI/4,-Math.PI/4][k%4]+(k>=4?.2:0);
+ const R=townRad(t)*.78,n=t.tier===0?6:5,v=RVEH.filter(x=>x.m==='metro'&&x.y<=year()).pop();if(!v)return toast('Aucune rame disponible','bad');
+ const plan=[];for(let i=0;i<n;i++){const u=-R+2*R*i/(n-1);let ok=null;for(const dv of[0,60,-60,120,-120]){const x=t.x+Math.cos(a)*u-Math.sin(a)*dv,z=t.z+Math.sin(a)*u+Math.cos(a)*dv;
+   /* une station déjà là sert de correspondance */const ex=[...RD.stops.values()].find(s=>s.m==='metro'&&Math.hypot(s.x-x,s.z-z)<200);if(ex){ok={ex};break}
+   const ck=metroCheck(x,z);if(!ck.why&&!plan.some(p=>p.ck&&Math.hypot(p.ck.sn.x-ck.sn.x,p.ck.sn.z-ck.sn.z)<260)){ok={ck};break}}if(ok&&!plan.some(p=>p.ex&&ok.ex&&p.ex===ok.ex))plan.push(ok)}
+ if(plan.length<3)return toast('Pas assez de place pour une ligne de métro ici','bad');
+ const cost=plan.filter(p=>p.ck).length*METRO_COST+v.p;if(G.money<cost)return toast('Il faut '+fmt(cost)+' pour cette ligne ('+plan.filter(p=>p.ck).length+' stations et une rame)','bad');
+ const ids=plan.map(p=>p.ex?p.ex.id:placeMetro(p.ck).id);spend(plan.filter(p=>p.ck).length*METRO_COST,'stops');
+ const nb=G.lines.filter(l=>l.m==='metro').length+1,line={id:G.nid++,name:'Métro '+nb,bus:true,m:'metro',color:['#f2c12e','#2a6fd6','#9a5bb5','#e0762b','#3aa56a','#d6457a'][(nb-1)%6],stops:ids};G.lines.push(line);
+ for(const id of ids){const s=RD.stops.get(id);if(s)s.served=true}buyBus(line,v.id);if(plan.length>=5&&G.money>v.p*2)buyBus(line,v.id);
+ sfx('build');vib([10,30,10]);toast(line.name+' ouverte : '+ids.length+' stations','good');UI.ver++;checkObj();save();UI.sel={k:'line',o:line};openPanel(linePanel)}
