@@ -7,7 +7,8 @@
 const REG={coast:null,alp:null};
 function coastZ(x){return REG.coast?REG.coast(x):1e9}
 /* 0 Île-de-France · 1 Alpes · 2 Côte d'Azur · 3 Provence */
-function regionAt(x,z){if(!(W.gv>=6))return 0;const MW=WD.MW,MD=WD.MD;/* frontières ondulées, pas de lignes droites */const n1=Math.sin(z*.0013)*700+Math.sin(z*.0037+1.3)*380+Math.sin(z*.0091+.4)*150,n2=Math.sin(x*.0014+.7)*650+Math.sin(x*.0041)*340+Math.sin(x*.0097+2.1)*140;
+function regionAt(x,z){if(!(W.gv>=6))return 0;const MW=WD.MW,MD=WD.MD;/* frontières ondulées, pas de lignes droites */const q2=W.nd?(W.nd(x/2400,z/2400)-.5)*2200+(W.nd(x/650+7,z/650+3)-.5)*560+(W.nd(x/260+3,z/260+11)-.5)*1100:0;/* découpe en 2D : avancées et enclaves */
+ const n1=q2+Math.sin(z*.0013)*700+Math.sin(z*.0037+1.3)*380+Math.sin(z*.0091+.4)*150,n2=q2+Math.sin(x*.0014+.7)*650+Math.sin(x*.0041)*340+Math.sin(x*.0097+2.1)*140;
  if(x>MW*.3+n1&&z>coastZ(x)-3200+n2)return 2;if(x<MW*.34+n1&&z>MD*.68+n2)return 3;if(x>MW*.62+n1&&z<coastZ(x)-2500+n2)return 1;return 0}
 function alpF(x,z){return W.gv>=6&&REG.alp?REG.alp(x,z):0}
 
