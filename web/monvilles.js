@@ -144,6 +144,13 @@ const MONV={};
   for(let x=-4;x<20;x+=4.5)for(const s of[-1,1]){lancetZ2(g,x,18,s*8.05,2,9,gl);B(g,x+2,0,s*13,1.4,24,1.8,st);g.box(rxM(x+2,22,s*10,s*.5),0,-.4,0,.8,.8,7,st)}
   B(g,-15.2,0,0,.4,26,14,C('#cfc4aa'));CY(g,-15.4,22,0,4,4,.2,16,C('#4a3a6a'));return g};
  const lancetZ2=(g,x,y,z,w,h,col)=>{g.box(null,x,y,z,w,h,.2,col);g.tri(null,[x-w/2,y+h,z],[x+w/2,y+h,z],[x,y+h+w*.8,z],col);g.tri(null,[x+w/2,y+h,z],[x-w/2,y+h,z],[x,y+h+w*.8,z],col)};
+ MONV.marina=()=>{const g=new Geo(),ST=C('#d7cdb8'),RK=C('#8f877a'),WD=C('#9a7a54'),WH=C('#fbf8f0'),BL=C('#2f5d9c'),RE=C('#c8372d'),DK2=C('#2b2f36');
+  /* port de plaisance : quai, digue en enrochement, pontons et voiliers ; -z vers le large */
+  B(g,0,-1.6,6,110,2.4,14,ST);B(g,0,.75,-.9,110,.25,.5,C('#bfb5a0'));for(let x=-50;x<=50;x+=8)CY(g,x,.8,-.4,.25,.3,.6,8,DK2);
+  for(let k=0;k<=12;k++){const t=k/12,a=t*1.9,x=-58+Math.sin(a)*12+t*40,z=-Math.sin(t*2.6)*62-4;B(g,x,-2,z,9,3.4,9,RK)}CY(g,-12,1,-62,1.2,1.2,6,10,WH);CY(g,-12,7,-62,1.3,1.3,1,10,C('#3a9a4a'));
+  for(let k=0;k<4;k++){const x=-34+k*20;B(g,x,.1,-22,2.2,.4,44,WD);for(let z=-6;z>-42;z-=5.5)for(const sd of[-1,1]){const big=((k*7+z*3)&3)===0,hx=x+sd*3.2,m=M4.trs(hx,0,z,0,1,1,1);
+    g.box(m,0,-.4,0,2.2,1.1,big?8:6.4,WH);g.box(m,0,.2,0,2.25,.25,big?8:6.4,((k+z)&1)?BL:C('#e0e6ea'));if(((k+(z|0))&3)!==1){g.cyl(m,0,.7,.4,.1,.08,big?11:8.5,4,C('#d0d0d0'));g.box(m,0,.7,1.2,.05,big?7:5.5,1.6,C('#f6f3ea'))}else g.box(m,0,.7,.8,1.6,1,2.4,WH)}}
+  B(g,40,0,8,14,6,8,C('#f1e3c6'));g.roof(null,40,6,8,15,2,9,C('#b5603f'));B(g,40,0,3.9,14,2.6,.2,C('#2f5d9c'));return g};
  MONV.basilique_fourviere=null;
  MONV.telepherique=null;
 }
@@ -180,9 +187,14 @@ const MON_CITY={
    if(type==='rotonde'){const f=W2.marks.find(m=>m.town===t.name&&m.type==='fontaine');if(f){f.type='rotonde';f.name=name;f.y0=y0||0;block(t,f.x,f.z,R);W2.flatten(f.x,f.z,R,W2.h0At(f.x,f.z));continue}}
    if(where==='centre'){/* une parcelle du centre, alignée sur sa rue, loin des autres monuments */const c=t.slots.map((s,k)=>[s,k]).filter(([s,k])=>s.f>.08&&s.f<.5&&!t.blocked.has(k)&&!W2.marks.some(m=>Math.hypot(m.x-s.x,m.z-s.z)<R+40));
     if(c.length){const[s]=c[(r()*c.length)|0];const ux=Math.sin(s.ry),uz=Math.cos(s.ry);spot={x:s.x-ux*R*.35,z:s.z-uz*R*.35,ry:s.ry}}}
-   else if(where==='coast'){/* front de mer bâti, face à la mer, derrière la promenade, au plus près du centre */const n=Math.max(30,townCount(t)),dxs=[];for(let dx=-t.Rs*.7;dx<=t.Rs*.7;dx+=23)dxs.push(dx);dxs.sort((a,b)=>Math.abs(a)-Math.abs(b));for(const dx of dxs){if(spot)break;const x=t.x+dx,z=coastZ(x)-200-R*.5;if(!t.slots.slice(0,n).some(S=>Math.hypot(S.x-x,S.z-z)<R+70))continue;if(Math.abs(W2.h0At(x,z)-3)>6)continue;if(W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+30))continue;if(RD.near(x,z,R*.55))continue;spot={x,z,ry:Math.PI/2}}}
+   else if(where==='coast'){/* front de mer bâti, face à la mer, derrière la promenade, au plus près du centre */const n=Math.max(30,townCount(t)),dxs=[];for(let dx=-t.Rs*.7;dx<=t.Rs*.7;dx+=23)dxs.push(dx);dxs.sort((a,b)=>Math.abs(a)-Math.abs(b));for(const dx of dxs){if(spot)break;const x=t.x+dx,z=coastZ(x)-112-R*.5;if(!t.slots.slice(0,n).some(S=>Math.hypot(S.x-x,S.z-z)<R+70))continue;if(Math.abs(W2.h0At(x,z)-3)>6)continue;if(W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+30))continue;if(RD.near(x,z,R*.55))continue;spot={x,z,ry:Math.PI/2}}}
    else{/* en bordure de ville, côté le plus haut (fort) ou le plus dégagé (château) */let best=null;for(let k=0;k<70;k++){const a=r()*6.283,d=t.Rs*(.95+r()*.4)+R,x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d;if(x<120||z<120||x>WD.MW-120||z>WD.MD-120)continue;
-     const h=W2.h0At(x,z);if(h<2||RD.near(x,z,R*.7)||W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+50)||W2.inds.some(q=>Math.hypot(q.x-x,q.z-z)<R+90))continue;let hm=1e9,hx=-1e9;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const q=W2.h0At(x+u*R*.6,z+v*R*.6);hm=Math.min(hm,q);hx=Math.max(hx,q)}
+     const h=W2.h0At(x,z);if(h<2||RD.near(x,z,R*.7)||!RD.near(x,z,R+70)||W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+50)||W2.inds.some(q=>Math.hypot(q.x-x,q.z-z)<R+90))continue;let hm=1e9,hx=-1e9;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const q=W2.h0At(x+u*R*.6,z+v*R*.6);hm=Math.min(hm,q);hx=Math.max(hx,q)}
      if(hm<1.2)continue;if((type==='bastille_gre'||type==='citadelle')&&(h-W2.h0At(t.x,t.z)>70||hx-hm>14))continue;const sc=type==='bastille_gre'||type==='citadelle'?h:-(hx-hm);if(!best||sc>best.sc)best={sc,x,z,ry:Math.atan2(t.z-z,t.x-x)}}spot=best}
    if(spot)add(t,type,spot.x,spot.z,spot.ry,name,R,y0)}}
+ /* Côte d'Azur : chaque ville du bord de mer a son port de plaisance et sa plage aménagée */
+ for(const t of W2.towns){if(t.reg!==2||typeof coastZ!=='function')continue;if(coastZ(t.x)-t.z>t.Rs+650)continue;const spot=(dx,back)=>{const x=t.x+dx,s=(coastZ(x+20)-coastZ(x-20))/40,th=Math.atan2(1,-s),z=coastZ(x)-back;return{x,z,ry:-th-Math.PI/2}};
+  if(!W2.marks.some(m=>m.town===t.name&&m.type==='marina')){let best=null;for(const dx of[0,-.3,.3,-.6,.6].map(f=>f*t.Rs)){const p=spot(dx,8);if(W2.marks.some(m=>Math.hypot(m.x-p.x,m.z-p.z)<90))continue;best=p;break}
+   if(best){W2.marks.push({type:'marina',x:best.x,z:best.z,ry:best.ry,town:t.name,name:(t.tier<=1?'Port ':'Port de plaisance ')+deN(t.name)});block(t,best.x,best.z-20,46)}}
+  if(!W2.marks.some(m=>m.town===t.name&&m.type==='plage')){for(const dx of[.45,-.45,.75,-.75].map(f=>f*t.Rs)){const p=spot(dx,32);if(W2.marks.some(m=>Math.hypot(m.x-p.x,m.z-p.z)<110))continue;if(W2.h0At(p.x,p.z)>4)continue;W2.marks.push({type:'plage',x:p.x,z:p.z,ry:p.ry,town:t.name,name:'Plage '+deN(t.name),y0:1920});break}}}
  if(typeof linkMarks==='function')linkMarks(W2)}}

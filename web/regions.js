@@ -26,10 +26,15 @@ function regionsTerrain(H,NX,NZ,G,seed,r){const MW=WD.MW,MD=WD.MD,nc=mkNoise(see
    if(x<MW*.36&&z>MD*.62){const p=sstep(MD*.62,MD*.74,z)*(1-sstep(MW*.3,MW*.36,x));h=h*(1-p*.4)+p*(14+40*ridge(nh(x/1500,z/1500))*ridge(nh(x/700+5,z/700)))}
    // mer et côte
    const c=coastZ(x),dz=z-c,sea=sstep(MW*.26,MW*.33,x);
-   if(sea>0){if(dz>0){const d=Math.min(1,dz/900);h=h*(1-sea)+sea*(-1.5-d*26-(nh(x/400,z/400)-.5)*3)}
-    else if(dz>-160){/* plage de sable ou rochers selon la côte */const t=(dz+160)/160,rocky=nh(x/900,7)>.62||REG.alp(x,z)>.5;h=h*(1-sea)+sea*(rocky?2.2+t*3.5+(nh(x/60,z/60)-.5)*1.5:1.6*(1-t)+.25)}
-    else if(dz>-3400){/* l'arrière-pays monte vite vers les collines et les baous */const t=Math.min(1,1-(dz+3400)/3240),e=sstep(WD.MW*.4,WD.MW*.7,x);const hi=Math.max(h,2.5,h*(1-t*.3)+t*(16+(40+120*e)*ridge(nh(x/1300,z/1300))*sstep(0,.5,t))),u=sstep(-160,-1900,dz);/* rampe douce depuis le haut de la plage */const b0=1.9+1.1*sstep(-160,-235,dz);h=h*(1-sea)+sea*(b0+(hi-b0)*u*u)}}
-   H[k]=h}}}
+   if(sea>0){if(dz>0){const d=Math.min(1,dz/900);h=h*(1-sea)+sea*(-(1.5+(nh(x/400,z/400)-.5)*3)*sstep(0,60,dz)-d*26)}
+    else if(dz>-70){/* plage de sable ou rochers selon la côte */const t=(dz+70)/70,rocky=nh(x/900,7)>.62||REG.alp(x,z)>.5;h=h*(1-sea)+sea*(rocky?2.2+t*3.5*(1-t)+(nh(x/60,z/60)-.5)*1.5*(1-t)-t*1.8:1.6*(1-t)+.25*t)}
+    else if(dz>-3400){/* l'arrière-pays monte vite vers les collines et les baous */const t=Math.min(1,1-(dz+3400)/3240),e=sstep(WD.MW*.4,WD.MW*.7,x);const hi=Math.max(h,2.5,h*(1-t*.3)+t*(16+(40+120*e)*ridge(nh(x/1300,z/1300))*sstep(0,.5,t))),u=sstep(-70,-1900,dz);/* rampe douce depuis le haut de la plage */const b0=1.9+1.1*sstep(-70,-140,dz);h=h*(1-sea)+sea*(b0+(hi-b0)*u*u)}}
+   H[k]=h}}
+ /* lac d'Annecy : long lac de vallée entre les montagnes, rives douces */
+ {const lx=MW*(.715+.03*r()),lz=MD*(.16+.06*r()),ang=-.9,A=1700,Bb=420,ca=Math.cos(ang),sa=Math.sin(ang);REG.lake={x:lx,z:lz,ang,a:A,b:Bb};
+  const i0=Math.max(0,Math.floor((lx-A-900)/G)),i1=Math.min(NX-1,Math.ceil((lx+A+900)/G)),j0=Math.max(0,Math.floor((lz-A-900)/G)),j1=Math.min(NZ-1,Math.ceil((lz+A+900)/G));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=i*G,z=j*G,dx=x-lx,dz=z-lz,u=(dx*ca+dz*sa)/A,v=(-dx*sa+dz*ca)/Bb,wob=(nv(x/700,z/700)-.5)*.25,d=Math.hypot(u,v)+wob,k=j*NX+i;
+   if(d<1)H[k]=-7*(1-d*d)-1.2;else if(d<2.2){const f=sstep(1,2.2,d),floor=4+14*f;H[k]=Math.min(H[k],floor+(H[k]-floor)*f*f)}}}}
 
 /* ---------- villes des régions ---------- */
 const REGTOWNS={
@@ -42,11 +47,11 @@ const REGTOWNS={
  const MW=WD.MW,MD=WD.MD;WD.MW=Math.round(MW*.6/WD.G)*WD.G;WD.MD=Math.round(MD*.57/WD.G)*WD.G;try{_pt.call(this,r)}finally{WD.MW=MW;WD.MD=MD}
  for(const t of this.towns)t.reg=0;
  const place=(name,tier,reg,ok)=>{const Rs=TIER_RS[tier]*(.9+r()*.2);for(let k=0;k<26000;k++){let x,z;
-   if(reg===2){x=MW*(.33+.64*r());const c=coastZ(x);z=c-Rs*(.42+r()*.2)-120-(name==='Grasse'||name==='Vence'?1100+r()*800:0)}
-   else if(reg===1){x=MW*(.71+.27*r());z=MD*(.05+.6*r())}else{x=MW*(.04+.28*r());z=MD*(.72+.24*r())}
+   if(reg===2){x=MW*(.33+.64*r());const c=coastZ(x);z=c-Rs*(.42+r()*.2)-85-(name==='Grasse'||name==='Vence'?1100+r()*800:0)}
+   else if(reg===1){if(name==='Annecy'&&REG.lake&&k<4000){/* Annecy au bout du lac */const L=REG.lake,e=L.a+Rs*(.55+r()*.4);x=L.x-Math.cos(L.ang)*e+(r()-.5)*200;z=L.z-Math.sin(L.ang)*e+(r()-.5)*200}else{x=MW*(.71+.27*r());z=MD*(.05+.6*r())}}else{x=MW*(.04+.28*r());z=MD*(.72+.24*r())}
    if(x<Rs+150||z<Rs+150||x>MW-Rs-150||z>MD-Rs-150)continue;const h=this.h0At(x,z);if(h<(reg===2?1.85:2.5))continue;
    let bad=0,hmax=-1e9,hmin=1e9;for(let a=0;a<16;a++){const xx=x+Math.cos(a*.39)*Rs*.6,zz=z+Math.sin(a*.39)*Rs*.6,hh=this.h0At(xx,zz);hmax=Math.max(hmax,hh);hmin=Math.min(hmin,hh);if(this.slope(xx,zz)>(reg===1?.22:.2))bad++;if(hh<.8&&reg!==2)bad++}
-   if(bad>(k<14000?2:5))continue;if(reg===1&&(hmax-hmin>(k<14000?40:70)))continue;if(reg===2){let wet=0;for(let a=0;a<16;a++)if(this.h0At(x+Math.cos(a*.39)*Rs*.5,z+Math.sin(a*.39)*Rs*.5)<.8)wet++;if(wet>5)continue}
+   if(bad>(k<14000?2:5))continue;if(reg===1&&(hmax-hmin>(k<14000?40:70)))continue;if(reg===1&&k<16000){const hc=this.h0At(x,z),lim=tier<=2?(name==='Annecy'?60:150):['Val-d’Isère','Chamonix','Megève','Briançon','Modane'].includes(name)?420:260;if(hc>lim)continue}/* fond de vallée pour les villes, altitude pour les stations */if(reg===2){let wet=0;for(let a=0;a<16;a++)if(this.h0At(x+Math.cos(a*.39)*Rs*.5,z+Math.sin(a*.39)*Rs*.5)<.8)wet++;if(wet>5)continue}
    if(this.towns.some(t=>Math.hypot(t.x-x,t.z-z)<(t.Rs+Rs)*1.3+(k<14000?600:200)))continue;
    const t={name,tier,Rs,x,z,ang:r()*Math.PI/2,ti:this.towns.length,pop:Math.round(TIER_POP[tier]*(.8+r()*.4)),slots:[],blocked:new Set(),style:reg===2?4:reg===1?5:1,seed:(r()*1e6)|0,parks:[],cum:[],reg};
    if(reg===2)t.tou=1;if(reg===1&&tier===3)t.tou=1;this.towns.push(t);return t}return null};
@@ -59,10 +64,10 @@ const REGTOWNS={
   if(x>WD.MW*.28&&z>coastZ(x)-50){const d=Math.min(1,-h/18);c=mix([.36,.72,.70],[.07,.27,.45],d)}return c}
  const fl=(R!==0&&h>1.1)?this.fieldAt(x,z):-1;
  if(R===2||R===3){// garrigue et herbe sèche, terre ocre ; en Provence, lavande et vignes à la place des blés
-  const dry=mix([.62,.6,.36],[.7,.62,.4],n);c=mix(c,dry,R===3?.55:.45);
+  const dry=R===3?mix([.62,.6,.36],[.7,.62,.4],n):mix([.5,.58,.32],[.6,.6,.36],n);c=mix(c,dry,R===3?.55:.32);
   if(fl>=0){if(R===3){const P=[[.56,.46,.72],[.6,.5,.76],[.48,.56,.3],[.78,.7,.42],[.52,.55,.34]],col=P[Math.floor(fl*5)%5];const st=Math.sin((x*.7+z*.7)*1.6)>0;c=mix(dry,st?col:mix(col,[.45,.38,.28],.45),.85)}else c=mix(dry,[.5,.55,.32],(fl*7)%1<.5?.35:0)}
-  if(h<2.2&&z>coastZ(x)-170&&x>WD.MW*.28)c=mix(c,[.9,.83,.62],.8);
-  else if(h<7&&z>coastZ(x)-165&&x>WD.MW*.28)c=mix(c,mix([.66,.62,.54],[.52,.49,.44],n),.75);/* côte rocheuse : calcaire clair */}
+  if(h<2.2&&z>coastZ(x)-75&&x>WD.MW*.28)c=mix(c,[.9,.83,.62],.8);
+  else if(h<7&&z>coastZ(x)-72&&x>WD.MW*.28)c=mix(c,mix([.66,.62,.54],[.52,.49,.44],n),.75);/* côte rocheuse : calcaire clair */}
  const A=alpF(x,z);if(A>.05){// alpages, éboulis, falaises et neiges éternelles
   if(fl>=0)c=mix(c,mix([.46,.64,.3],[.52,.68,.33],fl),.8*A);
   const meadow=mix(mix([.36,.56,.24],[.47,.63,.28],n),[.55,.6,.36],sstep(380,520,h)*.6);c=mix(c,meadow,Math.min(1,.9*A+.1));
@@ -92,7 +97,7 @@ const REGTOWNS={
   for(const[a,b]of[[-.5,-1],[0,-1.1],[.5,-1],[-.6,1.05],[.6,1.05]]){const x=S.x+ux*a*S.w+bx*b*(S.l/2+9),z=S.z+uz*a*S.w+bz*b*(S.l/2+9);if(RD.near(x,z,6))continue;if(t.slots.some(o=>o!==S&&Math.abs(o.x-x)<o.w/2+o.l/2+4&&Math.abs(o.z-z)<o.w/2+o.l/2+4&&Math.hypot(o.x-x,o.z-z)<Math.max(o.w,o.l)/2+4))continue;this.trees.push({x,z,s:.9+r()*.4,t:r()<.3?1:0,c:r(),ok:true})}});
  /* promenade du bord de mer : une rangée de palmiers derrière la plage des villes de la Côte d'Azur */
  for(const t of tw){if(regionAt(t.x,t.z)!==2)continue;const cz=coastZ(t.x);if(cz-t.z>t.Rs+700)continue;
-  for(let x=t.x-t.Rs*1.25;x<=t.x+t.Rs*1.25;x+=15){const pz=coastZ(x)-182;if(this.h0At(x,pz)<1.5||this.h0At(x,pz)>9)continue;if(RD.near(x,pz,6))continue;if(t.slots.some(S=>Math.abs(S.x-x)<S.w+6&&Math.abs(S.z-pz)<S.l+6))continue;if(this.marks.some(m=>Math.hypot(m.x-x,m.z-pz)<30))continue;
+  for(let x=t.x-t.Rs*1.25;x<=t.x+t.Rs*1.25;x+=15){const pz=coastZ(x)-92;if(this.h0At(x,pz)<1.5||this.h0At(x,pz)>9)continue;if(RD.near(x,pz,6))continue;if(t.slots.some(S=>Math.abs(S.x-x)<S.w+6&&Math.abs(S.z-pz)<S.l+6))continue;if(this.marks.some(m=>Math.hypot(m.x-x,m.z-pz)<30))continue;
    this.trees.push({x,z:pz,s:1.05+r()*.15,t:4,c:r(),ok:true,prom:1})}}}}
 
 /* ---------- arbres du Midi : pin parasol et palmier ---------- */

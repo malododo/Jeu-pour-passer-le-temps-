@@ -22,9 +22,13 @@ function alpGen(W2){ALP.made=true;ALP.skirt=undefined;ALP.ch=[];ALP.lifts=[];ALP
    const gain=W2.h0At(pts[pts.length-1].x,pts[pts.length-1].z)-W2.h0At(pts[0].x,pts[0].z);if(pts.length<5||gain<90)continue;
    if(ALP.lifts.some(L=>L.pts.some(p=>pts.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<90))))continue;
    /* ligne droite entre gare aval et gare amont, pylônes réguliers */const A=pts[0],Bp=pts[pts.length-1];ALP.lifts.push({pts,A,B:Bp,y0:y0+made*9,town:t.name});made++}}
+ /* Aiguille du Midi : grand téléphérique de Chamonix vers le sommet le plus haut des environs */
+ {const t=tw.find(o=>o.name==='Chamonix');if(t){let best=null;for(let a=0;a<64;a++)for(let d=900;d<=3600;d+=150){const x=t.x+Math.cos(a/64*6.283)*d,z=t.z+Math.sin(a/64*6.283)*d;if(x<200||z<200||x>MW-200||z>MD-200)continue;const h=W2.h0At(x,z);if(!best||h>best.h)best={x,z,h}}
+  if(best&&best.h-W2.h0At(t.x,t.z)>250){const dx=best.x-t.x,dz=best.z-t.z,L=Math.hypot(dx,dz),A={x:t.x+dx/L*(t.Rs+60),z:t.z+dz/L*(t.Rs+60)},M={x:A.x+(best.x-A.x)*.55,z:A.z+(best.z-A.z)*.55};
+   ALP.lifts.push({big:true,A,M,B:{x:best.x,z:best.z},pts:[A,M,{x:best.x,z:best.z}],y0:1955,town:'Chamonix'})}}}
  /* les pistes et les remontées dégagent la forêt */
  /* grille : on ne compare chaque arbre qu'aux chalets et pylônes voisins */const GR=new Map(),gk=(x,z)=>Math.floor(x/60)*100000+Math.floor(z/60),put=(x,z,r)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=gk(x+a*60,z+b*60);(GR.get(k)||GR.set(k,[]).get(k)).push([x,z,r])}};
- for(const L of ALP.lifts){const n=Math.ceil(Math.hypot(L.B.x-L.A.x,L.B.z-L.A.z)/15);for(let i=0;i<=n;i++)put(L.A.x+(L.B.x-L.A.x)*i/n,L.A.z+(L.B.z-L.A.z)*i/n,24);for(const p of L.pts)put(p.x,p.z,26)}for(const c of ALP.ch)put(c.x,c.z,c.k===0?11:9);
+ for(const L of ALP.lifts){if(L.big)continue;const n=Math.ceil(Math.hypot(L.B.x-L.A.x,L.B.z-L.A.z)/15);for(let i=0;i<=n;i++)put(L.A.x+(L.B.x-L.A.x)*i/n,L.A.z+(L.B.z-L.A.z)*i/n,24);for(const p of L.pts)put(p.x,p.z,26)}for(const c of ALP.ch)put(c.x,c.z,c.k===0?11:9);
  if(GR.size)W2.trees=W2.trees.filter(q=>{const L=GR.get(gk(q.x,q.z));return!L||!L.some(([x,z,r])=>Math.hypot(x-q.x,z-q.z)<r)})}
 {const _pt=W.placeTrees;W.placeTrees=function(r){_pt.call(this,r);try{alpGen(this)}catch(e){console.error(e)}}}
 
@@ -38,7 +42,13 @@ function alpBuild(){const CH=1600,map=new Map(),key=(x,z)=>Math.floor(x/CH)+','+
   else{/* chapelle de hameau */g.box(m,0,0,0,6,5,9,WH);g.roof(m,0,5,0,7,3,10,RF);g.box(m,0,0,-5,2.4,9,2.4,WH);g.cyl(m,0,9,-5,1.4,0,3.5,8,RF);g.box(m,0,2,-6.25,.8,1.4,.1,WIN)}}
  ALP.meshes=[];for(const[k,g]of map){const[i,j]=k.split(',').map(Number),cx=(i+.5)*CH,cz=(j+.5)*CH;ALP.meshes.push({m:E.mesh(g),cull:[cx,W.hAt(cx,cz),cz,CH*.8],cx,cz})}
  /* remontées : un maillage par appareil (elles apparaissent avec leur année) */
- ALP.lm=ALP.lifts.map(L=>{const g=new Geo(),P=C('#6d737a'),CA=C('#2a2c30'),SS=C('#c9c2b4'),RD2=C('#b8432f');const{A,B}=L,dx=B.x-A.x,dz=B.z-A.z,len=Math.hypot(dx,dz),n=Math.max(2,Math.round(len/70)),ry=-Math.atan2(dz,dx);
+ const bigLift=L=>{const g=new Geo(),ST=C('#cfc8ba'),RK=C('#6e6a66'),CA=C('#2a2c30'),RE=C('#c8372d'),pts=[L.A,L.M,L.B],tops=[];
+  pts.forEach((p,i)=>{const y=W.hAt(p.x,p.z),m=M4.trs(p.x,y-.4,p.z,0,1,1,1);if(i<2){g.box(m,0,0,0,12,9,10,ST);g.roof(m,0,9,0,12.6,2.4,10.6,C('#5a5f66'));tops.push([p.x,y+11,p.z])}
+   else{/* l'aiguille rocheuse et la gare sommitale accrochée */g.cyl(m,0,-6,0,9,2.2,26,6,RK);g.box(m,4,14,0,10,7,8,ST);g.box(m,-1,20,0,4,10,4,ST);g.cyl(m,-1,30,0,.6,.15,14,6,C('#d8d8d8'));g.box(m,-1,36,0,.2,.6,3,RE);tops.push([p.x,y+20,p.z])}});
+  for(let i=1;i<tops.length;i++){const a=tops[i-1],b=tops[i];for(const off of[-1.6,1.6]){const m=M4.basis(a[0],a[1],a[2]+off,b[0]-a[0],b[1]-a[1],b[2]-a[2]);g.box(m,Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,-.1,0,Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),.2,.2,CA)}
+   const t=.4,cx=a[0]+(b[0]-a[0])*t,cy=a[1]+(b[1]-a[1])*t-4.5,cz=a[2]+(b[2]-a[2])*t;g.box(null,cx,cy,cz,4.6,3.6,3.4,RE);g.box(null,cx,cy+1.4,cz-1.71,3.8,1.4,.1,C('#9fc3dc'));g.box(null,cx,cy+3.6,cz,.3,1,.3,CA)}
+  const cx=(L.A.x+L.B.x)/2,cz=(L.A.z+L.B.z)/2,len=Math.hypot(L.B.x-L.A.x,L.B.z-L.A.z);return{m:E.mesh(g),y0:L.y0,cull:[cx,W.hAt(cx,cz)+150,cz,len*.6+80]}};
+ ALP.lm=ALP.lifts.map(L=>{if(L.big)return bigLift(L);const g=new Geo(),P=C('#6d737a'),CA=C('#2a2c30'),SS=C('#c9c2b4'),RD2=C('#b8432f');const{A,B}=L,dx=B.x-A.x,dz=B.z-A.z,len=Math.hypot(dx,dz),n=Math.max(2,Math.round(len/70)),ry=-Math.atan2(dz,dx);
   const tops=[];for(let i=0;i<=n;i++){const t=i/n,x=A.x+dx*t,z=A.z+dz*t,y=W.hAt(x,z),H=i===0||i===n?6:11;tops.push([x,y+H,z]);
    if(i===0||i===n){const m=M4.trs(x,y-.3,z,ry,1,1,1);g.box(m,0,0,0,9,5,7,SS);g.roof(m,0,5,0,10,2,8,RD2);g.box(m,0,5,0,2,1.5,8,P)}else{const m=M4.trs(x,y-.5,z,ry,1,1,1);g.box(m,0,0,0,.7,H,.7,P);g.box(m,0,H-.4,0,.6,.5,5,P)}}
   for(let i=1;i<tops.length;i++)for(const off of[-2.2,2.2]){const a=tops[i-1],b=tops[i],ox=-Math.sin(-ry)*off*0,oz=off;const ax=a[0]+Math.sin(ry)*off,az=a[2]+Math.cos(ry)*off,bx=b[0]+Math.sin(ry)*off,bz=b[2]+Math.cos(ry)*off,ddx=bx-ax,ddy=b[1]-a[1],ddz=bz-az,Lc=Math.hypot(ddx,ddy,ddz);
