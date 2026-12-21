@@ -58,7 +58,7 @@ function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base});if(RD.tiles)for(
   o.push({m:D,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr},{m:Cc,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr},{m:P,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr});if(ch.q)o.push({m:ch.q,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr});if(ch.a)o.push({m:ch.a,mode:6,shadow:sh,shDist:1600,cull:c,frac:fr})}
  townObjs(o,cx,cz,BR,dist);
  for(const d of W.inds){if(Math.hypot(d.x-cx,d.z-cz)>BR)continue;o.push({m:MOD.ind[d.type],M:d.M||(d.M=indMatrix(d)),shadow:true,cull:[d.x,W.hAt(d.x,d.z),d.z,80]})}
- const BIGM={basilique:1,opera:1,notredame:1,cathedrale:1,tour_fer:1,chateau:1,beffroi:1,abbaye:1,arenes:1,grande_roue:1,phare:1,moulin:1,chateau_eau:1,arc:1,eglise:1,mairie:1};
+ const BIGM={basilique:1,opera:1,notredame:1,cathedrale:1,tour_fer:1,chateau:1,beffroi:1,abbaye:1,arenes:1,grande_roue:1,phare:1,moulin:1,chateau_eau:1,arc:1,eglise:1,mairie:1,cath_chartres:1,cath_rouen:1,cath_amiens:1,cath_reims:1,cath_orleans:1,cath_nice:1,eglise_alp:1,eglise_prov:1,eglise_riv:1,basil_menton:1,palais_papes:1,gros_horloge:1,negresco:1,carlton:1,bastille_gre:1,palais_isle:1,st_joseph:1,versailles:1,chateau_royal:1,citadelle:1,rotonde:1,chateau_fort:1,fort_vauban:1,cath_laon:1,cath_beauvais:1,eglise_bois:1,giverny:1,fontaine_elephants:1};
  for(const k of markObjs()){if(Math.hypot(k.x-cx,k.z-cz)>BR+2000)continue;const de=Math.hypot(k.x-ex,k.z-ez);if(de>(BIGM[k.type]?6000:1300))continue;k.shadow=de<900;o.push(k)}o.push({m:MOD.blades,shadow:true},{m:MOD.stop,shadow:true},{m:MOD.port,shadow:true},{m:MOD.aero,shadow:true});return o}
 
 /* sol des villes : cours pavées, trottoirs, jardins (masque lu par le shader du terrain) */
@@ -80,6 +80,8 @@ function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(
   if(s.zone==='core'){box(s.x,s.z,ux,uz,s.w/2+3,s.l/2+4,255)}
   else if(s.zone==='inner'){box(s.x-bx*6,s.z-bz*6,ux,uz,s.w/2+1,s.l/2+9,110);box(s.x+bx*1.5,s.z+bz*1.5,ux,uz,s.w/2+2,s.l/2+2.5,235)}
   else if(s.zone==='farm'){box(s.x,s.z,ux,uz,s.w/2+6,s.l/2+6,190)}
+  else if(s.zone==='zi'){box(s.x,s.z,ux,uz,s.w/2+5,s.l/2+6,235)}
+  else if(s.zone==='ens'){box(s.x,s.z,ux,uz,s.w/2+16,s.l/2+22,110);box(s.x+bx*(s.l/2+6),s.z+bz*(s.l/2+6),ux,uz,s.w/2-2,4,235)}
   else{box(s.x-bx*4,s.z-bz*4,ux,uz,s.w/2+6,s.l/2+10,105);box(s.x+bx*1,s.z+bz*1,ux,uz,s.w/2+1.5,s.l/2+2,200)}}}
  E.townMask(M,w,h,WD.MW,WD.MD)}
 

@@ -5,9 +5,17 @@ const TN={1:['Rouen','Reims','Orléans','Amiens','Le Havre','Chartres'],
  2:['Versailles','Pontoise','Beauvais','Évreux','Compiègne','Meaux','Melun','Fontainebleau','Soissons','Dieppe','Laon','Saint-Quentin','Sens','Épernay','Montargis','Dreux','Vernon','Étampes'],
  3:['Senlis','Chantilly','Provins','Gisors','Rambouillet','Dourdan','Houdan','L’Isle-Adam','Magny-en-Vexin','Auvers-sur-Oise','Giverny','Montfort-l’Amaury','Nemours','Coulommiers','Crépy-en-Valois','Noyon','Méru','Honfleur','Étretat','Barbizon','Milly-la-Forêt','Moret-sur-Loing','Chevreuse','La Roche-Guyon','Lyons-la-Forêt','Gerberoy','Vétheuil','Marly-le-Roi','Écouen','Luzarches','Arpajon','Pontchartrain']};
 const TIER_RS=[1350,640,380,215],TIER_POP=[17000,4300,1500,430];
+/* population réelle affichée (recensement vers 1900), qui suit ensuite la croissance de la simulation */
+const REALPOP={'Paris':2714000,'Rouen':116000,'Le Havre':130000,'Reims':108000,'Amiens':90000,'Orléans':67000,'Chartres':23000,'Versailles':54000,'Cergy':1500,'Meaux':13000,'Étampes':9000,'Pontoise':7500,'Melun':13000,'Dreux':10000,'Évreux':18000,'Vernon':8500,'Laon':15000,'Épernay':20000,'Sens':15000,'Soissons':14000,'Compiègne':16000,'Fontainebleau':13000,'Beauvais':20000,'Senlis':7000,'Chantilly':5000,'Nemours':4500,'Montargis':12000,'Provins':8000,'Dieppe':22000,'Rambouillet':6000,'Mantes':8000,'Saint-Germain-en-Laye':17000,'Coulommiers':6000,'Étretat':2000,'Honfleur':9000,'Giverny':300,'Barbizon':400,'Auvers-sur-Oise':2000,'L’Isle-Adam':3000,'Gisors':4500,'Noyon':7000,'Arpajon':3000,'Chevreuse':1800,'Luzarches':1500,'Écouen':1200,'Lyons-la-Forêt':900,'Milly-la-Forêt':1700,'Houdan':2000,'Méru':5000,'Montfort-l’Amaury':1700,'Pontchartrain':900,'Crépy-en-Valois':5000,'Marly-le-Roi':1800,
+ 'Nice':105000,'Cannes':30000,'Antibes':15000,'Menton':15000,'Grasse':15000,'Saint-Raphaël':5000,'Villefranche-sur-Mer':3500,'Èze':700,'Fréjus':4000,'Saint-Tropez':3500,'Beaulieu-sur-Mer':1500,'Vence':3000,
+ 'Grenoble':68000,'Chambéry':22000,'Annecy':13000,'Albertville':6000,'Chamonix':3000,'Briançon':7000,'Modane':3500,'Megève':2000,'Bourg-Saint-Maurice':3000,'Val-d’Isère':400,
+ 'Avignon':48000,'Aix-en-Provence':29000,'Arles':29000,'Gordes':1500,'Salon-de-Provence':12000,'Cavaillon':10000};
+function realPop(t){if(!t)return 0;if(!(W.gv>=6))return t.pop;const n=t.name.replace(/'/g,'’');let b=REALPOP[n];if(!b){const h=[...t.name].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%1000/1000;b=[2000000,50000,12000,1500][t.tier]*(.6+h*.9)}
+ const p0=t.pop0||t.pop;return Math.round(b*t.pop/p0/10)*10}
+function fmtPop(t){return realPop(t).toLocaleString('fr-FR')}
 const TOWN_PLAN=[{nA:8,ring:82,r0:64,arc:150},{nA:6,ring:70,r0:40,arc:140},{nA:5,ring:64,r0:30,arc:135},{nA:3,ring:80,r0:24,arc:150}];
 /* capacité (habitants) d'un bâtiment selon la zone */
-const ZCAP={core:[7,7,7,7],inner:[3.4,4.6,5.2,7],sub:[1.9,3,3.6,6.2],farm:[1.5,3,3.5,5]};
+const ZCAP={core:[7,7,7,7],inner:[3.4,4.6,5.2,7],sub:[1.9,3,3.6,6.2],farm:[1.5,3,3.5,5],ens:[14,14,12,12],zi:[1.2,1.2,1.2,1.2]};
 
 W.placeTowns=function(r){
  this.towns=[];const tiers=[0,2,1,1,1,1,1];for(let k=0;k<13;k++)tiers.push(2);for(let k=0;k<24;k++)tiers.push(3);
@@ -142,9 +150,34 @@ function townStreets3(t,node,edge){
  for(const[k2,n]of[...map])if(!n.e.length)map.delete(k2);
  t.radii=[Rc*.3,Rc,R*.7];t.base=base.length?base:[a0];t.pos=pos}
 
+/* ---------- îlots de quartier (nouvelles parties) : zone d'activités et cité de grands ensembles, avec leurs propres rues ---------- */
+function townDistricts(t,r){const ID=townIdent(t),R=t.Rs,da=(a,b)=>Math.abs(((a-b)%6.2832+9.4248)%6.2832-3.1416),made=[];
+ const free=(x,z,h0,skip)=>{if(x<60||z<60||x>WD.MW-60||z>WD.MD-60)return false;const h=W.h0At(x,z);if(h<1.3||Math.abs(h-h0)>14)return false;if(!skip&&RD.near(x,z,16))return false;
+  if(W.towns.some(o=>o!==t&&Math.hypot(o.x-x,o.z-z)<o.Rs*1.3+60))return false;if(W.inds.some(d=>Math.hypot(d.x-x,d.z-z)<120))return false;return true};
+ const street=(A,ux,uz,len,kind)=>{const pts=[{x:A.x,z:A.z}];let L=0;for(let d=12;d<=len;d+=12){const x=A.x+ux*d,z=A.z+uz*d;if(!free(x,z,W.h0At(A.x,A.z),d<30))break;pts.push({x,z});L=d}
+  if(L<90)return null;const B={id:RD.nodes.length,x:pts[pts.length-1].x,z:pts[pts.length-1].z,e:[],town:t};RD.nodes.push(B);t.rn.set('d'+B.id,B);const e=rdEdge(A,B,pts,'rue');e.user=false;e.dist=kind;made.push(e);return{e,B,pts}};
+ const build=(ang,kind,len)=>{let N=null,bd=-1;for(const n of t.rn.values()){if(n.dead)continue;const d=Math.hypot(n.x-t.x,n.z-t.z);if(d<R*.5||d>R*1.05||da(Math.atan2(n.z-t.z,n.x-t.x),ang)>.45)continue;if(d>bd){bd=d;N=n}}if(!N)return;
+  const ux=Math.cos(ang),uz=Math.sin(ang),sp=street(N,ux,uz,len,kind);if(!sp)return;
+  for(const fr of[.45,.95]){const i=Math.min(sp.pts.length-1,Math.round((sp.pts.length-1)*fr));if(i<4)continue;const q=sp.pts[i];
+   const M=i===sp.pts.length-1?sp.B:(()=>{const n={id:RD.nodes.length,x:q.x,z:q.z,e:[],town:t};RD.nodes.push(n);t.rn.set('d'+n.id,n);return n})();
+   if(M!==sp.B){/* coupe la rue principale au croisement */const e=sp.e,A=RD.nodes[e.a],e1=rdEdge(A,M,sp.pts.slice(0,i+1),'rue'),e2=rdEdge(M,sp.B,sp.pts.slice(i),'rue');for(const x of[e1,e2]){x.user=false;x.dist=kind;made.push(x)}e.dead=e.cut=true;e.on=false;A.e=A.e.filter(id=>id!==e.id);sp.B.e=sp.B.e.filter(id=>id!==e.id);sp.e=e2}
+   for(const sd of[-1,1])street(M,-uz*sd,ux*sd,kind==='zi'?130:110,kind)}};
+ if(ID.ind)build(ID.ia,'zi',280);
+ if(t.tier<=1)build(ID.ia+Math.PI,'ens',250);
+ if(made.length)RD.mkGrid();return made}
+/* immeubles modernes détaillés (barres et tours des nouvelles parties) : hall vitré en retrait, balcons filants,
+   cages d'escalier en saillie, panneaux de couleur, acrotère, édicules et antennes */
+function modernBlock(c,w,l,fl,col,r1,r3,tower){const{P,wall,plain}=c,H=fl*3.1,dk=C('#3b4148'),ed=C('#d9d6cf'),acc=C(['#b5533c','#3f6f9a','#d39a2c','#4f8a5b','#8a5a8c'][Math.floor(r3*5)%5]);
+ wall(0,3.2,w,H-3.2,l,col,.9);
+ /* rez-de-chaussée : hall vitré en retrait sur pilotis */plain(0,0,0,w-1.6,3.2,l-2.2,dk);for(let x=-w/2+2;x<=w/2-2;x+=Math.max(4,w/6))plain(x,0,0,.6,3.2,l-.4,ed);plain(0,3.05,l/2+.9,Math.min(8,w*.4),.25,2.2,ed);
+ /* loggias : balcons par travées, garde-corps teintés */const bc=C('#b9b6ae'),nb=tower?2:Math.max(3,Math.round(w/9)),bw=w/nb*.55;for(let f=1;f<fl;f++){const y=3.2+f*3.1-.12;for(let i=0;i<nb;i++){const x=-w/2+(i+.5)*w/nb;plain(x,y,0,bw,.16,l+1.5,bc);plain(x,y+.16,0,bw,.75,l+1.45,(i+f)%3?bc:acc)}}
+ /* cages d'escalier et panneaux de couleur */if(!tower)for(const x of[-w*.32,w*.32]){plain(x,3.2,l/2+.6,2.6,H-3.2,1.2,ed);plain(x+2.2,3.2,l/2+.15,1.4,H-3.2,.3,acc)}else plain(w/2+.2,3.2,0,.3,H-3.2,l*.4,acc);
+ /* toit : acrotère, édicules, antennes */plain(0,H,0,w+.2,.7,l+.2,ed);plain(0,H,0,w-.8,.25,l-.8,C('#7a7d80'));plain(-w*.2,H,0,Math.min(5,w*.2),2.4,Math.min(4,l*.4),ed);if(w>20)plain(w*.25,H,0,4,2.4,3.5,ed);
+ for(let k=0;k<(tower?3:2);k++)plain(-w*.3+k*w*.25,H+.7,-l*.25,.15,3+r1*2,.15,dk)}
 /* ---------- parcelles ---------- */
-function makeSlots(t){
+function makeSlots(t){if(!t.pop0)t.pop0=t.pop;
  const r=rng(t.seed^40503),R=t.Rs,ti=t.tier,gN=mkNoise(t.seed+991);t.slots=[];t.blocked=new Set();
+ if(W.gv>=6&&!t.pf&&!t.reg&&typeof townIdent==='function')townDistricts(t,rng(t.seed^77011));
  const RG=new Map(),gk=(x,z)=>(Math.floor(x/10)+5000)*100000+Math.floor(z/10)+5000;
  for(const e of RD.edges){if(e.dead)continue;const p0=e.pts[0],p1=e.pts[e.pts.length-1];if(Math.hypot(p0.x-t.x,p0.z-t.z)>R+500&&Math.hypot(p1.x-t.x,p1.z-t.z)>R+500)continue;
   const hw=e.av?7.6:e.kind==='route'?5:4.7;for(const q of e.pts){const k=gk(q.x,q.z);let a=RG.get(k);if(!a)RG.set(k,a=[]);a.push({x:q.x,z:q.z,hw})}}
@@ -156,10 +189,12 @@ function makeSlots(t){
  const coreF=[.34,.3,.2,.0][ti],innerF=[.62,.62,.55,.38][ti];
  const G3=W.gv>=3;for(const e of edges)for(const side of[-1,1]){let s=G3?3+r()*2:2+r()*3;const rs=r(),rw=r(),rg=r();
   while(s<e.len-2){let p,tg;if(G3){const[a0]=at(e,s),[a1,t1]=at(e,Math.min(e.len,s+11)),dx=a1.x-a0.x,dz=a1.z-a0.z,dl=Math.hypot(dx,dz)||1;tg={x:dx/dl,z:dz/dl};
-    const[,t0]=at(e,s);if(t0.x*tg.x+t0.z*tg.z<.94||t1.x*tg.x+t1.z*tg.z<.94){s+=3;continue}p={x:a0.x+tg.x*4,z:a0.z+tg.z*4}}else[p,tg]=at(e,Math.min(e.len,s+4));const f=Math.hypot(p.x-t.x,p.z-t.z)/R;if(f>(W.gv>=2?1.26:1.03)){s+=8;continue}
+    const[,t0]=at(e,s);if(t0.x*tg.x+t0.z*tg.z<.94||t1.x*tg.x+t1.z*tg.z<.94){s+=3;continue}p={x:a0.x+tg.x*4,z:a0.z+tg.z*4}}else[p,tg]=at(e,Math.min(e.len,s+4));const f=Math.hypot(p.x-t.x,p.z-t.z)/R;if(f>(W.gv>=2?1.26:1.03)&&!e.dist){s+=8;continue}
    let zone=f<coreF?'core':f<innerF?'inner':'sub';if((ti===3&&f>.45&&r()<.33)||(ti===2&&f>.8&&r()<.18))zone='farm';
+   if(e.dist)zone=e.dist;
    let w,l,sb,gap;
-   if(G3){const jw=r()*.25;if(zone==='core'){w=ti===0?10+(rw+jw)*5:7+(rw+jw)*4;l=ti===0?17+r()*5:12+r()*4;sb=.8;gap=0}
+   if(zone==='ens'){w=36+r()*16;l=11.5;sb=12+r()*4;gap=10+r()*5}else if(zone==='zi'){w=24+r()*18;l=20+r()*12;sb=7;gap=7+r()*5}else
+if(G3){const jw=r()*.25;if(zone==='core'){w=ti===0?10+(rw+jw)*5:7+(rw+jw)*4;l=ti===0?17+r()*5:12+r()*4;sb=.8;gap=0}
     else if(zone==='inner'){const row=rg<.65;w=7+(rw+jw)*3.5;l=10+r()*3;sb=row?1:2.5+rs*2;gap=row?0:1.5+rs*1.5}
     else if(zone==='sub'){w=7.5+(rw+jw)*3;l=8+r()*3;sb=4+rs*3;gap=3+rg*3}
     else{w=15+r()*5;l=13+r()*4;sb=7;gap=12}}
@@ -168,14 +203,19 @@ function makeSlots(t){
    else if(zone==='sub'){w=7.5+r()*3.5;l=8+r()*3;sb=4.5+r()*2.5;gap=W.gv>=2?3+r()*4:6+r()*5}
    else{w=15+r()*5;l=13+r()*4;sb=7;gap=12}
    const hw=e.av?7.6:4.7,off=hw+sb+l/2,nx=-tg.z,nz=tg.x,cx=p.x+nx*side*off+tg.x*(w/2-4),cz=p.z+nz*side*off+tg.z*(w/2-4);
-   const S={x:cx,z:cz,ux:tg.x,uz:tg.z,hw:w/2+gap/2-(zone==='core'?.9:.3),hl:l/2+gap/2-(zone==='core'?1.2:.3)};let ok=cx>30&&cz>30&&cx<WD.MW-30&&cz<WD.MD-30&&Math.hypot(cx-t.x,cz-t.z)<R*(W.gv>=2?1.28:1.06);
+   const S={x:cx,z:cz,ux:tg.x,uz:tg.z,hw:w/2+gap/2-(zone==='core'?.9:.3),hl:l/2+gap/2-(zone==='core'?1.2:.3)};let ok=cx>30&&cz>30&&cx<WD.MW-30&&cz<WD.MD-30&&(e.dist||Math.hypot(cx-t.x,cz-t.z)<R*(W.gv>=2?1.28:1.06));
    if(ok){let hmin=1e9,hmax=-1e9;for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]]){const x=cx+tg.x*a*w/2+nx*b*l/2,z=cz+tg.z*a*w/2+nz*b*l/2,h=W.h0At(x,z);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h)}if(hmin<1||hmax-hmin>4)ok=false}
    if(ok&&t.parks.some(q=>Math.hypot(q.x-cx,q.z-cz)<q.r+Math.max(w,l)*.6))ok=false;
-   if(ok){const i0=Math.floor(cx/10)-2,j0=Math.floor(cz/10)-2;scan:for(let i=i0;i<=i0+4;i++)for(let j=j0;j<=j0+4;j++){const a=RG.get((i+5000)*100000+j+5000);if(!a)continue;
+   if(ok){const RR=W.gv>=6?Math.ceil(Math.max(w,l)/20)+1:2,i0=Math.floor(cx/10)-RR,j0=Math.floor(cz/10)-RR;scan:for(let i=i0;i<=i0+2*RR;i++)for(let j=j0;j<=j0+2*RR;j++){const a=RG.get((i+5000)*100000+j+5000);if(!a)continue;
      for(const q of a){const dx=q.x-cx,dz=q.z-cz,u=Math.abs(dx*tg.x+dz*tg.z),v=Math.abs(-dx*tg.z+dz*tg.x);if(u<w/2+q.hw-.4&&v<l/2+q.hw-.4){ok=false;break scan}}}}
-   if(ok){const gi=Math.floor(cx/24),gj=Math.floor(cz/24);scan2:for(let i=gi-1;i<=gi+1;i++)for(let j=gj-1;j<=gj+1;j++){const a=SG.get(i*10000+j);if(!a)continue;for(const o of a)if(obb(S,o)){ok=false;break scan2}}}
+   if(ok){const gi=Math.floor(cx/24),gj=Math.floor(cz/24),R2=W.gv>=6?3:1;scan2:for(let i=gi-R2;i<=gi+R2;i++)for(let j=gj-R2;j<=gj+R2;j++){const a=SG.get(i*10000+j);if(!a)continue;for(const o of a)if(obb(S,o)){ok=false;break scan2}}}
    if(ok){const a=Math.atan2(tg.z,tg.x),th=Math.atan2(cz-t.z,cx-t.x),slot={x:cx,z:cz,w,l,ry:-(a+(side>0?Math.PI:0)),f,zone,e:e.id,d:t.pf?(()=>{const L=t.pf.W2L(cx,cz),dv=L[1]-t.pf.vr(L[0]);return Math.hypot(L[0]/1.18,dv/.82)*(.68+.64*gN(Math.cos(th)*2.6+5,Math.sin(th)*2.6+9))*(.85+.3*gN(cx*.004+1,cz*.004+7))*(e.main?.8:1)+r()*90})():W.gv>=2?f*R*(.72+.56*gN(Math.cos(th)*1.6+5,Math.sin(th)*1.6+9))*(e.main?.62:1)+r()*20:f*R*(.9+r()*.2)+r()*14,c:r(),h:r(),k:r(),cap:ZCAP[zone][ti],ux:S.ux,uz:S.uz,hw:S.hw,hl:S.hl};
     t.slots.push(slot);put(slot);s+=w+gap}else s+=2.5}}
+ if(W.gv>=6&&typeof townIdent==='function'&&!t.pf){/* les quartiers poussent en même temps que le centre : usines, grands ensembles, rues commerçantes */
+  const ID=townIdent(t),da=(a,b)=>Math.abs(((a-b)%6.2832+9.4248)%6.2832-3.1416);
+  for(const S of t.slots){const th=Math.atan2(S.z-t.z,S.x-t.x),E0=RD.edges[S.e];
+   if(S.zone==='zi')S.d=R*.16+S.d*.03;else if(S.zone==='ens')S.d=R*.2+S.d*.03;
+   else if(E0&&(E0.main||E0.av))S.d*=.8}}
  t.slots.sort((a,b)=>a.d-b.d);let c=0;t.cum=t.slots.map(s=>c+=s.cap)}
 function townCount(t){const c=t.cum;if(!c||!c.length)return 0;let lo=0,hi=c.length;while(lo<hi){const m=(lo+hi)>>1;if(c[m]<t.pop)lo=m+1;else hi=m}return Math.min(c.length,lo+1)}
 
@@ -268,7 +308,15 @@ function buildTown(t,year){let o=SC.towns[t.ti];
   if(paris&&z!=='core'&&r3>.955&&S.f>.1){mixR=mixW=0;cityGarden({P,plain},rng(t.seed+k*977),w,l);continue}
   if(paris&&S.f>.74&&r1<.75){const rr=rng(t.seed*29+k*7919+5);if(r3<.05&&year>=1860){mixR=mixW=0;indBuilding({P,wall,plain,gable},rr,year,w,l,ID);continue}const fam=r2<.25?'boutique':r2<.5?'immeuble':r2<.72?'brique':r2<.86?'maitre':'bourg';mixR=.35;mixW=0;genBuilding({P,wall,plain,gable},rr,fam,year,w,l);
 continue}
-  if(z==='core'){kind=paris||(big&&r1<.55)?'hauss':r1<.3?'commerce':r1<.55?'immeuble':'mville';
+    /* nouvelles parties : de vrais quartiers lisibles */
+  if(W.gv>=6&&!paris&&z!=='farm'){const E0=RD.edges[S.e],axe=E0&&(E0.main||E0.av),dO=Math.abs(((th-ID.ia-Math.PI)%6.2832+9.4248)%6.2832-3.1416);
+   if(z==='zi'){mixR=mixW=0;indBuilding({P,wall,plain,gable},rng(t.seed*17+k*131),year,w,l,ID);continue}
+   if(z==='ens'){if(year>=1958){mixR=mixW=0;kind=year>=1964&&r2<.25&&t.tier===0?'tour':'barre'}else{const rr=rng(t.seed*31+k*7919+3);genBuilding({P,wall,plain,gable},rr,pickFam(rr,t.style|0,'sub',year),year,Math.min(w,11),Math.min(l,10));continue}}
+   else if(axe&&z==='inner'&&S.f<.9){const rr=rng(t.seed*31+k*7919+3);genBuilding({P,wall,plain,gable},rr,'boutique',year,w,l);continue}/* rues commerçantes */
+   if(z==='core'||axe&&z==='inner')S._shop=1;/* centre : vitrines au rez-de-chaussée */
+  }
+  if(W.gv>=6&&S._shop&&w>6&&!kind){const sc=C(SHOPF[Math.floor(r3*SHOPF.length)%SHOPF.length]);plain(0,0,0,w+.22,3.5,l+.22,sc);P('aw',0,3.1,l*.02,0,w*.92,1,l,C(AWN[Math.floor(r2*AWN.length)%AWN.length]),1)}
+  if(kind){}else if(z==='core'){kind=paris||(big&&r1<.55)?'hauss':r1<.3?'commerce':r1<.55?'immeuble':'mville';
    if(year>=1930&&big&&r2<.16)kind='moderne';if(year>=1962&&paris&&r2<.05&&S.f>.15)kind='tour'}
   else if(z==='inner'){kind=paris&&r1<.6?'hauss':r1<.14?'commerce':r1<.36?'immeuble':r1<.52?'villa':'mville';if(big&&r1>.95)kind='atelier';if(year>=1935&&big&&r2<.1)kind='moderne'}
   else if(z==='farm')kind='ferme';
@@ -301,8 +349,8 @@ continue}
    plain(-w*.2,0,-l*.3,w*.4,3,l*.3,gc);gable(-w*.2,3,-l*.3,w*.4,1.6,l*.3,rc,false);P('tp',w*.5,0,l*.4,0,.7,.8,.7,[1,1,1],1);P('tr',-w*.5,0,-l*.5,r1*6,.7,.7,.7,[1,1,1],1)}
   else if(kind==='atelier'){const H=6.5;wall(0,0,w,H,l,C('#b9ad99'),.8);P('sw',0,H,0,0,w,3,l,C('#8a8178'),1);P('c',w*.35,H,-l*.3,0,2.2,14,2.2,[1.2,.75,.6],1)}
   else if(kind==='moderne'){const fl=Math.max(4,Math.min(8,Math.round(4+t.pop/4000+r2*3))),H=fl*3.1;wall(0,0,w,H,l,pk(MODERN,r2),.9);P('f',0,H,0,0,w,.5,l,[.6,.6,.58],1)}
-  else if(kind==='tour'){const fl=14+((r2*10)|0),H=fl*3.1,ww=Math.min(w,16),ll=Math.min(l,16);wall(0,0,ww,H,ll,pk(TOWER,r2),.9);P('f',0,H,0,0,ww,.6,ll,[.55,.56,.58],1)}
-  else if(kind==='barre'){const fl=8+((r2*4)|0),H=fl*3.1;wall(0,0,w,H,l,pk(MODERN,r2),.9);P('f',0,H,0,0,w,.5,l,[.6,.6,.58],1)}}
+  else if(kind==='tour'){const fl=14+((r2*10)|0),H=fl*3.1,ww=Math.min(w,16),ll=Math.min(l,16);if(W.gv>=6){modernBlock({P,wall,plain},ww,ll,fl,pk(TOWER,r2),r1,r3,true);continue}wall(0,0,ww,H,ll,pk(TOWER,r2),.9);P('f',0,H,0,0,ww,.6,ll,[.55,.56,.58],1)}
+  else if(kind==='barre'){const fl=8+((r2*4)|0),H=fl*3.1;if(W.gv>=6){modernBlock({P,wall,plain},w,l,fl,pk(MODERN,r2),r1,r3,false);continue}wall(0,0,w,H,l,pk(MODERN,r2),.9);P('f',0,H,0,0,w,.5,l,[.6,.6,.58],1)}}
  for(const sec of o.sec.values())for(const k of TK_KEYS)E.flush(sec.m[k])}
 function townObjs(o,cx,cz,BR,dist){const ex=E.eye[0],ez=E.eye[2],L=MOD.lo||{};
  for(const t of W.towns){const s=SC.towns[t.ti];if(!s||!s.sec)continue;if(Math.hypot(t.x-cx,t.z-cz)-t.Rs>BR)continue;

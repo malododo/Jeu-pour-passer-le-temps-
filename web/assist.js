@@ -39,9 +39,12 @@ function linkPlan(A,B){const L=lkState();L.b=B;const P={ok:true,why:'',items:[],
  opts();hint();openPanel(linkPanel);if(!P.ok)toast(P.why,'bad')}
 function lkPlanBus(P){const{A,B}=P,taken=[],veh=lkBusVeh(A===B&&A.tier<=1);if(!veh){P.ok=false;P.why='Aucun bus disponible';return}
  let stops;
- if(A===B){const R=A.Rs,a0=A.ang||0;stops=lkStops(A,[[A.x+Math.cos(a0)*R*.15,A.z+Math.sin(a0)*R*.15],...[0,2.1,4.2].map(k=>[A.x+Math.cos(a0+k)*R*.55,A.z+Math.sin(a0+k)*R*.55])],taken)}
- else{const ab=Math.atan2(B.z-A.z,B.x-A.x);stops=lkStops(A,[[A.x-Math.cos(ab)*A.Rs*.45,A.z-Math.sin(ab)*A.Rs*.45],[A.x+Math.cos(ab)*A.Rs*.1,A.z+Math.sin(ab)*A.Rs*.1]],taken)
-  .concat(lkStops(B,[[B.x-Math.cos(ab)*B.Rs*.1,B.z-Math.sin(ab)*B.Rs*.1],[B.x+Math.cos(ab)*B.Rs*.45,B.z+Math.sin(ab)*B.Rs*.45]],taken))}
+ if(A===B){const R=A.Rs,a0=A.ang||0;if((W.gv|0)>=6){/* ligne urbaine : boucle d'arrêts rapprochés autour du centre */const n=A.tier<=1?8:A.tier===2?5:3,rr=Math.min(R*.45,n*200/6.283);stops=lkStops(A,[[A.x,A.z],...Array.from({length:n},(_,k)=>[A.x+Math.cos(a0+k/n*6.283)*rr,A.z+Math.sin(a0+k/n*6.283)*rr])],taken)}else stops=lkStops(A,[[A.x+Math.cos(a0)*R*.15,A.z+Math.sin(a0)*R*.15],...[0,2.1,4.2].map(k=>[A.x+Math.cos(a0+k)*R*.55,A.z+Math.sin(a0+k)*R*.55])],taken)}
+ else{const ab=Math.atan2(B.z-A.z,B.x-A.x),gv6=(W.gv|0)>=6;
+  /* nouvelles parties : un arrêt tous les ~200 m dans la ville (chaque arrêt ne dessert que 100 m à pied) */
+  const tg=(T,dir)=>{if(!gv6)return dir<0?[[T.x-Math.cos(ab)*T.Rs*.45,T.z-Math.sin(ab)*T.Rs*.45],[T.x+Math.cos(ab)*T.Rs*.1,T.z+Math.sin(ab)*T.Rs*.1]]:[[T.x-Math.cos(ab)*T.Rs*.1,T.z-Math.sin(ab)*T.Rs*.1],[T.x+Math.cos(ab)*T.Rs*.45,T.z+Math.sin(ab)*T.Rs*.45]];
+   const n=T.tier<=1?5:T.tier===2?3:2,span=Math.min(T.Rs*.9,(n-1)*210),o=[];for(let i=0;i<n;i++){const f=n===1?0:-span/2+span*i/(n-1);o.push([T.x+Math.cos(ab)*f,T.z+Math.sin(ab)*f])}return o};
+  stops=lkStops(A,tg(A,-1),taken).concat(lkStops(B,tg(B,1),taken))}
  {/* un arrêt sur un bout de rue isolé ne sert à rien : on le retire */const pk=q=>q.old?anyStop(q.id):q,near=(q,t)=>Math.hypot(q.x-t.x,q.z-t.z);
   const grp=A===B?[stops]:[stops.filter(q=>near(q,A)<=near(q,B)),stops.filter(q=>near(q,A)>near(q,B))];
   stops=[].concat(...grp.map(g=>{if(g.length<2)return g;let best=[];for(const q of g){const comp=g.filter(o=>o===q||(RD.route(pk(q),pk(o))&&RD.route(pk(o),pk(q))));if(comp.length>best.length)best=comp}return best.length?best:g.slice(0,1)}))}

@@ -93,7 +93,7 @@ function arrive(tr){
  if(st){st.served=true;let inc=0;
   tr.cargo.forEach((cg,i)=>{if(!cg.q||!accepts(st,cg.c))return;const fr=TK.sts.get(cg.from),dist=fr?Math.hypot(fr.x-st.x,fr.z-st.z)/1000:.5;
    const secs=Math.max(5,(G.month+G.acc/MONTH-cg.t0)*MONTH),kmh=dist/(secs/3600);const sf=.65+.35*Math.min(1,kmh/90);
-   const pay=cg.q*(CARGO[cg.c].b+Math.max(.3,dist)*CARGO[cg.c].r)*sf*revMult(st,true);inc+=pay;G.stats.del+=cg.q;if(cg.c==='pax')G.stats.pax+=cg.q;else G.stats.frt=(G.stats.frt||0)+cg.q;
+   const pay=cg.q*(CARGO[cg.c].b+Math.max(.3,dist)*CARGO[cg.c].r)*sf*revMult(st,true)*(cg.c==='pax'&&typeof lineFare==='function'?lineFare(line):1);inc+=pay;G.stats.del+=cg.q;if(cg.c==='pax')G.stats.pax+=cg.q;else G.stats.frt=(G.stats.frt||0)+cg.q;
    delivered(st,cg.c,cg.q,cg.from);
    units+=cg.q;cg.q=0;cg.c=null});
   if(inc>0){inc=Math.round(inc);earn(inc,'rail');tr.py+=inc;G.pops.push({x:st.x,y:st.y+16,z:st.z,t:'+'+fmt(inc),c:'#ffe27a',l:0})}

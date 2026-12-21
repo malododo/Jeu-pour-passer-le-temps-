@@ -63,7 +63,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   this.mkGrid()},
  activate2(){const want=new Set();for(const s of this.stops.values())if(s.e!=null)want.add(s.e);
   for(const t of W.towns){const n=townCount(t);for(let k=0;k<n;k++){const s=t.slots[k];if(!t.blocked.has(k)&&s.e!=null)want.add(s.e)}}
-  for(const e of this.edges){if(e.dead){e.on=false;continue}const t=this.nodes[e.a].town;if(e.kind==='route'||!t||e.user){e.on=true;continue}e.on=!!(e.ever||want.has(e.id))}
+  for(const e of this.edges){if(e.dead){e.on=false;continue}const t=this.nodes[e.a].town;if(e.kind==='route'||!t||e.user){e.on=true;continue}e.on=!!(e.ever||e.keep||want.has(e.id))}
   for(const t of W.towns){{t.par=new Map();let c=null,cd=1e9;for(const nd of t.rn.values()){const d=Math.hypot(nd.x-t.x,nd.z-t.z);if(d<cd){cd=d;c=nd}}
     if(c){const dist=new Map([[c.id,0]]),Q=[c.id];while(Q.length){let bi=0;for(let i=1;i<Q.length;i++)if(dist.get(Q[i])<dist.get(Q[bi]))bi=i;const u=Q.splice(bi,1)[0],du=dist.get(u);
       for(const id of this.nodes[u].e){const f=this.edges[id];if(f.dead||f.cut||f.kind!=='rue')continue;const o=f.a===u?f.b:f.a,nd=du+f.len;if(!dist.has(o)||nd<dist.get(o)){if(!dist.has(o))Q.push(o);dist.set(o,nd);t.par.set(o,id)}}}}}}
@@ -245,7 +245,7 @@ function placeStop(sn){{/* jamais dans un carrefour : glisse le long de la rue *
 function stopCatch(st){st.towns=[];W.towns.forEach((t,k)=>{if(Math.hypot(t.x-st.x,t.z-st.z)<t.Rs+90)st.towns.push(k)});st.inds=[];W.inds.forEach((d,k)=>{if(Math.hypot(d.x-st.x,d.z-st.z)<230)st.inds.push(k)})}
 function anyStop(id){return TK.sts.get(id)||RD.stops.get(id)}
 function busInfo(id){return RVEHI[id]}
-function buyBus(line,id,liv){const v=RVEHI[id],st=RD.stops.get(line.stops[0]);if(!st)return'Ligne sans arrêt';if(G.money<v.p)return'Fonds insuffisants';
+function buyBus(line,id,liv){liv=liv||G.co.color;const v=RVEHI[id],st=RD.stops.get(line.stops[0]);if(!st)return'Ligne sans arrêt';if(G.money<v.p)return'Fonds insuffisants';
  const vm=vMode(v),pre={route:v.cg?'Camion ':'Bus ',eau:'Bateau ',air:'Avion '}[vm],b={id:G.nid++,bus:true,name:pre+(G.buses.filter(o=>vMode(RVEHI[o.v])===vm&&!!RVEHI[o.v].cg===!!v.cg).length+1),line:line.id,v:id,liv,k:1%line.stops.length,st:'dwell',t:3+Math.random()*4,sp:0,F:0,path:null,cargo:{c:null,q:0,from:0,t0:0},py:0,ply:0,built:year(),cur:st.id};
  spend(v.p,'buy');G.buses.push(b);for(const s of line.stops){const o=RD.stops.get(s);if(o)o.served=true}return b}
 function busDepart(b){const line=lineGet(b.line);if(!line||line.stops.length<2){b.st='nopath';b.msg='Ligne incomplète';b.t=3;return}
@@ -272,7 +272,7 @@ function upBus(b,dt){if(b.st!=='run'){b.t-=dt;if(b.t<=0)busDepart(b);return}
  const ac=vm==='air'?3.2:vm==='eau'?.5:1.1;b.sp=b.sp<va?Math.min(va,b.sp+ac*dt):Math.max(va,b.sp-(vm==='eau'?1:4)*dt);b.F+=b.sp*dt;
  if(b.F>=end-.05){b.F=end;const st=stopGet(b.dst);b.cur=b.dst;b.st='dwell';b.sp=0;
   if(st){st.served=true;const cg=b.cargo;if(cg.q&&accepts(st,cg.c)){const fr=stopGet(cg.from)||TK.sts.get(cg.from),dist=fr?Math.hypot(fr.x-st.x,fr.z-st.z)/1000:.3;
-    const secs=Math.max(5,(G.month+G.acc/MONTH-cg.t0)*MONTH),kmh=dist/(secs/3600),pay=Math.round(cg.q*(CARGO[cg.c].b+CARGO[cg.c].r*Math.max(.2,dist))*(.65+.35*Math.min(1,kmh/60))*revMult(st)*(vm==='air'?1.7:vm==='eau'?1.1:1));
+    const secs=Math.max(5,(G.month+G.acc/MONTH-cg.t0)*MONTH),kmh=dist/(secs/3600),pay=Math.round(cg.q*(CARGO[cg.c].b+CARGO[cg.c].r*Math.max(.2,dist))*(.65+.35*Math.min(1,kmh/60))*revMult(st)*(vm==='air'?1.7:vm==='eau'?1.1:1)*(cg.c==='pax'&&typeof lineFare==='function'?lineFare(G.lines.find(x=>x.id===b.line)):1));
     if(!b.own)delivered(st,cg.c,cg.q,cg.from);if(pay>0&&b.own)rivEarn(b,pay,cg);else if(pay>0){earn(pay,'road');b.py+=pay;G.stats.del+=cg.q;if(cg.c==='pax'){G.stats.pax+=cg.q;G.stats.bus=(G.stats.bus||0)+cg.q}else G.stats.frt=(G.stats.frt||0)+cg.q;G.pops.push({x:st.x,y:RD.y(st.x,st.z)+12,z:st.z,t:'+'+fmt(pay),c:'#ffe27a',l:0})}b.cargo={c:null,q:0,from:0,t0:0}}}
   const line=lineGet(b.line);b.t=6+(b.cargo.q||0)*.05;if(line)b.k=(b.k+1)%line.stops.length;checkObj()}}
 function busPos(b,d){const P=b.path,C=b.cum;let lo=0,hi=C.length-1;d=Math.max(0,Math.min(C[hi],d));while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}

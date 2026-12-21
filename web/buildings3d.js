@@ -118,7 +118,7 @@ function townIdent(t){if(t._id)return t._id;const h=[...t.name].reduce((a,ch)=>(
  const RT=[['#5b626b','#9c4a36','#b5603f','#4a4f57','#a0522d','#6a5f58','#c06a45'],['#c4643e','#d27a4a','#b9583a','#cf8a5a','#a9503a'],['#3f4349','#59443b','#6a3f33','#4a4f57','#8a4b3a'],['#7d858c','#6b737a','#8a9096']][t.style|0]||['#5b626b'];
  const WT=['#f1e3c6','#e8d2b0','#dcd6cc','#efe0d6','#e4d9c0','#f3e9d2','#d9c7a8','#e9d9c9','#f0dcc0','#d8d2c0'];
  let ia=f(3)*6.2832;if(W.inds&&W.inds.length){let bd=2400;for(const d of W.inds){const q=Math.hypot(d.x-t.x,d.z-t.z);if(q<bd){bd=q;ia=Math.atan2(d.z-t.z,d.x-t.x)}}}
- return t._id={roof:C(RT[(h>>>4)%RT.length]),wall:C(WT[(h>>>9)%WT.length]),mr:.22+f(1)*.4,mw:.12+f(2)*.25,ind:t.tier===0||t.tier===1||(t.tier===2&&h%3!==0),ia,iw:t.tier===0?.42:t.tier===1?.62:.5,if0:t.tier===0?.82:t.tier===1?.66:.62}}
+ return t._id={roof:C(RT[(h>>>4)%RT.length]),wall:C(WT[(h>>>9)%WT.length]),mr:.22+f(1)*.4,mw:.12+f(2)*.25,ind:t.tier===0||t.tier===1||(t.tier===2&&(W.gv>=6||h%3!==0)),ia,iw:W.gv>=6?(t.tier===0?.5:t.tier===1?.75:.68):t.tier===0?.42:t.tier===1?.62:.5,if0:W.gv>=6?(t.tier===0?.78:.55):t.tier===0?.82:t.tier===1?.66:.62}}
 /* bâtiments d'activité : usines à sheds, entrepôts, halles, silos, cours */
 function indBuilding(ctx,r,year,w,l,ID){const{P,wall,plain,gable}=ctx,BR=C(['#a5543e','#9a4b38','#b0624a','#8f4433'][(r()*4)|0]),LT=C(['#cfc6b4','#bdb4a2','#d8d0c0','#b9ad99'][(r()*4)|0]),GR=C('#8a8178'),YD=C('#a59d8e'),DK=C('#4a4a48'),RF=C(['#6a6f74','#8a4b3a','#5b626b'][(r()*3)|0]);
  const v=r(),bw=w*.96,bl=l*.92;plain(0,0,0,w+1.5,.18,l+1.5,YD);

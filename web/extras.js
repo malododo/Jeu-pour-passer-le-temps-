@@ -76,7 +76,7 @@ function journal(){const y=year(),h=G.hist||[],l=h.slice(-12),inc=l.reduce((a,x)
  if(y===ELEC.y)news.push(['Progrès','Les premières lignes électrifiées sont désormais possibles.']);
  if(y===1929)news.push(['Aviation','Les compagnies peuvent ouvrir leurs premiers aéroports.']);
  for(const e of G.events||[])news.push([EVDEF[e.t].n,EVDEF[e.t].txt(e)]);
- news.push(['Villes',big.name+' compte '+Math.round(big.pop).toLocaleString('fr-FR')+' habitants. '+W.towns.filter(t=>t.pop>2000).length+' villes dépassent 2 000 habitants.']);
+ news.push(['Villes',big.name+' compte '+fmtPop(big)+' habitants. '+W.towns.filter(t=>t.pop>2000).length+' villes dépassent 2 000 habitants.']);
  news.push([G.co.name,'Recettes de l’an passé : '+fmt(inc)+'. '+Math.max(0,pax).toLocaleString('fr-FR')+' voyageurs transportés. Flotte : '+G.trains.length+' trains, '+G.buses.length+' autres véhicules.']);
  return'<div class="jr"><div class="jrh"><small>Édition du 1er janvier '+y+'</small><h2>L’Écho des Transports</h2></div>'+news.map(([a,b])=>'<p><b>'+esc(a)+'</b> '+esc(b)+'</p>').join('')+'<div class="acts"><button class="btn" data-a="jclose">Fermer</button></div></div>'}
 function showJournal(){const d=$('dlg');d.innerHTML=journal();d.hidden=false;d.onclick=e=>{const b=e.target.closest('[data-a=jclose]');if(b||e.target===d){d.hidden=true}}}

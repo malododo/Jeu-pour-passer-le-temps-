@@ -15,7 +15,7 @@ function placesGen(W2,r){const R=rng((W2.seed|0)^0x5a17);
   const nMax=[6,3,2,1][t.tier],rq=[26,22,18,15][t.tier],inner=t.Rs*[.55,.55,.5,.4][t.tier];
   const cand=RD.nodes.filter(n=>n.town===t&&Math.hypot(n.x-t.x,n.z-t.z)<inner&&alive(n).length>=3).sort((a,b)=>Math.hypot(a.x-t.x,a.z-t.z)-Math.hypot(b.x-t.x,b.z-t.z));
   let ni=(t.name.length*7)%PLACE_NOMS.length;
-  for(const n of cand){if(t.places.length>=nMax)break;if(t.tier===3&&R()<.4)continue;
+  for(const n of cand){if(t.places.length>=nMax)break;if(t.tier===3&&!(W.gv>=6)&&R()<.4)continue;
    if(t.places.some(p=>Math.hypot(p.x-n.x,p.z-n.z)<rq*5.5))continue;
    if(W2.marks.some(m=>{if(m.town!==t.name)return false;const f=typeof markFootprint==='function'?markFootprint(m.type):null,mr=f?Math.max(Math.abs(f[0]),Math.abs(f[1]),Math.abs(f[2]),Math.abs(f[3]))*.85:14;return Math.hypot(m.x-n.x,m.z-n.z)<rq+mr+4}))continue;
    if(t.parks.some(p=>Math.hypot(p.x-n.x,p.z-n.z)<p.r+rq))continue;

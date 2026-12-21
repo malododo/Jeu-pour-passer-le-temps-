@@ -21,7 +21,7 @@ function regionsTerrain(H,NX,NZ,G,seed,r){const MW=WD.MW,MD=WD.MD,nc=mkNoise(see
    // Alpes
    const A=REG.alp(x,z);if(A>.01){const r1=ridge(nm(x/1700,z/1700)),r2=ridge(nm(x/640+11,z/640)),r3=ridge(nm(x/230+23,z/230));
     const m=Math.pow(r1,1.6)*.62+r2*r2*.28+r3*.1,vy=Math.abs(nv(x/3400,z/3400)-.5),vm=sstep(.012,.075,vy);/* réseau de vallées larges où passent routes, rails et villages */
-    const base=Math.max(h,6)+A*55;h=base+A*vm*(80+390*m);if(h>0&&H[k]<1&&A>.3)h=Math.max(h,2)}
+    const base=Math.max(h,6)+A*55,pk=Math.pow(m,1.35);h=base+A*vm*(90+640*pk);/* sommets plus hauts et plus acérés */if(h>0&&H[k]<1&&A>.3)h=Math.max(h,2)}
    // Provence : collines sèches et douces
    if(x<MW*.36&&z>MD*.62){const p=sstep(MD*.62,MD*.74,z)*(1-sstep(MW*.3,MW*.36,x));h=h*(1-p*.4)+p*(14+40*ridge(nh(x/1500,z/1500))*ridge(nh(x/700+5,z/700)))}
    // mer et côte
@@ -42,7 +42,7 @@ const REGTOWNS={
  const MW=WD.MW,MD=WD.MD;WD.MW=Math.round(MW*.6/WD.G)*WD.G;WD.MD=Math.round(MD*.57/WD.G)*WD.G;try{_pt.call(this,r)}finally{WD.MW=MW;WD.MD=MD}
  for(const t of this.towns)t.reg=0;
  const place=(name,tier,reg,ok)=>{const Rs=TIER_RS[tier]*(.9+r()*.2);for(let k=0;k<26000;k++){let x,z;
-   if(reg===2){x=MW*(.33+.64*r());const c=coastZ(x);z=c-Rs*(.42+r()*.2)-120-(name==='Grasse'||name==='Vence'?2600+r()*1500:0)}
+   if(reg===2){x=MW*(.33+.64*r());const c=coastZ(x);z=c-Rs*(.42+r()*.2)-120-(name==='Grasse'||name==='Vence'?1100+r()*800:0)}
    else if(reg===1){x=MW*(.71+.27*r());z=MD*(.05+.6*r())}else{x=MW*(.04+.28*r());z=MD*(.72+.24*r())}
    if(x<Rs+150||z<Rs+150||x>MW-Rs-150||z>MD-Rs-150)continue;const h=this.h0At(x,z);if(h<(reg===2?1.85:2.5))continue;
    let bad=0,hmax=-1e9,hmin=1e9;for(let a=0;a<16;a++){const xx=x+Math.cos(a*.39)*Rs*.6,zz=z+Math.sin(a*.39)*Rs*.6,hh=this.h0At(xx,zz);hmax=Math.max(hmax,hh);hmin=Math.min(hmin,hh);if(this.slope(xx,zz)>(reg===1?.22:.2))bad++;if(hh<.8&&reg!==2)bad++}
@@ -65,26 +65,31 @@ const REGTOWNS={
   else if(h<7&&z>coastZ(x)-165&&x>WD.MW*.28)c=mix(c,mix([.66,.62,.54],[.52,.49,.44],n),.75);/* côte rocheuse : calcaire clair */}
  const A=alpF(x,z);if(A>.05){// alpages, éboulis, falaises et neiges éternelles
   if(fl>=0)c=mix(c,mix([.46,.64,.3],[.52,.68,.33],fl),.8*A);
-  const meadow=mix(mix([.36,.56,.24],[.47,.63,.28],n),[.55,.6,.36],sstep(260,380,h)*.6);c=mix(c,meadow,Math.min(1,.9*A+.1));
-  const rock=mix([.5,.47,.43],[.6,.57,.52],n);c=mix(c,rock,Math.max(sstep(.38,.7,sl),sstep(340,400,h)*.8)*A);
-  c=mix(c,[.94,.95,.97],sstep(400,460,h+(n-.5)*50)*A*(1-sstep(.55,.9,sl)*.75))}
+  const meadow=mix(mix([.36,.56,.24],[.47,.63,.28],n),[.55,.6,.36],sstep(380,520,h)*.6);c=mix(c,meadow,Math.min(1,.9*A+.1));
+  const rock=mix([.5,.47,.43],[.6,.57,.52],n);c=mix(c,rock,Math.max(sstep(.38,.7,sl),sstep(520,580,h)*.8)*A);
+  c=mix(c,[.94,.96,1],sstep(590,650,h+(n-.5)*60)*A*(1-sstep(.55,.9,sl)*.75))}
  return c}}
 
 /* ---------- forêts : massifs denses, essences par région, clairières et lisières ---------- */
 {const _ptr=W.placeTrees;W.placeTrees=function(r){if(!(W.gv>=6))return _ptr.call(this,r);
  this.trees=[];const tw=this.towns,MW=WD.MW,MD=WD.MD,nf=this.nf,ncl=mkNoise(this.seed+41),
-  near=(px,pz)=>tw.some(t=>{const R=t.Rs*1.3+20;return Math.abs(t.x-px)<R&&Math.abs(t.z-pz)<R&&Math.hypot(t.x-px,t.z-pz)<R})||this.inds.some(d=>Math.abs(d.x-px)<75&&Math.abs(d.z-pz)<75)||this.marks.some(m=>Math.abs(m.x-px)<40&&Math.abs(m.z-pz)<40)||RD.near(px,pz,7);
- for(let z=8;z<MD-8;z+=24)for(let x=8;x<MW-8;x+=24){const px=x+(r()-.5)*21,pz=z+(r()-.5)*21,h=this.h0At(px,pz);if(h<1.2)continue;const R=regionAt(px,pz),A=alpF(px,pz);
-  if(h>360)continue;/* au-dessus de la limite des arbres */const sl=this.slope(px,pz);if(sl>.85)continue;
-  const f=this.forestN(px,pz)+(A>.3?.08:0)-(R===2?.04:0),clear=ncl(px/260,pz/260)>.72;/* clairières */let p=f>.6?.95:f>.54?.55:f>.5?.12:.004;if(clear&&f>.5)p*=.08;if(r()>p)continue;if(near(px,pz))continue;
+  DG=new Map(),dk=(x,z)=>Math.floor(x/60)*100000+Math.floor(z/60),near=(px,pz)=>(DG.get(dk(px,pz))||[]).some(S=>Math.hypot(S.x-px,S.z-pz)<Math.max(S.w,S.l)*.5+22)||tw.some(t=>{const R=t.Rs*1.3+20;return Math.abs(t.x-px)<R&&Math.abs(t.z-pz)<R&&Math.hypot(t.x-px,t.z-pz)<R})||this.inds.some(d=>Math.abs(d.x-px)<75&&Math.abs(d.z-pz)<75)||this.marks.some(m=>Math.abs(m.x-px)<40&&Math.abs(m.z-pz)<40)||RD.near(px,pz,7);
+ for(const t of tw)for(const S of t.slots)if(S.zone==='ens'||S.zone==='zi')for(const[a,b]of[[0,0],[60,0],[-60,0],[0,60],[0,-60]]){const k=dk(S.x+a,S.z+b);(DG.get(k)||DG.set(k,[]).get(k)).push(S)}
+ const TS=(navigator.deviceMemory&&navigator.deviceMemory<=4)?30:24;/* téléphones modestes : forêts un peu moins denses, beaucoup moins de mémoire */
+ for(let z=8;z<MD-8;z+=TS)for(let x=8;x<MW-8;x+=TS){const px=x+(r()-.5)*(TS-3),pz=z+(r()-.5)*(TS-3),h=this.h0At(px,pz);if(h<1.2)continue;const R=regionAt(px,pz),A=alpF(px,pz);
+  if(h>(A>.3?520:360))continue;/* au-dessus de la limite des arbres */const sl=this.slope(px,pz);if(sl>.85)continue;
+  const f=this.forestN(px,pz)+(A>.3?.08+.22*sstep(.15,.45,sl)*(1-sstep(430,520,h)):0)-(R===2?.04:0),clear=ncl(px/260,pz/260)>.72;/* clairières */let p=f>.6?.95:f>.54?.55:f>.5?.12:.004;if(clear&&f>.5)p*=.08;if(r()>p)continue;if(near(px,pz))continue;
   const q=r();let ty;
   if(R===2||R===3)ty=h<40&&R===2&&q<.18&&Math.abs(pz-coastZ(px))<900?4:q<.55?3:q<.7?1:0;/* pins parasols, quelques palmiers près de la mer, chênes verts */
   else if(A>.25||h>120)ty=h>180?(q<.9?1:0):(q<.6?1:0);/* sapins en altitude */
   else ty=q<.12?1:q<.18?2:0;
-  this.trees.push({x:px,z:pz,s:.85+r()*.65+(f>.62?.2:0),t:ty,c:r(),ok:true})
+  this.trees.push({x:px,z:pz,s:(.85+r()*.65+(f>.62?.2:0))*(TS>24?1.12:1),t:ty,c:r(),ok:true})
   // sous-bois : un petit arbre de plus au cœur des forêts
   if(f>.62&&r()<.12&&ty!==4){const sx=px+(r()-.5)*8,sz=pz+(r()-.5)*8;if(!near(sx,sz))this.trees.push({x:sx,z:sz,s:.45+r()*.25,t:ty===3?3:ty,c:r(),ok:true})}}
  townTrees(r);
+ /* cités : arbres sur les pelouses entre les barres */
+ for(const t of tw)t.slots.forEach(S=>{if(S.zone!=='ens')return;const ux=Math.cos(S.ry),uz=-Math.sin(S.ry),bx=Math.sin(S.ry),bz=Math.cos(S.ry);
+  for(const[a,b]of[[-.5,-1],[0,-1.1],[.5,-1],[-.6,1.05],[.6,1.05]]){const x=S.x+ux*a*S.w+bx*b*(S.l/2+9),z=S.z+uz*a*S.w+bz*b*(S.l/2+9);if(RD.near(x,z,6))continue;if(t.slots.some(o=>o!==S&&Math.abs(o.x-x)<o.w/2+o.l/2+4&&Math.abs(o.z-z)<o.w/2+o.l/2+4&&Math.hypot(o.x-x,o.z-z)<Math.max(o.w,o.l)/2+4))continue;this.trees.push({x,z,s:.9+r()*.4,t:r()<.3?1:0,c:r(),ok:true})}});
  /* promenade du bord de mer : une rangée de palmiers derrière la plage des villes de la Côte d'Azur */
  for(const t of tw){if(regionAt(t.x,t.z)!==2)continue;const cz=coastZ(t.x);if(cz-t.z>t.Rs+700)continue;
   for(let x=t.x-t.Rs*1.25;x<=t.x+t.Rs*1.25;x+=15){const pz=coastZ(x)-182;if(this.h0At(x,pz)<1.5||this.h0At(x,pz)>9)continue;if(RD.near(x,pz,6))continue;if(t.slots.some(S=>Math.abs(S.x-x)<S.w+6&&Math.abs(S.z-pz)<S.l+6))continue;if(this.marks.some(m=>Math.hypot(m.x-x,m.z-pz)<30))continue;
