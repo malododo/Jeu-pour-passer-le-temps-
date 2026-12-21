@@ -1,3 +1,8 @@
+/* mémoire : tous les arbres ont la même forme (sinon le moteur JS passe en stockage « dictionnaire », trois fois plus lourd) */
+const TREE_TOWNS=[];
+class TreeO{constructor(t){this.x=Math.round(t.x)|0;this.z=Math.round(t.z)|0;this.s1=Math.round(t.s*100)|0;this.t=t.t|0;this.c1=Math.round(t.c*1000)|0;this.ok=t.ok!==false;this.e1=t.e!=null?t.e|0:-1;this.fl=(t.av?1:0)|(t.prom?2:0);let ti=-1;if(t.town){ti=TREE_TOWNS.indexOf(t.town);if(ti<0){ti=TREE_TOWNS.length;TREE_TOWNS.push(t.town)}}this.ti=ti}
+ get s(){return this.s1/100}set s(v){this.s1=Math.round(v*100)|0}get c(){return this.c1/1000}set c(v){this.c1=Math.round(v*1000)|0}
+ get e(){return this.e1>=0?this.e1:null}set e(v){this.e1=v!=null?v|0:-1}get av(){return this.fl&1?1:0}get prom(){return this.fl&2?1:0}get town(){return this.ti>=0?TREE_TOWNS[this.ti]:null}}
 /* Scène : arbres et villes par blocs visibles, monuments, routes, arrêts */
 'use strict';
 const SC={tchunks:[],towns:[],marks:[],chunk:800};
@@ -11,7 +16,7 @@ function treeKey(x,z){const S=SC.chunk,cx=Math.ceil(WD.MW/S),cz=Math.ceil(WD.MD/
 function rebuildTrees(){
  const S=SC.chunk,cx=Math.ceil(WD.MW/S),cz=Math.ceil(WD.MD/S);let full=false;
  if(SC.tchunks.length!==cx*cz){SC.tchunks=[];for(let j=0;j<cz;j++)for(let i=0;i<cx;i++)SC.tchunks.push({x:(i+.5)*S,z:(j+.5)*S,d:null,c:null,p:null,list:[]});full=true}
- if(SC.treeSrc!==W.trees){SC.treeSrc=W.trees;full=true;for(const ch of SC.tchunks)ch.list=[];for(const t of W.trees)SC.tchunks[treeKey(t.x,t.z)].list.push(t)}
+ if(SC.treeSrc!==W.trees){if(W.trees.some(t=>!(t instanceof TreeO)))W.trees=W.trees.map(t=>t instanceof TreeO?t:new TreeO(t));SC.treeSrc=W.trees;full=true;for(const ch of SC.tchunks)ch.list=[];for(const t of W.trees)SC.tchunks[treeKey(t.x,t.z)].list.push(t)}
  const keys=full||!SC.tdirty?SC.tchunks.map((c,i)=>i):[...SC.tdirty];SC.tdirty=new Set();const m=new Float32Array(16);
  /* les arbres d'avenue n'apparaissent qu'avec leur avenue */const vis=t=>t.ok&&!(t.e!=null&&RD.edges[t.e]&&!RD.edges[t.e].on);
  for(const k of keys){const ch=SC.tchunks[k],n=[0,0,0,0,0];for(const t of ch.list)if(vis(t))n[t.t]++;if(!ch.d&&n[0]+n[1]+n[2]+n[3]+n[4]){ch.d=E.clone(MOD.treeD);ch.c=E.clone(MOD.treeC);ch.p=E.clone(MOD.treeP)}if(!ch.d)continue;
