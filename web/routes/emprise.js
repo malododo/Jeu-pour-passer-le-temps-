@@ -15,14 +15,14 @@ function blockFootprints(W2){
   t.slots.forEach((S,k)=>{if(t.blocked.has(k)||Math.abs(S.x-m.x)>R||Math.abs(S.z-m.z)>R)return;if(polyHit(P,slotPoly(S,.3)))t.blocked.add(k)})}
  // chaussées : chaque segment de route, à sa demi-largeur réelle
  const G=new Map(),gk=(x,z)=>Math.floor(x/40)*100000+Math.floor(z/40);
- for(const e of RD.edges){if(!e||e.dead)continue;const hw=e.av?7:e.kind==='route'?4.2:3.6;for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/20));
+ for(const e of RD.edges){if(!e||e.dead)continue;const hw=e.av?7:e.kind==='route'?RDhw(e,4.2):3.6;for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/20));
   for(let k=0;k<=n;k++){const key=gk(a.x+(b.x-a.x)*k/n,a.z+(b.z-a.z)*k/n);let L=G.get(key);if(!L)G.set(key,L=[]);if(L[L.length-1]!==a)L.push(a,b,hw)}}}
  const sd=(px,pz,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((px-a.x)*dx+(pz-a.z)*dz)/l));return Math.hypot(px-a.x-dx*t,pz-a.z-dz*t)};
  for(const t of W2.towns)t.slots.forEach((S,k)=>{if(t.blocked.has(k))return;const smp=[[S.x,S.z],...slotPoly(S,.8)],rS=Math.hypot(S.w,S.l)/2;const gi=Math.floor(S.x/40),gj=Math.floor(S.z/40);
   for(let i=gi-1;i<=gi+1;i++)for(let j=gj-1;j<=gj+1;j++){const L=G.get(i*100000+j);if(!L)continue;for(let q=0;q<L.length;q+=3){const hw=L[q+2],d0=sd(S.x,S.z,L[q],L[q+1]);if(d0<hw){t.blocked.add(k);return}if(d0>rS+hw)continue;for(let c=1;c<5;c++)if(sd(smp[c][0],smp[c][1],L[q],L[q+1])<hw){t.blocked.add(k);return}}}})}
 /* un monument traversé par une rue est décalé juste assez pour la dégager (jamais plus de 40 m, jamais dans l'eau ni sur une autre rue) */
 function nudgeMarks(W2){const SKIP=new Set(['port','plage','notredame','tour_fer','jardin','jardin2','cimetiere','arc']);
- const segs=[];for(const e of RD.edges){if(!e||e.dead)continue;const hw=(e.av?7:e.kind==='route'?4.2:3.6)+.6;for(let i=1;i<e.pts.length;i++)segs.push([e.pts[i-1],e.pts[i],hw])}
+ const segs=[];for(const e of RD.edges){if(!e||e.dead)continue;const hw=(e.av?7:e.kind==='route'?RDhw(e,4.2):3.6)+.6;for(let i=1;i<e.pts.length;i++)segs.push([e.pts[i-1],e.pts[i],hw])}
  const G=new Map(),gk=(x,z)=>Math.floor(x/60)*100000+Math.floor(z/60);for(const sg of segs){const a=sg[0],b=sg[1],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/30));for(let k=0;k<=n;k++){const key=gk(a.x+(b.x-a.x)*k/n,a.z+(b.z-a.z)*k/n);let L=G.get(key);if(!L)G.set(key,L=new Set());L.add(sg)}}
  const intr=(x,z,ry,f)=>{const c=Math.cos(ry),s=Math.sin(ry),R=Math.ceil(Math.hypot(f[1]-f[0],f[3]-f[2])/120)+1,gi=Math.floor(x/60),gj=Math.floor(z/60),pts=[];const seen=new Set();
   for(let i=gi-R;i<=gi+R;i++)for(let j=gj-R;j<=gj+R;j++){const L=G.get(i*100000+j);if(!L)continue;for(const sg of L){if(seen.has(sg))continue;seen.add(sg);const a=sg[0],b=sg[1],hw=sg[2],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2));
@@ -68,7 +68,7 @@ function islandBridges(W2){if(W2.gv<5)return;const m=W2.marks.find(q=>q.type==='
   const e=rdEdge(A,n,pts,'rue');e.user=false;e.ever=true;e.isle=true}}
 /* chaque monument ou lieu éloigné de la rue reçoit une allée qui le relie à la rue la plus proche */
 function markPaths(W2){W2.paths=[];const SKIP=new Set(['port','plage','notredame','tour_fer','arc','jardin','jardin2']);
- const segs=[];for(const e of RD.edges){if(!e||e.dead)continue;const hw=e.av?5.4:e.kind==='route'?3.1:3.6;for(let i=1;i<e.pts.length;i++)segs.push([e.pts[i-1],e.pts[i],hw])}
+ const segs=[];for(const e of RD.edges){if(!e||e.dead)continue;const hw=e.av?5.4:e.kind==='route'?RDhw(e,3.1):3.6;for(let i=1;i<e.pts.length;i++)segs.push([e.pts[i-1],e.pts[i],hw])}
  const G=new Map(),gk=(x,z)=>Math.floor(x/80)*100000+Math.floor(z/80);for(const sg of segs){const k=gk((sg[0].x+sg[1].x)/2,(sg[0].z+sg[1].z)/2);let L=G.get(k);if(!L)G.set(k,L=[]);L.push(sg)}
  const closest=(x,z,R)=>{let best=null,bd=R;const gi=Math.floor(x/80),gj=Math.floor(z/80),r=Math.ceil(R/80);for(let i=gi-r;i<=gi+r;i++)for(let j=gj-r;j<=gj+r;j++){const L=G.get(i*100000+j);if(!L)continue;for(const[a,b,hw]of L){const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)),px=a.x+dx*f,pz=a.z+dz*f,d=Math.hypot(px-x,pz-z)-hw;if(d<bd){bd=d;best={x:px,z:pz,hw,d,ux:dx/Math.sqrt(l2),uz:dz/Math.sqrt(l2)}}}}return best};
  for(const m of W2.marks){if(SKIP.has(m.type))continue;const f=markFootprint(m.type,true)||markFootprint(m.type);if(!f)continue;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0),W2L=(lx,lz)=>({x:m.x+lx*c+lz*s,z:m.z-lx*s+lz*c});
@@ -88,10 +88,10 @@ function markPaths(W2){W2.paths=[];const SKIP=new Set(['port','plage','notredame
 
 /* lit des routes : le terrain sous chaque rue et chaque route est mis au niveau d'un profil lissé (plus de sol qui perce la chaussée, plus de chaussée en dévers ou en bosses) */
 function roadBeds(W2){const G=WD.G,NX=WD.NX,NZ=WD.NZ,TW=new Float32Array(NX*NZ),TH=new Float32Array(NX*NZ);let any=false;
- for(const e of RD.edges){if(!e||e.dead||!e.pts||e.pts.length<2)continue;const hw=(e.av?7.6:e.kind==='route'?4.4:5.4),R=hw+11;
+ for(const e of RD.edges){if(!e||e.dead||!e.pts||e.pts.length<2)continue;const hw=(e.av?7.6:e.kind==='route'?RDhw(e,4.4):5.4),R=hw+11;
   const P=[];for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/4));for(let k=(i===1?0:1);k<=n;k++)P.push({x:a.x+(b.x-a.x)*k/n,z:a.z+(b.z-a.z)*k/n})}
   const raw=P.map(p=>W2.h0At(p.x,p.z)<.6?null:W2.hAt(p.x,p.z)),sm=raw.map((h,i)=>{if(h==null)return null;let s=0,c=0;for(let k=Math.max(0,i-3);k<=Math.min(raw.length-1,i+3);k++)if(raw[k]!=null){s+=raw[k];c++}return s/c});
   for(let q=0;q<P.length;q++){const h=sm[q];if(h==null)continue;const p=P[q],i0=Math.max(0,Math.floor((p.x-R)/G)),i1=Math.min(NX-1,Math.ceil((p.x+R)/G)),j0=Math.max(0,Math.floor((p.z-R)/G)),j1=Math.min(NZ-1,Math.ceil((p.z+R)/G));
    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*NX+i;const d=Math.hypot(i*G-p.x,j*G-p.z);if(d>R)continue;if(W2.H0[k]<.3&&d>hw+7)continue;/* sous la chaussée, la berge est remblayée */const wv=1-sstep(hw,R,d);if(wv>TW[k]){TW[k]=wv;TH[k]=h;any=true}}}}
  if(!any)return;for(let k=0;k<TW.length;k++)if(TW[k]>0)W2.Hh[k]=W2.Hh[k]*(1-TW[k])+TH[k]*TW[k];if(W2.markDirty&&Array.isArray(W2.tiles))W2.markDirty(0,0,WD.MW,WD.MD)}
-{const _pt=W.placeTrees;W.placeTrees=function(r){try{roadBeds(this)}catch(e){console.error(e)}_pt.call(this,r)}}
+{const _pt=W.placeTrees;W.placeTrees=function(r){/* refonte : le terrain sous les routes est gravé une seule fois par R7.imprint */if(!(W.gv>=7))try{roadBeds(this)}catch(e){console.error(e)}_pt.call(this,r)}}

@@ -164,10 +164,10 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
    const g2=(cx,cz,r)=>Math.exp(-((x-cx)*(x-cx)+(z-cz)*(z-cz))/(r*r)),high=Math.min(1,g2(25200,13300,3200)+g2(24300,9300,3000)*1.05+g2(23300,11600,2400)*.75+g2(27500,14800,2200)*.6),amp=230+430*high;h=Math.max(h,8)+A*(40+(.3+.7*vm)*amp*Math.pow(m,1.25))}
   // fleuves : lit, berges, plaine alluviale, versants de la vallée (gorges si la vallée est étroite)
   let rd=bil(RVD,x,z);if(rd<2600){let hw=near(RVH,x,z),V=near(RVV,x,z),bed=near(RVB,x,z);
-   if(rd<V+hw+300){/* distance exacte : la grille de 50 m est trop grossière pour un lit étroit */let bd=1e9,bs=null,bt=0;for(const sg of rb.get(x,z)){const[d,t]=segD(x,z,sg[0],sg[1],sg[2],sg[3]);if(d<bd){bd=d;bs=sg;bt=t}}
+   if(rd<hw+70){/* distance exacte : la grille de 50 m est trop grossière pour un lit étroit */let bd=1e9,bs=null,bt=0;for(const sg of rb.get(x,z)){const[d,t]=segD(x,z,sg[0],sg[1],sg[2],sg[3]);if(d<bd){bd=d;bs=sg;bt=t}}
     if(bs){rd=bd;hw=bs[4]+(bs[5]-bs[4])*bt;V=bs[6];const pos=bs[7]+(bs[8]-bs[7])*bt,fromSrc=bs[10]?bs[9]-pos:pos;bed=bs[11]&&pos>bs[9]-500?-4.5+6.5*sstep(bs[9]-500,bs[9],pos):-4.5+6.8*(1-sstep(0,700,fromSrc))}}
    let tg;
-   if(rd<hw-2)tg=bed;else if(rd<hw+10)tg=bed+(Math.max(bed,2.4)-bed+.1)*sstep(hw-2,hw+10,rd);else{const fl=2.4+Math.max(0,bed+2);tg=fl+(h-fl)*sstep(hw+10,hw+10+V,rd)}
+   if(rd<hw-2)tg=bed;else if(rd<hw+10)tg=bed+(Math.max(bed,2.4)-bed+.1)*sstep(hw-2,hw+10,rd);else{const fl=2.4+Math.max(0,bed+2),F=Math.min(300,Math.max(60,V*.22));tg=fl+(h-fl)*sstep(hw+10+F,hw+10+F+V,rd)}/* fond de vallée plat : place pour la route, le rail et le village */
    if(tg<h)h=tg}
   // mer : profondeur, plages, falaises (la Côte d'Albâtre et les calanques tombent à pic)
   const s=bil(SEA,x,z),cl=near(CLF,x,z);
@@ -218,7 +218,7 @@ C7.region=(x,z)=>{if(!C7.grid)return'idf';return C7.RC[C7.near(C7.grid.REG7,x,z)
  const H=C7.gen(this,seed,r);this.H0=H;this.Hh=Float32Array.from(H);C7.genH=null;
  const nf=this.nf;this.forestN=(x,z)=>.62*nf(x/420,z/420)+.38*nf(x/110+20,z/110);this.riverZ=null;
  REG.coast=C7.coastSz;REG.alp=(x,z)=>C7.grid?C7.bil(C7.grid.ALP,x,z):0;REG.box={x0:18000,x1:WD.MW,z0:8000,z1:18600};REG.lake=null;
- const T=[performance.now()],tk=()=>T.push(performance.now());tk();this.marks=[];this.placeTowns(r);tk();this.placeInds(r);tk();RD.gen(r);tk();for(const t of this.towns)makeSlots(t);tk();this.placeMarks(r);tk();this.placeTrees(r);tk();
+ const T=[performance.now()],tk=()=>T.push(performance.now());tk();this.marks=[];this.placeTowns(r);tk();this.placeInds(r);tk();RD.gen(r);tk();for(const t of this.towns)makeSlots(t);tk();this.placeMarks(r);tk();if(typeof R7!=='undefined'){R7.check();R7.imprint();RD.mkGrid();try{blockFootprints(this)}catch(e){console.error(e)}}tk();this.placeTrees(r);tk();
  this.genT=T.map((v,i)=>i?Math.round(v-T[i-1]):Math.round(v-t00))}}
 {const _pt=W.placeTowns;W.placeTowns=function(r){if(!C7.on())return _pt.call(this,r);C7.place(this,r);this.Hh.set(this.H0);if(this.towns[0]&&this.towns[0].tier===0)carveSeine(this.towns[0])}}
 {const _ra=regionAt;regionAt=function(x,z){if(!C7.on())return _ra(x,z);return C7.REGOLD[C7.region(x,z)]}}

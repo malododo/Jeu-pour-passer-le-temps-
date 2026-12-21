@@ -26,6 +26,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   const edge=(a,b,pts,kind)=>{const e={id:this.edges.length,a:a.id,b:b.id,pts,kind,cut:false,scut:false,rcut:false,on:true};let c=0;e.cum=[0];for(let i=1;i<pts.length;i++){c+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);e.cum.push(c)}e.len=c;this.edges.push(e);a.e.push(e.id);b.e.push(e.id);return e};
   const line=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),N=Math.max(1,Math.ceil(L/8)),p=[];for(let i=0;i<=N;i++)p.push({x:x0+(x1-x0)*i/N,z:z0+(z1-z0)*i/N});return p};
   for(const t of W.towns){t.ti=W.towns.indexOf(t);(W.gv>=4&&t.tier===0?townParis:W.gv>=3&&t.tier>0?townStreets3:W.gv>=2?townStreets2:townStreets)(t,node,edge)}
+  if(W.gv>=7&&typeof R7!=='undefined')R7.net(this,node,edge);else{
   // routes entre villes : arbre couvrant + voisins proches
   const T=W.towns,pairs=[],inT=new Set([0]);
   while(inT.size<T.length){let best=null;for(const i of inT)for(let j=0;j<T.length;j++){if(inT.has(j))continue;const d=Math.hypot(T[i].x-T[j].x,T[i].z-T[j].z);if(!best||d<best[2])best=[i,j,d]}if(!best)break;pairs.push(best);inT.add(best[1])}
@@ -49,6 +50,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
    const rs=[p[0]];let acc=0;for(let k=1;k<p.length;k++){acc+=Math.hypot(p[k].x-p[k-1].x,p[k].z-p[k-1].z);if(acc>=8||k===p.length-1){rs.push(p[k]);acc=0}}
    edge(na,nb,rs,'route');
    }
+  }
   /* nouvelles parties : deux carrefours à moins de 12 m n'en font plus qu'un (fini les petits bouts de rue et les carrefours qui se chevauchent) */
   if(W.gv>=5){const recum=e=>{let c=0;e.cum=[0];for(let i=1;i<e.pts.length;i++){c+=Math.hypot(e.pts[i].x-e.pts[i-1].x,e.pts[i].z-e.pts[i-1].z);e.cum.push(c)}e.len=c};
    for(let pass=0;pass<3;pass++){let ch=0;for(const e of this.edges){if(e.dead||e.kind!=='rue'||e.len>=12||e.a===e.b)continue;const A=this.nodes[e.a],B=this.nodes[e.b];if(!A.town||A.town!==B.town)continue;
@@ -86,7 +88,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
     for(let k=i-1;k<=j+1;k++){if(k<0||k>=S.length)continue;const t=Math.min(1,Math.max(0,(k-i+1)/n)),base=hA+(hB-hA)*t;put(S[k].x,S[k].z,base+Math.max(0,need-base)*Math.sin(Math.PI*t))}
     i=j}}
   this.bgrid=BG},
- y(x,z){const h0=W.h0At(x,z);let y=h0<.5?Math.max(W.hAt(x,z)+.14,.6):W.hAt(x,z)+.14;
+ y(x,z){const h0=W.h0At(x,z),off=W.gv>=7?.1:.14;/* refonte : la chaussée suit exactement le terrain gravé sous elle */let y=h0<.5?Math.max(W.hAt(x,z)+off,.6):W.hAt(x,z)+off;
   const B=this.bgrid;if(B){const i0=((x-24)/30)|0,i1=((x+24)/30)|0,j0=((z-24)/30)|0,j1=((z+24)/30)|0;let best=null,bd=24;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const a=B.get(i*1000+j);if(a)for(const c of a){const d=Math.hypot(c.x-x,c.z-z);if(d<bd){bd=d;best=c}}}
    if(best){if(h0<.5&&bd<8)y=Math.max(best.y,W.hAt(x,z)+.14);else if(h0>=.5){const w=1-sstep(2,20,bd);y=Math.max(y,y*(1-w)+best.y*w)}}}
   const g=this.cgrid;
@@ -134,7 +136,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   const tn=E.toon,dirt=C(tn?'#cfa874':'#bfae8c'),asph=C(tn?(year<1950?'#8a8d94':year<1975?'#5f6470':'#4a4f5c'):'#6f6e6b'),pav=C(tn?'#9b958f':'#a89f90'),edgeC=C(tn?'#ffffff':'#d9d2c2'),side=C(tn?'#e6dccb':'#c2baa9'),side0=C(tn?'#d8c9ad':'#b3a98f');
   const coreE=e=>{const t=this.nodes[e.a].town,p=e.pts[e.pts.length>>1];return t&&Math.hypot(p.x-t.x,p.z-t.z)<t.Rs*.45};
   /* grille des chaussées : un trottoir ne se dessine jamais sur la chaussée d'une autre rue */
-  const CG=20,cgrid=new Map(),RWc=e=>e.av?5.4:e.kind==='rue'?3.6:3.1;
+  const CG=20,cgrid=new Map(),RWc=e=>e.av?5.4:e.kind==='rue'?3.6:RDhw(e,3.1);
   for(const e of this.edges){if(e.cut||!e.on||e.dead)continue;const w=RWc(e)+.2;for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i];const x0=Math.floor((Math.min(a.x,b.x)-w)/CG),x1=Math.floor((Math.max(a.x,b.x)+w)/CG),z0=Math.floor((Math.min(a.z,b.z)-w)/CG),z1=Math.floor((Math.max(a.z,b.z)+w)/CG);
    for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const k=gx*100000+gz;let L=cgrid.get(k);if(!L)cgrid.set(k,L=[]);L.push([a.x,a.z,b.x,b.z,w,e.id])}}}
   const onRoad=(x,z,eid)=>{const L=cgrid.get(Math.floor(x/CG)*100000+Math.floor(z/CG));if(!L)return false;for(const[ax,az,bx,bz,w,id]of L){if(id===eid)continue;const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),px=ax+dx*f-x,pz=az+dz*f-z;if(px*px+pz*pz<w*w)return true}return false};
@@ -156,15 +158,15 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
     let st=-1;for(let k=0;k<K;k++){const c=P((k+.5)/K,wm),off=onRoad(c[0],c[1],eid);if(!off&&st<0)st=k;if(off&&st>=0){emit(st/K,k/K);st=-1}}if(st>=0)emit(st/K,1)}}};
   const strip=(P0,w,dy,col)=>{/* joints en onglet, hauteur prise à chaque bord (la chaussée suit le sol au lieu de s'y enfoncer d'un côté) */
    const M=miter(P0);if(!M)return;const[P,N,O]=M;
-   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],oa=O[i-1],ob=O[i],L=Math.hypot(b.x-a.x,b.z-a.z);/* découpe seulement si le sol n'est pas plan sur ce tronçon (mémoire) */let K=1;if(L>5){const ya=this.y(a.x,a.z),yb=this.y(b.x,b.z),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,nx=(oa[0]+ob[0])/2*w,nz=(oa[1]+ob[1])/2*w;const dv=Math.max(Math.abs(this.y(mx,mz)-(ya+yb)/2),Math.abs(this.y(mx+nx,mz+nz)-(this.y(a.x+oa[0]*w,a.z+oa[1]*w)+this.y(b.x+ob[0]*w,b.z+ob[1]*w))/2),Math.abs(this.y(mx-nx,mz-nz)-(this.y(a.x-oa[0]*w,a.z-oa[1]*w)+this.y(b.x-ob[0]*w,b.z-ob[1]*w))/2));if(dv>.04)K=Math.min(4,Math.ceil(L/4))}
-    for(let k=0;k<K;k++){const f0=k/K,f1=(k+1)/K,pt=(f,sd)=>{const ox=oa[0]+(ob[0]-oa[0])*f,oz=oa[1]+(ob[1]-oa[1])*f,cx=a.x+(b.x-a.x)*f,cz=a.z+(b.z-a.z)*f,x=cx+ox*w*sd,z=cz+oz*w*sd,yc=this.y(cx,cz);/* dévers limité : la chaussée ne plonge pas dans la berge */return[x,Math.min(yc+.6,Math.max(yc-.25,this.y(x,z)))+dy,z]};
+   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],oa=O[i-1],ob=O[i],L=Math.hypot(b.x-a.x,b.z-a.z);/* découpe seulement si le sol n'est pas plan sur ce tronçon (mémoire) */let K=W.gv>=7?RDpieces(this,a,b,L):1;if(K===1&&L>5){const ya=this.y(a.x,a.z),yb=this.y(b.x,b.z),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,nx=(oa[0]+ob[0])/2*w,nz=(oa[1]+ob[1])/2*w;const dv=Math.max(Math.abs(this.y(mx,mz)-(ya+yb)/2),Math.abs(this.y(mx+nx,mz+nz)-(this.y(a.x+oa[0]*w,a.z+oa[1]*w)+this.y(b.x+ob[0]*w,b.z+ob[1]*w))/2),Math.abs(this.y(mx-nx,mz-nz)-(this.y(a.x-oa[0]*w,a.z-oa[1]*w)+this.y(b.x-ob[0]*w,b.z-ob[1]*w))/2));if(dv>.04)K=Math.min(4,Math.ceil(L/4))}
+    for(let k=0;k<K;k++){const f0=k/K,f1=(k+1)/K,pt=(f,sd)=>{const ox=oa[0]+(ob[0]-oa[0])*f,oz=oa[1]+(ob[1]-oa[1])*f,cx=a.x+(b.x-a.x)*f,cz=a.z+(b.z-a.z)*f,x=cx+ox*w*sd,z=cz+oz*w*sd,yc=this.y(cx,cz);/* dévers limité : la chaussée ne plonge pas dans la berge */return[x,(W.gv>=7?this.y(x,z):Math.min(yc+.6,Math.max(yc-.25,this.y(x,z))))+dy,z]};
      g.quad(null,pt(f0,1),pt(f0,-1),pt(f1,-1),pt(f1,1),col)}}};
   // places centrales pavées
   for(const t of W.towns){if(!at(t.x,t.z))continue;if(!townCount(t)||t.pf)continue;const rr=(TOWN_PLAN[t.tier].r0)-1,y=W.hAt(t.x,t.z)+.03,N=28;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;
    g.tri(null,[t.x,y,t.z],[t.x+Math.cos(a1)*rr,W.hAt(t.x+Math.cos(a1)*rr,t.z+Math.sin(a1)*rr)+.03,t.z+Math.sin(a1)*rr],[t.x+Math.cos(a0)*rr,W.hAt(t.x+Math.cos(a0)*rr,t.z+Math.sin(a0)*rr)+.03,t.z+Math.sin(a0)*rr],year<1910?side0:side)}}
   /* ---- carrefours : vraie géométrie. Chaque rue s'arrête à l'entrée du carrefour ; la chaussée du carrefour et
      les angles de trottoir sont calculés à partir des bords réels des rues (plus de disques qui débordent) ---- */
-  const live=e=>e&&e.on&&!e.cut&&!e.dead,RW=e=>e.av?5.4:e.kind==='rue'?3.6:3.1,SW=e=>e.kind==='rue'?RW(e)+(e.av?2.2:1.6):RW(e);
+  const live=e=>e&&e.on&&!e.cut&&!e.dead,RW=e=>e.av?5.4:e.kind==='rue'?3.6:RDhw(e,3.1),SW=e=>e.kind==='rue'?RW(e)+(e.av?2.2:1.6):RW(e);
   const trim=new Map(),JN=[];
   for(const n of this.nodes){const es=n.e.map(id=>this.edges[id]).filter(live);if(!es.length)continue;const A=[];
    for(const e of es){const P=this.nodes[e.a]===n?e.pts:e.pts.slice().reverse();let q=P[1],acc=0;for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z);q=P[i];if(acc>5)break}
@@ -209,7 +211,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
    if(tn&&town&&J.A.length>=3&&year>=1925)for(const p of J.A){if(p.e.kind!=='rue'||(p.e.len||0)<p.t+8||(p.e.ped&&year>=1975))continue;const d0=p.t+1.6,cx=n.x+p.ux*d0,cz=n.z+p.uz*d0,yy=this.y(cx,cz)+.085,ux=p.ux,uz=p.uz,nx=p.lx,nz=p.lz,we=p.w;
     for(let k=-we+.45;k<we-.3;k+=1.05)g.quad(null,[cx+nx*k-ux*1.1,yy,cz+nz*k-uz*1.1],[cx+nx*(k+.55)-ux*1.1,yy,cz+nz*(k+.55)-uz*1.1],[cx+nx*(k+.55)+ux*1.1,yy,cz+nz*(k+.55)+uz*1.1],[cx+nx*k+ux*1.1,yy,cz+nz*k+uz*1.1],edgeC)}}
   const PEDC=C('#dcc59a');
-  for(const e of this.edges){if(e.cut||!e.on)continue;{const p=e.pts[e.pts.length>>1];if(!at(p.x,p.z))continue}const col=(e.ped&&year>=1975)?PEDC:year<1910?(e.kind==='rue'?pav:dirt):(tn&&year<1950&&e.kind==='rue'&&coreE(e))?pav:(tn&&year<1925&&e.kind==='route')?dirt:asph,w=e.av?5.4:e.kind==='rue'?3.6:3.1;const t0=trim.get(e.id*2)||0,t1=trim.get(e.id*2+1)||0;let P=cut(e.pts,t0,t1),short=false;if(!P){P=e.pts;short=true}/* rue plus courte que ses carrefours : on garde la chaussée */const PM=cut(e.pts,t0+(t0>0?4:0),t1+(t1>0?4:0));
+  for(const e of this.edges){if(e.cut||!e.on)continue;{const p=e.pts[e.pts.length>>1];if(!at(p.x,p.z))continue}const col=(e.ped&&year>=1975)?PEDC:year<1910?(e.kind==='rue'?pav:dirt):(tn&&year<1950&&e.kind==='rue'&&coreE(e))?pav:((tn&&year<1925&&e.kind==='route')||(e.rank===3&&year<1950))?dirt:asph,w=e.av?5.4:e.kind==='rue'?3.6:RDhw(e,3.1);const t0=trim.get(e.id*2)||0,t1=trim.get(e.id*2+1)||0;let P=cut(e.pts,t0,t1),short=false;if(!P){P=e.pts;short=true}/* rue plus courte que ses carrefours : on garde la chaussée */const PM=cut(e.pts,t0+(t0>0?4:0),t1+(t1>0?4:0));
    if(e.kind==='rue'&&!short){band(P,w-.1,w+(e.av?2.2:1.6),.015,year<1910?side0:side,e.id);if(tn)band(P,w-.05,w+.32,.03,C(year<1910?'#b9ab90':'#c9c0b0'),e.id)}/* trottoirs et bordures, coupés là où passe une autre rue */
    if(e.kind==='rue'&&(e.av||e.main||!W.towns[0].pf||RD.nodes[e.a].town!==W.towns[0])){let acc=e.id*7%30,sd=1;const LC=C('#fff2b3'),PC=C('#2d3033');for(let i=1;i<P.length;i++){const q0=P[i-1],q1=P[i],L=Math.hypot(q1.x-q0.x,q1.z-q0.z)||1;acc+=L;if(acc<(e.av?24:34))continue;acc=0;sd=-sd;const nx=-(q1.z-q0.z)/L,nz=(q1.x-q0.x)/L,x=q1.x+nx*sd*(w+1.25),z=q1.z+nz*sd*(w+1.25),y=this.y(q1.x,q1.z);
     g.cyl(null,x,y,z,.08,.06,4.3,4,PC);g.box(null,x,y+4.1,z,.5,.6,.5,LC)}}
@@ -234,6 +236,8 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const[k,G2]of todo){const T=this.tiles.get(k);T.empty=!G2.i.length;if(T.mesh)E.update(T.mesh,G2);else T.mesh=E.mesh(G2,true)}
   this.mesh=null;for(const T of this.tiles.values())if(T.mesh&&!T.empty){this.mesh=this.mesh||T.mesh}}
 };
+/* découpe de la chaussée : morceaux de 3 m, 1,5 m dans les fortes pentes (elle épouse alors le relief) */
+function RDpieces(R,a,b,L){const g=Math.abs(R.y(b.x,b.z)-R.y(a.x,a.z))/(L||1);return Math.max(1,Math.ceil(L/(g>.08?1.5:3)))}
 /* ---------- arrêts et bus ---------- */
 function stopName(x,z){let t=W.towns[0],bd=1e9;for(const o of W.towns){const d=Math.hypot(o.x-x,o.z-z);if(d<bd){bd=d;t=o}}let suf;
  const m=W.marks.find(m=>Math.hypot(m.x-x,m.z-z)<90);if(m)suf={notredame:'Notre-Dame',cathedrale:'Cathédrale',eglise:'Église',chapelle:'Chapelle',mairie:'Mairie',beffroi:'Beffroi',halle:'Halle',chateau_eau:'Château d’eau',moulin:'Moulin',chateau:'Château',phare:'Phare',tour_fer:'Tour Eiffel',arc:'Étoile',kiosque:'Kiosque',fontaine:'Fontaine',statue:'Statue',theatre:'Théâtre',marche:'Marché',grande_roue:'Grande roue',arenes:'Arènes',abbaye:'Abbaye',ecole:'École',poste:'Poste',cinema:'Cinéma',jardin:'Jardin',jardin2:'Square',basilique:'Sacré-Cœur',opera:'Opéra'}[m.type]||'Centre';
@@ -310,6 +314,7 @@ function rdSplit(e,i){const n=rdNode(e.pts[i].x,e.pts[i].z),A=RD.nodes[e.a],B=RD
  for(const st of RD.stops.values())if(st.e===e.id){if(st.s<=ci){st.e=e1.id}else{st.e=e2.id;st.s-=ci}}return n}
 function applyRoad(p){const end=s=>s.kind==='node'?s.n:s.kind==='edge'&&!s.e.dead?rdSplit(s.e,s.i):rdNode(s.x,s.z);
  const A=end(p.a),B=end(p.b),pts=p.pts.slice();pts[0]={x:A.x,z:A.z};pts[pts.length-1]={x:B.x,z:B.z};const e=rdEdge(A,B,pts,'route');
+ /* refonte : une route construite par le joueur a son profil gravé dans le terrain, comme les autres */if(W.gv>=7&&typeof R7!=='undefined'){e.rank=2;try{const S=R7.profile(e,new Map(),true);if(S)W.deform(S.filter(q=>!q.w).map(q=>({x:q.x,z:q.z,h:q.y})),R7.HW[2]+6,12)}catch(er){console.error(er)}}
  RD.built=RD.built||[];RD.built.push([+p.a.x.toFixed(1),+p.a.z.toFixed(1),+p.b.x.toFixed(1),+p.b.z.toFixed(1)]);
  if(clearTreesNear(pts,7))TK.treesDirty=true;blockTownNear(pts,9);RD.applyTracks();RD.mkGrid();RD.needMesh=true;TK.townDirty=true;return e}
 function removeRoad(e){if(!e.user)return false;e.dead=e.cut=true;e.on=false;for(const nid of[e.a,e.b]){const n=RD.nodes[nid];n.e=n.e.filter(id=>id!==e.id)}

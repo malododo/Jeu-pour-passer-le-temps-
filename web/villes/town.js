@@ -180,7 +180,7 @@ function makeSlots(t){if(!t.pop0)t.pop0=t.pop;
  if(W.gv>=6&&!t.pf&&!t.reg&&typeof townIdent==='function')townDistricts(t,rng(t.seed^77011));
  const RG=new Map(),gk=(x,z)=>(Math.floor(x/10)+5000)*100000+Math.floor(z/10)+5000;
  for(const e of RD.edges){if(e.dead)continue;const p0=e.pts[0],p1=e.pts[e.pts.length-1];if(Math.hypot(p0.x-t.x,p0.z-t.z)>R+500&&Math.hypot(p1.x-t.x,p1.z-t.z)>R+500)continue;
-  const hw=e.av?7.6:e.kind==='route'?5:4.7;for(const q of e.pts){const k=gk(q.x,q.z);let a=RG.get(k);if(!a)RG.set(k,a=[]);a.push({x:q.x,z:q.z,hw})}}
+  const hw=e.av?7.6:e.kind==='route'?RDhw(e,5):4.7;for(const q of e.pts){const k=gk(q.x,q.z);let a=RG.get(k);if(!a)RG.set(k,a=[]);a.push({x:q.x,z:q.z,hw})}}
  const SG=new Map(),put=s=>{const k=Math.floor(s.x/24)*10000+Math.floor(s.z/24);let a=SG.get(k);if(!a)SG.set(k,a=[]);a.push(s)};
  const obb=(a,b)=>{for(const o of[a,b])for(const ax of[[o.ux,o.uz],[-o.uz,o.ux]]){let ok=false;const pa=Math.abs(a.ux*ax[0]+a.uz*ax[1])*a.hw+Math.abs(-a.uz*ax[0]+a.ux*ax[1])*a.hl,pb=Math.abs(b.ux*ax[0]+b.uz*ax[1])*b.hw+Math.abs(-b.uz*ax[0]+b.ux*ax[1])*b.hl;
    if(Math.abs((b.x-a.x)*ax[0]+(b.z-a.z)*ax[1])>pa+pb)ok=true;if(ok)return false}return true};
