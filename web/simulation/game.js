@@ -9,9 +9,9 @@ const G={money:120000,month:0,loan:0,obj:0,nid:1,xp:0,lvl:1,lines:[],trains:[],b
 const LEVELS=[{n:'Compagnie d’omnibus',xp:0,loan:150000,u:['Arrêts et lignes de bus','Omnibus à chevaux']},
  {n:'Chemin de fer local',xp:80000,loan:1000000,u:['Voies ferrées simples','Tracé automatique entre deux gares','Gares de 1 ou 2 voies','Locomotives et voitures voyageurs']},
  {n:'Réseau régional',xp:600000,loan:3000000,u:['Wagons de marchandises','Voies doubles','Gares de 3 voies et quais longs','Ports, bateaux et camions de fret']},
- {n:'Grande compagnie',xp:2500000,loan:8000000,u:['Voies triples','Gares de 4 voies','Aéroports et avions (dès 1929)','Prêts jusqu’à 8 M€']},
+ {n:'Grande compagnie',xp:2500000,loan:8000000,u:['Voies triples','Gares de 4 voies','Prêts jusqu’à 8 M€']},
  {n:'Empire du rail',xp:10000000,loan:20000000,u:['Prêts jusqu’à 20 M€','Prestige !']}];
-const can=k=>({rail:2,station:2,freight:3,double:3,auto:2,triple:4,st3:3,st4:4,long:3,port:3,aero:4}[k]||1)<=G.lvl;
+const can=k=>({rail:2,station:2,freight:3,double:3,auto:2,triple:4,st3:3,st4:4,long:3,port:3}[k]||1)<=G.lvl;
 function checkLevel(){while(G.lvl<LEVELS.length&&G.xp>=LEVELS[G.lvl].xp){G.lvl++;if(typeof levelUp==='function')levelUp(G.lvl)}}
 const YEAR0=1900,year=()=>YEAR0+Math.floor(G.month/12);
 const fmt=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('fr-FR')+' €';

@@ -1,7 +1,7 @@
 /* Saisons, météo, vieillissement des véhicules, trophées, journal annuel, mode photo */
 'use strict';
 /* ---------- vieillissement ---------- */
-const LIFE={route:15,eau:30,air:20,rail:25,metro:35};
+const LIFE={route:15,eau:30,rail:25,metro:35};
 const vehAge=o=>year()-(o.built||year()),vehLife=o=>o.bus?LIFE[vMode(RVEHI[o.v])]:LIFE.rail,worn=o=>vehAge(o)>=vehLife(o);
 const ageF=o=>1+Math.max(0,vehAge(o)-vehLife(o))*.07;
 function renewModel(o){const v=RVEHI[o.v],vm=vMode(v),c=RVEH.filter(x=>x.y<=year()&&vMode(x)===vm&&!!x.cg===!!v.cg&&/^tram/.test(x.mod)===/^tram/.test(v.mod));return c.length?c[c.length-1].id:o.v}
@@ -19,9 +19,9 @@ let wxR=null;
 function weatherTick(){if(!wxR)wxR=rng(W.seed*7+G.month);const r=wxR(),mo=G.month%12,winter=mo===11||mo<=1,summer=mo>=5&&mo<=7;
  let t='clair';if(r<.3)t='nuages';else if(r<.48)t=winter&&r<.4?'neige':'pluie';else if(r<.53)t=summer?'orage':'pluie';else if(r<.6&&!summer)t='brouillard';
  if(evActive('hiver').length)t=r<.6?'neige':'nuages';const prev=G.wx;G.wx=t;
- if(prev!==t&&(t==='orage'||t==='brouillard'||t==='neige'))notify({orage:'Orage sur la région : les bateaux restent à quai par prudence, les bus ralentissent.',brouillard:'Brouillard épais : les avions volent plus lentement ce mois-ci.',neige:'Il neige : tous les véhicules ralentissent un peu.'}[t],'event')}
+ if(prev!==t&&(t==='orage'||t==='brouillard'||t==='neige'))notify({orage:'Orage sur la région : les bateaux restent à quai par prudence, les bus ralentissent.',brouillard:'Brouillard épais : les bateaux et les bus ralentissent ce mois-ci.',neige:'Il neige : tous les véhicules ralentissent un peu.'}[t],'event')}
 function wxSpeed(b){const t=G.wx;if(!b)return t==='neige'?.88:t==='pluie'||t==='orage'?.94:1;const vm=b.bus?vMode(RVEHI[b.v]):'rail';
- if(vm==='metro')return 1;if(t==='orage'&&vm==='eau')return .35;if(t==='brouillard'&&vm==='air')return .6;if(t==='neige')return .85;if((t==='pluie'||t==='orage')&&vm==='route')return .85;return 1}
+ if(vm==='metro')return 1;if(t==='orage'&&vm==='eau')return .35;if(t==='brouillard'&&vm!=='rail')return .8;if(t==='neige')return .85;if((t==='pluie'||t==='orage')&&vm==='route')return .85;return 1}
 function seasonAut(){const mo=G.month%12+G.acc/MONTH;return Math.max(0,1-Math.abs(mo-9.6)/1.8)}
 const WXS={dark:0,fog:1,rain:0,flash:0,drops:null};
 function applyWeather(dt){const t=playing?G.wx||'clair':'clair',tg={clair:[0,1,0],nuages:[.18,.85,0],pluie:[.38,.6,.55],orage:[.55,.5,1],brouillard:[.25,.22,0],neige:[.3,.6,0]}[t];
@@ -48,7 +48,6 @@ const ACH=[
  ['train10','Dix locomotives','Avoir 10 trains en circulation',()=>G.trains.length>=10],
  ['bus25','Flotte urbaine','Avoir 25 véhicules routiers',()=>G.buses.filter(b=>vMode(RVEHI[b.v])==='route').length>=25],
  ['boat1','Moussaillon','Lancer un premier bateau',()=>G.buses.some(b=>vMode(RVEHI[b.v])==='eau')],
- ['plane1','Pionnier du ciel','Faire voler un premier avion',()=>G.buses.some(b=>vMode(RVEHI[b.v])==='air')],
  ['paris','Monter à Paris','Desservir Paris',()=>[...TK.sts.values(),...RD.stops.values()].some(s=>s.served&&s.towns.includes(0))],
  ['cergy','Paris – Cergy','Relier Paris et Cergy par une même ligne',()=>G.lines.some(l=>{const ts=l.stops.map(id=>anyStop(id)).filter(Boolean);return ts.some(s=>s.towns.includes(0))&&ts.some(s=>s.towns.includes(1))})],
  ['pax10k','Dix mille voyageurs','Transporter 10 000 voyageurs',()=>G.stats.pax>=10000],
@@ -74,7 +73,6 @@ function journal(){const y=year(),h=G.hist||[],l=h.slice(-12),inc=l.reduce((a,x)
  const big=W.towns.slice().sort((a,b)=>b.pop-a.pop)[0],news=[];
  const nv=[...VEH.filter(v=>v.y===y).map(v=>v.n),...RVEH.filter(v=>v.y===y).map(v=>v.n)];if(nv.length)news.push(['Nouveauté',nv.join(', ')+(nv.length>1?' font':' fait')+' leur apparition cette année.']);
  if(y===ELEC.y)news.push(['Progrès','Les premières lignes électrifiées sont désormais possibles.']);
- if(y===1929)news.push(['Aviation','Les compagnies peuvent ouvrir leurs premiers aéroports.']);
  for(const e of G.events||[])news.push([EVDEF[e.t].n,EVDEF[e.t].txt(e)]);
  news.push(['Villes',big.name+' compte '+fmtPop(big)+' habitants. '+W.towns.filter(t=>t.pop>2000).length+' villes dépassent 2 000 habitants.']);
  news.push([G.co.name,'Recettes de l’an passé : '+fmt(inc)+'. '+Math.max(0,pax).toLocaleString('fr-FR')+' voyageurs transportés. Flotte : '+G.trains.length+' trains, '+G.buses.length+' autres véhicules.']);

@@ -115,7 +115,6 @@ body.subo #opts{bottom:calc(var(--sb) + 136px)}body.pan #opts{right:calc(var(--s
   <button data-t="depot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10l9-5 9 5v10H3z"/><path d="M7 20v-6h10v6M7 17h10"/></svg>Dépôt</button>
   <button data-t="road"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21L10 3M16 21L14 3"/><path d="M12 6v2M12 11v2M12 16v2" stroke-width="1.6"/></svg>Route</button>
   <button data-t="port" data-lv="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v14M8 7h8"/><circle cx="12" cy="4" r="1.4"/><path d="M4 13a8 8 0 0 0 16 0"/><path d="M4 13l2 1M20 13l-2 1"/></svg>Port</button>
-  <button data-t="aero" data-lv="4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5c1 0 1.6 1 1.6 2.5v4.5L21 14v2l-7.4-2.4V18l2 1.6V21L12 20l-3.6 1v-1.4l2-1.6v-4.4L3 16v-2l7.4-4.5V5c0-1.5.6-2.5 1.6-2.5z"/></svg>Aéroport</button>
   <button data-t="metro" data-lv="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 16.5V8l4.5 6 4.5-6v8.5"/></svg>Métro</button>
   <button data-t="stop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="12" rx="3"/><path d="M4 10h16M7 20l1-4M17 20l-1-4"/></svg>Arrêt</button>
   <button data-t="demolish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>Démolir</button>
@@ -243,9 +242,8 @@ body.photo #phX{display:block;position:fixed;z-index:30;top:calc(var(--st) + 10p
 </div>
 <div id="nogl" hidden>Ton appareil ne prend pas en charge WebGL 2, nécessaire pour afficher le jeu en 3D.</div>
 
-<script src="engine.js"></script>
-<script src="render3.js"></script>
-<script src="assets.js"></script>
+<script src="moteur/engine.js"></script>
+<script src="moteur/render3.js"></script>
 <script>{/* three.js : copie locale dans l'appli, sinon version figée du CDN */const loc=location.protocol==='file:'||/^(localhost|127\.|appassets\.)/.test(location.hostname),c='https://cdn.jsdelivr.net/npm/three@0.170.0/';
 const m=document.createElement('script');m.type='importmap';m.textContent=JSON.stringify({imports:{three:loc?'./lib/three.module.js':c+'build/three.module.js','three/addons/':loc?'./lib/addons/':c+'examples/jsm/'}});document.currentScript.after(m)}</script>
 <script type="module">
@@ -257,56 +255,54 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-window.THREE=THREE;window.THREE_ADDONS={EffectComposer,RenderPass,OutputPass,ShaderPass,UnrealBloomPass,GTAOPass,SMAAPass,GLTFLoader};
+window.THREE=THREE;window.THREE_ADDONS={EffectComposer,RenderPass,OutputPass,ShaderPass,UnrealBloomPass,GTAOPass,SMAAPass};
 try{if(!/[?&]old=1/.test(location.search))window.installThree();window.__three=true}catch(e){console.error(e)}
-try{await Promise.race([loadAssets(),new Promise(r=>setTimeout(r,9000))])}catch(e){console.warn(e)}
 window.__threeReady=true;
 </script>
-<script src="world.js"></script>
-<script src="road.js"></script>
-<script src="fleet.js"></script>
-<script src="rivals.js"></script>
-<script src="traffic.js"></script>
-<script src="models.js"></script>
-<script src="trains3d.js"></script>
-<script src="monuments3d.js"></script>
-<script src="trees3d.js"></script>
-<script src="trainstoon.js"></script>
-<script src="cartoon3d.js"></script>
-<script src="scene.js"></script>
-<script src="town.js"></script>
-<script src="paris.js"></script>
-<script src="lieux.js"></script>
-<script src="regions.js"></script>
-<script src="monvilles.js"></script>
-<script src="montagne.js"></script>
-<script src="buildings3d.js"></script>
-<script src="track.js"></script>
-<script src="game.js"></script>
-<script src="events.js"></script>
-<script src="extras.js"></script>
-<script src="assist.js"></script>
-<script src="life.js"></script>
-<script src="ui.js"></script>
-<script src="manage.js"></script>
-<script src="depot.js"></script>
-<script src="undo.js"></script>
-<script src="hud.js"></script>
-<script src="play.js"></script>
-<script src="poles.js"></script>
-<script src="signaux.js"></script>
-<script src="economie.js"></script>
-<script src="fermes.js"></script>
-<script src="parcs.js"></script>
-<script src="rues.js"></script>
-<script src="vie.js"></script>
-<script src="places.js"></script>
-<script src="emprise.js"></script>
-<script src="flux.js"></script>
-<script src="mobilite.js"></script>
-<script src="metro.js"></script>
-<script src="regional.js"></script>
+<script src="carte/world.js"></script>
+<script src="routes/road.js"></script>
+<script src="transport/fleet.js"></script>
+<script src="simulation/rivals.js"></script>
+<script src="routes/traffic.js"></script>
+<script src="bati/models.js"></script>
+<script src="rail/trains3d.js"></script>
+<script src="bati/monuments3d.js"></script>
+<script src="carte/trees3d.js"></script>
+<script src="rail/trainstoon.js"></script>
+<script src="bati/cartoon3d.js"></script>
+<script src="moteur/scene.js"></script>
+<script src="villes/town.js"></script>
+<script src="villes/paris.js"></script>
+<script src="villes/lieux.js"></script>
+<script src="carte/regions.js"></script>
+<script src="bati/monvilles.js"></script>
+<script src="carte/montagne.js"></script>
+<script src="bati/buildings3d.js"></script>
+<script src="rail/track.js"></script>
+<script src="simulation/game.js"></script>
+<script src="simulation/events.js"></script>
+<script src="simulation/extras.js"></script>
+<script src="transport/assist.js"></script>
+<script src="villes/life.js"></script>
+<script src="interface/ui.js"></script>
+<script src="simulation/manage.js"></script>
+<script src="rail/depot.js"></script>
+<script src="moteur/undo.js"></script>
+<script src="moteur/hud.js"></script>
+<script src="simulation/play.js"></script>
+<script src="villes/poles.js"></script>
+<script src="routes/signaux.js"></script>
+<script src="simulation/economie.js"></script>
+<script src="villes/fermes.js"></script>
+<script src="villes/parcs.js"></script>
+<script src="routes/rues.js"></script>
+<script src="villes/vie.js"></script>
+<script src="villes/places.js"></script>
+<script src="routes/emprise.js"></script>
+<script src="transport/flux.js"></script>
+<script src="transport/mobilite.js"></script>
+<script src="transport/metro.js"></script>
+<script src="transport/regional.js"></script>
 
 
 <style id="hudB">

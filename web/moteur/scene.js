@@ -49,8 +49,8 @@ function markObjs(){if(!SC.marks.length)for(const k of W.marks)SC.marks.push({ty
 function bladeMats(time){const mills=W.marks.filter(m=>m.type==='moulin');E.inst(MOD.blades,mills.length);
  for(const k of mills){const ry=k.ry,y=W.hAt(k.x,k.z)+12,hx=k.x-5.4*Math.sin(ry),hz=k.z-5.4*Math.cos(ry),a=time*.6;
   const T=M4.trs(hx,y,hz,ry-Math.PI/2,1,1,1),c=Math.cos(a),s=Math.sin(a),R=new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);E.put(MOD.blades,M4.mul(T,R),1,1,1,1)}E.flush(MOD.blades)}
-function stopMats(){const all=[...RD.stops.values(),...RIV.stops.values()],ps=all.filter(s=>s.m==='eau'),as=all.filter(s=>s.m==='air');E.inst(MOD.port,ps.length);E.inst(MOD.aero,as.length);
- for(const st of ps)E.put(MOD.port,M4.trs(st.x,W.hAt(st.x,st.z)+.1,st.z,-st.ang,1,1,1),1,1,1,1);for(const st of as)E.put(MOD.aero,M4.trs(st.x,st.y0+.05,st.z,-st.ang,1,1,1),1,1,1,1);E.flush(MOD.port);E.flush(MOD.aero);
+function stopMats(){const all=[...RD.stops.values(),...RIV.stops.values()],ps=all.filter(s=>s.m==='eau');E.inst(MOD.port,ps.length);
+ for(const st of ps)E.put(MOD.port,M4.trs(st.x,W.hAt(st.x,st.z)+.1,st.z,-st.ang,1,1,1),1,1,1,1);E.flush(MOD.port);
  let nb=0;for(const st of all)if(!st.m)nb+=1+(st.lvl||0)*2;E.inst(MOD.stop,nb);for(const st of all){if(st.m)continue;const nx=-Math.sin(st.ang),nz=Math.cos(st.ang),ux=Math.cos(st.ang),uz=Math.sin(st.ang),L=st.lvl||0;
   /* arrêt agrandi : abris supplémentaires le long du trottoir, puis de l'autre côté de la rue */const spots=[[0,1]];if(L>=1)spots.push([5,1],[-5,1]);if(L>=2)spots.push([0,-1],[5,-1]);if(L>=1&&L<2)spots.length=2;
   for(const[o,sd]of spots){const x=st.x+nx*5.5*sd+ux*o,z=st.z+nz*5.5*sd+uz*o;E.put(MOD.stop,M4.trs(x,RD.y(x,z),z,-st.ang+(sd>0?Math.PI:0),1,1,1),1,1,1,1)}}E.flush(MOD.stop)}
@@ -64,7 +64,7 @@ function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base});if(RD.tiles)for(
  townObjs(o,cx,cz,BR,dist);
  for(const d of W.inds){if(Math.hypot(d.x-cx,d.z-cz)>BR)continue;o.push({m:MOD.ind[d.type],M:d.M||(d.M=indMatrix(d)),shadow:true,cull:[d.x,W.hAt(d.x,d.z),d.z,80]})}
  const BIGM={basilique:1,opera:1,notredame:1,cathedrale:1,tour_fer:1,chateau:1,beffroi:1,abbaye:1,arenes:1,grande_roue:1,phare:1,moulin:1,chateau_eau:1,arc:1,eglise:1,mairie:1,cath_chartres:1,cath_rouen:1,cath_amiens:1,cath_reims:1,cath_orleans:1,cath_nice:1,eglise_alp:1,eglise_prov:1,eglise_riv:1,basil_menton:1,palais_papes:1,gros_horloge:1,negresco:1,carlton:1,bastille_gre:1,palais_isle:1,st_joseph:1,versailles:1,chateau_royal:1,citadelle:1,rotonde:1,chateau_fort:1,fort_vauban:1,cath_laon:1,cath_beauvais:1,eglise_bois:1,giverny:1,fontaine_elephants:1,marina:1,falaises:1};
- for(const k of markObjs()){if(Math.hypot(k.x-cx,k.z-cz)>BR+2000)continue;const de=Math.hypot(k.x-ex,k.z-ez);if(de>(BIGM[k.type]?6000:1300))continue;k.shadow=de<900;o.push(k)}o.push({m:MOD.blades,shadow:true},{m:MOD.stop,shadow:true},{m:MOD.port,shadow:true},{m:MOD.aero,shadow:true});return o}
+ for(const k of markObjs()){if(Math.hypot(k.x-cx,k.z-cz)>BR+2000)continue;const de=Math.hypot(k.x-ex,k.z-ez);if(de>(BIGM[k.type]?6000:1300))continue;k.shadow=de<900;o.push(k)}o.push({m:MOD.blades,shadow:true},{m:MOD.stop,shadow:true},{m:MOD.port,shadow:true});return o}
 
 /* sol des villes : cours pavées, trottoirs, jardins (masque lu par le shader du terrain) */
 function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(!SC.gM||SC.gM.length!==w*h)SC.gM=new Uint8Array(w*h);const M=SC.gM;M.fill(0);

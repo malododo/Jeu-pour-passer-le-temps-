@@ -84,8 +84,8 @@ const LTYPES={
  ter:{n:'TER régional',i:'🚆',f:1,d:'Dessert les villes d’une région, avec de nombreux arrêts.'},
  gl:{n:'Grandes lignes',i:'🚄',f:1.35,d:'Relie les grandes villes, vite et loin : billets plus chers.'},
  tou:{n:'Ligne touristique',i:'🏖',f:1.25,d:'Mène vers la mer, la montagne ou des monuments : beaucoup de touristes, surtout l’été.'},
- eau:{n:'Navette maritime',i:'⛴',f:1,d:'Relie les ports.'},air:{n:'Ligne aérienne',i:'✈',f:1,d:'Relie les aéroports.'}};
-function lineType(l){if(l.m==='eau'||l.m==='air')return l.m;if(l.m==='metro')return'met';const S=l.stops.map(anyStop).filter(Boolean);if(!S.length)return l.bus?'urb':'ter';
+ eau:{n:'Navette maritime',i:'⛴',f:1,d:'Relie les ports.'}};
+function lineType(l){if(l.m==='eau')return l.m;if(l.m==='metro')return'met';const S=l.stops.map(anyStop).filter(Boolean);if(!S.length)return l.bus?'urb':'ter';
  const tw=new Set();for(const s of S){let b=null,bd=1e9;W.towns.forEach((t,k)=>{const d=Math.hypot(t.x-s.x,t.z-s.z)-t.Rs;if(d<bd){bd=d;b=k}});if(b!=null&&bd<900)tw.add(b)}
  let span=0;for(const a of S)for(const b of S)span=Math.max(span,Math.hypot(a.x-b.x,a.z-b.z));
  const T=[...tw].map(k=>W.towns[k]),tour=T.some(t=>t.tou||t.reg===2);

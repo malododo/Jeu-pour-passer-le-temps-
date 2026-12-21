@@ -10,7 +10,7 @@ function notify(t,kind,at,act){G.feed=G.feed||[];const n={t,kind:kind||'info',at
 
 /* ---------- effets des événements ---------- */
 const evActive=t=>(G.events||[]).filter(e=>e.t===t);
-function revMult(st,rail){let m=DIFF[G.diff??1].rev;for(const e of G.events||[]){if(e.t==='crise')m*=.8;if(e.t==='greve'&&rail)m*=.6;if(e.t==='expo'&&st&&st.towns.includes(e.town))m*=1.3;if(e.t==='bain'&&st&&st.towns.some(k=>W.towns[k].coast))m*=1.25;if(e.t==='jo'&&st&&st.towns.includes(0))m*=1.4;if(e.t==='poste'&&st&&st.m==='air')m*=1.3}return m}
+function revMult(st,rail){let m=DIFF[G.diff??1].rev;for(const e of G.events||[]){if(e.t==='crise')m*=.8;if(e.t==='greve'&&rail)m*=.6;if(e.t==='expo'&&st&&st.towns.includes(e.town))m*=1.3;if(e.t==='bain'&&st&&st.towns.some(k=>W.towns[k].coast))m*=1.25;if(e.t==='jo'&&st&&st.towns.includes(0))m*=1.4}return m}
 function evPax(k){let m=1;for(const e of G.events||[]){if((e.t==='expo'||e.t==='fete')&&e.town===k)m*=e.t==='expo'?2:1.5;if(e.t==='bain'&&W.towns[k].coast)m*=1.6;if(e.t==='jo'&&k===0)m*=2.5;if(e.t==='pelerinage'&&e.town===k)m*=1.8}return m}
 function evInd(k){let m=1;for(const e of G.events||[]){if(e.ind!==k)continue;if(e.t==='boom')m*=2;if(e.t==='incendie')m*=0}return m}
 function speedMult(){return evActive('hiver').length?.8:1}
@@ -70,14 +70,13 @@ const EVDEF={
  bain:{n:'Mode des bains de mer',d:4,txt:e=>'La mode est aux bains de mer : les villes côtières attirent 60 % de voyageurs en plus cet été.'},
  jo:{n:'Jeux olympiques de Paris',d:3,txt:e=>'Les Jeux olympiques se tiennent à Paris : voyageurs ×2,5 vers la capitale et recettes +40 %.'},
  pelerinage:{n:'Grand pèlerinage',d:2,txt:e=>'Grand pèlerinage vers '+nameT(e.town)+' : la ville attire 80 % de voyageurs en plus.'},
- poste:{n:'Contrat postal',d:12,txt:e=>'L’État confie le courrier aux compagnies aériennes : recettes des aéroports +30 % pendant un an.'},
  record:{n:'Record de vitesse',d:0,txt:e=>'Un de tes trains bat un record de vitesse ! La presse en parle : prime de '+fmtk(e.amt)+'.'}};
 let eRng=null;
 function monthEvents(){G.events=G.events||[];if(!eRng)eRng=rng(W.seed*13+G.month);const r=eRng;
  for(const e of G.events)if(G.month>=e.end)notify('Fin : '+EVDEF[e.t].n,'info');G.events=G.events.filter(e=>G.month<e.end);
  missionsTick();
  if(G.month<6||G.events.length>=2||r()>.07)return;
- const mo=G.month%12,keys=Object.keys(EVDEF).filter(k=>(k!=='hiver'||mo===11||mo===0)&&(k!=='bain'||mo===5||mo===6)&&(k!=='jo'||(year()===1924||year()===1964&&!G.events.some(x=>x.t==='jo')))&&(k!=='poste'||RD.stops&&[...RD.stops.values()].some(s=>s.m==='air'))&&(k!=='record'||G.trains.length>=3));const t=keys[(r()*keys.length)|0];const e={t,id:G.nid++,end:G.month+EVDEF[t].d};
+ const mo=G.month%12,keys=Object.keys(EVDEF).filter(k=>(k!=='hiver'||mo===11||mo===0)&&(k!=='bain'||mo===5||mo===6)&&(k!=='jo'||(year()===1924||year()===1964&&!G.events.some(x=>x.t==='jo')))&&(k!=='record'||G.trains.length>=3));const t=keys[(r()*keys.length)|0];const e={t,id:G.nid++,end:G.month+EVDEF[t].d};
  if(t==='expo'){const c=W.towns.map((x,k)=>k).filter(k=>W.towns[k].tier<=1);e.town=c[(r()*c.length)|0]}
  if(t==='fete'||t==='pelerinage')e.town=(r()*W.towns.length)|0;
  if(t==='record'){e.amt=Math.round((50000+G.lvl*60000)/1000)*1000;earn(e.amt,'event');G.xp-=e.amt}

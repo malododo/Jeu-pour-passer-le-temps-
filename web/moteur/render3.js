@@ -4,12 +4,9 @@ function GEO_FREE(){this.array=null}
 'use strict';
 window.installThree=function(){
 const T=window.THREE,A=window.THREE_ADDONS;
-const U3={uNight:{value:0},uSnow:{value:0},uAut:{value:0},uTime:{value:0},uWet:{value:0},uTA:{value:null},uTN:{value:null},uTexOn:{value:0},uTM:{value:[]},uTMk:{value:null},uMS:{value:new T.Vector2(1,1)},uTMon:{value:0},uToon:{value:0}};
-/* Textures photo CC0 (Poly Haven) : 20 couches 512x512 rangées en bande verticale. */
-const TEXM=[0.2092,0.1702,0.0973,0.1547,0.0969,0.0797,0.2559,0.1611,0.0999,0.4691,0.3902,0.2967,0.3798,0.3019,0.2064,0.2982,0.2542,0.1933,0.3153,0.0844,0.0227,0.4111,0.4591,0.4358,0.3238,0.238,0.1035,0.2952,0.1768,0.0512,0.236,0.1459,0.0814,0.23,0.1749,0.108,0.1342,0.0997,0.0593,0.1073,0.1057,0.0931,0.285,0.2325,0.1512,0.0784,0.0773,0.0724,0.3347,0.3093,0.2578,0.1302,0.0943,0.069,0.3869,0.3864,0.3967,0.2813,0.232,0.1523];for(let i=0;i<TEXM.length;i+=3)U3.uTM.value.push(new T.Vector3(TEXM[i],TEXM[i+1],TEXM[i+2]));
-let texReady=0;function loadTexArr(url,key){const img=new Image();img.onload=()=>{try{const W=img.width,H=img.height,n=Math.round(H/W),cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');cx.drawImage(img,0,0);const d=cx.getImageData(0,0,W,H).data;
- const t=new T.DataArrayTexture(new Uint8Array(d.buffer),W,W,n);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;U3[key].value=t;texReady++}catch(e){console.warn('textures',e)}};img.onerror=()=>console.warn('textures absentes',url);img.src=url}
-loadTexArr('tex_alb.jpg','uTA');
+const U3={uNight:{value:0},uSnow:{value:0},uAut:{value:0},uTime:{value:0},uWet:{value:0},uTexOn:{value:0},uTMk:{value:null},uMS:{value:new T.Vector2(1,1)},uTMon:{value:0},uToon:{value:0}};
+/* Rendu entièrement procédural : aucune texture image n'est chargée. */
+const texReady=0;
 E.townMask=function(M,w,h,mw,md){let t=U3.uTMk.value;if(!t||t.image.width!==w||t.image.height!==h){t=new T.DataTexture(M,w,h,T.RedFormat,T.UnsignedByteType);t.minFilter=T.LinearFilter;t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;U3.uTMk.value=t}else t.image.data=M;t.needsUpdate=true;U3.uMS.value.set(mw,md);U3.uTMon.value=1};
 /* Feuillage : texture générée au lancement (amas de feuilles, rameaux de sapin, écorce) */
 U3.uLeaf={value:null};(function(){const W=512,H=256,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -30,7 +27,7 @@ U3.uLeaf={value:null};(function(){const W=512,H=256,cv=document.createElement('c
 function leafDepthMat(){const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});m.onBeforeCompile=sh=>{sh.uniforms.uLeaf=U3.uLeaf;
  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aC;varying vec2 vU3;').replace('#include <begin_vertex>','#include <begin_vertex>\nvU3=aC.rg;');
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLeaf;varying vec2 vU3;').replace('#include <alphatest_fragment>','if(texture2D(uLeaf,vU3).a<.42)discard;')};return m}
-let LEAFDEPTH=null;loadTexArr('tex_nrm.jpg','uTN');
+let LEAFDEPTH=null;
 const NOISE=`float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}`;
 const VARS=`varying vec2 vU3;varying vec3 vC3;varying float vA3;varying vec3 vW3;varying vec3 vL3;varying vec3 vLN3;flat varying vec3 vT3;varying vec3 vH3;varying vec3 vWN3;`;
@@ -144,10 +141,9 @@ vW3=(modelMatrix*IM3*vec4(transformed,1.)).xyz;vWN3=mat3(modelMatrix*IM3)*normal
 uniform float uNight,uSnow,uAut,uTime,uWet;uniform int uMode;uniform sampler2D uLeaf;uniform sampler2D uTMk;uniform vec2 uMS;uniform float uTMon,uToon;
 ${VARS}
 ${NOISE}
-uniform highp sampler2DArray uTA,uTN;uniform float uTexOn;uniform vec3 uTM[20];
-vec3 tA(vec2 uv,float l){return pow(texture(uTA,vec3(uv,l)).rgb,vec3(2.2));}
-vec3 tN(vec2 uv,float l){return texture(uTN,vec3(uv,l)).rgb*2.-1.;}
-vec3 tD(vec2 uv,float l){return tA(uv,l)/max(uTM[int(l+.5)],vec3(.02));}
+uniform float uTexOn;
+vec3 tD(vec2 uv,float l){return vec3(.92+.16*vn(uv*2.3+l*7.1));}
+vec3 tN(vec2 uv,float l){return vec3(0.,0.,1.);}
 vec3 tangU(vec3 n){vec3 c=cross(vec3(0.,1.,0.),n);return dot(c,c)>1e-4?normalize(c):vec3(1.,0.,0.);}
 float gz3=0.,em3=0.,nm3=0.;vec3 nW3=vec3(0.,1.,0.);`).replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 vC=vC3,vW=vW3,vL=vL3,vLN=vLN3,vT=vT3,vH=vH3;float vA=vA3;vec3 n=dot(vWN3,vWN3)>1e-10?normalize(vWN3):vec3(0.,1.,0.);vec3 vv=normalize(cameraPosition-vW);if(dot(n,vv)<0.&&uMode!=1)n=-n;vec3 c=pow(max(vC,vec3(0.)),vec3(2.2));float gz=0.,em=0.,nm=0.;float fdT=uTexOn*(1.-smoothstep(120.,1400.,length(cameraPosition-vW)));

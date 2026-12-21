@@ -246,7 +246,7 @@ function stopCatch(st){st.towns=[];W.towns.forEach((t,k)=>{if(Math.hypot(t.x-st.
 function anyStop(id){return TK.sts.get(id)||RD.stops.get(id)}
 function busInfo(id){return RVEHI[id]}
 function buyBus(line,id,liv){liv=liv||G.co.color;const v=RVEHI[id],st=RD.stops.get(line.stops[0]);if(!st)return'Ligne sans arrêt';if(G.money<v.p)return'Fonds insuffisants';
- const vm=vMode(v),pre={route:v.cg?'Camion ':'Bus ',eau:'Bateau ',air:'Avion ',metro:'Rame '}[vm],b={id:G.nid++,bus:true,name:pre+(G.buses.filter(o=>vMode(RVEHI[o.v])===vm&&!!RVEHI[o.v].cg===!!v.cg).length+1),line:line.id,v:id,liv,k:1%line.stops.length,st:'dwell',t:3+Math.random()*4,sp:0,F:0,path:null,cargo:{c:null,q:0,from:0,t0:0},py:0,ply:0,built:year(),cur:st.id};
+ const vm=vMode(v),pre={route:v.cg?'Camion ':'Bus ',eau:'Bateau ',metro:'Rame '}[vm],b={id:G.nid++,bus:true,name:pre+(G.buses.filter(o=>vMode(RVEHI[o.v])===vm&&!!RVEHI[o.v].cg===!!v.cg).length+1),line:line.id,v:id,liv,k:1%line.stops.length,st:'dwell',t:3+Math.random()*4,sp:0,F:0,path:null,cargo:{c:null,q:0,from:0,t0:0},py:0,ply:0,built:year(),cur:st.id};
  spend(v.p,'buy');G.buses.push(b);for(const s of line.stops){const o=RD.stops.get(s);if(o)o.served=true}return b}
 function busDepart(b){const line=lineGet(b.line);if(!line||line.stops.length<2){b.st='nopath';b.msg='Ligne incomplète';b.t=3;return}
  b.k%=line.stops.length;const A=stopGet(b.cur),B=stopGet(line.stops[b.k]);if(!A||!B){b.st='nopath';b.msg='Arrêt supprimé';b.t=3;return}
@@ -255,7 +255,7 @@ function busDepart(b){const line=lineGet(b.line);if(!line||line.stops.length<2){
   // décalage à droite
   P=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],c=pts[Math.min(pts.length-1,i+1)],dx=c.x-a.x,dz=c.z-a.z,l=Math.hypot(dx,dz)||1;P.push({x:pts[i].x-dz/l*1.7,z:pts[i].z+dx/l*1.7})}}
  else if(vm==='eau'){P=waterRoute(A,B);if(!P||P.length<2){b.st='nopath';b.msg='Pas de passage par l’eau vers '+B.name;b.t=5;return}}
- else if(vm==='metro')P=metroRoute(A,B);else P=airRoute(A,B);
+ else P=metroRoute(A,B);
  const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z));
  const turn=P.map((q,i)=>{if(i===0||i===P.length-1)return 0;const a=P[i-1],c=P[i+1];const a1=Math.atan2(q.z-a.z,q.x-a.x),a2=Math.atan2(c.z-q.z,c.x-q.x);return Math.abs(Math.atan2(Math.sin(a2-a1),Math.cos(a2-a1)))});
  // chargement
@@ -267,12 +267,11 @@ function busDepart(b){const line=lineGet(b.line);if(!line||line.stops.length<2){
 function upBus(b,dt){if(b.st!=='run'){b.t-=dt;if(b.t<=0)busDepart(b);return}
  const v=RVEHI[b.v],vmax=v.vmax/3.6*speedMult()*wxSpeed(b),end=b.cum[b.cum.length-1];let va=Math.min(vmax,Math.sqrt(2*1.4*Math.max(0,end-b.F))+.2);
  const vm=vMode(v);if(vm==='route')for(let i=0;i<b.cum.length;i++){const d=b.cum[i]-b.F;if(d<-4)continue;if(d>40)break;if(b.turn[i]>.45)va=Math.min(va,Math.max(4.5,Math.sqrt(4.5*4.5+2*1.4*Math.max(0,d))))}
- if(vm==='air'){const left=end-b.F;va=Math.min(vmax,Math.max(18,Math.sqrt(2*2.2*Math.max(0,left-200))+18),left<200?Math.sqrt(2*2.2*left)+1:1e9)}
  b.wait=false;for(const c of b.xs||[]){const d=c.d-b.F;if(d<-3)continue;if(d>60)break;if(c.x.closed&&d>2){const stop=Math.max(0,d-9);va=Math.min(va,Math.sqrt(2*2*stop));if(stop<.5){va=0;b.wait=true}}break}
- const ac=vm==='air'?3.2:vm==='eau'?.5:1.1;b.sp=b.sp<va?Math.min(va,b.sp+ac*dt):Math.max(va,b.sp-(vm==='eau'?1:4)*dt);b.F+=b.sp*dt;
+ const ac=vm==='eau'?.5:1.1;b.sp=b.sp<va?Math.min(va,b.sp+ac*dt):Math.max(va,b.sp-(vm==='eau'?1:4)*dt);b.F+=b.sp*dt;
  if(b.F>=end-.05){b.F=end;const st=stopGet(b.dst);b.cur=b.dst;b.st='dwell';b.sp=0;
   if(st){st.served=true;const cg=b.cargo;if(cg.q&&accepts(st,cg.c)){const fr=stopGet(cg.from)||TK.sts.get(cg.from),dist=fr?Math.hypot(fr.x-st.x,fr.z-st.z)/1000:.3;
-    const secs=Math.max(5,(G.month+G.acc/MONTH-cg.t0)*MONTH),kmh=dist/(secs/3600),pay=Math.round(cg.q*(CARGO[cg.c].b+CARGO[cg.c].r*Math.max(.2,dist))*(.65+.35*Math.min(1,kmh/60))*revMult(st)*(vm==='air'?1.7:vm==='eau'?1.1:1)*(cg.c==='pax'&&typeof lineFare==='function'?lineFare(G.lines.find(x=>x.id===b.line)):1));
+    const secs=Math.max(5,(G.month+G.acc/MONTH-cg.t0)*MONTH),kmh=dist/(secs/3600),pay=Math.round(cg.q*(CARGO[cg.c].b+CARGO[cg.c].r*Math.max(.2,dist))*(.65+.35*Math.min(1,kmh/60))*revMult(st)*(vm==='eau'?1.1:1)*(cg.c==='pax'&&typeof lineFare==='function'?lineFare(G.lines.find(x=>x.id===b.line)):1));
     if(!b.own)delivered(st,cg.c,cg.q,cg.from);if(pay>0&&b.own)rivEarn(b,pay,cg);else if(pay>0){earn(pay,'road');b.py+=pay;G.stats.del+=cg.q;if(cg.c==='pax'){G.stats.pax+=cg.q;G.stats.bus=(G.stats.bus||0)+cg.q}else G.stats.frt=(G.stats.frt||0)+cg.q;G.pops.push({x:st.x,y:RD.y(st.x,st.z)+12,z:st.z,t:'+'+fmt(pay),c:'#ffe27a',l:0})}b.cargo={c:null,q:0,from:0,t0:0}}}
   const line=lineGet(b.line);b.t=6+(b.cargo.q||0)*.05;if(line)b.k=(b.k+1)%line.stops.length;checkObj()}}
 function busPos(b,d){const P=b.path,C=b.cum;let lo=0,hi=C.length-1;d=Math.max(0,Math.min(C[hi],d));while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=d)lo=m;else hi=m}

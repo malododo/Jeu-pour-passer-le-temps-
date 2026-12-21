@@ -4,7 +4,7 @@
 const LD={on:false,pid:null,ids:[],kind:null,x:0,y:0};
 function stopScreen(id){const s=anyStop(id);if(!s)return null;const rail=TK.sts.has(id),y=rail?s.y+14:RD.y(s.x,s.z)+6;return E.proj(s.x,y,s.z)}
 function stopNear(sx,sy,kind){let best=null,bd=30;const test=(s,k)=>{if(kind&&k!==kind)return;const p=stopScreen(s.id);if(!p)return;const d=Math.hypot(p.x-sx,p.y-sy);if(d<bd){bd=d;best={id:s.id,k}}};
- for(const s of TK.sts.values())test(s,'rail');for(const s of RD.stops.values())test(s,s.m==='eau'?'eau':s.m==='air'?'air':s.m==='metro'?'metro':'route');return best}
+ for(const s of TK.sts.values())test(s,'rail');for(const s of RD.stops.values())test(s,s.m==='eau'?'eau':s.m==='metro'?'metro':'route');return best}
 {const glc=document.getElementById('gl');
  glc.addEventListener('pointerdown',e=>{if(!playing||UI.tool!=='lines'||UI.lpick||LD.on)return;if(e.pointerType==='mouse'&&e.button!==0)return;E.camUpdate();if(lineHandles().some(h=>Math.hypot(h.x-e.clientX,h.y-e.clientY)<22))return;const s=stopNear(e.clientX,e.clientY);if(!s)return;
   e.stopImmediatePropagation();e.preventDefault();glc.setPointerCapture(e.pointerId);Object.assign(LD,{on:true,pid:e.pointerId,ids:[s.id],kind:s.k,x:e.clientX,y:e.clientY,ext:null});vib(8)},true);
@@ -15,7 +15,7 @@ function stopNear(sx,sy,kind){let best=null,bd=30;const test=(s,k)=>{if(kind&&k!
  const end=e=>{if(!LD.on||LD.ext||e.pointerId!==LD.pid)return;e.stopImmediatePropagation();LD.on=false;const ids=LD.ids.slice();LD.ids=[];
   if(ids.length<2){toast('Glisse jusqu’à un deuxième arrêt pour créer la ligne');return}
   const bus=LD.kind!=='rail',n=G.lines.filter(l=>!!l.bus===bus).length+1;
-  const line={id:G.nid++,name:(bus?(LD.kind==='eau'?'Bateau ':LD.kind==='air'?'Vol ':LD.kind==='metro'?'Métro ':'Bus '):'Ligne ')+n,bus,m:['eau','air','metro'].includes(LD.kind)?LD.kind:undefined,color:LINE_COLS[G.lines.length%LINE_COLS.length],stops:ids};
+  const line={id:G.nid++,name:(bus?(LD.kind==='eau'?'Bateau ':LD.kind==='metro'?'Métro ':'Bus '):'Ligne ')+n,bus,m:['eau','metro'].includes(LD.kind)?LD.kind:undefined,color:LINE_COLS[G.lines.length%LINE_COLS.length],stops:ids};
   G.lines.push(line);if(bus)for(const id of ids){const s=RD.stops.get(id);if(s)s.served=true}
   sfx('build');vib([10,30,10]);toast(line.name+' créée · choisis son véhicule','good');UI.ver++;checkObj();save();UI.sel={k:'line',o:line};startComp(line)};
  glc.addEventListener('pointerup',end,true);glc.addEventListener('pointercancel',e=>{if(LD.on&&e.pointerId===LD.pid){LD.on=false;LD.ids=[]}},true)}
@@ -33,7 +33,7 @@ function stopNear(sx,sy,kind){let best=null,bd=30;const test=(s,k)=>{if(kind&&k!
    pill(UI.lp.x,UI.lp.y-58,t,"700 12.5px Barlow,sans-serif",p.ok?'rgba(30,22,14,.82)':'rgba(170,45,30,.9)','#fff')}}}
 
 /* ---------- Mini Metro (suite) : tirer le bout d'une ligne pour la prolonger, ou revenir en arrière pour retirer l'arrêt du bout ---------- */
-function lineKind(l){if(!l.bus)return'rail';const s=RD.stops.get(l.stops[0]);return s&&s.m==='eau'?'eau':s&&s.m==='air'?'air':s&&s.m==='metro'?'metro':'route'}
+function lineKind(l){if(!l.bus)return'rail';const s=RD.stops.get(l.stops[0]);return s&&s.m==='eau'?'eau':s&&s.m==='metro'?'metro':'route'}
 function lineHandles(){const out=[];for(const l of G.lines){if(l.stops.length<2)continue;for(const end of['head','tail']){const i=end==='head'?0:l.stops.length-1,j=end==='head'?1:l.stops.length-2;
   const p=stopScreen(l.stops[i]),q=stopScreen(l.stops[j]);if(!p||!q)continue;let dx=p.x-q.x,dy=p.y-q.y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;
   // plusieurs lignes au même bout : on décale un peu les poignées
