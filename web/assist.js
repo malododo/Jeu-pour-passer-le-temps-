@@ -24,8 +24,8 @@ function lkStops(t,targets,taken){const out=[];
   let best=null;for(const r of[45,90,140]){const sn=RD.snap(x,z,r);if(!sn)continue;const far=[...taken,...RD.stops.values()].every(q=>Math.hypot(q.x-sn.x,q.z-sn.z)>=115);if(far&&Math.hypot(sn.x-t.x,sn.z-t.z)<t.Rs*1.25){best=sn;break}}
   if(best){const q={x:best.x,z:best.z,e:best.e.id,s:best.s,sn:best};out.push(q);taken.push(q)}}
  return out}
-function lkBusVeh(tram){const av=RVEH.filter(x=>x.y<=year()&&vMode(x)==='route'&&!x.cg&&(tram||!/^tram/.test(x.mod)));return av.length?av[av.length-1]:null}
-function lkRailCons(){const y=year(),lv=VEH.filter(x=>x.k==='loco'&&x.y<=y&&!x.elec),wg=VEH.filter(x=>x.k==='wag'&&x.cg==='pax'&&x.y<=y);if(!lv.length||!wg.length)return null;
+function lkBusVeh(tram){const av=RVEH.filter(x=>!x.reg&&x.y<=year()&&vMode(x)==='route'&&!x.cg&&(tram||!/^tram/.test(x.mod)));return av.length?av[av.length-1]:null}
+function lkRailCons(){const y=year(),lv=VEH.filter(x=>!x.reg&&x.k==='loco'&&x.y<=y&&!x.elec),wg=VEH.filter(x=>x.k==='wag'&&x.cg==='pax'&&x.y<=y);if(!lv.length||!wg.length)return null;
  const loco=lv.reduce((a,b)=>b.vmax>a.vmax||(b.vmax===a.vmax&&b.y>a.y)?b:a),w=wg[wg.length-1];return[loco.id,w.id,w.id,w.id]}
 function lkSpot(t,o){const by=Math.atan2(o.z-t.z,o.x-t.x),y=year();let style=0;STYLES.forEach((s,i)=>{if(s.y<=y&&i<2)style=i});
  /* au bord de la ville bâtie, pas en plein champ */let fe=1;if(W.gv>=6&&t.slots&&t.slots.length){const n=Math.max(1,townCount(t)),fs=t.slots.slice(0,n).map(s=>s.f).sort((a,b)=>a-b);fe=Math.max(.35,fs[Math.floor(fs.length*.85)]||1)}

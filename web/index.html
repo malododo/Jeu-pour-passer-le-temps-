@@ -225,7 +225,7 @@ body.photo #phX{display:block;position:fixed;z-index:30;top:calc(var(--st) + 10p
     <h1>Ligne d'Horizon</h1>
     <p>1900 : fonde ta compagnie avec des omnibus et des chariots, puis relie Paris, la Côte d’Azur, les Alpes et la Provence jusqu’à l’ère du TGV.</p>
     <p class="regs"><span>🗼 Île-de-France</span><span>🏖 Côte d’Azur</span><span>⛰ Alpes</span><span>🪻 Provence</span></p>
-    <small id="load" style="color:#f0c34a;font-weight:600">Génération de l’île…</small>
+    <small id="load" style="color:#f0c34a;font-weight:600">Génération de la carte…</small>
     <div id="menu0">
       <button class="btn" id="bCont" hidden>Continuer la partie</button>
       <button class="btn" id="bNew" disabled>Nouvelle partie</button>
@@ -306,6 +306,7 @@ window.__threeReady=true;
 <script src="flux.js"></script>
 <script src="mobilite.js"></script>
 <script src="metro.js"></script>
+<script src="regional.js"></script>
 
 
 <style id="hudB">
@@ -358,6 +359,60 @@ body:not(.play) #top,body.dessin:not(.play) #top,body:not(.play) #sub,body:not(.
 @media (max-width:900px){#opts>div{gap:4px!important;padding:5px 6px!important}#opts .seg button,#opts .seg2 button{padding:0 6px!important;font-size:11.5px!important}#opts .spin{height:30px}#opts .btn,#opts>div>button:last-child{font-size:12px!important;padding:0 9px!important}}
 /* cibles tactiles d'au moins 32 px */
 @media (pointer:coarse){#chipR #spd button{min-width:32px!important;height:32px!important}#chipR .tb{width:34px!important;height:32px!important}#chipR{padding:2px 6px!important}}
+</style>
+<style id="uiC">
+/* ========== Interface C : panneaux nets, signalétique de réseau de transport ========== */
+:root{--pc:#fbfaf6;--pi:#15211b;--pm:#66736b;--ps:#eef0ea;--pl:#e3e6de;--ac:#e8632c}
+body.play #panel,body.dessin.play #panel{background:var(--pc)!important;color:var(--pi)!important;top:calc(var(--st) + 44px)!important;bottom:calc(var(--sb) + 8px)!important;max-height:none!important;width:min(300px,37vw)!important;border-radius:16px!important;border:0!important;box-shadow:0 10px 30px rgba(0,0,0,.32)!important;padding:0 14px 14px!important;font:13px/1.4 Barlow,system-ui,sans-serif!important;left:auto!important}
+#panel.mini{bottom:auto!important;max-height:calc(100vh - var(--st) - var(--sb) - 54px)!important}
+#panel *{font-family:Barlow,system-ui,sans-serif}
+#panel .ph{position:sticky;top:0;z-index:2;background:var(--pc);margin:0 -14px 6px!important;padding:12px 14px 8px;border-bottom:1px solid var(--pl);display:flex;align-items:center;gap:6px;border-top:4px solid var(--co,#e8632c);border-radius:16px 16px 0 0}
+#panel .ph h2{flex:1;margin:0;font:700 21px/1.05 'Barlow Condensed',Barlow,sans-serif!important;letter-spacing:.2px;color:var(--pi)!important}
+#panel .ph .x,#panel .ph .ed{width:28px;height:28px;border-radius:8px;background:var(--ps)!important;color:var(--pi)!important;display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1;flex:none}#panel .ph .ed svg{width:15px;height:15px}
+#panel .sub,#panel p.sub{color:var(--pm);font-size:12px}
+#panel h3{font:700 11px Barlow,sans-serif!important;text-transform:uppercase;letter-spacing:.8px;color:var(--pm)!important;margin:12px 0 5px!important}
+#panel .btn,body.dessin #panel .btn{background:var(--ac)!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:10px!important;font:700 13.5px Barlow,sans-serif!important;min-height:36px}
+#panel .btn.alt,body.dessin #panel .btn.alt{background:var(--ps)!important;color:var(--pi)!important}
+#panel .btn:active{transform:scale(.97)}
+#panel .tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:0!important;background:var(--ps);border-radius:10px;padding:3px;margin:6px 0 8px!important}
+#panel .tabs button{flex:1 0 auto;min-height:28px!important;padding:0 9px!important;border-radius:8px!important;background:none!important;color:var(--pm)!important;font:600 12px Barlow,sans-serif!important}
+#panel .tabs button.on{background:#fff!important;color:var(--pi)!important;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+#panel .chip,#panel .chips .chip{background:var(--ps)!important;color:var(--pi)!important;border:0!important;border-radius:8px!important;box-shadow:none!important;font-size:12px}
+#panel .item{background:#fff!important;border:1px solid var(--pl)!important;border-radius:11px!important;box-shadow:none!important;margin:5px 0!important}
+#panel .kv{border-radius:10px}#panel .kv>*{border-color:var(--pl)!important}
+#panel .kpis{gap:5px!important}#panel .kpi{background:#fff!important;border:1px solid var(--pl)!important;border-radius:10px!important}
+#panel .acts.stick{background:var(--pc)!important;border-top:1px solid var(--pl)!important}
+#panel .covbar{background:var(--ps)!important;border-radius:4px;height:7px}
+#panel .tips p{background:#fff6ee;border-radius:8px;padding:4px 7px;margin:3px 0}
+#panel .warn{border-radius:10px}
+/* barre d'options de l'outil : même carte claire */
+#opts>div{background:var(--pc)!important;color:var(--pi)!important;border-radius:14px!important}
+#opts .ob.go,#opts .ob.ok{background:var(--ac)!important}
+/* colonnes d'outils : icône + petite légende, lisible d'un coup d'œil */
+#dock,#sub{width:52px!important;border-radius:16px!important;background:rgba(18,26,22,.72)!important;padding:5px 0!important;gap:2px!important}
+#dock button,#sub button{width:46px!important;height:40px!important;flex-direction:column!important;gap:2px;font:600 8.6px/1 Barlow,sans-serif!important;letter-spacing:.1px;color:rgba(255,255,255,.88)!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#dock button svg,#sub button svg{width:18px!important;height:18px!important;flex:none}
+#dock button.on,#dock button.open,#sub button.on{background:var(--ac)!important;color:#fff!important}
+/* indication d'outil et objectif : une pastille discrète, plus de texte flottant sur la carte */
+#hint{background:rgba(18,26,22,.72)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:4px 11px!important;border-radius:10px!important;text-shadow:none!important}
+#hint b{color:#ffcf6a!important}
+/* pastilles du haut assorties */
+.hchip{background:rgba(18,26,22,.66)!important;border-radius:12px!important}
+/* boîtes de dialogue */
+#dlg>div{background:var(--pc)!important;color:var(--pi)!important;border:0!important;border-radius:18px!important;box-shadow:0 14px 44px rgba(0,0,0,.4)!important;border-top:5px solid var(--ac)!important}
+#dlg h2{font:700 24px 'Barlow Condensed',Barlow,sans-serif!important}
+#dlg .btn{background:var(--ac)!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:11px!important}#dlg .btn.alt{background:var(--ps)!important;color:var(--pi)!important}
+/* écran titre */
+#title h1{font-family:'Barlow Condensed',Barlow,sans-serif!important;letter-spacing:.5px}
+#title input{background:rgba(255,255,255,.95)!important;color:var(--pi)!important;border:0!important;border-radius:11px!important}
+#title .btn{border:0!important;box-shadow:0 6px 18px rgba(232,99,44,.35)!important;border-radius:13px!important}
+body.dessin #hint,body #hint{background:rgba(18,26,22,.74)!important;color:#fff!important;border:0!important;box-shadow:none!important}
+#sub{display:grid!important;grid-template-columns:repeat(2,46px);grid-auto-rows:auto;width:100px!important;justify-content:center;align-content:start;column-gap:2px!important;row-gap:2px!important;overflow:auto}
+#sub>button:first-child{grid-column:1/-1;width:96px!important;height:30px!important;flex-direction:row!important;gap:5px;font-size:10px!important}
+#sub .rsep{grid-column:1/-1;width:90px!important;height:1px!important;margin:2px auto!important}
+#setup label{font:700 11px Barlow,sans-serif!important;text-transform:uppercase;letter-spacing:.9px;color:rgba(255,255,255,.75)!important;display:block;margin:10px 0 5px}
+#setup .seg2{background:rgba(255,255,255,.14)!important;border-radius:11px!important;border:0!important}#setup .seg2 button{border-radius:9px!important;font:600 13px Barlow,sans-serif!important}
+#title p,#title small{font-family:Barlow,sans-serif!important}
 </style>
 </body>
 </html>
