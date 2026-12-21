@@ -52,8 +52,9 @@ function lkPlanBus(P){const{A,B}=P,taken=[],veh=lkBusVeh(A===B&&A.tier<=1);if(!v
  P.stops=stops;const nNew=stops.filter(s=>!s.old).length;
  // la route existe-t-elle entre les arrêts ? sinon on propose d'en construire une
  if(A!==B){const ia=stops.findIndex(s=>Math.hypot(s.x-B.x,s.z-B.z)<Math.hypot(s.x-A.x,s.z-A.z));const sa=stops[Math.max(0,ia-1)],sb=stops[Math.max(1,ia)];
-  const pk2=q=>q.old?anyStop(q.id):q;if(!RD.route(pk2(sa),pk2(sb))||!RD.route(pk2(sb),pk2(sa))){const ab=Math.atan2(B.z-A.z,B.x-A.x),na=roadSnap(A.x+Math.cos(ab)*A.Rs*.9,A.z+Math.sin(ab)*A.Rs*.9,A.Rs),nb=roadSnap(B.x-Math.cos(ab)*B.Rs*.9,B.z-Math.sin(ab)*B.Rs*.9,B.Rs);
-   const rp=na&&nb&&na.kind==='node'&&nb.kind==='node'?planRoad(na,nb):null;if(!rp||!rp.ok){P.ok=false;P.why=rp&&rp.why?'Route impossible : '+rp.why:'Aucune route ne relie ces villes';return}
+  const pk2=q=>q.old?anyStop(q.id):q;if(!RD.route(pk2(sa),pk2(sb))||!RD.route(pk2(sb),pk2(sa))){const ab=Math.atan2(B.z-A.z,B.x-A.x);let na=roadSnap(A.x+Math.cos(ab)*A.Rs*.9,A.z+Math.sin(ab)*A.Rs*.9,A.Rs),nb=roadSnap(B.x-Math.cos(ab)*B.Rs*.9,B.z-Math.sin(ab)*B.Rs*.9,B.Rs);
+   if((W.gv|0)>=6){/* la route part des rues où sont posés les arrêts : elles seront forcément reliées */const a2=roadSnap(pk2(sa).x,pk2(sa).z,40),b2=roadSnap(pk2(sb).x,pk2(sb).z,40);if(a2&&a2.kind)na=a2;if(b2&&b2.kind)nb=b2}
+   const rp=na&&nb&&na.kind&&nb.kind?planRoad(na,nb):null;if(!rp||!rp.ok){P.ok=false;P.why=rp&&rp.why?'Route impossible : '+rp.why:'Aucune route ne relie ces villes';return}
    P.road=rp;let rl=0;for(let i=1;i<rp.pts.length;i++)rl+=Math.hypot(rp.pts[i].x-rp.pts[i-1].x,rp.pts[i].z-rp.pts[i-1].z);P.items.push(['Route de '+(rl/1000).toFixed(1)+' km entre les deux villes',rp.cost]);P.cost+=rp.cost;
    const sm=rp.pts.map((q,i)=>{const c=rp.pts[Math.min(rp.pts.length-1,i+1)],o=rp.pts[Math.max(0,i-1)],dx=c.x-o.x,dz=c.z-o.z,l=Math.hypot(dx,dz)||1;return{x:q.x,z:q.z,y:RD.y(q.x,q.z),tx:dx/l,tz:dz/l}});previewMesh([{sm}],true)}}
  if(!P.road){const pk3=q=>q.old?anyStop(q.id):q;for(let k=0;k<stops.length;k++){const a=pk3(stops[k]),b=pk3(stops[(k+1)%stops.length]);if(!RD.route(a,b)){P.ok=false;P.why='Ces arrêts ne sont pas reliés par la route';return}}}

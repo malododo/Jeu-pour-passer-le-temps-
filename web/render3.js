@@ -46,8 +46,13 @@ const SEG1=`
    // herbe cartoon : verts francs et variés, plus sombres dans les creux
    {vec3 gg=pow(mix(mix(vec3(.45,.68,.26),vec3(.6,.77,.32),d1),vec3(.34,.56,.21),smoothstep(.45,.85,vn(vW.xz*.03+5.))),vec3(2.2))*(.93+.14*d4)*(.95+.1*d3);float isg=smoothstep(-.04,.12,c.g-max(c.r,c.b)*.9)*(1.-smoothstep(.2,.4,sl))*(1.-beach);c=mix(c,gg*(.92+.16*smoothstep(.3,.8,vn(vW.xz*.013))),isg*.62);}
    // champs cultivés en damier avec sillons et haies
-   vec2 fc=vW.xz/150.;vec2 fi=floor(fc),ff=fract(fc);float fh=hs(fi+3.7),fld=step(vA,.1)*step(.38,vn(fi*.37+11.))*(1.-smoothstep(.12,.2,sl))*(1.-step(.05,um0))*step(2.,vW.y)*(1.-smoothstep(55.,75.,vW.y));
-   if(fld>.5&&fh<.8){float ang=hs(fi+9.1)*3.14,st=sin(dot(vW.xz,vec2(cos(ang),sin(ang)))*1.3);vec3 cr=fh<.22?vec3(.86,.72,.36):fh<.42?vec3(.5,.7,.3):fh<.56?vec3(.52,.4,.3):fh<.68?vec3(.66,.78,.36):fh<.73?vec3(.9,.82,.32):vec3(.4,.6,.28);cr=mix(vec3(dot(cr,vec3(.3,.55,.15))),cr,.8);
+   vec2 fc=vW.xz/150.;vec2 fi=floor(fc),ff=fract(fc);float prv=(vA>.65&&vA<.85)?1.:0.;float fh=hs(fi+3.7),fld=max(step(vA,.1),prv)*step(prv>.5?.3:.38,vn(fi*.37+11.))*(1.-smoothstep(.12,.2,sl))*(1.-step(.05,um0))*step(2.,vW.y)*(1.-smoothstep(55.,75.,vW.y));
+   if(fld>.5&&fh<.8){float ang=hs(fi+9.1)*3.14,st=sin(dot(vW.xz,vec2(cos(ang),sin(ang)))*1.3);vec3 cr=fh<.22?vec3(.86,.72,.36):fh<.42?vec3(.5,.7,.3):fh<.56?vec3(.52,.4,.3):fh<.68?vec3(.66,.78,.36):fh<.73?vec3(.9,.82,.32):vec3(.4,.6,.28);cr=mix(vec3(dot(cr,vec3(.3,.55,.15))),cr,prv>.5?.95:.8);
+    if(prv>.5){/* Provence : rangs de lavande, vignes, blé, oliveraies */float rw2=sin(dot(vW.xz,vec2(cos(ang),sin(ang)))*1.7);
+     float rw3=sin(dot(vW.xz,vec2(cos(ang),sin(ang)))*.95);if(fh<.34)cr=rw3>-.25?mix(vec3(.48,.3,.8),vec3(.58,.36,.86),hs(fi+2.2)):vec3(.5,.56,.36);
+     else if(fh<.58)cr=rw2>.45?vec3(.32,.5,.22):vec3(.74,.6,.42);
+     else if(fh<.7)cr=vec3(.88,.76,.38);
+     else{vec2 og=fract(vW.xz/9.)-.5;cr=length(og)<.28?vec3(.36,.47,.3):vec3(.74,.66,.48);}st=1.;}
     cr=pow(cr,vec3(2.2))*(.8+.2*st)*(.88+.24*vn(vW.xz*.04));float hedge=1.-smoothstep(.0,.025,min(min(ff.x,1.-ff.x),min(ff.y,1.-ff.y)));c=mix(cr,pow(vec3(.2,.42,.18),vec3(2.2)),hedge);}
    // montagnes : roche puis neige en altitude
    bool alp=vA>.2&&vA<.4;float alt=(vW.y+(vn(vW.xz*.012)-.5)*(alp?60.:25.))/(alp?3.4:vA>.4?1.5:1.);float rk=max(smoothstep(.42,.6,sl)*smoothstep(50.,80.,alt),(vA>.2&&vA<.4)?smoothstep(165.,180.,alt):smoothstep(130.,160.,alt));c=mix(c,pow(vec3(.47,.45,.44),vec3(2.2))*(.85+.3*vn(vW.xz*.05)),rk*.85);c=mix(c,vec3(.86,.9,.95),smoothstep(175.,195.,alt)*(1.-smoothstep(.55,.8,sl)*.5)*(vA>.4?0.:1.));if(alp){c=mix(c,c*vec3(.92,.97,1.08),smoothstep(170.,190.,alt));c*=mix(1.,.74,smoothstep(.2,.75,sl));}}

@@ -151,6 +151,11 @@ const MONV={};
   for(let k=0;k<4;k++){const x=-34+k*20;B(g,x,.1,-22,2.2,.4,44,WD);for(let z=-6;z>-42;z-=5.5)for(const sd of[-1,1]){const big=((k*7+z*3)&3)===0,hx=x+sd*3.2,m=M4.trs(hx,0,z,0,1,1,1);
     g.box(m,0,-.4,0,2.2,1.1,big?8:6.4,WH);g.box(m,0,.2,0,2.25,.25,big?8:6.4,((k+z)&1)?BL:C('#e0e6ea'));if(((k+(z|0))&3)!==1){g.cyl(m,0,.7,.4,.1,.08,big?11:8.5,4,C('#d0d0d0'));g.box(m,0,.7,1.2,.05,big?7:5.5,1.6,C('#f6f3ea'))}else g.box(m,0,.7,.8,1.6,1,2.4,WH)}}
   B(g,40,0,8,14,6,8,C('#f1e3c6'));g.roof(null,40,6,8,15,2,9,C('#b5603f'));B(g,40,0,3.9,14,2.6,.2,C('#2f5d9c'));return g};
+ MONV.falaises=()=>{const g=new Geo(),ch=C('#efece2'),ch2=C('#dcd8cc'),gr=C('#6f9a4a');
+  /* falaises de craie d'Étretat : mur de falaise, Porte d'Aval (arche) et Aiguille dans la mer ; -z vers le large */
+  for(let x=-90;x<=90;x+=15){const h=28+Math.sin(x*.07)*4,h2=28+Math.sin((x+15)*.07)*4;B(g,x,-6,6,15.5,h+6,14,ch);B(g,x,h,6,15.6,1.4,14.2,gr);/* plateau qui redescend vers les terres */g.quad(null,[x-7.8,h+1.4,13],[x+7.8,h+1.4,13],[x+7.8,0,95],[x-7.8,0,95],gr);g.quad(null,[x-7.8,0,95],[x+7.8,0,95],[x+7.8,h+1.4,13],[x-7.8,h+1.4,13],gr)}
+  B(g,96,-6,-4,10,30,8,ch);B(g,104,-6,-10,8,30,8,ch);B(g,108,14,-18,8,12,10,ch);B(g,108,-6,-26,8,32,8,ch);B(g,104,24,-18,12,2,18,gr);
+  CY(g,120,-6,-40,4,1.4,40,6,ch2);for(const[x,z]of[[-60,-6],[-20,-8],[30,-5]])B(g,x,-6,z,6,4,4,ch2);return g};
  MONV.basilique_fourviere=null;
  MONV.telepherique=null;
 }
@@ -171,6 +176,7 @@ const MON_CITY={
  'Briançon':{add:[['fort_vauban','edge','Fortifications de Vauban',38]]},'Antibes':{add:[['fort_vauban','edge','Fort Carré',38]]},'Villefranche-sur-Mer':{add:[['fort_vauban','edge','Citadelle Saint-Elme',38]]},'Modane':{add:[['fort_vauban','edge','Forts de l’Esseillon',38]]},
  'Chambéry':{add:[['fontaine_elephants','centre','Fontaine des Éléphants',10,1838],['chateau_fort','centre','Château des ducs de Savoie',30]]},'Giverny':{add:[['giverny','edge','Maison de Claude Monet',30,1883]]},
  'Honfleur':{add:[['eglise_bois','centre','Église Sainte-Catherine',18]]},'Fréjus':{add:[['arenes','edge','Amphithéâtre romain de Fréjus',30]]},
+ 'Étretat':{add:[['falaises','seacoast','Falaises d’Étretat',40]]},
  'Chantilly':{add:[['chateau_royal','edge','Château de Chantilly',52]]},'Saint-Germain-en-Laye':{add:[['chateau_royal','edge','Château de Saint-Germain-en-Laye',52]]},'Rambouillet':{add:[['chateau_royal','edge','Château de Rambouillet',52]]}};
 {const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);if(!(W.gv>=6))return;const W2=this,added=[];
  const block=(t,x,z,R)=>t.slots.forEach((s,k)=>{if(Math.hypot(s.x-x,s.z-z)<R+Math.max(s.w,s.l)*.45)t.blocked.add(k)});
@@ -187,6 +193,7 @@ const MON_CITY={
    if(type==='rotonde'){const f=W2.marks.find(m=>m.town===t.name&&m.type==='fontaine');if(f){f.type='rotonde';f.name=name;f.y0=y0||0;block(t,f.x,f.z,R);W2.flatten(f.x,f.z,R,W2.h0At(f.x,f.z));continue}}
    if(where==='centre'){/* une parcelle du centre, alignée sur sa rue, loin des autres monuments */const c=t.slots.map((s,k)=>[s,k]).filter(([s,k])=>s.f>.08&&s.f<.5&&!t.blocked.has(k)&&!W2.marks.some(m=>Math.hypot(m.x-s.x,m.z-s.z)<R+40));
     if(c.length){const[s]=c[(r()*c.length)|0];const ux=Math.sin(s.ry),uz=Math.cos(s.ry);spot={x:s.x-ux*R*.35,z:s.z-uz*R*.35,ry:s.ry}}}
+   else if(where==='seacoast'){/* rivage le plus proche : direction de la mer depuis la ville */let best=null;for(let a=0;a<48;a++){const th=a/48*6.2832;for(let d=t.Rs*.5;d<t.Rs+900;d+=15){const x=t.x+Math.cos(th)*d,z=t.z+Math.sin(th)*d;if(x<40||z<40||x>WD.MW-40||z>WD.MD-40)break;if(W2.h0At(x,z)<-.5){if(!best||d<best.d)best={d,x:x-Math.cos(th)*12,z:z-Math.sin(th)*12,ry:-th-Math.PI/2};break}}}spot=best}
    else if(where==='coast'){/* front de mer bâti, face à la mer, derrière la promenade, au plus près du centre */const n=Math.max(30,townCount(t)),dxs=[];for(let dx=-t.Rs*.7;dx<=t.Rs*.7;dx+=23)dxs.push(dx);dxs.sort((a,b)=>Math.abs(a)-Math.abs(b));for(const dx of dxs){if(spot)break;const x=t.x+dx,z=coastZ(x)-112-R*.5;if(!t.slots.slice(0,n).some(S=>Math.hypot(S.x-x,S.z-z)<R+70))continue;if(Math.abs(W2.h0At(x,z)-3)>6)continue;if(W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+30))continue;if(RD.near(x,z,R*.55))continue;spot={x,z,ry:Math.PI/2}}}
    else{/* en bordure de ville, côté le plus haut (fort) ou le plus dégagé (château) */let best=null;for(let k=0;k<70;k++){const a=r()*6.283,d=t.Rs*(.95+r()*.4)+R,x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d;if(x<120||z<120||x>WD.MW-120||z>WD.MD-120)continue;
      const h=W2.h0At(x,z);if(h<2||RD.near(x,z,R*.7)||!RD.near(x,z,R+70)||W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+50)||W2.inds.some(q=>Math.hypot(q.x-x,q.z-z)<R+90))continue;let hm=1e9,hx=-1e9;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const q=W2.h0At(x+u*R*.6,z+v*R*.6);hm=Math.min(hm,q);hx=Math.max(hx,q)}

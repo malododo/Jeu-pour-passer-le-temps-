@@ -30,6 +30,9 @@ function regionsTerrain(H,NX,NZ,G,seed,r){const MW=WD.MW,MD=WD.MD,nc=mkNoise(see
     else if(dz>-70){/* plage de sable ou rochers selon la côte */const t=(dz+70)/70,rocky=nh(x/900,7)>.62||REG.alp(x,z)>.5;h=h*(1-sea)+sea*(rocky?2.2+t*3.5*(1-t)+(nh(x/60,z/60)-.5)*1.5*(1-t)-t*1.8:1.6*(1-t)+.25*t)}
     else if(dz>-3400){/* l'arrière-pays monte vite vers les collines et les baous */const t=Math.min(1,1-(dz+3400)/3240),e=sstep(WD.MW*.4,WD.MW*.7,x);const hi=Math.max(h,2.5,h*(1-t*.3)+t*(16+(40+120*e)*ridge(nh(x/1300,z/1300))*sstep(0,.5,t))),u=sstep(-70,-1900,dz);/* rampe douce depuis le haut de la plage */const b0=1.9+1.1*sstep(-70,-140,dz);h=h*(1-sea)+sea*(b0+(hi-b0)*u*u)}}
    H[k]=h}}
+ /* Île-de-France : pas de grands lacs imaginaires dans les plaines (les rivières sont creusées ensuite) */
+ for(let j=0;j<NZ;j++){const z=j*G;for(let i=0;i<NX;i++){const x=i*G,k=j*NX+i;if(H[k]>=1.4)continue;const ed=Math.min(x,z,MW-x,MD-z);if(ed<2600||z>coastZ(x)-2600)continue;if(REG.alp(x,z)>.05)continue;
+  const f=sstep(2600,3600,ed);H[k]=H[k]*(1-f)+f*(1.4+(nh(x/300,z/300))*1.6)}}
  /* lac d'Annecy : long lac de vallée entre les montagnes, rives douces */
  {const lx=MW*(.715+.03*r()),lz=MD*(.16+.06*r()),ang=-.9,A=1700,Bb=420,ca=Math.cos(ang),sa=Math.sin(ang);REG.lake={x:lx,z:lz,ang,a:A,b:Bb};
   const i0=Math.max(0,Math.floor((lx-A-900)/G)),i1=Math.min(NX-1,Math.ceil((lx+A+900)/G)),j0=Math.max(0,Math.floor((lz-A-900)/G)),j1=Math.min(NZ-1,Math.ceil((lz+A+900)/G));
@@ -65,7 +68,7 @@ const REGTOWNS={
  const fl=(R!==0&&h>1.1)?this.fieldAt(x,z):-1;
  if(R===2||R===3){// garrigue et herbe sèche, terre ocre ; en Provence, lavande et vignes à la place des blés
   const dry=R===3?mix([.62,.6,.36],[.7,.62,.4],n):mix([.5,.58,.32],[.6,.6,.36],n);c=mix(c,dry,R===3?.55:.32);
-  if(fl>=0){if(R===3){const P=[[.56,.46,.72],[.6,.5,.76],[.48,.56,.3],[.78,.7,.42],[.52,.55,.34]],col=P[Math.floor(fl*5)%5];const st=Math.sin((x*.7+z*.7)*1.6)>0;c=mix(dry,st?col:mix(col,[.45,.38,.28],.45),.85)}else c=mix(dry,[.5,.55,.32],(fl*7)%1<.5?.35:0)}
+  if(fl>=0){if(R===3){const P=[[.56,.46,.72],[.6,.5,.76],[.48,.56,.3],[.78,.7,.42],[.52,.55,.34]],col=P[Math.floor(fl*5)%5];c=mix(dry,col,.25)}else c=mix(dry,[.5,.55,.32],(fl*7)%1<.5?.35:0)}
   if(h<2.2&&z>coastZ(x)-75&&x>WD.MW*.28)c=mix(c,[.9,.83,.62],.8);
   else if(h<7&&z>coastZ(x)-72&&x>WD.MW*.28)c=mix(c,mix([.66,.62,.54],[.52,.49,.44],n),.75);/* côte rocheuse : calcaire clair */}
  const A=alpF(x,z);if(A>.05){// alpages, éboulis, falaises et neiges éternelles
