@@ -105,6 +105,7 @@ const SEG1=`
    /* au loin, les fenêtres se fondent dans la façade : plus de grain ni de moiré */float aaW=smoothstep(.28,.85,fwidth(y));c=mix(c,mix(cW0,gl,.22),aaW);em*=1.-aaW*.5;}
   if(gz>0.)n=n0;c*=ao;}
  if((uMode==0||uMode==9)&&vC.r>.99&&abs(vC.g-.949)<.012&&abs(vC.b-.702)<.014)em=uNight>.05?3.5:0.;
+ if((uMode==0||uMode==10)&&distance(vC,vec3(.247,.329,.4))<.02){gz=1.;vec3 sk=mix(vec3(.04,.06,.09),vec3(.18,.26,.34),clamp(n.y*.5+.5,0.,1.));c=mix(c,sk,.35);em=uNight>.05?step(.45,hs(floor(vW.xz*.55)+vec2(floor(vW.y*.33))))*1.6:0.;}
  // routes : pavés, asphalte, dalles de trottoir et terre battue dessinés de près
  if(uMode==9){float dc=length(vW-cameraPosition),fd=1.-smoothstep(60.,240.,dc);
   if(distance(vC,vec3(.608,.584,.561))<.012){vec2 q=vW.xz*vec2(1.5,2.3);q.x+=floor(q.y)*.5;vec2 f=fract(q)-.5;float j=smoothstep(.34,.47,max(abs(f.x),abs(f.y)));float h=hs(floor(q)+3.);c=mix(c*(.92+.1*vn(vW.xz*.15)),mix(c*(.8+.4*h),c*.52,j),fd);}
