@@ -22,7 +22,9 @@ function metroCheck(x,z){const t=metroTown(x,z);if(!t)return{why:'Le métro se c
  return{t,sn}}
 function placeMetro(ck){const{sn,t}=ck,e=sn.e,P=e.pts,a=P[Math.max(0,sn.i-1)],b=P[Math.min(P.length-1,sn.i+1)];
  let dx=b.x-a.x,dz=b.z-a.z;{const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L}
- /* l'entrée est sur le trottoir, à côté de la chaussée */const off=(e.av?5.4:e.kind==='rue'?3.6:3.1)+(e.av?1.3:.35),x=sn.x-dz*off,z=sn.z+dx*off;
+ /* l'entrée est sur le trottoir, du côté où aucun immeuble ne gêne */const rw=e.av?5.4:e.kind==='rue'?3.6:3.1,n0=townCount(t);
+ const inB=(x,z)=>{for(let k=0;k<n0;k++){if(t.blocked.has(k))continue;const S=t.slots[k];if(Math.abs(S.x-x)>25||Math.abs(S.z-z)>25)continue;const ddx=x-S.x,ddz=z-S.z,u=ddx*S.ux+ddz*S.uz,v=-ddx*S.uz+ddz*S.ux;if(Math.abs(u)<(S.hl||5)+2.6&&Math.abs(v)<(S.hw||4)+1.3)return true}return false};
+ let x=sn.x-dz*(rw+.35),z=sn.z+dx*(rw+.35);for(const[sd,o]of[[1,rw+(e.av?1.3:.35)],[-1,rw+(e.av?1.3:.35)],[1,rw-1.1],[-1,rw-1.1]]){const xx=sn.x-dz*o*sd,zz=sn.z+dx*o*sd;if(!inB(xx,zz)){x=xx;z=zz;if(sd<0){dx=-dx;dz=-dz}break}}
  const used=new Set([...RD.stops.values()].filter(s=>s.m==='metro').map(s=>s.name)),tmp=[];let nm='';
  /* nom réel encore libre : on masque temporairement les noms déjà pris par d'autres stations de métro */
  for(const s of RD.stops.values())if(s.m==='metro'){const k=-1e6-tmp.length;RD.stops.set(k,{id:k,name:t.name+' · '+s.name.replace(/^.*· /,'')});tmp.push(k)}
