@@ -92,3 +92,6 @@ function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(
 
 /* libère la mémoire graphique des villes (nouvelle partie, chargement) */
 function freeTowns(){for(const o of SC.towns){if(o&&o.sec)for(const q of o.sec.values())for(const k in q.m)E.free(q.m[k])}SC.towns=[]}
+
+/* ponts, viaducs et quais de la refonte */
+{const _so=sceneObjs;sceneObjs=function(){const o=_so();if(W.gv>=7){if(typeof PONT!=='undefined'&&PONT.mesh)o.push({m:PONT.mesh,shadow:true,mode:0});if(typeof QUAI!=='undefined'&&QUAI.mesh)o.push({m:QUAI.mesh,shadow:true,mode:0})}return o}}

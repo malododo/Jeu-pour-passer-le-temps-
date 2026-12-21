@@ -175,6 +175,10 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
   else if(cl>.9){if(s<18)h=Math.min(h,-2+(h+2)*sstep(4,18,s))}
   else if(s<(cl>.4?90:260)){const L=cl>.4?90:260,bh=cl>.4?2.2+(nh(x/60,z/60))*2.5:1.5;h=bh+(h-bh)*sstep(0,L,s)}
   H[k]=h}}
+ // ---------- bassins des ports (Vieux-Port de Marseille, port Lympia à Nice, port Hercule à Monaco) ----------
+ C7.harbors=[{town:'Marseille',x:12780,z:19560,L:720,W:250,ux:0,uz:1},{town:'Nice',x:24360,z:18880,L:380,W:150,ux:0,uz:1},{town:'Monaco',x:26300,z:18760,L:300,W:210,ux:.3,uz:.95}];
+ for(const hb of C7.harbors){const l=Math.hypot(hb.ux,hb.uz);hb.ux/=l;hb.uz/=l;const R=hb.L*.5+hb.W,i0=Math.max(0,Math.floor((hb.x-R)/G)),i1=Math.min(NX-1,Math.ceil((hb.x+R)/G)),j0=Math.max(0,Math.floor((hb.z-R)/G)),j1=Math.min(NZ-1,Math.ceil((hb.z+R)/G));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=i*G-hb.x,dz=j*G-hb.z,u=dx*hb.ux+dz*hb.uz,v=-dx*hb.uz+dz*hb.ux;/* fond arrondi côté terre, ouvert côté mer */const du=Math.max(0,-u-hb.L*.5+hb.W*.5),inside=Math.hypot(du,Math.abs(v))<hb.W*.5&&u<hb.L*.5+300;if(inside){const k=j*NX+i;H[k]=Math.min(H[k],-5.5)}}}
  // ---------- villes : terrain préparé (plateau doux, ou piton pour les villages perchés) ----------
  C7.genH=H;C7.tGen=Math.round(performance.now()-t0);return H};
 
@@ -218,7 +222,7 @@ C7.region=(x,z)=>{if(!C7.grid)return'idf';return C7.RC[C7.near(C7.grid.REG7,x,z)
  const H=C7.gen(this,seed,r);this.H0=H;this.Hh=Float32Array.from(H);C7.genH=null;
  const nf=this.nf;this.forestN=(x,z)=>.62*nf(x/420,z/420)+.38*nf(x/110+20,z/110);this.riverZ=null;
  REG.coast=C7.coastSz;REG.alp=(x,z)=>C7.grid?C7.bil(C7.grid.ALP,x,z):0;REG.box={x0:18000,x1:WD.MW,z0:8000,z1:18600};REG.lake=null;
- const T=[performance.now()],tk=()=>T.push(performance.now());tk();this.marks=[];this.placeTowns(r);tk();this.placeInds(r);tk();RD.gen(r);tk();for(const t of this.towns)makeSlots(t);tk();this.placeMarks(r);tk();if(typeof R7!=='undefined'){R7.check();R7.imprint();RD.mkGrid();try{blockFootprints(this)}catch(e){console.error(e)}}tk();this.placeTrees(r);tk();
+ const T=[performance.now()],tk=()=>T.push(performance.now());tk();this.marks=[];this.placeTowns(r);tk();this.placeInds(r);tk();RD.gen(r);tk();for(const t of this.towns)makeSlots(t);tk();this.placeMarks(r);tk();if(typeof R7!=='undefined'){R7.check();R7.imprint();if(typeof PONT!=='undefined')PONT.analyse(true);RD.mkGrid();try{blockFootprints(this)}catch(e){console.error(e)}}tk();this.placeTrees(r);tk();
  this.genT=T.map((v,i)=>i?Math.round(v-T[i-1]):Math.round(v-t00))}}
 {const _pt=W.placeTowns;W.placeTowns=function(r){if(!C7.on())return _pt.call(this,r);C7.place(this,r);this.Hh.set(this.H0);if(this.towns[0]&&this.towns[0].tier===0)carveSeine(this.towns[0])}}
 {const _ra=regionAt;regionAt=function(x,z){if(!C7.on())return _ra(x,z);return C7.REGOLD[C7.region(x,z)]}}

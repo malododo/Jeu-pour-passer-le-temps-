@@ -88,7 +88,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
     for(let k=i-1;k<=j+1;k++){if(k<0||k>=S.length)continue;const t=Math.min(1,Math.max(0,(k-i+1)/n)),base=hA+(hB-hA)*t;put(S[k].x,S[k].z,base+Math.max(0,need-base)*Math.sin(Math.PI*t))}
     i=j}}
   this.bgrid=BG},
- y(x,z){const h0=W.h0At(x,z),off=W.gv>=7?.1:.14;/* refonte : la chaussée suit exactement le terrain gravé sous elle */let y=h0<.5?Math.max(W.hAt(x,z)+off,.6):W.hAt(x,z)+off;
+ y(x,z){const h0=W.h0At(x,z),off=W.gv>=7?.1:.14;if(W.gv>=7&&typeof PONT!=='undefined'){const d=PONT.deckAt(x,z);if(d!=null)return d;if(h0>=.5)return W.hAt(x,z)+off}/* refonte : la chaussée suit exactement le terrain gravé sous elle */let y=h0<.5?Math.max(W.hAt(x,z)+off,.6):W.hAt(x,z)+off;
   const B=this.bgrid;if(B){const i0=((x-24)/30)|0,i1=((x+24)/30)|0,j0=((z-24)/30)|0,j1=((z+24)/30)|0;let best=null,bd=24;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const a=B.get(i*1000+j);if(a)for(const c of a){const d=Math.hypot(c.x-x,c.z-z);if(d<bd){bd=d;best=c}}}
    if(best){if(h0<.5&&bd<8)y=Math.max(best.y,W.hAt(x,z)+.14);else if(h0>=.5){const w=1-sstep(2,20,bd);y=Math.max(y,y*(1-w)+best.y*w)}}}
   const g=this.cgrid;
@@ -123,7 +123,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const[eid,to]of chain){const e=this.edges[eid];pts=pts.concat(this.part(e,to===e.b?0:e.len,to===e.b?e.len:0).slice(1))}
   pts=pts.concat(this.part(eb,bestN===eb.a?0:eb.len,B.s).slice(1));pts.edges=[ea.id,...chain.map(c=>c[0]),eb.id];return pts},
  part(e,s0,s1){const out=[this.at(e,s0)];const C=e.cum;if(s0<s1){for(let i=0;i<C.length;i++)if(C[i]>s0&&C[i]<s1)out.push(e.pts[i])}else{for(let i=C.length-1;i>=0;i--)if(C[i]<s0&&C[i]>s1)out.push(e.pts[i])}out.push(this.at(e,s1));return out},
- buildMesh(year){this.activate();this.bridgeProf();{let sg=0;for(const e of this.edges)if(e.av&&e.on)sg=(sg*31+e.id)>>>0;if(sg!==this.avSig){this.avSig=sg;if(typeof SC!=='undefined')SC.treeSrc=null}}
+ buildMesh(year){this.activate();if(W.gv>=7&&typeof PONT!=='undefined'){const sg=this.edges.filter(e=>!e.dead).length+':'+this.edges.length;if(sg!==PONT.sig){PONT.sig=sg;PONT.analyse(false);PONT.build();if(typeof QUAI!=='undefined'&&!QUAI.mesh){QUAI.find();QUAI.build()}}}else this.bridgeProf();{let sg=0;for(const e of this.edges)if(e.av&&e.on)sg=(sg*31+e.id)>>>0;if(sg!==this.avSig){this.avSig=sg;if(typeof SC!=='undefined')SC.treeSrc=null}}
   /* maillage découpé en tuiles de 1 km : on ne reconstruit que les tuiles où quelque chose a changé (fini le gel à chaque construction) */
   const TS=1000,tk=(x,z)=>Math.floor(x/TS)*4096+Math.floor(z/TS),yb=[1910,1925,1950,1960,1975].filter(q=>year>=q).length,sig=new Map(),addS=(k,v)=>{const a=sig.get(k);if(a)a.push(v);else sig.set(k,[v])};
   for(const t of W.towns)addS(tk(t.x,t.z),'t'+t.ti+':'+(townCount(t)?1:0));
@@ -225,7 +225,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
     if(false)for(const end of[0,1]){const i=end?P.length-1:0,j=end?P.length-2:1,a=P[i],b=P[j],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz,nz=ux,cx=a.x+ux*7,cz=a.z+uz*7,y=this.y(cx,cz)+.075;
      for(let k=-w+.5;k<w-.3;k+=1.1)g.quad(null,[cx+nx*k-ux*1.2,y,cz+nz*k-uz*1.2],[cx+nx*(k+.55)-ux*1.2,y,cz+nz*(k+.55)-uz*1.2],[cx+nx*(k+.55)+ux*1.2,y,cz+nz*(k+.55)+uz*1.2],[cx+nx*k+ux*1.2,y,cz+nz*k+uz*1.2],edgeC)}}
    for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,ya=this.y(a.x,a.z)+.06,yb=this.y(b.x,b.z)+.06;
-    if(W.h0At(a.x,a.z)<.5||W.h0At(b.x,b.z)<.5){const SC=C(tn?'#d8ccb4':'#9d978b'),SD=C(tn?'#b9ab92':'#8a8478');
+    if(W.gv<7&&(W.h0At(a.x,a.z)<.5||W.h0At(b.x,b.z)<.5)){const SC=C(tn?'#d8ccb4':'#9d978b'),SD=C(tn?'#b9ab92':'#8a8478');
      // pont : tablier épais, parapets et piles en pierre
      for(const sd of[1,-1]){const o=w+.35;g.quad(null,[a.x+nx*w*sd,ya,a.z+nz*w*sd],[b.x+nx*w*sd,yb,b.z+nz*w*sd],[b.x+nx*w*sd,yb-1.4,b.z+nz*w*sd],[a.x+nx*w*sd,ya-1.4,a.z+nz*w*sd],SD);
       g.quad(null,[a.x+nx*o*sd,ya+.95,a.z+nz*o*sd],[b.x+nx*o*sd,yb+.95,b.z+nz*o*sd],[b.x+nx*o*sd,yb-.05,b.z+nz*o*sd],[a.x+nx*o*sd,ya-.05,a.z+nz*o*sd],SC);

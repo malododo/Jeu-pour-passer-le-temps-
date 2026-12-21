@@ -102,8 +102,10 @@ R7.profile=function(e,hN,isR){
   const gm=isR?.08:.11;for(let p=0;p<2;p++){for(let i=1;i<S.length;i++){const d=S[i].s-S[i-1].s;S[i].y=Math.min(Math.max(S[i].y,S[i-1].y-gm*d),S[i-1].y+gm*d)}for(let i=S.length-2;i>=0;i--){const d=S[i+1].s-S[i].s;S[i].y=Math.min(Math.max(S[i].y,S[i+1].y-gm*d),S[i+1].y+gm*d)}}
   // jamais plus de 6 m de déblai ou de remblai : au-delà, la route suit le relief (plus raide), comme une vraie route de montagne
   {const sm=S.map((q,i)=>{if(q.w)return null;let s2=0,n2=0;for(let j=i;j>=0&&q.s-S[j].s<=12;j--)if(!S[j].w){s2+=S[j].h;n2++}for(let j=i+1;j<S.length&&S[j].s-q.s<=12;j++)if(!S[j].w){s2+=S[j].h;n2++}return n2?s2/n2:q.h});
-   for(let i=0;i<S.length;i++)if(sm[i]!=null)S[i].y=Math.min(sm[i]+6,Math.max(sm[i]-6,S[i].y));
-   for(let p=0;p<2;p++)for(let i=1;i<S.length-1;i++)S[i].y=(S[i-1].y+S[i].y*2+S[i+1].y)/4}
+   /* viaduc : un remblai de plus de 8 m sur au moins 30 m devient un ouvrage (pas de mur de terre) */
+   if(isR){for(let i=0;i<S.length;i++){if(sm[i]==null||S[i].y-sm[i]<8)continue;let j=i;while(j+1<S.length&&sm[j+1]!=null&&S[j+1].y-sm[j+1]>=8)j++;if(S[j].s-S[i].s>=30&&i>0&&j<S.length-1)for(let k=i;k<=j;k++)S[k].v=1;i=j}}
+   for(let i=0;i<S.length;i++)if(sm[i]!=null&&!S[i].v)S[i].y=Math.min(sm[i]+6,Math.max(sm[i]-6,S[i].y));
+   for(let p=0;p<2;p++)for(let i=1;i<S.length-1;i++)if(!S[i].v)S[i].y=(S[i-1].y+S[i].y*2+S[i+1].y)/4}
   return S};
 /* ---------- profil en long et terrain gravé sous chaque route ---------- */
 R7.imprint=function(){const G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W.H0,Hh=W.Hh,t0=performance.now();
@@ -115,7 +117,7 @@ R7.imprint=function(){const G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W.H0,Hh=W.Hh,t0=performa
   e.prof=S;
   // gravure : plateforme pleine sur la chaussée et les accotements, talus de part et d'autre
   const core=hw+18,tal=isR?24:12,RR=core+tal;
-  for(let i=1;i<S.length;i++){const a=S[i-1],b=S[i];if(a.w&&b.w)continue;const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-RR)/G)),x1=Math.min(NX-1,Math.ceil((Math.max(a.x,b.x)+RR)/G)),z0=Math.max(0,Math.floor((Math.min(a.z,b.z)-RR)/G)),z1=Math.min(NZ-1,Math.ceil((Math.max(a.z,b.z)+RR)/G));
+  for(let i=1;i<S.length;i++){const a=S[i-1],b=S[i];if((a.w||a.v)&&(b.w||b.v))continue;const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-RR)/G)),x1=Math.min(NX-1,Math.ceil((Math.max(a.x,b.x)+RR)/G)),z0=Math.max(0,Math.floor((Math.min(a.z,b.z)-RR)/G)),z1=Math.min(NZ-1,Math.ceil((Math.max(a.z,b.z)+RR)/G));
    const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1;
    for(let j=z0;j<=z1;j++)for(let ii=x0;ii<=x1;ii++){const x=ii*G,z=j*G,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)),d=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);if(d>RR)continue;const k=j*NX+ii;if(ORIG[k]<.3)continue;
     const y=a.y+(b.y-a.y)*t;if(d<=core){const wc=1/(1+d);SUM[k]+=y*wc;WT[k]+=wc}else{const w=Math.pow(1-(d-core)/tal,1.5);if(w>TW[k]){TW[k]=w;TY[k]=y}}}}}
@@ -129,7 +131,7 @@ R7.audit=function(){/* reproduit la chaussée dessinée : morceaux de 3 m au plu
   for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],L=Math.hypot(b.x-a.x,b.z-a.z)||1,K=RDpieces(RD,a,b,L),nx=-(b.z-a.z)/L,nz=(b.x-a.x)/L;
    for(let k=0;k<K;k++)for(const o of[0,-hw*.95,hw*.95]){const p0={x:a.x+(b.x-a.x)*k/K+nx*o,z:a.z+(b.z-a.z)*k/K+nz*o},p1={x:a.x+(b.x-a.x)*(k+1)/K+nx*o,z:a.z+(b.z-a.z)*(k+1)/K+nz*o};
     const y0=RD.y(p0.x,p0.z)+.04,y1=RD.y(p1.x,p1.z)+.04,m=Math.max(1,Math.round(Math.hypot(p1.x-p0.x,p1.z-p0.z)));
-    for(let q=0;q<m;q++){const f=(q+.5)/m,x=p0.x+(p1.x-p0.x)*f,z=p0.z+(p1.z-p0.z)*f;if(W.h0At(x,z)<.5||W.h0At(p0.x,p0.z)<.5||W.h0At(p1.x,p1.z)<.5){wet++;continue}const d=y0+(y1-y0)*f-W.hAt(x,z);n++;
+    for(let q=0;q<m;q++){const f=(q+.5)/m,x=p0.x+(p1.x-p0.x)*f,z=p0.z+(p1.z-p0.z)*f;if(W.h0At(x,z)<.5||W.h0At(p0.x,p0.z)<.5||W.h0At(p1.x,p1.z)<.5||(typeof PONT!=='undefined'&&(PONT.deckAt(p0.x,p0.z)!=null||PONT.deckAt(p1.x,p1.z)!=null))){wet++;continue}const d=y0+(y1-y0)*f-W.hAt(x,z);n++;
      if(d<0){under++;if(bad.length<8)bad.push([x|0,z|0,+d.toFixed(2),e.kind])}else if(d>.3){far++;if(bad.length<8)bad.push([x|0,z|0,+d.toFixed(2),e.kind])}max=Math.max(max,Math.abs(d))}}}}
  return{points:n,sous_le_terrain:under,ecart_sup_30cm:far,max:+max.toFixed(2),ponts_exclus:wet,ex:bad}};
 /* angles de carrefour hors ville et chemins isolés */

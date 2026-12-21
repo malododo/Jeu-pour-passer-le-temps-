@@ -1,0 +1,98 @@
+/* EAU, QUAIS ET PONTS (refonte, phase 5) — nouvelles parties (W.gv >= 7).
+   - Chaque passage d'une route au-dessus de l'eau est analysé : un vrai pont traverse d'une rive à l'autre ;
+     une rue qui trempe dans l'eau sans traverser est corrigée (le quai est remblayé).
+   - Le pont commence en haut de la berge (pas de chaussée qui plonge dans le talus) ; son tablier est calculé
+     une fois, et la route le suit exactement. Quatre modèles : pierre à arches, métal en treillis, suspendu, béton.
+   - Viaducs : une route de montagne qui franchit un ravin passe sur des arches au lieu d'un remblai.
+   - Quais de pierre continus à Paris (deux rives et île de la Cité), à Rouen, au Vieux-Port de Marseille, au port de Nice. */
+'use strict';
+const PONT={spans:[],grid:new Map(),CG:10,mesh:null,quayMesh:null,sig:''};
+(function(){
+const wet=(x,z)=>W.h0At(x,z)<.5;
+/* rive d'un point : côté (gauche/droite) du fleuve le plus proche */
+function riverSide(x,z){if(!C7.rv)return null;let bd=1e9,res=null;for(let r=0;r<C7.rv.length;r++){const P=C7.rv[r].P;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(Math.abs(a[0]-x)>3000&&Math.abs(b[0]-x)>3000)continue;const dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2)),px=a[0]+dx*t,pz=a[1]+dz*t,d=Math.hypot(x-px,z-pz);
+ if(d<bd){bd=d;res={r,side:Math.sign(dx*(z-a[1])-dz*(x-a[0])),d,hw:a[2]+(b[2]-a[2])*t}}}}return res}
+PONT.riverSide=riverSide;
+const hwOf=e=>e.kind==='route'?RDhw(e,3.1):e.av?5.4:3.6;
+/* ---------- analyse du réseau : ponts, viaducs, rues dans l'eau ---------- */
+PONT.analyse=function(doFill=true){PONT.spans=[];PONT.grid=new Map();let fills=0;const fillCells=[];
+ for(const e of RD.edges){if(e.dead||!e.pts||e.pts.length<2)continue;const hw=hwOf(e);
+  // échantillons tous les 2 m
+  const S=[];let s=0;for(let i=0;i<e.pts.length;i++){if(i){const a=e.pts[i-1],b=e.pts[i],L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(L/2));for(let k=1;k<=n;k++){const x=a.x+(b.x-a.x)*k/n,z=a.z+(b.z-a.z)*k/n;s+=L/n;S.push({x,z,s})}}else S.push({x:e.pts[0].x,z:e.pts[0].z,s:0})}
+  for(const q of S){q.w=wet(q.x,q.z)}
+  // viaducs déjà décidés par le profil en long (montagne)
+  const V=e.prof?e.prof:null;
+  for(let i=0;i<S.length;i++){if(!S[i].w)continue;let j=i;while(j+1<S.length&&S[j+1].w)j++;
+   // la travée s'étend sur la berge en pente, jusqu'au haut du talus (pas de creux à l'entrée du pont)
+   let a=i,b=j;while(a>0&&S[i].s-S[a-1].s<26&&W.h0At(S[a-1].x,S[a-1].z)<2.1)a--;while(b<S.length-1&&S[b+1].s-S[j].s<26&&W.h0At(S[b+1].x,S[b+1].z)<2.1)b++;
+   const A=S[Math.max(0,a-1)],B=S[Math.min(S.length-1,b+1)],sa=riverSide(A.x,A.z),sb=riverSide(B.x,B.z),Lw=S[j].s-S[i].s;
+   const far=(q)=>!q||q.d>Math.max(300,q.hw*4);/* hors des fleuves tracés (Seine dans Paris, ports) : un passage de plus de 15 m est un pont */
+   const edgeEnd=a===0||b===S.length-1,cross=!edgeEnd&&((sa&&sb&&!far(sa)&&!far(sb)&&sa.r===sb.r&&sa.side!==sb.side)||Lw>40||((far(sa)||far(sb))&&Lw>15));
+   if(cross&&a>0&&b<S.length-1){const yA=W.hAt(A.x,A.z)+.1,yB=W.hAt(B.x,B.z)+.1,L=B.s-A.s;PONT.spans.push({e:e.id,S:S.slice(a-1,b+2),yA,yB,L,hw,kind:e.kind,rank:e.rank,river:sa?sa.r:-1,water:Lw})}
+   else if(edgeEnd&&doFill){/* rue qui finit dans l'eau : elle s'arrête au quai (le fleuve n'est pas remblayé) */const endA=a===0,nd=RD.nodes[endA?e.a:e.b];if(nd&&nd.e.filter(id=>!RD.edges[id].dead).length===1){(PONT.trims=PONT.trims||[]).push({e,endA,s:endA?S[Math.min(S.length-1,b+1)].s:S[Math.max(0,a-1)].s});i=b;continue}
+    for(let k=a;k<=b;k++)fillCells.push({x:S[k].x,z:S[k].z,r:hw+8,y:Math.max(W.hAt(A.x,A.z),W.hAt(B.x,B.z),2.4)});fills++}
+   else{/* rue dans l'eau sans traverser : le quai est remblayé à hauteur de rue */for(let k=a;k<=b;k++)fillCells.push({x:S[k].x,z:S[k].z,r:Lw<20?hw+12:hw+6,y:Math.max(W.hAt(A.x,A.z),W.hAt(B.x,B.z),2.4)});fills++}
+   i=b}
+  // viaducs de montagne
+  if(V){for(let i=0;i<V.length;i++){if(!V[i].v)continue;let j=i;while(j+1<V.length&&V[j+1].v)j++;const A=V[Math.max(0,i-1)],B=V[Math.min(V.length-1,j+1)];
+   PONT.spans.push({e:e.id,S:V.slice(Math.max(0,i-1),j+2).map(q=>({x:q.x,z:q.z,s:q.s,yy:q.y})),yA:A.y+.1,yB:B.y+.1,L:B.s-A.s,hw,kind:e.kind,rank:e.rank,river:-1,water:0,viaduc:true});i=j}}}
+ // rues raccourcies jusqu'au quai
+ for(const tr of PONT.trims||[]){const e=tr.e;if(e.dead)continue;const keep=[];let c=0;const P=e.pts;if(tr.endA){let i=0;while(i<P.length-1&&e.cum[i]<tr.s)i++;keep.push(...P.slice(i))}else{let i=P.length-1;while(i>0&&e.cum[i]>tr.s)i--;keep.push(...P.slice(0,i+1))}
+  if(keep.length<2||(tr.endA?e.cum[e.cum.length-1]-tr.s:tr.s)<8){e.dead=true;for(const nid of[e.a,e.b]){const n=RD.nodes[nid];n.e=n.e.filter(id=>id!==e.id)}continue}
+  e.pts=keep;e.cum=[0];for(let i=1;i<keep.length;i++){c+=Math.hypot(keep[i].x-keep[i-1].x,keep[i].z-keep[i-1].z);e.cum.push(c)}e.len=c;const n=RD.nodes[tr.endA?e.a:e.b],q=tr.endA?keep[0]:keep[keep.length-1];n.x=q.x;n.z=q.z}
+ PONT.trims=[];
+ // remblais des quais
+ if(doFill&&fillCells.length){const G=WD.G,NX=WD.NX,NZ=WD.NZ;for(const c of fillCells){const i0=Math.max(0,Math.floor((c.x-c.r)/G)),i1=Math.min(NX-1,Math.ceil((c.x+c.r)/G)),j0=Math.max(0,Math.floor((c.z-c.r)/G)),j1=Math.min(NZ-1,Math.ceil((c.z+c.r)/G));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(i*G-c.x,j*G-c.z);if(d>c.r)continue;const k=j*NX+i;if(W.H0[k]<c.y){W.H0[k]=c.y;W.Hh[k]=c.y}}}}
+ // profil des tabliers : hauteur aux culées, léger bombement au milieu, grille de consultation
+ for(const sp of PONT.spans){const S=sp.S,L=sp.L||1,s0=S[0].s;const camber=sp.viaduc?0:sp.kind==='rue'&&sp.L<30?.15:Math.min(2.2,sp.L*.025);
+  for(const q of S){const t=Math.max(0,Math.min(1,(q.s-s0)/L));q.y=sp.viaduc&&q.yy!=null?q.yy+.1:sp.yA+(sp.yB-sp.yA)*t+camber*Math.sin(Math.PI*t);
+   const k=Math.floor(q.x/PONT.CG)*100000+Math.floor(q.z/PONT.CG);let a=PONT.grid.get(k);if(!a)PONT.grid.set(k,a=[]);a.push({x:q.x,z:q.z,y:q.y,r:sp.hw+1.3})}
+  sp.model=PONT.model(sp)}
+ PONT.stats={ponts:PONT.spans.filter(s=>!s.viaduc).length,viaducs:PONT.spans.filter(s=>s.viaduc).length,rues_remblayees:fills};return PONT.stats};
+/* hauteur du tablier au point (x,z), ou null hors pont */
+PONT.deckAt=function(x,z){const CG=PONT.CG,i=Math.floor(x/CG),j=Math.floor(z/CG);let best=null,bd=1e9;for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const L=PONT.grid.get(a*100000+b);if(L)for(const q of L){const d=Math.hypot(q.x-x,q.z-z);if(d<q.r&&d<bd){bd=d;best=q}}}return best?best.y:null};
+/* choix du modèle : pierre en ville et pour les petites portées ; métal ou suspendu à la campagne ; béton après 1950 */
+PONT.model=function(sp){if(sp.viaduc)return'viaduc';const town=W.towns.find(t=>Math.hypot(t.x-sp.S[0].x,t.z-sp.S[0].z)<t.Rs*1.15);const y=sp.built||1900;
+ if(y>=1950)return'beton';if(town||sp.water<30)return'pierre';if(sp.water>95||sp.rank===3)return'suspendu';return'metal'};
+/* ---------- géométrie des ouvrages ---------- */
+PONT.build=function(){const g=new Geo(),C1=(h)=>C(h);const STONE={pierre:['#dccfb4','#c9bb9e','#b7a988'],viaduc:['#cdbfa2','#b8aa8c','#a49577']};
+ for(const sp of PONT.spans){const S=sp.S,n=S.length;if(n<2)continue;const hw=sp.hw,m=sp.model,dk=m==='metal'?.55:m==='beton'?.7:m==='suspendu'?.45:1.0,pw=hw+.45;
+  const N=S.map((q,i)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(n-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return[-dz/l,dx/l]});
+  const P=(i,o,dy)=>[S[i].x+N[i][0]*o,S[i].y+dy,S[i].z+N[i][1]*o];
+  const st=STONE[m==='viaduc'?'viaduc':'pierre'],wallC=C1(m==='pierre'||m==='viaduc'?st[0]:m==='beton'?'#cfcac0':'#6f7a74'),underC=C1(m==='pierre'||m==='viaduc'?st[2]:m==='beton'?'#b5b0a6':'#4a524e');
+  // tablier : faces latérales et dessous
+  for(let i=0;i<n-1;i++){for(const sd of[1,-1])KIT.Q(g,P(i,sd*pw,.02),P(i+1,sd*pw,.02),P(i+1,sd*pw,-dk),P(i,sd*pw,-dk),wallC,[N[i][0]*sd,0,N[i][1]*sd]);KIT.Q(g,P(i,pw,-dk),P(i+1,pw,-dk),P(i+1,-pw,-dk),P(i,-pw,-dk),underC,[0,-1,0])}
+  // garde-corps
+  const rail=m==='pierre'||m==='viaduc'?C1(st[1]):m==='beton'?C1('#d8d3c8'):C1('#2f3a35');
+  for(let i=0;i<n-1;i++)for(const sd of[1,-1]){const o0=sd*(hw+.1),o1=sd*pw;if(m==='pierre'||m==='viaduc'){KIT.Q(g,P(i,o0,.95),P(i+1,o0,.95),P(i+1,o1,.95),P(i,o1,.95),C1(st[0]),[0,1,0]);for(const o of[o0,o1])KIT.Q(g,P(i,o,.95),P(i+1,o,.95),P(i+1,o,0),P(i,o,0),rail,[N[i][0]*Math.sign(o),0,N[i][1]*Math.sign(o)])}
+   else{KIT.Q(g,P(i,o1,1.05),P(i+1,o1,1.05),P(i+1,o1,.95),P(i,o1,.95),rail,[N[i][0]*sd,0,N[i][1]*sd]);if(i%2===0)g.box(null,S[i].x+N[i][0]*o1,S[i].y,S[i].z+N[i][1]*o1,.08,1,.08,rail)}}
+  const bedAt=(x,z)=>Math.min(-1,W.hAt(x,z));
+  if(m==='pierre'||m==='viaduc'){/* arches : piles dans l'eau, voûtes et tympans */const span=m==='viaduc'?16:Math.max(9,Math.min(24,sp.L/Math.max(1,Math.round(sp.L/20)))),na=Math.max(1,Math.round(sp.L/span)),s0=S[0].s;
+   const idx=s=>{let k=0;while(k<n-1&&S[k+1].s-s0<s)k++;return k};
+   for(let a=0;a<na;a++){const sA=sp.L*a/na,sB=sp.L*(a+1)/na,ia=idx(sA),ib=Math.min(n-1,idx(sB)),rise=(sB-sA)*(m==='viaduc'?.5:.32);
+    // voûte : courbe de l'intrados de chaque côté
+    const K=8,arc=[];for(let k=0;k<=K;k++){const t=k/K,sv=sA+(sB-sA)*t,ii=Math.min(n-1,idx(sv)),y=S[ii].y-dk-.2-(rise*(1-Math.pow(2*t-1,2))>0?0:0);const spring=Math.max(bedAt(S[ii].x,S[ii].z),S[ii].y-dk-rise-(m==='viaduc'?Math.max(0,S[ii].y-W.hAt(S[ii].x,S[ii].z)-rise-dk):0));arc.push({ii,y:S[ii].y-dk-.1-rise*(1-Math.sin(Math.PI*t))*.98,spring})}
+    for(let k=0;k<K;k++){const p=arc[k],q=arc[k+1];if(p.ii===q.ii)continue;for(const sd of[1,-1]){KIT.Q(g,P(p.ii,sd*pw,-dk),P(q.ii,sd*pw,-dk),[S[q.ii].x+N[q.ii][0]*sd*pw,q.y,S[q.ii].z+N[q.ii][1]*sd*pw],[S[p.ii].x+N[p.ii][0]*sd*pw,p.y,S[p.ii].z+N[p.ii][1]*sd*pw],wallC,[N[p.ii][0]*sd,0,N[p.ii][1]*sd])}
+     KIT.Q(g,[S[p.ii].x+N[p.ii][0]*pw,p.y,S[p.ii].z+N[p.ii][1]*pw],[S[q.ii].x+N[q.ii][0]*pw,q.y,S[q.ii].z+N[q.ii][1]*pw],[S[q.ii].x-N[q.ii][0]*pw,q.y,S[q.ii].z-N[q.ii][1]*pw],[S[p.ii].x-N[p.ii][0]*pw,p.y,S[p.ii].z-N[p.ii][1]*pw],underC,[0,-1,0])}
+    // pile (sauf aux culées) avec avant-bec
+    if(a>0){const q=S[ia],base=m==='viaduc'?W.hAt(q.x,q.z)-1:bedAt(q.x,q.z),top=q.y-dk-.1-rise*.98,ang=-Math.atan2(N[ia][0],-N[ia][1]);if(top>base+.5){g.box(M4.trs(q.x,base,q.z,ang,1,1,1),0,0,0,m==='viaduc'?2.6:2.2,top-base,pw*2+.6,wallC);
+     if(m!=='viaduc'){g.box(M4.trs(q.x,base,q.z,ang,1,1,1),0,0,pw+.9,1.6,Math.min(top-base,3.4-base),1.6,C1(st[1]));g.box(M4.trs(q.x,base,q.z,ang,1,1,1),0,0,-pw-.9,1.6,Math.min(top-base,3.4-base),1.6,C1(st[1]))}}}}
+   // culées en pierre jusqu'au sol
+   for(const i of[0,n-1]){const q=S[i],gnd=W.hAt(q.x,q.z);if(q.y-dk>gnd+.2){const ang=-Math.atan2(N[i][0],-N[i][1]);g.box(M4.trs(q.x,gnd-1,q.z,ang,1,1,1),0,0,0,3,q.y-dk-gnd+1,pw*2+.8,wallC)}}}
+  else if(m==='metal'){/* poutres latérales en treillis */const H=Math.min(5,2.2+sp.L*.03),tc=C1('#4f6158');for(const sd of[1,-1]){for(let i=0;i<n-1;i++)KIT.Q(g,P(i,sd*(pw+.1),H),P(i+1,sd*(pw+.1),H),P(i+1,sd*(pw+.1),H-.3),P(i,sd*(pw+.1),H-.3),tc,[N[i][0]*sd,0,N[i][1]*sd]);
+    for(let i=0;i<n-1;i+=2){const j=Math.min(n-1,i+2),a0=P(i,sd*(pw+.1),.1),b0=P(j,sd*(pw+.1),H-.2),dx=b0[0]-a0[0],dy=b0[1]-a0[1],dz=b0[2]-a0[2],L=Math.hypot(dx,dy,dz);const ux=dx/L,uy=dy/L,uz=dz/L;let px=-uz,pz=ux;const pl=Math.hypot(px,pz)||1;px/=pl;pz/=pl;const qx=uy*pz,qy=uz*px-ux*pz,qz=-uy*px;
+     g.cyl(new Float32Array([px,0,pz,0,ux,uy,uz,0,qx,qy,qz,0,a0[0],a0[1],a0[2],1]),0,0,0,.1,.1,L,5,tc,false);if(i%4===0)g.box(null,a0[0],a0[1],a0[2],.22,H,.22,tc)}}
+   const np=Math.max(0,Math.round(sp.L/38)-1);for(let k=1;k<=np;k++){const i=Math.round(n*k/(np+1)),q=S[i],base=bedAt(q.x,q.z);g.box(M4.trs(q.x,base,q.z,-Math.atan2(N[i][0],-N[i][1]),1,1,1),0,0,0,2,q.y-dk-base,pw*2,C1('#bdb3a0'))}}
+  else if(m==='suspendu'){/* deux portiques, câbles porteurs et suspentes */const tc=C1('#d6ccb5'),cc=C1('#3a3f42'),TH=Math.min(16,7+sp.L*.06),tw=[Math.min(n-1,Math.round(n*.06)),Math.max(0,Math.round(n*.94))];
+   for(const i of tw)for(const sd of[1,-1]){const q=S[i];g.box(null,q.x+N[i][0]*sd*(pw+.4),Math.min(-1,W.hAt(q.x,q.z)),q.z+N[i][1]*sd*(pw+.4),1.2,q.y+TH-Math.min(-1,W.hAt(q.x,q.z)),1.2,tc)}
+   for(const i of tw){const q=S[i];g.box(null,q.x,q.y+TH-1,q.z,(N[i][0]?Math.abs(N[i][0]):0)*(pw*2+2)+1.2,1,(N[i][1]?Math.abs(N[i][1]):0)*(pw*2+2)+1.2,tc)}
+   for(const sd of[1,-1])for(let i=tw[0];i<tw[1];i++){const t0=(i-tw[0])/(tw[1]-tw[0]),t1=(i+1-tw[0])/(tw[1]-tw[0]),c0=TH*(1-4*t0*(1-t0))*.92+.9,c1=TH*(1-4*t1*(1-t1))*.92+.9;const A=P(i,sd*(pw+.4),c0),B=P(i+1,sd*(pw+.4),c1);
+    KIT.Q(g,A,B,[B[0],B[1]-.12,B[2]],[A[0],A[1]-.12,A[2]],cc,[N[i][0]*sd,0,N[i][1]*sd]);if(i%2===0)g.box(null,A[0],S[i].y,A[2],.05,Math.max(.1,c0-.1),.05,cc)}}
+  else{/* béton : piles fines */const np=Math.max(0,Math.round(sp.L/30)-1);for(let k=1;k<=np;k++){const i=Math.round(n*k/(np+1)),q=S[i],base=bedAt(q.x,q.z);g.box(M4.trs(q.x,base,q.z,-Math.atan2(N[i][0],-N[i][1]),1,1,1),0,0,0,1.4,q.y-dk-base,pw*1.6,C1('#c9c3b6'))}}}
+ if(PONT.mesh)E.update(PONT.mesh,g);else PONT.mesh=E.mesh(g,true);PONT.tri=g.i.length/3};
+})();
+/* contrôle : points de route au-dessus de l'eau qui ne sont pas sur un pont */
+PONT.check=function(){let n=0,wetRoad=0,onBridge=0;const ex=[];for(const e of RD.edges){if(e.dead||!e.on||e.cut||!e.pts)continue;for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],L=Math.hypot(b.x-a.x,b.z-a.z),m=Math.max(1,Math.ceil(L/2));
+ for(let k=0;k<=m;k++){const x=a.x+(b.x-a.x)*k/m,z=a.z+(b.z-a.z)*k/m;n++;if(W.h0At(x,z)>=.5)continue;if(PONT.deckAt(x,z)!=null){onBridge++;continue}wetRoad++;if(ex.length<6)ex.push([x|0,z|0,e.kind])}}}
+ return{points:n,sur_pont:onBridge,rue_dans_eau:wetRoad,ex}};
