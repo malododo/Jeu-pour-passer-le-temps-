@@ -96,7 +96,9 @@ const W={
   const w=new Geo(),M=WD.MW,D=WD.MD,wc=C('#2f6f86'),X=30000;w.quad(null,[-X,0,-X],[-X,0,D+X],[M+X,0,D+X],[M+X,0,-X],wc);this.water=E.mesh(w);
   const b=new Geo();b.quad(null,[-X,-26,-X],[M+X,-26,-X],[M+X,-26,D+X],[-X,-26,D+X],C('#2a4f55'));this.base=E.mesh(b)},
  tileMesh(t,lod){const T=WD.T,st=1<<lod,n=T/st+1,G=WD.G,NX=WD.NX,NZ=WD.NZ,H=this.Hh,vc=n*n+4*n,P=new Float32Array(vc*3),N=new Float32Array(vc*3),Cc=new Float32Array(vc*4);
-  let v=0;const put=(gi,gj,dy)=>{gi=Math.min(NX-1,gi);gj=Math.min(NZ-1,gj);const k=gj*NX+gi,h=H[k];
+  /* niveaux de détail : un point grossier prend le fond de l'eau s'il y en a dans sa maille (fleuves étroits continus de loin) */
+  const lowW=(gi,gj,h)=>{if(st===1||h<=0)return h;const r=st>>1;let mn=h;for(let jj=Math.max(0,gj-r);jj<=Math.min(NZ-1,gj+r);jj++)for(let ii=Math.max(0,gi-r);ii<=Math.min(NX-1,gi+r);ii++){const q=H[jj*NX+ii];if(q<mn)mn=q}return mn<0?mn:h};
+  let v=0;const put=(gi,gj,dy)=>{gi=Math.min(NX-1,gi);gj=Math.min(NZ-1,gj);const k=gj*NX+gi,h=lowW(gi,gj,H[k]);
    const hl=H[gj*NX+Math.max(0,gi-st)],hr=H[gj*NX+Math.min(NX-1,gi+st)],hd=H[Math.max(0,gj-st)*NX+gi],hu=H[Math.min(NZ-1,gj+st)*NX+gi];
    let nx=hl-hr,ny=2*G*st,nz=hd-hu;const l=Math.hypot(nx,ny,nz);nx/=l;ny/=l;nz/=l;const x=gi*G,z=gj*G;
    P[v*3]=x;P[v*3+1]=h+dy;P[v*3+2]=z;N[v*3]=nx;N[v*3+1]=ny;N[v*3+2]=nz;const c=this.groundCol(x,z,h,1-ny,k);Cc[v*4]=c[0];Cc[v*4+1]=c[1];Cc[v*4+2]=c[2];Cc[v*4+3]=W.gv>=6&&typeof regionAt==='function'?regionAt(x,z)*.25:0;v++};

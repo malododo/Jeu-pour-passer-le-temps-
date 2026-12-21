@@ -90,8 +90,12 @@ Object.assign(MONU3D,{
  if(W.gv>=6)linkMarks(this)}}
 /* chaque lieu est desservi : la rue la plus proche reste toujours tracée, et une allée le relie si besoin */
 function linkMarks(W2){const RAD={centre_co:52,stade:31,cimetiere:17,station_service:16,jardins:14,port:12,plage:12,ecole:14,mairie:12,eglise:12,cathedrale:30,chateau:30,halle:12,marche:12,theatre:12,poste:10};
- for(const m of W2.marks){const t=W2.towns.find(o=>o.name===m.town);if(!t||m.type==='notredame'||m.type==='tour_fer')continue;const R=RAD[m.type]||12;
-  let best=null,bd=1e9;for(const e of RD.edges){if(e.dead||e.cut||e.kind==='route'&&false)continue;const p0=e.pts[0];if(Math.abs(p0.x-m.x)>900||Math.abs(p0.z-m.z)>900)continue;
+ /* rues rangées par cases de 900 m (selon leur premier point) : on ne cherche que dans les 9 cases voisines */
+ const CB=900,BK=new Map(),bkey=(i,j)=>i*4096+j;for(const e of RD.edges){if(e.dead||e.cut||!e.pts||!e.pts.length)continue;const p0=e.pts[0],k=bkey(Math.floor(p0.x/CB),Math.floor(p0.z/CB));let L=BK.get(k);if(!L)BK.set(k,L=[]);L.push(e)}
+ const nearE=(x,z)=>{const i=Math.floor(x/CB),j=Math.floor(z/CB),out=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=BK.get(bkey(i+a,j+b));if(L)for(const e of L)out.push(e)}return out};
+ const TBY=new Map(W2.towns.map(o=>[o.name,o]));
+ for(const m of W2.marks){const t=TBY.get(m.town);if(!t||m.type==='notredame'||m.type==='tour_fer')continue;const R=RAD[m.type]||12;
+  let best=null,bd=1e9;for(const e of nearE(m.x,m.z)){if(e.dead||e.cut)continue;const p0=e.pts[0];if(Math.abs(p0.x-m.x)>900||Math.abs(p0.z-m.z)>900)continue;
    for(let i=1;i<e.pts.length-1;i++){const q=e.pts[i],d=Math.hypot(q.x-m.x,q.z-m.z);if(d<bd){bd=d;best={e,i}}}}
   if(!best||bd>R+90)continue;best.e.keep=true;
   if(bd>R+14&&best.e.kind!=='route'){/* allée d'accès jusqu'au bord du lieu */const q=best.e.pts[best.i],dx=m.x-q.x,dz=m.z-q.z,L=Math.hypot(dx,dz)||1,ex=m.x-dx/L*(R+2),ez=m.z-dz/L*(R+2),len=Math.hypot(ex-q.x,ez-q.z);if(len<8)continue;
@@ -100,5 +104,5 @@ function linkMarks(W2){const RAD={centre_co:52,stade:31,cimetiere:17,station_ser
    const N=rdSplit(best.e,best.i);N.town=t;if(t.rn)t.rn.set('m'+N.id,N);const B=rdNode(ex,ez);B.town=t;if(t.rn)t.rn.set('m'+B.id,B);const e=rdEdge(N,B,pts,'rue');e.user=false;e.keep=true;
    for(const x of RD.edges)if(!x.dead&&x.a===N.id||!x.dead&&x.b===N.id)x.keep=true;
    t.slots.forEach((s,k)=>{for(const p of pts)if(Math.hypot(s.x-p.x,s.z-p.z)<Math.max(s.w,s.l)*.6+5){t.blocked.add(k);break}})}}
- for(const t of W2.towns)for(const q of t.parks||[]){/* jardins publics : les rues qui les bordent restent tracées */for(const e of RD.edges){if(e.dead||e.kind!=='rue')continue;if(e.pts.some(p=>Math.abs(Math.hypot(p.x-q.x,p.z-q.z)-q.r)<28))e.keep=true}}
+ for(const t of W2.towns)for(const q of t.parks||[]){/* jardins publics : les rues qui les bordent restent tracées */for(const e of nearE(q.x,q.z)){if(e.dead||e.kind!=='rue')continue;if(e.pts.some(p=>Math.abs(Math.hypot(p.x-q.x,p.z-q.z)-q.r)<28))e.keep=true}}
  RD.mkGrid()}

@@ -5,15 +5,15 @@
 const ALP={made:false,ch:[],lifts:[],meshes:null,lm:null};
 const SKI_TOWNS={'Chamonix':[1924,3],'Megève':[1933,3],'Val-d’Isère':[1936,3],'Bourg-Saint-Maurice':[1960,2],'Briançon':[1941,2],'Modane':[1950,1],'Albertville':[1955,1]};
 function alpGen(W2){ALP.made=true;ALP.skirt=undefined;ALP.ch=[];ALP.lifts=[];ALP.meshes=null;ALP.lm=null;if(!(W.gv>=6)||typeof alpF!=='function')return;
- const r=rng((W2.seed||1)^0x5a1f3),tw=W2.towns,MW=WD.MW,MD=WD.MD;
+ const r=rng((W2.seed||1)^0x5a1f3),tw=W2.towns,MW=WD.MW,MD=WD.MD,BX=REG.box||{x0:MW*.6,x1:MW*.99,z0:MD*.03,z1:MD*.73},rx=()=>BX.x0+r()*(BX.x1-BX.x0),rz=()=>BX.z0+r()*(BX.z1-BX.z0);
  const farTown=(x,z,d)=>tw.every(t=>Math.hypot(t.x-x,t.z-z)>t.Rs+d),okSpot=(x,z,sl)=>{const h=W2.h0At(x,z);return h>110&&h<500&&W2.slope(x,z)<sl&&!RD.near(x,z,9)&&!W2.inds.some(q=>Math.hypot(q.x-x,q.z-z)<160)};
  /* hameaux : quelques chalets serrés autour d'un replat, souvent près d'une route */
- let nh=0;for(let k=0;k<2600&&nh<52;k++){const x=MW*(.6+r()*.39),z=MD*(.03+r()*.7);if(alpF(x,z)<.35||!okSpot(x,z,.2)||!farTown(x,z,550))continue;
+ let nh=0;for(let k=0;k<2600&&nh<52;k++){const x=rx(),z=rz();if(alpF(x,z)<.35||!okSpot(x,z,.2)||!farTown(x,z,550))continue;
   if(!RD.near(x,z,320)&&r()<.65)continue;if(ALP.ch.some(c=>c.h0&&Math.hypot(c.x-x,c.z-z)<700))continue;nh++;
   const n=3+((r()*5)|0),ry0=r()*6.28;ALP.ch.push({x,z,ry:ry0,k:0,s:1,h0:1});for(let i=1;i<n;i++){const a=r()*6.28,d=16+r()*34,cx=x+Math.cos(a)*d,cz=z+Math.sin(a)*d;if(!okSpot(cx,cz,.32)||ALP.ch.some(c=>Math.hypot(c.x-cx,c.z-cz)<14))continue;ALP.ch.push({x:cx,z:cz,ry:ry0+(r()<.5?0:Math.PI/2)+(r()-.5)*.3,k:r()<.25?1:0,s:.85+r()*.3})}
   if(r()<.35){const a=r()*6.28,cx=x+Math.cos(a)*60,cz=z+Math.sin(a)*60;if(okSpot(cx,cz,.3))ALP.ch.push({x:cx,z:cz,ry:r()*6.28,k:2,s:1})}}
  /* granges et chalets d'alpage isolés sur les pâturages */
- for(let k=0;k<1800;k++){const x=MW*(.6+r()*.39),z=MD*(.03+r()*.7);const h=W2.h0At(x,z);if(alpF(x,z)<.4||h<240||h>520||W2.slope(x,z)>.28||RD.near(x,z,10)||!farTown(x,z,300))continue;if(ALP.ch.some(c=>Math.hypot(c.x-x,c.z-z)<120))continue;ALP.ch.push({x,z,ry:r()*6.28,k:1,s:.9+r()*.3});if(ALP.ch.filter(c=>c.k===1).length>170)break}
+ for(let k=0;k<1800;k++){const x=rx(),z=rz();const h=W2.h0At(x,z);if(alpF(x,z)<.4||h<240||h>520||W2.slope(x,z)>.28||RD.near(x,z,10)||!farTown(x,z,300))continue;if(ALP.ch.some(c=>Math.hypot(c.x-x,c.z-z)<120))continue;ALP.ch.push({x,z,ry:r()*6.28,k:1,s:.9+r()*.3});if(ALP.ch.filter(c=>c.k===1).length>170)break}
  /* stations de ski : remontées qui montent la pente la plus franche, piste taillée dans la forêt */
  for(const t of tw){const S=SKI_TOWNS[t.name];if(!S)continue;const[y0,nl]=S;let made=0;
   for(let tr=0;tr<40&&made<nl;tr++){const a0=r()*6.28;let x=t.x+Math.cos(a0)*(t.Rs+70),z=t.z+Math.sin(a0)*(t.Rs+70);if(W2.h0At(x,z)<2||RD.near(x,z,12))continue;

@@ -12,10 +12,10 @@ function parisFrame(t){if(t.pf)return t.pf;const R=t.Rs,sa=t.sang!=null?t.sang:t
 /* creuse le lit de la Seine dans le relief, d'un bout à l'autre de la carte (ou jusqu'à la mer) */
 function carveSeine(t){
  // la Seine part vers l'eau la plus proche (fleuve ou mer) ; l'autre bout file vers le bord de la carte
- {let best=1e9,ba=t.ang;for(let k=0;k<24;k++){const a=k/24*6.2832;let d=t.Rs*1.3,hit=0;for(;d<9000;d+=60){const x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d;if(x<60||z<60||x>WD.MW-60||z>WD.MD-60)break;if(W.h0At(x,z)<-1){hit=1;break}}
+ if(t.sangFix!=null){t.sang=t.sangFix;t.pf=null}else{let best=1e9,ba=t.ang;for(let k=0;k<24;k++){const a=k/24*6.2832;let d=t.Rs*1.3,hit=0;for(;d<9000;d+=60){const x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d;if(x<60||z<60||x>WD.MW-60||z>WD.MD-60)break;if(W.h0At(x,z)<-1){hit=1;break}}
   const sc=hit?d:d+6000;if(sc<best){best=sc;ba=a}}t.sang=ba;t.pf=null}
  const F=parisFrame(t),{R,vr,cs,wi,wH,L2W,W2L}=F,H0=W.H0,Hh=W.Hh,G=WD.G,NX=WD.NX,NZ=WD.NZ;
- const ends=[0,0];for(const sg of[-1,1]){let u=0,joined=-1;for(;Math.abs(u)<9000;u+=sg*40){const q=L2W(u,vr(u));if(q.x<80||q.z<80||q.x>WD.MW-80||q.z>WD.MD-80)break;
+ const ends=[0,0];if(t.seineEnds){ends[0]=t.seineEnds[0];ends[1]=t.seineEnds[1]}else for(const sg of[-1,1]){let u=0,joined=-1;for(;Math.abs(u)<9000;u+=sg*40){const q=L2W(u,vr(u));if(q.x<80||q.z<80||q.x>WD.MW-80||q.z>WD.MD-80)break;
    if(Math.abs(u)>R*1.5&&W.h0At(q.x,q.z)<-1){if(joined<0)joined=u;if(Math.abs(u-joined)>120)break}}ends[sg<0?0:1]=u}
  const uMin=ends[0],uMax=ends[1];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let u=uMin;u<=uMax;u+=40){const q=L2W(u,vr(u));x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z)}
  const ss0=s=>{s=Math.max(0,Math.min(1,s));return s*s*(3-2*s)};
