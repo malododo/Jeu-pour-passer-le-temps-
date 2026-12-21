@@ -521,7 +521,7 @@ function busMats(){const cnt={};const AB=[...G.buses,...RIV.buses];for(const b o
    if(vm==='eau'){x=s.x+ca*30-sa*(idx*14-8);z=s.z+sa*30+ca*(idx*14-8);y=-.15;dx=-sa;dz=ca}else if(vm==='air'){x=s.x+ca*(-110+idx*42)-sa*58;z=s.z+sa*(-110+idx*42)+ca*58;y=s.y0+.3+(v.mod==='plane1'?2.6:v.mod==='plane2'?2.4:3);dx=-sa;dz=ca}
    else{x=s.x-Math.sin(s.ang)*1.7;z=s.z+Math.cos(s.ang)*1.7;y=RD.y(x,z);dx=Math.cos(s.ang);dz=Math.sin(s.ang)}}
   if(vm==='air'&&b.path)y+=v.mod==='plane1'?2.6:v.mod==='plane2'?2.4:3;
-  if(vm==='metro'){y=W.hAt(x,z)-30;dy=0}
+  if(vm==='metro'){if(!b.path)y=W.hAt(x,z)-30;else{y=y+.4;}dy=0}
   if(Math.hypot(dx,dz)<.01){dx=1;dz=0}M4.basis(x,y,z,dx,dy,dz,1,m);const c=C(b.liv);E.put(MOD.bus[b.v],m,c[0],c[1],c[2],1);b.pos=[[x,y,z]]}
  for(const v of RVEH)E.flush(MOD.bus[v.id])}
 

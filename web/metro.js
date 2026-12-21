@@ -33,7 +33,16 @@ function placeMetro(ck){const{sn,t}=ck,e=sn.e,P=e.pts,a=P[Math.max(0,sn.i-1)],b=
  RD.stops.set(st.id,st);stopCatch(st);return st}
 {const _sc=stopCatch;stopCatch=function(st){if(st.m!=='metro')return _sc(st);st.towns=[];st.inds=[];W.towns.forEach((t,k)=>{if(Math.hypot(t.x-st.x,t.z-st.z)<townRad(t)+400)st.towns.push(k)})}}
 /* tracé : tunnel droit à 22 m sous la surface */
-function metroRoute(A,B){const L=Math.hypot(B.x-A.x,B.z-A.z),n=Math.max(2,Math.ceil(L/40)),P=[];for(let k=0;k<=n;k++){const t=k/n,x=A.x+(B.x-A.x)*t,z=A.z+(B.z-A.z)*t;P.push({x,z,y:W.hAt(x,z)-22})}return P}
+const METRO_SMALL=new Set(['kiosque','statue','fontaine','jardin','jardin2','jardins','station_service','centre_co','ecole','poste','cinema','theatre','marche','halle','port','plage','marina','cimetiere','stade','chateau_eau','moulin']);
+function metroRoute(A,B){const L=Math.hypot(B.x-A.x,B.z-A.z),n=Math.max(2,Math.ceil(L/20)),P=[];
+ /* franchissement de la Seine en viaduc aérien (comme à Bir-Hakeim ou Austerlitz) : la rampe sort sur le quai, juste avant l'eau */
+ const wet=[];for(let k=0;k<=n;k++){const t=k/n;wet.push(W.h0At(A.x+(B.x-A.x)*t,A.z+(B.z-A.z)*t)<0)}
+ const dW=k=>{let d=1e9;for(let j=0;j<=n;j++)if(wet[j])d=Math.min(d,Math.abs(j-k)*L/n);return d};
+ for(let k=0;k<=n;k++){const t=k/n,x=A.x+(B.x-A.x)*t,z=A.z+(B.z-A.z)*t,d=dW(k),g=W.hAt(x,z);const up=Math.max(0,Math.min(1,(70-d)/45));
+  /* surface : niveau du quai au-dessus de l'eau ou du sol */const top=Math.max(g,W.h0At(x,z)<0?0:g)+9;P.push({x,z,y:up>0?(g-22)*(1-up)+top*up:g-22,air:up>.98,up})}
+ /* un monument au bord du fleuve : la ligne passe sous la Seine au lieu de l'enjamber (comme la ligne 4) */
+ if(P.some(q=>q.up>0&&W.marks.some(m=>!METRO_SMALL.has(m.type)&&Math.abs(m.x-q.x)<60&&Math.abs(m.z-q.z)<60&&Math.hypot(m.x-q.x,m.z-q.z)<50)))for(const q of P){q.y=Math.min(W.hAt(q.x,q.z),W.h0At(q.x,q.z))-22;q.air=false;q.up=0}
+ return P}
 /* modèles : bouche de métro (style Guimard : balustrade verte, deux candélabres, enseigne « Métropolitain ») et rame */
 function metroKioskGeo(){const g=new Geo(),gr=C('#2f5a3e'),dk=C('#1f2a24'),am=C('#e8b23a'),st=C('#7d7a73'),wh=C('#efe6c8');
  g.box(null,0,.02,0,7.2,.12,3.2,st);/* trémie */g.box(null,.4,-.4,0,5.2,.5,2.2,dk);
@@ -61,3 +70,14 @@ function metroAutoLine(t){if(!metroOK(t))return toast(t.tier===0?'Le premier mé
  const nb=G.lines.filter(l=>l.m==='metro').length+1,line={id:G.nid++,name:'Métro '+nb,bus:true,m:'metro',color:['#f2c12e','#2a6fd6','#9a5bb5','#e0762b','#3aa56a','#d6457a'][(nb-1)%6],stops:ids};G.lines.push(line);
  for(const id of ids){const s=RD.stops.get(id);if(s)s.served=true}buyBus(line,v.id);if(plan.length>=5&&G.money>v.p*2)buyBus(line,v.id);
  sfx('build');vib([10,30,10]);toast(line.name+' ouverte : '+ids.length+' stations','good');UI.ver++;checkObj();save();UI.sel={k:'line',o:line};openPanel(linePanel)}
+/* viaducs aériens du métro au-dessus de l'eau : tablier métallique, garde-corps et piliers */
+const MVIA={key:'',m:null};
+function metroViaductGeo(){const g=new Geo(),ir=C('#4b5a50'),ir2=C('#6d7d72'),st=C('#b9b0a0');let any=false;const seen=new Set();
+ for(const l of G.lines){if(l.m!=='metro')continue;for(let i=0;i<l.stops.length-1;i++){const A=RD.stops.get(l.stops[i]),B=RD.stops.get(l.stops[i+1]);if(!A||!B)continue;const k=Math.min(A.id,B.id)+'-'+Math.max(A.id,B.id);if(seen.has(k))continue;seen.add(k);
+  const P=metroRoute(A,B);for(let j=0;j<P.length-1;j++){const a=P[j],b=P[j+1],ga=W.hAt(a.x,a.z),gb=W.hAt(b.x,b.z);if(a.y<ga+.5||b.y<gb+.5)continue;any=true;
+   const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1,nx=-dz/L*4,nz=dx/L*4;
+   g.quad(null,[a.x+nx,a.y,a.z+nz],[b.x+nx,b.y,b.z+nz],[b.x-nx,b.y,b.z-nz],[a.x-nx,a.y,a.z-nz],ir);
+   for(const s of[1,-1]){g.quad(null,[a.x+nx*s,a.y-1.4,a.z+nz*s],[b.x+nx*s,b.y-1.4,b.z+nz*s],[b.x+nx*s,b.y,b.z+nz*s],[a.x+nx*s,a.y,a.z+nz*s],ir);g.quad(null,[a.x+nx*s,a.y+1.1,a.z+nz*s],[b.x+nx*s,b.y+1.1,b.z+nz*s],[b.x+nx*s*1.02,b.y+1.25,b.z+nz*s*1.02],[a.x+nx*s*1.02,a.y+1.25,a.z+nz*s*1.02],ir2)}
+   if(j%2===0&&a.air){const base=Math.min(ga,W.h0At(a.x,a.z))-2;for(const s of[.7,-.7])g.box(null,a.x+nx*s,base,a.z+nz*s,1.4,a.y-1.4-base,1.4,j%6===0?st:ir)}}}}
+ return any?E.mesh(g):null}
+{const _so2=sceneObjs;sceneObjs=function(){const o=_so2.apply(this,arguments);try{const key=G.lines.filter(l=>l.m==='metro').map(l=>l.stops.join('-')).join('|');if(key!==MVIA.key){MVIA.key=key;MVIA.m=key?metroViaductGeo():null}if(MVIA.m)o.push({m:MVIA.m,shadow:true})}catch(e){console.error(e)}return o}}
