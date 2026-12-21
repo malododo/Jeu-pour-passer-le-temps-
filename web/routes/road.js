@@ -123,7 +123,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const[eid,to]of chain){const e=this.edges[eid];pts=pts.concat(this.part(e,to===e.b?0:e.len,to===e.b?e.len:0).slice(1))}
   pts=pts.concat(this.part(eb,bestN===eb.a?0:eb.len,B.s).slice(1));pts.edges=[ea.id,...chain.map(c=>c[0]),eb.id];return pts},
  part(e,s0,s1){const out=[this.at(e,s0)];const C=e.cum;if(s0<s1){for(let i=0;i<C.length;i++)if(C[i]>s0&&C[i]<s1)out.push(e.pts[i])}else{for(let i=C.length-1;i>=0;i--)if(C[i]<s0&&C[i]>s1)out.push(e.pts[i])}out.push(this.at(e,s1));return out},
- buildMesh(year){this.activate();if(W.gv>=7&&typeof PONT!=='undefined'){const sg=this.edges.filter(e=>!e.dead).length+':'+this.edges.length;if(sg!==PONT.sig){PONT.sig=sg;PONT.analyse(false);PONT.build();if(typeof QUAI!=='undefined'&&!QUAI.mesh){QUAI.find();QUAI.build()}}}else this.bridgeProf();{let sg=0;for(const e of this.edges)if(e.av&&e.on)sg=(sg*31+e.id)>>>0;if(sg!==this.avSig){this.avSig=sg;if(typeof SC!=='undefined')SC.treeSrc=null}}
+ buildMesh(year){this.activate();if(W.gv>=7&&typeof PONT!=='undefined'){const sg=this.edges.filter(e=>!e.dead).length+':'+this.edges.length;if(sg!==PONT.sig){PONT.sig=sg;PONT.analyse(false);PONT.build();if(typeof QUAI!=='undefined'&&(!QUAI.mesh||QUAI.dirty)){QUAI.build();}}}else this.bridgeProf();{let sg=0;for(const e of this.edges)if(e.av&&e.on)sg=(sg*31+e.id)>>>0;if(sg!==this.avSig){this.avSig=sg;if(typeof SC!=='undefined')SC.treeSrc=null}}
   /* maillage découpé en tuiles de 1 km : on ne reconstruit que les tuiles où quelque chose a changé (fini le gel à chaque construction) */
   const TS=1000,tk=(x,z)=>Math.floor(x/TS)*4096+Math.floor(z/TS),yb=[1910,1925,1950,1960,1975].filter(q=>year>=q).length,sig=new Map(),addS=(k,v)=>{const a=sig.get(k);if(a)a.push(v);else sig.set(k,[v])};
   for(const t of W.towns)addS(tk(t.x,t.z),'t'+t.ti+':'+(townCount(t)?1:0));
@@ -133,7 +133,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   for(const[k,v]of sig){const sg=yb+'|'+v.join(','),T=this.tiles.get(k);if(!T||T.sig!==sg||dirtyT.has(k)){todo.set(k,new Geo());this.tiles.set(k,T||{sig:'',mesh:null});this.tiles.get(k).sig=sg}}
   for(const[k,T]of this.tiles)if(!sig.has(k)&&T.mesh){E.update(T.mesh,new Geo());T.sig='';T.empty=true}
   if(!todo.size)return;let g=null;const at=(x,z)=>{g=todo.get(tk(x,z))||null;return g};
-  const tn=E.toon,dirt=C(tn?'#cfa874':'#bfae8c'),asph=C(tn?(year<1950?'#8a8d94':year<1975?'#5f6470':'#4a4f5c'):'#6f6e6b'),pav=C(tn?'#9b958f':'#a89f90'),edgeC=C(tn?'#ffffff':'#d9d2c2'),side=C(tn?'#e6dccb':'#c2baa9'),side0=C(tn?'#d8c9ad':'#b3a98f');
+  const tn=E.toon,dirt=C(tn?'#cfa874':'#bfae8c',.5),asph=C(tn?(year<1950?'#8a8d94':year<1975?'#5f6470':'#4a4f5c'):'#6f6e6b',.5),pav=C(tn?'#9b958f':'#a89f90',.5),edgeC=C(tn?'#ffffff':'#d9d2c2'),side=C(tn?'#e6dccb':'#c2baa9',.5),side0=C(tn?'#d8c9ad':'#b3a98f',.5);
   const coreE=e=>{const t=this.nodes[e.a].town,p=e.pts[e.pts.length>>1];return t&&Math.hypot(p.x-t.x,p.z-t.z)<t.Rs*.45};
   /* grille des chaussées : un trottoir ne se dessine jamais sur la chaussée d'une autre rue */
   const CG=20,cgrid=new Map(),RWc=e=>e.av?5.4:e.kind==='rue'?3.6:RDhw(e,3.1);
@@ -188,7 +188,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
    const out=[pt(t0)];for(let i=1;i<P.length-1;i++)if(L[i]>t0&&L[i]<T-t1)out.push(P[i]);out.push(pt(T-t1));return out};
   for(const J of JN){const n=J.n;if(!at(n.x,n.z)||J.A.length<2&&!J.A.length)continue;const yN=k=>this.y(k.x,k.z);
    const town=!!n.town,rueN=J.A.some(p=>p.e.kind==='rue'),old=year<1910||(tn&&year<1950&&n.town&&Math.hypot(n.x-n.town.x,n.z-n.town.z)<n.town.Rs*.45);
-   const roadC=old?pav:(tn&&year<1925&&!n.town)?dirt:asph,sideC=year<1910?side0:side,curbC=C(year<1910?'#b9ab90':'#c9c0b0');
+   const roadC=old?pav:(tn&&year<1925&&!n.town)?dirt:asph,sideC=year<1910?side0:side,curbC=C(year<1910?'#b9ab90':'#c9c0b0',.5);
    if(J.A.length===1){const p=J.A[0],y=yN(n)+.04,N=16;for(let k=0;k<N;k++){const a0=k/N*6.2832,a1=(k+1)/N*6.2832;g.tri(null,[n.x,y,n.z],[n.x+Math.cos(a1)*p.w,y,n.z+Math.sin(a1)*p.w],[n.x+Math.cos(a0)*p.w,y,n.z+Math.sin(a0)*p.w],roadC)}continue}
    // arc de bordure de chaque angle : T1 (sur le bord de p) → T2 (sur le bord de q)
    const arcOf=c=>{const I=c.ci;if(!c.ft)return[{x:I.x,z:I.z}];const p=c.p,q=c.q,T1={x:I.x+p.ux*c.ft,z:I.z+p.uz*c.ft},T2={x:I.x+q.ux*c.ft,z:I.z+q.uz*c.ft};
@@ -210,12 +210,12 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
    // passages piétons à l'entrée de chaque rue de ville (dès 1925)
    if(tn&&town&&J.A.length>=3&&year>=1925)for(const p of J.A){if(p.e.kind!=='rue'||(p.e.len||0)<p.t+8||(p.e.ped&&year>=1975))continue;const d0=p.t+1.6,cx=n.x+p.ux*d0,cz=n.z+p.uz*d0,yy=this.y(cx,cz)+.085,ux=p.ux,uz=p.uz,nx=p.lx,nz=p.lz,we=p.w;
     for(let k=-we+.45;k<we-.3;k+=1.05)g.quad(null,[cx+nx*k-ux*1.1,yy,cz+nz*k-uz*1.1],[cx+nx*(k+.55)-ux*1.1,yy,cz+nz*(k+.55)-uz*1.1],[cx+nx*(k+.55)+ux*1.1,yy,cz+nz*(k+.55)+uz*1.1],[cx+nx*k+ux*1.1,yy,cz+nz*k+uz*1.1],edgeC)}}
-  const PEDC=C('#dcc59a');
+  const PEDC=C('#dcc59a',.5);
   for(const e of this.edges){if(e.cut||!e.on)continue;{const p=e.pts[e.pts.length>>1];if(!at(p.x,p.z))continue}const col=(e.ped&&year>=1975)?PEDC:year<1910?(e.kind==='rue'?pav:dirt):(tn&&year<1950&&e.kind==='rue'&&coreE(e))?pav:((tn&&year<1925&&e.kind==='route')||(e.rank===3&&year<1950))?dirt:asph,w=e.av?5.4:e.kind==='rue'?3.6:RDhw(e,3.1);const t0=trim.get(e.id*2)||0,t1=trim.get(e.id*2+1)||0;let P=cut(e.pts,t0,t1),short=false;if(!P){P=e.pts;short=true}/* rue plus courte que ses carrefours : on garde la chaussée */const PM=cut(e.pts,t0+(t0>0?4:0),t1+(t1>0?4:0));
-   if(e.kind==='rue'&&!short){band(P,w-.1,w+(e.av?2.2:1.6),.015,year<1910?side0:side,e.id);if(tn)band(P,w-.05,w+.32,.03,C(year<1910?'#b9ab90':'#c9c0b0'),e.id)}/* trottoirs et bordures, coupés là où passe une autre rue */
+   if(e.kind==='rue'&&!short){band(P,w-.1,w+(e.av?2.2:1.6),.015,year<1910?side0:side,e.id);if(tn)band(P,w-.05,w+.32,.03,C(year<1910?'#b9ab90':'#c9c0b0',.5),e.id)}/* trottoirs et bordures, coupés là où passe une autre rue */
    if(e.kind==='rue'&&(e.av||e.main||!W.towns[0].pf||RD.nodes[e.a].town!==W.towns[0])){let acc=e.id*7%30,sd=1;const LC=C('#fff2b3'),PC=C('#2d3033');for(let i=1;i<P.length;i++){const q0=P[i-1],q1=P[i],L=Math.hypot(q1.x-q0.x,q1.z-q0.z)||1;acc+=L;if(acc<(e.av?24:34))continue;acc=0;sd=-sd;const nx=-(q1.z-q0.z)/L,nz=(q1.x-q0.x)/L,x=q1.x+nx*sd*(w+1.25),z=q1.z+nz*sd*(w+1.25),y=this.y(q1.x,q1.z);
     g.cyl(null,x,y,z,.08,.06,4.3,4,PC);g.box(null,x,y+4.1,z,.5,.6,.5,LC)}}
-   if(e.kind==='route'&&!short)band(P,w-.15,w+1.15,.012,year<1925?C('#bfb48f'):C('#b9b493'),e.id);/* accotements */
+   if(e.kind==='route'&&!short)band(P,w-.15,w+1.15,.012,year<1925?C('#bfb48f',.5):C('#b9b493',.5),e.id);/* accotements */
    strip(P,w,.04,col);
    if(e.kind==='route'&&year>=1960&&col===asph&&PM){/* lignes de rive discontinues */for(const sd of[-1,1]){let acc=0;for(let i=1;i<PM.length;i++){const a=PM[i-1],b=PM[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz*sd,nz=ux*sd;for(let q=0;q<l;q+=1){acc+=1;if(acc%6.5>3)continue;const x=a.x+ux*q+nx*(w-.4),z=a.z+uz*q+nz*(w-.4),y=this.y(x,z)+.07;g.quad(null,[x-nx*.09,y,z-nz*.09],[x+nx*.09,y,z+nz*.09],[x+nx*.09+ux,y,z+nz*.09+uz],[x-nx*.09+ux,y,z-nz*.09+uz],edgeC)}}}}
    if(tn&&e.av&&year>=1950&&col===asph&&PM){let acc=0;for(let i=1;i<PM.length;i++){const a=PM[i-1],b=PM[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz,nz=ux;for(let q=0;q<l;q+=5.5){acc+=5.5;if(acc<14)continue;const x=a.x+ux*q,z=a.z+uz*q,y=this.y(x,z)+.08;for(const sd of[1,-1]){const o=w-2.3;g.quad(null,[x+nx*sd*o-ux*.07,y,z+nz*sd*o-uz*.07],[x+nx*sd*(o+2.1)-ux*.07,y,z+nz*sd*(o+2.1)-uz*.07],[x+nx*sd*(o+2.1)+ux*.07,y,z+nz*sd*(o+2.1)+uz*.07],[x+nx*sd*o+ux*.07,y,z+nz*sd*o+uz*.07],edgeC)}}}}/* places de stationnement */
@@ -233,7 +233,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
      g.quad(null,[a.x+nx*w,ya-1.4,a.z+nz*w],[b.x+nx*w,yb-1.4,b.z+nz*w],[b.x-nx*w,yb-1.4,b.z-nz*w],[a.x-nx*w,ya-1.4,a.z-nz*w],SD);
      e.bacc=(e.bacc||0)+l;if(e.bacc>22&&W.h0At(b.x,b.z)<.2){e.bacc=0;const bed=Math.min(W.hAt(b.x,b.z),-1),hh=yb-1.4-bed;if(hh>.5)g.box(M4.trs(b.x,bed,b.z,-Math.atan2(dz,dx),1,1,1),0,0,0,1.8,hh,w*2+1.2,SD)}}
     else if(year>=1910&&(e.kind==='route'||e.av)&&i%3===0)g.quad(null,[a.x+dx/l*.2-nx*.08,ya,a.z+dz/l*.2-nz*.08],[a.x+dx/l*.2+nx*.08,ya,a.z+dz/l*.2+nz*.08],[a.x+dx/l*3.5+nx*.08,ya,a.z+dz/l*3.5+nz*.08],[a.x+dx/l*3.5-nx*.08,ya,a.z+dz/l*3.5-nz*.08],edgeC)}}
-  for(const[k,G2]of todo){const T=this.tiles.get(k);T.empty=!G2.i.length;if(T.mesh)E.update(T.mesh,G2);else T.mesh=E.mesh(G2,true)}
+  for(const[k,G2]of todo){const T=this.tiles.get(k);T.empty=!G2.i.length;if(W.gv>=7&&PONT.deckAt){/* sur un pont, la chaussée reste une vraie surface */for(let q=0;q<G2.i.length;q+=3){const i0=G2.i[q],i1=G2.i[q+1],i2=G2.i[q+2];if(G2.c[i0*4+3]!==.5)continue;const mx=(G2.p[i0*3]+G2.p[i1*3]+G2.p[i2*3])/3,mz=(G2.p[i0*3+2]+G2.p[i1*3+2]+G2.p[i2*3+2])/3;if(PONT.deckAt(mx,mz)!=null)for(const v of[i0,i1,i2])G2.c[v*4+3]=1}}if(T.mesh)E.update(T.mesh,G2);else T.mesh=E.mesh(G2,true)}
   this.mesh=null;for(const T of this.tiles.values())if(T.mesh&&!T.empty){this.mesh=this.mesh||T.mesh}}
 };
 /* découpe de la chaussée : morceaux de 3 m, 1,5 m dans les fortes pentes (elle épouse alors le relief) */

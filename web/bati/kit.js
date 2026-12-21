@@ -26,7 +26,7 @@ const N3=F=>[F.N[0],0,F.N[1]],U3=F=>[F.U[0],0,F.U[1]];
 function fq(g,F,u0,v0,u1,v1,s,cl){Q(g,P(F,u0,v0,s),P(F,u1,v0,s),P(F,u1,v1,s),P(F,u0,v1,s),cl,N3(F))}
 KIT.fq=fq;
 /* boîte collée à la face, de la saillie s0 à s1 */
-function fb(g,F,u0,u1,v0,v1,s0,s1,cl,top){const a=P(F,u0,v0,s0),b=P(F,u1,v1,s1);const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z0=Math.min(a[2],b[2]),z1=Math.max(a[2],b[2]);
+function fb(g,F,u0,u1,v0,v1,s0,s1,cl,top){if(KIT.lite&&F.N){const sm=Math.max(s0,s1),sn=Math.min(s0,s1),vl=Math.min(v0,v1),vh=Math.max(v0,v1);fq(g,F,u0,vl,u1,vh,sm,cl);if(sm-sn>.09)Q(g,P(F,u0,vh,sn),P(F,u1,vh,sn),P(F,u1,vh,sm),P(F,u0,vh,sm),top||cl,[0,1,0]);if(sm-sn>.3){Q(g,P(F,u0,vl,sn),P(F,u0,vl,sm),P(F,u0,vh,sm),P(F,u0,vh,sn),cl,U3(F).map(x=>-x));Q(g,P(F,u1,vl,sn),P(F,u1,vl,sm),P(F,u1,vh,sm),P(F,u1,vh,sn),cl,U3(F))}return}const a=P(F,u0,v0,s0),b=P(F,u1,v1,s1);const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z0=Math.min(a[2],b[2]),z1=Math.max(a[2],b[2]);
  g.box(null,(x0+x1)/2,Math.min(v0,v1)+F.o[1],(z0+z1)/2,Math.max(.001,x1-x0),Math.abs(v1-v0),Math.max(.001,z1-z0),cl,top)}
 KIT.fb=fb;
 /* mur percé : remplit le rectangle [0,w]×[0,h] sauf les trous (u0,v0,u1,v1), en regroupant les cases par rangée */
@@ -46,28 +46,31 @@ function reveal(g,F,u0,v0,u1,v1,dp,cl){const n=N3(F),u=U3(F);
 KIT.reveal=reveal;
 /* fenêtre complète dans un trou déjà découpé.
    o : {dp profondeur, me menuiserie, vi vitre, bois:nb de petits bois, type:'fr'|'simple'|'atelier', volet:{c,t:'battant'|'persienne'}, appui, linteau:{c,cle}, garde:{c} } */
-function win(g,F,u0,v0,u1,v1,o){const dp=o.dp||STYLE.P.tableau,me=col(o.me||'#efe9dc'),vi=col(o.vi||STYLE.VITRE),rv=col(o.rv||shade(o.mur||'#d8cbb0',.86)),w=u1-u0,h=v1-v0,f=.07;
+/* angles du haut arrondis : un écoinçon courbe comble chaque coin de l'ouverture, au nu du mur */
+function arc(g,F,u0,u1,v1,r,cl,s=.004,dp=0,ci){const n=KIT.lite?2:5,N=N3(F);for(const e of[-1,1]){const uc=e<0?u0+r:u1-r,k=P(F,e<0?u0:u1,v1,s);let pv=null;for(let i=0;i<=n;i++){const a=i/n*Math.PI/2,u=uc+e*Math.sin(a)*r,v=v1-r+Math.cos(a)*r,q=P(F,u,v,s);if(pv){T3(g,k,pv[0],q,cl,N);if(dp&&!KIT.lite)Q(g,pv[0],q,P(F,u,v,-dp),P(F,pv[1],pv[2],-dp),ci||cl,[-e*F.U[0],-1,-e*F.U[1]])}pv=[q,u,v]}}}
+KIT.arc=arc;
+function win(g,F,u0,v0,u1,v1,o){if(o.arc)arc(g,F,u0,u1,v1,Math.min(o.arc,(u1-u0)/2,(v1-v0)*.4),col(o.arcC||'#f4f1ea',o.arcC?0:1),.004,(o.dp||STYLE.P.tableau)-.05);const dp=o.dp||STYLE.P.tableau,me=col(o.me||'#efe9dc'),vi=col(o.vi||STYLE.VITRE),rv=col(o.rv||shade(o.mur||'#d8cbb0',.86)),w=u1-u0,h=v1-v0,f=.07;
  reveal(g,F,u0,v0,u1,v1,dp,rv);const s=-dp+.03;fq(g,F,u0,v0,u1,v1,-dp,vi);
  // cadre dormant
- fb(g,F,u0,u1,v0,v0+f,s-.02,s+.04,me);fb(g,F,u0,u1,v1-f,v1,s-.02,s+.04,me);fb(g,F,u0,u0+f,v0,v1,s-.02,s+.04,me);fb(g,F,u1-f,u1,v0,v1,s-.02,s+.04,me);
- if(o.type!=='simple'&&w>.7){const um=(u0+u1)/2;fb(g,F,um-.04,um+.04,v0,v1,s-.02,s+.04,me)}
- if(o.type==='atelier'){for(let k=1;k<4;k++){const uu=u0+w*k/4;fb(g,F,uu-.025,uu+.025,v0,v1,s-.01,s+.03,me)}}
- const nb=o.bois??(h>1.6?2:1);for(let k=1;k<=nb;k++){const vv=v0+h*k/(nb+1);fb(g,F,u0,u1,vv-.025,vv+.025,s-.01,s+.03,me)}
- if(o.imposte){const vv=v1-h*.22;fb(g,F,u0,u1,vv-.04,vv+.04,s-.02,s+.04,me)}
+ if(KIT.lite){if(o.type!=='simple'&&w>.7)fq(g,F,(u0+u1)/2-.04,v0,(u0+u1)/2+.04,v1,s+.02,me)}else{fb(g,F,u0,u1,v0,v0+f,s-.02,s+.04,me);fb(g,F,u0,u1,v1-f,v1,s-.02,s+.04,me);fb(g,F,u0,u0+f,v0,v1,s-.02,s+.04,me);fb(g,F,u1-f,u1,v0,v1,s-.02,s+.04,me)}
+ if(!KIT.lite&&o.type!=='simple'&&w>.7){const um=(u0+u1)/2;fb(g,F,um-.04,um+.04,v0,v1,s-.02,s+.04,me)}
+ if(!KIT.lite&&o.type==='atelier'){for(let k=1;k<4;k++){const uu=u0+w*k/4;fb(g,F,uu-.025,uu+.025,v0,v1,s-.01,s+.03,me)}}
+ const nb=KIT.lite?0:o.bois??(h>1.6?2:1);for(let k=1;k<=nb;k++){const vv=v0+h*k/(nb+1);fb(g,F,u0,u1,vv-.025,vv+.025,s-.01,s+.03,me)}
+ if(!KIT.lite&&o.imposte){const vv=v1-h*.22;fb(g,F,u0,u1,vv-.04,vv+.04,s-.02,s+.04,me)}
  // appui saillant
- if(o.appui!==false){const ac=col(o.appui||shade(o.mur||'#d8cbb0',.94));fb(g,F,u0-.08,u1+.08,v0-.1,v0,-.02,.12,ac,col(shade(o.appui||o.mur||'#d8cbb0',1.03)))}
+ if(o.appui!==false){const ac=col(o.appui||shade(o.mur||'#d8cbb0',.94));if(KIT.lite)fq(g,F,u0-.08,v0-.1,u1+.08,v0,.06,ac);else fb(g,F,u0-.08,u1+.08,v0-.1,v0,-.02,.12,ac,col(shade(o.appui||o.mur||'#d8cbb0',1.03)))}
  // linteau, arc ou clé
  if(o.linteau){const lc=col(o.linteau.c||shade(o.mur||'#d8cbb0',1.04));fb(g,F,u0-.12,u1+.12,v1,v1+.2,0,.04,lc);if(o.linteau.cle)fb(g,F,(u0+u1)/2-.13,(u0+u1)/2+.13,v1-.02,v1+.3,0,.07,lc);
   if(o.linteau.fronton){const a=P(F,u0-.18,v1+.22,.07),b=P(F,u1+.18,v1+.22,.07),c=P(F,(u0+u1)/2,v1+.62,.07);T3(g,a,b,c,lc,N3(F));fb(g,F,u0-.2,u1+.2,v1+.2,v1+.26,0,.12,lc)}}
  // garde-corps de porte-fenêtre (balconnet)
- if(o.garde){const gc=col(o.garde.c||'#2e3135'),gh=.95;fb(g,F,u0,u1,v0+gh-.05,v0+gh,.02,.1,gc);fb(g,F,u0,u1,v0+.12,v0+.17,.02,.08,gc);for(let uu=u0+.12;uu<u1-.05;uu+=.16)fb(g,F,uu-.015,uu+.015,v0+.12,v0+gh,.04,.07,gc)}
+ if(o.garde){const gc=col(o.garde.c||'#2e3135'),gh=.95;fb(g,F,u0,u1,v0+gh-.05,v0+gh,.02,.1,gc);if(KIT.lite)fq(g,F,u0,v0+.12,u1,v0+gh-.05,.05,col(shade(o.garde.c||'#2e3135',1.25)));else fb(g,F,u0,u1,v0+.12,v0+.17,.02,.08,gc);for(let uu=u0+.12;uu<u1-.05;uu+=.16)fb(g,F,uu-.015,uu+.015,v0+.12,v0+gh,.04,.07,gc)}
  // volets ouverts contre le mur
- if(o.volet){const vc=col(o.volet.c),vd=col(shade(o.volet.c,.8)),hw=w/2;for(const sd of[-1,1]){const a=sd<0?u0-hw-.02:u1+.02,b=a+hw;fb(g,F,a,b,v0,v1,.02,.07,vc);
-   if(o.volet.t==='persienne'){for(let vv=v0+.15;vv<v1-.1;vv+=.14)fb(g,F,a+.05,b-.05,vv,vv+.03,.07,.085,vd)}
+ if(o.volet){const vc=col(o.volet.c),vd=col(shade(o.volet.c,.8)),hw=w/2;for(const sd of[-1,1]){const a=sd<0?u0-hw-.02:u1+.02,b=a+hw;if(KIT.lite){fq(g,F,a,v0,b,v1,.05,vc);continue}fb(g,F,a,b,v0,v1,.02,.07,vc);
+   if(KIT.lite){}else if(o.volet.t==='persienne'){for(let vv=v0+.17;vv<v1-.1;vv+=.21)fb(g,F,a+.05,b-.05,vv,vv+.03,.07,.085,vd)}
    else{for(const t of[.18,.5,.82])fb(g,F,a+.04,b-.04,v0+h*t-.04,v0+h*t+.04,.07,.09,vd);fb(g,F,a+.06,b-.06,v0+.12,v1-.12,.07,.075,vd)}}}}
-KIT.win=win;
+KIT.win=win;KIT.lite=0;
 /* porte : battants en bois à panneaux, imposte vitrée, encadrement */
-function door(g,F,u0,v0,u1,v1,o){const dp=o.dp||.3,wc=col(o.c||'#6b4a2a'),dk=col(shade(o.c||'#6b4a2a',.78)),rv=col(o.rv||shade(o.mur||'#d8cbb0',.84)),w=u1-u0,h=v1-v0;
+function door(g,F,u0,v0,u1,v1,o){if(o.arc)arc(g,F,u0,u1,v1,Math.min(o.arc,(u1-u0)/2),col('#f4f1ea',1),.004,(o.dp||.3)-.05);const dp=o.dp||.3,wc=col(o.c||'#6b4a2a'),dk=col(shade(o.c||'#6b4a2a',.78)),rv=col(o.rv||shade(o.mur||'#d8cbb0',.84)),w=u1-u0,h=v1-v0;
  reveal(g,F,u0,v0,u1,v1,dp,rv);const ih=o.imposte?h*.2:0;fq(g,F,u0,v0,u1,v1-ih,-dp,wc);if(ih){fq(g,F,u0,v1-ih,u1,v1,-dp,col(STYLE.VITRE));fb(g,F,u0,u1,v1-ih-.06,v1-ih,-dp,-dp+.06,dk)}
  const n=w>1.6?2:1;for(let k=0;k<n;k++){const a=u0+w*k/n,b=a+w/n;fb(g,F,a+.12,b-.12,v0+.2,v0+(h-ih)*.45,-dp,-dp+.05,dk);fb(g,F,a+.12,b-.12,v0+(h-ih)*.55,v1-ih-.15,-dp,-dp+.05,dk)}
  if(n>1){const um=(u0+u1)/2;fb(g,F,um-.03,um+.03,v0,v1-ih,-dp,-dp+.06,dk)}
@@ -138,7 +141,7 @@ KIT.mansard=(g,w,d,H,o)=>{const hb=o.hb||3.1,ins=o.ins||.75,sl=col(o.ardoise||'#
 /* toit plat avec acrotère */
 KIT.flat=(g,w,d,H,o)=>{const c=col(o.c||'#9a9890'),a=col(o.acro||'#d9d6ce');g.box(null,0,H,0,w,.08,d,c);for(const[x,z,ww,dd]of[[0,d/2-.12,w,.24],[0,-d/2+.12,w,.24],[w/2-.12,0,.24,d],[-w/2+.12,0,.24,d]])g.box(null,x,H,z,ww,.55,dd,a);return .55};
 /* génoise provençale : 2 ou 3 rangs de tuiles en encorbellement sous l'égout */
-KIT.genoise=(g,F,w,v,rangs,c)=>{const tc=col(c),td=col(shade(c,.7));for(let r=0;r<rangs;r++){const s0=r*.1,vv=v+r*.12;fb(g,F,-.05,w+.05,vv,vv+.12,s0,s0+.12,td);for(let u=.06;u<w;u+=.16)fb(g,F,u,u+.1,vv+.02,vv+.12,s0+.1,s0+.14,tc)}};
+KIT.genoise=(g,F,w,v,rangs,c)=>{const tc=col(c),td=col(shade(c,.7));for(let r=0;r<rangs;r++){const s0=r*.1,vv=v+r*.12;fb(g,F,-.05,w+.05,vv,vv+.12,s0,s0+.12,td);if(KIT.lite)fq(g,F,-.05,vv+.02,w+.05,vv+.12,s0+.13,tc);else for(let u=.06;u<w;u+=.16)fb(g,F,u,u+.1,vv+.02,vv+.12,s0+.1,s0+.14,tc)}};
 /* cheminée avec couronnement et mitrons */
 KIT.chem=(g,x,z,y0,h,w,d,c,pots)=>{const cl=col(c),ct=col(shade(c,1.1));g.box(null,x,y0,z,w,h,d,cl);g.box(null,x,y0+h,z,w+.14,.14,d+.14,ct);for(let k=0;k<(pots||0);k++){const px=x-w/2+(k+.5)*w/pots;g.cyl(null,px,y0+h+.14,z,.11,.09,.35,7,col('#b5633f'))}};
 })();

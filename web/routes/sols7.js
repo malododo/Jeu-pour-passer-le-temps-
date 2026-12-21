@@ -1,0 +1,64 @@
+/* SOL UNIQUE DES VILLES ET DES ROUTES (refonte) — remplace, près de la caméra, l'empilement de bandes de
+   chaussée, de trottoir, d'éventails de carrefour et de disques de place par UNE seule surface : le terrain.
+   Une fenêtre carrée autour de la caméra contient, pour chaque mètre, la distance signée au bord de la
+   chaussée la plus proche (négative dessus). Le terrain lit cette carte et peint chaussée, bordure, trottoir,
+   parvis : il n'y a plus rien à raccorder, donc plus de trou, de chevauchement ni de sol qui perce.
+   Les angles de trottoir sont arrondis par un minimum lissé entre deux rues qui se croisent.
+   Au loin (hors fenêtre) et sur les ponts, les bandes d'origine restent affichées. */
+'use strict';
+const URB={N:1024,cx:1e9,cz:1e9,T:0,ver:0,seen:-1,on:false,ms:0};
+(function(){
+const N=URB.N;let A=null,B=null,D1,D2,DC,G1,G2,SF,SW,PD,QD;
+/* rues qui se prolongent l'une l'autre : même groupe (pas d'arrondi entre elles) */
+function groups(){const n=RD.edges.length,p=new Int32Array(n);for(let i=0;i<n;i++)p[i]=i;const f=i=>{while(p[i]!==i)i=p[i]=p[p[i]];return i};
+ for(const nd of RD.nodes){const L=[];for(const id of nd.e){const e=RD.edges[id];if(!e||e.dead||e.cut||!e.on)continue;const P=e.pts,q=e.a===nd.id?P[1]:P[P.length-2];if(!q)continue;L.push([id,Math.atan2(q.z-nd.z,q.x-nd.x)])}
+  const C2=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){let d=Math.abs(L[i][1]-L[j][1]);if(d>Math.PI)d=6.28318-d;if(d>2.35||L.length===2)C2.push([d,i,j])}
+  C2.sort((a,b)=>b[0]-a[0]);const used=new Set();for(const[,i,j]of C2){if(used.has(i)||used.has(j))continue;used.add(i);used.add(j);p[f(L[i][0])]=f(L[j][0])}}
+ return i=>f(i)}
+URB.build=function(cx,cz,T){const t0=performance.now();const M=N*N,S=N*T,ox=cx-S/2,oz=cz-S/2;
+ if(!A){A=new Uint8Array(M*4);B=new Uint8Array(M*4);D1=new Float32Array(M);D2=new Float32Array(M);DC=new Float32Array(M);SF=new Float32Array(M);SW=new Float32Array(M);PD=new Float32Array(M);QD=new Float32Array(M);G1=new Int32Array(M);G2=new Int32Array(M)}
+ D1.fill(99);D2.fill(99);DC.fill(99);SF.fill(0);SW.fill(0);PD.fill(99);QD.fill(-99);G1.fill(-1);G2.fill(-1);
+ const y=year(),tn=1,grp=(URB.gv===URB.ver&&URB.gf)||(URB.gf=groups());URB.gv=URB.ver;const near=(x,z,m)=>x>ox-m&&x<ox+S+m&&z>oz-m&&z<oz+S+m;
+ const deck=typeof PONT!=='undefined'&&PONT.deckAt?(x,z)=>PONT.deckAt(x,z)!=null:()=>false;
+ /* distance à un segment : appelle f(k, d) pour chaque texel à moins de R */
+ const seg=(ax,az,bx,bz,R,f)=>{const i0=Math.max(0,Math.floor((Math.min(ax,bx)-R-ox)/T)),i1=Math.min(N-1,Math.ceil((Math.max(ax,bx)+R-ox)/T)),j0=Math.max(0,Math.floor((Math.min(az,bz)-R-oz)/T)),j1=Math.min(N-1,Math.ceil((Math.max(az,bz)+R-oz)/T));
+  const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1e-9,R2=R*R;for(let j=j0;j<=j1;j++){const z=oz+(j+.5)*T-az;for(let i=i0;i<=i1;i++){const x=ox+(i+.5)*T-ax;let q=(x*dx+z*dz)/l2;q=q<0?0:q>1?1:q;const px=x-dx*q,pz=z-dz*q,d=px*px+pz*pz;if(d<R2)f(j*N+i,Math.sqrt(d),x,z)}}};
+ for(const e of RD.edges){if(!e||e.dead||e.cut||!e.on)continue;const P=e.pts,m=P[P.length>>1];if(!near(m.x,m.z,(e.len||0)/2+40))continue;
+  const rue=e.kind==='rue',hw=e.av?5.4:rue?3.6:RDhw(e,3.1),sw=rue?(e.av?2.4:1.8):0,R=hw+8,g=grp(e.id),t=RD.nodes[e.a].town,core=t&&Math.hypot(m.x-t.x,m.z-t.z)<t.Rs*.45;
+  const sf=(e.ped&&y>=1975)?.25:y<1910?(rue?.5:0):(y<1950&&rue&&core)?.5:((y<1925&&!rue)||(e.rank===3&&y<1950))?0:1;
+  const put=(k,dc)=>{const d=dc-hw;if(g===G1[k]){if(d<D1[k]){D1[k]=d;DC[k]=dc;SF[k]=sf;SW[k]=sw}}else if(d<D1[k]){D2[k]=D1[k];G2[k]=G1[k];D1[k]=d;G1[k]=g;DC[k]=dc;SF[k]=sf;SW[k]=sw}else if(d<D2[k]){D2[k]=d;G2[k]=g}};
+  for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],L=Math.hypot(b.x-a.x,b.z-a.z);if(!near((a.x+b.x)/2,(a.z+b.z)/2,L/2+20))continue;
+   const n=Math.max(1,Math.ceil(L/5));let st=null;/* les tronçons posés sur un pont ou un viaduc ne se peignent pas sur le sol */
+   for(let q=0;q<=n;q++){const ok=q<n&&!deck(a.x+(b.x-a.x)*(q+.5)/n,a.z+(b.z-a.z)*(q+.5)/n);if(ok&&st===null)st=q;if(!ok&&st!==null){seg(a.x+(b.x-a.x)*st/n,a.z+(b.z-a.z)*st/n,a.x+(b.x-a.x)*q/n,a.z+(b.z-a.z)*q/n,R,put);st=null}}}}
+ /* parvis, places, allées, îlots pavés */
+ const pd=(k,d)=>{if(d<PD[k])PD[k]=d};
+ const disc=(x,z,r)=>{if(near(x,z,r+8))seg(x,z,x,z,r+8,(k,d)=>pd(k,d-r))};
+ const rect=(x,z,w,l,ry)=>{if(!near(x,z,w+l))return;const c=Math.cos(ry),s=Math.sin(ry);seg(x,z,x,z,Math.hypot(w,l)/2+8,(k,_,dx,dz)=>{const u=Math.abs(dx*c-dz*s)-w/2+1.2,v=Math.abs(dx*s+dz*c)-l/2+1.2;pd(k,Math.hypot(Math.max(u,0),Math.max(v,0))+Math.min(0,Math.max(u,v))-1.2)})};
+ for(const t of W.towns){if(!near(t.x,t.z,t.Rs+60))continue;if(!t.pf&&townCount(t)&&typeof TOWN_PLAN!=='undefined')disc(t.x,t.z,TOWN_PLAN[t.tier].r0-1);for(const p of t.places||[])disc(p.x,p.z,p.r)}
+ for(const s of URB.fill||[])rect(s.x,s.z,s.w,s.l,s.ry);
+ for(const m of W.marks){const q=URB.pads[m.type];if(!q||!q.r||(m.y0&&y<m.y0))continue;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0),r=q.r;rect(m.x+r[0]*c+r[1]*s,m.z-r[0]*s+r[1]*c,r[2],r[3],m.ry||0)}
+ for(const Q of W.paths||[]){if(Q.y0&&y<Q.y0)continue;const p=Q.pts;if(!p.length||!near(p[0].x,p[0].z,200))continue;for(let i=1;i<p.length;i++)seg(p[i-1].x,p[i-1].z,p[i].x,p[i].z,Q.w/2+8,(k,d)=>pd(k,d-Q.w/2))}
+ /* quais : bande pavée côté terre, terrain effacé côté eau */
+ if(typeof QUAI!=='undefined')for(const w of QUAI.walls){const p=w.pts;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];if(!near(a.x,a.z,60)||Math.hypot(b.x-a.x,b.z-a.z)>22)continue;const nx=a.nx,nz=a.nz;
+  seg(a.x,a.z,b.x,b.z,12,(k,d,x,z)=>{const s=x*nx+z*nz;if(s<=0)pd(k,d-9);else if(d<Math.abs(QD[k]))QD[k]=d})}}
+ /* encodage */
+ const enc=v=>{const q=(v/16+.5)*255;return q<0?0:q>255?255:q+.5|0},K=6.5;
+ for(let k=0;k<M;k++){let a=D1[k];const b=D2[k],h=K-(b-a);if(h>0&&a<4)a-=h*h/(4*K);const o=k*4;A[o]=enc(a);A[o+1]=SF[k]*255;A[o+2]=SW[k]*31.875;A[o+3]=Math.min(255,DC[k]*16);B[o]=enc(Math.min(PD[k],7.9));B[o+1]=QD[k]>0?Math.min(255,QD[k]*20):0;B[o+2]=0;B[o+3]=255}
+ E.urbTex(A,B,N,ox,oz,S);URB.cx=cx;URB.cz=cz;URB.T=T;URB.seen=URB.ver;URB.ms=performance.now()-t0};
+URB.frame=function(){const c=E.cam;if(!(W.gv>=7)||!RD.edges.length||window.URB_OFF||c.dist>1500){if(URB.on){URB.on=false;E.urbOn(0)}return}
+ const T=c.dist<(URB.T===1?520:440)?1:2,S=N*T;if(!URB.on||T!==URB.T||URB.seen!==URB.ver||Math.max(Math.abs(c.tx-URB.cx),Math.abs(c.tz-URB.cz))>S*.16){URB.build(Math.round(c.tx/32)*32,Math.round(c.tz/32)*32,T);URB.on=true;E.urbOn(1)}};
+{const _b=RD.buildMesh;RD.buildMesh=function(){const r=_b.apply(this,arguments);URB.ver++;return r}}
+{const _p=placesBuild;placesBuild=function(){const k=PLC.key;_p();if(PLC.key!==k)URB.ver++}}
+{const _so=sceneObjs;sceneObjs=function(){const o=_so();try{URB.frame()}catch(e){console.error(e)}return o}}
+})();
+/* monuments : la dalle plate autour d'une église ou d'une mairie n'est plus un objet posé sur la rue,
+   elle devient un parvis peint dans le sol unique (les rues passent devant, le trottoir la contourne) */
+URB.pads={};
+URB.markMesh=function(type){let q=URB.pads[type];if(q)return q.m;let g=null;try{g=markGeo(type)}catch(e){}if(!g||!g.i.length)return(URB.pads[type]={m:MOD.mark[type],r:null}).m;
+ const I=[],P=g.p,K=g.c;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,n=0;const jardin=/jardin|port|plage|cimetiere|stade|giverny|marina|falaises/.test(type);
+ for(let i=0;i<g.i.length;i+=3){const a=g.i[i],b=g.i[i+1],c=g.i[i+2],ya=P[a*3+1],yb=P[b*3+1],yc=P[c*3+1];let cut=false;
+  if(!jardin&&ya<=.62&&yb<=.62&&yc<=.62){const ux=P[b*3]-P[a*3],uz=P[b*3+2]-P[a*3+2],vx=P[c*3]-P[a*3],vz=P[c*3+2]-P[a*3+2],ar=Math.abs(ux*vz-uz*vx)/2,r=K[a*4],gr=K[a*4+1],bl=K[a*4+2],beige=r>.5&&r>=gr-.02&&gr>=bl&&r-bl<.4;
+   const ext=Math.max(Math.hypot(ux,uz),Math.hypot(vx,vz));if(beige&&(ar>14||(ar<.6&&ext>9))){cut=true;if(ar>14){n++;for(const v of[a,b,c]){x0=Math.min(x0,P[v*3]);x1=Math.max(x1,P[v*3]);z0=Math.min(z0,P[v*3+2]);z1=Math.max(z1,P[v*3+2])}}}}
+  if(!cut)I.push(a,b,c)}
+ if(!n)return(URB.pads[type]={m:MOD.mark[type],r:null}).m;g.i=I;q=URB.pads[type]={m:E.mesh(g),r:[(x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0]};URB.ver++;return q.m};
+{const _mo=markObjs;markObjs=function(){const L=_mo();if(!(W.gv>=7)||window.URB_OFF)return L;const c=E.cam;for(const o of L){if(o._u===undefined&&Math.hypot(o.x-c.tx,o.z-c.tz)<1400){o._u=1;o.m=URB.markMesh(o.type)}}return L}}

@@ -222,7 +222,7 @@ C7.region=(x,z)=>{if(!C7.grid)return'idf';return C7.RC[C7.near(C7.grid.REG7,x,z)
  const H=C7.gen(this,seed,r);this.H0=H;this.Hh=Float32Array.from(H);C7.genH=null;
  const nf=this.nf;this.forestN=(x,z)=>.62*nf(x/420,z/420)+.38*nf(x/110+20,z/110);this.riverZ=null;
  REG.coast=C7.coastSz;REG.alp=(x,z)=>C7.grid?C7.bil(C7.grid.ALP,x,z):0;REG.box={x0:18000,x1:WD.MW,z0:8000,z1:18600};REG.lake=null;
- const T=[performance.now()],tk=()=>T.push(performance.now());tk();this.marks=[];this.placeTowns(r);tk();this.placeInds(r);tk();RD.gen(r);tk();for(const t of this.towns)makeSlots(t);tk();this.placeMarks(r);tk();if(typeof R7!=='undefined'){R7.check();R7.imprint();if(typeof PONT!=='undefined')PONT.analyse(true);RD.mkGrid();try{blockFootprints(this)}catch(e){console.error(e)}}tk();this.placeTrees(r);tk();
+ const T=[performance.now()],tk=()=>T.push(performance.now());tk();this.marks=[];this.placeTowns(r);tk();this.placeInds(r);tk();RD.gen(r);tk();for(const t of this.towns)makeSlots(t);tk();this.placeMarks(r);tk();if(typeof R7!=='undefined'){R7.check();R7.imprint();if(typeof PONT!=='undefined')PONT.analyse(true);if(typeof QUAI!=='undefined'){QUAI.find();QUAI.creuser();QUAI.dirty=true}RD.mkGrid();try{blockFootprints(this)}catch(e){console.error(e)}}tk();this.placeTrees(r);tk();
  this.genT=T.map((v,i)=>i?Math.round(v-T[i-1]):Math.round(v-t00))}}
 {const _pt=W.placeTowns;W.placeTowns=function(r){if(!C7.on())return _pt.call(this,r);C7.place(this,r);this.Hh.set(this.H0);if(this.towns[0]&&this.towns[0].tier===0)carveSeine(this.towns[0])}}
 {const _ra=regionAt;regionAt=function(x,z){if(!C7.on())return _ra(x,z);return C7.REGOLD[C7.region(x,z)]}}
