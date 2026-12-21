@@ -7,7 +7,8 @@
 const REG={coast:null,alp:null};
 function coastZ(x){return REG.coast?REG.coast(x):1e9}
 /* 0 Île-de-France · 1 Alpes · 2 Côte d'Azur · 3 Provence */
-function regionAt(x,z){if(!(W.gv>=6))return 0;const MW=WD.MW,MD=WD.MD;if(x>MW*.3&&z>coastZ(x)-3200)return 2;if(x<MW*.34&&z>MD*.68)return 3;if(x>MW*.62&&z<coastZ(x)-2500)return 1;return 0}
+function regionAt(x,z){if(!(W.gv>=6))return 0;const MW=WD.MW,MD=WD.MD;/* frontières ondulées, pas de lignes droites */const n1=Math.sin(z*.0013)*700+Math.sin(z*.0037+1.3)*380+Math.sin(z*.0091+.4)*150,n2=Math.sin(x*.0014+.7)*650+Math.sin(x*.0041)*340+Math.sin(x*.0097+2.1)*140;
+ if(x>MW*.3+n1&&z>coastZ(x)-3200+n2)return 2;if(x<MW*.34+n1&&z>MD*.68+n2)return 3;if(x>MW*.62+n1&&z<coastZ(x)-2500+n2)return 1;return 0}
 function alpF(x,z){return W.gv>=6&&REG.alp?REG.alp(x,z):0}
 
 function regionsTerrain(H,NX,NZ,G,seed,r){const MW=WD.MW,MD=WD.MD,nc=mkNoise(seed+31),nm=mkNoise(seed+32),nv=mkNoise(seed+33),nh=mkNoise(seed+34);
