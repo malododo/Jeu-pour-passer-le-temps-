@@ -41,7 +41,7 @@ function linkPlan(A,B){const L=lkState();L.b=B;const P={ok:true,why:'',items:[],
  opts();hint();openPanel(linkPanel);if(!P.ok)toast(P.why,'bad')}
 function lkPlanBus(P){const{A,B}=P,taken=[],veh=lkBusVeh(A===B&&A.tier<=1);if(!veh){P.ok=false;P.why='Aucun bus disponible';return}
  let stops;
- if(A===B){const R=A.Rs,a0=A.ang||0;if((W.gv|0)>=6){/* ligne urbaine : boucle d'arrêts rapprochés autour du centre */const n=A.tier<=1?8:A.tier===2?5:3,rr=Math.min(R*.45,n*200/6.283);stops=lkStops(A,[[A.x,A.z],...Array.from({length:n},(_,k)=>[A.x+Math.cos(a0+k/n*6.283)*rr,A.z+Math.sin(a0+k/n*6.283)*rr])],taken)}else stops=lkStops(A,[[A.x+Math.cos(a0)*R*.15,A.z+Math.sin(a0)*R*.15],...[0,2.1,4.2].map(k=>[A.x+Math.cos(a0+k)*R*.55,A.z+Math.sin(a0+k)*R*.55])],taken)}
+ if(A===B){const R=A.Rs,a0=A.ang||0;if((W.gv|0)>=6){/* ligne urbaine : boucle d'arrêts rapprochés autour du centre, ou du quartier le plus mal desservi */const C0=window.__lkCenter||{x:A.x,z:A.z},n=A.tier<=1?8:A.tier===2?5:3,rr=Math.min(R*.45,n*200/6.283);stops=lkStops(A,[[C0.x,C0.z],...Array.from({length:n},(_,k)=>[C0.x+Math.cos(a0+k/n*6.283)*rr,C0.z+Math.sin(a0+k/n*6.283)*rr])],taken)}else stops=lkStops(A,[[A.x+Math.cos(a0)*R*.15,A.z+Math.sin(a0)*R*.15],...[0,2.1,4.2].map(k=>[A.x+Math.cos(a0+k)*R*.55,A.z+Math.sin(a0+k)*R*.55])],taken)}
  else{const ab=Math.atan2(B.z-A.z,B.x-A.x),gv6=(W.gv|0)>=6;
   /* nouvelles parties : un arrêt tous les ~200 m dans la ville (chaque arrêt ne dessert que 100 m à pied) */
   const tg=(T,dir)=>{if(!gv6)return dir<0?[[T.x-Math.cos(ab)*T.Rs*.45,T.z-Math.sin(ab)*T.Rs*.45],[T.x+Math.cos(ab)*T.Rs*.1,T.z+Math.sin(ab)*T.Rs*.1]]:[[T.x-Math.cos(ab)*T.Rs*.1,T.z-Math.sin(ab)*T.Rs*.1],[T.x+Math.cos(ab)*T.Rs*.45,T.z+Math.sin(ab)*T.Rs*.45]];

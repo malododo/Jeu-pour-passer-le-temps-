@@ -65,7 +65,7 @@ const SEG1=`
 
  if(uAut>0.&&(uMode==0||uMode==6)){float gd=vC.g-max(vC.r,vC.b);if(gd>.05){float h=hs(floor(vT.xz*.21)+floor(vW.xz*.05));vec3 au=pow(mix(vec3(.82,.36,.1),vec3(.93,.7,.18),h),vec3(2.2));c=mix(c,au*(.35+length(c)*1.6),uAut*smoothstep(.05,.14,gd)*(.55+.45*h));}}
  if(uAut>0.&&uMode==1)c*=mix(vec3(1.),vec3(1.12,.98,.72),uAut*.45);
- if(uSnow>0.&&(uMode==1||uMode==0||uMode==9||uMode==4||uMode==5||uMode==6||uMode==8)&&n.y>.55&&vW.y>.6){float k=smoothstep(.55,.85,n.y)*uSnow*(.75+.25*vn(vW.xz*.3));c=mix(c,vec3(.92,.94,.97),k);}
+ if(uSnow>0.&&(uMode==1||uMode==0||uMode==9||uMode==4||uMode==5||uMode==6||uMode==8)&&n.y>.55&&vW.y>.6){float k=smoothstep(.55,.85,n.y)*uSnow*(.75+.25*vn(vW.xz*.3));if(uMode==1&&vA>.4)k*=smoothstep(140.,260.,vW.y);/* pas de neige au bord de la Méditerranée */if(uMode==1&&vA>.2&&vA<.4)k=max(k,uSnow*smoothstep(260.,360.,vW.y+(vn(vW.xz*.01)-.5)*80.)*(1.-smoothstep(.6,.9,1.-n.y)*.6));/* hiver : la neige descend dans les Alpes */c=mix(c,vec3(.92,.94,.97),k);}
 `,SEG2=` if(uMode==4&&abs(vLN.y)<.5){bool sx=abs(vLN.x)>.5;float u=sx?vL.z:vL.x,y=vL.y,hw=sx?vH.z:vH.x;vec3 n0=n;
   if(fdT>0.){vec2 wu=vec2(u+hw,y);float ly=vA>.995?0.:vA>.985?3.:vA>.975?0.:vA>.955?0.:vA>.935?1.:vA>.85?0.:2.;float sc=(ly==1.||ly==2.)?1.5:ly==3.?3.4:3.;
    c*=mix(vec3(1.),tD(wu/sc,ly),(ly==0.?.6:.92)*fdT);if(y<.65&&vA>.9)c*=mix(vec3(1.),tD(wu/2.2,4.),.85*fdT);vec3 tn=tN(wu/sc,ly);n=normalize(n+(tangU(n)*tn.x+vec3(0.,1.,0.)*tn.y)*.55*fdT);nm=1.;}vec3 gl=mix(vec3(.05,.07,.1),vec3(.32,.4,.48),clamp(fract(y/3.1)*.6+.2,0.,1.));
