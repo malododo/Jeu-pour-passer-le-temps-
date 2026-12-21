@@ -1,3 +1,4 @@
+function GEO_FREE(){this.array=null}
 /* Rendu three.js : remplace l'ancien moteur WebGL en gardant la même interface (E.mesh, E.inst, E.render…).
    Matériaux PBR, éclairage d'environnement calculé depuis le ciel, ombres douces, bloom, occlusion ambiante. */
 'use strict';
@@ -213,6 +214,7 @@ const GRADE={uniforms:{tDiffuse:{value:null},sat:{value:1.12},night:{value:0},to
 
 Object.assign(E,{
  init(cv){this.cv=cv;let r;try{r=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',stencil:false})}catch(e){return false}
+  /* perte du contexte graphique (appli mise en arrière-plan sur Android) : on sauvegarde, puis on recharge proprement au retour */cv.addEventListener('webglcontextlost',e=>{e.preventDefault();window.__ctxLost=true;try{if(typeof save==='function')save()}catch(_){}},false);cv.addEventListener('webglcontextrestored',()=>{location.reload()},false);
   if(!r.capabilities.isWebGL2)return false;this.r=r;r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.setClearColor(0x9fb8cc);
   const S=this.scene=new T.Scene();this.cam3=new T.PerspectiveCamera(45,1,1,10000);
   this.sunL=new T.DirectionalLight(0xffffff,3);this.sunL.castShadow=true;this.sunL.shadow.mapSize.set(2048,2048);this.sunL.shadow.bias=-.0004;this.sunL.shadow.normalBias=.6;this.sunL.shadow.radius=2.5;S.add(this.sunL);S.add(this.sunL.target);
@@ -227,7 +229,8 @@ Object.assign(E,{
  setHeightMap(H,nx,nz,w,d){const a=new Uint16Array(H.length);for(let i=0;i<H.length;i++)a[i]=T.DataUtils.toHalfFloat(Math.max(-60000,Math.min(60000,H[i])));
   const t=new T.DataTexture(a,nx,nz,T.RedFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;if(this.hm)this.hm.dispose();this.hm=t;this.mapS=[w,d]},
  /* ---------- maillages ---------- */
- geo(P,N,Cc,I){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,N instanceof Int8Array));g.setAttribute('aC',new T.BufferAttribute(Cc,4,Cc instanceof Uint8Array));g.setIndex(new T.BufferAttribute(I,1));g.computeBoundingSphere();return g},
+ geo(P,N,Cc,I){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,N instanceof Int8Array));g.setAttribute('aC',new T.BufferAttribute(Cc,4,Cc instanceof Uint8Array));g.setIndex(new T.BufferAttribute(I,1));g.computeBoundingSphere();
+  /* mobile : une fois la géométrie envoyée à la carte graphique, on libère la copie en mémoire (jamais relue ensuite) */if(!window.__keepGeo){for(const k of['position','normal','aC'])g.getAttribute(k).onUpload(GEO_FREE);g.index.onUpload(GEO_FREE)}return g},
  /* mémoire : normales sur 1 octet, couleurs sur 1 octet, index sur 2 octets quand c'est possible (≈ moitié moins de mémoire) */
  pack(g){const nv=g.p.length/3,N=new Int8Array(nv*3),Cc=new Uint8Array(nv*4),gn=g.n,gc=g.c;
   for(let i=0;i<nv*3;i++){const v=gn[i];N[i]=v>=1?127:v<=-1?-127:Math.round(v*127)}

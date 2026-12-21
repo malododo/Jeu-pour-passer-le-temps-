@@ -535,7 +535,7 @@ function hud(){const m=$('money'),t=fmt(G.money);if(m.textContent!==t){m.textCon
  const nOff=(G.missions||[]).filter(m=>m.st==='offre').length,bd=$('misBd');bd.hidden=!nOff;bd.textContent=nOff;
  $('sunI').style.color=E.night>.5?'#9fb7ff':'#f0c34a'}
 function step(h){G.acc+=h;G.tod=((G.tod||0)+h/(SET.daylen*60))%1;while(G.acc>=MONTH){G.acc-=MONTH;monthTick()}for(const tr of G.trains)upTrain(tr,h);for(const b of G.buses)upBus(b,h);for(const b of RIV.buses)upBus(b,h);industrySmoke(h);updateXings(h)}
-function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;E.time+=dt;
+function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const dt=Math.min(.1,(now-last)/1000);last=now;E.time+=dt;
  if(playing&&G.spd>0){let s=dt*G.spd;while(s>1e-6){const h=Math.min(s,.1);step(h);s-=h}}
  const c=E.cam;
  if(!playing)c.yaw+=dt*.04;else camTick(dt);
