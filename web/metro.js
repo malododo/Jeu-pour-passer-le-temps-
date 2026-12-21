@@ -1,0 +1,46 @@
+/* ---------- Métro : stations souterraines dans les grandes villes (Paris dès 1900), rames invisibles sous terre ---------- */
+'use strict';
+RVEH.push(
+ {id:'met1',n:'Rame Sprague-Thomson',y:1900,vmax:45,cap:520,len:44,p:220000,run:24000,mod:'metro1',m:'metro',desc:'Les rames vertes et rouges du métro parisien.'},
+ {id:'met2',n:'Rame MP 59 sur pneus',y:1956,vmax:70,cap:640,len:76,p:480000,run:36000,mod:'metro1',m:'metro',desc:'Le métro sur pneus, silencieux et nerveux.'},
+ {id:'met3',n:'Rame MF 77',y:1978,vmax:80,cap:720,len:76,p:620000,run:42000,mod:'metro1',m:'metro',desc:'Grande capacité pour les lignes chargées.'},
+ {id:'met4',n:'Métro automatique',y:1998,vmax:80,cap:760,len:90,p:900000,run:50000,mod:'metro1',m:'metro',desc:'Sans conducteur, un train toutes les 90 secondes.'});
+for(const v of RVEH)RVEHI[v.id]=v;
+MOB_R.metro=[220,480];
+const METRO_COST=150000;/* station + part du tunnel */
+MODE_TXT.metro='Ligne de métro';
+LTYPES.met={n:'Métro',i:'Ⓜ',f:.85,d:'Souterrain : rapide, très capacitaire, idéal pour les villes denses.'};
+/* villes qui peuvent avoir un métro : Paris dès 1900, les grandes villes à partir de 1975 */
+function metroTown(x,z){let t=null,bd=1e9;for(const o of W.towns){const d=Math.hypot(o.x-x,o.z-z)-townRad(o);if(d<bd){bd=d;t=o}}return bd<40?t:null}
+function metroOK(t){const y=year();return t&&((t.tier===0&&y>=1900)||(t.tier<=1&&y>=1975))}
+/* point d'accroche : une avenue (trottoirs larges) si possible, sinon la rue la plus proche */
+function metroSnap(x,z){let best=null,bd=1e9;for(const e of RD.edges){if(e.cut||!e.on||!e.pts)continue;const pen=e.av?0:e.kind==='rue'?45:30;for(let i=1;i<e.pts.length-1;i++){const q=e.pts[i],d=Math.hypot(q.x-x,q.z-z);if(d>90)continue;if(d+pen<bd){bd=d+pen;best={e,i,s:e.cum[i],x:q.x,z:q.z}}}}return best}
+function metroCheck(x,z){const t=metroTown(x,z);if(!t)return{why:'Le métro se construit dans une ville'};
+ if(!metroOK(t))return{why:t.tier===0?'Le premier métro ouvre en 1900':t.tier<=1?'Métro possible dans '+t.name+' à partir de 1975':'Il faut une grande ville pour un métro'};
+ const sn=metroSnap(x,z);if(!sn)return{why:'Place l’entrée du métro au bord d’une rue'};
+ for(const s of RD.stops.values())if(s.m==='metro'&&Math.hypot(s.x-sn.x,s.z-sn.z)<260)return{why:'Une autre station est trop proche (260 m)'};
+ return{t,sn}}
+function placeMetro(ck){const{sn,t}=ck,e=sn.e,P=e.pts,a=P[Math.max(0,sn.i-1)],b=P[Math.min(P.length-1,sn.i+1)];
+ let dx=b.x-a.x,dz=b.z-a.z;{const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L}
+ /* l'entrée est sur le trottoir, à côté de la chaussée */const off=(e.av?5.4:e.kind==='rue'?3.6:3.1)+(e.av?1.3:.35),x=sn.x-dz*off,z=sn.z+dx*off;
+ let nm=stopName(sn.x,sn.z);nm=nm.replace(/^.*· /,'');if(t.tier!==0)nm=t.name+' · '+nm;
+ const used=new Set([...RD.stops.values()].filter(s=>s.m==='metro').map(s=>s.name));if(used.has(nm))for(const suf of[' – Nord',' – Sud',' – Est',' – Ouest',' II',' III']){if(!used.has(nm+suf)){nm+=suf;break}}
+ const st={id:G.nid++,bus:true,m:'metro',e:null,s:0,x,z,ang:Math.atan2(dz,dx),name:nm,cargo:{},served:false,towns:[],inds:[],n:1,y0:W.hAt(x,z)};
+ RD.stops.set(st.id,st);stopCatch(st);return st}
+{const _sc=stopCatch;stopCatch=function(st){if(st.m!=='metro')return _sc(st);st.towns=[];st.inds=[];W.towns.forEach((t,k)=>{if(Math.hypot(t.x-st.x,t.z-st.z)<townRad(t)+400)st.towns.push(k)})}}
+/* tracé : tunnel droit à 22 m sous la surface */
+function metroRoute(A,B){const L=Math.hypot(B.x-A.x,B.z-A.z),n=Math.max(2,Math.ceil(L/40)),P=[];for(let k=0;k<=n;k++){const t=k/n,x=A.x+(B.x-A.x)*t,z=A.z+(B.z-A.z)*t;P.push({x,z,y:W.hAt(x,z)-22})}return P}
+/* modèles : bouche de métro (style Guimard : balustrade verte, deux candélabres, enseigne « Métropolitain ») et rame */
+function metroKioskGeo(){const g=new Geo(),gr=C('#2f5a3e'),dk=C('#1f2a24'),am=C('#e8b23a'),st=C('#7d7a73'),wh=C('#efe6c8');
+ g.box(null,0,.02,0,7.2,.12,3.2,st);/* trémie */g.box(null,.4,-.4,0,5.2,.5,2.2,dk);
+ for(const s of[-1,1]){g.box(null,0,.12,s*1.5,6.6,1.05,.12,gr);g.box(null,-3.25,.12,s*.75,.12,1.05,1.5,gr)}
+ for(const s of[-1,1]){g.cyl(null,-3.1,.12,s*1.5,.09,.07,3.4,6,gr);g.ball(null,-3.1,3.6,s*1.5,.28,am,8)}
+ g.box(null,-3.1,2.8,0,.14,.55,3.2,gr);g.box(null,-3.05,2.86,0,.06,.4,2.6,wh);for(let i=0;i<g.p.length;i+=3){g.p[i]*=.7;g.p[i+2]*=.7}return g}
+function metroTrainGeo(v){const g=new Geo(),L=v.len,gn=C('#3f6b4a'),rd=C('#8a2f25'),win=C('#2a3440');g.box(null,0,.3,0,L,3,2.5,v.id==='met1'?gn:C('#d9dcd6'));for(const s of[-1,1])g.box(null,0,1.9,s*1.26,L*.9,.9,.05,win);g.box(null,0,.3,0,L*.98,.5,2.55,v.id==='met1'?rd:C('#2c5ea8'));return g}
+{const _bg=busGeo;busGeo=function(v){return v.m==='metro'?metroTrainGeo(v):_bg(v)}}
+{const _bm=buildModels;buildModels=function(){_bm();MOD.metroK=E.mesh(metroKioskGeo());for(const v of RVEH)if(v.m==='metro'&&!MOD.bus[v.id])MOD.bus[v.id]=E.mesh(busGeo(v))}}
+{const _sm=stopMats;stopMats=function(){_sm();if(!MOD.metroK)return;const ms=[...RD.stops.values()].filter(s=>s.m==='metro');E.inst(MOD.metroK,ms.length);for(const st of ms)E.put(MOD.metroK,M4.trs(st.x,W.hAt(st.x,st.z)+.05,st.z,-st.ang,1,1,1),1,1,1,1);E.flush(MOD.metroK)}}
+/* surimpression : rames visibles en pointillés sur le tracé quand on regarde la ville */
+function metroOverlay(oc,far){if(far>9000)return;for(const b of G.buses){const v=RVEHI[b.v];if(!v||v.m!=='metro'||!b.pos)continue;const[x,,z]=b.pos[0],p=E.proj(x,W.hAt(x,z)+2,z);if(!p||p.w>far*2.6+1800)continue;const l=G.lines.find(o=>o.id===b.line);
+ oc.fillStyle='#fff';oc.beginPath();oc.roundRect?oc.roundRect(p.x-6,p.y-4,12,8,3):oc.rect(p.x-6,p.y-4,12,8);oc.fill();oc.fillStyle=l?l.color:'#2f5a3e';oc.beginPath();oc.roundRect?oc.roundRect(p.x-4.5,p.y-2.5,9,5,2):oc.rect(p.x-4.5,p.y-2.5,9,5);oc.fill()}}
+{const _so=sceneObjs;sceneObjs=function(){const o=_so.apply(this,arguments);if(MOD.metroK)o.push({m:MOD.metroK,shadow:true});return o}}

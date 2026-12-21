@@ -33,6 +33,7 @@ function advisor(){G.adv=G.adv||{};const A=G.adv,y=year();
 const NEWS_V=28;
 function showNews(){const d=$('dlg');const old=G.gv&&G.gv<4;
  d.innerHTML='<div class="news"><h2>Quoi de neuf ?</h2><ul>'+
+  '<li><b>Ⓜ Le métro</b> : à Paris dès 1900 (puis dans les grandes villes dès 1975), des stations souterraines avec leurs bouches de métro et des noms réels (Châtelet, Bastille, Opéra…). Chaque station dessert 400 m alentour ; des rames de 500 voyageurs.</li>'+
   '<li><b>🏙 De vrais quartiers</b> : centre ancien avec vitrines, rues commerçantes, zone d’activités avec ses rues, cités de grands ensembles (dès 1958) sur pelouses arborées, pavillons. Stations-service, centres commerciaux et jardins publics reliés aux rues.</li>'+
   '<li><b>🏰 Chaque ville a ses monuments</b> : flèches de Chartres, flèche de fonte de Rouen, cathédrales de Reims, Amiens, Laon, Beauvais, Palais des Papes, Gros-Horloge, Negresco, Carlton, Bastille de Grenoble, Palais de l’Isle, Saint-Joseph du Havre, châteaux royaux, forts de Vauban, maison de Monet… Églises savoyardes à bulbe, campaniles provençaux et baroque niçois dans les villages.</li>'+
   '<li><b>⛰ Montagnes habitées</b> : sommets enneigés, roche sur les pentes, forêts de sapins, hameaux de chalets, granges d’alpage, télésièges et pistes autour des stations de ski ; le relief continue au-delà du bord de la carte.</li>'+

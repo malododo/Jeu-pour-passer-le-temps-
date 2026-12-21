@@ -34,12 +34,12 @@ function restore(d){newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];
 
 /* ---------- outils ---------- */
 const TOOLV={rail:2,station:2,port:3,aero:4};
-const TNAME={link:'Liaison express',depot:'Dépôt',rail:'Voie',station:'Gare',road:'Route',stop:'Arrêt',port:'Port',aero:'Aéroport',demolish:'Démolir'};
-const HINTS={depot:'Touche un endroit d’une ville, près d’une rue. Le dépôt réduit de 25 % l’entretien des véhicules des lignes qui desservent la ville.',port:'Touche la rive d’un fleuve ou de la mer pour construire un port ('+PORT_COST.toLocaleString('fr-FR')+' €).',aero:'Touche un terrain plat, loin des maisons : la piste suit l’orientation de l’écran ('+AERO_COST.toLocaleString('fr-FR')+' €, dès 1929).',road:'Touche le point de départ (sur une route ou en pleine nature), puis le point d’arrivée. 60 €/m.',stop:'Touche une rue ou une route pour poser un arrêt de bus (2 000 €).',station:'Touche l’endroit voulu (ou fais glisser la carte), oriente avec ⟲ ⟳, puis <b>Construire</b>. Vert = possible, rouge = impossible.',
+const TNAME={link:'Liaison express',depot:'Dépôt',rail:'Voie',station:'Gare',road:'Route',stop:'Arrêt',port:'Port',aero:'Aéroport',metro:'Métro',demolish:'Démolir'};
+const HINTS={metro:'Touche une rue de Paris (dès 1900) ou d’une grande ville (dès 1975) pour ouvrir une station de métro (150 000 €, tunnel compris). Les stations se relient ensuite avec l’outil Lignes ; chaque station dessert environ 400 m alentour.',depot:'Touche un endroit d’une ville, près d’une rue. Le dépôt réduit de 25 % l’entretien des véhicules des lignes qui desservent la ville.',port:'Touche la rive d’un fleuve ou de la mer pour construire un port ('+PORT_COST.toLocaleString('fr-FR')+' €).',aero:'Touche un terrain plat, loin des maisons : la piste suit l’orientation de l’écran ('+AERO_COST.toLocaleString('fr-FR')+' €, dès 1929).',road:'Touche le point de départ (sur une route ou en pleine nature), puis le point d’arrivée. 60 €/m.',stop:'Touche une rue ou une route pour poser un arrêt de bus (2 000 €).',station:'Touche l’endroit voulu (ou fais glisser la carte), oriente avec ⟲ ⟳, puis <b>Construire</b>. Vert = possible, rouge = impossible.',
  lines:'Une ligne relie des arrêts ou des gares dans l’ordre. Les véhicules la parcourent en boucle.',veh:'Achète des bus et des trains pour tes lignes.',demolish:'Touche une voie, une gare ou un arrêt.'};
 function hint(){const h=$('hint');let t;
  if(UI.tool==='link')t=linkHint();
- else if(UI.lpick)t='Touche les '+({bus:'arrêts',rail:'gares',eau:'ports',air:'aéroports'}[UI.lpick.kind]||'arrêts, gares, ports ou aéroports')+' dans l’ordre. <b>'+UI.lpick.stops.length+'</b> choisi'+(UI.lpick.stops.length>1?'s':'')+'.';
+ else if(UI.lpick)t='Touche les '+({bus:'arrêts',rail:'gares',eau:'ports',air:'aéroports',metro:'stations de métro'}[UI.lpick.kind]||'arrêts, gares, ports ou aéroports')+' dans l’ordre. <b>'+UI.lpick.stops.length+'</b> choisi'+(UI.lpick.stops.length>1?'s':'')+'.';
  else if(UI.tool==='road')t=UI.rpend?'Vérifie le tracé puis touche <b>Construire</b>.':UI.ranchor?'Touche le point d’arrivée de la route.':HINTS.road;
  else if(UI.tool==='rail'){if(UI.topt.mode==='auto')t=UI.pend?'Vérifie le tracé puis touche <b>Construire</b>.':UI.apick?'Touche maintenant la gare d’arrivée.':'Touche la gare de départ puis la gare d’arrivée : le tracé se calcule tout seul.';
   else t=UI.pend?'Ajuste en touchant un autre point, puis <b>Construire</b>.':UI.anchor?'Touche le point d’arrivée.':'Touche un point de départ (bout de voie ou de gare), puis le point d’arrivée. Tu peux aussi glisser.'}
@@ -171,7 +171,7 @@ function indPanel(){const o=UI.sel.o,I=INDT[o.type];
 function segPanel(){const o=UI.sel.o;if(!TK.segs.has(o.id))return closePanel();const y=year(),up=TTYPE.map((t,i)=>[t,i]).filter(([t,i])=>i>o.type&&t.y<=y);
  setPanel(head('Voie '+TTYPE[o.type].n.toLowerCase())+'<div class="kv"><span>Longueur</span><b>'+Math.round(o.len)+' m</b><span>Rayon de courbe mini</span><b>'+(o.minR>5000?'ligne droite':Math.round(o.minR)+' m')+'</b><span>Vitesse limite</span><b>'+Math.round(o.vmax*3.6)+' km/h</b><span>Électrifiée</span><b>'+(o.elec?'oui':'non')+'</b></div>'+
   '<div class="acts">'+(!o.elec&&y>=ELEC.y?'<button class="btn" data-a="selec">Électrifier · '+fmtk(o.len*ELEC.c)+'</button>':'')+up.map(([t,i])=>'<button class="btn alt" data-a="supg" data-v="'+i+'">Passer en '+t.n+' · '+fmtk(o.len*(t.c-TTYPE[o.type].c))+'</button>').join('')+'</div>')}
-function linesPanel(){if(UI.lpick){const p=UI.lpick;setPanel(head(p.line?'Arrêts de '+p.line.name:'Nouvelle ligne')+'<p class="sub">Touche les '+({rail:'gares',bus:'arrêts de bus',eau:'ports',air:'aéroports'}[p.kind]||'arrêts, gares, ports ou aéroports')+' sur la carte, dans l’ordre.</p><div class="chips" style="margin-top:10px">'+
+function linesPanel(){if(UI.lpick){const p=UI.lpick;setPanel(head(p.line?'Arrêts de '+p.line.name:'Nouvelle ligne')+'<p class="sub">Touche les '+({rail:'gares',bus:'arrêts de bus',eau:'ports',air:'aéroports',metro:'stations de métro'}[p.kind]||'arrêts, gares, ports ou aéroports')+' sur la carte, dans l’ordre.</p><div class="chips" style="margin-top:10px">'+
   (p.stops.map((id,i)=>{const s=anyStop(id);return'<button class="chip" data-a="lrm" data-v="'+i+'">'+(i+1)+'. '+esc(s?s.name:'?')+' ×</button>'}).join('')||'<span class="chip">Rien de choisi</span>')+'</div>'+
   '<div class="acts"><button class="btn" data-a="lok"'+(p.stops.length<2?' disabled':'')+'>Valider</button><button class="btn alt" data-a="lcancel">Annuler</button></div>');return}
  setPanel(head('Lignes')+(G.lines.length?G.lines.map(l=>{const n=(l.bus?G.buses:G.trains).filter(t=>t.line===l.id).length;return'<button class="item" data-a="lopen" data-v="'+l.id+'">'+lineDot(l)+'<span><strong>'+esc(l.name)+'</strong><small>'+(l.bus?'Bus · ':'Train · ')+l.stops.map(id=>{const s=anyStop(id);return s?esc(s.name):'?'}).join(' → ')+'</small></span><small>'+n+' véh.</small></button>'}).join(''):'<p class="sub">Aucune ligne. Pose au moins deux arrêts de bus (ou deux gares reliées), puis crée une ligne.</p>')+
@@ -184,7 +184,7 @@ function linePanel(){const l=UI.sel.o;if(!G.lines.includes(l))return openPanel(l
 function vehPanel(){const all=[...G.buses,...G.trains];setPanel(head('Véhicules')+(all.length?all.map(t=>{const l=G.lines.find(x=>x.id===t.line);return'<button class="item" data-a="vopen" data-v="'+t.id+'"><span class="dot" style="background:'+(l?l.color:'#999')+'"></span><span><strong>'+esc(t.name)+' · '+esc(vehName(t))+'</strong><small>'+esc(statusTxt(t))+'</small></span><small class="'+(t.py>=0?'pos':'negv')+'">'+fmtk(t.py)+'</small></button>'}).join(''):'<p class="sub">Aucun véhicule pour l’instant.</p>')+
   '<div class="acts"><button class="btn" data-a="buy"'+(G.lines.length?'':' disabled')+'>Acheter un véhicule</button></div>'+(G.lines.length?'':'<p class="sub">Crée d’abord une ligne avec l’outil Lignes.</p>'))}
 function busComp(){const c=UI.comp,y=year(),line=G.lines.find(l=>l.id===c.line),lm=line?lineMode(line):'route',list=RVEH.filter(v=>v.y<=y&&vMode(v)===lm&&(!v.cg||can('freight'))),v=RVEHI[c.bus];
- setPanel(head({route:'Nouveau véhicule routier',eau:'Nouveau bateau',air:'Nouvel avion'}[lm])+'<h3>Ligne</h3><div class="chips">'+G.lines.filter(l=>l.bus&&lineMode(l)===lm).map(l=>'<button class="chip'+(l.id===c.line?' on':'')+'" data-a="cline" data-v="'+l.id+'">'+lineDot(l)+esc(l.name)+'</button>').join('')+'</div>'+
+ setPanel(head({route:'Nouveau véhicule routier',eau:'Nouveau bateau',air:'Nouvel avion',metro:'Nouvelle rame de métro'}[lm])+'<h3>Ligne</h3><div class="chips">'+G.lines.filter(l=>l.bus&&lineMode(l)===lm).map(l=>'<button class="chip'+(l.id===c.line?' on':'')+'" data-a="cline" data-v="'+l.id+'">'+lineDot(l)+esc(l.name)+'</button>').join('')+'</div>'+
   '<h3>Modèle</h3>'+list.map(m=>'<button class="item'+(m.id===c.bus?' on':'')+'" data-a="cbus" data-v="'+m.id+'"><span class="dot" style="background:'+(m.id===c.bus?'#e0552b':'#cfc7b2')+';width:14px;height:14px"></span><span><strong>'+esc(m.n)+'</strong><small>'+m.cap+(m.cg?' t de fret':' places')+' · '+m.vmax+' km/h · '+esc(m.desc)+'</small></span><small>'+fmtk(m.p)+'</small></button>').join('')+
   '<h3>Livrée</h3><div class="pal">'+LIVERIES.map(l=>'<button data-a="cliv" data-v="'+l+'" class="'+(l===c.liv?'on':'')+'" style="background:'+l+'" aria-label="Livrée"></button>').join('')+'</div>'+
   '<div class="kv" style="margin-top:12px"><span>Entretien</span><b>'+fmt(v.run)+'/an</b></div><div class="acts"><button class="btn" data-a="bbuy"'+(!line||G.money<v.p?' disabled':'')+'>Acheter · '+fmtk(v.p)+'</button><button class="btn alt" data-a="ccancel">Annuler</button></div>')}
@@ -303,7 +303,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
   case'lrm':UI.lpick.stops.splice(+v,1);if(!UI.lpick.stops.length&&!UI.lpick.line)UI.lpick.kind=null;hint();break;
   case'lcancel':UI.lpick=null;openPanel(linesPanel);hint();break;
   case'lok':{const p=UI.lpick;if(p.line){p.line.stops=p.stops.slice();for(const t of[...G.trains,...G.buses])if(t.line===p.line.id)t.k%=p.stops.length}
-   else{const n=G.lines.length+1,bus=p.kind!=='rail',m=p.kind==='eau'||p.kind==='air'?p.kind:undefined,pre={bus:'Bus ',rail:'Ligne ',eau:'Navette ',air:'Vol '}[p.kind]||'Ligne ';G.lines.push({id:G.nid++,name:pre+(G.lines.filter(l=>lineMode(l)===(m||(bus?'route':'rail'))).length+1),bus,m,color:LINE_COLS[(n-1)%LINE_COLS.length],stops:p.stops.slice()});
+   else{const n=G.lines.length+1,bus=p.kind!=='rail',m=p.kind==='eau'||p.kind==='air'||p.kind==='metro'?p.kind:undefined,pre={bus:'Bus ',rail:'Ligne ',eau:'Navette ',air:'Vol ',metro:'Métro '}[p.kind]||'Ligne ';G.lines.push({id:G.nid++,name:pre+(G.lines.filter(l=>lineMode(l)===(m||(bus?'route':'rail'))).length+1),bus,m,color:LINE_COLS[(n-1)%LINE_COLS.length],stops:p.stops.slice()});
     for(const id of p.stops){const s=anyStop(id);if(s&&s.bus)s.served=true}}
    UI.lpick=null;UI.ver++;checkObj();save();const nl=G.lines[G.lines.length-1];UI.sel={k:'line',o:nl};openPanel(linePanel);hint();break}
   case'lopen':UI.sel={k:'line',o:G.lines.find(l=>l.id===+v)};openPanel(linePanel);break;
@@ -358,7 +358,7 @@ function onTap(sx,sy){const t=UI.tool;
  if(t==='link')return linkTap(sx,sy);
  if(t==='station'){const w=pick(sx,sy);if(w){camGo(w[0],w[2]);vib(6)}return}
  if(UI.lpick){const p=UI.lpick;const s=pickThing(sx,sy,p.kind||undefined);const ok=s&&(s.k==='st'||s.k==='stop');
-  if(ok){const kind=s.k==='stop'?(s.o.m||'bus'):'rail';if(p.kind&&p.kind!==kind)return toast({bus:'Une ligne de bus relie des arrêts de bus',rail:'Une ligne ferroviaire relie des gares',eau:'Une ligne maritime relie des ports',air:'Une ligne aérienne relie des aéroports'}[p.kind],'bad');p.kind=kind;if(p.stops[p.stops.length-1]!==s.o.id)p.stops.push(s.o.id);openPanel(linesPanel);hint()}
+  if(ok){const kind=s.k==='stop'?(s.o.m||'bus'):'rail';if(p.kind&&p.kind!==kind)return toast({bus:'Une ligne de bus relie des arrêts de bus',rail:'Une ligne ferroviaire relie des gares',eau:'Une ligne maritime relie des ports',air:'Une ligne aérienne relie des aéroports',metro:'Une ligne de métro relie des stations de métro'}[p.kind],'bad');p.kind=kind;if(p.stops[p.stops.length-1]!==s.o.id)p.stops.push(s.o.id);openPanel(linesPanel);hint()}
   else toast('Touche un arrêt ou une gare','bad');return}
  if(t==='explore'||t==='lines'||t==='veh'){const s=pickThing(sx,sy);if(s)select(s);else if(t==='explore')closePanel();return}
  if(t==='stop'){const w=pick(sx,sy);if(!w)return;let sn=RD.snap(w[0],w[2],Math.max(10,30*wpp()));if(!sn)return toast('Touche une rue ou une route','bad');
@@ -367,6 +367,7 @@ function onTap(sx,sy){const t=UI.tool;
   {const near=[...RD.stops.values()].find(s=>Math.hypot(s.x-sn.x,s.z-sn.z)<35);if(near){select({k:'stop',o:near});return toast('L’arrêt « '+near.name+' » est juste là : plusieurs lignes peuvent s’y arrêter, inutile d’en poser un autre','bad')}}
   if(G.money<2000)return toast('Fonds insuffisants','bad');
   const st=placeStop(sn);spend(2000);toast('Arrêt « '+st.name+' » posé');G.pops.push({x:st.x,y:RD.y(st.x,st.z)+8,z:st.z,t:'−2 000 €',c:'#ffb59e',l:0});UI.ver++;checkObj();save();return}
+ if(t==='metro'){const w=pick(sx,sy);if(!w)return;const ck=metroCheck(w[0],w[2]);if(ck.why)return toast(ck.why,'bad');if(G.money<METRO_COST)return toast('Fonds insuffisants','bad');const st=placeMetro(ck);spend(METRO_COST,'stops');sfx('build');vib(12);toast('Station '+st.name+' construite','good');G.pops.push({x:st.x,y:W.hAt(st.x,st.z)+10,z:st.z,t:'−'+fmt(METRO_COST),c:'#ffb59e',l:0});UI.ver++;save();return}
  if(t==='port'||t==='aero'){const w=pick(sx,sy);if(!w)return;const cost=t==='port'?PORT_COST:AERO_COST;if(t==='aero'&&year()<1929)return toast('Les premières lignes aériennes arrivent en 1929','bad');
   const ang=t==='aero'?Math.round((-E.cam.yaw)/(Math.PI/12))*(Math.PI/12):0,ck=t==='port'?portCheck(w[0],w[2]):aeroCheck(w[0],w[2],ang);if(ck.why)return toast(ck.why,'bad');if(G.money<cost)return toast('Fonds insuffisants','bad');
   const st=placeTerminal(t==='port'?'eau':'air',w[0],w[2],t==='port'?ck.ang:ang,ck.h);spend(cost);sfx('build');vib(12);toast(st.name+' construit','good');G.pops.push({x:st.x,y:W.hAt(st.x,st.z)+14,z:st.z,t:'−'+fmt(cost).slice(0),c:'#ffb59e',l:0});UI.ver++;RD.needMesh=true;checkObj();save();return}
@@ -471,23 +472,25 @@ function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect
  /* icônes d'arrêts et de gares, visibles à toutes les distances */
  const linesOf=id=>G.lines.filter(l=>l.stops.includes(id));
  UI.pinsDone=[];const pin=(s,y,kind)=>{const p=E.proj(s.x,y,s.z);if(!onScr(p,30))return null;const dense=kind!=='rail'&&UI.tool!=='lines'&&UI.tool!=='stop'&&!UI.lpick&&(far>900||UI.pinsDone.some(q=>Math.abs(q[0]-p.x)<26&&Math.abs(q[1]-p.y)<26));if(!dense&&kind!=='rail')UI.pinsDone.push([p.x,p.y]);if(dense){const ls=G.lines.filter(l=>l.bus&&l.stops.includes(s.id));oc.fillStyle='#fff';oc.beginPath();oc.arc(p.x,p.y,far>2500?2.6:3.6,0,7);oc.fill();oc.fillStyle=ls.length?ls[0].color:'#2f5d8c';oc.beginPath();oc.arc(p.x,p.y,far>2500?1.7:2.5,0,7);oc.fill();return null}const ls=linesOf(s.id),R=far<1500?9.5:far<5000?8:6.5;
-  const bg=kind==='rail'?'#9a3f2c':s.m==='eau'?'#1f6f8b':s.m==='air'?'#5b4a8c':'#2f5d8c';
+  const bg=kind==='rail'?'#9a3f2c':s.m==='eau'?'#1f6f8b':s.m==='air'?'#5b4a8c':s.m==='metro'?'#2f5a3e':'#2f5d8c';
   oc.save();oc.translate(p.x,p.y);oc.fillStyle='rgba(0,0,0,.28)';oc.beginPath();oc.arc(0,1.5,R+2,0,7);oc.fill();
   oc.fillStyle='#fff';oc.beginPath();oc.arc(0,0,R+2,0,7);oc.fill();oc.fillStyle=bg;oc.beginPath();oc.arc(0,0,R,0,7);oc.fill();
   if(ls.length){const n=Math.min(ls.length,6);for(let i=0;i<n;i++){oc.strokeStyle=ls[i].color;oc.lineWidth=3;oc.beginPath();oc.arc(0,0,R+4.5,-Math.PI/2+i*6.283/n+.08,-Math.PI/2+(i+1)*6.283/n-.08);oc.stroke()}}
   const k=R/12;oc.scale(k,k);oc.fillStyle='#fff';
   if(kind==='rail'){oc.beginPath();oc.roundRect(-5,-7,10,11,3);oc.fill();oc.fillStyle=bg;oc.fillRect(-3.5,-5,7,4);oc.fillStyle='#fff';oc.fillRect(-4.5,5,2,2.5);oc.fillRect(2.5,5,2,2.5)}
   else if(s.m==='eau'){oc.beginPath();oc.moveTo(-7,1);oc.lineTo(7,1);oc.lineTo(4.5,6);oc.lineTo(-4.5,6);oc.closePath();oc.fill();oc.fillRect(-1,-7,2,8);oc.beginPath();oc.moveTo(1,-6);oc.lineTo(6,-1);oc.lineTo(1,-1);oc.fill()}
+  else if(s.m==='metro'){oc.fillStyle='#e8b23a';oc.font='800 15px Barlow,sans-serif';oc.textAlign='center';oc.textBaseline='middle';oc.fillText('M',0,.5)}
   else if(s.m==='air'){oc.beginPath();oc.moveTo(0,-8);oc.lineTo(1.6,-2);oc.lineTo(8,2);oc.lineTo(8,3.5);oc.lineTo(1.6,1.5);oc.lineTo(1,6);oc.lineTo(3,7.5);oc.lineTo(-3,7.5);oc.lineTo(-1,6);oc.lineTo(-1.6,1.5);oc.lineTo(-8,3.5);oc.lineTo(-8,2);oc.lineTo(-1.6,-2);oc.closePath();oc.fill()}
   else{oc.beginPath();oc.roundRect(-6,-7,12,12,2.5);oc.fill();oc.fillStyle=bg;oc.fillRect(-4.5,-5,9,4.5);oc.fillStyle='#fff';oc.beginPath();oc.arc(-3.5,6,1.6,0,7);oc.arc(3.5,6,1.6,0,7);oc.fill()}
   oc.restore();return{p,R}};
- const stopLbl=(s,y,bg,kind)=>{const pp=pin(s,y,kind);if(!pp)return;const{p,R}=pp;if(far>(kind==='rail'?900:420)&&UI.tool!=='lines'&&UI.tool!=='stop'&&!UI.lpick)return;
+ const stopLbl=(s,y,bg,kind)=>{const pp=pin(s,y,kind);if(!pp)return;const{p,R}=pp;if(far>(kind==='rail'||kind==='metro'?900:420)&&UI.tool!=='lines'&&UI.tool!=='stop'&&!UI.lpick)return;
   oc.font='600 10.5px Barlow,sans-serif';if(kind!=='rail'&&hit(p.x,p.y-R-11,oc.measureText(s.name).width+10,17))return;else if(kind==='rail')LB.push([p.x,p.y-R-11,oc.measureText(s.name).width+10,17]);
   const w=pill(p.x,p.y-R-11,s.name,'600 10.5px Barlow,sans-serif',bg,'#fff');let bx=p.x-w/2+4;
   for(const c of supplies(s)){const q=s.cargo[c]||0,bw=Math.min(40,3+q/10);oc.fillStyle=CARGO[c].c;oc.fillRect(bx,p.y-R-14+11,bw,5);bx+=bw+3}
   if(UI.lpick){const i=UI.lpick.stops.indexOf(s.id);if(i>=0)pill(p.x+R+10,p.y-R-4,String(i+1),"700 14px 'Barlow Condensed',sans-serif",'#f0c34a','#1c2a21')}};
  for(const s of TK.sts.values())stopLbl(s,s.y+14,'#9a3f2c','rail');
- for(const s of RD.stops.values())stopLbl(s,RD.y(s.x,s.z)+6,s.m==='eau'?'#1f6f8b':s.m==='air'?'#5b4a8c':'#2f5d8c','stop');
+ try{metroOverlay(oc,far)}catch(e){}
+ for(const s of RD.stops.values())stopLbl(s,RD.y(s.x,s.z)+6,s.m==='eau'?'#1f6f8b':s.m==='air'?'#5b4a8c':s.m==='metro'?'#2f5a3e':'#2f5d8c',s.m==='metro'?'metro':'stop');
  if(UI.apick){const p=E.proj(UI.apick.x,UI.apick.y+30,UI.apick.z);if(p)pill(p.x,p.y,'Départ','700 13px Barlow,sans-serif','#f0c34a','#1c2a21')}
  for(const tr of[...G.trains,...G.buses]){if(tr.st!=='nopath'||!tr.pos)continue;const q=tr.pos[0],p=E.proj(q[0],q[1]+9,q[2]);if(p)pill(p.x,p.y,'⚠','700 13px Barlow,sans-serif','#e0552b','#fff')}
  if(UI.sel&&UI.sel.k==='veh'&&UI.sel.o.pos){const q=UI.sel.o.pos[0],p=E.proj(q[0],q[1]+3,q[2]);if(p){oc.strokeStyle='#fff';oc.lineWidth=2;oc.setLineDash([5,4]);oc.beginPath();oc.arc(p.x,p.y,22,0,7);oc.stroke();oc.setLineDash([])}}
@@ -503,7 +506,7 @@ function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect
 /* ---------- lignes : tracé coloré ---------- */
 function lineOverlay(){const g=new Geo();
  G.lines.forEach((l,li)=>{const col=C(l.color);for(let i=0;i<l.stops.length;i++){const a=anyStop(l.stops[i]),b=anyStop(l.stops[(i+1)%l.stops.length]);if(!a||!b||a===b)continue;
-  if(l.bus&&l.m){const pts=l.m==='eau'?waterRoute(a,b):airRoute(a,b).filter((q,k,arr)=>k%3===0||k===arr.length-1);if(!pts)continue;const sm=pts.map((q,k)=>{const c=pts[Math.min(pts.length-1,k+1)],o=pts[Math.max(0,k-1)],dx=c.x-o.x,dz=c.z-o.z,L=Math.hypot(dx,dz)||1;return{x:q.x,z:q.z,y:l.m==='eau'?.6:Math.max(q.y,W.hAt(q.x,q.z)+3),tx:dx/L,tz:dz/L}});ribbon(g,sm,[[-1,l.m==='air'?5:6],[1,l.m==='air'?5:6]],col);continue}
+  if(l.bus&&l.m){const pts=l.m==='metro'?metroRoute(a,b).filter((q,k,arr)=>k%3===0||k===arr.length-1):l.m==='eau'?waterRoute(a,b):airRoute(a,b).filter((q,k,arr)=>k%3===0||k===arr.length-1);if(!pts)continue;const sm=pts.map((q,k)=>{const c=pts[Math.min(pts.length-1,k+1)],o=pts[Math.max(0,k-1)],dx=c.x-o.x,dz=c.z-o.z,L=Math.hypot(dx,dz)||1;return{x:q.x,z:q.z,y:l.m==='eau'?.6:Math.max(q.y,W.hAt(q.x,q.z)+3),tx:dx/L,tz:dz/L}});ribbon(g,sm,[[-1,l.m==='air'?5:6],[1,l.m==='air'?5:6]],col);continue}
   if(l.bus){const pts=RD.route(a,b);if(!pts)continue;const sm=pts.map((q,k)=>{const c=pts[Math.min(pts.length-1,k+1)],o=pts[Math.max(0,k-1)],dx=c.x-o.x,dz=c.z-o.z,L=Math.hypot(dx,dz)||1;return{x:q.x,z:q.z,y:RD.y(q.x,q.z),tx:dx/L,tz:dz/L}});ribbon(g,sm,[[-1,4],[1,4]],col);continue}
   const starts=[];for(const id of a.segs){const s=TK.segs.get(id);if(s)starts.push({sg:s,dir:1,rem:s.len/2},{sg:s,dir:-1,rem:s.len/2})}
   const r=findRoute(starts,new Set(b.segs),{vmax:99,ignoreRes:true});if(!r)continue;for(const[sg]of r.path)ribbon(g,sg.sm,[[-1.1+li*.5,6.5],[1.1+li*.5,6.5]],col)}});
@@ -518,6 +521,7 @@ function busMats(){const cnt={};const AB=[...G.buses,...RIV.buses];for(const b o
    if(vm==='eau'){x=s.x+ca*30-sa*(idx*14-8);z=s.z+sa*30+ca*(idx*14-8);y=-.15;dx=-sa;dz=ca}else if(vm==='air'){x=s.x+ca*(-110+idx*42)-sa*58;z=s.z+sa*(-110+idx*42)+ca*58;y=s.y0+.3+(v.mod==='plane1'?2.6:v.mod==='plane2'?2.4:3);dx=-sa;dz=ca}
    else{x=s.x-Math.sin(s.ang)*1.7;z=s.z+Math.cos(s.ang)*1.7;y=RD.y(x,z);dx=Math.cos(s.ang);dz=Math.sin(s.ang)}}
   if(vm==='air'&&b.path)y+=v.mod==='plane1'?2.6:v.mod==='plane2'?2.4:3;
+  if(vm==='metro'){y=W.hAt(x,z)-30;dy=0}
   if(Math.hypot(dx,dz)<.01){dx=1;dz=0}M4.basis(x,y,z,dx,dy,dz,1,m);const c=C(b.liv);E.put(MOD.bus[b.v],m,c[0],c[1],c[2],1);b.pos=[[x,y,z]]}
  for(const v of RVEH)E.flush(MOD.bus[v.id])}
 

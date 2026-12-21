@@ -1,7 +1,7 @@
 /* Saisons, météo, vieillissement des véhicules, trophées, journal annuel, mode photo */
 'use strict';
 /* ---------- vieillissement ---------- */
-const LIFE={route:15,eau:30,air:20,rail:25};
+const LIFE={route:15,eau:30,air:20,rail:25,metro:35};
 const vehAge=o=>year()-(o.built||year()),vehLife=o=>o.bus?LIFE[vMode(RVEHI[o.v])]:LIFE.rail,worn=o=>vehAge(o)>=vehLife(o);
 const ageF=o=>1+Math.max(0,vehAge(o)-vehLife(o))*.07;
 function renewModel(o){const v=RVEHI[o.v],vm=vMode(v),c=RVEH.filter(x=>x.y<=year()&&vMode(x)===vm&&!!x.cg===!!v.cg&&/^tram/.test(x.mod)===/^tram/.test(v.mod));return c.length?c[c.length-1].id:o.v}
@@ -21,7 +21,7 @@ function weatherTick(){if(!wxR)wxR=rng(W.seed*7+G.month);const r=wxR(),mo=G.mont
  if(evActive('hiver').length)t=r<.6?'neige':'nuages';const prev=G.wx;G.wx=t;
  if(prev!==t&&(t==='orage'||t==='brouillard'||t==='neige'))notify({orage:'Orage sur la région : les bateaux restent à quai par prudence, les bus ralentissent.',brouillard:'Brouillard épais : les avions volent plus lentement ce mois-ci.',neige:'Il neige : tous les véhicules ralentissent un peu.'}[t],'event')}
 function wxSpeed(b){const t=G.wx;if(!b)return t==='neige'?.88:t==='pluie'||t==='orage'?.94:1;const vm=b.bus?vMode(RVEHI[b.v]):'rail';
- if(t==='orage'&&vm==='eau')return .35;if(t==='brouillard'&&vm==='air')return .6;if(t==='neige')return .85;if((t==='pluie'||t==='orage')&&vm==='route')return .85;return 1}
+ if(vm==='metro')return 1;if(t==='orage'&&vm==='eau')return .35;if(t==='brouillard'&&vm==='air')return .6;if(t==='neige')return .85;if((t==='pluie'||t==='orage')&&vm==='route')return .85;return 1}
 function seasonAut(){const mo=G.month%12+G.acc/MONTH;return Math.max(0,1-Math.abs(mo-9.6)/1.8)}
 const WXS={dark:0,fog:1,rain:0,flash:0,drops:null};
 function applyWeather(dt){const t=playing?G.wx||'clair':'clair',tg={clair:[0,1,0],nuages:[.18,.85,0],pluie:[.38,.6,.55],orage:[.55,.5,1],brouillard:[.25,.22,0],neige:[.3,.6,0]}[t];

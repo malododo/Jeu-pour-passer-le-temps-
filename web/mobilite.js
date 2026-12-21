@@ -23,7 +23,7 @@ function mobCompute(){const stops=mobStops(),key=stops.map(s=>s.id+':'+(s.served
  const GS=200,grid=new Map();for(const s of stops){if(!s.served)continue;const k=Math.floor(s.x/GS)+','+Math.floor(s.z/GS);(grid.get(k)||grid.set(k,[]).get(k)).push(s)}
  W.towns.forEach((t,ti)=>{const n=townCount(t),c=t.cum;let covPop=0,tot=0;const R=4;
   for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const S=t.slots[k],cap=(c[k]-(k?c[k-1]:0))*t.pop/Math.max(1,c[n-1]);tot+=cap;const gi=Math.floor(S.x/GS),gj=Math.floor(S.z/GS);let fs=[],sum=0;
-   for(let a=gi-R;a<=gi+R;a++)for(let b=gj-R;b<=gj+R;b++){const L=grid.get(a+','+b);if(!L)continue;for(const s of L){const r=s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0),f=walkF(Math.hypot(s.x-S.x,s.z-S.z),[r[0]*Lv,r[1]*Lv]);if(f>0){fs.push([s,f]);sum+=f}}}
+   for(let a=gi-R;a<=gi+R;a++)for(let b=gj-R;b<=gj+R;b++){const L=grid.get(a+','+b);if(!L)continue;for(const s of L){const r=s.m==='metro'?MOB_R.metro:s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0),f=walkF(Math.hypot(s.x-S.x,s.z-S.z),[r[0]*Lv,r[1]*Lv]);if(f>0){fs.push([s,f]);sum+=f}}}
    if(!sum)continue;const F=Math.min(1,sum);covPop+=cap*F;const cen=S.zone==='core'?1:S.zone==='inner'?.5:0;
    for(const[s,f]of fs){const m=MOB.stops.get(s.id),p=cap*F*f/sum;m.pop+=p;m.cen+=p*cen;m.byTown.set(ti,(m.byTown.get(ti)||0)+p)}}
   t.cov=tot?covPop/tot:0});
@@ -51,7 +51,7 @@ function mobTowns(allSt){mobCompute();const em=k=>typeof evPax==='function'?evPa
 /* habitants à pied des arrêts d'une ligne (sans partage avec les autres lignes) */
 function lineReach(l){const S=l.stops.map(anyStop).filter(Boolean);let pop=0,tp=0;
  W.towns.forEach(t=>{if(!S.some(s=>Math.hypot(s.x-t.x,s.z-t.z)<t.Rs+900))return;const K=realPop(t)/Math.max(1,t.pop);tp+=t.pop*K;const n=townCount(t),c=t.cum;
-  for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const P=t.slots[k];let F=0;for(const s of S){const r=s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0);F+=walkF(Math.hypot(s.x-P.x,s.z-P.z),[r[0]*Lv,r[1]*Lv])}
+  for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const P=t.slots[k];let F=0;for(const s of S){const r=s.m==='metro'?MOB_R.metro:s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0);F+=walkF(Math.hypot(s.x-P.x,s.z-P.z),[r[0]*Lv,r[1]*Lv])}
    if(F>0)pop+=K*Math.min(1,F)*(c[k]-(k?c[k-1]:0))*t.pop/Math.max(1,c[n-1])}});return{pop,tp}}
 function lineWhy(l){mobCompute();const T=l.tm||lineTiming(l);let A=0,n=0;for(const id of l.stops){const m=MOB.stops.get(id);if(!m)continue;A+=m.A;n++}A=n?A/n:0;
  const R=lineReach(l),pop=R.pop,tp=R.tp,sh=tp?pop/tp:0;
@@ -85,7 +85,7 @@ const LTYPES={
  gl:{n:'Grandes lignes',i:'🚄',f:1.35,d:'Relie les grandes villes, vite et loin : billets plus chers.'},
  tou:{n:'Ligne touristique',i:'🏖',f:1.25,d:'Mène vers la mer, la montagne ou des monuments : beaucoup de touristes, surtout l’été.'},
  eau:{n:'Navette maritime',i:'⛴',f:1,d:'Relie les ports.'},air:{n:'Ligne aérienne',i:'✈',f:1,d:'Relie les aéroports.'}};
-function lineType(l){if(l.m==='eau'||l.m==='air')return l.m;const S=l.stops.map(anyStop).filter(Boolean);if(!S.length)return l.bus?'urb':'ter';
+function lineType(l){if(l.m==='eau'||l.m==='air')return l.m;if(l.m==='metro')return'met';const S=l.stops.map(anyStop).filter(Boolean);if(!S.length)return l.bus?'urb':'ter';
  const tw=new Set();for(const s of S){let b=null,bd=1e9;W.towns.forEach((t,k)=>{const d=Math.hypot(t.x-s.x,t.z-s.z)-t.Rs;if(d<bd){bd=d;b=k}});if(b!=null&&bd<900)tw.add(b)}
  let span=0;for(const a of S)for(const b of S)span=Math.max(span,Math.hypot(a.x-b.x,a.z-b.z));
  const T=[...tw].map(k=>W.towns[k]),tour=T.some(t=>t.tou||t.reg===2);
@@ -139,7 +139,7 @@ function netStats(){if(netStats.c&&netStats.m===G.month)return netStats.c;mobCom
  if(hud._t&&performance.now()-hud._t<1500)return;hud._t=performance.now();const S=netStats(),t='👥 '+(S.pax>=1000?(S.pax/1000).toFixed(S.pax>=1e4?0:1).replace('.',',')+' k':S.pax)+' · '+Math.round(S.share*100)+' %';if(c.textContent!==t)c.textContent=t}}
 {const st=document.createElement('style');st.textContent='.netc{font:600 12px Barlow,sans-serif;white-space:nowrap;opacity:.92}.covbar{height:8px;border-radius:5px;background:#e6dccb;overflow:hidden;margin:4px 0 8px}.covbar i{display:block;height:100%;background:linear-gradient(90deg,#d9412b,#e0a020 45%,#3a9a4a 75%)}.tips p{margin:4px 0}';document.head.appendChild(st)}
 function townAdvice(t){mobCompute();const n=townCount(t),c=t.cum,K=realPop(t)/Math.max(1,t.pop),sec=new Map(),NAMES=['Est','Sud-Est','Sud','Sud-Ouest','Ouest','Nord-Ouest','Nord','Nord-Est'],stops=mobStops().filter(s=>s.served||s.bus);
- for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const S=t.slots[k],cap=(c[k]-(k?c[k-1]:0))*t.pop/Math.max(1,c[n-1])*K;let F=0;for(const s of stops){if(Math.abs(s.x-S.x)>800||Math.abs(s.z-S.z)>800)continue;const r=s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0);F+=walkF(Math.hypot(s.x-S.x,s.z-S.z),[r[0]*Lv,r[1]*Lv])}
+ for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const S=t.slots[k],cap=(c[k]-(k?c[k-1]:0))*t.pop/Math.max(1,c[n-1])*K;let F=0;for(const s of stops){if(Math.abs(s.x-S.x)>800||Math.abs(s.z-S.z)>800)continue;const r=s.m==='metro'?MOB_R.metro:s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0);F+=walkF(Math.hypot(s.x-S.x,s.z-S.z),[r[0]*Lv,r[1]*Lv])}
   const name=S.f<.3?'Centre':S.zone==='zi'?'Zone d’activités':S.zone==='ens'?'Cité':'Quartier '+NAMES[Math.round(((Math.atan2(S.z-t.z,S.x-t.x)+6.2832)%6.2832)/(Math.PI/4))%8];const q=sec.get(name)||{n,tot:0,cov:0};q.tot+=cap;q.cov+=cap*Math.min(1,F);sec.set(name,q)}
  return[...sec.entries()].map(([k,q])=>({k,tot:q.tot,miss:q.tot-q.cov,sh:q.tot?q.cov/q.tot:0})).sort((a,b)=>b.miss-a.miss)}
 {const _tp=townPanel;townPanel=function(){if(!(W.gv>=6))return _tp();const o=UI.sel.o,mk=W.marks.filter(m=>m.town===o.name&&(!m.y0||year()>=m.y0)),cov=o.cov||0,A=townAdvice(o),fmtN=v=>Math.round(v/10)*10;
