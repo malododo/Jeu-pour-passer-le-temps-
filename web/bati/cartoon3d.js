@@ -181,7 +181,7 @@ function toonBusGeo(v){const g=new Geo(),L=v.len,T=C('#ffffff',1),GL=C('#8fd0f5'
  winRow(-L/2+1,L/2-(round?2.4:1.6),2,round?.8:old?.75:1,Math.max(3,Math.floor(L/(old?1.6:2))));wheels([-L/2+1.6,L/2-1.7],.5,1.05);for(const s of[-1,1])g.ball(null,L/2+.02,.9,s*.8,.16,YL,8);return g}
 const _bmRoad=buildModels;buildModels=function(){_bmRoad();if(!E.r3||!E.toon)return;
  const base=['cart','car1','car2','car3'],mod=['hatch','sedan','van','suv','hatch','sedan','van','sedan'];
- for(let i=0;i<MOD.cars.length;i++){const k=i<4?base[i]:mod[(i-4)%mod.length];MOD.cars[i]=E.mesh(toonRoadGeo(k))}
+ while(MOD.cars.length<12)MOD.cars.push(null);MOD.cars.modern=[4,5,6,7,8,9,10,11];for(let i=0;i<MOD.cars.length;i++){const k=i<4?base[i]:mod[(i-4)%mod.length];MOD.cars[i]=E.mesh(toonRoadGeo(k))}
  for(const v of RVEH)MOD.bus[v.id]=E.mesh(toonBusGeo(v))};
 
 /* nez lisse « lofté » : sections en rectangle très arrondi dont la hauteur et la largeur varient le long du nez.

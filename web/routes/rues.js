@@ -16,11 +16,11 @@ function rueBuild(){const c=E.cam;if(c.dist>1300){if(RUE.cx!==-1){RUE.cx=-1;for(
  for(const n of RD.nodes){if(!n.town||!near(n.x,n.z))continue;const E2=n.e.map(id=>RD.edges[id]).filter(e=>e&&e.on&&!e.cut&&!e.dead);if(E2.length<3)continue;const av=E2.some(e=>e.av),w=av?5.6:3.9;
   for(const e of E2){const P=RD.nodes[e.a]===n?e.pts:e.pts.slice().reverse(),b=P[1],dx=b.x-n.x,dz=b.z-n.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz,nz=ux,we=(e.av?5.4:3.6)+1.2,px=n.x+ux*(w+3)+nx*we,pz=n.z+uz*(w+3)+nz*we,ry=-Math.atan2(-uz,-ux)+Math.PI/2;
    if(av&&y>=1930)L.feu.push([px,pz,ry]);else if(!av&&y>=1950&&e.kind==='rue'&&h(n.id*7+e.id)<.45)L.stop.push([px,pz,ry])}}
- for(const e of RD.edges){if(!e.on||e.cut||e.dead||e.kind!=='rue'||(e.ped&&year()>=1975))continue;const t=RD.nodes[e.a].town;if(!t)continue;const P=e.pts,m=P[P.length>>1];if(!near(m.x,m.z))continue;const w=e.av?5.4:3.6,core=Math.hypot(m.x-t.x,m.z-t.z)<t.Rs*.5;let acc=h(e.id)*20,sAt=0;const T0=((RD.trim&&RD.trim.get(e.id*2))||6)+9,T1=(e.len||0)-((RD.trim&&RD.trim.get(e.id*2+1))||6)-9;
+ for(const e of RD.edges){if(!e.on||e.cut||e.dead||e.kind!=='rue'||(e.ped&&year()>=1975))continue;const t=RD.nodes[e.a].town;if(!t)continue;const P=e.pts,m=P[P.length>>1];if(!near(m.x,m.z))continue;const w=e.av?5.4:3.6,core=Math.hypot(m.x-t.x,m.z-t.z)<t.Rs*.5;let acc=h(e.id)*20,sAt=0;let dg=-99;const T0=((RD.trim&&RD.trim.get(e.id*2))||6)+9,T1=(e.len||0)-((RD.trim&&RD.trim.get(e.id*2+1))||6)-9;
   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,nx=-uz,nz=ux;
    for(let q=0;q<l;q+=6){acc+=6;const sq=sAt+q,x=a.x+ux*q,z=a.z+uz*q,hh=h(e.id*131+i*17+((q/6)|0));if(sq<T0||sq>T1)continue;
     // voitures garées le long des avenues (et des rues du centre après 1950)
-    if(y>=1925&&park.length<500&&Math.abs(x-c.tx)<520&&Math.abs(z-c.tz)<520&&(e.av||(core&&y>=1950))&&(e.len||0)>40&&hh<(e.av?.32:.16)){const sd=hh<.27?1:-1,o=w-1.25;park.push({x:x+nx*sd*o,z:z+nz*sd*o,dx:ux*sd,dz:uz*sd,k:Math.floor(h(e.id+i*3+q)*997)})}
+    if(y>=1925&&park.length<500&&Math.abs(x-c.tx)<520&&Math.abs(z-c.tz)<520&&(e.av||(core&&y>=1950))&&(e.len||0)>40&&hh<(e.av?.32:.16)&&sq-dg>6.4){dg=sq;const sd=hh<.27?1:-1,o=w-1.25;park.push({x:x+nx*sd*o,z:z+nz*sd*o,dx:ux*sd,dz:uz*sd,k:Math.floor(h(e.id+i*3+q)*997)})}
     if(core&&acc>38){acc=0;const sd=hh<.5?1:-1,o=w+1.6,bx=x+nx*sd*o,bz=z+nz*sd*o,ry=-Math.atan2(nz*sd,nx*sd)+Math.PI/2;if(t.tier===0&&hh>.8)L.morris.push([bx,bz,0]);else L.banc.push([bx,bz,ry])}}sAt+=l}}
  const put=(m,A)=>{E.inst(m,Math.max(8,A.length));for(const[x,z,ry]of A)E.put(m,M4.trs(x,RD.y(x,z),z,ry,1,1,1),1,1,1,1);E.flush(m)};
  put(MOD.feu,L.feu);put(MOD.stopS,L.stop);put(MOD.banc,L.banc);put(MOD.morris,L.morris);RUE.park=park;RUE.parkDirty=true;
@@ -30,7 +30,7 @@ function rueBuild(){const c=E.cam;if(c.dist>1300){if(RUE.cx!==-1){RUE.cx=-1;for(
 const PEDC2=['#c0392b','#2f6fb5','#f2c14e','#2e6b4f','#8e5ea2','#e67e22'];
 function rueFrame(dt){if(!MOD.feu)return;
  // voitures garées : réutilise les modèles de la circulation
- if(RUE.parkDirty&&MOD.cars){RUE.parkDirty=false;const y=year(),K=MOD.cars.length,lists=Array.from({length:K},()=>[]);for(const p of RUE.park){let k=y<1950?(p.k%2?2:1):y<1968?2+(p.k%2):3+(p.k%Math.max(1,K-3));k=Math.max(0,Math.min(K-1,k|0));if(lists[k])lists[k].push(p)}
+ if(RUE.parkDirty&&MOD.cars){RUE.parkDirty=false;const y=year(),K=MOD.cars.length,lists=Array.from({length:K},()=>[]);for(const p of RUE.park){const MM=MOD.cars.modern||[];let k=y<1950?(p.k%2?2:1):y<1968?2+(p.k%2):MM.length?MM[p.k%MM.length]:3;k=Math.max(0,Math.min(K-1,k|0));if(lists[k])lists[k].push(p)}
   if(!RUE.pm||RUE.pmSrc!==MOD.cars[0]){RUE.pm=Array.from(MOD.cars,m=>m&&E.clone?E.clone(m):null);RUE.pmSrc=MOD.cars[0]}for(let k=0;k<K;k++){const m=RUE.pm[k];if(!m)continue;E.inst(m,Math.max(8,lists[k].length));for(const p of lists[k]){const c0=TRF.col[p.k%TRF.col.length],col=typeof c0==='string'?C(c0):(c0&&c0.length?c0:[.6,.6,.6]),M=new Float32Array(16);M4.basis(p.x,RD.y(p.x,p.z),p.z,p.dx,0,p.dz,1,M);E.put(m,M,col[0],col[1],col[2],1)}E.flush(m)}}
  // piétons qui marchent
  if(!MOD.ped)return;if(!RUE.pedM)RUE.pedM=E.clone?E.clone(MOD.ped):null;const m=RUE.pedM;if(!m)return;const P=RUE.peds;E.inst(m,Math.max(8,P.length));const M=new Float32Array(16),tt=performance.now()/1000;

@@ -29,7 +29,7 @@ function placesGen(W2,r){const R=rng((W2.seed|0)^0x5a17);
      const opts=alive(n).filter(id=>{const e=RD.edges[id];return id!==prev&&!e.av&&!e.main&&!e.ped&&e.len<220}).map(id=>{const e=RD.edges[id],a=dirOf(n,e);return{id,e,a,c:dir===null?R():Math.abs(Math.atan2(Math.sin(a-dir),Math.cos(a-dir)))}}).sort((p,q)=>p.c-q.c);
      if(!opts.length||(dir!==null&&opts[0].c>.6))break;const o=opts[0];o.e.ped=true;len+=o.e.len;t.pedE=(t.pedE||[]).concat(o.id);prev=o.id;const P=o.e.a===n.id?o.e.pts:o.e.pts.slice().reverse();n=RD.nodes[o.e.a===n.id?o.e.b:o.e.a];dir=Math.atan2(P[P.length-1].z-P[P.length-2].z,P[P.length-1].x-P[P.length-2].x)}}}
   // parkings : îlots péricentraux assez larges, à l'écart des places et des monuments
-  if(t.tier<=2){const want=[8,4,2][t.tier];const cs=t.slots.map((S,k)=>[S,k]).filter(([S,k])=>!t.blocked.has(k)&&S.zone==='inner'&&S.w>=8.5&&S.l>=10);
+  if(t.tier<=2){const want=[8,4,2][t.tier];const cs=t.slots.map((S,k)=>[S,k]).filter(([S,k])=>!t.blocked.has(k)&&S.zone===(W2.gv>=7?'sub':'inner')&&S.w>=8.5&&S.l>=10);
    for(let i=0;i<cs.length*3&&t.parkings.length<want;i++){const[S,k]=cs[(R()*cs.length)|0];if(t.blocked.has(k))continue;
     if(t.parkings.some(p=>Math.hypot(p.x-S.x,p.z-S.z)<160)||t.places.some(p=>Math.hypot(p.x-S.x,p.z-S.z)<80))continue;
     // un parking prend aussi l'îlot voisin s'il est dans l'alignement : on obtient de vraies rangées
@@ -38,7 +38,7 @@ function placesGen(W2,r){const R=rng((W2.seed|0)^0x5a17);
     t.blocked.add(k);t.parkings.push(pk)}}
   // équipements de quartier dans les zones résidentielles : aires de jeux, terrains de basket, courts de tennis
   t.lots=[];if(t.tier<=2){const plan=[['jeux',1955,[3,2,1][t.tier],false],['basket',1965,[2,1,1][t.tier],true],['tennis',1960,[2,1,0][t.tier],true]];
-   const cs=t.slots.map((S,k)=>[S,k]).filter(([S,k])=>!t.blocked.has(k)&&(S.zone==='sub'||S.zone==='inner')&&S.w>=7.5&&S.l>=9);
+   const cs=t.slots.map((S,k)=>[S,k]).filter(([S,k])=>!t.blocked.has(k)&&(S.zone==='sub'||(S.zone==='inner'&&!(W2.gv>=7)))&&S.w>=7.5&&S.l>=9);
    for(const[type,y0,want,pair]of plan){let got=0;for(let i=0;i<cs.length*2&&got<want;i++){const[S,k]=cs[(R()*cs.length)|0];if(t.blocked.has(k))continue;
      if(t.lots.some(p=>Math.hypot(p.x-S.x,p.z-S.z)<140)||t.parkings.some(p=>Math.hypot(p.x-S.x,p.z-S.z)<60)||t.places.some(p=>Math.hypot(p.x-S.x,p.z-S.z)<60))continue;
      const L={type,x:S.x,z:S.z,w:S.w,l:S.l,ry:S.ry,k,e:S.e,y0};

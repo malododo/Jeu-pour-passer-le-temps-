@@ -19,17 +19,18 @@ URB.build=function(cx,cz,T){const t0=performance.now();const M=N*N,S=N*T,ox=cx-S
  if(!A){A=new Uint8Array(M*4);B=new Uint8Array(M*4);D1=new Float32Array(M);D2=new Float32Array(M);DC=new Float32Array(M);SF=new Float32Array(M);SW=new Float32Array(M);PD=new Float32Array(M);QD=new Float32Array(M);G1=new Int32Array(M);G2=new Int32Array(M)}
  D1.fill(99);D2.fill(99);DC.fill(99);SF.fill(0);SW.fill(0);PD.fill(99);QD.fill(-99);G1.fill(-1);G2.fill(-1);
  const y=year(),tn=1,grp=(URB.gv===URB.ver&&URB.gf)||(URB.gf=groups());URB.gv=URB.ver;const near=(x,z,m)=>x>ox-m&&x<ox+S+m&&z>oz-m&&z<oz+S+m;
- const deck=typeof PONT!=='undefined'&&PONT.deckAt?(x,z)=>PONT.deckAt(x,z)!=null:()=>false;
+ const deck=typeof PONT!=='undefined'&&PONT.deckAt?(x,z)=>PONT.deckAt(x,z)!=null&&!(typeof TUNP!=='undefined'&&TUNP.devant(x,z)):()=>false;
  /* distance à un segment : appelle f(k, d) pour chaque texel à moins de R */
  const seg=(ax,az,bx,bz,R,f)=>{const i0=Math.max(0,Math.floor((Math.min(ax,bx)-R-ox)/T)),i1=Math.min(N-1,Math.ceil((Math.max(ax,bx)+R-ox)/T)),j0=Math.max(0,Math.floor((Math.min(az,bz)-R-oz)/T)),j1=Math.min(N-1,Math.ceil((Math.max(az,bz)+R-oz)/T));
   const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1e-9,R2=R*R;for(let j=j0;j<=j1;j++){const z=oz+(j+.5)*T-az;for(let i=i0;i<=i1;i++){const x=ox+(i+.5)*T-ax;let q=(x*dx+z*dz)/l2;q=q<0?0:q>1?1:q;const px=x-dx*q,pz=z-dz*q,d=px*px+pz*pz;if(d<R2)f(j*N+i,Math.sqrt(d),x,z)}}};
  for(const e of RD.edges){if(!e||e.dead||e.cut||!e.on)continue;const P=e.pts,m=P[P.length>>1];if(!near(m.x,m.z,(e.len||0)/2+40))continue;
-  const rue=e.kind==='rue',hw=e.av?5.4:rue?3.6:RDhw(e,3.1),sw=rue?(e.av?2.4:1.8):0,R=hw+8,g=grp(e.id),t=RD.nodes[e.a].town,core=t&&Math.hypot(m.x-t.x,m.z-t.z)<t.Rs*.45;
-  const sf=(e.ped&&y>=1975)?.25:y<1910?(rue?.5:0):(y<1950&&rue&&core)?.5:((y<1925&&!rue)||(e.rank===3&&y<1950))?0:1;
+  const rue=e.kind==='rue',hw=e.av?5.4:e.ru?2.4:rue?3.6:RDhw(e,3.1),sw=rue?(e.av?2.4:e.ru?.9:1.8):0,R=hw+8,g=grp(e.id),t=RD.nodes[e.a].town,core=t&&Math.hypot(m.x-t.x,m.z-t.z)<t.Rs*.45;
+  const sf=(e.ped&&y>=1975)?.25:e.ru?.5:y<1910?(rue?.5:0):(y<1950&&rue&&core)?.5:((y<1925&&!rue)||(e.rank===3&&y<1950))?0:1;
   const put=(k,dc)=>{const d=dc-hw;if(g===G1[k]){if(d<D1[k]){D1[k]=d;DC[k]=dc;SF[k]=sf;SW[k]=sw}}else if(d<D1[k]){D2[k]=D1[k];G2[k]=G1[k];D1[k]=d;G1[k]=g;DC[k]=dc;SF[k]=sf;SW[k]=sw}else if(d<D2[k]){D2[k]=d;G2[k]=g}};
   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],L=Math.hypot(b.x-a.x,b.z-a.z);if(!near((a.x+b.x)/2,(a.z+b.z)/2,L/2+20))continue;
    const n=Math.max(1,Math.ceil(L/5));let st=null;/* les tronçons posés sur un pont ou un viaduc ne se peignent pas sur le sol */
    for(let q=0;q<=n;q++){const ok=q<n&&!deck(a.x+(b.x-a.x)*(q+.5)/n,a.z+(b.z-a.z)*(q+.5)/n);if(ok&&st===null)st=q;if(!ok&&st!==null){seg(a.x+(b.x-a.x)*st/n,a.z+(b.z-a.z)*st/n,a.x+(b.x-a.x)*q/n,a.z+(b.z-a.z)*q/n,R,put);st=null}}}}
+ if(typeof TUNP!=='undefined'&&W.gv>=7)TUNP.effacer((cx,cz,r,ok)=>{if(!near(cx,cz,r+4))return;for(let j=Math.max(0,Math.floor((cz-r-oz)/T));j<=Math.min(N-1,Math.ceil((cz+r-oz)/T));j++)for(let i=Math.max(0,Math.floor((cx-r-ox)/T));i<=Math.min(N-1,Math.ceil((cx+r-ox)/T));i++)if(ok(ox+(i+.5)*T,oz+(j+.5)*T)){const k=j*N+i;D1[k]=99;D2[k]=99;DC[k]=99;G1[k]=-1;G2[k]=-1}});
  /* parvis, places, allées, îlots pavés */
  const pd=(k,d)=>{if(d<PD[k])PD[k]=d};
  const disc=(x,z,r)=>{if(near(x,z,r+8))seg(x,z,x,z,r+8,(k,d)=>pd(k,d-r))};
@@ -40,10 +41,12 @@ URB.build=function(cx,cz,T){const t0=performance.now();const M=N*N,S=N*T,ox=cx-S
  for(const Q of W.paths||[]){if(Q.y0&&y<Q.y0)continue;const p=Q.pts;if(!p.length||!near(p[0].x,p[0].z,200))continue;for(let i=1;i<p.length;i++)seg(p[i-1].x,p[i-1].z,p[i].x,p[i].z,Q.w/2+8,(k,d)=>pd(k,d-Q.w/2))}
  /* quais : bande pavée côté terre, terrain effacé côté eau */
  if(typeof QUAI!=='undefined')for(const w of QUAI.walls){const p=w.pts;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];if(!near(a.x,a.z,60)||Math.hypot(b.x-a.x,b.z-a.z)>22)continue;const nx=a.nx,nz=a.nz;
-  seg(a.x,a.z,b.x,b.z,12,(k,d,x,z)=>{const s=x*nx+z*nz;if(s<=0)pd(k,d-9);else if(d<Math.abs(QD[k]))QD[k]=d})}}
+  seg(a.x,a.z,b.x,b.z,12,(k,d,x,z)=>{const s=x*nx+z*nz;if(s<=.6)pd(k,d<9||D1[k]<SW[k]+3?-5:d-9);/* quai : pas de bordure intérieure */else if(d<Math.abs(QD[k]))QD[k]=d})}}
  /* encodage */
  const enc=v=>{const q=(v/16+.5)*255;return q<0?0:q>255?255:q+.5|0},K=6.5;
  for(let k=0;k<M;k++){let a=D1[k];const b=D2[k],h=K-(b-a);if(h>0&&a<4)a-=h*h/(4*K);const o=k*4;A[o]=enc(a);A[o+1]=SF[k]*255;A[o+2]=SW[k]*31.875;A[o+3]=Math.min(255,DC[k]*16);B[o]=enc(Math.min(PD[k],7.9));B[o+1]=QD[k]>0?Math.min(255,QD[k]*20):0;B[o+2]=0;B[o+3]=255}
+ /* ronds-points (dès 1970) : anneau de 7 m autour d'un terre-plein */
+ if(y>=1970)for(const q of RD.ronds||[]){if(!near(q.x,q.z,30))continue;seg(q.x,q.z,q.x,q.z,24,(k,d)=>{const o=k*4;let a=(A[o]/255-.5)*16;a=Math.min(a,Math.abs(d-13)-3.7);if(d<9.3)a=9.3-d;A[o]=enc(a);if(d<17.5){A[o+1]=255;A[o+2]=d<9.3?16:Math.max(A[o+2],0)}if(d<9)B[o]=255})}
  E.urbTex(A,B,N,ox,oz,S);URB.cx=cx;URB.cz=cz;URB.T=T;URB.seen=URB.ver;URB.ms=performance.now()-t0};
 URB.frame=function(){const c=E.cam;if(!(W.gv>=7)||!RD.edges.length||window.URB_OFF||c.dist>1500){if(URB.on){URB.on=false;E.urbOn(0)}return}
  const T=c.dist<(URB.T===1?520:440)?1:2,S=N*T;if(!URB.on||T!==URB.T||URB.seen!==URB.ver||Math.max(Math.abs(c.tx-URB.cx),Math.abs(c.tz-URB.cz))>S*.16){URB.build(Math.round(c.tx/32)*32,Math.round(c.tz/32)*32,T);URB.on=true;E.urbOn(1)}};

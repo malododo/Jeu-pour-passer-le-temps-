@@ -276,13 +276,14 @@ const TK_KEYS=['w','g','h','ms','f','sw','dm','bl','aw','c','tu','tr','tp','te',
 function buildTown(t,year){let o=SC.towns[t.ti];
  if(!o||!o.sec)o=SC.towns[t.ti]={sec:new Map()};if(W.gv>=7&&!MOD.wallR&&typeof ROND!=='undefined')MOD.wallR=ROND.boite();const SRC={w:W.gv>=7&&MOD.wallR?MOD.wallR:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP,te:MOD.terr,mc:MOD.morris};
  const n=townCount(t);o.n=n;o.year=year;o.blk=t.blocked.size;
+ const G7=W.gv>=7&&typeof BAT!=='undefined',yb7=year<1930?0:year<1958?1:2;
  const capF={w:14,g:3,h:2,ms:1,f:1.5,sw:1.5,dm:1.5,bl:2.5,aw:1,c:4.5,tu:1.2,tr:3.2,tp:2,te:.6,mc:.1};
  // la ville est découpée en secteurs : chacun a son niveau de détail selon la distance
  const SCS=420,sk=S=>Math.floor(S.x/SCS)*4096+Math.floor(S.z/SCS),cnt=new Map();
- for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const S=t.slots[k],q=sk(S);let e=cnt.get(q);if(!e)cnt.set(q,e={n:0,x0:1e9,x1:-1e9,z0:1e9,z1:-1e9});e.n++;const r=Math.max(S.w,S.l)*.8+6;e.x0=Math.min(e.x0,S.x-r);e.x1=Math.max(e.x1,S.x+r);e.z0=Math.min(e.z0,S.z-r);e.z1=Math.max(e.z1,S.z+r)}
+ for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const S=t.slots[k],q=sk(S);let e=cnt.get(q);if(!e)cnt.set(q,e={n:0,x0:1e9,x1:-1e9,z0:1e9,z1:-1e9});e.n++;if(G7){if(!S._bt||S._bty!==yb7){S._bt=BAT.pick(t,S,k,year);S._bty=yb7}const v=BAT.vol(S._bt);e.c=e.c||{};e.c[v.k]=(e.c[v.k]||0)+1;e.c.w=e.n;if(v.ch)e.c.c=(e.c.c||0)+1}const r=Math.max(S.w,S.l)*.8+6;e.x0=Math.min(e.x0,S.x-r);e.x1=Math.max(e.x1,S.x+r);e.z0=Math.min(e.z0,S.z-r);e.z1=Math.max(e.z1,S.z+r)}
  for(const[q,sec]of o.sec)if(!cnt.has(q)){for(const k of TK_KEYS){E.inst(sec.m[k],1);E.flush(sec.m[k])}}
  for(const[q,e]of cnt){let sec=o.sec.get(q);if(!sec){sec={m:{}};for(const k of TK_KEYS)sec.m[k]=E.clone(SRC[k]);o.sec.set(q,sec)}
-  for(const k of TK_KEYS)E.inst(sec.m[k],Math.ceil(e.n*capF[k])+8);const mx=(e.x0+e.x1)/2,mz=(e.z0+e.z1)/2;sec.cull=[mx,W.hAt(mx,mz)+8,mz,Math.hypot(e.x1-e.x0,e.z1-e.z0)/2+25]}
+  for(const k of TK_KEYS)E.inst(sec.m[k],G7?(e.c[k]||0)+1:Math.ceil(e.n*capF[k])+8);const mx=(e.x0+e.x1)/2,mz=(e.z0+e.z1)/2;sec.cull=[mx,W.hAt(mx,mz)+8,mz,Math.hypot(e.x1-e.x0,e.z1-e.z0)/2+25]}
  let cur=null;
  o.cull=[t.x,W.hAt(t.x,t.z),t.z,t.Rs*1.3+60];
  const pal=TPAL[t.style],m=new Float32Array(16),paris=t.tier===0,big=t.tier<=1;
@@ -300,6 +301,10 @@ function buildTown(t,year){let o=SC.towns[t.ti];
  const GREEN=C('#4c6e34'),STONE=C('#d6ccb6'),WOOD=C('#86684a'),ZINC=C('#6f777e'),DARK=C('#3a3d40'),BRICKC=C('#9a4b38');
  for(let k=0;k<n;k++){if(t.blocked.has(k))continue;S=t.slots[k];cur=o.sec.get(sk(S)).m;if(W.gv>=7){S._ins=[];if(typeof BAT!=='undefined'){const yb=year<1930?0:year<1958?1:2;if(!S._bt||S._bty!==yb){S._bt=BAT.pick(t,S,k,year);S._bty=yb}S._cw=C(S._bt.pc);S._cr=BAT.roofC(S._bt)}}cs=Math.cos(S.ry);sn=Math.sin(S.ry);
   let hm=1e9;for(const[a,b]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])hm=Math.min(hm,W.hAt(S.x+a*S.w*S.ux-b*S.l*S.uz,S.z+a*S.w*S.uz+b*S.l*S.ux));y0=hm-.35;
+  if(G7){/* refonte : le vrai volume de la typologie (mur, toit, cheminée), même silhouette que le modèle de près */
+   const v=BAT.vol(S._bt),w7=S.w,l7=S.l,H7=v.H;P('w',0,0,0,0,w7,H7,l7,S._cw,v.code);
+   if(v.k==='ms')P('ms',0,H7,0,0,w7,4,l7,S._cr,1);else if(v.k==='f')P('f',0,H7,0,0,w7,.5,l7,S._cr,1);else if(v.k==='h')P('h',0,H7,0,0,w7+v.db*2,Math.min(w7,l7)/2*v.pt+.3,l7+v.db*2,S._cr,1);else gable(0,H7,0,w7+v.db,(v.z?w7:l7)/2*v.pt+.25,l7+v.db,S._cr,v.z);
+   if(v.ch)P('c',w7*(S.c<.5?.25:-.25),H7+.6,-l7*.18,0,.9,(v.k==='ms'?4.2:(v.z?w7:l7)/2*v.pt)+.7,.9,C(v.cc),1);continue}
   const r1=hh(t.seed+k*7),r2=hh(t.seed+k*13+5),r3=hh(t.seed+k*29+11),wc=pk(pal.w,S.c),rc=pk(pal.r,S.h),w=S.w,l=S.l,z=S.zone;
   let kind;mixR=paris?0:ID.mr*(.55+r3*.6);mixW=paris?0:ID.mw*(.5+r2*.7);
   // zone d'activités : un secteur au bord de la ville, près d'une sortie

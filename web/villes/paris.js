@@ -5,7 +5,7 @@
 
 function parisFrame(t){if(t.pf)return t.pf;const R=t.Rs,sa=t.sang!=null?t.sang:t.ang,c0=Math.cos(sa),s0=Math.sin(sa),k0=.07*Math.sin(1.3);
  const vr=u=>R*(.24*Math.sin(u/(.55*R))+.07*Math.sin(u/(.2*R)+1.3)-k0),vrp=u=>(vr(u+2)-vr(u-2))/4,cs=u=>1/Math.sqrt(1+vrp(u)*vrp(u));
- const Li=.13*R,wi=u=>Math.abs(u)<Li?38*Math.sqrt(1-(u/Li)*(u/Li)):0,wH=u=>24+Math.min(10,Math.max(0,Math.abs(u)-1.3*R)/250);
+ const Li=.13*R,sl=u=>W.gv>=7?(u-.235*R)/(.085*R):9,/* île de la Cité, puis île Saint-Louis juste en amont */wi=u=>Math.abs(u)<Li?38*Math.sqrt(1-(u/Li)*(u/Li)):Math.abs(sl(u))<1?34*Math.sqrt(1-sl(u)*sl(u)):0,wH=u=>24+Math.min(10,Math.max(0,Math.abs(u)-1.3*R)/250);
  const L2W=(u,v)=>({x:t.x+c0*u-s0*v,z:t.z+s0*u+c0*v}),W2L=(x,z)=>{const dx=x-t.x,dz=z-t.z;return[dx*c0+dz*s0,-dx*s0+dz*c0]};
  return t.pf={R,c0,s0,vr,vrp,cs,Li,wi,wH,L2W,W2L}}
 

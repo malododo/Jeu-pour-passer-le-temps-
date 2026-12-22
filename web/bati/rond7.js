@@ -7,13 +7,13 @@
 'use strict';
 const ROND={};
 (function(){
-ROND.plier=function(g,o){const cx=o.w/2-o.r,cz=o.d/2-o.r,r=o.r,n=o.seg||3,top=o.top||0,k=o.k||0,yb=top-k;
- const map=q=>{let x=q[0],y=q[1],z=q[2];const ax=Math.abs(x)-cx,az=Math.abs(z)-cz;
+ROND.plier=function(g,o){/* o.gros : un angle plus arrondi que les autres (immeuble d'angle) */const G=o.gros,gx=G?o.w/2-G.r:0,gz=G?o.d/2-G.r:0,cx0=o.w/2-o.r,cz0=o.d/2-o.r,cx=G?Math.min(cx0,gx):cx0,cz=G?Math.min(cz0,gz):cz0,r=o.r,n=o.seg||3,top=o.top||0,k=o.k||0,yb=top-k;
+ const map=q=>{let x=q[0],y=q[1],z=q[2];const gr=G&&x*G.sx>0&&z>0,cx=gr?gx:cx0,cz=gr?gz:cz0;const ax=Math.abs(x)-cx,az=Math.abs(z)-cz;
   if(ax>0&&az>0){const m=Math.max(ax,az),a=Math.min(ax,az)/m*Math.PI/4,c=m*Math.cos(a),s=m*Math.sin(a);x=Math.sign(x)*(cx+(ax>=az?c:s));z=Math.sign(z)*(cz+(ax>=az?s:c))}
   if(k&&y>yb){const t=(y-yb)/k;y=yb+k*(t<1?t-t*t*.42:.58+(t-1)*.16)}
   return[x,y,z]};
  /* plans de coupe : seulement là où la surface se courbe */
- const px=[],pz=[],py=[];for(let i=0;i<n;i++)for(const s of[-1,1]){px.push(s*(cx+r*i/n));pz.push(s*(cz+r*i/n))}
+ const px=[],pz=[],py=[];for(let i=0;i<n;i++)for(const s of[-1,1]){px.push(s*(cx0+r*i/n));pz.push(s*(cz0+r*i/n))}if(G){const m=n+2;for(let i=0;i<m;i++){px.push(G.sx*(gx+G.r*i/m));pz.push(gz+G.r*i/m)}}
  if(k)for(let i=0;i<n;i++)py.push(yb+k*i/n);
  const CS=g.c.length/g.vc,P=g.p,Cc=g.c,I=g.i,out=new Geo(),keys=new Map();
  const cut=(T,ax,v)=>{const R=[];for(const t of T){const d=t.map(q=>q[ax]-v);if(Math.max(...d)<1e-4||Math.min(...d)>-1e-4){R.push(t);continue}

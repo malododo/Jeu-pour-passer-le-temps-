@@ -1,5 +1,7 @@
 /* Ligne d'Horizon — moteur WebGL2 minimal : maillages, instances, ombres, caméra */
 'use strict';
+/* distance rapide : la version native de Math.hypot est 5 à 10 fois plus lente, et elle est appelée des dizaines de millions de fois à la création d'une carte */
+Math.hypot=function(a,b,c){return c===undefined?(b===undefined?Math.abs(a):Math.sqrt(a*a+b*b)):Math.sqrt(a*a+b*b+c*c)};
 const M4={
  id(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])},
  mul(a,b,o=new Float32Array(16)){for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o},

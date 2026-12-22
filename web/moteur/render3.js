@@ -4,7 +4,7 @@ function GEO_FREE(){this.array=null}
 'use strict';
 window.installThree=function(){
 const T=window.THREE,A=window.THREE_ADDONS;
-const U3={uRG:{value:0},uMap:{value:new T.Vector2(1,1)},uHz:{value:new T.Vector3(.7,.8,.9)},uSolT:{value:null},uNight:{value:0},uSnow:{value:0},uAut:{value:0},uTime:{value:0},uWet:{value:0},uTexOn:{value:0},uTMk:{value:null},uMS:{value:new T.Vector2(1,1)},uTMon:{value:0},uToon:{value:0},uUY:{value:1900}};
+const U3={uRG:{value:0},uMap:{value:new T.Vector2(1,1)},uHz:{value:new T.Vector3(.7,.8,.9)},uSolT:{value:null},uNight:{value:0},uSnow:{value:0},uAut:{value:0},uTime:{value:0},uWet:{value:0},uTexOn:{value:0},uTMk:{value:null},uMS:{value:new T.Vector2(1,1)},uTMon:{value:0},uToon:{value:0},uUY:{value:1900},uMo:{value:0}};
 /* Rendu entièrement procédural : aucune texture image n'est chargée. */
 const texReady=0;
 {const d=new T.DataTexture(new Uint8Array(4),1,1,T.RGBAFormat);d.needsUpdate=true;U3.uSolT.value=d}
@@ -38,6 +38,7 @@ const NOISE=`float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}`;
 const VARS=`varying vec2 vU3;varying vec3 vC3;varying float vA3;varying vec3 vW3;varying vec3 vL3;varying vec3 vLN3;flat varying vec3 vT3;varying vec3 vH3;varying vec3 vWN3;`;
 const SEG1=`
+ float route7=0.;
  if(uMode==1){float d1=vn(vW.xz*.05),d2=vn(vW.xz*.23),d3=vn(vW.xz*1.1),d4=vn(vW.xz*4.3);c*=.8+(d1*.45+d2*.3+d3*.25)*.42;
   float dry=smoothstep(.58,.85,vn(vW.xz*.011+7.));c=mix(c,c*vec3(1.12,1.02,.72),dry*.4);c*=.9+.2*d4;
   float sl=1.-n.y;vec3 rock=pow(vec3(.5,.47,.42),vec3(2.2))*(.7+.55*vn(vec2(vW.x+vW.z,vW.y*2.6)*.4));c=mix(c,rock,smoothstep(.2,.4,sl+(d3-.5)*.14));
@@ -68,6 +69,13 @@ const SEG1=`
      else if(k<6.5)cr=mix(vec3(.5,.64,.33),vec3(.58,.69,.37),id);else if(k<7.5){rows=true;rp=1.9;ra=vec3(.3,.46,.2);rb=soil;cr=soil;}else if(k<8.5){rows=true;rp=1.6;ra=vec3(.5,.37,.78);rb=vec3(.62,.6,.42);cr=ra;}
      else if(k<9.5)cr=vec3(.66,.64,.44);else if(k<10.5)cr=vec3(.64,.64,.42);else if(k<11.5)cr=vec3(.52,.64,.35);else if(k<12.5){cr=mix(vec3(.5,.52,.34),vec3(.78,.76,.68),smoothstep(.62,.72,vn(vW.xz*.08)));}
      else if(k<13.5)cr=mix(vec3(.31,.41,.24),vec3(.36,.44,.26),vn(vW.xz*.05));else if(k<14.5)cr=mix(vec3(.52,.64,.36),vec3(.62,.68,.42),vn(vW.xz*.02));else{float wt=smoothstep(.55,.62,vn(vW.xz*.012));cr=mix(vec3(.62,.67,.55),vec3(.42,.6,.64),wt);}
+     /* cultures au fil de l'année : semis, blé vert, moisson, chaume, labour */
+     {float m=uMo+vr*.7;
+      if(k<2.5){vec3 v0=vec3(.46,.56,.27),v1=vec3(.42,.64,.24),ch=vec3(.84,.76,.5);cr=m<2.?mix(soil,v0,.62):m<5.?mix(v0,v1,smoothstep(2.,3.5,m)):m<7.6?mix(v1,cr,smoothstep(5.,6.,m)):m<9.2?ch:mix(soil,v0,m>11.?.45:0.);if(m>9.2&&m<11.){rows=true;rp=1.1;ra=soil*.86;rb=soil*1.06;}}
+      else if(k<3.5){cr=m>2.7&&m<5.2?cr:m<2.7?vec3(.38,.58,.27):m<7.?vec3(.62,.66,.34):mix(soil,vec3(.5,.58,.3),m>9.5?.6:.1);}
+      else if(k>6.5&&k<7.5){ra=m<2.6||m>10.8?vec3(.45,.35,.25):m>8.6?mix(vec3(.82,.45,.16),vec3(.75,.25,.14),fract(id*7.)):ra;}
+      else if(k>7.5&&k<8.5){ra=m>4.9&&m<7.9?ra:vec3(.52,.58,.42);}
+      else if(k>5.5&&k<6.5){cr=mix(cr,m>2.&&m<5.?vec3(.46,.72,.27):m>5.8&&m<8.6?vec3(.68,.7,.36):cr,.55);}}
      cr*=1.+vr*.14;{float lu=dot(cr,vec3(.3,.55,.15));cr=clamp(mix(vec3(lu),cr,1.22),0.,1.);}/* couleurs douces mais franches (bible) */
      if(rows){float s=sin(rv*6.2832/rp);cr=mix(rb,ra,smoothstep(-.2,.35,s));}
      if(k<1.5||k>1.5&&k<3.5)cr*=.94+.06*sin(rv*6.2832/.9);
@@ -96,7 +104,7 @@ const SEG1=`
    vec3 gv=pow(uToon>.5?vec3(.4,.38,.35):vec3(.56,.52,.46),vec3(2.2)),pa=pow(uToon>.5?vec3(.72,.69,.64):vec3(.62,.6,.56),vec3(2.2));if(fdT>0.){gv*=mix(vec3(1.),tD(vW.xz/2.,15.),.9*fdT);pa*=mix(vec3(1.),tD(vW.xz/2.4,17.),.9*fdT);}
    c=mix(c,mix(gv*1.9,pa,hard),pv);}
   if(uUW.w>.5){vec2 uq=(vW.xz-uUW.xy)/uUW.z;if(uq.x>.004&&uq.y>.004&&uq.x<.996&&uq.y<.996){vec4 ua=texture(uUA,uq),ub=texture(uUB,uq);
-   float de=(ua.r-.5)*16.,sw=ua.b*8.,pv=(ub.r-.5)*16.,sf=ua.g,qd=ub.g*12.75;if(qd>.35&&qd<11.&&vW.y>.02)discard;
+   float de=(ua.r-.5)*16.,sw=ua.b*8.,pv=(ub.r-.5)*16.,sf=ua.g,qd=ub.g*12.75;if(qd>1.&&qd<11.&&vW.y>.02&&distance(cameraPosition,vW)>1300.)discard;/* sol qui dépasserait devant un quai (le terrain proche est déjà coupé net derrière le mur) */
    float dc=length(vW-cameraPosition),fd=1.-smoothstep(60.,240.,dc),aa=clamp(length(fwidth(vW.xz)),.03,1.5),ns=.94+.12*vn(vW.xz*.15);
    // parvis : dalles claires et bordure
    if(pv<aa){vec2 f=fract(vW.xz/2.4)-.5;float j=smoothstep(.45,.485,max(abs(f.x),abs(f.y)));vec3 p=pow(vec3(.89,.81,.66),vec3(2.2))*ns*(.94+.1*hs(floor(vW.xz/2.4)));p=mix(p,p*.72,j*fd);p=mix(p,pow(vec3(.7,.6,.44),vec3(2.2)),smoothstep(-.9,-.8,pv));c=mix(c,p,1.-smoothstep(-aa,aa,pv));}
@@ -108,13 +116,14 @@ const SEG1=`
     else if(sf<.75){vec2 q=vW.xz*vec2(1.5,2.3);q.x+=floor(q.y)*.5;vec2 f=fract(q)-.5;float j=smoothstep(.34,.47,max(abs(f.x),abs(f.y)));r=pow(vec3(.61,.585,.56),vec3(2.2));r=mix(r*(.92+.1*vn(vW.xz*.15)),mix(r*(.82+.36*hs(floor(q)+3.)),r*.55,j),fd);}
     else{r=pow(uUY<1950.?vec3(.54,.55,.58):uUY<1975.?vec3(.37,.39,.44):vec3(.29,.31,.36),vec3(2.2))*(.93+.1*vn(vW.xz*1.9)*fd+.05*vn(vW.xz*.12));}
     if(sw>.6){r*=mix(.72,1.,smoothstep(0.,.5,-de));/* caniveau */vec3 k=pow(uUY<1910.?vec3(.74,.68,.57):vec3(.82,.78,.71),vec3(2.2));c=mix(c,k,1.-smoothstep(.34-aa,.34+aa,de));}
-    c=mix(c,r,1.-smoothstep(-aa,aa,de));}
+    c=mix(c,r,1.-smoothstep(-aa,aa,de));route7=1.-smoothstep(-1.1,-.3,de);}
   }}}
  if(uMode==6){c*=.82+.36*vn(vW.xz*1.7+vW.y*1.3);c*=.75+.25*smoothstep(1.,6.,vW.y-vT.y);}
 
  if(uAut>0.&&(uMode==0||uMode==6)){float gd=vC.g-max(vC.r,vC.b);if(gd>.05){float h=hs(floor(vT.xz*.21)+floor(vW.xz*.05));vec3 au=pow(mix(vec3(.82,.36,.1),vec3(.93,.7,.18),h),vec3(2.2));c=mix(c,au*(.35+length(c)*1.6),uAut*smoothstep(.05,.14,gd)*(.55+.45*h));}}
+ if(uMode==6&&uMo>2.6&&uMo<4.6&&distance(vC,vec3(.45,.66,.29))<.12&&vH.y<9.){c=mix(c,vec3(1.,.74,.9),step(.3,vn(vec2(vL.x*4.7+vL.y*3.1,vL.z*4.9-vL.y*3.7)))*smoothstep(2.6,3.2,uMo)*(1.-smoothstep(4.1,4.6,uMo)));}/* pommiers en fleur */
  if(uAut>0.&&uMode==1)c*=mix(vec3(1.),vec3(1.12,.98,.72),uAut*.45);
- if(uSnow>0.&&(uMode==1||uMode==0||uMode==9||uMode==4||uMode==5||uMode==6||uMode==8)&&n.y>.55&&vW.y>.6){float k=smoothstep(.55,.85,n.y)*uSnow*(.75+.25*vn(vW.xz*.3));if(uMode==1&&vA>.4)k*=smoothstep(140.,260.,vW.y);/* pas de neige au bord de la Méditerranée */if(uMode==1&&vA>.2&&vA<.4)k=max(k,uSnow*smoothstep(260.,360.,vW.y+(vn(vW.xz*.01)-.5)*80.)*(1.-smoothstep(.6,.9,1.-n.y)*.6));/* hiver : la neige descend dans les Alpes */c=mix(c,vec3(.92,.94,.97),k);}
+ if(uSnow>0.&&(uMode==1||uMode==0||uMode==9||uMode==4||uMode==5||uMode==6||uMode==8)&&n.y>.55&&vW.y>.6){float k=smoothstep(.55,.8,n.y)*(uRG>.5?smoothstep(-.05,.05,uSnow*1.2-vn(vW.xz*.21)*.62-vn(vW.xz*.83+9.)*.38)*.94:uSnow*(.75+.25*vn(vW.xz*.3)));/* neige légère = plaques nettes, neige forte = tout couvert */if(uMode==1)k*=1.-.9*route7;/* chaussées dégagées */if(uMode==1&&vA>.4)k*=smoothstep(140.,260.,vW.y);/* pas de neige au bord de la Méditerranée */if(uMode==1&&vA>.2&&vA<.4)k=max(k,uSnow*smoothstep(260.,360.,vW.y+(vn(vW.xz*.01)-.5)*80.)*(1.-smoothstep(.6,.9,1.-n.y)*.6));/* hiver : la neige descend dans les Alpes */c=mix(c,uRG>.5?vec3(.8,.9,1.04):vec3(.92,.94,.97),k);}
 `,SEG2=` if(uMode==4&&abs(vLN.y)<.5){bool sx=abs(vLN.x)>.5;float u=sx?vL.z:vL.x,y=vL.y,hw=sx?vH.z:vH.x;vec3 n0=n;
   if(fdT>0.){vec2 wu=vec2(u+hw,y);float ly=vA>.995?0.:vA>.985?3.:vA>.975?0.:vA>.955?0.:vA>.935?1.:vA>.85?0.:2.;float sc=(ly==1.||ly==2.)?1.5:ly==3.?3.4:3.;
    c*=mix(vec3(1.),tD(wu/sc,ly),(ly==0.?.6:.92)*fdT);if(y<.65&&vA>.9)c*=mix(vec3(1.),tD(wu/2.2,4.),.85*fdT);vec3 tn=tN(wu/sc,ly);n=normalize(n+(tangU(n)*tn.x+vec3(0.,1.,0.)*tn.y)*.55*fdT);nm=1.;}vec3 gl=mix(vec3(.05,.07,.1),vec3(.32,.4,.48),clamp(fract(y/3.1)*.6+.2,0.,1.));
@@ -190,7 +199,7 @@ vC3=mix(aC.rgb,aC.rgb*ic3.rgb,aC.a);vU3=aC.rg;if(uMode==8)vC3=vec3(aC.b)*mix(vec
 if((uMode==6||uMode==8)&&position.y>1.){float k=(position.y-1.)*(position.y-1.)*.0075,s=sin(uTime*1.3+IM3[3].x*.031+IM3[3].z*.017)+.45*sin(uTime*2.7+IM3[3].z*.05);transformed.xz+=vec2(s,s*.55+.3)*k;}
 vW3=(modelMatrix*IM3*vec4(transformed,1.)).xyz;vWN3=mat3(modelMatrix*IM3)*normal;`);
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uNight,uSnow,uAut,uTime,uWet,uRG,uUY;uniform sampler2D uUA,uUB;uniform vec4 uUW;uniform vec2 uMap;uniform vec3 uHz;uniform sampler2D uSolT;uniform int uMode;uniform sampler2D uLeaf;uniform sampler2D uTMk;uniform vec2 uMS;uniform float uTMon,uToon;
+uniform float uNight,uSnow,uAut,uTime,uWet,uRG,uUY,uMo;uniform sampler2D uUA,uUB;uniform vec4 uUW;uniform vec2 uMap;uniform vec3 uHz;uniform sampler2D uSolT;uniform int uMode;uniform sampler2D uLeaf;uniform sampler2D uTMk;uniform vec2 uMS;uniform float uTMon,uToon;
 ${VARS}
 ${NOISE}
 uniform float uTexOn;
@@ -223,7 +232,7 @@ totalEmissiveRadiance+=vec3(1.,.55,.2)*em3*uNight*1.4;`)}
 let TOONG=null;function toonGrad(){if(!TOONG){const d=new Uint8Array([105,105,105,255,178,178,178,255,232,232,232,255,255,255,255,255]);TOONG=new T.DataTexture(d,4,1,T.RGBAFormat);TOONG.minFilter=TOONG.magFilter=T.NearestFilter;TOONG.generateMipmaps=false;TOONG.needsUpdate=true}return TOONG}
 function stdMat(mode){const o={color:0xffffff,side:T.DoubleSide,transparent:mode===3,depthWrite:mode!==3};const m=E.toon?new T.MeshToonMaterial(Object.assign(o,{gradientMap:toonGrad()})):new T.MeshStandardMaterial(Object.assign(o,{roughness:.8,metalness:0}));m.userData.uMode={value:mode};m.onBeforeCompile=patch;m.customProgramCacheKey=()=>'ldh3';return m}
 /* ---------- eau ---------- */
-function waterMat(){return new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:Object.assign({uSun:{value:new T.Vector3()},uSunC:{value:new T.Vector3()},uFogC:{value:new T.Vector3()},uZen:{value:new T.Vector3()},uAmbS:{value:new T.Vector3()},uAmbG:{value:new T.Vector3()},uHm:{value:null},uMapS:{value:new T.Vector2(1,1)},uFogD:{value:3000}},U3),
+function waterMat(){return new T.ShaderMaterial({transparent:true,depthWrite:true,side:T.DoubleSide,uniforms:Object.assign({uSun:{value:new T.Vector3()},uSunC:{value:new T.Vector3()},uFogC:{value:new T.Vector3()},uZen:{value:new T.Vector3()},uAmbS:{value:new T.Vector3()},uAmbG:{value:new T.Vector3()},uHm:{value:null},uMapS:{value:new T.Vector2(1,1)},uFogD:{value:3000}},U3),
  vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`uniform vec3 uSun,uSunC,uFogC,uZen,uAmbS,uAmbG;uniform sampler2D uHm;uniform vec2 uMapS;uniform float uRG;uniform vec2 uMap;uniform vec3 uHz;uniform float uTime,uFogD;varying vec3 vW;
 ${NOISE}
@@ -267,7 +276,7 @@ const OUTLINE={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:ne
  float ld(vec2 uv){float z=texture2D(tDepth,uv).x;return near*far/(far-z*(far-near));}
  void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 p=th/res;float d=ld(vUv);if(d>far*.98){gl_FragColor=c;return;}
   float l=ld(vUv-vec2(p.x,0.)),r=ld(vUv+vec2(p.x,0.)),u=ld(vUv+vec2(0.,p.y)),b=ld(vUv-vec2(0.,p.y));
-  float sil=max(max(d-l,d-r),max(d-u,d-b))/d;float es=smoothstep(.015,.04,sil);
+  float i0=1./d,sil=max(1./l+1./r-2.*i0,1./u+1./b-2.*i0)/i0;/* en 1/profondeur un plan reste droit : le sol en vue rasante n'est plus pris pour un bord */float es=smoothstep(.015,.04,sil);
   float iw=1./d,lap=abs(1./l+1./r+1./u+1./b-4.*iw)/iw;float ec=smoothstep(.005,.014,lap);
   float e=max(es*(1.-smoothstep(500.,2200.,d)),ec*.6*(1.-smoothstep(160.,650.,d)))*str;
   c.rgb=mix(c.rgb,vec3(.018,.011,.006),clamp(e,0.,.95));gl_FragColor=c;}`};
@@ -324,7 +333,7 @@ Object.assign(E,{
   if(this.bloom){this.bloomP=new A.UnrealBloomPass(new T.Vector2(this.cv.width>>1,this.cv.height>>1),.22,.5,1.05);c.addPass(this.bloomP)}
   c.addPass(new A.OutputPass());this.gradeP=new A.ShaderPass(GRADE);c.addPass(this.gradeP);if((!this.msaa||this.toon)&&A.SMAAPass)c.addPass(new A.SMAAPass(this.cv.width,this.cv.height))},
  render(objs){const r=this.r,S=this.scene,c=this.cam,cm=this.cam3;
-  U3.uTexOn.value=(texReady>=2&&this.tex!==false&&!this.toon)?1:0;U3.uRG.value=(typeof W!=='undefined'&&W.gv>=7&&U3.uSolT.value&&U3.uSolT.value.image.width>1)?1:0;{const sk=this.sky||[.74,.83,.9];U3.uHz.value.set(sk[0],sk[1],sk[2])}U3.uToon.value=this.toon?1:0;U3.uNight.value=this.night;U3.uUY.value=typeof year==='function'&&typeof G!=='undefined'&&G.month!=null?year():1900;U3.uSnow.value=this.snow;U3.uAut.value=this.aut||0;U3.uTime.value=this.time;U3.uWet.value=this.wet||0;
+  U3.uTexOn.value=(texReady>=2&&this.tex!==false&&!this.toon)?1:0;U3.uRG.value=(typeof W!=='undefined'&&W.gv>=7&&U3.uSolT.value&&U3.uSolT.value.image.width>1)?1:0;{const sk=this.sky||[.74,.83,.9];U3.uHz.value.set(sk[0],sk[1],sk[2])}U3.uToon.value=this.toon?1:0;U3.uNight.value=this.night;U3.uMo.value=typeof G!=='undefined'&&G.month!=null&&typeof MONTH!=='undefined'?(G.month%12)+Math.min(1,(G.acc||0)/MONTH):5.5;U3.uUY.value=typeof year==='function'&&typeof G!=='undefined'&&G.month!=null?year():1900;U3.uSnow.value=this.snow;U3.uAut.value=this.aut||0;U3.uTime.value=this.time;U3.uWet.value=this.wet||0;
   const near=Math.max(1,c.dist*.02),far=c.dist*6+6000;cm.near=near;cm.far=far;cm.fov=c.fov*180/Math.PI;cm.aspect=this.W/this.H;cm.position.set(...this.eye);cm.up.set(0,1,0);cm.lookAt(c.tx,c.ty,c.tz);cm.updateProjectionMatrix();cm.updateMatrixWorld();
   // lumières
   const sc=this.sunC,mx=Math.max(sc[0],sc[1],sc[2],1e-4),sun=this.sun;this.sunL.color.setRGB(sc[0]/mx,sc[1]/mx,sc[2]/mx,T.LinearSRGBColorSpace);this.sunL.intensity=mx*Math.PI*.95;

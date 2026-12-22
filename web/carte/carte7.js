@@ -69,7 +69,7 @@ C7.towns=[
  // bourgs et villages nommés par le plan
  ['Saint-Germain-en-Laye',3,12.88,4.78,'idf'],['Rambouillet',3,11.95,7.0,'idf'],['Provins',3,17.95,7.15,'idf'],['Barbizon',3,15.0,7.72,'idf'],['Chevreuse',3,12.75,6.42,'idf'],['Auvers-sur-Oise',3,13.45,3.4,'idf'],
  ['Moret-sur-Loing',3,16.05,8.38,'idf'],['Milly-la-Forêt',3,14.45,8.45,'idf'],['Vincennes',3,15.6,5.05,'idf'],['Boulogne-Billancourt',3,12.85,5.35,'idf'],
- ['Fécamp',3,6.52,1.15,'nor','c'],['Étretat',3,5.52,1.82,'nor','c'],['Honfleur',3,5.78,4.12,'nor','c'],['Deauville',3,4.8,4.5,'nor','c'],['Bayeux',3,1.05,5.72,'nor'],['Giverny',3,11.18,4.0,'nor'],
+ ['Fécamp',3,6.52,1.15,'nor','c'],['Étretat',3,5.52,1.82,'nor','c'],['Honfleur',3,5.78,4.12,'nor','c'],['Deauville',3,4.55,4.6,'nor','c'],['Trouville',3,5.08,4.36,'nor','c'],['Bayeux',3,1.05,5.72,'nor'],['Giverny',3,11.18,4.0,'nor'],
  ['Gisors',3,11.15,2.55,'nor'],['Lyons-la-Forêt',3,10.05,2.3,'nor'],['Les Andelys',3,10.05,3.75,'nor'],['Jumièges',3,7.45,3.62,'nor'],['Cabourg',3,3.65,4.85,'nor','c'],['Arromanches',3,1.45,5.45,'nor','c'],
  ['Hautvillers',3,19.95,4.62,'cha','v'],['Aÿ',3,20.25,4.95,'cha','v'],['Verzenay',3,20.85,3.85,'cha','v'],['Sainte-Menehould',3,26.3,4.9,'cha'],
  ['Vézelay',3,9.3,11.0,'rho','h'],['Semur-en-Auxois',3,13.2,10.3,'rho'],['Avallon',3,10.4,10.8,'rho'],['Cluny',3,14.1,12.0,'rho'],['Vienne',3,14.05,13.95,'rho'],['Tournon-sur-Rhône',3,13.42,14.7,'rho'],['Montélimar',3,13.55,15.75,'rho'],['Orange',3,12.95,16.25,'pro'],
@@ -97,7 +97,8 @@ C7.REGN={idf:'Île-de-France',nor:'Normandie',cha:'Champagne',rho:'Bourgogne et 
 const RC=['idf','nor','cha','rho','cen','alp','azu','pro','mon'],RCI={};RC.forEach((k,i)=>RCI[k]=i);C7.RC=RC;
 
 /* ---------- géométrie ---------- */
-const segD=(px,pz,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;let t=L?((px-ax)*dx+(pz-az)*dz)/L:0;t=Math.max(0,Math.min(1,t));const x=ax+dx*t,z=az+dz*t;return[Math.hypot(px-x,pz-z),t]};
+let sT=0;/* segD renvoie la distance ; sT garde la position le long du segment (pas de tableau créé à chaque appel) */
+const segD=(px,pz,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;let t=L?((px-ax)*dx+(pz-az)*dz)/L:0;t=t<0?0:t>1?1:t;sT=t;const x=ax+dx*t-px,z=az+dz*t-pz;return Math.sqrt(x*x+z*z)};
 function pip(poly,x,z){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])ins=!ins}return ins}
 /* lissage de Chaikin d'une polyligne (en gardant les extrémités) */
 function chaikin(P,n){for(let k=0;k<n;k++){const Q=[P[0]];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];Q.push(a.map((v,m)=>typeof v==='number'?v*.75+b[m]*.25:v),a.map((v,m)=>typeof v==='number'?v*.25+b[m]*.75:v))}Q.push(P[P.length-1]);P=Q}return P}
@@ -109,13 +110,15 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
  // Paris d'abord : son cadre donne les points d'entrée et de sortie de la Seine
  const P0={x:14000,z:5200,Rs:TIER_RS[0],sang:.25,ang:.25};const pf=parisFrame(Object.assign({},P0,{pf:null})),R=P0.Rs,pe=pf.L2W(-1.5*R,pf.vr(-1.5*R)),pa=pf.L2W(1.5*R,pf.vr(1.5*R));C7.parisEnds=[-1.5*R-30,1.5*R+30];
  const sv=C7.rivers[0],sa=C7.rivers[1];
- sv.pts=[[pe.x/K,pe.z/K,30],[12.75,4.95,32],[12.55,4.5,34],[12.2,4.32,34],[11.85,4.45,36],[11.4,4.3,36],[10.95,4.05,38],[10.5,3.65,38],[10.05,3.5,40],[9.6,3.8,40],[9.15,3.62,42],[8.85,3.1,42],[8.5,2.95,44],[8.1,3.05,44],[7.75,3.3,46],[7.55,3.55,46],[7.2,3.35,48],[6.85,3.42,55],[6.5,3.6,70],[6.15,3.55,90]];
+ const pe0=pf.L2W(-1.5*R+420,pf.vr(-1.5*R+420));sv.pts=[[pe0.x/K,pe0.z/K,30],[pe.x/K,pe.z/K,30],[12.75,4.95,32],[12.55,4.5,34],[12.2,4.32,34],[11.85,4.45,36],[11.4,4.3,36],[10.95,4.05,38],[10.5,3.65,38],[10.05,3.5,40],[9.6,3.8,40],[9.15,3.62,42],[8.85,3.1,42],[8.5,2.95,44],[8.1,3.05,44],[7.75,3.3,46],[7.55,3.55,46],[7.2,3.35,48],[6.85,3.42,55],[6.5,3.6,70],[6.15,3.55,90]];
+ sv.pts=sv.pts.filter((p,i)=>i<2||p[0]<pe.x/K-.12);/* la Seine quitte Paris vers l'ouest sans revenir sur ses pas */
  sa.pts=[[17.55,9.15,14],[17.0,8.85,18],[17.2,8.85,22],[16.15,8.35,24],[15.5,7.75,26],[15.2,7.0,28],[15.35,6.35,28],[pa.x/K,pa.z/K,30]];
  // polylignes en mètres, lissées
  const toM=P=>P.map(p=>[p[0]*K,p[1]*K,p[2]]);C7.cN=chaikin(toM(C7.coastN),3);C7.cS=chaikin(toM(C7.coastS),3);
  const nmd=mkNoise(seed+41);const meander=(P,amp,key)=>{const out=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/260)),nx=-(b[1]-a[1])/L,nz=(b[0]-a[0])/L;
   for(let k=0;k<n;k++){const t=k/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,ends=Math.min(1,i===0&&k===0?0:1),d=(nmd(x/1500+key,z/1500)-.5)*2*amp*ends;out.push([x+nx*d,z+nz*d,a[2]+(b[2]-a[2])*t])}}out.push(P[P.length-1]);return out};
  C7.rv=C7.rivers.map((rv,i)=>{const P=toM(rv.pts),big=P[P.length-1][2]>=30,amp=rv.id==='seine'?0:big?180:Math.max(60,P[P.length-1][2]*6);return{...rv,P:chaikin(amp?meander(P,amp,i*3.7):P,3)}});
+ /* confluents : un affluent qui s'arrête près d'un fleuve le rejoint vraiment */{const AX=C7.rv.map(rv=>rv.P.slice());const pax=[];for(let u=-1.5*R;u<=1.5*R;u+=40){const q=pf.L2W(u,pf.vr(u));pax.push([q.x,q.z,30])}AX.push(pax);C7.rv.forEach((rv,i)=>{if(rv.n==='Seine')return;const e=rv.P[rv.P.length-1];let b=null,bd=1100;AX.forEach((A,j)=>{if(j===i)return;for(const q of A){const d=Math.hypot(q[0]-e[0],q[1]-e[1]);if(d<bd){bd=d;b=q}}});if(b&&bd>20){const n=Math.ceil(bd/60);for(let k=1;k<=n;k++)rv.P.push([e[0]+(b[0]-e[0])*k/n,e[1]+(b[1]-e[1])*k/n,e[2]])}})}
  const seaN=[...C7.cN.map(p=>[p[0],p[1]]),[MW*0+(-10),-10],[-10,C7.cN[0][1]]],seaS=[...C7.cS.map(p=>[p[0],p[1]]),[MW+10,MD+10],[-10,MD+10]];
  // grille grossière (50 m) : distance à la mer, aux fleuves, relief de base, masque alpin, région
  const CG=50,CX=Math.ceil(MW/CG)+1,CZ=Math.ceil(MD/CG)+1,N=CX*CZ;const SEA=new Float32Array(N),CLF=new Float32Array(N),RVD=new Float32Array(N).fill(1e9),RVH=new Float32Array(N),RVV=new Float32Array(N),RVB=new Float32Array(N),BASE=new Float32Array(N),ALP=new Float32Array(N),REG7=new Uint8Array(N);
@@ -127,10 +130,10 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
   for(let i=0;i<P.length-1;i++){const atS=(cum[i]+cum[i+1])/2;rb.add([P[i][0],P[i][1],P[i+1][0],P[i+1][1],P[i][2],P[i+1][2],rv.V,cum[i],cum[i+1],L,rv.src,rv.fin?1:0],rv.V+900)}}
  for(let j=0;j<CZ;j++)for(let i=0;i<CX;i++){const x=i*CG,z=j*CG,k=j*CX+i;
   // mer
-  let best=1e9,cl=0;for(const s of cb.get(x,z)){const[d]=segD(x,z,s[0],s[1],s[2],s[3]);if(d<best){best=d;cl=s[4]}}
+  let best=1e9,cl=0;for(const s of cb.get(x,z)){const d=segD(x,z,s[0],s[1],s[2],s[3]);if(d<best){best=d;cl=s[4]}}
   const inSea=(x<11500&&z<6000&&pip(seaN,x,z))||(z>16500&&pip(seaS,x,z));SEA[k]=inSea?-best:best;CLF[k]=cl;
   // fleuves
-  for(const s of rb.get(x,z)){const[d,t]=segD(x,z,s[0],s[1],s[2],s[3]);if(d<RVD[k]){RVD[k]=d;RVH[k]=s[4]+(s[5]-s[4])*t;RVV[k]=s[6];const pos=s[7]+(s[8]-s[7])*t;/* fond du lit : fondu côté source pour que l’eau s’arrête naturellement */
+  for(const s of rb.get(x,z)){const d=segD(x,z,s[0],s[1],s[2],s[3]),t=sT;if(d<RVD[k]){RVD[k]=d;RVH[k]=s[4]+(s[5]-s[4])*t;RVV[k]=s[6];const pos=s[7]+(s[8]-s[7])*t;/* fond du lit : fondu côté source pour que l’eau s’arrête naturellement */
     const fromSrc=s[10]?s[9]-pos:pos;RVB[k]=s[11]&&pos>s[9]-500?-4.5+6.5*sstep(s[9]-500,s[9],pos):-4.5+6.8*(1-sstep(0,700,fromSrc))}}
  }
  // massifs et relief de base
@@ -164,7 +167,7 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
    const g2=(cx,cz,r)=>Math.exp(-((x-cx)*(x-cx)+(z-cz)*(z-cz))/(r*r)),high=Math.min(1,g2(25200,13300,3200)+g2(24300,9300,3000)*1.05+g2(23300,11600,2400)*.75+g2(27500,14800,2200)*.6),amp=230+430*high;h=Math.max(h,8)+A*(40+(.3+.7*vm)*amp*Math.pow(m,1.25))}
   // fleuves : lit, berges, plaine alluviale, versants de la vallée (gorges si la vallée est étroite)
   let rd=bil(RVD,x,z);if(rd<2600){let hw=near(RVH,x,z),V=near(RVV,x,z),bed=near(RVB,x,z);
-   if(rd<hw+70){/* distance exacte : la grille de 50 m est trop grossière pour un lit étroit */let bd=1e9,bs=null,bt=0;for(const sg of rb.get(x,z)){const[d,t]=segD(x,z,sg[0],sg[1],sg[2],sg[3]);if(d<bd){bd=d;bs=sg;bt=t}}
+   if(rd<hw+70){/* distance exacte : la grille de 50 m est trop grossière pour un lit étroit */let bd=1e9,bs=null,bt=0;for(const sg of rb.get(x,z)){const d=segD(x,z,sg[0],sg[1],sg[2],sg[3]);if(d<bd){bd=d;bs=sg;bt=sT}}
     if(bs){rd=bd;hw=bs[4]+(bs[5]-bs[4])*bt;V=bs[6];const pos=bs[7]+(bs[8]-bs[7])*bt,fromSrc=bs[10]?bs[9]-pos:pos;bed=bs[11]&&pos>bs[9]-500?-4.5+6.5*sstep(bs[9]-500,bs[9],pos):-4.5+6.8*(1-sstep(0,700,fromSrc))}}
    let tg;
    if(rd<hw-2)tg=bed;else if(rd<hw+10)tg=bed+(Math.max(bed,2.4)-bed+.1)*sstep(hw-2,hw+10,rd);else{const fl=2.4+Math.max(0,bed+2),F=Math.min(300,Math.max(60,V*.22));tg=fl+(h-fl)*sstep(hw+10+F,hw+10+F+V,rd)}/* fond de vallée plat : place pour la route, le rail et le village */
@@ -188,7 +191,7 @@ C7.place=function(W2,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W2.H
   const t={name,tier,Rs,x,z,ang:r()*Math.PI/2,ti:W2.towns.length,pop:Math.round(TIER_POP[tier]*(tier===0?1:.8+r()*.4)),slots:[],blocked:new Set(),style:name==='Paris'?3:C7.STYLE[rg],seed:(r()*1e6)|0,parks:[],cum:[],reg:C7.REGOLD[rg],reg7:rg};
   if(/c/.test(opt))t.coast=1;if(/h/.test(opt))t.perche=1;if(/s/.test(opt)){t.station=1;t.tou=1}if(/v/.test(opt))t.vigne=1;if(rg==='azu'||rg==='mon')t.tou=1;W2.towns.push(t);return t};
  // 1) villes de la liste, aux positions dessinées ; une ville trop près d'un fleuve est poussée sur sa rive
- for(const[n,tier,x,z,rg,opt]of C7.towns){let X=x*K,Z=z*K;const Rs=TIER_RS[tier];
+ for(const[n,tier,x,z,rg,opt]of C7.towns){let X=x*K,Z=z*K;const Rs=TIER_RS[tier];/* aucune ville de banlieue ne déborde sur Paris */if(tier>0){const P0=W2.towns[0],dx=X-P0.x,dz=Z-P0.z,d=Math.hypot(dx,dz)||1,m=P0.Rs*1.0+Rs*1.08+80;if(d<m){X=P0.x+dx/d*m;Z=P0.z+dz/d*m}}
   if(tier>0){for(let it=0;it<30;it++){const rd=C7.bil(g.RVD,X,Z),hw=C7.near(g.RVH,X,Z);const need=hw+Math.min(Rs*.35,90)+25;if(rd>=need)break;const e=40,gx=C7.bil(g.RVD,X+e,Z)-C7.bil(g.RVD,X-e,Z),gz=C7.bil(g.RVD,X,Z+e)-C7.bil(g.RVD,X,Z-e),L=Math.hypot(gx,gz)||1;X+=gx/L*30;Z+=gz/L*30}
    // une ville côtière ne doit pas être dans l'eau : on recule vers la terre
    for(let it=0;it<40;it++){const s=C7.bil(g.SEA,X,Z);if(s>(/c/.test(opt||'')?Math.min(Rs*.5,160):Rs*.8))break;const e=40,gx=C7.bil(g.SEA,X+e,Z)-C7.bil(g.SEA,X-e,Z),gz=C7.bil(g.SEA,X,Z+e)-C7.bil(g.SEA,X,Z-e),L=Math.hypot(gx,gz)||1;X+=gx/L*30;Z+=gz/L*30}}
@@ -202,6 +205,8 @@ C7.place=function(W2,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W2.H
   if(W2.towns.some(t=>Math.hypot(t.x-x,t.z-z)<gap(t)))continue;
   const h=C7.H(x,z);if(h<2.5||h>520)continue;let sl=0;for(let a=0;a<8;a++){const xx=x+Math.cos(a*.785)*120,zz=z+Math.sin(a*.785)*120;sl=Math.max(sl,Math.abs(C7.H(xx,zz)-h))}if(sl>(rg==='alp'?45:22))continue;
   mk(pool.pop(),3,x,z,rg,'')}
+ /* deux villes voisines ne se chevauchent pas : la plus grande des deux se resserre d'abord */
+ for(let it=0;it<3;it++)for(const a of W2.towns)for(const b of W2.towns){if(a===b||a.tier===0||b.tier===0)continue;const d=Math.hypot(a.x-b.x,a.z-b.z),s=(a.Rs+b.Rs)*1.04;if(d<s){const k=Math.max(.7,d/s);a.Rs*=k;b.Rs*=k}}
  // 3) terrain des villes : plateau doux autour du centre, piton pour les villages perchés
  for(const t of W2.towns){if(t.tier===0)continue;const R=t.Rs*(t.perche?1:1.05),Rt=R+(t.perche?260:220),i0=Math.max(0,Math.floor((t.x-Rt)/G)),i1=Math.min(NX-1,Math.ceil((t.x+Rt)/G)),j0=Math.max(0,Math.floor((t.z-Rt)/G)),j1=Math.min(NZ-1,Math.ceil((t.z+Rt)/G));
   const hs=[];for(let a=0;a<24;a++)for(const f of[0,.4,.8]){const h=C7.H(t.x+Math.cos(a*.26)*R*f,t.z+Math.sin(a*.26)*R*f);if(h>1.5)hs.push(h)}hs.sort((a,b)=>a-b);let base=hs.length?hs[(hs.length*.5)|0]:4;base=Math.max(base,3.2);
@@ -209,6 +214,9 @@ C7.place=function(W2,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W2.H
    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*NX+i,d=Math.hypot(i*G-t.x,j*G-t.z);if(H0[k]<-.5)continue;const f=d<R*.85?1:1-sstep(R*.85,Rt,d);const tg=top-(d<R*.85?0:(d-R*.85)*.55);const v=Math.max(H0[k],H0[k]*(1-f)+Math.min(top,tg)*f);H0[k]=v;Hh[k]=v}}
   else{for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*NX+i,d=Math.hypot(i*G-t.x,j*G-t.z),x=i*G,z=j*G;if(H0[k]<1)continue;const rd=C7.bil(g.RVD,x,z);if(rd<C7.near(g.RVH,x,z)+14)continue;
     const f=1-sstep(R*.7,Rt,d),tg=base+(H0[k]-base)*.18;const v=H0[k]*(1-f)+tg*f;H0[k]=v;Hh[k]=v}}}
+ /* autour d'un port, la ville descend en amphithéâtre jusqu'aux quais : jamais de falaise au bord du bassin */
+ for(const h of C7.harbors||[]){const R=430,i0=Math.max(0,Math.floor((h.x-R-h.L/2)/G)),i1=Math.min(NX-1,Math.ceil((h.x+R+h.L/2)/G)),j0=Math.max(0,Math.floor((h.z-R-h.L/2)/G)),j1=Math.min(NZ-1,Math.ceil((h.z+R+h.L/2)/G));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*NX+i;if(H0[k]<2.6)continue;const rx=i*G-h.x,rz=j*G-h.z,u=Math.abs(rx*h.ux+rz*h.uz)-h.L/2,v=Math.abs(-rx*h.uz+rz*h.ux)-h.W/2,d=Math.hypot(Math.max(0,u),Math.max(0,v));const lim=2.6+Math.max(0,Math.min(d,170)-34)*.13+Math.max(0,d-170)*.3;if(H0[k]>lim){H0[k]=lim;Hh[k]=lim}}}
 };
 /* hauteur pendant la génération (avant que W.H0 existe) */
 C7.H=(x,z)=>{const H=C7.genH||W.H0,G=WD.G;x=Math.max(0,Math.min(WD.MW-.01,x))/G;z=Math.max(0,Math.min(WD.MD-.01,z))/G;const i=x|0,j=z|0,u=x-i,v=z-j,N=WD.NX;return H[j*N+i]*(1-u)*(1-v)+H[j*N+i+1]*u*(1-v)+H[(j+1)*N+i]*(1-u)*v+H[(j+1)*N+i+1]*u*v};
@@ -222,7 +230,7 @@ C7.region=(x,z)=>{if(!C7.grid)return'idf';return C7.RC[C7.near(C7.grid.REG7,x,z)
  const H=C7.gen(this,seed,r);this.H0=H;this.Hh=Float32Array.from(H);C7.genH=null;
  const nf=this.nf;this.forestN=(x,z)=>.62*nf(x/420,z/420)+.38*nf(x/110+20,z/110);this.riverZ=null;
  REG.coast=C7.coastSz;REG.alp=(x,z)=>C7.grid?C7.bil(C7.grid.ALP,x,z):0;REG.box={x0:18000,x1:WD.MW,z0:8000,z1:18600};REG.lake=null;
- const T=[performance.now()],tk=()=>T.push(performance.now());tk();this.marks=[];this.placeTowns(r);tk();this.placeInds(r);tk();RD.gen(r);tk();for(const t of this.towns)makeSlots(t);tk();this.placeMarks(r);tk();if(typeof R7!=='undefined'){R7.check();R7.imprint();if(typeof PONT!=='undefined')PONT.analyse(true);if(typeof QUAI!=='undefined'){QUAI.find();QUAI.creuser();QUAI.dirty=true}RD.mkGrid();try{blockFootprints(this)}catch(e){console.error(e)}}tk();this.placeTrees(r);tk();
+ const T=[performance.now()],tk=()=>T.push(performance.now());tk();this.marks=[];this.placeTowns(r);tk();this.placeInds(r);tk();RD.gen(r);tk();for(const t of this.towns)makeSlots(t);tk();this.placeMarks(r);tk();if(typeof R7!=='undefined'){R7.check();R7.imprint();if(typeof PONT!=='undefined')PONT.analyse(true);if(typeof QUAI!=='undefined'){QUAI.find();QUAI.creuser();QUAI.dirty=true}RD.genRonds();RD.mkGrid();try{blockFootprints(this)}catch(e){console.error(e)}}tk();this.placeTrees(r);tk();
  this.genT=T.map((v,i)=>i?Math.round(v-T[i-1]):Math.round(v-t00))}}
 {const _pt=W.placeTowns;W.placeTowns=function(r){if(!C7.on())return _pt.call(this,r);C7.place(this,r);this.Hh.set(this.H0);if(this.towns[0]&&this.towns[0].tier===0)carveSeine(this.towns[0])}}
 {const _ra=regionAt;regionAt=function(x,z){if(!C7.on())return _ra(x,z);return C7.REGOLD[C7.region(x,z)]}}
@@ -233,5 +241,5 @@ Object.assign(REALPOP,{'Lyon':459000,'Marseille':491000,'Toulon':101000,'Nice':1
  'Verzenay':1500,'Sainte-Menehould':5000,'Vézelay':800,'Semur-en-Auxois':4000,'Avallon':6000,'Cluny':4000,'Vienne':24000,'Tournon-sur-Rhône':5000,'Montélimar':13000,'Orange':10000,'Roussillon':1200,'Les Baux-de-Provence':400,'Saint-Rémy-de-Provence':6000,'Cassis':2000,'La Ciotat':12000,
  'Les Saintes-Maries-de-la-Mer':900,'Aigues-Mortes':4000,'Manosque':5000,'Moustiers-Sainte-Marie':700,'Hyères':17000,'Saint-Paul-de-Vence':1000,'Cagnes-sur-Mer':3500,'Peillon':600,'Sainte-Agnès':400,'Coaraze':500,'Lucéram':1000,'Utelle':1500,'Saorge':1500,'Gourdon':300,'Tourrettes-sur-Loup':1400,
  'Saint-Martin-Vésubie':1800,'Sospel':3500,'Breil-sur-Roya':2500,'Tende':2000,'Puget-Théniers':1300,'Entrevaux':1000,'Valberg':150,'Auron':120,'Isola 2000':60,'Barcelonnette':2500,'Castellane':1700,'Annot':1000,'Embrun':4000,'Lantosque':1200,'Jumièges':1500,'Cabourg':1500,'Arromanches':400,
- 'Les Andelys':6000,'Bayeux':8000,'Honfleur':9000,'Deauville':3000,'Étretat':2000,'Fécamp':16000,'Giverny':300,'Gisors':4500,'Lyons-la-Forêt':1300,'Saint-Raphaël':5000,'Saint-Tropez':3500});
+ 'Les Andelys':6000,'Bayeux':8000,'Honfleur':9000,'Deauville':3000,'Trouville':6000,'Étretat':2000,'Fécamp':16000,'Giverny':300,'Gisors':4500,'Lyons-la-Forêt':1300,'Saint-Raphaël':5000,'Saint-Tropez':3500});
 Object.assign(SKI_TOWNS,{'Valberg':[1936,2],'Auron':[1937,3],'Isola 2000':[1971,3],'Barcelonnette':[1961,2]});

@@ -21,8 +21,12 @@ function purgeAir(d){let ref=0;const air=new Set((d.stops||[]).filter(s=>s.m==='
  d.stops=(d.stops||[]).filter(s=>!air.has(s.id));ref+=air.size*260000;
  const gone=new Set((d.lines||[]).filter(l=>l.m==='air'||l.stops.some(id=>air.has(id))).map(l=>l.id));d.lines=(d.lines||[]).filter(l=>!gone.has(l.id));
  d.buses=(d.buses||[]).filter(b=>{if(AIR_OLD.has(b.v)||gone.has(b.line)){ref+=Math.round((AIR_PRICE[b.v]||0)*.6);return false}return true});d.G.money=(d.G.money||0)+ref;return ref}
-function restore(d){const refAir=purgeAir(d);newWorld(d.seed,d.G);Object.assign(G,d.G);G.feed=[];if(refAir)setTimeout(()=>{try{toast('L’aviation n’existe plus dans le jeu : aéroports et avions retirés, '+fmt(refAir)+' remboursés','good')}catch(e){}},1500);
- d.towns.forEach((t,k)=>{const o=W.towns[k];if(o){o.pop=t.p;o.blocked=new Set(t.b)}});setTimeout(()=>{try{reblockAll()}catch(e){console.error(e)}},0);d.inds.forEach((o,k)=>{if(W.inds[k]){W.inds[k].lvl=o.l;W.inds[k].stock=o.s}});
+function restore(d){const refAir=purgeAir(d);newWorld(d.seed,d.G);const redes=(d.G.gv|0)>=7&&(d.G.mv|0)!==CARTEV;Object.assign(G,d.G);
+ if(redes){/* partie commencée avant le nouveau tracé des rues : chaque arrêt rejoint la rue la plus proche, les parcelles sont recalculées */const perdu=new Set();const pose=L=>(L||[]).filter(s=>{if(s.e==null&&s.m)return true;const q=RD.snap(s.x,s.z,900);if(!q){perdu.add(s.id);return false}const P=q.e.pts,b=P[Math.min(P.length-1,q.i+1)],a=P[Math.max(0,q.i-1)];s.e=q.e.id;s.s=q.s;s.x=q.x;s.z=q.z;s.ang=Math.atan2(b.z-a.z,b.x-a.x);return true});
+  d.stops=pose(d.stops);if(d.rivals&&d.rivals.stops)d.rivals.stops=pose(d.rivals.stops);if(perdu.size){for(const l of d.lines||[])l.stops=l.stops.filter(id=>!perdu.has(id));d.lines=(d.lines||[]).filter(l=>l.stops.length>1);const ok=new Set(d.lines.map(l=>l.id));d.buses=(d.buses||[]).filter(b=>ok.has(b.line));d.trains=(d.trains||[]).filter(t=>ok.has(t.line))}
+  setTimeout(()=>{try{toast('Les villes ont été redessinées : tes arrêts ont été replacés sur les nouvelles rues','good')}catch(e){}},2500)}
+G.feed=[];if(refAir)setTimeout(()=>{try{toast('L’aviation n’existe plus dans le jeu : aéroports et avions retirés, '+fmt(refAir)+' remboursés','good')}catch(e){}},1500);
+ d.towns.forEach((t,k)=>{const o=W.towns[k];if(o){if(redes){if(k<C7.towns.length)o.pop=t.p;return}o.pop=t.p;o.blocked=new Set(t.b)}});setTimeout(()=>{try{reblockAll()}catch(e){console.error(e)}},0);d.inds.forEach((o,k)=>{if(W.inds[k]){W.inds[k].lvl=o.l;W.inds[k].stock=o.s}});
  for(const n of d.nodes){TK.nodes.set(n[0],{id:n[0],x:n[1],z:n[2],y:n[3],ax:n[4],az:n[5],segs:[],st:n[6]});TK.nid=Math.max(TK.nid,n[0]+1)}
  for(const s of d.sts){const st=newStation(s.x,s.z,s.ang,s.n,s.len,s.style);Object.assign(st,{id:s.id,name:s.name,cargo:s.cargo||{},served:s.served,elec:s.elec,term:!!s.term,segIds:s.segIds,nodeIds:s.nodeIds,lvl:s.lvl||0});
   const n0=TK.nodes.get(s.nodeIds[0]);st.y=n0?n0.y:W.hAt(s.x,s.z)+.25;buildStation(st);catchment(st)}

@@ -35,11 +35,11 @@ R7.net=function(RDo,node,edge){const T=W.towns,MW=WD.MW,MD=WD.MD,CS=75,GW=Math.c
  const mark=e=>{for(const q of e.pts){const i=Math.floor(q.x/CS),j=Math.floor(q.z/CS);if(i>=0&&j>=0&&i<GW&&j<GH)occ[j*GW+i]=e.id}};
  const NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]].map(([a,b])=>[a,b,Math.hypot(a,b)]);
  const gArr=new Float32Array(N),fr=new Int32Array(N),stamp=new Int32Array(N);let run=0;
- const astar=(sx,sz,tx,tz,reuse,lim=220000,hwt=1.6,soft)=>{run++;const si=Math.floor(sz/CS)*GW+Math.floor(sx/CS),ti=Math.floor(tz/CS)*GW+Math.floor(tx/CS),tX=ti%GW,tZ=(ti/GW)|0;const H=[];
+ const astar=(sx,sz,tx,tz,reuse,lim=220000,hwt=1.6,soft)=>{run++;const si=Math.floor(sz/CS)*GW+Math.floor(sx/CS),ti=Math.floor(tz/CS)*GW+Math.floor(tx/CS),tX=ti%GW,tZ=(ti/GW)|0,sX=si%GW,sZ=(si/GW)|0,elim=Math.hypot(sX-tX,sZ-tZ)*1.45+24;const H=[];
   const push=(f,i)=>{H.push(f,i);let k=H.length/2-1;while(k>0){const p=(k-1)>>1;if(H[2*p]<=H[2*k])break;const a=H[2*p],b=H[2*p+1];H[2*p]=H[2*k];H[2*p+1]=H[2*k+1];H[2*k]=a;H[2*k+1]=b;k=p}};
   const pop=()=>{const f=H[0],i=H[1],lf=H.pop(),li=H.pop();if(H.length){H[0]=lf;H[1]=li;let k=0;const n=H.length/2;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<n&&H[2*a]<H[2*m])m=a;if(b<n&&H[2*b]<H[2*m])m=b;if(m===k)break;const x=H[2*m],y=H[2*m+1];H[2*m]=H[2*k];H[2*m+1]=H[2*k+1];H[2*k]=x;H[2*k+1]=y;k=m}}return i};
   const G=i=>stamp[i]===run?gArr[i]:1e30;stamp[si]=run;gArr[si]=0;fr[si]=-1;push(0,si);let it=0;
-  while(H.length&&it++<lim){const i=pop();if(i===ti)break;const x=i%GW,z=(i/GW)|0,gi=gArr[i];
+  while(H.length&&it++<lim){const i=pop();if(i===ti)break;const x=i%GW,z=(i/GW)|0,gi=gArr[i];if(!soft&&Math.sqrt((x-sX)*(x-sX)+(z-sZ)*(z-sZ))+Math.sqrt((x-tX)*(x-tX)+(z-tZ)*(z-tZ))>elim)continue;/* une route ne fait pas de détour déraisonnable */
    for(const[dx,dz,L]of NB){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=GW||nz>=GH)continue;const ni=nz*GW+nx;let c=cost[ni];if(c>=1e9&&ni!==ti){if(!soft)continue;c=SG&&C7.bil(SG.SEA,nx*CS+CS/2,nz*CS+CS/2)<30?1e9:60;if(c>=1e9)continue}if(reuse&&occ[ni]>=0)c=Math.max(.45,c*.45);
     /* pente le long du trajet : les routes montent en biais (lacets) plutôt que tout droit */const dh=Math.abs(HC[ni]-HC[i])/(L*CS);
     const ng=gi+L*(c+cost[i])/2*(1+Math.min(14,dh*dh*140));if(ng<G(ni)){stamp[ni]=run;gArr[ni]=ng;fr[ni]=i;push(ng+Math.hypot(nx-tX,nz-tZ)*hwt,ni)}}}
@@ -104,8 +104,10 @@ R7.profile=function(e,hN,isR){
   {const sm=S.map((q,i)=>{if(q.w)return null;let s2=0,n2=0;for(let j=i;j>=0&&q.s-S[j].s<=12;j--)if(!S[j].w){s2+=S[j].h;n2++}for(let j=i+1;j<S.length&&S[j].s-q.s<=12;j++)if(!S[j].w){s2+=S[j].h;n2++}return n2?s2/n2:q.h});
    /* viaduc : un remblai de plus de 8 m sur au moins 30 m devient un ouvrage (pas de mur de terre) */
    if(isR){for(let i=0;i<S.length;i++){if(sm[i]==null||S[i].y-sm[i]<8)continue;let j=i;while(j+1<S.length&&sm[j+1]!=null&&S[j+1].y-sm[j+1]>=8)j++;if(S[j].s-S[i].s>=30&&i>0&&j<S.length-1)for(let k=i;k<=j;k++)S[k].v=1;i=j}}
-   for(let i=0;i<S.length;i++)if(sm[i]!=null&&!S[i].v)S[i].y=Math.min(sm[i]+6,Math.max(sm[i]-6,S[i].y));
-   for(let p=0;p<2;p++)for(let i=1;i<S.length-1;i++)if(!S[i].v)S[i].y=(S[i-1].y+S[i].y*2+S[i+1].y)/4}
+   /* tunnel : un déblai de plus de 9 m sur au moins 50 m passe sous la montagne au lieu de l'éventrer */
+   if(isR&&(e.rank||3)<=2){for(let i=0;i<S.length;i++){if(sm[i]==null||sm[i]-S[i].y<10)continue;let j=i;while(j+1<S.length&&sm[j+1]!=null&&sm[j+1]-S[j+1].y>=7)j++;if(S[j].s-S[i].s>=95&&S[j].s-S[i].s<=700&&i>2&&j<S.length-3)for(let k=i;k<=j;k++)S[k].u=1;i=j}}
+   for(let i=0;i<S.length;i++)if(sm[i]!=null&&!S[i].v&&!S[i].u)S[i].y=Math.min(sm[i]+6,Math.max(sm[i]-6,S[i].y));
+   for(let p=0;p<2;p++)for(let i=1;i<S.length-1;i++)if(!S[i].v&&!S[i].u)S[i].y=(S[i-1].y+S[i].y*2+S[i+1].y)/4}
   return S};
 /* ---------- profil en long et terrain gravé sous chaque route ---------- */
 R7.imprint=function(){const G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W.H0,Hh=W.Hh,t0=performance.now();
@@ -116,14 +118,14 @@ R7.imprint=function(){const G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W.H0,Hh=W.Hh,t0=performa
   const S=R7.profile(e,hN,isR);if(!S)continue;const Ltot=S[S.length-1].s;
   e.prof=S;
   // gravure : plateforme pleine sur la chaussée et les accotements, talus de part et d'autre
-  const core=hw+18,tal=isR?24:12,RR=core+tal;
-  for(let i=1;i<S.length;i++){const a=S[i-1],b=S[i];if((a.w||a.v)&&(b.w||b.v))continue;const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-RR)/G)),x1=Math.min(NX-1,Math.ceil((Math.max(a.x,b.x)+RR)/G)),z0=Math.max(0,Math.floor((Math.min(a.z,b.z)-RR)/G)),z1=Math.min(NZ-1,Math.ceil((Math.max(a.z,b.z)+RR)/G));
+  const core0=hw+18,tal0=isR?24:12;let core=core0,tal=tal0,RR=core+tal;const TU=S.filter(q=>q.u).map(q=>q.s);
+  for(let i=1;i<S.length;i++){const a=S[i-1],b=S[i];if((a.w||a.v||a.u)&&(b.w||b.v||b.u))continue;if(TU.length){/* devant un tunnel : tranchée étroite, la montagne reste au-dessus de l'entrée */let m=1e9;for(const u of TU)m=Math.min(m,Math.abs(u-b.s));const pr=m<34;core=pr?hw+9:core0;tal=pr?9:tal0;RR=core+tal}const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-RR)/G)),x1=Math.min(NX-1,Math.ceil((Math.max(a.x,b.x)+RR)/G)),z0=Math.max(0,Math.floor((Math.min(a.z,b.z)-RR)/G)),z1=Math.min(NZ-1,Math.ceil((Math.max(a.z,b.z)+RR)/G));
    const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1;
    for(let j=z0;j<=z1;j++)for(let ii=x0;ii<=x1;ii++){const x=ii*G,z=j*G,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)),d=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);if(d>RR)continue;const k=j*NX+ii;if(ORIG[k]<.3)continue;
     const y=a.y+(b.y-a.y)*t;if(d<=core){const wc=1/(1+d);SUM[k]+=y*wc;WT[k]+=wc}else{const w=Math.pow(1-(d-core)/tal,1.5);if(w>TW[k]){TW[k]=w;TY[k]=y}}}}}
  // application : plateforme = moyenne pondérée des profils ; talus = mélange avec le terrain naturel
  let n=0;for(let k=0;k<SUM.length;k++){let v;if(WT[k]>0)v=SUM[k]/WT[k];else if(TW[k]>0)v=ORIG[k]*(1-TW[k])+TY[k]*TW[k];else continue;H0[k]=v;Hh[k]=v;n++}
- R7.stats.imprintMs=Math.round(performance.now()-t0);R7.stats.cells=n};
+ /* les profils en long ne servent plus qu’aux viaducs : on libère les autres (70 Mo) */setTimeout(()=>{for(const e of RD.edges)if(e.prof&&!e.prof.some(q=>q.v||q.u))e.prof=null},0);R7.stats.imprintMs=Math.round(performance.now()-t0);R7.stats.cells=n};
 
 /* ---------- audit : un point par mètre sur toutes les routes ---------- */
 R7.audit=function(){/* reproduit la chaussée dessinée : morceaux de 3 m au plus, chaque bord à sa propre hauteur */let n=0,under=0,far=0,max=0,wet=0;const bad=[];

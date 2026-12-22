@@ -95,7 +95,7 @@ const W={
   for(let j=0;j<TH;j++)for(let i=0;i<TW;i++)this.tiles.push({i,j,cx:(i+.5)*T*G,cz:(j+.5)*T*G,m:[null,null,null,null]});
   const w=new Geo(),M=WD.MW,D=WD.MD,wc=C('#2f6f86'),X=30000;w.quad(null,[-X,0,-X],[-X,0,D+X],[M+X,0,D+X],[M+X,0,-X],wc);this.water=E.mesh(w);
   const b=new Geo();b.quad(null,[-X,-26,-X],[M+X,-26,-X],[M+X,-26,D+X],[-X,-26,D+X],C('#2a4f55'));this.base=E.mesh(b)},
- tileMesh(t,lod){const T=WD.T,st=1<<lod,n=T/st+1,G=WD.G,NX=WD.NX,NZ=WD.NZ,H=this.Hh,vc=n*n+4*n,P=new Float32Array(vc*3),N=new Float32Array(vc*3),Cc=new Float32Array(vc*4);
+ tileMesh(t,lod){const T=WD.T,st=1<<lod,n=T/st+1,G=WD.G,NX=WD.NX,NZ=WD.NZ,H=this.Hh,/* mailles traversées par un quai : redécoupées en 5 × 5 pour que la terre s'arrête net derrière le mur */qc=lod===0&&typeof QUAI!=='undefined'&&QUAI.walls.length?QUAI.mailles():null,tc=lod===0&&typeof TUNP!=='undefined'&&W.gv>=7?TUNP.mailles():null,QL=[],vc0=n*n+4*n;if(qc||tc)for(let b=0;b<n-1;b++)for(let a=0;a<n-1;a++){const id=(t.j*T+b)*NX+t.i*T+a;const A=qc&&qc.get(id),B=tc&&tc.get(id);if(A||B)QL.push([a,b,A,B])}const vc=vc0+QL.length*56,P=new Float32Array(vc*3),N=new Float32Array(vc*3),Cc=new Float32Array(vc*4);
   /* niveaux de détail : un point grossier prend le fond de l'eau s'il y en a dans sa maille (fleuves étroits continus de loin) */
   const lowW=(gi,gj,h)=>{if(st===1||h<=0)return h;const r=st>>1;let mn=h;for(let jj=Math.max(0,gj-r);jj<=Math.min(NZ-1,gj+r);jj++)for(let ii=Math.max(0,gi-r);ii<=Math.min(NX-1,gi+r);ii++){const q=H[jj*NX+ii];if(q<mn)mn=q}return mn<0?mn:h};
   let v=0;const put=(gi,gj,dy)=>{gi=Math.min(NX-1,gi);gj=Math.min(NZ-1,gj);const k=gj*NX+gi,h=lowW(gi,gj,H[k]);
@@ -104,11 +104,19 @@ const W={
    P[v*3]=x;P[v*3+1]=h+dy;P[v*3+2]=z;N[v*3]=nx;N[v*3+1]=ny;N[v*3+2]=nz;const c=this.groundCol(x,z,h,1-ny,k);Cc[v*4]=c[0];Cc[v*4+1]=c[1];Cc[v*4+2]=c[2];Cc[v*4+3]=W.gv>=6&&typeof regionAt==='function'?regionAt(x,z)*.25:0;v++};
   const i0=t.i*T,j0=t.j*T;for(let b=0;b<n;b++)for(let a=0;a<n;a++)put(i0+a*st,j0+b*st,0);
   const sk=v;for(let a=0;a<n;a++)put(i0+a*st,j0,-14);for(let a=0;a<n;a++)put(i0+a*st,j0+(n-1)*st,-14);for(let b=0;b<n;b++)put(i0,j0+b*st,-14);for(let b=0;b<n;b++)put(i0+(n-1)*st,j0+b*st,-14);
-  const I=new Uint32Array((n-1)*(n-1)*6+4*(n-1)*6);let q=0;
-  for(let b=0;b<n-1;b++)for(let a=0;a<n-1;a++){const p=b*n+a;I[q++]=p;I[q++]=p+n;I[q++]=p+1;I[q++]=p+1;I[q++]=p+n;I[q++]=p+n+1}
+  const I=new Uint32Array((n-1)*(n-1)*6+4*(n-1)*6+QL.length*270),qs=new Set(QL.map(c=>c[1]*n+c[0]));let q=0;
+  for(let b=0;b<n-1;b++)for(let a=0;a<n-1;a++){const p=b*n+a;if(qs.has(p))continue;I[q++]=p;I[q++]=p+n;I[q++]=p+1;I[q++]=p+1;I[q++]=p+n;I[q++]=p+n+1}
   for(let a=0;a<n-1;a++){for(const[top,sb]of[[a,sk],[(n-1)*n+a,sk+n]]){const s2=sb+a;I[q++]=top;I[q++]=top+1;I[q++]=s2;I[q++]=s2;I[q++]=top+1;I[q++]=s2+1}}
   for(let b=0;b<n-1;b++){for(const[top,sb,step]of[[b*n,sk+2*n,n],[b*n+n-1,sk+3*n,n]]){const s2=sb+b;I[q++]=top;I[q++]=top+step;I[q++]=s2;I[q++]=s2;I[q++]=top+step;I[q++]=s2+1}}
-  return E.meshRaw(P,N,Cc,I)},
+  for(const[a,b,sg,tl]of QL){const p=b*n+a,K=[p,p+1,p+n,p+n+1],v0=v;for(let y=0;y<6;y++)for(let x=0;x<6;x++){const u=x/5,w=y/5,W4=u+w<=1?[1-u-w,u,w,0]:[0,1-w,1-u,u+w-1],X=P[p*3]+u*G,Z=P[p*3+2]+w*G;let h=0,nx=0,ny=0,nz=0;for(let k=0;k<4;k++){const f=W4[k],o=K[k];h+=P[o*3+1]*f;nx+=N[o*3]*f;ny+=N[o*3+1]*f;nz+=N[o*3+2]*f;for(let c=0;c<4;c++)Cc[v*4+c]+=Cc[o*4+c]*f}
+    const sd=sg?QUAI.cote(sg,X,Z):null;if(sd!=null&&sd>-2.7){h=Math.min(h,-1.7);nx=nz=0;ny=1}else if(sd!=null){nx=nz=0;ny=1}
+    if(tl){const h2=TUNP.h(tl,X,Z,h);if(h2!==h){h=h2}}
+    P[v*3]=X;P[v*3+1]=h;P[v*3+2]=Z;N[v*3]=nx;N[v*3+1]=ny;N[v*3+2]=nz;v++}
+   for(let y=0;y<5;y++)for(let x=0;x<5;x++){const o=v0+y*6+x;I[q++]=o;I[q++]=o+6;I[q++]=o+1;I[q++]=o+1;I[q++]=o+6;I[q++]=o+7}
+   /* jupe sous les quatre bords : aucune fente au raccord avec les mailles voisines */
+   {const B=[];for(let x=0;x<5;x++)B.push(v0+x);for(let y=0;y<5;y++)B.push(v0+y*6+5);for(let x=5;x>0;x--)B.push(v0+30+x);for(let y=5;y>0;y--)B.push(v0+y*6);const s0=v;for(const o of B){P[v*3]=P[o*3];P[v*3+1]=P[o*3+1]-1.5;P[v*3+2]=P[o*3+2];N[v*3]=N[o*3];N[v*3+1]=N[o*3+1];N[v*3+2]=N[o*3+2];for(let c=0;c<4;c++)Cc[v*4+c]=Cc[o*4+c];v++}
+    for(let k=0;k<20;k++){const n=(k+1)%20;I[q++]=B[k];I[q++]=s0+k;I[q++]=B[n];I[q++]=B[n];I[q++]=s0+k;I[q++]=s0+n}}}
+  return E.meshRaw(P,N,Cc,qs.size?I.slice(0,q):I)},
  terrainObjs(){const out=[],e=E.eye,c=E.cam;let builds=0;
   for(const t of this.tiles){const h=Math.max(0,this.hAt(t.cx,t.cz));if(!E.vis(t.cx,h,t.cz,600))continue;
    const d=Math.hypot(t.cx-e[0],h-e[1],t.cz-e[2]);let lod=d<1500?0:d<3200?1:d<7000?2:3;

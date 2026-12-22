@@ -56,7 +56,14 @@ GEN7.bldg=function(p){const g=new Geo(),w=p.w,d=p.d,FL=p.F,V=[0];for(const h of 
  const HM=H+(p.corniche?.48:0)+(p.genoise?.3:0);/* les murs montent jusqu'au toit */
  const side=(F,L,mit)=>{if(mit){K.wall(g,F,L,HM,[],TW);return}const hs=[],n=Math.max(1,Math.round(L/4.2));for(let e=0;e<FL.length;e++)for(let b=0;b<n;b++){if((b+e)%2&&p.rare)continue;const u0=(b+.5)*L/n-.5,v0=V[e]+(e?Math.min(.9,FL[e]-1.9):.9);hs.push([u0,v0,u0+1,v0+Math.min(1.5,FL[e]-1.1)])}
   K.wall(g,F,L,HM,hs,TW);for(const h of hs)K.win(g,F,h[0],h[1],h[2],h[3],{...glass,arc:.28,type:'simple',bois:1,volet:p.volet?{c:p.volet,t:p.voletT||'persienne'}:null,appui:trim})};
- side(faces.ar,w,false);side(faces.dr,d,!!p.mitoyen);side(faces.ga,d,!!p.mitoyen);
+ side(faces.ar,w,false);if(p.an!==1)side(faces.dr,d,!!p.mitoyen);if(p.an!==-1)side(faces.ga,d,!!p.mitoyen);
+ if(p.an){/* immeuble d'angle : la seconde rue a une vraie façade, avec ses boutiques, ses balcons et sa corniche */const F=p.an>0?faces.dr:faces.ga,nb=Math.max(2,Math.round(d/(p.bayW||3))),b2=d/nb,hs=[],it2=[];
+  for(let b=0;b<nb;b++){const u0=b*b2;let h;if(g0==='boutique'){h=[u0+.35,.3,u0+b2-.35,Math.min(FL[0]-.6,3.3)];it2.push({v:1,h,b})}else{const wl=Math.min(b2-.8,p.winL||1.1);h=[u0+(b2-wl)/2,.9,u0+(b2+wl)/2,Math.min(FL[0]-.3,2.5)];it2.push({h,e:0})}hs.push(h);
+   for(const L of lv){const l=Math.min(L.l,b2-.7),q=[u0+(b2-l)/2,L.v+L.al,u0+(b2+l)/2,L.v+L.al+L.h];hs.push(q);it2.push({h:q,e:L.e})}}
+  K.wall(g,F,d,HM,hs,p.tint===false?col(p.mur||'#e8dcc4'):TW);
+  for(const o of it2){const[u0,v0,u1,v1]=o.h;if(o.v){const cc=p.devanture||'#7a2e2e';K.reveal(g,F,u0,v0,u1,v1,.3,rv);K.fq(g,F,u0,v0,u1,v1,-.3,col(S.VITRE));K.fb(g,F,u0-.12,u1+.12,v1,v1+.55,0,.16,col(cc));K.fb(g,F,u0-.12,u0+.04,0,v1,0,.16,col(cc));K.fb(g,F,u1-.04,u1+.12,0,v1,0,.16,col(cc));K.fb(g,F,u0,u1,v0-.3,v0,0,.1,col(sh(cc,.8)))}
+   else{const bal=p.bal&&p.bal.includes(o.e);K.win(g,F,u0,v0,u1,v1,{...glass,arc:p.arc??((p.wtype||'fr')==='fr'?.32:.2),type:p.wtype||'fr',bois:p.bois,volet:p.volet?{c:p.volet,t:p.voletT||'persienne'}:null,linteau:p.linteau?{c:trim}:null,garde:!bal&&p.garde&&o.e>0?{c:p.fer||'#2e3135'}:null,appui:bal?false:p.appui||trim})}}
+  if(p.bandes)for(const e of p.bandes)K.band(g,F,d,V[e]-.06,.2,.1,trim);if(p.bal)for(const e of p.bal)K.balcon(g,F,0,d,V[e],{dalle:trim,fer:p.fer||'#2e3135',prof:p.balP||.7});if(p.corniche)K.corniche(g,F,d,H,trim);if(p.genoise)K.genoise(g,F,d,H,p.genoise,p.tuile||'#b8643f')}
  if(p.genoise)K.genoise(g,faces.ar,w,H,p.genoise,p.tuile||'#b8643f');
  if(p.colomb){for(const fk of['dr','ga','ar'])K.colomb(g,faces[fk],fk==='ar'?w:d,p.colomb.v0||.6,H,FL.length,p.colomb.c,(p.seed||1)+fk.length,[])}
  // soubassement
@@ -72,9 +79,10 @@ GEN7.bldg=function(p){const g=new Geo(),w=p.w,d=p.d,FL=p.F,V=[0];for(const h of 
   const L=(ax==='x'?w:d)+((R.dp??.25)*2)+.2,mR=new Float32Array(ax==='x'?[0,-1,0,0,1,0,0,0,0,0,1,0,-L/2,H+(p.genoise?.3:0)+(p.corniche?.48:0)+rh+.2,0,1]:[1,0,0,0,0,0,1,0,0,-1,0,0,0,H+(p.genoise?.3:0)+(p.corniche?.48:0)+rh+.2,-L/2,1]);g.cyl(mR,0,0,0,.2,.2,L,8,col(sh(rc,.82)));
   if(R.lucarnes&&ax==='x'){for(let b=0;b<bays;b+=R.lucarnes){const u=-w/2+b*bw+bw/2,zf=d/2-.2,F2=K.face(u-.6,H+.25,zf,0,1);K.wall(g,F2,1.2,1.4,[[.15,.15,1.05,1.25]],TW);K.win(g,F2,.15,.15,1.05,1.25,{...glass,dp:.12,appui:false,bois:1});
    K.Q(g,[u-.78,H+1.62,zf+.15],[u,H+2.15,zf+.15],[u,H+2.15,zf-1.6],[u-.78,H+1.62,zf-1.6],col(rc),[-1,1,0]);K.Q(g,[u,H+2.15,zf+.15],[u+.78,H+1.62,zf+.15],[u+.78,H+1.62,zf-1.6],[u,H+2.15,zf-1.6],col(rc),[1,1,0])}}}
+ if(p.ep)EPO.facade(g,p,{Fa,items,FL,w,H});
  // ----- tout le volume est courbé d'un bloc : angles ronds et sommet du toit bombé -----
  {const rr=Math.min(p.coin||(p.mitoyen?1.5:2.1),Math.min(w,d)*.25);let ym=0;for(let q=1;q<g.p.length;q+=3)if(g.p[q]>ym)ym=g.p[q];const flat=R.t==='flat';
-  ROND.plier(g,{w,d,r:rr,seg:KIT.lite?1:2,top:ym,k:flat?0:Math.min(1.5,(ym-H)*.45)});if(!flat)top-=.42*Math.min(1.5,(ym-H)*.45)}
+  ROND.plier(g,{w,d,gros:p.an?{sx:p.an,r:Math.min(3.8,Math.min(w,d)*.42)}:null,r:rr,seg:KIT.lite?1:2,top:ym,k:flat?0:Math.min(1.5,(ym-H)*.45)});if(!flat)top-=.42*Math.min(1.5,(ym-H)*.45)}
  // cheminées rondes et bombées
  const nc=p.chem??Math.max(1,Math.round(w/8));for(let k=0;k<nc;k++){const x=-w/2+(k+.5)*w/nc,z=p.mitoyen?-d/4:-d*.15,h0=(R.t==='flat'?H+.5:top-1.2);const ns=KIT.lite?7:12;g.cyl(null,x,h0-.6,z,.46,.38,2.5,ns,col(p.chemC||'#d9cfbd'));g.cyl(null,x,h0+1.9,z,.5,.46,.2,ns,col(sh(p.chemC||'#d9cfbd',1.08)));if(p.mitrons!==false){g.cyl(null,x-.15,h0+2.08,z,.1,.09,.35,6,col('#b5633f'));g.cyl(null,x+.15,h0+2.08,z,.1,.09,.3,6,col('#b5633f'))}}
  // extras
@@ -82,5 +90,6 @@ GEN7.bldg=function(p){const g=new Geo(),w=p.w,d=p.d,FL=p.F,V=[0];for(const h of 
  if(p.terrasse){g.box(null,0,0,d/2+p.terrasse/2,w*.9,.25,p.terrasse,col('#d8cbb0'));for(let x=-w*.45;x<=w*.45;x+=.5)g.box(null,x,.25,d/2+p.terrasse-.1,.08,.9,.08,col('#e8e0d0'));g.box(null,0,1.1,d/2+p.terrasse-.1,w*.9,.08,.12,col('#e8e0d0'))}
  if(p.pergola){g.box(null,0,2.6,d/2+1.6,w*.7,.15,3,col('#8a6a48'));for(const x of[-w*.33,w*.33])g.cyl(null,x,0,d/2+3,.1,.1,2.6,6,col('#8a6a48'));g.box(null,0,2.75,d/2+1.6,w*.72,.25,3.1,col('#5f7f3e'))}
  if(p.enseigne){g.box(null,0,FL[0]+.2,d/2+.25,Math.min(w-1,6),.7,.12,col(p.enseigne))}
+ if(p.ep)EPO.toit(g,p,{w,d,H,top,R});
  g.H=top;return g};
 })();
