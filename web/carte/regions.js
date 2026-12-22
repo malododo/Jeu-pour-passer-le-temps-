@@ -73,7 +73,7 @@ const REALPOP_KNOWN=n=>['Étretat','Fécamp','Honfleur','Deauville','Trouville',
 {const _gc=W.groundCol;W.groundCol=function(x,z,h,sl,k){let c=_gc.call(this,x,z,h,sl,k);if(!(W.gv>=6))return c;
  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],n=this.nd(x/40,z/40),R=regionAt(x,z);
  if(h<-.3){// mer Méditerranée : bleu profond et turquoise près des plages
-  if(x>WD.MW*.28&&z>coastZ(x)-50){const d=Math.min(1,-h/18);c=mix([.36,.72,.70],[.07,.27,.45],d)}return c}
+  if(x>WD.MW*.28&&z>coastZ(x)-50){const d=Math.min(1,-h/18);c=h>-4?mix([.86,.8,.62],[.36,.72,.70],Math.max(0,-h-1.5)/2.5):mix([.36,.72,.70],[.07,.27,.45],d)}return c}
  const fl=(R!==0&&h>1.1)?this.fieldAt(x,z):-1;
  if(R===2||R===3){// garrigue et herbe sèche, terre ocre ; en Provence, lavande et vignes à la place des blés
   const dry=R===3?mix([.62,.6,.36],[.7,.62,.4],n):mix([.47,.5,.33],[.58,.56,.4],n);c=mix(c,dry,R===3?.55:.52);/* Riviera : garrigue vert olive, moins de vert pré */

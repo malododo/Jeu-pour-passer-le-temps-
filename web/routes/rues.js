@@ -21,7 +21,7 @@ function rueBuild(){const c=E.cam;if(c.dist>1300){if(RUE.cx!==-1){RUE.cx=-1;for(
    for(let q=0;q<l;q+=6){acc+=6;const sq=sAt+q,x=a.x+ux*q,z=a.z+uz*q,hh=h(e.id*131+i*17+((q/6)|0));if(sq<T0||sq>T1)continue;
     // voitures garées le long des avenues (et des rues du centre après 1950)
     if(y>=1925&&park.length<500&&Math.abs(x-c.tx)<520&&Math.abs(z-c.tz)<520&&(e.av||(core&&y>=1950))&&(e.len||0)>40&&hh<(e.av?.32:.16)&&sq-dg>6.4){dg=sq;const sd=hh<.27?1:-1,o=w-1.25;park.push({x:x+nx*sd*o,z:z+nz*sd*o,dx:ux*sd,dz:uz*sd,k:Math.floor(h(e.id+i*3+q)*997)})}
-    if(core&&acc>38){acc=0;const sd=hh<.5?1:-1,o=w+1.6,bx=x+nx*sd*o,bz=z+nz*sd*o,ry=-Math.atan2(nz*sd,nx*sd)+Math.PI/2;if(t.tier===0&&hh>.8)L.morris.push([bx,bz,0]);else L.banc.push([bx,bz,ry])}}sAt+=l}}
+    if(core&&acc>38&&!(W.gv>=7&&typeof POSE!=='undefined')){acc=0;const sd=hh<.5?1:-1,o=w+1.6,bx=x+nx*sd*o,bz=z+nz*sd*o,ry=-Math.atan2(nz*sd,nx*sd)+Math.PI/2;if(t.tier===0&&hh>.8)L.morris.push([bx,bz,0]);else L.banc.push([bx,bz,ry])}}sAt+=l}}
  const put=(m,A)=>{E.inst(m,Math.max(8,A.length));for(const[x,z,ry]of A)E.put(m,M4.trs(x,RD.y(x,z),z,ry,1,1,1),1,1,1,1);E.flush(m)};
  put(MOD.feu,L.feu);put(MOD.stopS,L.stop);put(MOD.banc,L.banc);put(MOD.morris,L.morris);RUE.park=park;RUE.parkDirty=true;
  // piétons : départs répartis sur les trottoirs du quartier visible
@@ -33,13 +33,13 @@ function rueFrame(dt){if(!MOD.feu)return;
  if(RUE.parkDirty&&MOD.cars){RUE.parkDirty=false;const y=year(),K=MOD.cars.length,lists=Array.from({length:K},()=>[]);for(const p of RUE.park){const MM=MOD.cars.modern||[];let k=y<1950?(p.k%2?2:1):y<1968?2+(p.k%2):MM.length?MM[p.k%MM.length]:3;k=Math.max(0,Math.min(K-1,k|0));if(lists[k])lists[k].push(p)}
   if(!RUE.pm||RUE.pmSrc!==MOD.cars[0]){RUE.pm=Array.from(MOD.cars,m=>m&&E.clone?E.clone(m):null);RUE.pmSrc=MOD.cars[0]}for(let k=0;k<K;k++){const m=RUE.pm[k];if(!m)continue;E.inst(m,Math.max(8,lists[k].length));for(const p of lists[k]){const c0=TRF.col[p.k%TRF.col.length],col=typeof c0==='string'?C(c0):(c0&&c0.length?c0:[.6,.6,.6]),M=new Float32Array(16);M4.basis(p.x,RD.y(p.x,p.z),p.z,p.dx,0,p.dz,1,M);E.put(m,M,col[0],col[1],col[2],1)}E.flush(m)}}
  // piétons qui marchent
- if(!MOD.ped)return;if(!RUE.pedM)RUE.pedM=E.clone?E.clone(MOD.ped):null;const m=RUE.pedM;if(!m)return;const P=RUE.peds;E.inst(m,Math.max(8,P.length));const M=new Float32Array(16),tt=performance.now()/1000;
+ if(!MOD.ped)return;if(!RUE.pedM){RUE.pedM=E.clone?E.clone(MOD.ped):null;RUE.pedF=MOD.ped2&&E.clone?E.clone(MOD.ped2):null}const m=RUE.pedM;if(!m)return;const P=RUE.peds;E.inst(m,Math.max(8,P.length));const mf=RUE.pedF||m;if(mf!==m)E.inst(mf,Math.max(8,P.length));const M=new Float32Array(16),tt=performance.now()/1000;
  for(const p of P){p.s+=p.v*dt*(G.paused?0:1);const e=p.e,len=e.len||1;if(p.s>len){p.s=len;p.v=-Math.abs(p.v)}if(p.s<0){p.s=0;p.v=Math.abs(p.v)}
   const q=edgeAt(e,p.s);if(!q)continue;const w=(e.av?5.4:3.6)+1.1,x=q.x+q.nx*p.sd*w,z=q.z+q.nz*p.sd*w,bob=Math.abs(Math.sin(tt*7+p.s))*.08,dir=p.v>0?1:-1;
-  M4.basis(x,RD.y(x,z)+bob,z,-q.nz*0+q.dx*dir,0,q.dz*dir,1.25,M);const cc=C(PEDC2[p.c]);E.put(m,M,cc[0],cc[1],cc[2],1)}E.flush(m)}
+  M4.basis(x,RD.y(x,z)+bob,z,-q.nz*0+q.dx*dir,0,q.dz*dir,1.25,M);const cc=C(PEDC2[p.c]);E.put(p.c%2?mf:m,M,cc[0],cc[1],cc[2],1)}E.flush(m);if(mf!==m)E.flush(mf)}
 function edgeAt(e,s){const P=e.pts;let acc=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=Math.hypot(b.x-a.x,b.z-a.z)||1;if(acc+l>=s){const f=(s-acc)/l,dx=(b.x-a.x)/l,dz=(b.z-a.z)/l;return{x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,dx,dz,nx:-dz,nz:dx}}acc+=l}return null}
 {const _so=sceneObjs;sceneObjs=function(){const o=_so();if(MOD.feu&&RD.nodes&&RD.nodes.length){try{rueBuild();rueFrame(1/30)}catch(e){console.error(e)}if(E.cam.dist<=1300){o.push({m:MOD.feu,shadow:true},{m:MOD.stopS,shadow:false},{m:MOD.banc,shadow:false},{m:MOD.morris,shadow:true});
-  if(RUE.pm)for(const m of RUE.pm)if(m)o.push({m,shadow:true});if(RUE.pedM&&E.cam.dist<700)o.push({m:RUE.pedM,shadow:false})}}return o}}
+  if(RUE.pm)for(const m of RUE.pm)if(m)o.push({m,shadow:true});if(RUE.pedM&&E.cam.dist<700)o.push({m:RUE.pedM,shadow:false},...(RUE.pedF?[{m:RUE.pedF,shadow:false}]:[]))}}return o}}
 /* aucun arbre sur une chaussée ou dans un carrefour : chaque arbre est testé contre les vrais bords des routes */
 function treesOffRoads(){const key=RD.edges.length+':'+RD.edges.filter(e=>e.cut).length+':'+W.trees.length;if(treesOffRoads.k===key)return false;treesOffRoads.k=key;
  const CS=24,grid=new Map(),RW=e=>(e.av?5.4:e.kind==='rue'?3.6:3.1)+.9;

@@ -41,8 +41,10 @@ const SEG1=`
  float route7=0.;
  if(uMode==1){float d1=vn(vW.xz*.05),d2=vn(vW.xz*.23),d3=vn(vW.xz*1.1),d4=vn(vW.xz*4.3);c*=.8+(d1*.45+d2*.3+d3*.25)*.42;
   float dry=smoothstep(.58,.85,vn(vW.xz*.011+7.));c=mix(c,c*vec3(1.12,1.02,.72),dry*.4);c*=.9+.2*d4;
-  float sl=1.-n.y;vec3 rock=pow(vec3(.5,.47,.42),vec3(2.2))*(.7+.55*vn(vec2(vW.x+vW.z,vW.y*2.6)*.4));c=mix(c,rock,smoothstep(.2,.4,sl+(d3-.5)*.14));
-  float beach=1.-smoothstep(.25,1.1,vW.y+(d2-.5)*.6);c=mix(c,pow(vec3(.8,.74,.57),vec3(2.2))*(.9+.2*d4),beach*(1.-smoothstep(.3,.5,sl)));if(vW.y<.1)c*=.62;
+  float sl=1.-n.y;vec3 rock=pow(vec3(.5,.47,.42),vec3(2.2))*(.7+.55*vn(vec2(vW.x+vW.z,vW.y*2.6)*.4));if(uRG>.5&&vW.y<75.&&((vA<.1||vA>.65)||(vA>.4&&vA<.6))){/* falaises de craie (Normandie) et calcaire clair des calanques : lits de silex horizontaux, pied humide */
+   float cal=step(.4,vA)*step(vA,.6),yb=vW.y+vn(vW.xz*.09)*1.6,st1=smoothstep(.36,.42,abs(fract(yb/6.2)-.5)),pl=vn(vec2((vW.x+vW.z)*.16,vW.y*.03));vec3 cr=pow(mix(vec3(.95,.93,.86),vec3(.88,.83,.72),cal),vec3(2.2))*(.84+.26*pl);cr=mix(cr,cr*vec3(.72,.7,.64),st1*.8);cr*=mix(.62,1.,smoothstep(0.,3.2,vW.y));rock=mix(cr,rock,smoothstep(55.,75.,vW.y));}
+  float cote=uRG>.5&&vW.y<75.&&vA>.4&&vA<.6?.05:0.;c=mix(c,rock,smoothstep(.2+cote,.4+cote,sl+(d3-.5)*.14));
+  float beach=1.-smoothstep(1.35,2.05,vW.y+(d2-.5)*.5);c=mix(c,pow(vec3(.8,.74,.57),vec3(2.2))*(.9+.2*d4),beach*(1.-smoothstep(.3,.5,sl)));if(vW.y<.1)c*=uRG>.5?mix(vec3(.62),vec3(.34,.72,.74),(1.-smoothstep(-1.6,-.2,vW.y))):vec3(.62);/* fond marin : turquoise dès qu'il y a un peu d'eau */
   float hb=vn(vW.xz*.7),bx=vn(vW.xz*.7+vec2(.45,0.))-hb,bz=vn(vW.xz*.7+vec2(0.,.45))-hb;n=normalize(n+vec3(-bx,0.,-bz)*.8);
   if(fdT>0.){float rw=smoothstep(.2,.4,sl+(d3-.5)*.14),bw=beach*(1.-smoothstep(.3,.5,sl));vec2 uv=vW.xz/7.;
    vec3 gd=mix(tD(uv,8.),tD(uv*.29+.37,8.),.45);gd=mix(gd,tD(uv*.8,12.),dry*.6);vec2 ru=vec2(vW.x+vW.z,vW.y*1.4)/9.;vec3 rd=tD(ru,10.),sd=tD(uv*1.5,11.);
@@ -123,7 +125,8 @@ const SEG1=`
  if(uAut>0.&&(uMode==0||uMode==6)){float gd=vC.g-max(vC.r,vC.b);if(gd>.05){float h=hs(floor(vT.xz*.21)+floor(vW.xz*.05));vec3 au=pow(mix(vec3(.82,.36,.1),vec3(.93,.7,.18),h),vec3(2.2));c=mix(c,au*(.35+length(c)*1.6),uAut*smoothstep(.05,.14,gd)*(.55+.45*h));}}
  if(uMode==6&&uMo>2.6&&uMo<4.6&&distance(vC,vec3(.45,.66,.29))<.12&&vH.y<9.){c=mix(c,vec3(1.,.74,.9),step(.3,vn(vec2(vL.x*4.7+vL.y*3.1,vL.z*4.9-vL.y*3.7)))*smoothstep(2.6,3.2,uMo)*(1.-smoothstep(4.1,4.6,uMo)));}/* pommiers en fleur */
  if(uAut>0.&&uMode==1)c*=mix(vec3(1.),vec3(1.12,.98,.72),uAut*.45);
- if(uSnow>0.&&(uMode==1||uMode==0||uMode==9||uMode==4||uMode==5||uMode==6||uMode==8)&&n.y>.55&&vW.y>.6){float k=smoothstep(.55,.8,n.y)*(uRG>.5?smoothstep(-.05,.05,uSnow*1.2-vn(vW.xz*.21)*.62-vn(vW.xz*.83+9.)*.38)*.94:uSnow*(.75+.25*vn(vW.xz*.3)));/* neige légère = plaques nettes, neige forte = tout couvert */if(uMode==1)k*=1.-.9*route7;/* chaussées dégagées */if(uMode==1&&vA>.4)k*=smoothstep(140.,260.,vW.y);/* pas de neige au bord de la Méditerranée */if(uMode==1&&vA>.2&&vA<.4)k=max(k,uSnow*smoothstep(260.,360.,vW.y+(vn(vW.xz*.01)-.5)*80.)*(1.-smoothstep(.6,.9,1.-n.y)*.6));/* hiver : la neige descend dans les Alpes */c=mix(c,uRG>.5?vec3(.8,.9,1.04):vec3(.92,.94,.97),k);}
+ float hiv=uRG>.5?max(1.-smoothstep(3.1,4.1,uMo),smoothstep(10.9,11.5,uMo)):0.;/* de décembre à mars, les Alpes sont blanches au-dessus des vallées */
+ if((uSnow>0.||hiv>0.)&&(uMode==1||uMode==0||uMode==9||uMode==4||uMode==5||uMode==6||uMode==8)&&n.y>.55&&vW.y>.6){float k=smoothstep(.55,.8,n.y)*(uRG>.5?smoothstep(-.03,.09,uSnow*1.2-vn(vW.xz*.055)*.74-vn(vW.xz*.27+9.)*.26)*.94*smoothstep(.0,.06,uSnow):uSnow*(.75+.25*vn(vW.xz*.3)));/* neige légère = plaques nettes, neige forte = tout couvert */if(uMode==1&&vA>.4)k*=smoothstep(140.,260.,vW.y);/* pas de neige au bord de la Méditerranée */if(uMode==1&&vA>.2&&vA<.4)k=max(k,uSnow*smoothstep(260.,360.,vW.y+(vn(vW.xz*.01)-.5)*80.)*(1.-smoothstep(.6,.9,1.-n.y)*.6));if(hiv>0.){float ln=vW.y+(vn(vW.xz*.013)-.5)*46.+(vn(vW.xz*.09)-.5)*10.;if(uMode==1&&vA>.2&&vA<.4)k=max(k,hiv*smoothstep(108.,136.,ln)*(1.-smoothstep(.42,.62,1.-n.y)*.8));else if(uMode!=1&&vW.y>150.)k=max(k,hiv*smoothstep(165.,200.,ln)*.92);}if(uMode==1)k*=1.-.9*route7;/* chaussées dégagées */c=mix(c,uRG>.5?mix(vec3(.62,.77,1.),vec3(.86,.93,1.03),smoothstep(.25,.75,vn(vW.xz*.028)*.6+vn(vW.xz*.12+4.)*.4)):vec3(.92,.94,.97),k);}
 `,SEG2=` if(uMode==4&&abs(vLN.y)<.5){bool sx=abs(vLN.x)>.5;float u=sx?vL.z:vL.x,y=vL.y,hw=sx?vH.z:vH.x;vec3 n0=n;
   if(fdT>0.){vec2 wu=vec2(u+hw,y);float ly=vA>.995?0.:vA>.985?3.:vA>.975?0.:vA>.955?0.:vA>.935?1.:vA>.85?0.:2.;float sc=(ly==1.||ly==2.)?1.5:ly==3.?3.4:3.;
    c*=mix(vec3(1.),tD(wu/sc,ly),(ly==0.?.6:.92)*fdT);if(y<.65&&vA>.9)c*=mix(vec3(1.),tD(wu/2.2,4.),.85*fdT);vec3 tn=tN(wu/sc,ly);n=normalize(n+(tangU(n)*tn.x+vec3(0.,1.,0.)*tn.y)*.55*fdT);nm=1.;}vec3 gl=mix(vec3(.05,.07,.1),vec3(.32,.4,.48),clamp(fract(y/3.1)*.6+.2,0.,1.));
@@ -223,7 +226,7 @@ vec2 pcen;vec4 parcel(vec2 p,float cls,float reg){vec2 P=psz(reg);float L=P.x,Wd
   if(uAut>0.&&vU3.x<.86){float h=hs(floor(vT.xz*.21)+floor(vW.xz*.05));vec3 au=pow(mix(vec3(.82,.36,.1),vec3(.93,.7,.18),h),vec3(2.2));c=mix(c,au*(.3+dot(c,vec3(.3,.6,.1))*2.2),uAut*(.55+.45*h));}}
 ${SEG1}
 ${SEG2}
- if(uRG>.5){float ed=min(min(vW.x,uMap.x-vW.x),min(vW.z,uMap.y-vW.z));c=mix(c,pow(uHz,vec3(2.2))*.95,(1.-smoothstep(-200.,1700.,ed))*.92);}
+ if(uRG>.5){float ed=min(min(vW.x,uMap.x-vW.x),min(vW.z,uMap.y-vW.z));c=mix(c,pow(uHz,vec3(2.2))*.95,(1.-smoothstep(-200.,1700.,ed))*.92*smoothstep(500.,2600.,length(cameraPosition-vW)));}
  gz3=gz;em3=em;nm3=nm;nW3=n;diffuseColor.rgb=c;if(uMode==3)diffuseColor.a*=vA;}`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 if(uMode==1||nm3>0.)normal=normalize((viewMatrix*vec4(nW3,0.)).xyz);`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 roughnessFactor=gz3>0.?.1:uMode==1?mix(.97,.35,uWet):uMode==5?.8:uMode==4?.9:uMode==6?.92:uMode==8?.78:.86;`).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
@@ -242,14 +245,14 @@ void main(){vec3 vv=normalize(cameraPosition-vW);vec2 p=vW.xz;float t=uTime,th=t
  float e1=vn(p*.045+t*vec2(.05,.03)),e2=vn(p*.19-t*vec2(.09,.05)),e3=vn(p*.8+t*.35),f1=vn(p*.045+31.-t*vec2(.03,.05)),f2=vn(p*.19+57.+t*vec2(.05,.1)),f3=vn(p*.8+83.-t*.35);
  vec3 nn=normalize(vec3((e1-.5)*.45+(e2-.5)*.25+(e3-.5)*.12,1.,(f1-.5)*.45+(f2-.5)*.25+(f3-.5)*.12));
  float fr=.02+.98*pow(1.-max(dot(nn,vv),0.),5.);vec3 sky=skyc(reflect(-vv,nn));
- vec3 wc=mix(pow(vec3(.2,.55,.52),vec3(2.2)),pow(vec3(.025,.11,.17),vec3(2.2)),1.-exp(-depth*.16));vec3 amb=mix(uAmbG,uAmbS,.8);
+ vec3 wc=mix(pow(vec3(.3,.78,.76),vec3(2.2)),pow(vec3(.07,.36,.5),vec3(2.2)),1.-exp(-depth*.09));vec3 amb=mix(uAmbG,uAmbS,.8);
  vec3 hh=normalize(vv+uSun);float sp=pow(max(dot(nn,hh),0.),700.)*(.35+.65*e3);
  vec3 col=mix(wc*(amb*.8+uSunC*.3),sky,fr*.85)+uSunC*sp*3.;
  float fm=(1.-smoothstep(.05,.7,depth))*smoothstep(.45,.85,vn(p*.4+t*.25)*.55+vn(p*1.6-t*.45)*.45+(.6-depth)*.3);
  col=mix(col,pow(vec3(.9,.93,.95),vec3(2.2))*(amb+uSunC*.7),fm*.75);
- float a=max(mix(.55,.94,smoothstep(0.,2.5,depth)),fm*.9);
+ float a=max(mix(.55,1.,smoothstep(0.,6.,depth)),fm*.9);
  float dist=length(cameraPosition-vW),f=clamp(1.-exp(-pow(dist/uFogD,2.)),0.,1.);col=mix(col,pow(uFogC,vec3(2.2)),f);
- if(uRG>.5){float ed=min(min(vW.x,uMap.x-vW.x),min(vW.z,uMap.y-vW.z));col=mix(col,pow(uHz,vec3(2.2))*.95,(1.-smoothstep(-200.,1800.,ed))*.92);}
+ if(uRG>.5){float ed=min(min(vW.x,uMap.x-vW.x),min(vW.z,uMap.y-vW.z));col=mix(col,pow(uHz,vec3(2.2))*.95,(1.-smoothstep(-200.,1800.,ed))*.92*smoothstep(500.,2600.,length(cameraPosition-vW)));}
  gl_FragColor=vec4(col,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -277,7 +280,8 @@ const OUTLINE={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:ne
  float ld(vec2 uv){float z=texture2D(tDepth,uv).x;return near*far/(far-z*(far-near));}
  void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 p=th/res;float d=ld(vUv);if(d>far*.98){gl_FragColor=c;return;}
   float l=ld(vUv-vec2(p.x,0.)),r=ld(vUv+vec2(p.x,0.)),u=ld(vUv+vec2(0.,p.y)),b=ld(vUv-vec2(0.,p.y));
-  float i0=1./d,sil=max(1./l+1./r-2.*i0,1./u+1./b-2.*i0)/i0;/* en 1/profondeur un plan reste droit : le sol en vue rasante n'est plus pris pour un bord */float es=smoothstep(.015,.04,sil);
+  float l2=max(l,ld(vUv-vec2(2.*p.x,0.))),r2=max(r,ld(vUv+vec2(2.*p.x,0.))),u2=max(u,ld(vUv+vec2(0.,2.*p.y))),b2=max(b,ld(vUv-vec2(0.,2.*p.y)));/* un trait n'entoure que ce qui a au moins deux pixels d'épaisseur : plus de croix autour des mâts */
+  float i0=1./d,sil=max(1./l2+1./r2-2.*i0,1./u2+1./b2-2.*i0)/i0;/* en 1/profondeur un plan reste droit : le sol en vue rasante n'est plus pris pour un bord */float sd=clamp(d*.00016,0.,.05);float es=smoothstep(.015+sd,.04+sd*1.3,sil);
   float iw=1./d,lap=abs(1./l+1./r+1./u+1./b-4.*iw)/iw;float ec=smoothstep(.005,.014,lap);
   float e=max(es*(1.-smoothstep(500.,2200.,d)),ec*.6*(1.-smoothstep(160.,650.,d)))*str;
   c.rgb=mix(c.rgb,vec3(.018,.011,.006),clamp(e,0.,.95));gl_FragColor=c;}`};

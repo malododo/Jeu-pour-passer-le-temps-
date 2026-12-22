@@ -100,7 +100,7 @@ void main(){vec3 n=dot(vN,vN)>1e-10?normalize(vN):vec3(0.,1.,0.);vec3 vv=normali
  if(uMode==1){float d1=vn(vW.xz*.05),d2=vn(vW.xz*.23),d3=vn(vW.xz*1.1),d4=vn(vW.xz*4.3);c*=.8+(d1*.45+d2*.3+d3*.25)*.42;
   float dry=smoothstep(.58,.85,vn(vW.xz*.011+7.));c=mix(c,c*vec3(1.12,1.02,.72),dry*.4);c*=.9+.2*d4;
   float sl=1.-n.y;vec3 rock=pow(vec3(.5,.47,.42),vec3(2.2))*(.7+.55*vn(vec2(vW.x+vW.z,vW.y*2.6)*.4));c=mix(c,rock,smoothstep(.2,.4,sl+(d3-.5)*.14));
-  float beach=1.-smoothstep(.25,1.1,vW.y+(d2-.5)*.6);c=mix(c,pow(vec3(.8,.74,.57),vec3(2.2))*(.9+.2*d4),beach*(1.-smoothstep(.3,.5,sl)));if(vW.y<.1)c*=.62;
+  float beach=1.-smoothstep(1.35,2.05,vW.y+(d2-.5)*.5);c=mix(c,pow(vec3(.8,.74,.57),vec3(2.2))*(.9+.2*d4),beach*(1.-smoothstep(.3,.5,sl)));if(vW.y<.1)c*=.62;
   float hb=vn(vW.xz*.7),bx=vn(vW.xz*.7+vec2(.45,0.))-hb,bz=vn(vW.xz*.7+vec2(0.,.45))-hb;n=normalize(n+vec3(-bx,0.,-bz)*.8);}
  if(uMode==6){c*=.82+.36*vn(vW.xz*1.7+vW.y*1.3);c*=.75+.25*smoothstep(1.,6.,vW.y-vT.y);}
  float em=0.;

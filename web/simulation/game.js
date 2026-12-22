@@ -172,7 +172,7 @@ function checkObj(){while(G.obj<OBJ.length&&OBJ[G.obj].ok()){earn(OBJ[G.obj].r,'
 /* ---------- sauvegarde ---------- */
 const KEY='ldh3d-3';
 /* version du dessin de la carte : les rues ont été retracées, les anciennes parties replacent leurs arrêts */
-const CARTEV=3;
+const CARTEV=4;
 function ser(){return{v:3,seed:W.seed,G:{gv:G.gv||1,mv:CARTEV,money:Math.round(G.money),month:G.month,loan:G.loan,obj:G.obj,nid:G.nid,stats:G.stats,yr:G.yr,lyr:G.lyr,xp:Math.round(G.xp),lvl:G.lvl,diff:G.diff,co:G.co,missions:G.missions,events:G.events,wx:G.wx,ach:G.ach,autoRenew:G.autoRenew,misOk:G.misOk,repaid:G.repaid,hist:(G.hist||[]).slice(-480),tod:G.tod},
  roads:RD.built||[],
  rivals:rivSer(),buses:G.buses.map(b=>({id:b.id,name:b.name,line:b.line,v:b.v,liv:b.liv,k:b.k,py:Math.round(b.py),ply:Math.round(b.ply),built:b.built,cur:b.cur})),

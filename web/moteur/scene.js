@@ -27,7 +27,11 @@ function rebuildTrees(){
   E.flush(ch.d);E.flush(ch.c);E.flush(ch.p);if(ch.q)E.flush(ch.q);if(ch.a)E.flush(ch.a);if(ch.o)E.flush(ch.o);if(ch.cy)E.flush(ch.cy);if(ch.es)for(const e in ch.es)E.flush(ch.es[e]);ch.y=W.hAt(ch.x,ch.z)}}
 function clearTreesNear(pts,r){let ch=false;if(SC.treeSrc!==W.trees)rebuildTrees();if(!SC.tdirty)SC.tdirty=new Set();const seen=new Set();
  for(const p of pts)for(const dx of[-r,r])for(const dz of[-r,r])seen.add(treeKey(p.x+dx,p.z+dz));
- for(const k of seen){const c=SC.tchunks[k];for(const t of c.list){if(!t.ok)continue;for(const p of pts){if(Math.abs(p.x-t.x)<r&&Math.abs(p.z-t.z)<r&&Math.hypot(p.x-t.x,p.z-t.z)<r){t.ok=false;ch=true;SC.tdirty.add(k);break}}}}return ch}
+ /* points rangés par cases de r mètres : chaque arbre ne regarde que ses neuf cases voisines */
+ const B=new Map(),K=(i,j)=>i*65536+j,r2=r*r;for(const p of pts){const k=K(Math.floor(p.x/r),Math.floor(p.z/r)),L=B.get(k);if(L)L.push(p);else B.set(k,[p])}
+ for(const k of seen){const c=SC.tchunks[k];if(!c)continue;for(const t of c.list){if(!t.ok)continue;const i=Math.floor(t.x/r),j=Math.floor(t.z/r);let hit=false;
+  for(let a=-1;a<2&&!hit;a++)for(let b=-1;b<2&&!hit;b++){const L=B.get(K(i+a,j+b));if(L)for(const p of L){const dx=p.x-t.x,dz=p.z-t.z;if(dx*dx+dz*dz<r2){hit=true;break}}}
+  if(hit){t.ok=false;ch=true;SC.tdirty.add(k)}}}return ch}
 function rebuildTowns(year,force){
  for(const t of W.towns){const o=SC.towns[t.ti],n=townCount(t);if(force||!o||Math.abs(o.n-n)>Math.max(2,n*.015)||o.blk!==t.blocked.size||(o.year<1930)!==(year<1930)||(o.year<1958)!==(year<1958)){buildTown(t,year);SC.gDirty=true}}
  if(SC.gDirty&&E.townMask){SC.gDirty=false;townGround()}
@@ -45,7 +49,7 @@ function reblockAll(){let ch=false;const pts=[];for(const sg of TK.segs.values()
  for(const st of TK.sts.values()){const P=[];const f=stFrame(st.x,st.z,st.ang),half=(st.n-1)/2*TRK+9;for(let u=-st.len/2-4;u<=st.len/2+4;u+=6)for(let v=-half;v<=half+16;v+=6)P.push({x:st.x+f.d[0]*u+f.s[0]*v,z:st.z+f.d[1]*u+f.s[1]*v});if(blockTownNear(P,8))ch=true}
  if(ch)TK.townDirty=true;return ch}
 function indMatrix(d){return M4.trs(d.x,W.hAt(d.x,d.z)+.3,d.z,d.ry,1,1,1)}
-function markObjs(){if(!SC.marks.length)for(const k of W.marks)SC.marks.push({type:k.type,get m(){return this._m||(this._m=MOD.mark[this.type])},set m(v){this._m=v},M:M4.trs(k.x,k.type==='marina'?Math.max(.55,W.hAt(k.x,k.z)-.2):W.hAt(k.x,k.z)-.2,k.z,k.ry,1,1,1),shadow:true,cull:[k.x,W.hAt(k.x,k.z),k.z,70],mode:0,x:k.x,z:k.z,y0:k.y0||0});const y=typeof year==='function'?year():3000;return SC.marks.filter(o=>!o.y0||y>=o.y0)}
+function markObjs(){if(!SC.marks.length)for(const k of W.marks)SC.marks.push({type:k.type,get m(){return this._m||(this._m=MOD.mark[this.type])},set m(v){this._m=v},M:M4.trs(k.x,k.mer?0:k.type==='marina'?Math.max(.55,W.hAt(k.x,k.z)-.2):W.hAt(k.x,k.z)-.2,k.z,k.ry,1,1,1),shadow:true,cull:[k.x,W.hAt(k.x,k.z),k.z,k.mer?120:70],mode:0,x:k.x,z:k.z,y0:k.y0||0});const y=typeof year==='function'?year():3000;return SC.marks.filter(o=>!o.y0||y>=o.y0)}
 const MKL={};function markLoin(t){if(MKL[t]!==undefined)return MKL[t];let r=null;try{const g=URB&&URB.markGeo?URB.markGeo(t):markGeo(t);if(g){const I=g.i,P=g.p;g.i=[];for(let q=0;q<I.length;q+=3){const a=I[q]*3,b=I[q+1]*3,c=I[q+2]*3;if(P[a+1]<=.62&&P[b+1]<=.62&&P[c+1]<=.62&&!/port|chantier|marina|plage|jardin/.test(t))continue;g.i.push(I[q],I[q+1],I[q+2])}}if(g&&g.i.length>9000)r=E.mesh(MK.loin(g))}catch(e){}return MKL[t]=r}
 function bladeMats(time){const mills=W.marks.filter(m=>m.type==='moulin');E.inst(MOD.blades,mills.length);
  for(const k of mills){const ry=k.ry,y=W.hAt(k.x,k.z)+12,hx=k.x-5.4*Math.sin(ry),hz=k.z-5.4*Math.cos(ry),a=time*.6;

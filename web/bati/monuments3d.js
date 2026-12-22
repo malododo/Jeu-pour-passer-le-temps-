@@ -154,7 +154,7 @@ Object.assign(MONU3D,{
  cinema(){const g=new Geo(),WC=C('#f2d9b8'),WH=C('#fbf8f0'),RD=C('#d9412b'),YE=C('#fff2b3');roundBox(g,0,0,0,16,11,18,.8,WC);roundBox(g,0,7,9.2,10,4.8,.6,.5,RD);for(let k=0;k<12;k++)g.ball(null,-4.6+k*.84,9.6,9.55,.2,YE,6);roundBox(g,0,3.6,9.4,14,1.2,2.6,.4,WH);
   for(let k=0;k<3;k++)roundBox(g,-4+k*4,0,9.05,2.6,3.2,.15,.8,C('#2b2f36'));roundBox(g,0,10.8,0,16.6,.6,18.6,.3,WH);return g},
  jardin(R=44){// pelouse et haie basse : l'aménagement (allées, fontaine, massifs, bancs) est dessiné par parcs.js
-  const g=new Geo(),GN=C('#7fcf5a'),HD=C('#4f8a3a');g.cyl(null,0,-.15,0,R,R,.3,40,GN);
+  const g=new Geo(),GN=C('#7fcf5a'),HD=C('#4f8a3a');if(typeof W!=='undefined'&&W.gv>=7){g.box(null,0,-1.2,0,.2,.2,.2,GN);return g}/* pelouse = vrai sol, haie et allées dessinées par parcs.js */g.cyl(null,0,-.15,0,R,R,.3,40,GN);
   for(let i=0;i<40;i++){const a0=i/40*6.283,a1=(i+1)/40*6.283,am=(a0+a1)/2,l=2*R*Math.sin(3.1416/40)+.3;g.box(M4.trs(Math.cos(am)*(R-.6),.1,Math.sin(am)*(R-.6),-am,1,1,1),0,0,0,.9,.9,l,HD)}return g},
  jardin2(){return MONU3D.jardin(30)}});
 const _bmMon=buildModels;buildModels=function(){_bmMon();for(const t of['kiosque','fontaine','statue','theatre','marche','grande_roue','arenes','abbaye','ecole','poste','cinema','jardin','jardin2'])lazyMark(t)};

@@ -117,6 +117,7 @@ KIT.hip=(g,w,d,H,o)=>{const pit=o.pente||.6,ov=o.debord??.4,ep=o.ep||.2,rc=col(o
  const rx=Math.max(0,W2-m),rz=Math.max(0,D2-m),top=H+rh-ov*pit;const pts=[[-W2,y0,D2],[W2,y0,D2],[W2,y0,-D2],[-W2,y0,-D2]],rid=[[-rx,top,rz],[rx,top,rz],[rx,top,-rz],[-rx,top,-rz]];
  for(let k=0;k<4;k++){const a=pts[k],b=pts[(k+1)%4],c=rid[(k+1)%4],d2=rid[k],n=[[0,1,1],[1,1,0],[0,1,-1],[-1,1,0]][k];const L=p=>[p[0],p[1]+ep,p[2]];
   if(Math.hypot(c[0]-d2[0],c[2]-d2[2])>.01)Q(g,L(a),L(b),L(c),L(d2),rc,n);else T3(g,L(a),L(b),L(c),rc,n);Q(g,a,b,L(b),L(a),ru,[n[0],0,n[2]]);
+  /* mêmes rangs de tuiles que sur les toits à deux pans, coupés le long des arêtiers */if(o.cotes){const B=Math.hypot(b[0]-a[0],b[2]-a[2]),ux=(b[0]-a[0])/B,uz=(b[2]-a[2])/B,nb=Math.max(2,Math.round(B/o.cotes)),cw=o.cotes*.22,ix=-n[0]*m,iz=-n[2]*m,hh=top-y0;for(let q=0;q<nb;q++){const t=(q+.5)*B/nb,f=Math.min(1,Math.min(t,B-t)/m)*.985;if(f<.06)continue;const G=(u,v)=>[a[0]+ux*u+ix*v,a[1]+ep+.05+hh*v,a[2]+uz*u+iz*v];Q(g,G(t-cw,0),G(t+cw,0),G(t+cw,f),G(t-cw,f),col(shade(o.c,q%2?.9:1.08)),n)}}
   if(Math.hypot(c[0]-d2[0],c[2]-d2[2])>.01)Q(g,a,b,c,d2,ru,[-n[0],-1,-n[2]]);else T3(g,a,b,c,ru,[-n[0],-1,-n[2]])}
  if(rx>0||rz>0)g.box(null,0,top+ep-.06,0,rx*2+.26,.14,rz*2+.26,col(shade(o.c,.85)));return rh};
 /* toit mansardé parisien : brisis en ardoise presque vertical avec lucarnes, terrasson en zinc */

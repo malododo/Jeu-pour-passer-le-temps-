@@ -154,6 +154,7 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
   REG7[k]=RCI[rg]}
  // le masque alpin devient progressif (flou sur 1,5 km)
  {const tmp=new Float32Array(N),RAD=30;for(let p=0;p<2;p++){const src=p?tmp:ALP,dst=p?ALP:tmp;for(let j=0;j<CZ;j++)for(let i=0;i<CX;i++){let s=0,n=0;for(let d=-RAD;d<=RAD;d+=3){const ii=p?i:Math.max(0,Math.min(CX-1,i+d)),jj=p?Math.max(0,Math.min(CZ-1,j+d)):j;s+=src[jj*CX+ii];n++}dst[j*CX+i]=s/n}}}
+ /* passage progressif entre plage et falaise (sur 300 m environ) : ni cassure du fond marin, ni marches au rivage */for(let q=0;q<2;q++){const t=new Float32Array(N),R=3;for(let j=0;j<CZ;j++){let a=0;for(let i=-R;i<CX;i++){if(i+R<CX)a+=CLF[j*CX+i+R];if(i-R-1>=0)a-=CLF[j*CX+i-R-1];if(i>=0)t[j*CX+i]=a/(Math.min(CX-1,i+R)-Math.max(0,i-R)+1)}}for(let i=0;i<CX;i++){let a=0;for(let j=-R;j<CZ;j++){if(j+R<CZ)a+=t[(j+R)*CX+i];if(j-R-1>=0)a-=t[(j-R-1)*CX+i];if(j>=0)CLF[j*CX+i]=a/(Math.min(CZ-1,j+R)-Math.max(0,j-R)+1)}}}
  C7.grid={CG,CX,CZ,SEA,CLF,RVD,RVH,RVV,RVB,BASE,ALP,REG7};
  const bil=(A,x,z)=>{const fx=Math.max(0,Math.min(CX-1.001,x/CG)),fz=Math.max(0,Math.min(CZ-1.001,z/CG)),i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*CX+i;return A[k]*(1-u)*(1-v)+A[k+1]*u*(1-v)+A[k+CX]*(1-u)*v+A[k+CX+1]*u*v};
  const near=(A,x,z)=>A[Math.min(CZ-1,Math.round(z/CG))*CX+Math.min(CX-1,Math.round(x/CG))];
@@ -170,18 +171,18 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
    if(rd<hw+70){/* distance exacte : la grille de 50 m est trop grossière pour un lit étroit */let bd=1e9,bs=null,bt=0;for(const sg of rb.get(x,z)){const d=segD(x,z,sg[0],sg[1],sg[2],sg[3]);if(d<bd){bd=d;bs=sg;bt=sT}}
     if(bs){rd=bd;hw=bs[4]+(bs[5]-bs[4])*bt;V=bs[6];const pos=bs[7]+(bs[8]-bs[7])*bt,fromSrc=bs[10]?bs[9]-pos:pos;bed=bs[11]&&pos>bs[9]-500?-4.5+6.5*sstep(bs[9]-500,bs[9],pos):-4.5+6.8*(1-sstep(0,700,fromSrc))}}
    let tg;
-   if(rd<hw-2)tg=bed;else if(rd<hw+10)tg=bed+(Math.max(bed,2.4)-bed+.1)*sstep(hw-2,hw+10,rd);else{const fl=2.4+Math.max(0,bed+2),F=Math.min(300,Math.max(60,V*.22));tg=fl+(h-fl)*sstep(hw+10+F,hw+10+F+V,rd)}/* fond de vallée plat : place pour la route, le rail et le village */
+   /* berge en pente régulière sur deux mailles au moins : le bord de l'eau suit le tracé exact au lieu des marches de la grille */const ra=Math.max(hw*.3,hw-13),rb2=hw+12;if(rd<ra)tg=bed;else if(rd<rb2)tg=bed+(Math.max(bed,2.4)-bed+.1)*(rd-ra)/(rb2-ra);else{const fl=2.4+Math.max(0,bed+2),F=Math.min(300,Math.max(60,V*.22));tg=fl+(h-fl)*sstep(hw+12+F,hw+12+F+V,rd)}/* fond de vallée plat : place pour la route, le rail et le village */
    if(tg<h)h=tg}
   // mer : profondeur, plages, falaises (la Côte d'Albâtre et les calanques tombent à pic)
-  const s=bil(SEA,x,z),cl=near(CLF,x,z);
-  if(s<0){const d=-s;h=Math.min(h,-(1.6+(nh(x/400,z/400)-.5)*2.4)-Math.min(1,d/(cl>.9?260:900))*(cl>.9?30:25)-(cl>.9?6*sstep(0,25,d):0))}
-  else if(cl>.9){if(s<18)h=Math.min(h,-2+(h+2)*sstep(4,18,s))}
-  else if(s<(cl>.4?90:260)){const L=cl>.4?90:260,bh=cl>.4?2.2+(nh(x/60,z/60))*2.5:1.5;h=bh+(h-bh)*sstep(0,L,s)}
+  /* le rivage est une pente continue qui passe par zéro exactement sur le trait de côte : plus de dents de scie */
+  const s=bil(SEA,x,z),cl=bil(CLF,x,z),fa=sstep(.45,.85,cl)*(s>0?sstep(7,18,h):1),pt=.07+.16*sstep(.15,.5,cl);
+  if(s<0){const d=-s,fond=-(1.6+(nh(x/400,z/400)-.5)*2.4)-Math.min(1,d/(260+640*(1-fa)))*(25+5*fa)-fa*6*sstep(0,40,d);h=Math.min(h,Math.max(fond,-d*pt))}
+  else if(s<260){const L=cl>.3?110:260,bh=1.5+.7*sstep(.15,.5,cl)+(cl>.3?nh(x/60,z/60)*1.6*sstep(12,40,s):0),plage=Math.min(s*pt,bh+(h-bh)*sstep(26,L+40,s)),fal=s<15?s*pt:15*pt+Math.max(0,h-15*pt)*sstep(15,z>16500?62:32,s);h=Math.min(h,plage+(fal-plage)*fa)}
   H[k]=h}}
  // ---------- bassins des ports (Vieux-Port de Marseille, port Lympia à Nice, port Hercule à Monaco) ----------
  C7.harbors=[{town:'Marseille',x:12780,z:19560,L:720,W:250,ux:0,uz:1},{town:'Nice',x:24360,z:18880,L:380,W:150,ux:0,uz:1},{town:'Monaco',x:26300,z:18760,L:300,W:210,ux:.3,uz:.95}];
  for(const hb of C7.harbors){const l=Math.hypot(hb.ux,hb.uz);hb.ux/=l;hb.uz/=l;const R=hb.L*.5+hb.W,i0=Math.max(0,Math.floor((hb.x-R)/G)),i1=Math.min(NX-1,Math.ceil((hb.x+R)/G)),j0=Math.max(0,Math.floor((hb.z-R)/G)),j1=Math.min(NZ-1,Math.ceil((hb.z+R)/G));
-  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=i*G-hb.x,dz=j*G-hb.z,u=dx*hb.ux+dz*hb.uz,v=-dx*hb.uz+dz*hb.ux;/* fond arrondi côté terre, ouvert côté mer */const du=Math.max(0,-u-hb.L*.5+hb.W*.5),inside=Math.hypot(du,Math.abs(v))<hb.W*.5&&u<hb.L*.5+300;if(inside){const k=j*NX+i;H[k]=Math.min(H[k],-5.5)}}}
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=i*G-hb.x,dz=j*G-hb.z,u=dx*hb.ux+dz*hb.uz,v=-dx*hb.uz+dz*hb.ux;/* fond arrondi côté terre, ouvert côté mer */const du=Math.max(0,-u-hb.L*.5+hb.W*.5),inside=Math.hypot(du,Math.abs(v))<hb.W*.5&&u<hb.L*.5+300;if(inside){const k=j*NX+i;H[k]=Math.min(H[k],-5.5*(1-sstep(hb.L*.5-20,hb.L*.5+300,u)))}}}
  // ---------- villes : terrain préparé (plateau doux, ou piton pour les villages perchés) ----------
  C7.genH=H;C7.tGen=Math.round(performance.now()-t0);return H};
 

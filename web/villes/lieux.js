@@ -97,7 +97,7 @@ function linkMarks(W2){const RAD={centre_co:52,stade:31,cimetiere:17,station_ser
  for(const m of W2.marks){const t=TBY.get(m.town);if(!t||m.type==='notredame'||m.type==='tour_fer')continue;const R=RAD[m.type]||12;
   let best=null,bd=1e9;for(const e of nearE(m.x,m.z)){if(e.dead||e.cut)continue;const p0=e.pts[0];if(Math.abs(p0.x-m.x)>900||Math.abs(p0.z-m.z)>900)continue;
    for(let i=1;i<e.pts.length-1;i++){const q=e.pts[i],d=Math.hypot(q.x-m.x,q.z-m.z);if(d<bd){bd=d;best={e,i}}}}
-  if(!best||bd>R+90)continue;best.e.keep=true;
+  if(!best||bd>R+90)continue;best.e.keep=true;if(m.type==='cimetiere'&&W2.gv>=7){/* la grille s'ouvre du côté de la rue */const q=best.e.pts[best.i];m.ry=Math.atan2(q.x-m.x,q.z-m.z)}
   if(bd>R+14&&best.e.kind!=='route'){/* allée d'accès jusqu'au bord du lieu */const q=best.e.pts[best.i],dx=m.x-q.x,dz=m.z-q.z,L=Math.hypot(dx,dz)||1,ex=m.x-dx/L*(R+2),ez=m.z-dz/L*(R+2),len=Math.hypot(ex-q.x,ez-q.z);if(len<8)continue;
    const pts=[];for(let s=0;s<=len;s+=8)pts.push({x:q.x+dx/L*s,z:q.z+dz/L*s});pts.push({x:ex,z:ez});
    if(pts.some((p,k)=>k>1&&W2.h0At(p.x,p.z)<1))continue;
