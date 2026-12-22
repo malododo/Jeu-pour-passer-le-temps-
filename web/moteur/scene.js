@@ -46,7 +46,7 @@ function blockTownNear(pts,r){let ch=false;const CG=32,grid=new Map();for(const 
   scan:for(let gi=gi0;gi<=gi1;gi++)for(let gj=gj0;gj<=gj1;gj++){const A=grid.get(gi*65536+gj);if(!A)continue;for(const p of A){const dx=p.x-s.x,dz=p.z-s.z;if(Math.abs(dx)>R||Math.abs(dz)>R)continue;const u=dx*c-dz*sn,v=dx*sn+dz*c;if(Math.abs(u)<hw&&Math.abs(v)<hl){t.blocked.add(k);ch=true;break scan}}}}}return ch}
 /* au chargement d'une partie : rails, gares et routes du joueur libèrent à nouveau leur emprise */
 function reblockAll(){let ch=false;const pts=[];for(const sg of TK.segs.values())for(const q of sg.sm||[])if(!q.tn)pts.push(q);if(pts.length&&blockTownNear(pts,11))ch=true;
- for(const st of TK.sts.values()){const P=[];const f=stFrame(st.x,st.z,st.ang),half=(st.n-1)/2*TRK+9;for(let u=-st.len/2-4;u<=st.len/2+4;u+=6)for(let v=-half;v<=half+16;v+=6)P.push({x:st.x+f.d[0]*u+f.s[0]*v,z:st.z+f.d[1]*u+f.s[1]*v});if(blockTownNear(P,8))ch=true}
+ for(const st of TK.sts.values()){const P=[];const f=stFrame(st.x,st.z,st.ang),half=VQ.demi(st)+9;for(let u=-st.len/2-4;u<=st.len/2+4;u+=6)for(let v=-half;v<=half+16;v+=6)P.push({x:st.x+f.d[0]*u+f.s[0]*v,z:st.z+f.d[1]*u+f.s[1]*v});if(blockTownNear(P,8))ch=true}
  if(ch)TK.townDirty=true;return ch}
 function indMatrix(d){return M4.trs(d.x,W.hAt(d.x,d.z)+.3,d.z,d.ry,1,1,1)}
 function markObjs(){if(!SC.marks.length)for(const k of W.marks)SC.marks.push({type:k.type,get m(){return this._m||(this._m=MOD.mark[this.type])},set m(v){this._m=v},M:M4.trs(k.x,k.mer?0:k.type==='marina'?Math.max(.55,W.hAt(k.x,k.z)-.2):W.hAt(k.x,k.z)-.2,k.z,k.ry,1,1,1),shadow:true,cull:[k.x,W.hAt(k.x,k.z),k.z,k.mer?120:70],mode:0,x:k.x,z:k.z,y0:k.y0||0});const y=typeof year==='function'?year():3000;return SC.marks.filter(o=>!o.y0||y>=o.y0)}
@@ -94,6 +94,7 @@ function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(
   else if(s.zone==='zi'){box(s.x,s.z,ux,uz,s.w/2+5,s.l/2+6,235)}
   else if(s.zone==='ens'){box(s.x,s.z,ux,uz,s.w/2+16,s.l/2+22,110);box(s.x+bx*(s.l/2+6),s.z+bz*(s.l/2+6),ux,uz,s.w/2-2,4,235)}
   else{box(s.x-bx*4,s.z-bz*4,ux,uz,s.w/2+6,s.l/2+10,105);box(s.x+bx*1,s.z+bz*1,ux,uz,s.w/2+1.5,s.l/2+2,200)}}}
+ /* îlots bâtis : minéraux aussi vus de très haut */if(typeof COUR!=='undefined'&&W.gv>=7)COUR.ilots(f=>{const P=f.P;for(let j=Math.max(0,Math.floor(f.z0/CS));j<=Math.min(h-1,Math.ceil(f.z1/CS));j++){const z=(j+.5)*CS+.011,I=[];for(let i=0,k=P.length-1;i<P.length;k=i++){const a=P[i],b=P[k];if((a.z>z)!==(b.z>z))I.push((b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)}I.sort((a,b)=>a-b);for(let q=0;q+1<I.length;q+=2)for(let i=Math.max(0,Math.ceil(I[q]/CS-.5));i<=Math.min(w-1,Math.floor(I[q+1]/CS-.5));i++){const k=j*w+i;if(M[k]<228)M[k]=228}}},0,1);
  E.townMask(M,w,h,WD.MW,WD.MD)}
 
 /* libère la mémoire graphique des villes (nouvelle partie, chargement) */

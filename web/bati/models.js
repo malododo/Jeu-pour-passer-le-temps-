@@ -28,7 +28,7 @@ function buildModels(){
  g=new Geo();g.box(null,0,0,0,.3,7.2,.3,C('#7c8287'));g.box(null,0,6.6,-1.6,.18,.18,3.4,C('#7c8287'));MOD.pole=E.mesh(g);
  g=new Geo();g.box(null,0,0,0,2.2,1,3.2,C('#a59d8e'));MOD.pier=E.mesh(g);
  /* fumée */
- g=new Geo();g.ball(null,0,0,0,1,C('#ffffff',1),9);g.ball(null,.55,.25,.2,.62,C('#ffffff',1),7);g.ball(null,-.5,.15,-.25,.58,C('#ffffff',1),7);MOD.puff=E.mesh(g);
+ g=new Geo();g.ball(null,0,0,0,1,C('#ffffff',1),16);g.ball(null,.55,.25,.2,.62,C('#ffffff',1),12);g.ball(null,-.5,.15,-.25,.58,C('#ffffff',1),12);g.ball(null,.05,.55,-.1,.55,C('#ffffff',1),12);MOD.puff=E.mesh(g);
  g=new Geo();{const T=C('#ffffff',1),mt=C('#2d2f31'),wd=C('#7a5a3a'),cl=C('#eeeae0');for(let k=-1;k<=1;k++){const x=k*2.4;g.cyl(null,x,0,0,.05,.05,.72,5,mt);g.cyl(null,x,.72,0,.38,.38,.04,10,cl);for(const s of[-1,1]){g.box(null,x+s*.62,0,0,.38,.45,.38,wd);g.box(null,x+s*.8,.45,0,.06,.45,.38,wd)}
   g.cyl(null,x,.76,0,.03,.03,1.7,4,mt);g.cyl(null,x,2.2,0,1.15,0,.5,8,T);g.cyl(null,x,2.08,0,1.15,1.15,.12,8,T)}}MOD.terr=E.mesh(g);
  g=new Geo();{const gr=C('#2f4a38'),po=C('#e8dcc0');g.cyl(null,0,0,0,.72,.66,.35,12,gr);g.cyl(null,0,.35,0,.6,.6,2.5,12,po);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;g.box(M4.trs(Math.cos(a)*.6,.9,Math.sin(a)*.6,-a,1,1,1),0,0,0,.03,1.2,.5,C(['#c0392b','#2c5d9a','#d9a52b','#3f7f4a','#8e3b6e','#d96d2b'][k]))}
@@ -154,6 +154,10 @@ function indGeo(t){const g=new Geo(),pad=C('#9b927f');
 
 /* gare : n voies, longueur, style */
 const TRK=9;
+/* disposition des voies : un quai, deux voies, un quai… (n : gare ou nombre de voies). Les gares d'avant la phase 11 gardent un quai par voie. */
+const VQ={neuf:x=>typeof x==='object'?!!x.vp:window.__stObj?!!window.__stObj.vp:typeof W!=='undefined'&&W.gv>=7,nb:x=>typeof x==='object'?x.n:x,
+ pos:(x,k)=>VQ.neuf(x)?(k>>1)*13+(k&1)*5:k*TRK,demi:x=>VQ.pos(x,VQ.nb(x)-1)/2,v:(x,k)=>VQ.pos(x,k)-VQ.demi(x),
+ /* milieux des quais, d'un bord à l'autre */quais:x=>{const n=VQ.nb(x),h=VQ.demi(x);/* halte à une voie : un seul quai, côté bâtiment */if(n===1&&VQ.neuf(x))return[h+4];const q=[-h-(VQ.neuf(x)?4:4.5)];if(VQ.neuf(x))for(let k=1;k<n-1;k+=2)q.push(VQ.v(x,k)+4);else for(let k=0;k<n-1;k++)q.push(VQ.v(x,k)+4.5);q.push(h+(VQ.neuf(x)?4:4.5));return q}};
 function stationGeo(n,len,style){const g=new Geo(),L=len-8;
  const pc=style===2?C('#c8c4bb'):style===1?C('#cbbfa8'):C('#bfae94'),edge=C('#ece6d6');
  const half=(n-1)/2*TRK;

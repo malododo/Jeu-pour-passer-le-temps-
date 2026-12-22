@@ -248,7 +248,7 @@ W.placeMarks=function(r){
  const UQ=[['kiosque','Kiosque à musique',10,0],['theatre','Théâtre',22,0],['statue','Statue',6,0],['marche','Marché',16,0],['grande_roue','Grande roue',16,1900],['abbaye','Abbaye',26,0],['cinema','Cinéma',14,1920]],UQS=[['arenes','Arènes',26,0],['marche','Marché provençal',16,0],['theatre','Théâtre antique',22,0]];
  const CINE=['Le Rex','L’Éden','Le Lux','Le Palace','L’Olympia','Le Royal'];let ci=0;
  this.towns.forEach((t,ti)=>{if(t.tier===0||!t.slots)return;const hsh=[...t.name].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7);
-  for(const p of t.parks)if(!p.main)this.marks.push({type:p.r>=40?'jardin':'jardin2',x:p.x,z:p.z,ry:0,town:t.name,name:'Jardin public '+deN(t.name)});
+  for(const p of t.parks)if(!p.main&&!p.poly)this.marks.push({type:p.r>=40?'jardin':'jardin2',x:p.x,z:p.z,ry:0,town:t.name,name:'Jardin public '+deN(t.name)});
   const f=pick(t,.02,.25,7);if(f)add(t,'fontaine',f.x,f.z,f.ry,'Fontaine '+deN(t.name),7);
   if(t.tier<=2){const L=t.style===1&&hsh%2===0?UQS:UQ,u=L[(hsh+ti)%L.length],s=pick(t,.1,.6,u[2]>16?11:8);
    if(s)add(t,u[0],s.x,s.z,s.ry,u[0]==='cinema'?'Cinéma '+CINE[ci++%CINE.length]:u[1]+' '+deN(t.name),u[2]);if(u[3])this.marks[this.marks.length-1].y0=u[3];
@@ -259,7 +259,7 @@ W.placeMarks=function(r){
 
 /* arbres d'alignement des avenues et des parcs */
 function townTrees(r){for(const t of W.towns){
- for(const p of t.parks){for(let k=0;k<(p.main?70:22);k++){const a=r()*6.283,d=Math.sqrt(r())*p.r*.95,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(d<(p.main?34:16))continue;if(RD.near(x,z,6))continue;W.trees.push({x,z,s:.7+r()*.35,t:r()<.15?2:0,c:r(),ok:true,town:t.name})}}
+ for(const p of t.parks){if(p.poly)continue;for(let k=0;k<(p.main?70:22);k++){const a=r()*6.283,d=Math.sqrt(r())*p.r*.95,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(d<(p.main?34:16))continue;if(RD.near(x,z,6))continue;W.trees.push({x,z,s:.7+r()*.35,t:r()<.15?2:0,c:r(),ok:true,town:t.name})}}
  for(const e of RD.edges){if(!e.av||RD.nodes[e.a].town!==t)continue;for(let i=1;i<e.pts.length;i+=2){const a=e.pts[i-1],b=e.pts[i],l=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=-(b.z-a.z)/l,nz=(b.x-a.x)/l;
    for(const sd of[-1,1]){const x=b.x+nx*sd*6.6,z=b.z+nz*sd*6.6;if(W.h0At(x,z)<1)continue;W.trees.push({x,z,s:.62+r()*.12,t:0,c:.4+r()*.2,ok:true,town:t.name,av:1,e:e.id})}}}}}
 

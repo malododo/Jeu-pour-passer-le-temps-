@@ -9,11 +9,11 @@ function rbox(g,ox,oy,oz,sx,sy,sz,rx,ry,rz,col,noBottom){const cs=(r)=>[0,r*(1-M
    return[ox+q[0]*sx,oy+q[1]*sy,oz+q[2]*sz,nn[0]/ln,nn[1]/ln,nn[2]/ln]};
   const face=(A,B,fix,fv,flip,fn)=>{const k0=g.vc,na=A.length,nb=B.length;for(let j=0;j<nb;j++)for(let i=0;i<na;i++){const c=[0,0,0];c[fix[0]]=A[i];c[fix[1]]=B[j];c[fix[2]]=fv;const p=P(c[0],c[1],c[2]);
     let nx=p[3],ny=p[4],nz=p[5];if(!(nx||ny||nz)){nx=fn[0];ny=fn[1];nz=fn[2]}g.v(null,p[0],p[1],p[2],nx,ny,nz,col)}
-   for(let j=0;j<nb-1;j++)for(let i=0;i<na-1;i++){const a=k0+j*na+i,b=a+1,c=a+na,d=c+1;if(flip)g.i.push(a,c,d,a,d,b);else g.i.push(a,b,d,a,d,c)}};
+   for(let j=0;j<nb-1;j++)for(let i=0;i<na-1;i++){const a=k0+j*na+i,b=a+1,c=a+na,d=c+1;if(flip)g.i.push(a,b,d,a,d,c);else g.i.push(a,c,d,a,d,b)/* faces tournées vers l'extérieur */}};
   face(ux,uz,[0,2,1],1,false,[0,1,0]);if(!noBottom)face(ux,uz,[0,2,1],0,true,[0,-1,0]);
   face(ux,uy,[0,1,2],1,true,[0,0,1]);face(ux,uy,[0,1,2],0,false,[0,0,-1]);
   face(uz,uy,[2,1,0],1,false,[1,0,0]);face(uz,uy,[2,1,0],0,true,[-1,0,0])}
-function roundBox(g,x,y,z,w,h,d,rad,col){rbox(g,x-w/2,y,z-d/2,w,h,d,Math.min(.45,rad/w),Math.min(.45,rad/h),Math.min(.45,rad/d),col,false)}
+function roundBox(g,x,y,z,w,h,d,rad,col){if(!(w>1e-4&&h>1e-4&&d>1e-4))return;rbox(g,x-w/2,y,z-d/2,w,h,d,Math.min(.45,rad/w),Math.min(.45,rad/h),Math.min(.45,rad/d),col,false)}
 /* trains et véhicules : en style dessiné, les grands volumes (caisses, cabines, tenders) ont les arêtes arrondies */
 const _vehGeoC=vehGeo0;
 vehGeo0=function(v){if(!E.r3||!E.toon)return _vehGeoC(v);const ob=Geo.prototype.box;

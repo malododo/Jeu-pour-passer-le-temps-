@@ -109,7 +109,7 @@ const SEG1=`
    float de=(ua.r-.5)*16.,sw=ua.b*8.,pv=(ub.r-.5)*16.,sf=ua.g,qd=ub.g*12.75;if(qd>1.&&qd<11.&&vW.y>.02&&distance(cameraPosition,vW)>1300.)discard;/* sol qui dépasserait devant un quai (le terrain proche est déjà coupé net derrière le mur) */
    float dc=length(vW-cameraPosition),fd=1.-smoothstep(60.,240.,dc),aa=clamp(length(fwidth(vW.xz)),.03,1.5),ns=.94+.12*vn(vW.xz*.15);
    // parvis : dalles claires et bordure
-   if(pv<aa){vec2 f=fract(vW.xz/2.4)-.5;float j=smoothstep(.45,.485,max(abs(f.x),abs(f.y)));vec3 p=pow(vec3(.89,.81,.66),vec3(2.2))*ns*(.94+.1*hs(floor(vW.xz/2.4)));p=mix(p,p*.72,j*fd);p=mix(p,pow(vec3(.7,.6,.44),vec3(2.2)),smoothstep(-.9,-.8,pv));c=mix(c,p,1.-smoothstep(-aa,aa,pv));}
+   if(pv<aa){vec2 f=fract(vW.xz/2.4)-.5;float j=smoothstep(.45,.485,max(abs(f.x),abs(f.y)));vec3 p=pow(vec3(.89,.81,.66),vec3(2.2))*ns*(.94+.1*hs(floor(vW.xz/2.4)));p=mix(p,p*.72,j*fd);if(ub.b>.02){vec2 q=vW.xz*vec2(.95,1.5);q.x+=floor(q.y)*.5;vec2 g=fract(q)-.5;float k=smoothstep(.36,.48,max(abs(g.x),abs(g.y)));vec3 w=pow(vec3(.80,.74,.63),vec3(2.2))*ns;w*=mix(1.,(.86+.26*hs(floor(q)+5.))*(1.-.3*k),fd);p=mix(p,w,ub.b);}p=mix(p,pow(vec3(.7,.6,.44),vec3(2.2)),smoothstep(-.9,-.8,pv));c=mix(c,p,1.-smoothstep(-aa,aa,pv));}
    // trottoir (villes) ou accotement (campagne)
    float bw=max(sw,1.1);if(de<bw+aa){vec3 s;if(sw>.6){vec2 f=fract(vW.xz/1.5)-.5;float j=smoothstep(.44,.49,max(abs(f.x),abs(f.y)));s=pow(uUY<1910.?vec3(.83,.77,.66):vec3(.88,.84,.77),vec3(2.2))*ns;s=mix(s,s*.74,j*fd);s=mix(s,s*.8,smoothstep(sw-.22,sw-.12,de));}else s=pow(vec3(.73,.7,.55),vec3(2.2))*ns;
     c=mix(c,s,(1.-smoothstep(bw-aa,bw+aa,de))*(sw>.6?1.:.75));}

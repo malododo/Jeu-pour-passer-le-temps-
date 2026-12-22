@@ -16,16 +16,16 @@ const DEPOT={bus:{n:'Dépôt de bus',cost:25000,w:34,l:24,lv:1},rail:{n:'Dépôt
   MOD.depot.rail=E.mesh(g)}}
 
 function depotsOf(t){return(G.depots||[]).filter(d=>d.town===t.ti)}
-function depotRect(d){const c=Math.cos(d.ang),s=Math.sin(d.ang),D=DEPOT[d.kind],pts=[];for(let u=-D.w/2;u<=D.w/2;u+=6)for(let v=-D.l/2;v<=D.l/2+8;v+=6)pts.push({x:d.x+c*u-s*v,z:d.z+s*u+c*v});return pts}
+function depotRect(d){const c=Math.cos(d.ang),s=Math.sin(d.ang),D=DEPOT[d.kind],pts=[];if(W.gv>=7){const Z=d.kind==='rail'?[-15,19]:[-13,17];for(let i=0;i<=8;i++)for(let j=0;j<=6;j++){const u=(i/8-.5)*(D.w+2),v=Z[0]+(Z[1]-Z[0])*j/6;pts.push({x:d.x+c*u-s*v,z:d.z+s*u+c*v})}return pts}for(let u=-D.w/2;u<=D.w/2;u+=6)for(let v=-D.l/2;v<=D.l/2+8;v+=6)pts.push({x:d.x+c*u-s*v,z:d.z+s*u+c*v});return pts}
 function depotCheck(x,z,kind){const D=DEPOT[kind];let t=null,bd=1e9;for(const o of W.towns){const dd=Math.hypot(o.x-x,o.z-z);if(dd<o.Rs*1.15&&dd<bd){bd=dd;t=o}}if(!t)return{why:'Un dépôt se construit dans une ville'};
  if((G.depots||[]).some(d=>Math.hypot(d.x-x,d.z-z)<70))return{why:'Trop près d’un autre dépôt'};
  const near=RD.snap(x,z,60);if(!near)return{why:'Place-le près d’une rue'};
- const a=Math.atan2(near.z-z,near.x-x)-Math.PI/2;let h0=1e9,h1=-1e9;for(const p of depotRect({x,z,ang:a,kind})){const h=W.h0At(p.x,p.z);if(h<1)return{why:'Impossible sur l’eau'};h0=Math.min(h0,h);h1=Math.max(h1,h)}
- if(h1-h0>6)return{why:'Terrain trop en pente'};if(inStation(x,z,D.w/2+4))return{why:'Chevauche une gare'};return{t,ang:a,h:h0}}
+ const a=Math.atan2(near.z-z,near.x-x)-Math.PI/2;/* la cour s'arrête au bord du trottoir, jamais dans la rue */if(W.gv>=7){const e=(kind==='rail'?19:17)+7.5;x=near.x+Math.sin(a)*e;z=near.z-Math.cos(a)*e;for(const p of depotRect({x,z,ang:a,kind}))if(RD.snap(p.x,p.z,5.5))return{why:'Une rue traverse l’emplacement'};for(const m of W.marks||[]){if(Math.abs(m.x-x)>70||Math.abs(m.z-z)>70)continue;const R=Math.max(11,(m.r||14)*.8);if(depotRect({x,z,ang:a,kind}).some(p=>Math.hypot(p.x-m.x,p.z-m.z)<R))return{why:'Trop près d’un monument'}}}let h0=1e9,h1=-1e9;for(const p of depotRect({x,z,ang:a,kind})){const h=W.h0At(p.x,p.z);if(h<1)return{why:'Impossible sur l’eau'};h0=Math.min(h0,h);h1=Math.max(h1,h)}
+ if(h1-h0>(W.gv>=7?3:6))return{why:'Terrain trop en pente'};if(inStation(x,z,D.w/2+4))return{why:'Chevauche une gare'};return{t,ang:a,h:W.gv>=7?h1+.1:h0,x,z}}
 function depotTap(sx,sy){const kind=UI.depk||'bus',D=DEPOT[kind];if(G.lvl<D.lv)return toast('Débloqué au niveau '+D.lv,'bad');const w=pick(sx,sy);if(!w)return;const ck=depotCheck(w[0],w[2],kind);if(ck.why)return toast(ck.why,'bad');
  if(G.money<D.cost)return toast('Fonds insuffisants ('+fmt(D.cost)+')','bad');
- const d={id:G.nid++,kind,x:w[0],z:w[2],ang:ck.ang,town:ck.t.ti,y:ck.h};G.depots=G.depots||[];G.depots.push(d);
- if(blockTownNear(depotRect(d),9))TK.townDirty=true;spend(D.cost);sfx('build');vib(12);G.pops.push({x:d.x,y:ck.h+14,z:d.z,t:'−'+fmt(D.cost),c:'#ffb59e',l:0});
+ const d={id:G.nid++,kind,x:ck.x,z:ck.z,ang:ck.ang,town:ck.t.ti,y:ck.h};G.depots=G.depots||[];G.depots.push(d);
+ if(blockTownNear(depotRect(d),W.gv>=7?12:9))TK.townDirty=true;spend(D.cost);sfx('build');vib(12);G.pops.push({x:d.x,y:ck.h+14,z:d.z,t:'−'+fmt(D.cost),c:'#ffb59e',l:0});
  toast(D.n+' de '+ck.t.name+' construit : −25 % d’entretien pour les lignes qui desservent la ville','good');UI.ver++;save()}
 /* l'économie : 25 % de l'entretien remboursé chaque mois pour les véhicules concernés */
 function depotRebate(){if(!G.depots||!G.depots.length)return;const rm=DIFF[G.diff??1].run;let tot=0;
@@ -35,8 +35,8 @@ function depotRebate(){if(!G.depots||!G.depots.length)return;const rm=DIFF[G.dif
  if(tot>0){G.money+=tot;if(G.yr)G.yr.cost=Math.max(0,(G.yr.cost||0)-tot)}}
 {const _mt=monthTick;monthTick=function(){_mt.apply(this,arguments);try{depotRebate()}catch(e){console.error(e)}}}
 {const _so=sceneObjs;sceneObjs=function(){const o=_so();if(MOD.depot)for(const d of G.depots||[]){if(Math.hypot(d.x-E.cam.tx,d.z-E.cam.tz)>4000)continue;
-  if(!d.M)d.M=M4.trs(d.x,d.y-.2,d.z,-d.ang,1,1,1);o.push({m:MOD.depot[d.kind],M:d.M,shadow:true,cull:[d.x,d.y,d.z,40]})}return o}}
-{const _r=restore;restore=function(d){const x=_r.apply(this,arguments);for(const dp of G.depots||[]){dp.M=null;blockTownNear(depotRect(dp),9)}TK.townDirty=true;return x}}
+  if(!d.M)d.M=M4.trs(d.x,d.y-.2,d.z,-d.ang,1,1,1);o.push({m:W.gv>=7&&typeof DEP11!=='undefined'?DEP11.de(d.kind,year()):MOD.depot[d.kind],M:d.M,shadow:true,cull:[d.x,d.y,d.z,40]})}return o}}
+{const _r=restore;restore=function(d){const x=_r.apply(this,arguments);for(const dp of G.depots||[]){dp.M=null;blockTownNear(depotRect(dp),W.gv>=7?12:9)}TK.townDirty=true;return x}}
 function depotPanel(d){const D=DEPOT[d.kind],t=W.towns[d.town];
  setPanel(head(D.n+' · '+(t?t.name:''))+'<p class="sub">Les véhicules des lignes qui desservent '+esc(t?t.name:'la ville')+' coûtent 25 % de moins à entretenir.</p><div class="acts"><button class="btn alt" data-a="depdel" data-v="'+d.id+'">Démolir (sans remboursement)</button></div>')}
 {const _ot=onTap;onTap=function(sx,sy){if(UI.tool==='depot')return depotTap(sx,sy);

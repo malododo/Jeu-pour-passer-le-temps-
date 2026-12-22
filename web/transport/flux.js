@@ -6,7 +6,7 @@
 'use strict';
 const FLX={};
 function lineCap(l){let c=0;for(const v of (l.bus?G.buses:G.trains))if(v.line===l.id)c+=vehCap(v);return c}
-function vehCap(v){if(v.bus){const d=RVEHI[v.v];return d&&!d.cg?d.cap:0}let c=0;for(const id of v.cons){const d=VEHI[id];if(d&&d.k==='wag'&&d.cg==='pax')c+=d.cap}return c}
+function vehCap(v){if(v.bus){const d=RVEHI[v.v];return d&&!d.cg?d.cap:0}let c=0;for(const id of v.cons){const d=VEHI[id];if(d&&d.cap&&d.cg==='pax')c+=d.cap}return c}
 function vehLoad(v){if(v.bus)return v.cargo&&v.cargo.c==='pax'?v.cargo.q:0;let q=0;(v.cargo||[]).forEach(cg=>{if(cg&&cg.c==='pax')q+=cg.q});return q}
 function lineRecord(l,v){const cap=vehCap(v);if(!cap)return;const r=Math.min(1,vehLoad(v)/cap);l.occ=l.occ==null?r:l.occ*.88+r*.12;l.trips=(l.trips||0)+1}
 function lineWaiting(l){let w=0;for(const id of l.stops){const s=anyStop(id);if(s&&s.cargo)w+=Math.floor(s.cargo.pax||0)}return w}
@@ -48,7 +48,7 @@ linePanel=inject(linePanel,'<h3>Véhicules',()=>{const l=UI.sel.o,A=lineAdvice(l
   '<h3>Parcours</h3><div class="seg2"><button data-a="fxloop" data-v="0" class="'+(l.loop?'':'on')+'">Aller-retour</button><button data-a="fxloop" data-v="1" class="'+(l.loop?'on':'')+'">Boucle</button></div>'});
 const stExtra=()=>{const o=UI.sel.o,s=stSat(o),L=o.lvl||0,col=s>.7?'#d9412b':s>.45?'#e0a020':'#3a9a4a';
  return'<h3>Affluence</h3><p class="sub">Voyageurs sur les quais'+bar(s,col)+'<b>'+Math.round(s*100)+' %</b></p>'+(s>.7?'<p class="sub" style="color:#d9412b;font-weight:600">🔴 '+(o.bus?'Arrêt':'Gare')+' saturé'+(o.bus?'':'e')+' : agrandis-l'+(o.bus?'e':'a')+' ou ajoute des véhicules sur ses lignes.</p>':'')+
-  '<p class="sub">Taille : '+['normale','agrandie','grande'][L]+'</p>'+(L<2?'<div class="acts"><button class="btn" data-a="fxup" data-v="'+o.id+'">Agrandir · '+fmtk(upCost(o))+'</button></div>':'')};
+  '<p class="sub">Taille : '+['normale','agrandie','grande'][L]+'</p>'+(L<2||(!o.bus&&FSC.pas(o)>0)?'<div class="acts"><button class="btn" data-a="fxup" data-v="'+o.id+'">Agrandir'+(!o.bus&&FSC.pas(o)?' : +'+FSC.pas(o)+' voies':'')+' · '+fmtk(upCost(o))+'</button></div>':'')};
 stationPanel=inject(stationPanel,'<h3>Zone desservie',stExtra);
 stopPanel=inject(stopPanel,'<div class="acts">',stExtra);
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;

@@ -25,14 +25,14 @@
 /* pôles d'échanges : une gare desservie et un arrêt de bus desservi à moins de 170 m */
 const PL={poles:null,stops:new Set()};
 function poleScan(){const first=!PL.poles,old=PL.poles||{},nw={};if(!TK||!TK.sts)return;
- for(const st of TK.sts.values()){const half=(st.n-1)/2*TRK,bz=half+6.8+7+10,ca=Math.cos(st.ang),sa=Math.sin(st.ang),px=st.x-sa*bz,pz=st.z+ca*bz;
+ for(const st of TK.sts.values()){const half=VQ.demi(st),bz=half+6.8+7+10,ca=Math.cos(st.ang),sa=Math.sin(st.ang),px=st.x-sa*bz,pz=st.z+ca*bz;
   let best=null,bd=170;for(const s of RD.stops.values()){if(s.m||!s.served)continue;const d=Math.hypot(s.x-px,s.z-pz);if(d<bd){bd=d;best=s}}
   const srv=G.lines.some(l=>!l.bus&&l.stops.includes(st.id));if(best&&srv)nw[st.id]=best.id}
  if(!first)for(const k in nw)if(!old[k]){const st=TK.sts.get(+k);if(st&&typeof showFeed==='function'&&G.started)showFeed('🔁 Pôle d’échanges créé à '+deN(st.name)+' : bus et trains se correspondent, +20 % de voyageurs et de recettes')}
  PL.poles=nw;PL.stops=new Set(Object.values(nw));poleMesh()}
 function isPole(st){if(!st||!PL.poles)return false;return st.bus?PL.stops.has(st.id):!!PL.poles[st.id]}
 function poleMesh(){const y=year();for(const st of TK.sts.values()){const on=PL.poles&&PL.poles[st.id];if(!on){st.hubM=null;continue}
-  const half=(st.n-1)/2*TRK,bz=half+6.8+7+10,u=(st.style===2?30:20)+9.5,ca=Math.cos(st.ang),sa=Math.sin(st.ang),W2=(a,b)=>[st.x+ca*a-sa*b,st.z+sa*a+ca*b];
+  const half=VQ.demi(st),bz=half+6.8+7+10,u=(st.style===2?30:20)+9.5,ca=Math.cos(st.ang),sa=Math.sin(st.ang),W2=(a,b)=>[st.x+ca*a-sa*b,st.z+sa*a+ca*b];
   const[x,z]=W2(u,bz+.5);st.hubM=M4.trs(x,(st.y||W.hAt(x,z))-.1,z,-st.ang+Math.PI,1,1,1);st.hubMod=y>=1960?'hub1':'hub0';
   if(!st.hubB){st.hubB=1;const P=[];for(let a=-9;a<=9;a+=4.5)for(let b=-5;b<=5;b+=5){const q=W2(u+a,bz+.5+b);P.push({x:q[0],z:q[1]})}if(blockTownNear(P,6))TK.townDirty=true;if(clearTreesNear(P,6))TK.treesDirty=true}}}
 {const _so=sceneObjs;sceneObjs=function(){const o=_so();if(MOD.stop0)o.push({m:MOD.stop0,shadow:true},{m:MOD.stop1,shadow:true});
@@ -47,7 +47,7 @@ function poleMesh(){const y=year();for(const st of TK.sts.values()){const on=PL.
 {const _sp=stationPanel;stationPanel=function(){_sp();const o=UI.sel&&UI.sel.o;if(!o)return;const p=document.querySelector('#panel .sub');if(!p||document.querySelector('#panel .pole'))return;
  const d=document.createElement('p');d.className='sub pole';d.innerHTML=isPole(o)?'🔁 <b>Pôle d’échanges</b> : +20 % de voyageurs et de recettes':'Astuce : une ligne de bus avec un arrêt près du parvis crée un <b>pôle d’échanges</b> (+20 %).';p.after(d)}}
 /* route d'accès : une gare neuve est reliée à la rue la plus proche (devant le parvis) */
-function stationAccess(st,charge){try{const half=(st.n-1)/2*TRK,bz=half+6.8+7+14.5,ca=Math.cos(st.ang),sa=Math.sin(st.ang),fx=st.x-sa*bz,fz=st.z+ca*bz;
+function stationAccess(st,charge){try{const half=VQ.demi(st),[fx,fz]=stFront(st,false);
  if(RD.near(fx,fz,14))return 0;let b=null;const s=RD.snap(fx,fz,420);if(s&&s.i>0&&s.i<s.e.pts.length-1)b={kind:'edge',e:s.e,i:s.i,x:s.x,z:s.z};else{const n=roadSnap(fx,fz,420);if(n.kind)b=n}
  if(!b)return 0;const p=planRoad({x:fx,z:fz},b);if(!p.ok||p.cost>90000||(charge&&G.money<p.cost))return 0;applyRoad(p);if(charge)spend(p.cost);return p.cost}catch(e){console.error(e);return 0}}
 {const _lg=linkGo;linkGo=function(){const L=lkState(),P=L.plan,neu=P&&P.mode!=='bus'&&P.temp?P.temp.slice():[];const r=_lg.apply(this,arguments);let c=0;for(const s of neu)if(TK.sts.has(s.id))c+=stationAccess(s,true);if(c)toast('Gare reliée à la ville par une route ('+fmt(c)+')');return r}}
@@ -57,16 +57,16 @@ window.preOverlay=function(){const far=E.cam.dist;if(far<=750||!TK.segs.size)ret
   for(const sg of TK.segs.values()){const S=sg.sm;if(!S||S.length<2)continue;oc.beginPath();let on=false;for(let i=0;i<S.length+st-1;i+=st){const q=S[Math.min(i,S.length-1)],p=E.proj(q.x,q.y+1,q.z);if(!p){on=false;continue}if(on)oc.lineTo(p.x,p.y);else{oc.moveTo(p.x,p.y);on=true}}oc.stroke()}}};
 /* règle : une gare donne sur une rue. Le parvis se tourne tout seul vers la rue la plus proche ;
    s'il n'y a aucune route à moins de 400 m, la gare est refusée. */
-function stFront(st,flip){const half=(st.n-1)/2*TRK,bz=half+6.8+7+14.5,a=st.ang+(flip?Math.PI:0),ca=Math.cos(a),sa=Math.sin(a);return[st.x-sa*bz,st.z+ca*bz]}
+function stFront(st,flip){if(st.term&&W.gv>=7){const u=(st.len/2+42)*(flip?-1:1);return[st.x+Math.cos(st.ang)*u,st.z+Math.sin(st.ang)*u]}const half=VQ.demi(st),bz=half+6.8+7+14.5,a=st.ang+(flip?Math.PI:0),ca=Math.cos(a),sa=Math.sin(a);return[st.x-sa*bz,st.z+ca*bz]}
 function roadDist(x,z,R){const s=RD.snap(x,z,R);let d=s?Math.hypot(s.x-x,s.z-z):1e9;for(const n of RD.nodes){if(n.dead)continue;const q=Math.hypot(n.x-x,n.z-z);if(q<d&&n.e.some(id=>RD.edges[id]&&!RD.edges[id].dead))d=q}return d}
-{const _sc=stationCheck;stationCheck=function(st){const why=_sc(st);if(why||st._acc)return why;
+{const _sc=stationCheck;stationCheck=function(st){const why=_sc(st);if(why||st._acc)return why;if(st.term&&W.gv>=7){const[x,z]=stFront(st,false),d=roadDist(x,z,450);st._acc=d;return d>420?'Une gare doit donner sur une rue : aucune route à moins de 400 m':''}
  const[ax,az]=stFront(st,false),[bx,bz]=stFront(st,true),da=roadDist(ax,az,450),db=roadDist(bx,bz,450);
  if(db+6<da){const a0=st.ang;st.ang=a0+Math.PI;const w2=_sc(st);if(w2){st.ang=a0}else{st._acc=db;return ''}}
  st._acc=Math.min(da,db);if(Math.min(da,db)>420)return 'Une gare doit donner sur une rue : aucune route à moins de 400 m';return why}}
 /* gare terminus : heurtoirs au bout des voies et bâtiment voyageurs en tête de quai */
 {const _sg=stationGeo;stationGeo=function(n,len,style,vid,yr){const g=_sg(n,len,style,vid,yr);if(!window.__stTerm||typeof roundBox!=='function')return g;
- const half=(n-1)/2*TRK,x0=len/2,WC=C(['#efe3c6','#e8d6b4','#ddd5c6'][style%3]),RC=C(['#5b636c','#2e6b4f','#8a4b3a'][(vid||0)%3]),WH=C('#fbf8f0'),GL=C('#8fd0f5'),RD2=C('#d9412b'),DK=C('#2b2f36'),YE=C('#f2c14e');
- for(let k=0;k<n;k++){const z=k*TRK-half;roundBox(g,x0-2.2,-.2,z,1.4,1.5,3.2,.3,DK);roundBox(g,x0-2.8,.7,z,.4,.7,2.6,.15,RD2);for(const s of[-1,1])g.ball(null,x0-3.05,1.05,z+s*.8,.28,YE,8)}
+ const half=VQ.demi(n),x0=len/2,WC=C(['#efe3c6','#e8d6b4','#ddd5c6'][style%3]),RC=C(['#5b636c','#2e6b4f','#8a4b3a'][(vid||0)%3]),WH=C('#fbf8f0'),GL=C('#8fd0f5'),RD2=C('#d9412b'),DK=C('#2b2f36'),YE=C('#f2c14e');
+ for(let k=0;k<n;k++){const z=VQ.v(n,k);roundBox(g,x0-2.2,-.2,z,1.4,1.5,3.2,.3,DK);roundBox(g,x0-2.8,.7,z,.4,.7,2.6,.15,RD2);for(const s of[-1,1])g.ball(null,x0-3.05,1.05,z+s*.8,.28,YE,8)}
  const bw=2*half+18,bx=x0+9.5,H=style>=1?11:8;roundBox(g,bx,-.3,0,16,H,bw,.8,WC);roundBox(g,bx,H-.6,0,16.8,.8,bw+.8,.3,WH);
  if(window.TOON_ROOF)addGeo(g,window.TOON_ROOF,bx,H,0,bw+.6,3.6,16.6,Math.PI/2,RC);
  const nw=Math.max(2,Math.floor(bw/5));for(let i=0;i<nw;i++){const z=-bw/2+(i+.5)*bw/nw;roundBox(g,bx-8.05,1.2,z,.15,3.8,2.4,.6,WH);roundBox(g,bx-8.15,1.4,z,.1,3.3,1.9,.5,GL);if(H>9){roundBox(g,bx-8.05,6.2,z,.15,2.6,2,.5,WH);roundBox(g,bx-8.15,6.4,z,.1,2.2,1.6,.4,GL)}}

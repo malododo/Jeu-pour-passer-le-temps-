@@ -22,6 +22,9 @@ function ilots(net,E){const out=new Map(),H=[];for(const e of E){const f={e,P:e.
  for(const L of out.values()){L.sort((a,b)=>a.an-b.an);L.forEach((h,i)=>h.sv=L[(i+1)%L.length])}
  const F=[];for(const h of H){if(h.vu)continue;const P=[];let c=h,g=0;while(!c.vu&&g++<4000){c.vu=1;for(let i=0;i<c.P.length-1;i++)P.push(c.P[i]);const L=out.get(c.b),k=L.indexOf(c.r);c=L[(k+1)%L.length]}F.push(P)}return F}
 /* découpe un îlot trop grand par une rue droite, à peu près perpendiculaire à ses bords et loin des carrefours */
+/* la façade se met d'équerre avec la rue qu'elle regarde */
+const rueDevant=(P,c,ry)=>{let b=null,bd=1e9;for(let i=0;i<P.length;i++){const A=P[i],C=P[(i+1)%P.length],dx=C.x-A.x,dz=C.z-A.z,L=dx*dx+dz*dz;if(L<4)continue;const t=Math.max(0,Math.min(1,((c.x-A.x)*dx+(c.z-A.z)*dz)/L)),x=A.x+dx*t-c.x,z=A.z+dz*t-c.z,a=Math.atan2(x,z),e=Math.abs(Math.atan2(Math.sin(a-ry),Math.cos(a-ry))),d=hy(x,z)*(1+e*.8);if(e<1.25&&d<bd){bd=d;let n=Math.atan2(dz,-dx);if(Math.cos(n-a)<0)n+=Math.PI;b=n}}return b==null?ry:b};
+const RES=[],gene=(A,C)=>RES.some(([x,z,q])=>{const dx=C.x-A.x,dz=C.z-A.z,t=Math.max(0,Math.min(1,((x-A.x)*dx+(z-A.z)*dz)/(dx*dx+dz*dz||1)));return hy(A.x+dx*t-x,A.z+dz*t-z)<q+5});
 function decoupe(P,Lmax,out,r,prof=0){if(prof>9||P.length<3)return;let x0=0,z0=0;for(const p of P){x0+=p.x;z0+=p.z}x0/=P.length;z0/=P.length;
  let best=null;for(let k=0;k<18;k++){const a=k*Math.PI/18,c=Math.cos(a),s=Math.sin(a);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const p of P){const u=p.x*c+p.z*s,v=-p.x*s+p.z*c;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}const A=(u1-u0)*(v1-v0);if(!best||A<best.A)best={A,a:u1-u0>=v1-v0?a:a+Math.PI/2,l:Math.max(u1-u0,v1-v0),w:Math.min(u1-u0,v1-v0),um:(u0+u1)/2,vm:(v0+v1)/2,a0:a}}
  const lm=Lmax(x0,z0);if(best.l<=lm||Math.abs(aire(P))<lm*lm*.42)return;
@@ -29,7 +32,7 @@ function decoupe(P,Lmax,out,r,prof=0){if(prof>9||P.length<3)return;let x0=0,z0=0
  const cx=best.um*Math.cos(best.a0)-best.vm*Math.sin(best.a0),cz=best.um*Math.sin(best.a0)+best.vm*Math.cos(best.a0),ax=Math.cos(best.a),az=Math.sin(best.a);
  for(const[dm,am]of[[25,.5],[18,.68],[13,.85]]){let B=null;for(let fi=-6;fi<=6;fi++)for(let k=-5;k<=5;k++){const o=fi/6*.3*best.l,an=best.a+Math.PI/2+k*.09,dx=Math.cos(an),dz=Math.sin(an),ox=cx+ax*o,oz=cz+az*o,X=[];
    for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],ex=b.x-a.x,ez=b.z-a.z,den=dx*ez-dz*ex;if(Math.abs(den)<1e-9)continue;const t=((a.x-ox)*ez-(a.z-oz)*ex)/den,u=((a.x-ox)*dz-(a.z-oz)*dx)/den;if(u<0||u>=1)continue;const l=hy(ex,ez)||1;X.push({t,i,x:ox+dx*t,z:oz+dz*t,bi:Math.abs((ex*dx+ez*dz)/l)})}
-   if(X.length<2)continue;X.sort((a,b)=>a.t-b.t);for(let j=0;j<X.length-1;j+=1){const A=X[j],C=X[j+1],L=C.t-A.t;if(L<38||!dedans(P,(A.x+C.x)/2,(A.z+C.z)/2))continue;if(A.bi>am||C.bi>am)continue;if(coin.some(q=>hy(q.x-A.x,q.z-A.z)<dm||hy(q.x-C.x,q.z-C.z)<dm))continue;
+   if(X.length<2)continue;X.sort((a,b)=>a.t-b.t);for(let j=0;j<X.length-1;j+=1){const A=X[j],C=X[j+1],L=C.t-A.t;if(L<38||!dedans(P,(A.x+C.x)/2,(A.z+C.z)/2))continue;if(A.bi>am||C.bi>am||gene(A,C))continue;if(coin.some(q=>hy(q.x-A.x,q.z-A.z)<dm||hy(q.x-C.x,q.z-C.z)<dm))continue;
     const sc=Math.abs(fi)*.16+Math.abs(k)*.1+(A.bi+C.bi)*1.2+L/best.w*.4+r()*.05;if(!B||sc<B.sc)B={sc,A,C}}}
   if(!B)continue;const{A,C}=B,cut=(p,q)=>{const o=[{x:p.x,z:p.z}];let i=(p.i+1)%n,g=0;while(g++<=n){o.push(P[i]);if(i===q.i)break;i=(i+1)%n}o.push({x:q.x,z:q.z});return o},P1=cut(A,C),P2=cut(C,A);
   if(Math.min(Math.abs(aire(P1)),Math.abs(aire(P2)))<1700)continue;const m=Math.max(1,Math.ceil(hy(C.x-A.x,C.z-A.z)/10)),L=[];for(let i=0;i<=m;i++)L.push({x:A.x+(C.x-A.x)*i/m,z:A.z+(C.z-A.z)*i/m});out.push(L);decoupe(P1,Lmax,out,r,prof+1);decoupe(P2,Lmax,out,r,prof+1);return}}
@@ -81,10 +84,17 @@ PARIS7.streets=function(t,node,edge){const F=parisFrame(t),{R,vr,cs,wi,wH,L2W,Li
  for(const p of PL)for(const q of p.pts)if(q.x<40||q.z<40)console.warn('Paris hors carte');
  /* premier réseau, puis îlots */
  const n1=planarize(PL,9),g1=reseau(n1);
- const parcs=[['tour',[-.485,.15]],['tui',[-.13,-.105]],['lux',[-.06,.285]],['but',[.4,-.6]]].map(([n,p])=>({n,q:pt(p)}));t.parks=[];t.parkPoly=[];
+ const parcs=[['tour',[-.485,.15]],['tui',[-.13,-.105]],['lux',[-.06,.285]],['but',[.4,-.6]],
+  /* îlots réservés aux grands monuments : lieu, puis point vers lequel il regarde */['louvre',[-.005,-.105],[-.2,-.105]],['concorde',[-.235,-.115],[-.12,-.105]],['grandpalais',[-.34,-.13],[-.3,0]],['madeleine',[-.155,-.225],[-.17,-.13]],['pantheon',[.075,.27],[-.06,.285]],['invalides',[-.27,.255],[-.29,.05]],['trocadero',[-.487,-.125],[-.485,.15]],['pompidou',[.1,-.225],[.02,-.2]],['tourmp',[-.16,.375],[-.1,.17]]].map(([n,p,v])=>({n,q:pt(p),v:v&&pt(v)}));t.parks=[];t.sites11={};RES.length=0;const LX=[pt([-.06,.23]),pt([-.06,.34])],AXE={lux:LX,tui:[pt([-.07,-.105]),pt([-.19,-.105])],tour:[pt([-.56,.1]),pt([-.47,.29])],but:[pt([.36,-.6]),pt([.44,-.6])]};t.parkPoly=[];
  const rues=[],f1=ilots(n1,g1.E);let nf=0;for(const P of f1){const A=aire(P);if(Math.abs(A)<900)continue;/* la face extérieure tourne en sens inverse */if(P.length>3&&A>0===(PARIS7.sens??(PARIS7.sens=f1.reduce((s,Q)=>Math.abs(aire(Q))>Math.abs(s)?aire(Q):s,0)>0)))continue;
   let eau=0,n=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}for(let i=1;i<9;i++)for(let j=1;j<9;j++){const x=x0+(x1-x0)*i/9,z=z0+(z1-z0)*j/9;if(dedans(P,x,z)){n++;if(W.h0At(x,z)<.5)eau++}}if(n&&eau/n>.18)continue;
-  const pk=parcs.find(k=>dedans(P,k.q.x,k.q.z));if(pk&&!pk.ok){pk.ok=1;t.parkPoly.push(P);let b=pk.q,bd=dBord(P,b.x,b.z);for(let i=1;i<24;i++)for(let j=1;j<24;j++){const x=x0+(x1-x0)*i/24,z=z0+(z1-z0)*j/24;if(!dedans(P,x,z))continue;const d=dBord(P,x,z);if(d>bd){bd=d;b={x,z}}}t.parks.push({x:b.x,z:b.z,r:Math.max(24,Math.min(120,bd-13)),main:pk.n==='tour'});continue}
+  /* monuments : l'îlot garde ses rues et ses immeubles, sauf dans un cercle autour du monument */
+  const RR={louvre:0,concorde:50,grandpalais:38,madeleine:36,pantheon:36,invalides:64,trocadero:78,pompidou:38,tourmp:26};
+  const LK=parcs.filter(k=>!k.ok&&dedans(P,k.q.x,k.q.z));let garde=false;for(const pk of LK){let b=pk.q,bd=dBord(P,b.x,b.z),c=null,cd=1e9;const rr=(pk.v?RR[pk.n]:0)||0,pris=(x,z)=>RES.some(q=>hy(q[0]-x,q[1]-z)<q[2]+rr+4);if(rr&&bd>rr+4&&!pris(b.x,b.z)){c=b;cd=Math.max(0,bd-rr-9)*1.6}
+   for(let i=1;i<40;i++)for(let j=1;j<40;j++){const x=x0+(x1-x0)*i/40,z=z0+(z1-z0)*j/40;if(!dedans(P,x,z))continue;const d=dBord(P,x,z);if(d>bd&&!pris(x,z)){bd=d;b={x,z}}if(rr&&d>rr+4&&!pris(x,z)){const e=hy(x-pk.q.x,z-pk.q.z)*.6+Math.max(0,d-rr-9)*1.6;/* au bord d'une rue, pas perdu au milieu de l'îlot */if(e<cd){cd=e;c={x,z}}}}
+   pk.ok=1;if(rr){c=c||b;t.sites11[pk.n]={x:c.x,z:c.z,r:rr,ry:pk.n==='trocadero'?Math.atan2(pk.v.x-c.x,pk.v.z-c.z):rueDevant(P,c,Math.atan2(pk.v.x-c.x,pk.v.z-c.z)),P,q:pk.q};RES.push([c.x,c.z,rr])}
+   else{garde=true;t.parkPoly.push(P);if(pk.v)t.sites11[pk.n]={x:b.x,z:b.z,r:bd,ry:rueDevant(P,b,Math.atan2(pk.v.x-pk.q.x,pk.v.z-pk.q.z)),P,q:pk.q};else t.parks.push({poly:P,kind:pk.n,axe:AXE[pk.n]&&Math.atan2(AXE[pk.n][1].x-AXE[pk.n][0].x,AXE[pk.n][1].z-AXE[pk.n][0].z),x:b.x,z:b.z,r:Math.max(24,Math.min(120,bd-13)),main:pk.n==='tour',...(pk.n==='lux'?{lux:1,vry:Math.atan2(LX[1].x-LX[0].x,LX[1].z-LX[0].z)}:{})})}}
+  if(garde)continue;
   nf++;decoupe(P,(x,z)=>{const d=hy(x-t.x,z-t.z)/R;return d<.4?128:d<.7?146:168},rues,r)}
  const PL2=g1.E.map(e=>({pts:e.pts,main:e.pl.main,av:e.pl.av,bridge:e.pl.bridge,isl:e.pl.isl,snap:0}));for(const p of rues)PL2.push({pts:p,snap:4});
  const n2=planarize(PL2,.01),g2=reseau(n2);

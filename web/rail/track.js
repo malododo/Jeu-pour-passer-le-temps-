@@ -2,6 +2,11 @@
 'use strict';
 const TTYPE=[{n:'Standard',v:120/3.6,c:110,y:1850},{n:'Renforcée',v:160/3.6,c:170,y:1920},{n:'LGV',v:300/3.6,c:330,y:1975}];
 const ELEC={y:1920,c:95},LANE=5,GRADE=.1,RMIN=38,BRIDGE_C=700,TUNNEL_C=1100,TDEPTH=10;
+/* cantons : plusieurs trains peuvent suivre la même voie s'ils vont dans le même sens ; un quai n'accueille qu'un train */
+const CT={seq:1,occ:new Map(),prend(id,t,d){let m=CT.occ.get(id);if(!m)CT.occ.set(id,m=new Map());m.set(t,d);if(!TK.res.has(id))TK.res.set(id,t)},
+ lache(id,t){const m=CT.occ.get(id);if(m){m.delete(t);if(!m.size)CT.occ.delete(id)}if(TK.res.get(id)===t){const n=m&&m.size?m.keys().next().value:0;if(n)TK.res.set(id,n);else TK.res.delete(id)}},
+ tout(t){for(const id of[...CT.occ.keys(),...TK.res.keys()])CT.lache(id,t)},
+ libre(sg,d,t,part){const m=CT.occ.get(sg.id);if(!m)return!TK.res.has(sg.id)||TK.res.get(sg.id)===t;for(const[o,q]of m)if(o!==t&&(sg.st||!part||q!==d))return false;return true}};
 const TK={nodes:new Map(),segs:new Map(),sts:new Map(),nid:1,sid:1,res:new Map(),dirty:true,stDirty:true};
 
 /* ---------- géométrie ---------- */
@@ -47,13 +52,13 @@ function findRoute(starts,targets,opts){
  const tx=tg.reduce((a,s)=>a+s.sm[s.sm.length>>1].x,0)/tg.length,tz=tg.reduce((a,s)=>a+s.sm[s.sm.length>>1].z,0)/tg.length,VM=84;
  const push=(f,e)=>{hp.push([f,e]);let k=hp.length-1;while(k>0){const p=(k-1)>>1;if(hp[p][0]<=hp[k][0])break;[hp[p],hp[k]]=[hp[k],hp[p]];k=p}};
  const pop=()=>{const t=hp[0],l=hp.pop();if(hp.length){hp[0]=l;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<hp.length&&hp[a][0]<hp[m][0])m=a;if(b<hp.length&&hp[b][0]<hp[m][0])m=b;if(m===k)break;[hp[m],hp[k]]=[hp[k],hp[m]];k=m}}return t};
- const ok=sg=>{if(opts.elec&&!sg.elec)return false;if(!opts.ignoreRes){const r=TK.res.get(sg.id);if(r&&r!==opts.train)return false}return true};
+ const ok=(sg,d)=>{if(opts.elec&&!sg.elec)return false;return!!opts.ignoreRes||CT.libre(sg,d,opts.train,opts.part)};
  const h=(sg,dir)=>{const e=TK.nodes.get(dir>0?sg.b:sg.a);return Math.hypot(e.x-tx,e.z-tz)/VM};
- for(const s of starts){if(!ok(s.sg))continue;const g=s.rem/Math.min(s.sg.vmax,opts.vmax)+(s.pen||0),e={sg:s.sg,dir:s.dir,g,prev:null,start:s};push(g+h(s.sg,s.dir),e)}
+ for(const s of starts){if(!ok(s.sg,s.dir))continue;const g=s.rem/Math.min(s.sg.vmax,opts.vmax)+(s.pen||0),e={sg:s.sg,dir:s.dir,g,prev:null,start:s};push(g+h(s.sg,s.dir),e)}
  let found=null,it=0;
  while(hp.length&&it++<20000){const e=pop()[1],key=e.sg.id*2+(e.dir>0?1:0);if(best.has(key)&&best.get(key)<=e.g)continue;best.set(key,e.g);
   if(targets.has(e.sg.id)&&e.prev){found=e;break}
-  for(const[s2,d2]of nexts(e.sg,e.dir)){if(!ok(s2))continue;const g=e.g+s2.len/Math.min(s2.vmax,opts.vmax);const k2=s2.id*2+(d2>0?1:0);if(best.has(k2)&&best.get(k2)<=g)continue;push(g+h(s2,d2),{sg:s2,dir:d2,g,prev:e})}}
+  for(const[s2,d2]of nexts(e.sg,e.dir)){if(!ok(s2,d2))continue;const g=e.g+s2.len/Math.min(s2.vmax,opts.vmax);const k2=s2.id*2+(d2>0?1:0);if(best.has(k2)&&best.get(k2)<=g)continue;push(g+h(s2,d2),{sg:s2,dir:d2,g,prev:e})}}
  if(!found)return null;const path=[];let e=found;while(e){path.push([e.sg,e.dir]);if(!e.prev)break;e=e.prev}path.reverse();return{path,start:e.start,cost:found.g}}
 
 /* ---------- accroche ---------- */
@@ -132,7 +137,7 @@ function applyTrack(plan,o){
 
 /* ---------- gares ---------- */
 function stFrame(x,z,a){return{d:[Math.cos(a),Math.sin(a)],s:[-Math.sin(a),Math.cos(a)]}}
-function stRect(st,pad){const half=(st.n-1)/2*TRK;return{x0:-st.len/2-pad,x1:st.len/2+(st.term?20:0)+pad,z0:-half-7.5-pad,z1:half+6.8+(st.style>=1&&st.len>=52?37:st.style===1?27:23)+pad}}
+function stRect(st,pad){const half=VQ.demi(st);/* cul-de-sac : bâtiment et parvis au bout des voies */if(st.term&&W.gv>=7)return{x0:-st.len/2-pad,x1:st.len/2+40+pad,z0:-half-11-pad,z1:half+11+pad};return{x0:-st.len/2-pad,x1:st.len/2+(st.term?20:0)+pad,z0:-half-7.5-pad,z1:half+6.8+(st.style>=1&&st.len>=52?37:st.style===1?27:23)+pad}}
 function toLocal(st,x,z){const f=stFrame(st.x,st.z,st.ang),dx=x-st.x,dz=z-st.z;return[dx*f.d[0]+dz*f.d[1],dx*f.s[0]+dz*f.s[1]]}
 function inStation(x,z,pad,skip){for(const st of TK.sts.values()){if(st===skip)continue;const[u,v]=toLocal(st,x,z),r=stRect(st,pad);if(u>r.x0&&u<r.x1&&v>r.z0&&v<r.z1)return st}return null}
 /* une gare ne doit jamais couper une route entre villes ni une rue où passe un bus */
@@ -157,8 +162,8 @@ function buildStation(st){
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const[u,v]=toLocal(st,i*G,j*G);const du=Math.max(0,r.x0-u,u-r.x1),dv=Math.max(0,r.z0-v,v-r.z1),d=Math.hypot(du,dv),w=1-sstep(2,pad,d),k=j*NX+i;
   if(W.H0[k]<-.2)continue;W.Hh[k]=W.Hh[k]*(1-w)+yb*w}
  W.refreshTerrain(i0-1,j0-1,i1+1,j1+1,true);
- st.segs=[];st.nodes=[];const half=(st.n-1)/2*TRK;
- for(let k=0;k<st.n;k++){const off=k*TRK-half,ax=st.x+f.s[0]*off-f.d[0]*st.len/2,az=st.z+f.s[1]*off-f.d[1]*st.len/2,bx=ax+f.d[0]*st.len,bz2=az+f.d[1]*st.len;
+ st.segs=[];st.nodes=[];const half=VQ.demi(st);
+ for(let k=0;k<st.n;k++){const off=VQ.v(st,k),ax=st.x+f.s[0]*off-f.d[0]*st.len/2,az=st.z+f.s[1]*off-f.d[1]*st.len/2,bx=ax+f.d[0]*st.len,bz2=az+f.d[1]*st.len;
   const A=st.nodeIds?TK.nodes.get(st.nodeIds[k*2]):null,B=st.nodeIds?TK.nodes.get(st.nodeIds[k*2+1]):null;
   const na=A||mkNode(ax,az,st.y,f.d[0],f.d[1],st.id),nb=B||mkNode(bx,bz2,st.y,f.d[0],f.d[1],st.id);na.st=nb.st=st.id;nb.term=!!st.term;
   const L=st.len,p=[[ax,az],[ax+f.d[0]*L/3,az+f.d[1]*L/3],[ax+f.d[0]*L*2/3,az+f.d[1]*L*2/3],[bx,bz2]];
@@ -187,7 +192,7 @@ function segGeo(sg,g,inst){const tn=E.toon,sm=sg.sm,bal=tn?(sg.type===2?C('#b8ad
  for(let k=1;k<sm.length;k++)if(sm[k].tn!==sm[k-1].tn){const q=sm[sm[k].tn?k-1:k],dir=sm[k].tn?1:-1;portal(g,q,dir)}
  const m=new Float32Array(16);
  for(let d=.4;d<sg.len;d+=.72){const q=segAt(sg,d);if(q.tn)continue;M4.basis(q.x,q.y+.2,q.z,q.tx,0,q.tz,1,m);inst.sl.push(Float32Array.from(m))}
- if(sg.elec)for(let d=8;d<sg.len-4;d+=48){const q=segAt(sg,d);if(q.tn)continue;const nx=-q.tz,nz=q.tx,px=q.x+nx*3.4,pz=q.z+nz*3.4;inst.po.push(M4.trs(px,q.y-.6,pz,Math.atan2(nx,nz),1,1,1))}
+ if(sg.elec)for(let d=8;d<sg.len-4;d+=48){const q=segAt(sg,d);if(q.tn)continue;const cp=sg.st&&TK.sts.get(sg.st),sP=cp&&cp.vp&&!(sg.pl&1)?-1:1,nx=-q.tz*sP,nz=q.tx*sP,px=q.x+nx*3.4,pz=q.z+nz*3.4;inst.po.push(M4.trs(px,q.y-.6,pz,Math.atan2(nx,nz),1,.79,1))}
  for(let d=10;d<sg.len-5;d+=22){const q=segAt(sg,d);const k=sm.findIndex(s=>s.s>=d);if(k<0||!sm[k].br)continue;const base=Math.max(W.h0At(q.x,q.z),-12)-.5,top=q.y-1.6;if(top-base<1)continue;
   inst.pi.push(M4.trs(q.x,base,q.z,Math.atan2(-q.tz,q.tx),1,top-base,1))}}
 function portal(g,q,dir){const m=M4.basis(q.x,q.y-1.2,q.z,q.tx*dir,0,q.tz*dir,1),st=C('#8a8275'),st2=C('#9b9384'),dk=C('#07090a'),ct=C('#6f685c');
@@ -238,7 +243,7 @@ function autoPlan(A,B,o){
  for(const ea of EA)for(const eb of EB){const d=Math.hypot(ea.x-eb.x,ea.z-eb.z),fa=(eb.x-ea.x)*ea.dx+(eb.z-ea.z)*ea.dz,fb=(ea.x-eb.x)*eb.dx+(ea.z-eb.z)*eb.dz;const sc=d-Math.min(0,fa)*1.5-Math.min(0,fb)*1.5;if(!best||sc<best.sc)best={sc,ea,eb}}
  const{ea,eb}=best,count=Math.min(o.count,A.n,B.n);
  const free=ea.nodes.filter(n=>n.segs.length<2),freeB=eb.nodes.filter(n=>n.segs.length<2);
- const pickN=(list,all)=>{const L=(list.length>=count?list:all).slice(0,count);return L};
+ const pickN=(list,all)=>{return typeof FSC!=='undefined'?FSC.milieu(list,all,count):(list.length>=count?list:all).slice(0,count)};
  const la=pickN(free,ea.nodes),lb=pickN(freeB,eb.nodes);
  const ca={x:la.reduce((a,n)=>a+n.x,0)/count,z:la.reduce((a,n)=>a+n.z,0)/count},cb={x:lb.reduce((a,n)=>a+n.x,0)/count,z:lb.reduce((a,n)=>a+n.z,0)/count};
  const PA={x:ca.x+ea.dx*70,z:ca.z+ea.dz*70},PB={x:cb.x+eb.dx*70,z:cb.z+eb.dz*70};

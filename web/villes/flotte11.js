@@ -1,0 +1,28 @@
+/* Phase 11 — bateaux de décor : ils suivent la Seine et la côte, changent avec l'année et la région. */
+'use strict';
+(()=>{
+const RIV=[/* id, début, fin, Paris seulement */['halage',0,1930],['coche',0,1900],['gabare',0,1910],['remfl',1890,1965],['freyc',1900,2100],['pinard',1935,1985],['automo',1965,2100],['pousse',1970,2100],['bmouche',1867,1934,1],['bmverre',1953,2100,1],['batobus',1989,2100,1],['guinguette',1985,2100,1],['doua',1960,2100],['horsb',1960,2100]];
+const NOR=[['bisquine',0,1940],['caique',0,1955],['doris',0,1980],['sardin',1920,2100],['chalut',1962,2100],['terreneu',1955,1992],['voilier',1925,2100],['greement',0,2100],['pilotine',1950,2100],['snsm',1950,2100],['regate',1985,2100],['optim',1960,2100],['zodiac',1970,2100],['phareb',1890,1975],['remorq',1900,2100]];
+const MED=[['pointu',0,2100],['goelet',0,1930],['caique',0,1920],['riva',1950,2100],['lepere',1935,2100],['voilier',1925,2100],['cata',1990,2100],['yacht',1965,2100],['jetski',1988,2100],['pedalo',1955,2100],['horsb',1960,2100],['zodiac',1970,2100],['regate',1985,2100],['greement',0,2100],['optim',1960,2100],['snsm',1950,2100]];
+const GR=new Set(['pedalo','jetski','optim','doris']);/* tout près du bord */
+const V={key:'',L:[],M:new Map()};
+const eau=(x,z,r)=>{if(W.h0At(x,z)>-1.6)return false;for(let k=0;k<12;k++){const a=k*Math.PI/6;if(x+Math.cos(a)*r<20||z+Math.sin(a)*r<20||x+Math.cos(a)*r>WD.MW-20||z+Math.sin(a)*r>WD.MD-20||W.h0At(x+Math.cos(a)*r,z+Math.sin(a)*r)>-1.5)return false;if(typeof PORT11!=='undefined'&&PORT11.dedans(x+Math.cos(a)*r,z+Math.sin(a)*r,20))return false}return!(typeof PORT11!=='undefined'&&(PORT11.dedans(x,z,20)||PORT11.L.some(o=>Math.hypot(o.x-x,o.z-z)<r+30)))};
+/* mer ou rivière : un grand rond d'eau n'existe qu'en mer */
+function prep(){const key=W.seed+':'+W.towns.length;if(V.key===key)return;V.key=key;V.L=[];let n=0;const R=rng((W.seed^0xBA7E)>>>0);
+ for(const t of W.towns){let k=0;const Rm=(t.Rs||200)+520;for(let q=0;q<700&&k<26;q++){const a=R()*6.283,d=(t.Rs||200)*.4+R()*Rm,x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d,r=k%3===0?18+R()*14:42+R()*70;if(!eau(x,z,r+12)||!eau(x,z,(r+12)*.5))continue;if(V.L.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+r+14))continue;const g=typeof C7!=='undefined'&&C7.on()?C7.region(x,z):'nor';V.L.push({x,z,r,g,k:n++,s:R()*6.283,v:(R()<.5?-1:1)*(1.6+R()*2.4),f:R()});k++}}}
+const parmi=(L,y,f,cond)=>{const P=L.filter(q=>q[1]<=y&&y<q[2]&&(!cond||cond(q)));return P.length?P[Math.floor(f*P.length)%P.length][0]:null};
+function mesh(id){let m=V.M.get(id);if(m)return m;const g=new Geo();V11.F[id](g);m=E.mesh(g);E.inst(m,8);V.M.set(id,m);return m}
+const _v=vieFrame;let USE=[];
+vieFrame=function(dt){prepV();const keep=VIE.boats;VIE.boats=[];try{_v(dt)}finally{VIE.boats=keep}
+ const c=E.cam,y=year(),tt=performance.now()/1000,Rv=Math.min(4200,1300+c.dist*1.3),go=G.paused?0:1,sp=1+(UI.speed||1)*.3,B=new Map(),add=(id,x,z,dx,dz,q)=>{if(!id)return;let a=B.get(id);if(!a)B.set(id,a=[]);a.push([x,z,dx,dz,q])};
+ for(const b of keep){const P=b.P;b.s+=b.v*dt*go*sp;if(b.s>P.length-1.01){b.s=P.length-1.01;b.v=-Math.abs(b.v)}if(b.s<0){b.s=0;b.v=Math.abs(b.v)}const i=Math.floor(b.s),f=b.s-i,a=P[i],q=P[i+1],x=a.x+(q.x-a.x)*f,z=a.z+(q.z-a.z)*f;if(Math.abs(x-c.tx)>Rv||Math.abs(z-c.tz)>Rv)continue;
+  const sg=Math.sign(b.v),dx=(q.x-a.x)*sg,dz=(q.z-a.z)*sg,l=Math.hypot(dx,dz)||1,ps=P.paris?1:0;/* chacun tient sa droite */const sd=5.5;b.id=parmi(RIV,y,((b.k*.618)%1),q=>!q[3]||P.paris);/* cap adouci */const h=Math.atan2(dz,dx);if(b.h==null||Math.abs(Math.atan2(Math.sin(h-b.h),Math.cos(h-b.h)))>2)b.h=h;else b.h+=Math.atan2(Math.sin(h-b.h),Math.cos(h-b.h))*Math.min(1,dt*1.5);add(b.id,x-dz/l*sd,z+dx/l*sd,Math.cos(b.h),Math.sin(b.h),b.k)}
+ for(const b of V.L){if(Math.abs(b.x-c.tx)>Rv||Math.abs(b.z-c.tz)>Rv)continue;const petit=b.r<34;let id=parmi(b.g==='pro'||b.g==='azu'||b.g==='mon'||b.g==='alp'?MED:NOR,y,(b.k*.618)%1,q=>petit||!GR.has(q[0]));const v=GR.has(id)?1.2:id==='jetski'||id==='riva'||id==='horsb'?7:b.v;b.s+=Math.sign(b.v)*Math.abs(v)*dt*go*sp/b.r;const a=b.s,s=Math.sign(b.v);add(id,b.x+Math.cos(a)*b.r,b.z+Math.sin(a)*b.r,-Math.sin(a)*s,Math.cos(a)*s,b.k)}
+ USE=[];const M=new Float32Array(16);for(const[id,A]of B){const m=mesh(id);E.inst(m,Math.max(8,A.length));for(const[x,z,dx,dz,k]of A){const t=k%7;M4.basis(x,-.12+Math.sin(tt*1.2+x*.1)*.07,z,dx,0,dz,1,M);const c=[[.16,.42,.72],[.78,.22,.17],[.2,.5,.36],[.9,.88,.8],[.17,.24,.4],[.88,.62,.2],[.42,.6,.68]][t];E.put(m,M,c[0],c[1],c[2],1)}E.flush(m);USE.push(m)}};
+function fleuves(){if(VIE.r11===VIE.key||typeof C7==='undefined'||!C7.on()||!C7.rv)return;VIE.r11=VIE.key;const dP=VIE.paths.slice(),loin=(x,z)=>!dP.some(P=>P.some(q=>Math.hypot(q.x-x,q.z-z)<60));let k=VIE.boats.length+3;
+ for(const rv of C7.rv){let cur=[];const fin=()=>{if(cur.length>24){VIE.paths.push(cur);const n=Math.max(2,Math.min(14,Math.round(cur.length/26)));for(let i=0;i<n;i++)VIE.boats.push({P:cur,s:(i+.5)/n*(cur.length-1),v:(k%2?1:-1)*(.12+((k*37)%10)/60),k:k++})}cur=[]};
+  for(let i=1;i<rv.P.length;i++){const a=rv.P[i-1],b=rv.P[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/30));for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;/* assez profond et assez large pour se croiser */if(W.h0At(x,z)<-2&&W.h0At(x+nx*11,z+nz*11)<-1.4&&W.h0At(x-nx*11,z-nz*11)<-1.4&&loin(x,z))cur.push({x,z});else fin()}}fin()}}
+function prepV(){prep();viePaths();fleuves();if(VIE.paths)for(const P of VIE.paths)if(P.paris==null){const q=P[P.length>>1],t=W.towns.find(t=>t.tier===0);P.paris=!!t&&Math.hypot(q.x-t.x,q.z-t.z)<(t.Rs||900)}}
+{const _so=sceneObjs;sceneObjs=function(){const o=_so();for(const m of USE)o.push({m,shadow:E.cam.dist<900});return o}}
+window.FLOTTE=V;
+})();

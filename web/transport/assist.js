@@ -69,12 +69,12 @@ function lkPlanRail(P){const{A,B}=P,cons=lkRailCons();if(!cons){P.ok=false;P.why
    s=newStation(g.x,g.z,g.ang,g.n,g.len,g.style);lkTerm(s,t,o);s.y=g.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);P.temp.push(s);P.items.push(['Gare '+deN(s.name),stationCost(s)]);P.cost+=stationCost(s)}
   sts.push(s)}
  TK.dirty=true;let ty=0;TTYPE.forEach((q,i)=>{if(q.y<=year()&&i<2)ty=i});
- let p=autoPlan(sts[0],sts[1],{count:1,type:ty,flat:false,elec:false,mode:'auto'});
+ /* deux grandes gares : double voie d'emblée si la compagnie en a les moyens */const nv=can('double')&&sts[0].n>=4&&sts[1].n>=4&&G.money>25e5?2:1;let p=autoPlan(sts[0],sts[1],{count:nv,type:ty,flat:false,elec:false,mode:'auto'});if(nv>1&&(!p||!p.ok))p=autoPlan(sts[0],sts[1],{count:1,type:ty,flat:false,elec:false,mode:'auto'});
  // gare existante mal orientée pour cette destination : on essaie une nouvelle gare tournée vers l'autre ville
  if((!p||!p.ok)&&sts.some(s=>!P.temp.includes(s))){const alt=sts.slice();[[A,B],[B,A]].forEach(([t,o],i)=>{if(!P.temp.includes(alt[i])){const n=mkSt(t,o);if(n)alt[i]=n}});TK.dirty=true;const q=autoPlan(alt[0],alt[1],{count:1,type:ty,flat:false,elec:false,mode:'auto'});if(q&&q.ok){p=q;sts[0]=alt[0];sts[1]=alt[1]}}
  if(!p||!p.ok){P.ok=false;P.why=(p&&p.why)||'Aucun tracé possible entre ces gares';return}
  P.track=p;P.sts=sts;let len=0;for(const l of p.lanes){const S=l.sm||[];for(let i=1;i<S.length;i++)len+=Math.hypot(S[i].x-S[i-1].x,S[i].z-S[i-1].z)}
- P.items.push(['Voie '+(len?(len/1000).toFixed(1)+' km':'')+' '+TTYPE[ty].n.toLowerCase(),p.cost]);P.cost+=p.cost;previewMesh(p.lanes,true);
+ P.items.push([(p.o&&p.o.count>1?'Double voie ':'Voie ')+(len?(len/1000).toFixed(1)+' km':'')+' '+TTYPE[ty].n.toLowerCase(),p.cost]);P.cost+=p.cost;previewMesh(p.lanes,true);
  const ci=consInfo(cons);P.cons=cons;P.items.push(['Ligne '+A.name+' ↔ '+B.name,0]);P.items.push(['1 train : '+VEHI[cons[0]].n+' + 3 voitures',ci.price]);P.cost+=ci.price}
 
 function lkName(o){return o.name||((INDT[o.type]?INDT[o.type].s:'Industrie')+(o.near?' de '+o.near:''))}

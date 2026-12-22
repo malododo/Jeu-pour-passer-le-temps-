@@ -150,7 +150,7 @@ function placesBuild(){const yr=year(),key=W.seed+':'+(W.paths||[]).filter(P=>yr
     if((W.paths||[]).some(P=>P.pts.some(q=>Math.hypot(q.x-S.x,q.z-S.z)<Math.max(S.w,S.l)*.6)))continue;if(RD.near&&RD.near(S.x,S.z,4))continue;FL.push(S)}}
   if(FL.length){const[g,gs]=fillGeo(FL);if(typeof URB!=='undefined')URB.fill=FL;PLC.list.push({m:E.mesh(gs),x:WD.MW/2,z:WD.MD/2,r:1e5+1,y:0,mode:9},{m:E.mesh(g),x:WD.MW/2,z:WD.MD/2,r:1e5+1,y:0,mode:0})}}
  if(W.paths&&W.paths.length){const g=pathGeo(W.paths,yr);if(g.i.length)PLC.list.push({m:E.mesh(g),x:WD.MW/2,z:WD.MD/2,r:1e5,y:0,mode:9})}
- for(const t of W.towns)for(const pk of t.parks||[]){if(W.h0At(pk.x,pk.z)<.8)continue;if(W.marks.some(m=>m.type==='tour_fer'&&Math.hypot(m.x-pk.x,m.z-pk.z)<pk.r*.6))continue;PLC.fount.push({x:pk.x,y:W.hAt(pk.x,pk.z)+4.4,z:pk.z,s:1.2})}
+ for(const t of W.towns)for(const pk of t.parks||[]){if(pk.poly||W.h0At(pk.x,pk.z)<.8)continue;if(W.marks.some(m=>m.type==='tour_fer'&&Math.hypot(m.x-pk.x,m.z-pk.z)<pk.r*.6))continue;PLC.fount.push({x:pk.x,y:W.hAt(pk.x,pk.z)+4.4,z:pk.z,s:1.2})}
  for(const m of W.marks)if(m.type==='fontaine')PLC.fount.push({x:m.x,y:W.hAt(m.x,m.z)+3.7,z:m.z,s:1});
  for(const t of W.towns){for(const pl of t.places||[]){const[g,gs]=placeGeo(t,pl),y=W.hAt(pl.x,pl.z);PLC.list.push({m:E.mesh(gs),x:pl.x,z:pl.z,r:pl.r,y,mode:9},{m:E.mesh(g),x:pl.x,z:pl.z,r:pl.r,y,mode:0});
    const Q=[];for(let a=0;a<12;a++)for(const f of[.3,.7,1])Q.push({x:pl.x+Math.cos(a/12*6.283)*pl.r*f,z:pl.z+Math.sin(a/12*6.283)*pl.r*f});if(clearTreesNear(Q,pl.r*.25))TK.treesDirty=true}

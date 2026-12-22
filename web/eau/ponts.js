@@ -64,10 +64,10 @@ PONT.model=function(sp){if(sp.tunnel)return'tunnel';if(sp.viaduc)return'viaduc';
 PONT.build=function(){const g=new Geo();TUNP.build(g);const C1=(h)=>C(h);const STONE={pierre:['#dccfb4','#c9bb9e','#b7a988'],viaduc:['#cdbfa2','#b8aa8c','#a49577']};
  /* le tracé des routes a peu de points : on le redécoupe tous les 1,6 m pour que voûtes et garde-corps soient bien courbes */
  const fin=S=>{const o=[];for(let i=0;i<S.length-1;i++){const a=S[i],b=S[i+1],k=Math.max(1,Math.ceil((b.s-a.s)/1.6));for(let j=0;j<k;j++){const f=j/k;o.push({...a,x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f})}}o.push(S[S.length-1]);return o};
- for(const sp of PONT.spans){if(sp.S.length<2)continue;/* un pont n'existe que si sa rue est ouverte */{const e=RD.edges[sp.e];if(!e||e.dead||!e.on)continue}const S=sp.model==='pierre'||sp.model==='viaduc'?fin(sp.S):sp.S,n=S.length;const hw=sp.hw,m=sp.model,dk=m==='metal'?.55:m==='beton'?.7:m==='suspendu'?.45:1.0,pw=hw+.45;
+ for(const sp of PONT.spans){if(sp.S.length<2)continue;/* un pont n'existe que si sa rue est ouverte */{const e=RD.edges[sp.e];if(!e||e.dead||!e.on)continue}const S=sp.model==='pierre'||sp.model==='viaduc'?fin(sp.S):sp.S,n=S.length;const hw=sp.hw,m=sp.model,dk=m==='metal'?.55:m==='beton'||m==='grand'?.7:m==='suspendu'?.45:1.0,pw=hw+.45;
   const N=S.map((q,i)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(n-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return[-dz/l,dx/l]});
   const P=(i,o,dy)=>[S[i].x+N[i][0]*o,S[i].y+dy,S[i].z+N[i][1]*o];
-  const st=STONE[m==='viaduc'?'viaduc':'pierre'],wallC=C1(m==='pierre'||m==='viaduc'?st[0]:m==='beton'?'#cfcac0':'#6f7a74'),underC=C1(m==='pierre'||m==='viaduc'?st[2]:m==='beton'?'#b5b0a6':'#4a524e');
+  const st=STONE[m==='viaduc'?'viaduc':'pierre'],wallC=C1(m==='pierre'||m==='viaduc'?st[0]:m==='beton'||m==='grand'?'#cfcac0':'#6f7a74'),underC=C1(m==='pierre'||m==='viaduc'?st[2]:m==='beton'||m==='grand'?'#b5b0a6':'#4a524e');
   if(m==='tunnel')continue;/* entrées : tunnels7.js */
   // garde-corps : au-dessus de l'eau et 2 m de culée seulement (ils ne traversent plus le quai)
   let g0=0,g1=n-1;if(sp.water&&!sp.viaduc){const mou=q=>W.h0At(q.x,q.z)<1.4;while(g0<n-2&&!mou(S[g0]))g0++;while(g1>1&&!mou(S[g1]))g1--;const a=S[g0].s-1.6,b=S[g1].s+1.6;while(g0>0&&S[g0-1].s>=a)g0--;while(g1<n-1&&S[g1+1].s<=b)g1++;if(g1-g0<2){g0=0;g1=n-1}}
@@ -98,6 +98,7 @@ PONT.build=function(){const g=new Geo();TUNP.build(g);const C1=(h)=>C(h);const S
    for(const i of tw){const q=S[i];g.box(null,q.x,q.y+TH-1,q.z,(N[i][0]?Math.abs(N[i][0]):0)*(pw*2+2)+1.2,1,(N[i][1]?Math.abs(N[i][1]):0)*(pw*2+2)+1.2,tc)}
    for(const sd of[1,-1])for(let i=tw[0];i<tw[1];i++){const t0=(i-tw[0])/(tw[1]-tw[0]),t1=(i+1-tw[0])/(tw[1]-tw[0]),c0=TH*(1-4*t0*(1-t0))*.92+.9,c1=TH*(1-4*t1*(1-t1))*.92+.9;const A=P(i,sd*(pw+.4),c0),B=P(i+1,sd*(pw+.4),c1);
     KIT.Q(g,A,B,[B[0],B[1]-.12,B[2]],[A[0],A[1]-.12,A[2]],cc,[N[i][0]*sd,0,N[i][1]*sd]);if(i%2===0)g.box(null,A[0],S[i].y,A[2],.05,Math.max(.1,c0-.1),.05,cc)}}
+  else if(m==='grand')PONT.grand(g,sp,S,n,N,P,pw,dk);
   else{/* béton : piles fines */const np=Math.max(0,Math.round(sp.L/30)-1);for(let k=1;k<=np;k++){const i=Math.round(n*k/(np+1)),q=S[i],base=bedAt(q.x,q.z);g.box(M4.trs(q.x,base,q.z,-Math.atan2(N[i][0],-N[i][1]),1,1,1),0,0,0,1.4,q.y-dk-base,pw*1.6,C1('#c9c3b6'))}}}
  if(PONT.mesh)E.update(PONT.mesh,g);else PONT.mesh=E.mesh(g,true);PONT.tri=g.i.length/3};
 })();
