@@ -61,7 +61,7 @@ Object.assign(MONU3D,{
    roundBox(g,x+2,0,z-4.2,1.6,1.8,1.4,.2,CB[k%4]);k++}
   for(const s of[-1,1]){roundBox(g,0,0,s*11,26,.9,.12,.03,FE);roundBox(g,s*13,0,0,.12,.9,22,.03,FE)}
   return liftG(g,.3)}});
-{const _bm=buildModels;buildModels=function(){_bm();for(const t of['cimetiere','stade','jardins','port','plage','station_service','centre_co'])MOD.mark[t]=E.mesh(markGeo(t))}}
+{const _bm=buildModels;buildModels=function(){_bm();for(const t of['cimetiere','stade','jardins','port','plage','station_service','centre_co'])lazyMark(t)}}
 {const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);const W2=this;
  const add=(t,type,x,z,ry,name,rad,y0)=>{W2.marks.push({type,x,z,ry,town:t.name,name,y0:y0||0});W2.flatten(x,z,rad,W2.h0At(x,z));t.slots.forEach((s,k)=>{if(Math.hypot(s.x-x,s.z-z)<rad+Math.max(s.w,s.l)*.45)t.blocked.add(k)})};
  const edge=t=>{const n=Math.max(1,townCount(t)),fs=t.slots.slice(0,n).map(s=>s.f).sort((a,b)=>a-b);return Math.max(.3,fs[Math.floor(fs.length*.85)]||.5)};
@@ -83,7 +83,7 @@ Object.assign(MONU3D,{
  for(const t of this.towns){if(!t.slots||!t.slots.length)continue;
   if(t.tier<=2||r()<.5){const s=pick(t,.85,1.15,20);if(s)add(t,'cimetiere',s.x,s.z,s.ry,'Cimetière '+deN(t.name),17)}
   if(t.tier<=1){const s=pick(t,.9,1.2,34)||pick(t,1,1.6,32);if(s)add(t,'stade',s.x,s.z,s.ry,'Stade '+deN(t.name),31,1920)}
-  if(t.coast){const c=coastSpot(t);if(c){add(t,'port',c.x,c.z,c.ry,'Port de '+t.name,10);blk(t,c,36);const b=coastSpot(t,c);if(b){add(t,'plage',b.x,b.z,b.ry,'Plage de '+t.name,10,1920);blk(t,b,34)}}}
+  if(t.coast){const c=t.portP||coastSpot(t);if(c){add(t,W.gv>=7&&t.name==='Le Havre'?'port_havre':W.gv>=7&&t.name==='La Ciotat'?'chantier_naval':'port',c.x,c.z,c.ry,t.name==='La Ciotat'&&W.gv>=7?'Chantier naval de La Ciotat':'Port de '+t.name,10);blk(t,c,36);const b=coastSpot(t,c);if(b){add(t,'plage',b.x,b.z,b.ry,'Plage de '+t.name,10,1920);blk(t,b,34)}}}
   if(t.tier<=2){const s=roadside(t,19,14,1.0,1.35)||pick(t,.9,1.2,14);if(s)add(t,'station_service',s.x,s.z,s.ry,'Station-service '+deN(t.name),16,1925)}
   if(t.tier<=1){const s=roadside(t,48,44,1.05,1.5)||pick(t,1,1.35,50);if(s)add(t,'centre_co',s.x,s.z,s.ry,'Centre commercial '+deN(t.name),52,1968)}
   if(t.tier<=2&&t.tier>0&&r()<.7){const s=pick(t,.85,1.2,16);if(s)add(t,'jardins',s.x,s.z,s.ry,'Jardins ouvriers '+deN(t.name),14,1900)}}

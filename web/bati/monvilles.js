@@ -175,7 +175,7 @@ function cliffRaise(sp,W2){const G=WD.G,NX=WD.NX,c=Math.cos(sp.ry),sn=Math.sin(s
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=i*G-sp.x,dz=j*G-sp.z,lx=dx*c-dz*sn,lz=dx*sn+dz*c;if(lz<19||lz>200||Math.abs(lx)>130)continue;
   const f=(1-ss((lz-45)/150))*(lx<-100?1-ss((-lx-100)/12):lx>96?1-ss((lx-96)/22):1);if(f<=0)continue;const k=j*NX+i,hn=y0+(hF(Math.max(-100,Math.min(96,lx)))-.4)*f;if(hn>W2.Hh[k]){W2.Hh[k]=hn;W2.H0[k]=Math.max(W2.H0[k],hn)}}}
 {const _mg=markGeo;markGeo=function(t){const f=MONV[t];if(!f)return _mg(t);const g=f();if(t==='rotonde')for(let i=0;i<g.p.length;i++)g.p[i]*=.62;return g}}
-{const _bm=buildModels;buildModels=function(){_bm();for(const t of Object.keys(MONV))if(MONV[t])MOD.mark[t]=E.mesh(markGeo(t))}}
+{const _bm=buildModels;buildModels=function(){_bm();for(const t of Object.keys(MONV))if(MONV[t])lazyMark(t)}}
 
 /* ---------- placement : chaque ville reçoit ses monuments, insérés dans la trame et reliés aux rues ---------- */
 const MON_CITY={
@@ -190,6 +190,7 @@ const MON_CITY={
  'Salon-de-Provence':{add:[['chateau_fort','centre','Château de l’Empéri',28]]},'Gordes':{add:[['chateau_fort','centre','Château de Gordes',26]]},'Albertville':{add:[['chateau_fort','edge','Cité médiévale de Conflans',30]]},
  'Briançon':{add:[['fort_vauban','edge','Fortifications de Vauban',38]]},'Antibes':{add:[['fort_vauban','edge','Fort Carré',38]]},'Villefranche-sur-Mer':{add:[['fort_vauban','edge','Citadelle Saint-Elme',38]]},'Modane':{add:[['fort_vauban','edge','Forts de l’Esseillon',38]]},
  'Chambéry':{add:[['fontaine_elephants','centre','Fontaine des Éléphants',10,1838],['chateau_fort','centre','Château des ducs de Savoie',30]]},'Giverny':{add:[['giverny','edge','Maison de Claude Monet',30,1883]]},
+ 'Bayeux':{cath:'cath_bayeux',up:1},'Falaise':{add:[['chateau_fort','edge','Château de Guillaume le Conquérant',30]]},'Les Andelys':{add:[['chateau_fort','edge','Château-Gaillard',30]]},'Entrevaux':{add:[['fort_vauban','edge','Citadelle d’Entrevaux',36]]},'Marseille':{cath:'cath_major'},
  'Honfleur':{add:[['eglise_bois','centre','Église Sainte-Catherine',18]]},'Fréjus':{add:[['arenes','edge','Amphithéâtre romain de Fréjus',30]]},
  'Étretat':{add:[['falaises','seacoast','Falaises d’Étretat',40]]},
  'Chantilly':{add:[['chateau_royal','edge','Château de Chantilly',52]]},'Saint-Germain-en-Laye':{add:[['chateau_royal','edge','Château de Saint-Germain-en-Laye',52]]},'Rambouillet':{add:[['chateau_royal','edge','Château de Rambouillet',52]]}};
@@ -202,21 +203,21 @@ const MON_CITY={
   if(reg)for(const m of W2.marks)if(m.town===t.name&&(m.type==='eglise'||m.type==='chapelle'))m.type=m.type+'_'+reg;
   const D=MON_CITY[t.name];if(!D)continue;
   if(D.up)for(const m of W2.marks)if(m.town===t.name&&(m.type==='eglise'||m.type==='chapelle')){m.type='cathedrale';break}
-  if(D.cath)for(const m of W2.marks)if(m.town===t.name&&m.type==='cathedrale'){m.type=D.cath;m.name='Cathédrale '+({Orléans:'Sainte-Croix',Nice:'Sainte-Réparate',Meaux:'Saint-Étienne',Sens:'Saint-Étienne',Soissons:'Saint-Gervais',Pontoise:'Saint-Maclou',Beauvais:'Saint-Pierre'}[t.name]||'Notre-Dame')}
+  if(D.cath&&!(D.g7&&W2.gv<7))for(const m of W2.marks)if(m.town===t.name&&m.type==='cathedrale'){m.type=D.cath;m.name='Cathédrale '+({Orléans:'Sainte-Croix',Nice:'Sainte-Réparate',Meaux:'Saint-Étienne',Sens:'Saint-Étienne',Soissons:'Saint-Gervais',Pontoise:'Saint-Maclou',Marseille:'de la Major',Beauvais:'Saint-Pierre'}[t.name]||'Notre-Dame')}
   for(const[type,where,name,R,y0]of D.add||[]){let spot=null;
-   if(W2.marks.some(m=>m.town===t.name&&m.type===type))continue;
+   if(W2.marks.some(m=>m.town===t.name&&m.type===type)||SITES7.a(t,type))continue;
    if(type==='rotonde'){const f=W2.marks.find(m=>m.town===t.name&&m.type==='fontaine');if(f){f.type='rotonde';f.name=name;f.y0=y0||0;block(t,f.x,f.z,R);W2.flatten(f.x,f.z,R,W2.h0At(f.x,f.z));continue}}
    if(where==='centre'){/* une parcelle du centre, alignée sur sa rue, loin des autres monuments */const c=t.slots.map((s,k)=>[s,k]).filter(([s,k])=>s.f>.08&&s.f<.5&&!t.blocked.has(k)&&!W2.marks.some(m=>Math.hypot(m.x-s.x,m.z-s.z)<R+40));
     if(c.length){const[s]=c[(r()*c.length)|0];const ux=Math.sin(s.ry),uz=Math.cos(s.ry);spot={x:s.x-ux*R*.35,z:s.z-uz*R*.35,ry:s.ry}}}
    else if(where==='seacoast'){/* rivage le plus proche : direction de la mer depuis la ville */let best=null;for(let a=0;a<48;a++){const th=a/48*6.2832;for(let d=t.Rs*.5;d<t.Rs+900;d+=15){const x=t.x+Math.cos(th)*d,z=t.z+Math.sin(th)*d;if(x<40||z<40||x>WD.MW-40||z>WD.MD-40)break;if(W2.h0At(x,z)<-.5){if(W2.h0At(x+Math.cos(th)*400,z+Math.sin(th)*400)>-.5||W2.h0At(x+Math.cos(th)*1000,z+Math.sin(th)*1000)>-.5)break;if(!best||d<best.d)best={d,x:x-Math.cos(th)*12,z:z-Math.sin(th)*12,ry:-th-Math.PI/2};break}}}spot=best}
-   else if(where==='coast'){/* front de mer bâti, face à la mer, derrière la promenade, au plus près du centre */const n=Math.max(30,townCount(t)),dxs=[];for(let dx=-t.Rs*.7;dx<=t.Rs*.7;dx+=23)dxs.push(dx);dxs.sort((a,b)=>Math.abs(a)-Math.abs(b));for(const dx of dxs){if(spot)break;const x=t.x+dx,z=coastZ(x)-112-R*.5;if(!t.slots.slice(0,n).some(S=>Math.hypot(S.x-x,S.z-z)<R+70))continue;if(Math.abs(W2.h0At(x,z)-3)>6)continue;if(W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+30))continue;if(RD.near(x,z,R*.55))continue;spot={x,z,ry:Math.PI/2}}}
+   else if(where==='coast'){/* front de mer bâti, face à la mer, derrière la promenade, au plus près du centre */const n=Math.max(30,townCount(t)),dxs=[];for(let dx=-t.Rs*.7;dx<=t.Rs*.7;dx+=23)dxs.push(dx);dxs.sort((a,b)=>Math.abs(a)-Math.abs(b));for(const dx of dxs){if(spot)break;const x=t.x+dx,z=coastZ(x)-112-R*.5;if(!t.slots.slice(0,n).some(S=>Math.hypot(S.x-x,S.z-z)<R+70))continue;if(Math.abs(W2.h0At(x,z)-3)>6)continue;if(W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+30))continue;if(RD.near(x,z,R*.55))continue;spot={x,z,ry:0}}}
    else{/* en bordure de ville, côté le plus haut (fort) ou le plus dégagé (château) */let best=null;for(let k=0;k<70;k++){const a=r()*6.283,d=t.Rs*(.95+r()*.4)+R,x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d;if(x<120||z<120||x>WD.MW-120||z>WD.MD-120)continue;
      const h=W2.h0At(x,z);if(h<2||RD.near(x,z,R*.7)||!RD.near(x,z,R+70)||W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<R+50)||W2.inds.some(q=>Math.hypot(q.x-x,q.z-z)<R+90))continue;let hm=1e9,hx=-1e9;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const q=W2.h0At(x+u*R*.6,z+v*R*.6);hm=Math.min(hm,q);hx=Math.max(hx,q)}
-     if(hm<1.2)continue;if((type==='bastille_gre'||type==='citadelle')&&(h-W2.h0At(t.x,t.z)>70||hx-hm>14))continue;const sc=type==='bastille_gre'||type==='citadelle'?h:-(hx-hm);if(!best||sc>best.sc)best={sc,x,z,ry:Math.atan2(t.z-z,t.x-x)}}spot=best}
+     if(hm<1.2)continue;if((type==='bastille_gre'||type==='citadelle')&&(h-W2.h0At(t.x,t.z)>70||hx-hm>14))continue;const sc=type==='bastille_gre'||type==='citadelle'?h:-(hx-hm);if(!best||sc>best.sc)best={sc,x,z,ry:Math.atan2(t.x-x,t.z-z)}}spot=best}
    if(spot){add(t,type,spot.x,spot.z,spot.ry,name,R,y0);if(type==='falaises')cliffRaise(spot,W2)}}}
  /* Côte d'Azur : chaque ville du bord de mer a son port de plaisance et sa plage aménagée */
  for(const t of W2.towns){if(t.reg!==2||typeof coastZ!=='function')continue;if(coastZ(t.x)-t.z>t.Rs+650)continue;const spot=(dx,back)=>{const x=t.x+dx,s=(coastZ(x+20)-coastZ(x-20))/40,th=Math.atan2(1,-s),z=coastZ(x)-back;return{x,z,ry:-th-Math.PI/2}};
-  if(!W2.marks.some(m=>m.town===t.name&&m.type==='marina')){let best=null;for(const dx of[0,-.3,.3,-.6,.6].map(f=>f*t.Rs)){const p=spot(dx,8);if(W2.marks.some(m=>Math.hypot(m.x-p.x,m.z-p.z)<90))continue;best=p;break}
+  if(t.name!=='Monaco'&&!W2.marks.some(m=>m.town===t.name&&m.type==='marina')){let best=null;for(const dx of[0,-.3,.3,-.6,.6].map(f=>f*t.Rs)){const p=spot(dx,8);if(W2.marks.some(m=>Math.hypot(m.x-p.x,m.z-p.z)<90))continue;best=p;break}
    if(best){W2.marks.push({type:'marina',x:best.x,z:best.z,ry:best.ry,town:t.name,name:(t.tier<=1?'Port ':'Port de plaisance ')+deN(t.name)});block(t,best.x,best.z-20,46)}}
   if(!W2.marks.some(m=>m.town===t.name&&m.type==='plage')){for(const dx of[.45,-.45,.75,-.75].map(f=>f*t.Rs)){const p=spot(dx,32);if(W2.marks.some(m=>Math.hypot(m.x-p.x,m.z-p.z)<110))continue;if(W2.h0At(p.x,p.z)>4)continue;W2.marks.push({type:'plage',x:p.x,z:p.z,ry:p.ry,town:t.name,name:'Plage '+deN(t.name),y0:1920});break}}}
  if(typeof linkMarks==='function')linkMarks(W2)}}

@@ -43,7 +43,7 @@ function buildModels(){
  g=new Geo();g.box(null,0,2.9,0,1,.6,2.1,C('#d9b449'));MOD.load.cereales=E.mesh(g);
  g=new Geo();g.box(null,0,2.2,0,1,1,2.2,C('#7a3d2e'),C('#6a3426'));MOD.load.fer=E.mesh(g);
  g=new Geo();for(let k=0;k<4;k++)g.box(null,0,1.55+Math.floor(k/2)*.45,(k%2-.5)*1.2,1,.4,.9,C('#8c98a3'));MOD.load.acier=E.mesh(g);
- MOD.mark={};for(const t of['notredame','cathedrale','eglise','chapelle','mairie','beffroi','halle','chateau_eau','moulin','chateau','phare','tour_fer','arc'])MOD.mark[t]=E.mesh(markGeo(t));
+ MOD.mark={};for(const t of['notredame','cathedrale','eglise','chapelle','mairie','beffroi','halle','chateau_eau','moulin','chateau','phare','tour_fer','arc'])lazyMark(t);
  g=new Geo();for(let k=0;k<4;k++){const a=k*Math.PI/2,c=Math.cos(a),s2=Math.sin(a);const m=new Float32Array([1,0,0,0,0,c,s2,0,0,-s2,c,0,0,0,0,1]);const wd=C('#6b4a30');g.box(m,0,0,0,.28,8.2,.32,wd);for(const z of[.25,1.75])g.box(m,0,1.4,z,.1,6.7,.1,wd);for(let y=1.4;y<=8.1;y+=.75)g.box(m,0,y,1,.1,.08,1.6,wd);g.box(m,.06,1.6,1,.04,6.2,1.4,C('#efe6d0'))}g.cyl(null,0,0,0,.4,.4,.5,8,C('#4a3a2a'));MOD.blades=E.mesh(g);
  MOD.bus={};for(const v of RVEH)MOD.bus[v.id]=E.mesh(busGeo(v));
  g=new Geo();g.box(null,0,0,0,.25,1.3,.25,C('#d8d8d8'));g.box(null,0,0,0,.4,.3,.4,C('#555555'));g.box(null,0,1.3,0,.3,1.6,.3,C('#e6e6e6'));g.box(null,0,2.9,0,.9,.05,.08,C('#c8372d'));MOD.bpost=E.mesh(g);
@@ -59,6 +59,8 @@ function buildModels(){
   g.box(null,2.9,0,.35,.09,3.1,.09,C('#4a4f52'));g.box(null,2.9,2.55,.35,.07,.7,.62,C('#1f5fa6'));g.box(null,2.9,2.72,.35,.08,.34,.4,C('#ffffff'));g.box(null,2.9,1.25,.35,.07,.6,.4,C('#f2efe6'))}
 MOD.stop=E.mesh(g);
 }
+/* un monument n'est fabriqué que lorsqu'on s'en approche pour la première fois */
+function lazyMark(t){const cfg={configurable:true,enumerable:true};Object.defineProperty(MOD.mark,t,{...cfg,get(){const m=E.mesh(markGeo(t));Object.defineProperty(MOD.mark,t,{...cfg,writable:true,value:m});return m},set(v){Object.defineProperty(MOD.mark,t,{...cfg,writable:true,value:v})}})}
 function markGeo(t){const g=new Geo(),st=C('#d8cdb5'),st2=C('#c9bda3'),sl=C('#4f5660'),br=C('#a5543e'),wh=C('#f2eee4'),dk=C('#2c3036');
  const tower=(x,z,w,h,sp,col,rc)=>{g.box(null,x,0,z,w,h,w,col);g.cyl(null,x,h,z,w*.72,0,sp,4,rc||sl)};
  const pyr=(x,y,z,w,h,col)=>{const a=w/2;g.quad(null,[x-a,y,z+a],[x+a,y,z+a],[x,y+h,z],[x,y+h,z],col);g.quad(null,[x+a,y,z-a],[x-a,y,z-a],[x,y+h,z],[x,y+h,z],col);g.tri(null,[x+a,y,z+a],[x+a,y,z-a],[x,y+h,z],col);g.tri(null,[x-a,y,z-a],[x-a,y,z+a],[x,y+h,z],col)};

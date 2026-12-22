@@ -18,7 +18,8 @@ KIT.faces=(w,d,y0=0)=>({av:face(-w/2,y0,d/2,0,1),ar:face(w/2,y0,-d/2,0,-1),dr:fa
 function P(F,u,v,s){return[F.o[0]+F.U[0]*u+F.N[0]*s,F.o[1]+v,F.o[2]+F.U[1]*u+F.N[1]*s]}
 KIT.P=P;
 /* quadrilatère orienté : on inverse l'ordre si la normale ne va pas dans le sens voulu */
-function Q(g,a,b,c,d,cl,n){const m=Geo.nrm(a,b,c);if(n&&m[0]*n[0]+m[1]*n[1]+m[2]*n[2]<0)g.quad(null,a,d,c,b,cl);else g.quad(null,a,b,c,d,cl)}
+function Q(g,a,b,c,d,cl,n){let m=Geo.nrm(a,b,c);if(!(m[0]||m[1]||m[2])){/* deux premiers points confondus : on part du coin opposé, sinon la normale serait nulle (face noire) */const t=a,u=b;a=c;b=d;c=t;d=u;m=Geo.nrm(a,b,c);if(!(m[0]||m[1]||m[2]))return}
+ if(n&&m[0]*n[0]+m[1]*n[1]+m[2]*n[2]<0)g.quad(null,c,b,a,d,cl);else g.quad(null,a,b,c,d,cl)}
 function T3(g,a,b,c,cl,n){const m=Geo.nrm(a,b,c);if(n&&m[0]*n[0]+m[1]*n[1]+m[2]*n[2]<0)g.tri(null,a,c,b,cl);else g.tri(null,a,b,c,cl)}
 KIT.Q=Q;KIT.T3=T3;
 const N3=F=>[F.N[0],0,F.N[1]],U3=F=>[F.U[0],0,F.U[1]];

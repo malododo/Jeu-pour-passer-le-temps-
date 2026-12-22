@@ -3,7 +3,7 @@
    et les segments complets des routes, pas seulement leurs points. */
 'use strict';
 const EMPR={fp:{}};
-function markFootprint(type,body){const key=type+(body?'#b':'');if(EMPR.fp[key]!==undefined)return EMPR.fp[key];let r=null;
+function markFootprint(type,body){const key=type+(body?'#b':'');if(EMPR.fp[key]!==undefined)return EMPR.fp[key];let r=null;if(typeof EMPR7!=='undefined'&&EMPR7[key]!==undefined)return EMPR.fp[key]=EMPR7[key];
  try{const g=markGeo(type);if(g&&g.p&&g.p.length){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const P=g.p;for(let i=0;i<P.length;i+=3){const y=P[i+1];if(y>60||(body&&y<1.2))continue;x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);z0=Math.min(z0,P[i+2]);z1=Math.max(z1,P[i+2])}if(x1>x0)r=[x0,x1,z0,z1]}}catch(e){}
  return EMPR.fp[key]=r}
 function slotPoly(S,sh){const hw=S.w/2-sh,hl=S.l/2-sh,c=Math.cos(S.ry),s=Math.sin(S.ry);return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const lx=a*hw,lz=b*hl;return[S.x+lx*c+lz*s,S.z-lx*s+lz*c]})}
@@ -21,13 +21,13 @@ function blockFootprints(W2){
  for(const t of W2.towns)t.slots.forEach((S,k)=>{if(t.blocked.has(k))return;const smp=[[S.x,S.z],...slotPoly(S,.8)],rS=Math.hypot(S.w,S.l)/2;const gi=Math.floor(S.x/40),gj=Math.floor(S.z/40);
   for(let i=gi-1;i<=gi+1;i++)for(let j=gj-1;j<=gj+1;j++){const L=G.get(i*100000+j);if(!L)continue;for(let q=0;q<L.length;q+=3){const hw=L[q+2],d0=sd(S.x,S.z,L[q],L[q+1]);if(d0<hw){t.blocked.add(k);return}if(d0>rS+hw)continue;for(let c=1;c<5;c++)if(sd(smp[c][0],smp[c][1],L[q],L[q+1])<hw){t.blocked.add(k);return}}}})}
 /* un monument traversé par une rue est décalé juste assez pour la dégager (jamais plus de 40 m, jamais dans l'eau ni sur une autre rue) */
-function nudgeMarks(W2){const SKIP=new Set(['port','plage','notredame','tour_fer','jardin','jardin2','cimetiere','arc']);
+function nudgeMarks(W2){const SKIP=new Set(['port_havre','chantier_naval','port','plage','notredame','tour_fer','jardin','jardin2','cimetiere','arc','gros_horloge']);
  const segs=[];for(const e of RD.edges){if(!e||e.dead)continue;const hw=(e.av?7:e.ru?2.4:e.kind==='route'?RDhw(e,4.2):3.6)+.6;for(let i=1;i<e.pts.length;i++)segs.push([e.pts[i-1],e.pts[i],hw])}
  const G=new Map(),gk=(x,z)=>Math.floor(x/60)*100000+Math.floor(z/60);for(const sg of segs){const a=sg[0],b=sg[1],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/30));for(let k=0;k<=n;k++){const key=gk(a.x+(b.x-a.x)*k/n,a.z+(b.z-a.z)*k/n);let L=G.get(key);if(!L)G.set(key,L=new Set());L.add(sg)}}
  const intr=(x,z,ry,f)=>{const c=Math.cos(ry),s=Math.sin(ry),R=Math.ceil(Math.hypot(f[1]-f[0],f[3]-f[2])/120)+1,gi=Math.floor(x/60),gj=Math.floor(z/60),pts=[];const seen=new Set();
   for(let i=gi-R;i<=gi+R;i++)for(let j=gj-R;j<=gj+R;j++){const L=G.get(i*100000+j);if(!L)continue;for(const sg of L){if(seen.has(sg))continue;seen.add(sg);const a=sg[0],b=sg[1],hw=sg[2],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2));
    for(let k=0;k<=n;k++){const px=a.x+(b.x-a.x)*k/n-x,pz=a.z+(b.z-a.z)*k/n-z,lx=px*c-pz*s,lz=px*s+pz*c;if(lx>f[0]-hw+1&&lx<f[1]+hw-1&&lz>f[2]-hw+1&&lz<f[3]+hw-1)pts.push([lx,lz,hw])}}}return pts};
- for(const m of W2.marks){if(SKIP.has(m.type))continue;const f=markFootprint(m.type,true);if(!f)continue;let x=m.x,z=m.z,ok=false;
+ for(const m of W2.marks){if(SKIP.has(m.type)||m.fixe)continue;const f=markFootprint(m.type,true);if(!f)continue;let x=m.x,z=m.z,ok=false;
   for(let it=0;it<3;it++){const P=intr(x,z,m.ry||0,f);if(!P.length){ok=true;break}
    const opt=[[Math.max(...P.map(p=>p[0]-f[0]+p[2])),0],[-Math.max(...P.map(p=>f[1]+p[2]-p[0])),0],[0,Math.max(...P.map(p=>p[1]-f[2]+p[2]))],[0,-Math.max(...P.map(p=>f[3]+p[2]-p[1]))]].sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
    const[dl,dz2]=opt[0];if(Math.hypot(dl,dz2)>40)break;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0);x+=dl*c+dz2*s;z+=-dl*s+dz2*c}
@@ -46,7 +46,7 @@ function nudgeMarks(W2){const SKIP=new Set(['port','plage','notredame','tour_fer
    if(!hit||W.gv<5)continue;const A=RD.nodes[e.a],B=RD.nodes[e.b];if(!big&&(deg(A)<3||deg(B)<3))continue;e.dead=true;e.on=false;
    const t=A.town;if(t&&t.slots)t.slots.forEach((S,k)=>{if(S.e===e.id)t.blocked.add(k)})}}}
 /* chaque port reçoit une rue d'accès jusqu'au réseau de la ville (nouvelles parties) */
-function portRoads(W2){if(W2.gv<5)return;for(const m of W2.marks){if(m.type!=='port')continue;const t=W2.towns.find(q=>q.name===m.town);if(!t)continue;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0);
+function portRoads(W2){if(W2.gv<5)return;for(const m of W2.marks){if(m.type!=='port'&&m.type!=='port_havre'&&m.type!=='chantier_naval')continue;const t=W2.towns.find(q=>q.name===m.town);if(!t)continue;const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0);
   const sx=m.x+21*s,sz=m.z+21*c;// derrière les entrepôts, côté terre
   const cand=RD.nodes.filter(n=>n.town===t&&n.e.some(id=>{const e=RD.edges[id];return e&&!e.dead})).map(n=>[n,Math.hypot(n.x-sx,n.z-sz)]).filter(q=>q[1]<600).sort((a,b)=>a[1]-b[1]).slice(0,8);
   for(const[n,d]of cand){const N=Math.max(2,Math.ceil(d/8)),pts=[];let ok=true;for(let i=0;i<=N;i++){const x=sx+(n.x-sx)*i/N,z=sz+(n.z-sz)*i/N;pts.push({x,z});if(i>0&&i<N&&W2.h0At(x,z)<1.2)ok=false}
@@ -55,6 +55,7 @@ function portRoads(W2){if(W2.gv<5)return;for(const m of W2.marks){if(m.type!=='p
    if(!ok)continue;const A=rdNode(sx,sz);A.town=t;const e=rdEdge(A,n,pts,'rue');e.user=false;e.ever=true;e.port=true;break}}}
 /* sols à plat sous les jardins publics et sous les quais du port (plus de pelouse en surplomb) */
 function flatPads(W2){for(const m of W2.marks){if(m.type==='jardin'||m.type==='jardin2'){const R=m.type==='jardin'?44:30;W2.flatten(m.x,m.z,R*.85,W2.h0At(m.x,m.z))}
+ else if(m.type==='port_havre'||m.type==='chantier_naval'){const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0);for(let u=-50;u<=50;u+=20){const x=m.x+u*c+13*s,z=m.z-u*s+13*c;W2.flatten(x,z,14,1.5)}}
  else if(m.type==='port'){const c=Math.cos(m.ry||0),s=Math.sin(m.ry||0),x=m.x+8*s,z=m.z+8*c,h=Math.max(1.4,W2.h0At(x,z));W2.flatten(x,z,22,h)}}}
 /* Paris : deux ponts relient l'île de la Cité aux quais, devant le parvis de Notre-Dame (nouvelles parties) */
 function islandBridges(W2){if(W2.gv<5)return;const m=W2.marks.find(q=>q.type==='notredame');if(!m)return;const t=W2.towns.find(q=>q.name===m.town);if(!t)return;
@@ -67,7 +68,7 @@ function islandBridges(W2){if(W2.gv<5)return;const m=W2.marks.find(q=>q.type==='
   const N2=Math.max(1,Math.ceil(Math.hypot(n.x-land.x,n.z-land.z)/8));for(let i=1;i<=N2;i++)pts.push({x:land.x+(n.x-land.x)*i/N2,z:land.z+(n.z-land.z)*i/N2});
   const e=rdEdge(A,n,pts,'rue');e.user=false;e.ever=true;e.isle=true}}
 /* chaque monument ou lieu éloigné de la rue reçoit une allée qui le relie à la rue la plus proche */
-function markPaths(W2){W2.paths=[];const SKIP=new Set(['port','plage','notredame','tour_fer','arc','jardin','jardin2']);
+function markPaths(W2){W2.paths=[];const SKIP=new Set(['port_havre','chantier_naval','gros_horloge','port','plage','notredame','tour_fer','arc','jardin','jardin2']);
  const segs=[];for(const e of RD.edges){if(!e||e.dead)continue;const hw=e.av?5.4:e.kind==='route'?RDhw(e,3.1):3.6;for(let i=1;i<e.pts.length;i++)segs.push([e.pts[i-1],e.pts[i],hw])}
  const G=new Map(),gk=(x,z)=>Math.floor(x/80)*100000+Math.floor(z/80);for(const sg of segs){const k=gk((sg[0].x+sg[1].x)/2,(sg[0].z+sg[1].z)/2);let L=G.get(k);if(!L)G.set(k,L=[]);L.push(sg)}
  const closest=(x,z,R)=>{let best=null,bd=R;const gi=Math.floor(x/80),gj=Math.floor(z/80),r=Math.ceil(R/80);for(let i=gi-r;i<=gi+r;i++)for(let j=gj-r;j<=gj+r;j++){const L=G.get(i*100000+j);if(!L)continue;for(const[a,b,hw]of L){const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)),px=a.x+dx*f,pz=a.z+dz*f,d=Math.hypot(px-x,pz-z)-hw;if(d<bd){bd=d;best={x:px,z:pz,hw,d,ux:dx/Math.sqrt(l2),uz:dz/Math.sqrt(l2)}}}}return best};

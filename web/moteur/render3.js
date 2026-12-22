@@ -238,6 +238,7 @@ function waterMat(){return new T.ShaderMaterial({transparent:true,depthWrite:tru
 ${NOISE}
 vec3 skyc(vec3 d){float h=max(d.y,0.);vec3 hz=pow(uFogC,vec3(2.2)),zn=pow(uZen,vec3(2.2));vec3 c=mix(hz,zn,pow(h,.5));float s=max(dot(d,uSun),0.);c+=uSunC*(pow(s,10.)*.06+pow(s,300.)*.9);if(d.y<0.)c=hz*.7;return c;}
 void main(){vec3 vv=normalize(cameraPosition-vW);vec2 p=vW.xz;float t=uTime,th=texture2D(uHm,p/uMapS).r,depth=max(0.,vW.y-th);
+ if(uRG>.5&&th>vW.y+1.2&&vW.x>0.&&vW.z>0.&&vW.x<uMapS.x&&vW.z<uMapS.y)discard;/* jamais d'eau par-dessus la terre ferme */
  float e1=vn(p*.045+t*vec2(.05,.03)),e2=vn(p*.19-t*vec2(.09,.05)),e3=vn(p*.8+t*.35),f1=vn(p*.045+31.-t*vec2(.03,.05)),f2=vn(p*.19+57.+t*vec2(.05,.1)),f3=vn(p*.8+83.-t*.35);
  vec3 nn=normalize(vec3((e1-.5)*.45+(e2-.5)*.25+(e3-.5)*.12,1.,(f1-.5)*.45+(f2-.5)*.25+(f3-.5)*.12));
  float fr=.02+.98*pow(1.-max(dot(nn,vv),0.),5.);vec3 sky=skyc(reflect(-vv,nn));

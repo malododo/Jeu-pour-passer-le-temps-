@@ -172,13 +172,13 @@ function checkObj(){while(G.obj<OBJ.length&&OBJ[G.obj].ok()){earn(OBJ[G.obj].r,'
 /* ---------- sauvegarde ---------- */
 const KEY='ldh3d-3';
 /* version du dessin de la carte : les rues ont été retracées, les anciennes parties replacent leurs arrêts */
-const CARTEV=2;
+const CARTEV=3;
 function ser(){return{v:3,seed:W.seed,G:{gv:G.gv||1,mv:CARTEV,money:Math.round(G.money),month:G.month,loan:G.loan,obj:G.obj,nid:G.nid,stats:G.stats,yr:G.yr,lyr:G.lyr,xp:Math.round(G.xp),lvl:G.lvl,diff:G.diff,co:G.co,missions:G.missions,events:G.events,wx:G.wx,ach:G.ach,autoRenew:G.autoRenew,misOk:G.misOk,repaid:G.repaid,hist:(G.hist||[]).slice(-480),tod:G.tod},
  roads:RD.built||[],
  rivals:rivSer(),buses:G.buses.map(b=>({id:b.id,name:b.name,line:b.line,v:b.v,liv:b.liv,k:b.k,py:Math.round(b.py),ply:Math.round(b.ply),built:b.built,cur:b.cur})),
  stops:[...RD.stops.values()].map(s=>({id:s.id,e:s.e,s:s.s,x:s.x,z:s.z,ang:s.ang,name:s.name,cargo:s.cargo,served:s.served,m:s.m,y0:s.y0,lvl:s.lvl||0})),
  lines:G.lines,trains:G.trains.map(t=>({id:t.id,name:t.name,line:t.line,cons:t.cons,liv:t.liv,k:t.k,py:Math.round(t.py),ply:Math.round(t.ply),built:t.built,flip:t.flip})),
- order:TK.order||[],towns:W.towns.map(t=>({p:Math.round(t.pop),b:[...t.blocked]})),inds:W.inds.map(d=>({l:d.lvl,s:d.stock})),
+ order:TK.order||[],towns:W.towns.map(t=>({p:Math.round(t.pop),b:[...t.blocked]})),inds:W.inds.map(d=>({l:d.lvl,s:d.stock,x:Math.round(d.x),z:Math.round(d.z),r:+d.ry.toFixed(3)})),
  sts:[...TK.sts.values()].map(s=>({id:s.id,x:s.x,z:s.z,ang:s.ang,n:s.n,len:s.len,style:s.style,name:s.name,cargo:s.cargo,served:s.served,elec:s.elec,term:s.term?1:0,segIds:s.segs,nodeIds:s.nodes,lvl:s.lvl||0})),
  nodes:[...TK.nodes.values()].map(n=>[n.id,+n.x.toFixed(2),+n.z.toFixed(2),+n.y.toFixed(2),+n.ax.toFixed(5),+n.az.toFixed(5),n.st]),
  segs:[...TK.segs.values()].filter(s=>!s.st).map(s=>[s.id,s.a,s.b,s.p.map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)]),s.type,s.elec?1:0,s.flat?1:0])}}

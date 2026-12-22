@@ -157,4 +157,4 @@ Object.assign(MONU3D,{
   const g=new Geo(),GN=C('#7fcf5a'),HD=C('#4f8a3a');g.cyl(null,0,-.15,0,R,R,.3,40,GN);
   for(let i=0;i<40;i++){const a0=i/40*6.283,a1=(i+1)/40*6.283,am=(a0+a1)/2,l=2*R*Math.sin(3.1416/40)+.3;g.box(M4.trs(Math.cos(am)*(R-.6),.1,Math.sin(am)*(R-.6),-am,1,1,1),0,0,0,.9,.9,l,HD)}return g},
  jardin2(){return MONU3D.jardin(30)}});
-const _bmMon=buildModels;buildModels=function(){_bmMon();for(const t of['kiosque','fontaine','statue','theatre','marche','grande_roue','arenes','abbaye','ecole','poste','cinema','jardin','jardin2'])MOD.mark[t]=E.mesh(markGeo(t))};
+const _bmMon=buildModels;buildModels=function(){_bmMon();for(const t of['kiosque','fontaine','statue','theatre','marche','grande_roue','arenes','abbaye','ecole','poste','cinema','jardin','jardin2'])lazyMark(t)};

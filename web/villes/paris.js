@@ -160,7 +160,7 @@ Object.assign(MONU3D,{
   g.cyl(null,0,15,-6,13,13,4,24,ST);g.ball(new Float32Array([13,0,0,0,0,7,0,0,0,0,13,0,0,19,-6,1]),0,0,0,1,GN,24);g.ball(null,0,26.3,-6,1.4,GO,10);
   roundBox(g,0,15,-24,30,14,8,1,ST);g.cyl(new Float32Array([0,-1,0,0,1,0,0,0,0,0,1,0,-15,29,-24,1]),0,0,0,4,4,30,16,GN);
   for(const s of[-1,1])roundBox(g,s*16,15,20,6,4,8,.8,RD);return g}});
-{const _bm=buildModels;buildModels=function(){_bm();for(const t of['basilique','opera'])MOD.mark[t]=E.mesh(markGeo(t))}}
+{const _bm=buildModels;buildModels=function(){_bm();for(const t of['basilique','opera'])lazyMark(t)}}
 {const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);const t=this.towns[0];if(!t||!t.pf)return;const F=t.pf;
   const add=(type,x,z,ry,name,rad)=>{this.marks.push({type,x,z,ry,town:t.name,name,y0:0});this.flatten(x,z,rad,this.h0At(x,z));t.slots.forEach((s,k)=>{if(Math.hypot(s.x-x,s.z-z)<rad+Math.max(s.w,s.l)*.45)t.blocked.add(k)})};
   const free=(x,z,R)=>this.marks.every(m=>Math.hypot(m.x-x,m.z-z)>R+40)&&W.h0At(x,z)>2&&!t.parks.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+R);

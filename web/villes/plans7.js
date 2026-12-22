@@ -9,7 +9,7 @@ const PLAN7={V:{},stat:{}};
 const PI=Math.PI,sq=Math.hypot;
 /* carnet de tracé d'une ville */
 function carnet(t,r){const S=[],CE=12,GR=new Map(),gk=(i,j)=>i*100003+j,nz=mkNoise(t.seed+77);
- const sec=(x,z)=>x>30&&z>30&&x<WD.MW-30&&z<WD.MD-30&&W.h0At(x,z)>1.1&&W.slope(x,z)<.42&&!t.parks.some(p=>sq(p.x-x,p.z-z)<p.r+6);
+ const sec=(x,z)=>x>30&&z>30&&x<WD.MW-30&&z<WD.MD-30&&W.h0At(x,z)>1.1&&W.slope(x,z)<.42&&!SITES7.pris(t,x,z)&&!t.parks.some(p=>sq(p.x-x,p.z-z)<p.r+6);
  const dense=P=>{const o=[P[0]];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(1,Math.ceil(sq(b.x-a.x,b.z-a.z)/4));for(let k=1;k<=n;k++)o.push({x:a.x+(b.x-a.x)*k/n,z:a.z+(b.z-a.z)*k/n})}return o};
  const pres=(x,z,R,f)=>{const n=Math.ceil(R/CE),gi=Math.floor(x/CE),gj=Math.floor(z/CE);let best=null,bd=R;for(let i=gi-n;i<=gi+n;i++)for(let j=gj-n;j<=gj+n;j++){const L=GR.get(gk(i,j));if(L)for(const q of L){const d=sq(q.x-x,q.z-z);if(d<bd&&(!f||f(q))){bd=d;best=q}}}return best&&{q:best,d:bd}};
  const range=(P,o)=>{const id=S.length;S.push({P,...o,id});for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=sq(b.x-a.x,b.z-a.z)||1,q={x:P[i].x,z:P[i].z,ux:(b.x-a.x)/l,uz:(b.z-a.z)/l,id,i};const k=gk(Math.floor(q.x/CE),Math.floor(q.z/CE));let L=GR.get(k);if(!L)GR.set(k,L=[]);L.push(q)}};
@@ -39,12 +39,12 @@ function fleuve(t){let b=null,bd=t.Rs*1.4;for(const rv of C7.rv||[])for(let i=1;
 PLAN7.mer=mer;PLAN7.fleuve=fleuve;
 const V=PLAN7.V,dansR=(a,b)=>(x,z)=>{const d=sq(x,z);return d>=a&&d<b};
 /* place centrale rectangulaire (l'église ou la cathédrale en occupe le milieu) */
-const place=(T,a,b,rot,o={main:1})=>{const c=Math.cos(rot),s=Math.sin(rot),q=[[-a,-b],[a,-b],[a,b],[-a,b],[-a,-b]].map(([x,z])=>T.L(x*c-z*s,x*s+z*c));for(let i=0;i<4;i++)T.rue([q[i],q[i+1]],{...o,min:10,dg:8})};
+const place=(T,a,b,rot,o={main:1})=>{const c=Math.cos(rot),s=Math.sin(rot),q=[[-a,-b],[a,-b],[a,b],[-a,b],[-a,-b]].map(([x,z])=>T.L(x*c-z*s,x*s+z*c));for(let i=0;i<4;i++)T.rue([q[i],q[i+1]],{...o,min:10,dg:8});/* aucune rue ne traverse la place */if(!T.t.rects)T.t.rects=[];T.t.rects.push({x:T.t.x,z:T.t.z,c,s,a:a-7,b:b-7});if(T.t.pRot===undefined)T.t.pRot=rot};
 /* ---------- formes générales ---------- */
 /* bourg ou ville ancienne : place, routes d'accès, tour de ville sur l'ancienne enceinte, faubourgs */
-V.bourg=T=>{const{R,t,r}=T,ti=t.tier,m=mer(t),a0=r()*PI,nR=ti===1?6:ti===2?5:r()<.5?3:4;place(T,ti===1?46:ti===2?38:29,ti===1?34:ti===2?28:22,a0);
+V.bourg=T=>{const{R,t,r}=T,ti=t.tier,m=mer(t),a0=r()*PI,nR=ti===1?6:ti===2?5:r()<.5?3:4;place(T,ti===1?60:ti===2?38:29,ti===1?36:ti===2?28:22,a0);
  const Rv=R*(ti===1?.5:ti===2?.52:.5);if(m!=null)T.rivage(m,R*.95,ti===1?46:38,{main:1,av:ti<=1});
- for(let k=0;k<nR;k++){const a=a0+k*2*PI/nR+(r()-.5)*.45;if(m!=null&&Math.cos(a-m)>.75)continue;T.rayon(a,ti===1?44:ti===2?36:27,R*1.24,{main:1,av:ti===1})}
+ for(let k=0;k<nR;k++){const a=a0+k*2*PI/nR+(r()-.5)*.45;if(m!=null&&Math.cos(a-m)>.75)continue;T.rayon(a,ti===1?48:ti===2?36:27,R*1.24,{main:1,av:ti===1})}
  if(ti<=2)T.anneau(Rv,Rv*(.72+r()*.2),a0,0,2*PI,{main:1,av:ti===1,irr:.22});else if(r()<.6)T.anneau(Rv*1.05,Rv*.8,a0,0,2*PI,{irr:.3});
  T.quartier(ti<=2?dansR(0,Rv*.98):dansR(0,R*.8),a0+.12,ti===3?50:47,ti===3?66:60,.55);if(ti<=2)T.quartier(dansR(Rv*.8,R*1.02),a0+.12,74,104,.18)};
 /* village-rue : tout le long de la route */
@@ -56,7 +56,7 @@ V.perche=T=>{const{R,t,r}=T,a0=r()*2*PI,Rm=Math.min(R*.9,128),sp=[];place(T,24,2
 /* ---------- grandes villes, dessinées d'après leur vraie forme ---------- */
 /* Rouen : cathédrale au centre, rue du Gros-Horloge, rue Jeanne-d'Arc, boulevards sur l'ancienne enceinte, quais de Seine */
 V.Rouen=T=>{const{R}=T,f=fleuve(T.t),n=f?Math.atan2(-f.z,-f.x):-PI/2,A=n+PI/2,c=Math.cos(A),s=Math.sin(A),P=(u,v)=>[u*c-v*s,u*s+v*c];/* u : le long du fleuve ; v négatif : vers les collines */
- place(T,48,36,A);T.trait([P(-48,0),P(-150,-6),P(-300,-20),P(-R*1.2,-60)],{main:1});T.trait([P(48,0),P(200,-24),P(360,-10),P(R*1.2,-40)],{main:1});
+ place(T,72,40,A);T.trait([P(-72,0),P(-150,-6),P(-300,-20),P(-R*1.2,-60)],{main:1});T.trait([P(72,0),P(200,-24),P(360,-10),P(R*1.2,-40)],{main:1});
  T.trait([P(-150,R*.75),P(-150,150),P(-152,-120),P(-160,-R*.62),P(-190,-R*1.24)],{av:1,main:1});T.trait([P(70,R*.75),P(70,120),P(64,-100),P(70,-R*.6),P(130,-R*1.2)],{av:1,main:1});
  T.anneau(R*.62,R*.55,A,PI*.94,PI*2.06,{av:1,main:1,irr:.1});T.rivage(n+PI,R*1.05,34,{av:1,main:1});
  T.quartier((x,z)=>sq(x,z)<R*.56,A+.06,46,58,.6);T.quartier(dansR(R*.5,R*1.02),A,74,100,.2)};
@@ -68,7 +68,7 @@ V['Le Havre']=T=>{const{R}=T,m=mer(T.t)??PI,c=Math.cos(m),s=Math.sin(m),P=(u,v)=
 V.Marseille=T=>{const{R,t}=T,h=C7.harbors[0],hx=h.x-t.x,hz=h.z-t.z,w=h.W/2+34,top=hz-h.L/2-30,Z=hz+h.L*.5-20;
  T.trait([[hx+w,Z],[hx+w,top+120],[hx+w*.7,top+36],[hx,top],[hx-w*.7,top+36],[hx-w,top+120],[hx-w,Z]],{av:1,main:1});
  T.trait([[hx,top],[hx+150,top-34],[hx+420,top-92],[R*1.24,top-190]],{av:1,main:1});T.trait([[hx+330,top-74],[hx+350,60],[hx+330,R*.6],[hx+380,R*1.24]],{av:1,main:1});T.trait([[hx-w*.7,top+36],[hx-210,top-150],[hx-330,-R*1.2]],{av:1,main:1});
- T.trait([[hx+w,top+190],[hx+260,top+170],[R*1.1,top+120]],{main:1});T.trait([[hx+150,top-34],[hx+170,-R*1.24]],{main:1});place(T,44,34,-.2);
+ T.trait([[hx+w,top+190],[hx+260,top+170],[R*1.1,top+120]],{main:1});T.trait([[hx+150,top-34],[hx+170,-R*1.24]],{main:1});place(T,58,36,-.2);
  T.anneau(R*.95,R*.9,0,-PI*.75,PI*.38,{av:1,main:1,irr:.12});T.quartier((x,z)=>x<hx-20&&x>hx-330&&sq(x,z)<R*1.05,.5,42,50,.65);T.quartier((x,z)=>x>=hx-20&&sq(x,z)<R*1.05,-.2,58,86,.16)};
 /* Nice : promenade des Anglais, Vieux-Nice serré près de la mer, place Masséna et Paillon, ville moderne en damier, port Lympia */
 V.Nice=T=>{const{R,t}=T,m=mer(t)??PI/2,h=C7.harbors[1],hx=h.x-t.x,hz=h.z-t.z,w=h.W/2+32;T.rivage(m,R*1.15,40,{av:1,main:1});
@@ -76,8 +76,8 @@ V.Nice=T=>{const{R,t}=T,m=mer(t)??PI/2,h=C7.harbors[1],hx=h.x-t.x,hz=h.z-t.z,w=h
  T.trait([[-90,-44],[-40,-150],[40,-300],[150,-R*1.2]],{av:1,main:1});T.trait([[-90,190],[-90,-44],[-110,-280],[-120,-R*1.24]],{av:1,main:1});T.trait([[-90,-44],[-300,-60],[-R*1.24,-40]],{av:1,main:1});T.trait([[-46,0],[hx-w,hz-h.L*.35]],{main:1});
  T.quartier((x,z)=>x>-80&&x<hx-w&&z>-120,.35,36,44,.6);T.quartier((x,z)=>sq(x,z)<R*1.05,.05,72,94,.05)};
 /* Reims : cathédrale, place Royale, promenades en amande sur l'enceinte, rue de Vesle, avenues vers les caves */
-V.Reims=T=>{const{R}=T,A=-.45,c=Math.cos(A),s=Math.sin(A),P=(u,v)=>[u*c-v*s,u*s+v*c];place(T,50,38,A);T.anneau(R*.68,R*.47,A,0,2*PI,{av:1,main:1,irr:.05});
- T.trait([P(-50,0),P(-R*.68,20),P(-R*1.24,60)],{main:1});T.trait([P(50,0),P(R*.68,-14),P(R*1.24,-60)],{av:1,main:1});T.trait([P(60,0),P(80,-R*.47),P(120,-R*1.24)],{av:1,main:1});T.trait([P(-60,20),P(-70,R*.47),P(-150,R*1.24)],{main:1});T.trait([P(R*.4,-10),P(R*.6,R*.3),P(R*.95,R*.8)],{main:1});
+V.Reims=T=>{const{R}=T,A=-.45,c=Math.cos(A),s=Math.sin(A),P=(u,v)=>[u*c-v*s,u*s+v*c];place(T,76,40,A);T.anneau(R*.68,R*.47,A,0,2*PI,{av:1,main:1,irr:.05});
+ T.trait([P(-76,0),P(-R*.68,20),P(-R*1.24,60)],{main:1});T.trait([P(76,0),P(R*.68,-14),P(R*1.24,-60)],{av:1,main:1});T.trait([P(60,0),P(80,-R*.47),P(120,-R*1.24)],{av:1,main:1});T.trait([P(-60,20),P(-70,R*.47),P(-150,R*1.24)],{main:1});T.trait([P(R*.4,-10),P(R*.6,R*.3),P(R*.95,R*.8)],{main:1});
  T.quartier((x,z)=>{const u=x*c+z*s,v=-x*s+z*c;return(u/(R*.66))**2+(v/(R*.45))**2<1},A+.05,50,66,.45);T.quartier(dansR(R*.4,R*1.02),A,78,108,.1)};
 /* Lyon : Presqu'île le long du fleuve (République, Bellecour), pentes serrées au nord, damier de la rive gauche */
 V.Lyon=T=>{const{R,t}=T,f=fleuve(t),A=f?f.ang:PI/2,c=Math.cos(A),s=Math.sin(A),P=(u,v)=>[u*c-v*s,u*s+v*c];place(T,64,46,A);for(const v of[-46,46])T.trait([P(-R*1.24,v*1.3),P(-R*.5,v),P(0,v),P(R*.5,v),P(R*1.24,v*1.2)],{av:1,main:1});
@@ -85,7 +85,17 @@ V.Lyon=T=>{const{R,t}=T,f=fleuve(t),A=f?f.ang:PI/2,c=Math.cos(A),s=Math.sin(A),P
 /* Avignon : remparts presque ovales, rue de la République de la porte à la place de l'Horloge, dédale à l'intérieur */
 V.Avignon=T=>{const{R}=T;place(T,42,32,.3);T.anneau(R*.62,R*.48,.3,0,2*PI,{main:1,irr:.08,rempart:1});T.trait([[6,32],[14,R*.4],[10,R*1.24]],{av:1,main:1});T.trait([[-42,-6],[-R*.5,-20],[-R*1.24,10]],{main:1});T.trait([[42,-8],[R*.5,20],[R*1.24,-20]],{main:1});T.trait([[0,-32],[-20,-R*.5],[10,-R*1.2]],{main:1});
  T.anneau(R*.42,R*.34,.3,0,2*PI,{irr:.35});T.quartier((x,z)=>{const u=x*.955+z*.296,v=-x*.296+z*.955;return(u/(R*.77))**2+(v/(R*.59))**2<1},.3,44,56,.7);T.quartier(dansR(R*.75,R*1.05),.3,84,120,.2)};
+/* Versailles : trois avenues en patte-d'oie qui convergent sur la place d'Armes, devant le château ; deux quartiers en damier */
+V.Versailles=T=>{const{R}=T,x0=-R*.6;T.trait([[x0,-46],[x0,46]],{av:1,main:1});T.trait([[x0,0],[R*1.24,0]],{av:1,main:1});T.trait([[x0,-20],[x0+60,-60],[R*.95,-R*.95]],{av:1,main:1});T.trait([[x0,20],[x0+60,60],[R*.95,R*.95]],{av:1,main:1});
+ T.trait([[x0,-46],[x0+10,-R*.55],[x0-20,-R*1.1]],{main:1});T.trait([[x0,46],[x0+10,R*.55],[x0-20,R*1.1]],{main:1});T.t.pRot=0;const E=30,cz=-R*.42,cx=-R*.12;for(const[u,v]of[[cx,cz],[cx,-cz]])T.trait([[u-E,v-E],[u+E,v-E],[u+E,v+E],[u-E,v+E],[u-E,v-E]],{main:1,min:10,dg:8});T.quartier((x,z)=>x>x0+14&&sq(x,z)<R*1.02,0,58,78,.05)};
+/* Monaco : quais du port Hercule, vieille ville sur le Rocher, Monte-Carlo en face, Condamine et Moneghetti en terrasses */
+V.Monaco=T=>{const{R,t}=T,h=C7.harbors[2],hx=h.x-t.x,hz=h.z-t.z,P=(u,v)=>[hx+u*h.ux-v*h.uz,hz+u*h.uz+v*h.ux],w=h.W/2+30,l=h.L/2+30;
+ T.trait([P(l*.5,w),P(-l*.6,w),P(-l,w*.6),P(-l,-w*.6),P(-l*.6,-w),P(l*.5,-w)],{av:1,main:1});{/* place de la Condamine, derrière le port */const[cx,cz]=P(-l-74,18),a=.32,c=Math.cos(a),s=Math.sin(a),A=30,B=24;T.trait([[-A,-B],[A,-B],[A,B],[-A,B],[-A,-B]].map(([x,z])=>[cx+x*c-z*s,cz+x*s+z*c]),{main:1,min:10,dg:8});t.rects=[{x:t.x+cx,z:t.z+cz,c,s,a:A-7,b:B-7}];t.pRot=a;t.cP={x:t.x+cx,z:t.z+cz}}
+ /* montée au Rocher et rues de Monaco-Ville */T.trait([P(-l,w*.6),P(-l-46,w+16),P(-l-34,w+62),P(-l+30,w+48),P(-60,w+44),P(24,w+44),P(90,w+47),P(152,w+46)],{main:1,min:20,dg:12});T.trait([P(24,w+44),P(20,w+94),P(24,w+146),P(90,w+150),P(152,w+146),P(152,w+46)],{main:1,min:14,dg:12});T.trait([P(66,w+45),P(64,w+148)],{main:1,min:12,dg:12});T.trait([P(110,w+46),P(110,w+148)],{main:1,min:12,dg:12});T.trait([P(20,w+94),P(152,w+97)],{main:1,min:14,dg:12});
+ /* Monte-Carlo */T.trait([P(-l,-w*.6),P(-l*.9,-w-70),P(-l*.35,-w-150),P(l*.2,-w-165),P(l*.6,-w-250)],{av:1,main:1});T.trait([P(l*.5,-w),P(l*.45,-w-60),P(l*.5,-w-160)],{main:1});T.trait([P(-l,18),P(-l-50,18)],{main:1,min:10});T.trait([P(-l-98,18),P(-l-150,40),P(-l-190,-60)],{main:1});T.trait([P(-l,w*.6),P(-l-60,w+80),P(-l-40,w+240)],{main:1});
+ T.quartier((x,z)=>sq(x,z)<R*1.05&&(()=>{const dx=x-hx,dz=z-hz;return!(-dx*h.uz+dz*h.ux>w&&dx*h.ux+dz*h.uz>-l-20)})(),.32,46,66,.4)};
 /* Caen, Toulon, Dijon… : ville ancienne avec sa mer ou son fleuve : la forme générale suffit */
+V.Bayeux=V.Honfleur=T=>V.bourg(T);
 PLAN7.choix=t=>V[t.name]?t.name:t.perche?'perche':t.tier===3&&t.reg7==='nor'&&t.seed%3!==0?'rue':t.tier===3&&t.seed%4===0?'rue':'bourg';
 /* ---------- du dessin au réseau ---------- */
 PLAN7.streets=function(t,node,edge){const r=rng(t.seed^61211),R=t.Rs;t.parks=t.parks||[];
