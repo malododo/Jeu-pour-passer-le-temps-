@@ -1,4 +1,9 @@
 function GEO_FREE(){this.array=null}
+/* Points partagés : un modèle, ses copies et ses versions allégées lisent les mêmes points de la carte graphique, dont la copie en mémoire
+   est déjà libérée. On ne les jette donc que lorsque PLUS PERSONNE ne s'en sert (sinon l'image suivante cherche des points disparus et tout s'arrête). */
+function GEO_LACHE(S){if(S&&--S.n<=0&&!S.mort){S.mort=true;Object.getPrototypeOf(S.g).dispose.call(S.g)}}
+function GEO_PART(g,src){const S=src.userData.S;if(S){S.n++;g.userData.S=S}}
+function GEO_JETE(){const S=this.userData.S;if(!S.f){S.f=true;GEO_LACHE(S)}}
 /* Rendu three.js : remplace l'ancien moteur WebGL en gardant la même interface (E.mesh, E.inst, E.render…).
    Matériaux PBR, éclairage d'environnement calculé depuis le ciel, ombres douces, bloom, occlusion ambiante. */
 'use strict';
@@ -291,7 +296,7 @@ const GRADE={uniforms:{tDiffuse:{value:null},sat:{value:1.12},night:{value:0},to
 
 Object.assign(E,{
  init(cv){this.cv=cv;let r;try{r=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',stencil:false})}catch(e){return false}
-  /* perte du contexte graphique (appli mise en arrière-plan sur Android) : on sauvegarde, puis on recharge proprement au retour */cv.addEventListener('webglcontextlost',e=>{e.preventDefault();window.__ctxLost=true;try{if(typeof save==='function')save()}catch(_){}},false);cv.addEventListener('webglcontextrestored',()=>{location.reload()},false);
+  /* perte du contexte graphique (appli mise en arrière-plan sur Android) : on sauvegarde, puis on recharge proprement au retour */cv.addEventListener('webglcontextlost',e=>{e.preventDefault();window.__ctxLost=true;try{if(typeof save==='function')save()}catch(_){}},false);
   if(!r.capabilities.isWebGL2)return false;this.r=r;r.outputColorSpace=T.SRGBColorSpace;T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/,'vec3 CustomToneMapping( vec3 color ) { color*=toneMappingExposure;float p=max(color.r,max(color.g,color.b));if(p<.62)return color;float q=1.-.1444/(p-.24);return mix(vec3(q),color*(q/p),.94); }');r.toneMapping=T.CustomToneMapping/* les hautes lumières sont adoucies sans changer la teinte : un toit orange reste orange en plein soleil */;r.toneMappingExposure=1;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.setClearColor(0x9fb8cc);
   const S=this.scene=new T.Scene();this.cam3=new T.PerspectiveCamera(45,1,1,10000);
   this.sunL=new T.DirectionalLight(0xffffff,3);this.sunL.castShadow=true;this.sunL.shadow.mapSize.set(2048,2048);this.sunL.shadow.bias=-.0004;this.sunL.shadow.normalBias=.6;this.sunL.shadow.radius=2.5;S.add(this.sunL);S.add(this.sunL.target);
@@ -306,7 +311,7 @@ Object.assign(E,{
  setHeightMap(H,nx,nz,w,d){const a=new Uint16Array(H.length);for(let i=0;i<H.length;i++)a[i]=T.DataUtils.toHalfFloat(Math.max(-60000,Math.min(60000,H[i])));
   const t=new T.DataTexture(a,nx,nz,T.RedFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null};if(this.hm)this.hm.dispose();this.hm=t;this.mapS=[w,d]},
  /* ---------- maillages ---------- */
- geo(P,N,Cc,I){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,N instanceof Int8Array));g.setAttribute('aC',new T.BufferAttribute(Cc,4,Cc instanceof Uint8Array));g.setIndex(new T.BufferAttribute(I,1));g.computeBoundingSphere();
+ geo(P,N,Cc,I){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,N instanceof Int8Array));g.setAttribute('aC',new T.BufferAttribute(Cc,4,Cc instanceof Uint8Array));g.setIndex(new T.BufferAttribute(I,1));g.computeBoundingSphere();g.userData.S={n:1,g,mort:false,f:false};g.dispose=GEO_JETE;
   /* mobile : une fois la géométrie envoyée à la carte graphique, on libère la copie en mémoire (jamais relue ensuite) */if(!window.__keepGeo){for(const k of['position','normal','aC'])g.getAttribute(k).onUpload(GEO_FREE);g.index.onUpload(GEO_FREE)}return g},
  /* mémoire : normales sur 1 octet, couleurs sur 1 octet, index sur 2 octets quand c'est possible (≈ moitié moins de mémoire) */
  pack(g){const nv=g.p.length/3,N=new Int8Array(nv*3),Cc=new Uint8Array(nv*4),gn=g.n,gc=g.c;
@@ -315,8 +320,8 @@ Object.assign(E,{
   return[new Float32Array(g.p),N,Cc,nv<65535?new Uint16Array(g.i):new Uint32Array(g.i)]},
  mesh(g,dyn){const m={geo:this.geo(...this.pack(g)),n:g.i.length,o3:{},icap:0,ic:0,inst:false};return m},
  meshRaw(P,N,Cc,I){return{geo:this.geo(P,N,Cc,I),n:I.length,o3:{},icap:0,ic:0,inst:false,raw:true}},
- clone(src){const g=new T.BufferGeometry();for(const k of['position','normal','aC'])g.setAttribute(k,src.geo.getAttribute(k));g.setIndex(src.geo.index);g.boundingSphere=src.geo.boundingSphere;g.userData.leaf=src.geo.userData.leaf;return{geo:g,n:src.n,o3:{},icap:0,ic:0,inst:false,src}},
- free(m){if(!m)return;if(m.los){for(const l of m.los.values())this.free(l);m.los=null}for(const k in m.o3){const o=m.o3[k];o.removeFromParent();this.live.delete(o)}m.o3={};if(!m.src)m.geo.dispose()},
+ clone(src){const g=new T.BufferGeometry();for(const k of['position','normal','aC'])g.setAttribute(k,src.geo.getAttribute(k));g.setIndex(src.geo.index);g.boundingSphere=src.geo.boundingSphere;g.userData.leaf=src.geo.userData.leaf;GEO_PART(g,src.geo);return{geo:g,n:src.n,o3:{},icap:0,ic:0,inst:false,src}},
+ free(m){if(!m)return;if(m.los){for(const l of m.los.values())this.free(l);m.los=null}for(const k in m.o3){const o=m.o3[k];o.removeFromParent();this.live.delete(o)}m.o3={};if(!m.src)m.geo.dispose();else if(!m.lache){m.lache=true;GEO_LACHE(m.geo.userData.S)}},
  update(m,g){const old=m.geo;m.geo=this.geo(...this.pack(g));m.n=g.i.length;for(const k in m.o3)m.o3[k].geometry=m.geo;old.dispose()},
  updateArr(m,which,arr){const k={pb:'position',nb:'normal',cb:'aC'}[which];const a=m.geo.getAttribute(k);a.array.set(arr);a.needsUpdate=true},
  inst(m,cap){if(cap>m.icap||!m.im){m.icap=Math.max(cap,1);m.im=new T.InstancedBufferAttribute(new Float32Array(m.icap*16),16);m.im.setUsage(T.DynamicDrawUsage);m.icA=new T.InstancedBufferAttribute(new Float32Array(m.icap*4),4);m.icA.setUsage(T.DynamicDrawUsage);

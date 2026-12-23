@@ -379,3 +379,8 @@ body.cond15 #feed,body.cond15 .bulle14,body.cond15 .toast,body.cond15 #panel{dis
 #cpt16 b{font-size:15px;font-weight:700}
 
 .tu14.li14{height:auto;align-self:stretch}.tu14.li14 b{font-size:11.5px;font-weight:600;line-height:1.2;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;padding-bottom:2px}
+.jr16{font-size:12px;line-height:1.35;color:#5c655f;padding:2px 14px 10px}
+#rep16{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:#bcd3e2;font-family:'Fira Sans',sans-serif}
+#rep16>div{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fbf7ec;color:#1f3b34;border:2px solid #1f3b34;border-radius:18px;padding:18px 26px;box-shadow:0 3px 0 #1f3b34;text-align:center}
+#rep16 b{font-size:18px;font-weight:700}#rep16 span{font-size:14px}
+#rep16 button{margin-top:8px;min-height:44px;padding:0 22px;border:0;border-radius:14px;background:#3f8f5b;color:#fff;font:600 15px 'Fira Sans',sans-serif}
