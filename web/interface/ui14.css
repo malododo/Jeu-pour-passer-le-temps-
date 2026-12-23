@@ -414,6 +414,9 @@
 #gd#gd#gd .pe15 button+button{height:128px!important;background:#3f8f5b!important;color:#fff!important}
 #gd#gd#gd .pe15 button.on{transform:translateY(3px)!important;box-shadow:0 1px 0 var(--N)!important;background:#35574c!important}
 #gd#gd#gd .pe15 button+button.on{background:#2f7348!important}
+#gd#gd#gd #cpt16{position:fixed!important;left:50%!important;transform:translateX(-50%)!important;top:8px!important;z-index:60!important;background:rgba(31,59,52,.92)!important;color:#fbf7ec!important;border-radius:12px!important;padding:6px 12px!important;font:400 12px/1.35 'Fira Sans',sans-serif!important;pointer-events:none!important;text-align:center!important;white-space:nowrap!important}
+#gd#gd#gd #cpt16[hidden]{display:none!important}
+#gd#gd#gd #cpt16 b{font-size:calc(15px*var(--tx,1))!important;font-weight:700!important}
 
 #gd#gd#gd#gd#gd#gd [hidden]{display:none!important}
 @keyframes fo15{0%{opacity:1}40%{opacity:1}100%{opacity:0}}

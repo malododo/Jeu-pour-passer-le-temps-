@@ -32,11 +32,12 @@ function clearTreesNear(pts,r){let ch=false;if(SC.treeSrc!==W.trees)rebuildTrees
  for(const k of seen){const c=SC.tchunks[k];if(!c)continue;for(const t of c.list){if(!t.ok)continue;const i=Math.floor(t.x/r),j=Math.floor(t.z/r);let hit=false;
   for(let a=-1;a<2&&!hit;a++)for(let b=-1;b<2&&!hit;b++){const L=B.get(K(i+a,j+b));if(L)for(const p of L){const dx=p.x-t.x,dz=p.z-t.z;if(dx*dx+dz*dz<r2){hit=true;break}}}
   if(hit){t.ok=false;ch=true;SC.tdirty.add(k)}}}return ch}
-function rebuildTowns(year,force){
- for(const t of W.towns){const o=SC.towns[t.ti],n=townCount(t);if(force||!o||Math.abs(o.n-n)>Math.max(2,n*.015)||o.blk!==t.blocked.size||(o.year<1930)!==(year<1930)||(o.year<1958)!==(year<1958)){buildTown(t,year);SC.gDirty=true}}
- if(SC.gDirty&&E.townMask){SC.gDirty=false;townGround()}
+function rebuildTowns(year,force){TACHES.ote('villes');RD.partiel=!window.POSE_VITE;TACHES.vite(villesGen(year,force));RD.partiel=false;if(RD.reste){RD.needMesh=true;TK.townDirty=true}}
+function*villesGen(year,force){
+ for(const t of W.towns){const o=SC.towns[t.ti],n=townCount(t);if(force||!o||Math.abs(o.n-n)>Math.max(2,n*.015)||o.blk!==t.blocked.size||(o.year<1930)!==(year<1930)||(o.year<1958)!==(year<1958)){yield*villeGen(t,year);SC.gDirty=true}}
+ if(SC.gDirty&&E.townMask){SC.gDirty=false;yield*solsGen()}
  const stamp=W.towns.reduce((a,t)=>a+Math.round(townCount(t)/40),0);
- if(force||RD.needMesh||RD.lastYear===undefined||[1910,1925,1950,1960,1975].some(y=>(RD.lastYear<y)!==(year<y))||(RD.stamp!==stamp&&(!G.started||G.month%6===3||G.month-(RD.mStamp||0)>6||G.month<(RD.mStamp||0)))){RD.mStamp=G.month;RD.lastYear=year;RD.needMesh=false;RD.stamp=stamp;RD.buildMesh(year)}}
+ if(force||RD.needMesh||RD.lastYear===undefined||[1910,1925,1950,1960,1975].some(y=>(RD.lastYear<y)!==(year<y))||(RD.stamp!==stamp&&(!G.started||G.month%6===3||G.month-(RD.mStamp||0)>6||G.month<(RD.mStamp||0)))){RD.mStamp=G.month;RD.lastYear=year;RD.needMesh=false;RD.stamp=stamp;yield*RD.meshGen(year)}}
 function blockTownNear(pts,r){let ch=false;const CG=32,grid=new Map();for(const p of pts){const k=Math.floor(p.x/CG)*65536+Math.floor(p.z/CG);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(p)}
  for(const t of W.towns){let near=false;for(const p of pts)if(Math.abs(p.x-t.x)<t.Rs*1.3+r+30&&Math.abs(p.z-t.z)<t.Rs*1.3+r+30){near=true;break}if(!near)continue;
  for(let k=0;k<t.slots.length;k++){const s=t.slots[k];if(t.blocked.has(k))continue;
@@ -72,20 +73,21 @@ function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base});if(RD.tiles)for(
  for(const k of markObjs()){if(Math.hypot(k.x-cx,k.z-cz)>BR+2000)continue;const de=Math.hypot(k.x-ex,k.z-ez);if(de>(BIGM[k.type]?6000:1300))continue;k.shadow=de<900;if(W.gv>=7&&typeof MK!=='undefined'){/* loin : modèle allégé */let lo=null;if(k.m0===undefined&&(k._m===undefined||k._m===k.m1)&&de>700&&(lo=markLoin(k.type))){k.m1=lo;k._m=lo}else{if(k.m0===undefined&&k.m1&&k._m===k.m1)k._m=undefined;if(k.m0===undefined||(k.m!==k.m0&&k.m!==k.m1)){k.m0=k.m;k.m1=markLoin(k.type)}k.m=de>700&&k.m1?k.m1:k.m0}}o.push(k)}o.push({m:MOD.blades,shadow:true},{m:MOD.stop,shadow:true},{m:MOD.port,shadow:true});return o}
 
 /* sol des villes : cours pavées, trottoirs, jardins (masque lu par le shader du terrain) */
-function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(!SC.gM||SC.gM.length!==w*h)SC.gM=new Uint8Array(w*h);const M=SC.gM;M.fill(0);
+function townGround(){TACHES.vite(solsGen())}
+function*solsGen(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);const M=new Uint8Array(w*h);M.fill(0);
  const box=(cx,cz,ux,uz,hw,hl,v)=>{const R=Math.hypot(hw,hl),i0=Math.max(0,Math.floor((cx-R)/CS)),i1=Math.min(w-1,Math.ceil((cx+R)/CS)),j0=Math.max(0,Math.floor((cz-R)/CS)),j1=Math.min(h-1,Math.ceil((cz+R)/CS));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=(i+.5)*CS-cx,dz=(j+.5)*CS-cz,u=Math.abs(dx*ux+dz*uz),q=Math.abs(-dx*uz+dz*ux);if(u<hw&&q<hl){const k=j*w+i;if(M[k]<v)M[k]=v}}};
  // fond urbain : rues bordées de trottoirs et cœur de ville entièrement minéral
  const AS=new Set(),ak=(x,z)=>Math.floor(x/30)*100000+Math.floor(z/30);for(const t of W.towns){const n=townCount(t);let fm=0;for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const q=t.slots[k];fm=Math.max(fm,Math.hypot(q.x-t.x,q.z-t.z));AS.add(ak(q.x,q.z))}t._fm=fm}
  const nearAct=(x,z)=>{const i=Math.floor(x/30),j=Math.floor(z/30);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(AS.has((i+a)*100000+j+b))return true;return false};
- if(W.gv>=3)for(const e of RD.edges){if(!e.on||e.cut||e.kind!=='rue')continue;const t=RD.nodes[e.a].town;if(!t)continue;const hw=(e.av?7.6:4.7)+3.5;
+ let pas=0;if(W.gv>=3)for(const e of RD.edges){if(!e.on||e.cut||e.kind!=='rue')continue;if(++pas%20===0)yield;const t=RD.nodes[e.a].town;if(!t)continue;const hw=(e.av?7.6:4.7)+3.5;
   for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,f=Math.hypot(mx-t.x,mz-t.z)/t.Rs;if(!nearAct(mx,mz))continue;if(W.gv>=7&&!t.pf){box(mx,mz,dx/l,dz/l,l/2+4,hw-2,105);continue}/* hors du centre : herbe jusqu'au trottoir */box(mx,mz,dx/l,dz/l,l/2+hw,hw,f<.45?240:180)}}
  for(const t of W.towns){if(!t.pf)continue;const R=t.Rs*.84,i0=Math.max(0,Math.floor((t.x-R)/CS)),i1=Math.min(w-1,Math.ceil((t.x+R)/CS)),j0=Math.max(0,Math.floor((t.z-R)/CS)),j1=Math.min(h-1,Math.ceil((t.z+R)/CS));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot((i+.5)*CS-t.x,(j+.5)*CS-t.z);if(d<R){const k=j*w+i;if(M[k]<118)M[k]=118}}}
  for(const t of W.towns){if(W.gv<3||t.pf||(W.gv>=7&&t.tier>=2))continue;const n=townCount(t);let fm=0;for(let k=0;k<n;k++)if(t.slots[k].zone!=='sub'&&t.slots[k].zone!=='farm')fm=Math.max(fm,Math.hypot(t.slots[k].x-t.x,t.slots[k].z-t.z));
   if(fm>0){const R=Math.min(fm,t.Rs*.24),i0=Math.max(0,Math.floor((t.x-R)/CS)),i1=Math.min(w-1,Math.ceil((t.x+R)/CS)),j0=Math.max(0,Math.floor((t.z-R)/CS)),j1=Math.min(h-1,Math.ceil((t.z+R)/CS));
    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot((i+.5)*CS-t.x,(j+.5)*CS-t.z);if(d<R){const k=j*w+i,v=d<R*.7?225:200;if(M[k]<v)M[k]=v}}}}
- for(const t of W.towns){const n=townCount(t);for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const s=t.slots[k],ux=Math.cos(s.ry),uz=-Math.sin(s.ry),bx=Math.sin(s.ry),bz=Math.cos(s.ry);
+ for(const t of W.towns){const n=townCount(t);for(let k=0;k<n;k++){if(k%60===0)yield;if(t.blocked.has(k))continue;const s=t.slots[k],ux=Math.cos(s.ry),uz=-Math.sin(s.ry),bx=Math.sin(s.ry),bz=Math.cos(s.ry);
   // bx,bz : vers la rue (avant du bâtiment)
   if(W.gv>=7&&(t.tier>=2||s.zone!=='core')&&s.zone!=='zi'&&s.zone!=='farm'){box(s.x-bx*5,s.z-bz*5,ux,uz,s.w/2+3,s.l/2+8,105);continue}/* bourgs et faubourgs : jardins derrière les maisons */
   if(s.zone==='core'){box(s.x,s.z,ux,uz,s.w/2+3,s.l/2+4,255)}
@@ -95,7 +97,7 @@ function townGround(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);if(
   else if(s.zone==='ens'){box(s.x,s.z,ux,uz,s.w/2+16,s.l/2+22,110);box(s.x+bx*(s.l/2+6),s.z+bz*(s.l/2+6),ux,uz,s.w/2-2,4,235)}
   else{box(s.x-bx*4,s.z-bz*4,ux,uz,s.w/2+6,s.l/2+10,105);box(s.x+bx*1,s.z+bz*1,ux,uz,s.w/2+1.5,s.l/2+2,200)}}}
  /* îlots bâtis : minéraux aussi vus de très haut */if(typeof COUR!=='undefined'&&W.gv>=7)COUR.ilots(f=>{const P=f.P;for(let j=Math.max(0,Math.floor(f.z0/CS));j<=Math.min(h-1,Math.ceil(f.z1/CS));j++){const z=(j+.5)*CS+.011,I=[];for(let i=0,k=P.length-1;i<P.length;k=i++){const a=P[i],b=P[k];if((a.z>z)!==(b.z>z))I.push((b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)}I.sort((a,b)=>a-b);for(let q=0;q+1<I.length;q+=2)for(let i=Math.max(0,Math.ceil(I[q]/CS-.5));i<=Math.min(w-1,Math.floor(I[q+1]/CS-.5));i++){const k=j*w+i;if(M[k]<228)M[k]=228}}},0,1);
- E.townMask(M,w,h,WD.MW,WD.MD)}
+ yield;SC.gM=M;E.townMask(M,w,h,WD.MW,WD.MD)}
 
 /* libère la mémoire graphique des villes (nouvelle partie, chargement) */
 function freeTowns(){for(const o of SC.towns){if(o&&o.sec)for(const q of o.sec.values())for(const k in q.m)E.free(q.m[k])}SC.towns=[]}

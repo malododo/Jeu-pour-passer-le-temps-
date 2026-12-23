@@ -3,7 +3,7 @@
 'use strict';
 const GP11={y:0};
 (()=>{
-const hy=Math.hypot,NOR=1995,TAN=1959;
+const hy=Math.hypot,NOR=1995,TAN=1959;GP11.nor=NOR;
 /* la route du pont de Normandie : du bout de Honfleur au bout du Havre, tout droit par-dessus l'estuaire */
 GP11.route=()=>{GP11.e=null;if(!(W.gv>=7))return;const T=n=>W.towns.find(t=>t.name===n),h=T('Le Havre'),f=T('Honfleur');if(!h||!f)return;const L=[],prox=(n,t)=>hy(n.x-t.x,n.z-t.z)<t.Rs*1.25+260;for(const n of RD.nodes)if(n&&!n.dead&&n.e.some(i=>RD.edges[i]&&!RD.edges[i].dead)&&W.h0At(n.x,n.z)>1.4){const a=prox(n,h),b=prox(n,f);if(a||b)L.push([n,a&&(!b||hy(n.x-h.x,n.z-h.z)/h.Rs<hy(n.x-f.x,n.z-f.z)/f.Rs)?0:1])}
  let b=null;for(const[p,i]of L)if(!i)for(const[q,j]of L){if(!j||p.x<h.x)continue;const l=hy(p.x-q.x,p.z-q.z);if(l<260||l>1500||(b&&l>=b.l))continue;let eau=0,n=Math.ceil(l/10),sec=true,rue=0,prem=null,der=null;for(let k=0;k<=n;k++){const x=p.x+(q.x-p.x)*k/n,z=p.z+(q.z-p.z)*k/n;if(W.h0At(x,z)<.5){eau++;if(prem===null)prem=k;der=k}if(k>1&&k<n-1&&RD.near(x,z,7))rue++}if(prem===null||prem*10<34||(n-der)*10<34||der-prem+1-eau>4||eau*10<120||rue>1)continue;/* carrefour franc à chaque bout */let ang=1;for(const[m,o]of[[p,q],[q,p]])for(const id of m.e){const e=RD.edges[id];if(!e||e.dead)continue;const r=e.a===m.id?e.pts[1]:e.pts[e.pts.length-2],dl=hy(r.x-m.x,r.z-m.z)||1;if(((r.x-m.x)*(o.x-m.x)+(r.z-m.z)*(o.z-m.z))/dl/l>.82)ang=0}if(!ang)continue;b={l,p,q}}

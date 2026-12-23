@@ -36,8 +36,9 @@ function rivOpenLine(R){const yr=year(),r=Math.random;
  if(sts.length<2){for(const s of sts)RIV.stops.delete(s.id);return null}
  for(let k=1;k<sts.length;k++)if(!RD.route(sts[k-1],sts[k])){for(const s of sts)RIV.stops.delete(s.id);return null}
  const L={id:G.nid++,own:R.id,bus:true,name:'Ligne '+t.name,color:R.color,stops:sts.map(s=>s.id)};RIV.lines.set(L.id,L);return{L,txt:'ouvre une ligne de bus à '+t.name,at:{x:sts[0].x,z:sts[0].z}}}
-function rivalsMonth(){if(!RIV.list.length)return;const rm=DIFF[G.diff??1].run;
- for(const R of RIV.list){if(!R.alive)continue;
+function rivalsMonth(){if(window.POSE_VITE)TACHES.vite(rivauxGen());else TACHES.lance('rivaux',rivauxGen(),null,5)}
+function*rivauxGen(){if(!RIV.list.length)return;const rm=DIFF[G.diff??1].run;
+ for(const R of RIV.list){yield;if(!R.alive)continue;
   // coûts
   let c=0;for(const b of RIV.buses)if(b.own===R.id)c+=RVEHI[b.v].run/12*rm*.9;c+=[...RIV.stops.values()].filter(s=>s.own===R.id).length*10;R.money-=c;
   if(G.month%12===0){R.paxY=R.pax;R.incY=R.inc;R.pax=0;R.inc=0}
