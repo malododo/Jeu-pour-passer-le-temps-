@@ -71,14 +71,36 @@ public class MainActivity extends Activity {
         f.delete();
     }
 
-    private InputStream ouvrir(String url) throws java.io.IOException {
+    private void dire(String js) {
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript("try{" + js + "}catch(e){}", null); });
+    }
+
+    /** Compte les octets reçus et prévient la page : la barre de mise à jour avance pour de vrai. */
+    private final class Suivi extends java.io.FilterInputStream {
+        private final long total;
+        private long lu = 0;
+        private int dernier = -1;
+        Suivi(InputStream in, long total) { super(in); this.total = total; }
+        private void note(long n) {
+            if (n <= 0 || total <= 0) return;
+            lu += n;
+            int p = (int) Math.min(100, lu * 100 / total);
+            if (p != dernier) { dernier = p; dire("window.majAvance&&majAvance(" + p + ")"); }
+        }
+        @Override public int read() throws java.io.IOException { int c = super.read(); if (c >= 0) note(1); return c; }
+        @Override public int read(byte[] b, int o, int l) throws java.io.IOException { int n = super.read(b, o, l); note(n); return n; }
+    }
+
+    private InputStream ouvrir(String url) throws java.io.IOException { return ouvrir(url, false); }
+
+    private InputStream ouvrir(String url, boolean suivi) throws java.io.IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(30000);
         c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "LigneHorizon-appli");
+        c.setRequestProperty("User-Agent", "GrandDepart-appli");
         if (c.getResponseCode() != 200) throw new java.io.IOException("HTTP " + c.getResponseCode());
-        return c.getInputStream();
+        return suivi ? new Suivi(c.getInputStream(), c.getContentLengthLong()) : c.getInputStream();
     }
 
     /** Vérifie, télécharge et décompresse la dernière version du jeu (fil d'arrière-plan). */
@@ -93,7 +115,7 @@ public class MainActivity extends Activity {
                 effacer(tmp);
                 tmp.mkdirs();
                 String base = tmp.getCanonicalPath() + File.separator;
-                try (ZipInputStream z = new ZipInputStream(ouvrir(MAJ_URL + "jeu.zip?t=" + System.currentTimeMillis()))) {
+                try (ZipInputStream z = new ZipInputStream(ouvrir(MAJ_URL + "jeu.zip?t=" + System.currentTimeMillis(), true))) {
                     ZipEntry e;
                     byte[] buf = new byte[65536];
                     while ((e = z.getNextEntry()) != null) {
@@ -107,10 +129,10 @@ public class MainActivity extends Activity {
                         }
                     }
                 }
-                if (!new File(tmp, "index.html").isFile()) { effacer(tmp); return; }
+                if (!new File(tmp, "index.html").isFile()) { effacer(tmp); dire("window.majFin&&majFin()"); return; }
                 File dst = new File(racine, String.valueOf(v));
                 effacer(dst);
-                if (!tmp.renameTo(dst)) return;
+                if (!tmp.renameTo(dst)) { dire("window.majFin&&majFin()"); return; }
                 getSharedPreferences("maj", MODE_PRIVATE).edit().putInt("v", v).apply();
                 File[] l = racine.listFiles();
                 if (l != null) for (File c : l) if (!c.equals(dst) && !c.equals(majDir)) effacer(c);
@@ -118,6 +140,7 @@ public class MainActivity extends Activity {
                 final int nv = v;
                 runOnUiThread(() -> web.evaluateJavascript("try{window.majPrete&&majPrete(" + nv + ")}catch(e){}", null));
             } catch (Exception ignored) {
+                dire("window.majFin&&majFin()");
                 // pas de réseau ou GitHub indisponible : on garde la version actuelle
             }
         }).start();

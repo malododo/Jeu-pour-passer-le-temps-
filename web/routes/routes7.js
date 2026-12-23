@@ -15,7 +15,7 @@ R7.NAT=[
  ['Paris','Versailles','Rambouillet'],['Paris','Melun','Fontainebleau','Moret-sur-Loing'],['Paris','Étampes'],['Fontainebleau','Auxerre','Avallon','Semur-en-Auxois','Dijon'],          // N10, N6
  ['Dijon','Beaune','Mâcon','Lyon'],['Auxerre','Vézelay','Avallon'],['Lyon','Vienne','Tournon-sur-Rhône','Valence','Montélimar','Orange','Avignon'],                                // N74, N7
  ['Avignon','Cavaillon','Salon-de-Provence','Aix-en-Provence','Marseille'],['Avignon','Arles','Les Saintes-Maries-de-la-Mer'],['Arles','Salon-de-Provence'],['Marseille','Cassis','La Ciotat','Toulon','Hyères'],
- ['Aix-en-Provence','Draguignan','Fréjus','Cannes','Antibes','Cagnes-sur-Mer','Nice'],['Nice','Villefranche-sur-Mer','Beaulieu-sur-Mer','Èze','Monaco','Menton'],['Toulon','Saint-Tropez','Fréjus','Saint-Raphaël','Cannes'], // N7 et N98
+ ['Aix-en-Provence','Draguignan','Fréjus','Cannes'],['Nice','Èze','Monaco'],['Toulon','Saint-Tropez','Fréjus','Saint-Raphaël','Cannes'], // N7 et N98
  ['Cannes','Grasse','Castellane','Digne-les-Bains','Sisteron','Gap','Embrun','Briançon'],['Nice','Puget-Théniers','Entrevaux','Annot','Digne-les-Bains'],['Nice','Sospel','Breil-sur-Roya','Saorge','Tende'],      // route Napoléon, N202, N204
  ['Avignon','Gordes','Manosque','Sisteron'],['Aix-en-Provence','Manosque'],['Gap','Barcelonnette'],['Nice','Utelle','Lantosque','Saint-Martin-Vésubie'],['Lyon','Le Puy-en-Velay'],['Valence','Le Puy-en-Velay']];
 R7.HW={1:3.6,2:3.1,3:2.4};
@@ -34,15 +34,15 @@ R7.net=function(RDo,node,edge){const T=W.towns,MW=WD.MW,MD=WD.MD,CS=75,GW=Math.c
  const occ=new Int32Array(N).fill(-1);/* case → arête de route déjà tracée */
  const mark=e=>{for(const q of e.pts){const i=Math.floor(q.x/CS),j=Math.floor(q.z/CS);if(i>=0&&j>=0&&i<GW&&j<GH)occ[j*GW+i]=e.id}};
  const NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]].map(([a,b])=>[a,b,Math.hypot(a,b)]);
- const gArr=new Float32Array(N),fr=new Int32Array(N),stamp=new Int32Array(N);let run=0;
- const astar=(sx,sz,tx,tz,reuse,lim=220000,hwt=1.6,soft)=>{run++;const si=Math.floor(sz/CS)*GW+Math.floor(sx/CS),ti=Math.floor(tz/CS)*GW+Math.floor(tx/CS),tX=ti%GW,tZ=(ti/GW)|0,sX=si%GW,sZ=(si/GW)|0,elim=Math.hypot(sX-tX,sZ-tZ)*1.45+24;const H=[];
-  const push=(f,i)=>{H.push(f,i);let k=H.length/2-1;while(k>0){const p=(k-1)>>1;if(H[2*p]<=H[2*k])break;const a=H[2*p],b=H[2*p+1];H[2*p]=H[2*k];H[2*p+1]=H[2*k+1];H[2*k]=a;H[2*k+1]=b;k=p}};
-  const pop=()=>{const f=H[0],i=H[1],lf=H.pop(),li=H.pop();if(H.length){H[0]=lf;H[1]=li;let k=0;const n=H.length/2;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<n&&H[2*a]<H[2*m])m=a;if(b<n&&H[2*b]<H[2*m])m=b;if(m===k)break;const x=H[2*m],y=H[2*m+1];H[2*m]=H[2*k];H[2*m+1]=H[2*k+1];H[2*k]=x;H[2*k+1]=y;k=m}}return i};
+ const NX_=new Int32Array(NB.map(b=>b[0])),NZ_=new Int32Array(NB.map(b=>b[1])),NL_=new Float64Array(NB.map(b=>b[2])),NC_=NL_.map(l=>l*CS);let HF=new Float64Array(65536),HI=new Float64Array(65536),hn=0;const gArr=new Float32Array(N),fr=new Int32Array(N),stamp=new Int32Array(N);let run=0;
+ const astar=(sx,sz,tx,tz,reuse,lim=220000,hwt=1.6,soft)=>{run++;const si=Math.floor(sz/CS)*GW+Math.floor(sx/CS),ti=Math.floor(tz/CS)*GW+Math.floor(tx/CS),tX=ti%GW,tZ=(ti/GW)|0,sX=si%GW,sZ=(si/GW)|0,elim=Math.hypot(sX-tX,sZ-tZ)*1.45+24;hn=0;
+  const push=(f,i)=>{if(hn===HF.length){const a=new Float64Array(hn*2),b=new Float64Array(hn*2);a.set(HF);b.set(HI);HF=a;HI=b}let k=hn++;while(k>0){const p=(k-1)>>1;if(HF[p]<=f)break;HF[k]=HF[p];HI[k]=HI[p];k=p}HF[k]=f;HI[k]=i};
+  const pop=()=>{const i=HI[0];hn--;if(hn>0){HF[0]=HI[hn];HI[0]=HF[hn];const n=hn;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<n&&HF[a]<HF[m])m=a;if(b<n&&HF[b]<HF[m])m=b;if(m===k)break;const x=HF[m],y=HI[m];HF[m]=HF[k];HI[m]=HI[k];HF[k]=x;HI[k]=y;k=m}}return i};
   const G=i=>stamp[i]===run?gArr[i]:1e30;stamp[si]=run;gArr[si]=0;fr[si]=-1;push(0,si);let it=0;
-  while(H.length&&it++<lim){const i=pop();if(i===ti)break;const x=i%GW,z=(i/GW)|0,gi=gArr[i];if(!soft&&Math.sqrt((x-sX)*(x-sX)+(z-sZ)*(z-sZ))+Math.sqrt((x-tX)*(x-tX)+(z-tZ)*(z-tZ))>elim)continue;/* une route ne fait pas de détour déraisonnable */
-   for(const[dx,dz,L]of NB){const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=GW||nz>=GH)continue;const ni=nz*GW+nx;let c=cost[ni];if(c>=1e9&&ni!==ti){if(!soft)continue;c=SG&&C7.bil(SG.SEA,nx*CS+CS/2,nz*CS+CS/2)<30?1e9:60;if(c>=1e9)continue}if(reuse&&occ[ni]>=0)c=Math.max(.45,c*.45);
-    /* pente le long du trajet : les routes montent en biais (lacets) plutôt que tout droit */const dh=Math.abs(HC[ni]-HC[i])/(L*CS);
-    const ng=gi+L*(c+cost[i])/2*(1+Math.min(14,dh*dh*140));if(ng<G(ni)){stamp[ni]=run;gArr[ni]=ng;fr[ni]=i;push(ng+Math.hypot(nx-tX,nz-tZ)*hwt,ni)}}}
+  while(hn&&it++<lim){const i=pop();if(i===ti)break;const x=i%GW,z=(i/GW)|0,gi=gArr[i];if(!soft&&Math.sqrt((x-sX)*(x-sX)+(z-sZ)*(z-sZ))+Math.sqrt((x-tX)*(x-tX)+(z-tZ)*(z-tZ))>elim)continue;/* une route ne fait pas de détour déraisonnable */
+   const ci=cost[i],hi=HC[i];for(let nb=0;nb<16;nb++){const dx=NX_[nb],dz=NZ_[nb],L=NL_[nb],nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=GW||nz>=GH)continue;const ni=nz*GW+nx;let c=cost[ni];if(c>=1e9&&ni!==ti){if(!soft)continue;c=SG&&C7.bil(SG.SEA,nx*CS+CS/2,nz*CS+CS/2)<30?1e9:60;if(c>=1e9)continue}if(reuse&&occ[ni]>=0)c=Math.max(.45,c*.45);
+    /* pente le long du trajet : les routes montent en biais (lacets) plutôt que tout droit */const dh=Math.abs(HC[ni]-hi)/NC_[nb];
+    const q14=dh*dh*140,ng=gi+L*(c+ci)/2*(1+(q14<14?q14:14));if(ng<(stamp[ni]===run?gArr[ni]:1e30)){stamp[ni]=run;gArr[ni]=ng;fr[ni]=i;push(ng+Math.sqrt((nx-tX)*(nx-tX)+(nz-tZ)*(nz-tZ))*hwt,ni)}}}
   R7.exp=(R7.exp||0)+it;R7.calls=(R7.calls||0)+1;if(stamp[ti]!==run){R7.fail=(R7.fail||0)+1;return null}const out=[];let k=ti,g=0;while(k>=0&&g++<100000){out.push(k);if(k===si)break;k=fr[k]}out.reverse();return out};
  const cellP=k=>({x:(k%GW)*CS+CS/2,z:((k/GW)|0)*CS+CS/2});
  const smooth=p=>{for(let it=0;it<3;it++){const q=[p[0]];for(let k=0;k<p.length-1;k++){const A=p[k],B=p[k+1];q.push({x:A.x*.75+B.x*.25,z:A.z*.75+B.z*.25},{x:A.x*.25+B.x*.75,z:A.z*.25+B.z*.75})}q.push(p[p.length-1]);p=q}
@@ -68,6 +68,7 @@ R7.net=function(RDo,node,edge){const T=W.towns,MW=WD.MW,MD=WD.MD,CS=75,GW=Math.c
    if(!A||!B||A===B)continue;pts[0]={x:A.x,z:A.z};pts[pts.length-1]={x:B.x,z:B.z};const sp=smooth(pts);if(sp.length<2)continue;const e=edge(A,B,sp,'route');e.rank=rank;mark(e)}
   return true};
  const byName=new Map(T.map(t=>[t.name,t]));
+ /* reliées par la route du bord de mer : pas de seconde route parallèle */if(typeof RIV12!=='undefined'&&RIV12.P.length){const L=T.filter(t=>t.coast&&t.x>21000&&t.x<28000&&t.z>17900);for(const a of L)for(const b of L)if(a!==b)made.add(key(a.ti,b.ti))}
  // 1) nationales, dans l'ordre des grandes routes historiques (elles se partagent les troncs communs)
  for(const L of R7.NAT){const S=L.map(n=>byName.get(n)).filter(Boolean);for(let i=0;i<S.length-1;i++)link(S[i],S[i+1],1,true)}
  // 2) départementales : chaque ville d'au moins 2 000 habitants vers ses deux plus proches voisines du même rang ou plus
@@ -120,8 +121,8 @@ R7.imprint=function(){const G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W.H0,Hh=W.Hh,t0=performa
   // gravure : plateforme pleine sur la chaussée et les accotements, talus de part et d'autre
   const core0=hw+18,tal0=isR?24:12;let core=core0,tal=tal0,RR=core+tal;const TU=S.filter(q=>q.u).map(q=>q.s);
   for(let i=1;i<S.length;i++){const a=S[i-1],b=S[i];if((a.w||a.v||a.u)&&(b.w||b.v||b.u))continue;if(TU.length){/* devant un tunnel : tranchée étroite, la montagne reste au-dessus de l'entrée */let m=1e9;for(const u of TU)m=Math.min(m,Math.abs(u-b.s));const pr=m<34;core=pr?hw+9:core0;tal=pr?9:tal0;RR=core+tal}const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-RR)/G)),x1=Math.min(NX-1,Math.ceil((Math.max(a.x,b.x)+RR)/G)),z0=Math.max(0,Math.floor((Math.min(a.z,b.z)-RR)/G)),z1=Math.min(NZ-1,Math.ceil((Math.max(a.z,b.z)+RR)/G));
-   const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1;
-   for(let j=z0;j<=z1;j++)for(let ii=x0;ii<=x1;ii++){const x=ii*G,z=j*G,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)),d=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);if(d>RR)continue;const k=j*NX+ii;if(ORIG[k]<.3)continue;
+   const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,ax=a.x,az=a.z,R2=RR*RR*(1+1e-9);
+   for(let j=z0;j<=z1;j++)for(let ii=x0;ii<=x1;ii++){const x=ii*G,z=j*G;let t=((x-ax)*dx+(z-az)*dz)/l2;t=t<0?0:t>1?1:t;const ex=x-ax-dx*t,ez=z-az-dz*t,d2=ex*ex+ez*ez;if(d2>R2)continue;const d=Math.sqrt(d2);if(d>RR)continue;const k=j*NX+ii;if(ORIG[k]<.3)continue;
     const y=a.y+(b.y-a.y)*t;if(d<=core){const wc=1/(1+d);SUM[k]+=y*wc;WT[k]+=wc}else{const w=Math.pow(1-(d-core)/tal,1.5);if(w>TW[k]){TW[k]=w;TY[k]=y}}}}}
  // application : plateforme = moyenne pondérée des profils ; talus = mélange avec le terrain naturel
  let n=0;for(let k=0;k<SUM.length;k++){let v;if(WT[k]>0)v=SUM[k]/WT[k];else if(TW[k]>0)v=ORIG[k]*(1-TW[k])+TY[k]*TW[k];else continue;H0[k]=v;Hh[k]=v;n++}

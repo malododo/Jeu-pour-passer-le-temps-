@@ -51,7 +51,7 @@ function metroKioskGeo(){const g=new Geo(),gr=C('#2f5a3e'),dk=C('#1f2a24'),am=C(
  g.box(null,-3.1,2.8,0,.14,.55,3.2,gr);g.box(null,-3.05,2.86,0,.06,.4,2.6,wh);for(let i=0;i<g.p.length;i+=3){g.p[i]*=.7;g.p[i+2]*=.7}return g}
 function metroTrainGeo(v){const g=new Geo(),L=v.len,gn=C('#3f6b4a'),rd=C('#8a2f25'),win=C('#2a3440');g.box(null,0,.3,0,L,3,2.5,v.id==='met1'?gn:C('#d9dcd6'));for(const s of[-1,1])g.box(null,0,1.9,s*1.26,L*.9,.9,.05,win);g.box(null,0,.3,0,L*.98,.5,2.55,v.id==='met1'?rd:C('#2c5ea8'));return g}
 {const _bg=busGeo;busGeo=function(v){return v.m==='metro'?metroTrainGeo(v):_bg(v)}}
-{const _bm=buildModels;buildModels=function(){_bm();MOD.metroK=E.mesh(metroKioskGeo());for(const v of RVEH)if(v.m==='metro'&&!MOD.bus[v.id])MOD.bus[v.id]=E.mesh(busGeo(v))}}
+{const _bm=buildModels;buildModels=function(){_bm();MOD.metroK=E.mesh(metroKioskGeo());for(const v of RVEH)if(v.m==='metro'&&!(v.id in MOD.bus))MOD.bus[v.id]=()=>E.mesh(busGeo(v))}}
 {const _sm=stopMats;stopMats=function(){_sm();if(!MOD.metroK)return;const ms=[...RD.stops.values()].filter(s=>s.m==='metro');E.inst(MOD.metroK,ms.length);for(const st of ms)E.put(MOD.metroK,M4.trs(st.x,W.hAt(st.x,st.z)+.05,st.z,-st.ang,1,1,1),1,1,1,1);E.flush(MOD.metroK)}}
 /* surimpression : rames visibles en pointillés sur le tracé quand on regarde la ville */
 function metroOverlay(oc,far){if(far>9000)return;for(const b of G.buses){const v=RVEHI[b.v];if(!v||v.m!=='metro'||!b.pos)continue;const[x,,z]=b.pos[0],p=E.proj(x,W.hAt(x,z)+2,z);if(!p||p.w>far*2.6+1800)continue;const l=G.lines.find(o=>o.id===b.line);

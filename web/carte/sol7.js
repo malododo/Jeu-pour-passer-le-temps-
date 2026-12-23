@@ -64,7 +64,7 @@ SOL.crop=function(cls,reg,id){if(cls===K.vigne)return id<.82?'vigne':'ble';if(cl
  for(const t of tw){const R=t.Rs*1.15+12;ranger(t.x,t.z,R,[t.x,t.z,R,1])}for(const d of this.inds)ranger(d.x,d.z,75,[d.x,d.z,75,0]);for(const m of this.marks)ranger(m.x,m.z,40,[m.x,m.z,40,0]);
  const pris=(px,pz)=>{const L=BK[Math.floor(pz/CB)*BW+Math.floor(px/CB)];if(!L)return false;for(let i=0;i<L.length;i++){const q=L[i],dx=q[0]-px,dz=q[1]-pz;if(q[3]?dx*dx+dz*dz<q[2]*q[2]:Math.abs(dx)<q[2]&&Math.abs(dz)<q[2])return true}return false};
  const busy=(px,pz,rr=7)=>pris(px,pz)||RD.near(px,pz,rr)||(typeof PONT!=='undefined'&&PONT.deckAt(px,pz)!=null);
- const add=(x,z,s,t,extra)=>{this.trees.push(Object.assign({x,z,s,t,c:r(),ok:true},extra||{}))};
+ const add=(x,z,s,t,extra)=>{const o={x,z,s,t,c:r(),ok:true};this.trees.push(extra?Object.assign(o,extra):o)};
  const TS=(navigator.deviceMemory&&navigator.deviceMemory<=4)?30:25;
  // forêts : massifs denses, lisières plus claires, clairières ; essences selon la région et l'altitude
  const ncl=mkNoise(this.seed+41);

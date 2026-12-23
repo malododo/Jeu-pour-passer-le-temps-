@@ -54,7 +54,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   /* nouvelles parties : deux carrefours à moins de 12 m n'en font plus qu'un (fini les petits bouts de rue et les carrefours qui se chevauchent) */
   if(W.gv>=5){const recum=e=>{let c=0;e.cum=[0];for(let i=1;i<e.pts.length;i++){c+=Math.hypot(e.pts[i].x-e.pts[i-1].x,e.pts[i].z-e.pts[i-1].z);e.cum.push(c)}e.len=c};
    for(let pass=0;pass<3;pass++){let ch=0;for(const e of this.edges){if(e.dead||e.kind!=='rue'||e.len>=12||e.a===e.b)continue;const A=this.nodes[e.a],B=this.nodes[e.b];if(!A.town||A.town!==B.town)continue;
-     const mx=(A.x+B.x)/2,mz=(A.z+B.z)/2;e.dead=true;A.e=A.e.filter(id=>id!==e.id);B.e=B.e.filter(id=>id!==e.id);
+     const rv=n=>n.e.some(id=>this.edges[id].riv),mm=rv(A)?A:rv(B)?B:{x:(A.x+B.x)/2,z:(A.z+B.z)/2},mx=mm.x,mz=mm.z;/* la route du bord de mer ne bouge pas */e.dead=true;A.e=A.e.filter(id=>id!==e.id);B.e=B.e.filter(id=>id!==e.id);
      for(const id of B.e){const f=this.edges[id];if(f.a===B.id)f.a=A.id;if(f.b===B.id)f.b=A.id;A.e.push(id)}B.e=[];B.dead=true;A.x=mx;A.z=mz;
      for(const id of A.e){const f=this.edges[id];if(f.a===f.b){f.dead=true;continue}if(f.a===A.id)f.pts[0]={x:mx,z:mz};if(f.b===A.id)f.pts[f.pts.length-1]={x:mx,z:mz};recum(f)}
      // deux rues entre les mêmes carrefours : on garde la plus courte
@@ -78,8 +78,13 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   // les extrémités des routes restent reliées au centre
   for(const e of this.edges)if(e.kind==='route')for(const nid of[e.a,e.b]){let n=this.nodes[nid],t=n.town;if(!t)continue;let g=0;while(g++<30){let best=null,bd=Math.hypot(n.x-t.x,n.z-t.z);for(const id of n.e){const f=this.edges[id];if(f.kind!=='rue')continue;const o=this.nodes[f.a===n.id?f.b:f.a],d=Math.hypot(o.x-t.x,o.z-t.z);if(d<bd){bd=d;best=[f,o]}}if(!best||best[0].on)break;best[0].on=true;n=best[1]}}
   this.mkGrid()},
- mkGrid(){const g=new Map();for(const e of this.edges){if(e.cut||!e.on)continue;for(const q of e.pts){const k=((q.x/20)|0)*1000+((q.z/20)|0);let a=g.get(k);if(!a)g.set(k,a=[]);a.push(q)}}this.grid=g},
- near(x,z,r){const g=this.grid;if(!g)return false;for(let i=Math.floor((x-r)/20);i<=Math.floor((x+r)/20);i++)for(let j=Math.floor((z-r)/20);j<=Math.floor((z+r)/20);j++){const a=g.get(i*1000+j);if(a)for(const q of a)if(Math.abs(q.x-x)<r&&Math.abs(q.z-z)<r)return true}return false},
+ mkGrid(){/* refaite seulement quand on la consulte */if(this.grid)this.grid.vieux=true;else this.faireGrille()},
+ faireGrille(){const X=Math.ceil(WD.MW/20)+2,Z=Math.ceil(WD.MD/20)+2,N=X*Z;let g=this.grid;if(!g||g.X!==X||g.Z!==Z)g=this.grid={X,Z,st:new Int32Array(N+1),pt:[]};const st=g.st;st.fill(0);let n=0;
+  for(const e of this.edges){if(e.cut||!e.on)continue;const P=e.pts;for(let i=0;i<P.length;i++){const q=P[i];let a=(q.x/20)|0,b=(q.z/20)|0;a=a<0?0:a>=X?X-1:a;b=b<0?0:b>=Z?Z-1:b;st[a*Z+b]++;n++}}
+  for(let k=1;k<=N;k++)st[k]+=st[k-1];const pt=new Array(n);
+  for(const e of this.edges){if(e.cut||!e.on)continue;const P=e.pts;for(let i=0;i<P.length;i++){const q=P[i];let a=(q.x/20)|0,b=(q.z/20)|0;a=a<0?0:a>=X?X-1:a;b=b<0?0:b>=Z?Z-1:b;pt[--st[a*Z+b]]=q}}g.pt=pt;g.vieux=false},
+ near(x,z,r){let g=this.grid;if(!g)return false;if(g.vieux){this.faireGrille();g=this.grid}const X=g.X,Z=g.Z,st=g.st,pt=g.pt;let i0=Math.floor((x-r)/20),i1=Math.floor((x+r)/20),j0=Math.floor((z-r)/20),j1=Math.floor((z+r)/20);i0=i0<0?0:i0>=X?X-1:i0;i1=i1<0?0:i1>=X?X-1:i1;j0=j0<0?0:j0>=Z?Z-1:j0;j1=j1<0?0:j1>=Z?Z-1:j1;
+  for(let i=i0;i<=i1;i++)for(let k=st[i*Z+j0],f=st[i*Z+j1+1];k<f;k++){const q=pt[k],dx=q.x-x,dz=q.z-z;if(dx<r&&dx>-r&&dz<r&&dz>-r)return true}return false},
  /* profil des ponts : le tablier part au niveau des quais/berges (pas de marche au départ) et ne monte que s'il faut laisser passer les bateaux */
  bridgeProf(){const BG=new Map(),put=(x,z,y)=>{const k=((x/30)|0)*1000+((z/30)|0);let a=BG.get(k);if(!a)BG.set(k,a=[]);a.push({x,z,y})};
   for(const e of this.edges){if(e.dead||!e.pts||e.pts.length<2)continue;const S=[];for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/2));for(let k=(i===1?0:1);k<=n;k++){const x=a.x+(b.x-a.x)*k/n,z=a.z+(b.z-a.z)*k/n;S.push({x,z,w:W.h0At(x,z)<.5})}}
@@ -138,8 +143,8 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
   /* grille des chaussées : un trottoir ne se dessine jamais sur la chaussée d'une autre rue */
   const CG=20,cgrid=new Map(),RWc=e=>e.av?5.4:e.ru?2.4:e.kind==='rue'?3.6:RDhw(e,3.1);
   for(const e of this.edges){if(e.cut||!e.on||e.dead)continue;const w=RWc(e)+.2;for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i];const x0=Math.floor((Math.min(a.x,b.x)-w)/CG),x1=Math.floor((Math.max(a.x,b.x)+w)/CG),z0=Math.floor((Math.min(a.z,b.z)-w)/CG),z1=Math.floor((Math.max(a.z,b.z)+w)/CG);
-   for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const k=gx*100000+gz;let L=cgrid.get(k);if(!L)cgrid.set(k,L=[]);L.push([a.x,a.z,b.x,b.z,w,e.id])}}}
-  const onRoad=(x,z,eid)=>{const L=cgrid.get(Math.floor(x/CG)*100000+Math.floor(z/CG));if(!L)return false;for(const[ax,az,bx,bz,w,id]of L){if(id===eid)continue;const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),px=ax+dx*f-x,pz=az+dz*f-z;if(px*px+pz*pz<w*w)return true}return false};
+   for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const k=gx*100000+gz;let L=cgrid.get(k);if(!L)cgrid.set(k,L=[]);L.push(a.x,a.z,b.x,b.z,w,e.id)}}}
+  const onRoad=(x,z,eid)=>{const L=cgrid.get(Math.floor(x/CG)*100000+Math.floor(z/CG));if(!L)return false;for(let m=0;m<L.length;m+=6){if(L[m+5]===eid)continue;const ax=L[m],az=L[m+1],bx=L[m+2],bz=L[m+3],w=L[m+4],dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),px=ax+dx*f-x,pz=az+dz*f-z;if(px*px+pz*pz<w*w)return true}return false};
   /* triangle toujours tourné vers le ciel (sinon il paraît sombre) */
   const triUp=(a,b,c,col)=>{const ux=b[0]-a[0],uz=b[2]-a[2],vx=c[0]-a[0],vz=c[2]-a[2];if(uz*vx-ux*vz<0)g.tri(null,a,c,b,col);else g.tri(null,a,b,c,col)};
   /* grand triangle découpé en petits morceaux qui suivent tous le sol (plus de sol qui perce au milieu d'un carrefour ou d'un angle de trottoir) */
@@ -203,7 +208,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
    // angles de trottoir (et bordure) entre deux rues voisines
    if(town&&rueN)for(const c of J.C){const p=c.p,q=c.q;if(p.s<=p.w&&q.s<=q.w)continue;if(c.ci.far||c.co.far)continue;const pm={x:n.x+p.ux*p.t,z:n.z+p.uz*p.t},qm={x:n.x+q.ux*q.t,z:n.z+q.uz*q.t};
     const P1={x:pm.x+p.lx*p.w,z:pm.z+p.lz*p.w},P2={x:pm.x+p.lx*p.s,z:pm.z+p.lz*p.s},Q2={x:qm.x-q.lx*q.s,z:qm.z-q.lz*q.s},Q1={x:qm.x-q.lx*q.w,z:qm.z-q.lz*q.w},O=c.co,I=c.ci;
-    {let bad=false;for(const v of[O,P2,Q2,{x:(I.x+O.x)/2,z:(I.z+O.z)/2}]){const L=cgrid.get(Math.floor(v.x/CG)*100000+Math.floor(v.z/CG));if(L)for(const[ax,az,bx,bz,w,id]of L){if(id===p.e.id||id===q.e.id)continue;const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((v.x-ax)*dx+(v.z-az)*dz)/l2)),px=ax+dx*f-v.x,pz=az+dz*f-v.z;if(px*px+pz*pz<(w-.6)*(w-.6)){bad=true;break}}if(bad)break}if(bad)continue}
+    {let bad=false;for(const v of[O,P2,Q2,{x:(I.x+O.x)/2,z:(I.z+O.z)/2}]){const L=cgrid.get(Math.floor(v.x/CG)*100000+Math.floor(v.z/CG));if(L)for(let m=0;m<L.length;m+=6){const id=L[m+5];if(id===p.e.id||id===q.e.id)continue;const ax=L[m],az=L[m+1],bx=L[m+2],bz=L[m+3],w=L[m+4],dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((v.x-ax)*dx+(v.z-az)*dz)/l2)),px=ax+dx*f-v.x,pz=az+dz*f-v.z;if(px*px+pz*pz<(w-.6)*(w-.6)){bad=true;break}}if(bad)break}if(bad)continue}
     const arc=ARC[J.C.indexOf(c)],curb=[P1,...arc,Q1],poly=[P2,...curb,Q2];for(let i=0;i<poly.length-1;i++)triFine(O,poly[i],poly[i+1],.015,sideC)
     // bordure qui suit l'arrondi
     strip(curb,.18,.03,curbC)}
@@ -312,7 +317,7 @@ function planRoad(a,b){const L=Math.hypot(b.x-a.x,b.z-a.z),res={a,b,ok:true,why:
 function rdNode(x,z){const n={id:RD.nodes.length,x,z,e:[]};RD.nodes.push(n);return n}
 function rdEdge(a,b,pts,kind){const e={id:RD.edges.length,a:a.id,b:b.id,pts,kind,cut:false,scut:false,rcut:false,on:true,user:true};let c=0;e.cum=[0];for(let i=1;i<pts.length;i++){c+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);e.cum.push(c)}e.len=c;RD.edges.push(e);a.e.push(e.id);b.e.push(e.id);return e}
 function rdSplit(e,i){const n=rdNode(e.pts[i].x,e.pts[i].z),A=RD.nodes[e.a],B=RD.nodes[e.b],ci=e.cum[i];
- const e1=rdEdge(A,n,e.pts.slice(0,i+1),e.kind),e2=rdEdge(n,B,e.pts.slice(i),e.kind);e1.user=e2.user=!!e.user;
+ const e1=rdEdge(A,n,e.pts.slice(0,i+1),e.kind),e2=rdEdge(n,B,e.pts.slice(i),e.kind);e1.user=e2.user=!!e.user;for(const k of['av','main','ru','rank','isle','rempart','riv','dist','ever'])if(e[k]!=null)e1[k]=e2[k]=e[k];
  e.dead=e.cut=true;e.on=false;A.e=A.e.filter(id=>id!==e.id);B.e=B.e.filter(id=>id!==e.id);
  for(const st of RD.stops.values())if(st.e===e.id){if(st.s<=ci){st.e=e1.id}else{st.e=e2.id;st.s-=ci}}return n}
 function applyRoad(p){const end=s=>s.kind==='node'?s.n:s.kind==='edge'&&!s.e.dead?rdSplit(s.e,s.i):rdNode(s.x,s.z);

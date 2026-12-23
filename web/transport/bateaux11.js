@@ -111,5 +111,5 @@ for(const id in S){const q=S[id],v=RVEHI[id];if(v){v.n=q.n;v.y=q.y;v.len=q.L;if(
 RVEH.sort((a,b)=>a.y-b.y);
 V11.bateaux=S;
 {const _b=fleetGeo;fleetGeo=function(v){if(S[v.id]&&typeof roundBox==='function'){const g=new Geo();F[v.id](g);return g}return _b(v)}}
-{const _b=buildModels;buildModels=function(){_b();if(E.toon)for(const v of RVEH)if(v.m==='eau'&&S[v.id])try{const g=new Geo();F[v.id](g);MOD.bus[v.id]=E.mesh(g)}catch(e){console.error('bateau',v.id,e)}}}
+{const _b=buildModels;buildModels=function(){_b();if(E.toon)for(const v of RVEH)if(v.m==='eau'&&S[v.id])MOD.bus[v.id]=()=>{const g=new Geo();F[v.id](g);return E.mesh(g)}}}
 })();

@@ -3,6 +3,8 @@
 const MOD={};
 function cylZ(g,m,x,y,z,r,len,seg,col){const rot=new Float32Array([1,0,0,0,0,0,1,0,0,-1,0,0,x,y,z-len/2,1]);return g.cyl(m?M4.mul(m,rot):rot,0,0,0,r,r,len,seg,col)}
 
+/* réserve de modèles : chacun n'est fabriqué qu'à sa première utilisation ($ = contenu brut, sans rien fabriquer) */
+const reserve=()=>{const s=Object.create(null);return new Proxy(s,{get(o,k){if(k==='$')return s;const v=o[k];if(typeof v!=='function')return v;let m=null;try{m=v()}catch(e){console.error('modèle',String(k),e)}if(!m&&v.avant)m=typeof v.avant==='function'?v.avant():v.avant;return o[k]=m},set(o,k,v){if(typeof v==='function')v.avant=o[k];o[k]=v;return true}})};
 function buildModels(){
  /* arbres */
  let g=new Geo();g.cyl(null,0,0,0,.38,.22,4,6,C('#4e3b2b'));g.cyl(M4.trs(0,3.2,0,0,1,1,1),0,0,0,.16,.08,2.2,4,C('#4e3b2b'));g.ball(null,0,5.9,0,3.1,C('#557f38',1),7);g.ball(null,1.6,5,.8,2.3,C('#4d7633',1),6);g.ball(null,-1.4,5.2,-.9,2.2,C('#5e8a3e',1),6);g.ball(null,.3,7.3,-.4,2,C('#64923f',1),6);MOD.treeD=E.mesh(g);
@@ -36,8 +38,8 @@ function buildModels(){
  /* industries */
  MOD.ind={};for(const t of Object.keys(INDT))MOD.ind[t]=E.mesh(indGeo(t));
  /* véhicules */
- MOD.veh={};MOD.load={};
- for(const v of VEH){MOD.veh[v.id]=E.mesh(vehGeo(v))}
+ MOD.veh=reserve();MOD.load={};
+ for(const v of VEH){MOD.veh[v.id]=()=>E.mesh(vehGeo(v))}
  g=new Geo();g.box(null,0,2.2,0,1,1,2.2,C('#1b1b1b'),C('#141414'));MOD.load.charbon=E.mesh(g);
  g=new Geo();for(let k=0;k<6;k++)g.cylX(null,0,1.9+(k%3)*.62+(k>2?.5:0),(k%3-1)*.62,.32,1,5,C('#a0703c'));MOD.load.bois=E.mesh(g);
  g=new Geo();g.box(null,0,2.9,0,1,.6,2.1,C('#d9b449'));MOD.load.cereales=E.mesh(g);
@@ -45,7 +47,7 @@ function buildModels(){
  g=new Geo();for(let k=0;k<4;k++)g.box(null,0,1.55+Math.floor(k/2)*.45,(k%2-.5)*1.2,1,.4,.9,C('#8c98a3'));MOD.load.acier=E.mesh(g);
  MOD.mark={};for(const t of['notredame','cathedrale','eglise','chapelle','mairie','beffroi','halle','chateau_eau','moulin','chateau','phare','tour_fer','arc'])lazyMark(t);
  g=new Geo();for(let k=0;k<4;k++){const a=k*Math.PI/2,c=Math.cos(a),s2=Math.sin(a);const m=new Float32Array([1,0,0,0,0,c,s2,0,0,-s2,c,0,0,0,0,1]);const wd=C('#6b4a30');g.box(m,0,0,0,.28,8.2,.32,wd);for(const z of[.25,1.75])g.box(m,0,1.4,z,.1,6.7,.1,wd);for(let y=1.4;y<=8.1;y+=.75)g.box(m,0,y,1,.1,.08,1.6,wd);g.box(m,.06,1.6,1,.04,6.2,1.4,C('#efe6d0'))}g.cyl(null,0,0,0,.4,.4,.5,8,C('#4a3a2a'));MOD.blades=E.mesh(g);
- MOD.bus={};for(const v of RVEH)MOD.bus[v.id]=E.mesh(busGeo(v));
+ MOD.bus=reserve();for(const v of RVEH)MOD.bus[v.id]=()=>E.mesh(busGeo(v));
  g=new Geo();g.box(null,0,0,0,.25,1.3,.25,C('#d8d8d8'));g.box(null,0,0,0,.4,.3,.4,C('#555555'));g.box(null,0,1.3,0,.3,1.6,.3,C('#e6e6e6'));g.box(null,0,2.9,0,.9,.05,.08,C('#c8372d'));MOD.bpost=E.mesh(g);
  g=new Geo();for(let k=0;k<6;k++)g.box(null,.2+k*.66+.33,-.06,0,.66,.12,.1,k%2?C('#f2f2f2'):C('#d32f2f'));MOD.barm=E.mesh(g);
  g=new Geo();g.box(null,-.2,2.2,0,.12,.35,.35,C('#ffffff',1));g.box(null,-.2,2.2,.42,.12,.35,.35,C('#ffffff',1));MOD.blight=E.mesh(g);

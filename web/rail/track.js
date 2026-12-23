@@ -160,7 +160,7 @@ function buildStation(st){
  const pad=18,cs=[];for(const[u,v]of[[r.x0,r.z0],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z1]])cs.push([st.x+f.d[0]*u+f.s[0]*v,st.z+f.d[1]*u+f.s[1]*v]);
  const i0=Math.max(0,Math.floor((Math.min(...cs.map(c=>c[0]))-pad)/G)),i1=Math.min(NX-1,Math.ceil((Math.max(...cs.map(c=>c[0]))+pad)/G)),j0=Math.max(0,Math.floor((Math.min(...cs.map(c=>c[1]))-pad)/G)),j1=Math.min(WD.NZ-1,Math.ceil((Math.max(...cs.map(c=>c[1]))+pad)/G));
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const[u,v]=toLocal(st,i*G,j*G);const du=Math.max(0,r.x0-u,u-r.x1),dv=Math.max(0,r.z0-v,v-r.z1),d=Math.hypot(du,dv),w=1-sstep(2,pad,d),k=j*NX+i;
-  if(W.H0[k]<-.2)continue;W.Hh[k]=W.Hh[k]*(1-w)+yb*w}
+  if(W.H0[k]<-.2)continue;W.Hh[k]=W.Hh[k]*(1-w)+yb*w;if(d>0&&W.gv>=7)W.Hh[k]=Math.min(W.Hh[k],Math.max(C7.rive(i*G,j*G,W.Hh[k]),W.H0[k]))}
  W.refreshTerrain(i0-1,j0-1,i1+1,j1+1,true);
  st.segs=[];st.nodes=[];const half=VQ.demi(st);
  for(let k=0;k<st.n;k++){const off=VQ.v(st,k),ax=st.x+f.s[0]*off-f.d[0]*st.len/2,az=st.z+f.s[1]*off-f.d[1]*st.len/2,bx=ax+f.d[0]*st.len,bz2=az+f.d[1]*st.len;

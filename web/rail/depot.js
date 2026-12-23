@@ -15,6 +15,7 @@ const DEPOT={bus:{n:'Dépôt de bus',cost:25000,w:34,l:24,lv:1},rail:{n:'Dépôt
   for(let x=-16;x<=16;x+=6.4)for(const s of[-1,1])rb(g,x,3.2,s*11.05,3,2.6,.2,.5,GL);g.cyl(null,-14,0,-8,1.1,.8,19,10,C('#9a4b38'));g.cyl(null,-14,19,-8,1.25,1.25,.8,10,DK);
   MOD.depot.rail=E.mesh(g)}}
 
+window.__depots=()=>G.depots||[];
 function depotsOf(t){return(G.depots||[]).filter(d=>d.town===t.ti)}
 function depotRect(d){const c=Math.cos(d.ang),s=Math.sin(d.ang),D=DEPOT[d.kind],pts=[];if(W.gv>=7){const Z=d.kind==='rail'?[-15,19]:[-13,17];for(let i=0;i<=8;i++)for(let j=0;j<=6;j++){const u=(i/8-.5)*(D.w+2),v=Z[0]+(Z[1]-Z[0])*j/6;pts.push({x:d.x+c*u-s*v,z:d.z+s*u+c*v})}return pts}for(let u=-D.w/2;u<=D.w/2;u+=6)for(let v=-D.l/2;v<=D.l/2+8;v+=6)pts.push({x:d.x+c*u-s*v,z:d.z+s*u+c*v});return pts}
 function depotCheck(x,z,kind){const D=DEPOT[kind];let t=null,bd=1e9;for(const o of W.towns){const dd=Math.hypot(o.x-x,o.z-z);if(dd<o.Rs*1.15&&dd<bd){bd=dd;t=o}}if(!t)return{why:'Un dépôt se construit dans une ville'};

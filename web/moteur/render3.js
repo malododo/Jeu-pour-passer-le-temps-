@@ -13,7 +13,7 @@ const texReady=0;
 {const mk=D=>{const t=new T.DataTexture(D,4,4,T.RGBAFormat,T.UnsignedByteType);t.minFilter=t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;return t};U3.uUA={value:null};U3.uUB={value:null};U3.uUW={value:new T.Vector4(0,0,1,0)};
 E.urbTex=(A,B,n,ox,oz,S)=>{for(const[k,D]of[['uUA',A],['uUB',B]]){let t=U3[k].value;if(!t||t.image.width!==n){t=mk(D);t.image={data:D,width:n,height:n};U3[k].value=t}t.needsUpdate=true}U3.uUW.value.set(ox,oz,S,1)};E.urbOn=v=>{U3.uUW.value.w=v}}
 window.__U3=U3;E.solTex=function(D,w,h){const t=new T.DataTexture(D,w,h,T.RGBAFormat,T.UnsignedByteType);t.minFilter=T.NearestFilter;t.magFilter=T.NearestFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;t.needsUpdate=true;U3.uSolT.value=t;U3.uMap.value.set((w-1)*(C7.grid?C7.grid.CG:50),(h-1)*(C7.grid?C7.grid.CG:50))};
-E.townMask=function(M,w,h,mw,md){let t=U3.uTMk.value;if(!t||t.image.width!==w||t.image.height!==h){t=new T.DataTexture(M,w,h,T.RedFormat,T.UnsignedByteType);t.minFilter=T.LinearFilter;t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;U3.uTMk.value=t}else t.image.data=M;t.needsUpdate=true;U3.uMS.value.set(mw,md);U3.uTMon.value=1};
+E.townMask=function(M,w,h,mw,md){let t=U3.uTMk.value;if(!t||t.image.width!==w||t.image.height!==h){t=new T.DataTexture(M,w,h,T.RedFormat,T.UnsignedByteType);t.minFilter=T.LinearFilter;t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;t.onUpdate=()=>{t.image.data=null};U3.uTMk.value=t}else t.image.data=M;t.needsUpdate=true;U3.uMS.value.set(mw,md);U3.uTMon.value=1};
 /* Feuillage : texture générée au lancement (amas de feuilles, rameaux de sapin, écorce) */
 U3.uLeaf={value:null};(function(){const W=512,H=256,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
  const leafCol=(l)=>{const g=84+l*72+r()*24,rr=g*(.64+r()*.16),b=g*(.42+r()*.1);return`rgb(${rr|0},${g|0},${b|0})`};
@@ -53,7 +53,7 @@ const SEG1=`
    // herbe cartoon : verts francs et variés, plus sombres dans les creux
    {vec3 gg=pow(mix(mix(vec3(.45,.68,.26),vec3(.6,.77,.32),d1),vec3(.34,.56,.21),smoothstep(.45,.85,vn(vW.xz*.03+5.))),vec3(2.2))*(.93+.14*d4)*(.95+.1*d3);float isg=smoothstep(-.04,.12,c.g-max(c.r,c.b)*.9)*(1.-smoothstep(.2,.4,sl))*(1.-beach);c=mix(c,gg*(.92+.16*smoothstep(.3,.8,vn(vW.xz*.013))),isg*.62);}
    float fld=0.;
-   if(uRG>.5){/* refonte : parcellaire par terroir et par région, lu sur la carte d'occupation du sol */
+   if(uRG>.5){float pxw=max(length(dFdx(vW.xz)),length(dFdy(vW.xz)));/* refonte : parcellaire par terroir et par région, lu sur la carte d'occupation du sol */
     vec4 so=texture(uSolT,vW.xz/uMap);float cls=floor(so.g*255./20.+.5),reg=floor(so.r*255./25.+.5);
     vec2 tq=vW.xz/uMap*(vec2(textureSize(uSolT,0))-1.);vec2 ti0=floor(tq),tf=tq-ti0;vec2 ts=vec2(textureSize(uSolT,0));
     float fm=mix(mix(texture(uSolT,(ti0+.5)/ts).b,texture(uSolT,(ti0+vec2(1.5,.5))/ts).b,tf.x),mix(texture(uSolT,(ti0+vec2(.5,1.5))/ts).b,texture(uSolT,(ti0+1.5)/ts).b,tf.x),tf.y);
@@ -65,7 +65,7 @@ const SEG1=`
      float k=0.;/* 1 blé 2 orge 3 colza 4 betterave 5 labour 6 pré 7 vigne 8 lavande 9 olive 10 friche 11 verger 12 garrigue 13 forêt 14 alpage 15 marais */
      if(cls<1.5){if(pro)k=id<.3?7.:id<.5?1.:id<.62?8.:id<.78?9.:10.;else k=id<.35?1.:id<.5?2.:id<.62?3.:id<.76?4.:id<.88?5.:6.;}
      else if(cls<2.5)k=6.;else if(cls<3.5)k=id<.72?6.:id<.86?11.:1.;else if(cls<4.5)k=id<.82?7.:1.;else if(cls<5.5)k=id<.62?8.:id<.82?1.:10.;
-     else if(cls<6.5)k=id<.6?9.:id<.75?7.:10.;else if(cls<7.5)k=12.;else if(cls<8.5)k=13.;else if(cls<9.5)k=14.;else k=15.;
+     else if(cls<6.5)k=id<.6?9.:id<.75?7.:10.;else if(cls<7.5)k=12.;else if(cls<8.5)k=13.;else if(cls<9.5)k=14.;else k=pro?15.:6.;
      float vr=hu(int(id*9973.),3)-.5;
      if(k<1.5)cr=vec3(.86,.74,.38);else if(k<2.5)cr=vec3(.82,.78,.5);else if(k<3.5)cr=vec3(.93,.84,.26);else if(k<4.5)cr=vec3(.36,.56,.26);else if(k<5.5){cr=soil;rows=true;rp=1.1;ra=soil*.86;rb=soil*1.06;}
      else if(k<6.5)cr=mix(vec3(.5,.64,.33),vec3(.58,.69,.37),id);else if(k<7.5){rows=true;rp=1.9;ra=vec3(.3,.46,.2);rb=soil;cr=soil;}else if(k<8.5){rows=true;rp=1.6;ra=vec3(.5,.37,.78);rb=vec3(.62,.6,.42);cr=ra;}
@@ -79,8 +79,8 @@ const SEG1=`
       else if(k>7.5&&k<8.5){ra=m>4.9&&m<7.9?ra:vec3(.52,.58,.42);}
       else if(k>5.5&&k<6.5){cr=mix(cr,m>2.&&m<5.?vec3(.46,.72,.27):m>5.8&&m<8.6?vec3(.68,.7,.36):cr,.55);}}
      cr*=1.+vr*.14;{float lu=dot(cr,vec3(.3,.55,.15));cr=clamp(mix(vec3(lu),cr,1.22),0.,1.);}/* couleurs douces mais franches (bible) */
-     if(rows){float s=sin(rv*6.2832/rp);cr=mix(rb,ra,smoothstep(-.2,.35,s));}
-     if(k<1.5||k>1.5&&k<3.5)cr*=.94+.06*sin(rv*6.2832/.9);
+     if(rows){float s=sin(rv*6.2832/rp);cr=mix(mix(rb,ra,.47),mix(rb,ra,smoothstep(-.2,.35,s)),1.-smoothstep(.14,.36,pxw/rp));}
+     if(k<1.5||k>1.5&&k<3.5)cr*=.94+.06*sin(rv*6.2832/.9)*(1.-smoothstep(.12,.32,pxw/.9));
      cr=pow(cr,vec3(2.2))*(.9+.18*vn(vW.xz*.05));
      // haies du bocage, lisières herbeuses, chemins ruraux entre les terroirs
      if(cls>2.5&&cls<3.5)cr=mix(pow(vec3(.2,.37,.16),vec3(2.2)),cr,smoothstep(1.2,2.4,ed));else if(k<12.5)cr=mix(pow(vec3(.5,.6,.33),vec3(2.2)),cr,smoothstep(.4,1.,ed));
@@ -303,7 +303,7 @@ Object.assign(E,{
   const s=[.55,.62,.45],l=Math.hypot(...s);this.sun=s.map(v=>v/l);return true},
  resize(){const d=this.dpr=Math.min(this.maxDpr||1.6,window.devicePixelRatio||1);this.W=innerWidth;this.H=innerHeight;this.r.setPixelRatio(d);this.r.setSize(this.W,this.H,false);this.cv.width=Math.round(this.W*d);this.cv.height=Math.round(this.H*d);this.compKey=null},
  setHeightMap(H,nx,nz,w,d){const a=new Uint16Array(H.length);for(let i=0;i<H.length;i++)a[i]=T.DataUtils.toHalfFloat(Math.max(-60000,Math.min(60000,H[i])));
-  const t=new T.DataTexture(a,nx,nz,T.RedFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;if(this.hm)this.hm.dispose();this.hm=t;this.mapS=[w,d]},
+  const t=new T.DataTexture(a,nx,nz,T.RedFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null};if(this.hm)this.hm.dispose();this.hm=t;this.mapS=[w,d]},
  /* ---------- maillages ---------- */
  geo(P,N,Cc,I){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,N instanceof Int8Array));g.setAttribute('aC',new T.BufferAttribute(Cc,4,Cc instanceof Uint8Array));g.setIndex(new T.BufferAttribute(I,1));g.computeBoundingSphere();
   /* mobile : une fois la géométrie envoyée à la carte graphique, on libère la copie en mémoire (jamais relue ensuite) */if(!window.__keepGeo){for(const k of['position','normal','aC'])g.getAttribute(k).onUpload(GEO_FREE);g.index.onUpload(GEO_FREE)}return g},

@@ -20,10 +20,10 @@ function headQ(h){return Math.max(.15,Math.min(1,1.3-h/40))}
 /* couverture bâtiment par bâtiment */
 function mobCompute(){const stops=mobStops(),key=stops.map(s=>s.id+':'+(s.served?1:0)+':'+(s.lvl||0)).join(',')+'|'+W.towns.map(t=>townCount(t)>>3).join('.')+'|'+G.lines.map(l=>l.id+':'+l.stops.join('-')+':'+(l.bus?G.buses:G.trains).filter(v=>v.line===l.id).length).join(',');
  if(key===MOB.stamp)return;MOB.stamp=key;MOB.stops=new Map();for(const s of stops)MOB.stops.set(s.id,{pop:0,cen:0,tou:0,byTown:new Map(),q:0,A:0});
- const GS=200,grid=new Map();for(const s of stops){if(!s.served)continue;const k=Math.floor(s.x/GS)+','+Math.floor(s.z/GS);(grid.get(k)||grid.set(k,[]).get(k)).push(s)}
- W.towns.forEach((t,ti)=>{const n=townCount(t),c=t.cum;let covPop=0,tot=0;const R=4;
+ const GS=200,grid=new Map();for(const s of stops){if(!s.served)continue;const k=Math.floor(s.x/GS)*4096+Math.floor(s.z/GS);(grid.get(k)||grid.set(k,[]).get(k)).push(s)}
+ W.towns.forEach((t,ti)=>{const n=townCount(t),c=t.cum;let covPop=0,tot=0;const R=4;if(t._rmS!==t.slots){t._rmS=t.slots;let m=0;for(const S of t.slots)m=Math.max(m,Math.hypot(S.x-t.x,S.z-t.z));t._rm=m}let pres=false;for(const L of grid.values()){if(pres)break;for(const s of L)if(Math.hypot(s.x-t.x,s.z-t.z)<t._rm+1150){pres=true;break}}if(!pres){t.cov=0;return}
   for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const S=t.slots[k],cap=(c[k]-(k?c[k-1]:0))*t.pop/Math.max(1,c[n-1]);tot+=cap;const gi=Math.floor(S.x/GS),gj=Math.floor(S.z/GS);let fs=[],sum=0;
-   for(let a=gi-R;a<=gi+R;a++)for(let b=gj-R;b<=gj+R;b++){const L=grid.get(a+','+b);if(!L)continue;for(const s of L){const r=s.m==='metro'?MOB_R.metro:s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0),f=walkF(Math.hypot(s.x-S.x,s.z-S.z),[r[0]*Lv,r[1]*Lv]);if(f>0){fs.push([s,f]);sum+=f}}}
+   for(let a=gi-R;a<=gi+R;a++)for(let b=gj-R;b<=gj+R;b++){const L=grid.get(a*4096+b);if(!L)continue;for(const s of L){const r=s.m==='metro'?MOB_R.metro:s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0),f=walkF(Math.hypot(s.x-S.x,s.z-S.z),[r[0]*Lv,r[1]*Lv]);if(f>0){fs.push([s,f]);sum+=f}}}
    if(!sum)continue;const F=Math.min(1,sum);covPop+=cap*F;const cen=S.zone==='core'?1:S.zone==='inner'?.5:0;
    for(const[s,f]of fs){const m=MOB.stops.get(s.id),p=cap*F*f/sum;m.pop+=p;m.cen+=p*cen;m.byTown.set(ti,(m.byTown.get(ti)||0)+p)}}
   t.cov=tot?covPop/tot:0});
@@ -136,7 +136,7 @@ function netStats(){if(netStats.c&&netStats.m===G.month)return netStats.c;mobCom
  const lp=G.hist&&G.hist.length>1?G.hist[G.hist.length-1].pax-G.hist[G.hist.length-2].pax:0;netStats.m=G.month;return netStats.c={share:tot?cov/tot:0,pax:Math.max(0,lp)}}
 {const _h=hud;hud=function(){_h.apply(this,arguments);if(!(W.gv>=6))return;let c=document.getElementById('netC');const L=document.getElementById('chipL');if(!L)return;
  if(!c){c=document.createElement('span');c.id='netC';c.className='netc';c.title='Voyageurs du dernier mois · part des habitants desservis à pied';const s=document.createElement('span');s.className='tsep';L.append(s,c)}
- if(hud._t&&performance.now()-hud._t<1500)return;hud._t=performance.now();const S=netStats(),t='👥 '+(S.pax>=1000?(S.pax/1000).toFixed(S.pax>=1e4?0:1).replace('.',',')+' k':S.pax)+' · '+Math.round(S.share*100)+' %';if(c.textContent!==t)c.textContent=t}}
+ if(hud._t&&performance.now()-hud._t<1500)return;hud._t=performance.now();const S=netStats(),t='👥 '+(S.pax>=1000?(S.pax/1000).toFixed(S.pax>=1e4?0:1).replace('.',',')+' k':S.pax)+' · '+Math.round(S.share*100)+' %';}}
 {const st=document.createElement('style');st.textContent='.netc{font:600 12px Barlow,sans-serif;white-space:nowrap;opacity:.92}.covbar{height:8px;border-radius:5px;background:#e6dccb;overflow:hidden;margin:4px 0 8px}.covbar i{display:block;height:100%;background:linear-gradient(90deg,#d9412b,#e0a020 45%,#3a9a4a 75%)}.tips p{margin:4px 0}';document.head.appendChild(st)}
 function townAdvice(t){mobCompute();const n=townCount(t),c=t.cum,K=realPop(t)/Math.max(1,t.pop),sec=new Map(),NAMES=['Est','Sud-Est','Sud','Sud-Ouest','Ouest','Nord-Ouest','Nord','Nord-Est'],stops=mobStops().filter(s=>s.served||s.bus);
  for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const S=t.slots[k],cap=(c[k]-(k?c[k-1]:0))*t.pop/Math.max(1,c[n-1])*K;let F=0;for(const s of stops){if(Math.abs(s.x-S.x)>800||Math.abs(s.z-S.z)>800)continue;const r=s.m==='metro'?MOB_R.metro:s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0);F+=walkF(Math.hypot(s.x-S.x,s.z-S.z),[r[0]*Lv,r[1]*Lv])}

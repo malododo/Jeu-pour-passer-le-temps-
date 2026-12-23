@@ -162,7 +162,7 @@ Object.assign(F,{
  v150:(g,v)=>tgv(g,v,(x,y,h)=>y<1.0?K:(y>1.3&&y<1.75)?C('#cfd6da'):y>2.9&&y<3.1?C('#cfd6da'):C('#1a1d24'),'d',{lisse:1,gr:0,rr:.62,plus:(o,g2,L)=>{for(const s of[-1,1]){o.p(-L*.02,1.95,s*1.47,7,.42,.05,.1,RD);o.p(-L*.02,.55,s*1.3,L*.36,.55,.2,.12,K)}o.p(-L*.28,3.5,0,4.6,.24,1.8,.11,K)}}),
  agv:(g,v)=>tgv(g,v,(x,y,h)=>y<.95?GR:x>v.len/2-5.6&&y>1.2?C('#8a1626'):y>3.2?C('#8a1626'):C('#a81c30'),'v',{car:1,fen:7,lisse:1,panto:1}),
  tgvm:(g,v)=>tgv(g,v,(x,y,h)=>y<1.0?GR:y<1.22?FRAM:BLC,'m',{H:3.95,lisse:1,gr:3,plus:(o,g2,L)=>{for(const s of[-1,1])o.p(-L*.12,1.5,s*1.47,7,.9,.05,.16,C('#c8cfd4'))}}),
- vr:(g,v)=>rtgv(g,v,BLANCB,3.35,0),
+ vr:(g,v)=>rtgv(g,v,(x,y,h)=>y>3.08?GTGV:y>1.62&&y<1.76?C('#2456a8'):BLANCB(x,y,h),3.35,0),
  vtpost:(g,v)=>{const y=C('#f3c021');const q=rtgv(g,v,(x,yy,h)=>yy<1.1?GTGV:yy>3.1?GTGV:y,3.35,2),o=O(g,v.len);for(const s of[-1,1])for(let k=0;k<3;k++){const x=(k-1)*v.len*.28+1;o.p(x,.95,s*1.46,2.5,2.05,.06,.12,C('#d9a616'));for(let e=0;e<4;e++)o.p(x-.9+e*.6,1.05,s*1.5,.06,1.8,.04,.02,C('#b5880f'));o.p(x+1.05,1.75,s*1.51,.12,.45,.05,.05,DK)}return q},
  vthal:(g,v)=>rtgv(g,v,(x,y,h)=>y<1.1?GR:y>2.95?C('#a3182c'):C('#c9cfd4'),3.35,0),
  veuro:(g,v)=>rtgv(g,v,(x,y,h)=>y<1.15?C('#23314f'):y>1.45&&y<1.7?C('#f3c021'):y>3?C('#23314f'):WH,3.2,3),

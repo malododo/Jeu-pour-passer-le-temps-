@@ -13,7 +13,7 @@ const ESP={SAULE:7,POMMIER:8,MELEZE:9,VERT:10,PLATANE:11,ROSEAU:12,BUISSON:13,HE
  /* hêtre : couronne haute, étagée, vert tendre */g=new Geo();g.cyl(null,0,0,0,.36,.26,4,8,C('#9a9488'));for(const[x,y,z,r]of[[0,7.6,0,2],[.9,6.2,.5,2.1],[-1,6,-.4,2.1],[0,4.9,.9,1.8],[.3,4.9,-1.1,1.7]])BO(g,x,y,z,r,r*.8,r,V(.5,.72,.3),8);M[14]=E.mesh(g)}}
 /* berges naturelles, vergers, forêts : ajoute ou change les essences après la plantation générale */
 {const _pt=W.placeTrees;W.placeTrees=function(r){_pt.call(this,r);if(!C7.on()||!C7.rv)return;const T=this.towns,K=SOL.K;
- for(const t of this.trees){if(t.verger){t.t=ESP.POMMIER;t.s*=1.5;continue}if(t.av){t.t=ESP.PLATANE;continue}if(t.hd||t.t>4)continue;const rg=C7.region(t.x,t.z);
+ for(const t of this.trees){if(t.verger){t.t=ESP.POMMIER;t.s*=1.5;continue}if(t.av){if(t.t!==4)t.t=ESP.PLATANE;/* bord de mer : le palmier reste un palmier */continue}if(t.hd||t.t>4)continue;const rg=C7.region(t.x,t.z);
   if(rg==='alp'&&t.t===1&&t.c<.38)t.t=ESP.MELEZE;else if((rg==='pro'||rg==='azu'||rg==='mon')&&t.t===0)t.t=ESP.VERT;else if((rg==='nor'||rg==='idf'||rg==='cen')&&t.t===0&&t.c<.4)t.t=ESP.HETRE}
  const add=(x,z,s,ty)=>this.trees.push({x,z,s,t:ty,c:r(),ok:true});
  for(const rv of C7.rv){const P=rv.P;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L,nz=(b[0]-a[0])/L,n=Math.max(1,Math.round(L/16));

@@ -1,4 +1,4 @@
-/* Ligne d'Horizon — moteur WebGL2 minimal : maillages, instances, ombres, caméra */
+/* Grand Départ — moteur WebGL2 minimal : maillages, instances, ombres, caméra */
 'use strict';
 /* distance rapide : la version native de Math.hypot est 5 à 10 fois plus lente, et elle est appelée des dizaines de millions de fois à la création d'une carte */
 Math.hypot=function(a,b,c){return c===undefined?(b===undefined?Math.abs(a):Math.sqrt(a*a+b*b)):Math.sqrt(a*a+b*b+c*c)};
@@ -37,8 +37,8 @@ class Geo{
  constructor(){this.p=[];this.n=[];this.c=[];this.i=[]}
  get vc(){return this.p.length/3}
  v(m,x,y,z,nx,ny,nz,c){const P=m?M4.xp(m,x,y,z):[x,y,z],N=m?M4.xn(m,nx,ny,nz):[nx,ny,nz];this.p.push(P[0],P[1],P[2]);this.n.push(N[0],N[1],N[2]);this.c.push(c[0],c[1],c[2],c[3])}
- quad(m,a,b,c,d,col){const n=Geo.nrm(a,b,c),k=this.vc;for(const q of[a,b,c,d])this.v(m,q[0],q[1],q[2],n[0],n[1],n[2],col);this.i.push(k,k+1,k+2,k,k+2,k+3)}
- tri(m,a,b,c,col){const n=Geo.nrm(a,b,c),k=this.vc;for(const q of[a,b,c])this.v(m,q[0],q[1],q[2],n[0],n[1],n[2],col);this.i.push(k,k+1,k+2)}
+ quad(m,a,b,c,d,col){if(!m){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.sqrt(x*x+y*y+z*z)||1;x/=l;y/=l;z/=l;const k=this.p.length/3,r=col[0],g=col[1],e=col[2],f=col[3];this.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],d[0],d[1],d[2]);this.n.push(x,y,z,x,y,z,x,y,z,x,y,z);this.c.push(r,g,e,f,r,g,e,f,r,g,e,f,r,g,e,f);this.i.push(k,k+1,k+2,k,k+2,k+3);return}const n=Geo.nrm(a,b,c),k=this.vc;for(const q of[a,b,c,d])this.v(m,q[0],q[1],q[2],n[0],n[1],n[2],col);this.i.push(k,k+1,k+2,k,k+2,k+3)}
+ tri(m,a,b,c,col){if(!m){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.sqrt(x*x+y*y+z*z)||1;x/=l;y/=l;z/=l;const k=this.p.length/3,r=col[0],g=col[1],e=col[2],f=col[3];this.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);this.n.push(x,y,z,x,y,z,x,y,z);this.c.push(r,g,e,f,r,g,e,f,r,g,e,f);this.i.push(k,k+1,k+2);return}const n=Geo.nrm(a,b,c),k=this.vc;for(const q of[a,b,c])this.v(m,q[0],q[1],q[2],n[0],n[1],n[2],col);this.i.push(k,k+1,k+2)}
  static nrm(a,b,c){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l]}
  /* boîte centrée en x,z, base en y */
  box(m,x,y,z,w,h,d,col,top){const a=x-w/2,b=x+w/2,f=z-d/2,g=z+d/2,t=y+h;const ct=top||col;

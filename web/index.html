@@ -1,13 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" id="gd">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Ligne d'Horizon</title>
+<title>Grand Départ</title><link rel="stylesheet" href="interface/ui14.css">
 <meta name="claude:search" content="Jeu de gestion de transports en 3D pour mobile, en paysage : on fonde sa compagnie en 1900 avec des omnibus et des camions, puis on bâtit un réseau ferré avec voies courbes, tunnels, ponts, passages à niveau, gares personnalisables et trains composés jusqu'au TGV. Grande île avec villes à monuments, industries et chaînes de production, missions, événements, jour et nuit. Tycoon de transport dans l'esprit de Transport Fever.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+
 <style>
 :root{color-scheme:dark;--bar:rgba(14,30,22,.93);--bar2:rgba(28,52,38,.95);--ink:#f4eedc;--mute:#aebba5;--acc:#e0552b;--co:#e0552b;--gold:#f0c34a;--card:#f7f2e4;--cink:#1c2a21;--line:#e4dbc6;--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -221,8 +219,8 @@ body.photo #phX{display:block;position:fixed;z-index:30;top:calc(var(--st) + 10p
 </style>
 <div id="title">
   <div class="in">
-    <h1>Ligne d'Horizon</h1>
-    <p>1900 : fonde ta compagnie avec des omnibus et des chariots, puis relie Paris, la Côte d’Azur, les Alpes et la Provence jusqu’à l’ère du TGV.</p>
+    <h1>Grand<br>Départ</h1>
+    <p>Cent ans de voyages, 1900 à 2000</p>
     <p class="regs"><span>🗼 Île-de-France</span><span>🏖 Côte d’Azur</span><span>⛰ Alpes</span><span>🪻 Provence</span></p>
     <small id="load" style="color:#f0c34a;font-weight:600">Génération de la carte…</small>
     <div id="menu0">
@@ -232,7 +230,7 @@ body.photo #phX{display:block;position:fixed;z-index:30;top:calc(var(--st) + 10p
       <small>Un doigt : déplacer et agir · deux doigts : zoomer et tourner · deux doigts vers le haut ou le bas : incliner la vue.</small>
     </div>
     <div id="setup" hidden>
-      <label for="sName">Nom de ta compagnie</label><input type="text" id="sName" maxlength="28" value="Compagnie de l’Horizon">
+      <label for="sName">Nom de ta compagnie</label><input type="text" id="sName" maxlength="28" value="Compagnie du Grand Départ">
       <label>Couleur</label><div class="pal" id="sCol"></div>
       <label>Difficulté</label><div class="seg2" id="sDiff"></div>
       <button class="btn" id="bGo">Commencer</button>
@@ -319,7 +317,7 @@ window.__threeReady=true;
 <script src="routes/ronds7.js"></script>
 <script src="bati/emprises7.js"></script><script src="routes/emprise.js"></script>
 <script src="villes/paris7.js"></script>
-<script src="routes/finir7.js"></script>
+<script src="routes/littoral12.js"></script><script src="routes/epure12.js"></script><script src="routes/finir7.js"></script>
 <script src="villes/jardins7.js"></script>
 <script src="villes/quartiers7.js"></script><script src="bati/gares7.js"></script><script src="villes/monts7.js"></script><script src="carte/industries7.js"></script><script src="decor/outils10.js"></script><script src="decor/commerces10.js"></script><script src="decor/lieux10.js"></script><script src="decor/pays10.js"></script><script src="decor/rues10.js"></script><script src="decor/gares10.js"></script><script src="decor/ports10.js"></script><script src="decor/fetes10.js"></script><script src="decor/maison10.js"></script><script src="decor/tailles10.js"></script><script src="decor/pose10.js"></script>
 <script src="transport/flux.js"></script>
@@ -342,10 +340,10 @@ window.__threeReady=true;
 <script src="eau/grandsponts11.js"></script>
 <script src="rail/depots11.js"></script>
 <script src="rail/equip11.js"></script>
-<script src="bati/ports11.js"></script>
+<script src="bati/ports11.js"></script><script src="bati/plages12.js"></script><script src="bati/promenade12.js"></script>
 <script src="villes/bois11.js"></script>
 <script src="villes/cours11.js"></script>
-<script src="transport/cables11.js"></script>
+<script src="transport/cables11.js"></script><script src="simulation/monde12.js"></script><script src="histoire/chapitres13.js"></script><script src="histoire/recit13.js"></script><script src="histoire/confort13.js"></script><script src="histoire/lignes13.js"></script><script src="interface/images14.js"></script><script src="interface/ui14.js"></script>
 
 
 <style id="hudB">

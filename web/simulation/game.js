@@ -109,7 +109,7 @@ function sellTrain(tr){const ci=consInfo(tr.cons),age=year()-tr.built,val=ci.pri
  CT.tout(tr.id);G.trains=G.trains.filter(t=>t!==tr);return val}
 /* ---------- rendu des trains ---------- */
 function trainMats(){const cnt={},lc={};for(const tr of G.trains){for(const id of tr.cons)cnt[id]=(cnt[id]||0)+1;if(isPP(tr.cons))cnt[tr.cons[0]]=(cnt[tr.cons[0]]||0)+1}
- for(const v of VEH)E.inst(MOD.veh[v.id],cnt[v.id]||0);{let nw=1;for(const k in cnt)if(VEHI[k].k==='wag')nw+=cnt[k];for(const k in MOD.load)E.inst(MOD.load[k],nw)}
+ for(const v of VEH)if(cnt[v.id]||typeof MOD.veh.$[v.id]!=='function')E.inst(MOD.veh[v.id],cnt[v.id]||0);{let nw=1;for(const k in cnt)if(VEHI[k].k==='wag')nw+=cnt[k];for(const k in MOD.load)E.inst(MOD.load[k],nw)}
  const m=new Float32Array(16);
  for(const tr of G.trains){if(!tr.route)continue;const ci=tr.ci||(tr.ci=consInfo(tr.cons)),L=ci.L,liv=C(tr.liv);let o=0;
   const CS=isPP(tr.cons)?[...tr.cons,tr.cons[0]]:tr.cons,nC=tr.cons.length;CS.forEach((id,i)=>{const v=VEHI[id],rear=i>=nC||(i>0&&v.k==='loco'&&TR11.tgv[id]&&VEHI[CS[i-1]].k==='wag');let fa,fb;if(!tr.flip){fa=tr.F-o;fb=fa-v.len}else{fa=tr.F-L+o;fb=fa+v.len}if(rear){const t=fa;fa=fb;fb=t}
@@ -119,7 +119,7 @@ function trainMats(){const cnt={},lc={};for(const tr of G.trains){for(const id o
    const cg=i>=nC?null:tr.cargo[i];if(cg&&cg.q>0&&MOD.load[cg.c]&&!(typeof TR11!=='undefined'&&TR11.F[id])){const s=(v.len-1.6)*Math.min(1,.3+cg.q/v.cap*.7),mm=Float32Array.from(m);mm[0]*=v.len-1.6;mm[1]*=v.len-1.6;mm[2]*=v.len-1.6;
     if(cg.c==='charbon'||cg.c==='cereales'||cg.c==='fer'){const k=.25+.75*cg.q/v.cap;mm[4]*=k;mm[5]*=k;mm[6]*=k}E.put(MOD.load[cg.c],mm,1,1,1,1)}
    o+=v.len+GAP;if(i<nC){tr.pos=tr.pos||[];tr.pos[i]=[cx,cy,cz]}})}
- for(const v of VEH)E.flush(MOD.veh[v.id]);for(const k in MOD.load)E.flush(MOD.load[k])}
+ for(const v of VEH)if(typeof MOD.veh.$[v.id]!=='function')E.flush(MOD.veh[v.id]);for(const k in MOD.load)E.flush(MOD.load[k])}
 function puffMats(dt){const P=G.puffs;for(const p of P){p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.gr){p.vy-=p.gr*dt;p.r+=dt*(p.dr||0)}else{p.vy*=.985;p.r+=dt*1.6}}G.puffs=P.filter(p=>p.l<p.m);
  if(G.puffs.length>500)G.puffs.splice(0,G.puffs.length-500);E.inst(MOD.puff,G.puffs.length);const m=new Float32Array(16);
  for(const p of G.puffs){M4.trs(p.x,p.y,p.z,0,p.r,p.r*.8,p.r,m);const a=(1-p.l/p.m)*(p.a||.55);if(p.c)E.put(MOD.puff,m,p.c[0],p.c[1],p.c[2],a);else E.put(MOD.puff,m,p.g,p.g,p.g*.98,a)}E.flush(MOD.puff)}
@@ -175,7 +175,7 @@ function checkObj(){while(G.obj<OBJ.length&&OBJ[G.obj].ok()){earn(OBJ[G.obj].r,'
 /* ---------- sauvegarde ---------- */
 const KEY='ldh3d-3';
 /* version du dessin de la carte : les rues ont été retracées, les anciennes parties replacent leurs arrêts */
-const CARTEV=5;
+const CARTEV=6;
 function ser(){return{v:3,seed:W.seed,G:{gv:G.gv||1,mv:CARTEV,money:Math.round(G.money),month:G.month,loan:G.loan,obj:G.obj,nid:G.nid,stats:G.stats,yr:G.yr,lyr:G.lyr,xp:Math.round(G.xp),lvl:G.lvl,diff:G.diff,co:G.co,missions:G.missions,events:G.events,wx:G.wx,ach:G.ach,autoRenew:G.autoRenew,misOk:G.misOk,repaid:G.repaid,hist:(G.hist||[]).slice(-480),tod:G.tod},
  roads:RD.built||[],
  rivals:rivSer(),buses:G.buses.map(b=>({id:b.id,name:b.name,line:b.line,v:b.v,liv:b.liv,k:b.k,py:Math.round(b.py),ply:Math.round(b.ply),built:b.built,cur:b.cur})),

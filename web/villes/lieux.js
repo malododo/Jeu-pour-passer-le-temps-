@@ -63,7 +63,7 @@ Object.assign(MONU3D,{
   return liftG(g,.3)}});
 {const _bm=buildModels;buildModels=function(){_bm();for(const t of['cimetiere','stade','jardins','port','plage','station_service','centre_co'])lazyMark(t)}}
 {const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);const W2=this;
- const add=(t,type,x,z,ry,name,rad,y0)=>{W2.marks.push({type,x,z,ry,town:t.name,name,y0:y0||0});W2.flatten(x,z,rad,W2.h0At(x,z));t.slots.forEach((s,k)=>{if(Math.hypot(s.x-x,s.z-z)<rad+Math.max(s.w,s.l)*.45)t.blocked.add(k)})};
+ const add=(t,type,x,z,ry,name,rad,y0)=>{W2.marks.push({type,x,z,ry,town:t.name,name,y0:y0||0});/* une plage garde la pente naturelle du rivage */if(type!=='plage'||!(W.gv>=7))W2.flatten(x,z,rad,W2.h0At(x,z));t.slots.forEach((s,k)=>{if(Math.hypot(s.x-x,s.z-z)<rad+Math.max(s.w,s.l)*.45)t.blocked.add(k)})};
  const edge=t=>{const n=Math.max(1,townCount(t)),fs=t.slots.slice(0,n).map(s=>s.f).sort((a,b)=>a-b);return Math.max(.3,fs[Math.floor(fs.length*.85)]||.5)};
  const pick=(t,f0,f1,clear)=>{const fe=edge(t);for(let k=0;k<90;k++){const a=r()*6.2832,d=t.Rs*fe*(f0+r()*(f1-f0))+clear,x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d;
    if(x<90||z<90||x>WD.MW-90||z>WD.MD-90)continue;if(RD.near(x,z,clear+4)||!RD.near(x,z,clear+45))continue;if(W2.marks.some(m=>Math.hypot(m.x-x,m.z-z)<clear+34))continue;if(W2.inds&&W2.inds.some(q=>Math.hypot(q.x-x,q.z-z)<clear+80))continue;
@@ -83,7 +83,7 @@ Object.assign(MONU3D,{
  for(const t of this.towns){if(!t.slots||!t.slots.length)continue;
   if(t.tier<=2||r()<.5){const s=pick(t,.85,1.15,20);if(s)add(t,'cimetiere',s.x,s.z,s.ry,'Cimetière '+deN(t.name),17)}
   if(t.tier<=1){const s=pick(t,.9,1.2,34)||pick(t,1,1.6,32);if(s)add(t,'stade',s.x,s.z,s.ry,'Stade '+deN(t.name),31,1920)}
-  if(t.coast){const c=t.portP||coastSpot(t);if(c){add(t,W.gv>=7&&t.name==='Le Havre'?'port_havre':W.gv>=7&&t.name==='La Ciotat'?'chantier_naval':'port',c.x,c.z,c.ry,t.name==='La Ciotat'&&W.gv>=7?'Chantier naval de La Ciotat':'Port de '+t.name,10);blk(t,c,36);const b=coastSpot(t,c);if(b){add(t,'plage',b.x,b.z,b.ry,'Plage de '+t.name,10,1920);blk(t,b,34)}}}
+  if(t.coast){const c=t.portP||coastSpot(t);if(c){add(t,W.gv>=7&&t.name==='Le Havre'?'port_havre':W.gv>=7&&t.name==='La Ciotat'?'chantier_naval':'port',c.x,c.z,c.ry,t.name==='La Ciotat'&&W.gv>=7?'Chantier naval de La Ciotat':'Port de '+t.name,10);blk(t,c,36);const b=coastSpot(t,c);if(b){add(t,'plage',b.x,b.z,b.ry,'Plage de '+t.name,10,W.gv>=7?1880:1920);blk(t,b,34)}}}
   if(t.tier<=2){const s=roadside(t,19,14,1.0,1.35)||pick(t,.9,1.2,14);if(s)add(t,'station_service',s.x,s.z,s.ry,'Station-service '+deN(t.name),16,1925)}
   if(t.tier<=1){const s=roadside(t,48,44,1.05,1.5)||pick(t,1,1.35,50);if(s)add(t,'centre_co',s.x,s.z,s.ry,'Centre commercial '+deN(t.name),52,1968)}
   if(t.tier<=2&&t.tier>0&&r()<.7){const s=pick(t,.85,1.2,16);if(s)add(t,'jardins',s.x,s.z,s.ry,'Jardins ouvriers '+deN(t.name),14,1900)}}
@@ -95,8 +95,8 @@ function linkMarks(W2){const RAD={centre_co:52,stade:31,cimetiere:17,station_ser
  const nearE=(x,z)=>{const i=Math.floor(x/CB),j=Math.floor(z/CB),out=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=BK.get(bkey(i+a,j+b));if(L)for(const e of L)out.push(e)}return out};
  const TBY=new Map(W2.towns.map(o=>[o.name,o]));
  for(const m of W2.marks){const t=TBY.get(m.town);if(!t||m.type==='notredame'||m.type==='tour_fer')continue;const R=RAD[m.type]||12;
-  let best=null,bd=1e9;for(const e of nearE(m.x,m.z)){if(e.dead||e.cut)continue;const p0=e.pts[0];if(Math.abs(p0.x-m.x)>900||Math.abs(p0.z-m.z)>900)continue;
-   for(let i=1;i<e.pts.length-1;i++){const q=e.pts[i],d=Math.hypot(q.x-m.x,q.z-m.z);if(d<bd){bd=d;best={e,i}}}}
+  let best=null,bd=1e9;for(const e of nearE(m.x,m.z)){if(e.dead||e.cut)continue;const p0=e.pts[0];if(Math.abs(p0.x-m.x)>900||Math.abs(p0.z-m.z)>900)continue;/* rue trop courte pour arriver plus près que la meilleure */if(e.len>0&&Math.hypot(p0.x-m.x,p0.z-m.z)-e.len-1>bd)continue;
+   const EP=e.pts;for(let i=1;i<EP.length-1;i++){const q=EP[i],dx=q.x-m.x;if(dx>bd||dx<-bd)continue;const dz=q.z-m.z,d=Math.sqrt(dx*dx+dz*dz);if(d<bd){bd=d;if(best){best.e=e;best.i=i}else best={e,i}}}}
   if(!best||bd>R+90)continue;best.e.keep=true;if(m.type==='cimetiere'&&W2.gv>=7){/* la grille s'ouvre du côté de la rue */const q=best.e.pts[best.i];m.ry=Math.atan2(q.x-m.x,q.z-m.z)}
   if(bd>R+14&&best.e.kind!=='route'){/* allée d'accès jusqu'au bord du lieu */const q=best.e.pts[best.i],dx=m.x-q.x,dz=m.z-q.z,L=Math.hypot(dx,dz)||1,ex=m.x-dx/L*(R+2),ez=m.z-dz/L*(R+2),len=Math.hypot(ex-q.x,ez-q.z);if(len<8)continue;
    const pts=[];for(let s=0;s<=len;s+=8)pts.push({x:q.x+dx/L*s,z:q.z+dz/L*s});pts.push({x:ex,z:ez});

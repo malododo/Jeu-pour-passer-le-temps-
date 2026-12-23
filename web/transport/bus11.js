@@ -117,7 +117,7 @@ V11.k={corps,vitre,face,baies,porte,N,tige,bandes,HO,CA,CHV:chev};
 /* fiches achetables */
 for(const id in DIR){const q=DIR[id],v=RVEHI[id];if(v){v.n=q.n;v.y=q.y;if(q.fin)v.fin=q.fin}else{const w={id,n:q.n,y:q.y,fin:q.fin,vmax:q.v,cap:q.c,len:q.l,p:q.p,run:q.r,mod:q.t?'tram11':'bus11',desc:q.d};RVEH.push(w);RVEHI[id]=w}}
 RVEH.sort((a,b)=>a.y-b.y);
-{const _b=buildModels;buildModels=function(){_b();if(E.toon)for(const v of RVEH){try{const g=V11.busGeo(v);if(g){let a=1e9,b=-1e9;for(let i=0;i<g.p.length;i+=3){a=Math.min(a,g.p[i]);b=Math.max(b,g.p[i])}const m=(a+b)/2;if(Math.abs(m)>.3)for(let i=0;i<g.p.length;i+=3)g.p[i]-=m;MOD.bus[v.id]=E.mesh(g)}}catch(e){console.error('bus',v.id,e)}}}}
+{const _b=buildModels;buildModels=function(){_b();if(E.toon)for(const v of RVEH)MOD.bus[v.id]=()=>{const g=V11.busGeo(v);if(g){let a=1e9,b=-1e9;for(let i=0;i<g.p.length;i+=3){a=Math.min(a,g.p[i]);b=Math.max(b,g.p[i])}const m=(a+b)/2;if(Math.abs(m)>.3)for(let i=0;i<g.p.length;i+=3)g.p[i]-=m;return E.mesh(g)}return null}}}
 /* bus proposé par défaut : le modèle courant de l'époque, jamais un car ni une diligence */
 const STD=['omni','brillie','bus1','tn4','somua','bus3','pr100','gx107','r312','agora','ebus'],STT=['tramch','tram1','tram2','tfs','tram3'];
 V11.std=(tram,y)=>(tram?STT:STD).filter(id=>RVEHI[id].y<=y).sort((a,b)=>RVEHI[a].y-RVEHI[b].y).pop();

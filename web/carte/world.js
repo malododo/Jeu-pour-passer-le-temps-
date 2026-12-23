@@ -26,15 +26,19 @@ const INDT={
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function mkNoise(seed){const r=rng(seed),P=new Uint16Array(512),V=new Float32Array(256);for(let i=0;i<256;i++){P[i]=i;V[i]=r()}
  for(let i=255;i>0;i--){const j=(r()*(i+1))|0;[P[i],P[j]]=[P[j],P[i]]}for(let i=0;i<256;i++)P[i+256]=P[i];
- return(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,X=xi&255,Y=yi&255,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
-  const a=V[P[P[X]+Y]],b=V[P[P[X+1]+Y]],c=V[P[P[X]+Y+1]],d=V[P[P[X+1]+Y+1]];return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}}
+ const f=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,X=xi&255,Y=yi&255,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
+  const a=V[P[P[X]+Y]],b=V[P[P[X+1]+Y]],c=V[P[P[X]+Y+1]],d=V[P[P[X+1]+Y+1]];return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};f.P=P;f.V=V;return f}
+/* même bruit, lu sur une grille régulière : tout ce qui dépend de la colonne ou de la ligne n'est calculé qu'une fois */
+class NoiseG{constructor(n,N,fx){this.P=n.P;this.V=n.V;this.X=new Uint8Array(N);this.U=new Float64Array(N);this.A=new Float64Array(257);this.B=new Float64Array(257);this.v=0;for(let i=0;i<N;i++){const x=fx(i),xi=Math.floor(x),f=x-xi;this.X[i]=xi&255;this.U[i]=f*f*(3-2*f)}}
+ row(y){const yi=Math.floor(y),f=y-yi,Y=yi&255,P=this.P,V=this.V,A=this.A,B=this.B;this.v=f*f*(3-2*f);for(let X=0;X<257;X++){const q=P[X]+Y;A[X]=V[P[q]];B[X]=V[P[q+1]]}}
+ at(i){const X=this.X[i],u=this.U[i],v=this.v,a=this.A[X],b=this.A[X+1],c=this.B[X],d=this.B[X+1];return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}}
 const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 
 const W={
  seed:1,H0:null,Hh:null,towns:[],inds:[],trees:[],
- hAt(x,z){const G=WD.G;x=Math.max(0,Math.min(WD.MW-.001,x))/G;z=Math.max(0,Math.min(WD.MD-.001,z))/G;const i=x|0,j=z|0,u=x-i,v=z-j,N=WD.NX,H=this.Hh;
+ hAt(x,z){const G=WD.G,mx=WD.MW-.001,mz=WD.MD-.001;x=(x>0?x<mx?x:mx:0)/G;z=(z>0?z<mz?z:mz:0)/G;const i=x|0,j=z|0,u=x-i,v=z-j,N=WD.NX,H=this.Hh;
   const a=H[j*N+i],b=H[j*N+i+1],c=H[(j+1)*N+i],d=H[(j+1)*N+i+1];/* mêmes triangles que le maillage du terrain : routes, bâtiments et arbres posés exactement sur le sol */return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)},
- h0At(x,z){const G=WD.G;x=Math.max(0,Math.min(WD.MW-.001,x))/G;z=Math.max(0,Math.min(WD.MD-.001,z))/G;const i=x|0,j=z|0,u=x-i,v=z-j,N=WD.NX,H=this.H0;
+ h0At(x,z){const G=WD.G,mx=WD.MW-.001,mz=WD.MD-.001;x=(x>0?x<mx?x:mx:0)/G;z=(z>0?z<mz?z:mz:0)/G;const i=x|0,j=z|0,u=x-i,v=z-j,N=WD.NX,H=this.H0;
   const a=H[j*N+i],b=H[j*N+i+1],c=H[(j+1)*N+i],d=H[(j+1)*N+i+1];/* mêmes triangles que le maillage du terrain : routes, bâtiments et arbres posés exactement sur le sol */return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)},
  pickH(x,z){return(x<0||z<0||x>WD.MW||z>WD.MD)?-14:Math.max(0,W.hAt(x,z))},
  slope(x,z){const e=6;return Math.hypot(this.hAt(x+e,z)-this.hAt(x-e,z),this.hAt(x,z+e)-this.hAt(x,z-e))/(2*e)},
@@ -120,7 +124,7 @@ const W={
  terrainObjs(){const out=[],e=E.eye,c=E.cam;let builds=0;
   for(const t of this.tiles){const h=Math.max(0,this.hAt(t.cx,t.cz));if(!E.vis(t.cx,h,t.cz,600))continue;
    const d=Math.hypot(t.cx-e[0],h-e[1],t.cz-e[2]);let lod=d<1500?0:d<3200?1:d<7000?2:3;
-   let m=t.m[lod];if(!m){if(lod===3||builds<(lod<2?2:4)){m=t.m[lod]=this.tileMesh(t,lod);builds++}else{for(let l=lod+1;l<4;l++)if(t.m[l]){m=t.m[l];break}if(!m)m=t.m[3]=this.tileMesh(t,3)}}
+   let m=t.m[lod];if(!m){if(lod===3||builds<(lod<2?2:4)){m=t.m[lod]=this.tileMesh(t,lod);builds++}else{for(let l=lod-1;l>=0;l--)if(t.m[l]){m=t.m[l];break}if(!m)for(let l=lod+1;l<4;l++)if(t.m[l]){m=t.m[l];break}if(!m)m=t.m[3]=this.tileMesh(t,3)}}
    out.push({m,mode:1})}return out},
  markDirty(x0,z0,x1,z1){const S=WD.T*WD.G;for(const t of this.tiles){const ax=t.i*S,az=t.j*S;if(ax>x1+20||az>z1+20||ax+S<x0-20||az+S<z0-20)continue;for(let l=0;l<4;l++){E.free(t.m[l]);t.m[l]=null}}},
  refreshTerrain(i0,j0,i1,j1){const G=WD.G;this.markDirty(i0*G,j0*G,i1*G,j1*G)},

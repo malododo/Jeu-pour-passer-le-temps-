@@ -13,7 +13,7 @@ const pick=(x,y)=>E.pick(x,y,W.pickH);
 /* ---------- monde ---------- */
 function resetAll(cfg){cfg=cfg||{};TK.nodes.clear();TK.segs.clear();TK.sts.clear();TK.res.clear();CT.occ.clear();TK.nid=1;TK.sid=1;TK.dirty=true;SC.marks=[];RD.built=[];const d=cfg.diff??1;
  Object.assign(G,{money:DIFF[d].money,month:0,loan:0,obj:0,nid:1,xp:0,lvl:1,lines:[],trains:[],buses:[],stats:{del:0,pax:0,dbl:0,bus:0,frt:0},yr:{inc:0,cost:0},lyr:{inc:0,cost:0},acc:0,puffs:[],pops:[],started:false,
-  diff:d,co:{name:cfg.name||'Compagnie de l’Horizon',color:cfg.color||'#e0552b'},missions:[],events:[],hist:[],feed:[],tod:.32});mRng=null;eRng=null}
+  diff:d,co:{name:cfg.name||'Compagnie du Grand Départ',color:cfg.color||'#e0552b'},missions:[],events:[],hist:[],feed:[],tod:.32});mRng=null;eRng=null}
 function newWorld(seed,cfg){resetAll(cfg);W.gv=cfg&&cfg.money!==undefined?(cfg.gv||1):7;G.gv=W.gv;/* nouvelles parties : carte dessinée 32 × 22 km (refonte) ; les anciennes parties gardent leur carte */{const big=W.gv>=6;WD.MW=W.gv>=7?C7.MW:big?36000:24000;WD.MD=W.gv>=7?C7.MD:big?24000:16000;WD.NX=WD.MW/WD.G+1;WD.NZ=WD.MD/WD.G+1}freeTowns();W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
 /* L'aviation a été retirée du jeu : les aéroports, lignes aériennes et avions d'une ancienne sauvegarde sont retirés et remboursés. */
 const AIR_OLD=new Set(['av1','av2','avf','av3','av4']),AIR_PRICE={av1:180000,av2:380000,avf:220000,av3:1600000,av4:4200000};
@@ -129,19 +129,19 @@ function buildPlan(p){if(!p||!p.lanes.length)return false;if(!p.ok){toast(p.why,
 function confirmRoad(){const p=UI.rpend;if(!p||!p.ok)return;if(G.money<p.cost)return toast('Fonds insuffisants','bad');const e=applyRoad(p);spend(p.cost);sfx('build');
  G.pops.push({x:p.b.x,y:RD.y(p.b.x,p.b.z)+8,z:p.b.z,t:'−'+fmt(p.cost),c:'#ffb59e',l:0});const n=RD.nodes[e.b];UI.rpend=null;UI.ranchor={kind:'node',n,x:n.x,z:n.z};previewMesh([],true);UI.plan=null;UI.ver++;opts();hint();save()}
 function buildGhost(){const st=UI.ghostSt;if(!st)return;if(UI.ghostWhy)return toast(UI.ghostWhy,'bad');const cost=stationCost(st);if(G.money<cost)return toast('Fonds insuffisants ('+fmt(cost)+')','bad');
- const s=newStation(st.x,st.z,st.ang,st.n,st.len,st.style);s.term=!!st.term;s.y=st.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);spend(cost);sfx('build');if(typeof stationAccess==='function'){const ac=stationAccess(s,true);if(ac)setTimeout(()=>toast('Route d’accès à la gare construite ('+fmt(ac)+')'),400)}
+ const s=newStation(st.x,st.z,st.ang,st.n,st.len,st.style);s.term=!!st.term;if(UI.sopt.gm&&st.n<4&&!st.term)s.gm=UI.sopt.gm;s.y=st.y;s.elec=year()>=ELEC.y;s.name=stationName(s.x,s.z);buildStation(s);catchment(s);spend(cost);sfx('build');if(typeof stationAccess==='function'){const ac=stationAccess(s,true);if(ac)setTimeout(()=>toast('Route d’accès à la gare construite ('+fmt(ac)+')'),400)}
  G.pops.push({x:s.x,y:s.y+14,z:s.z,t:'−'+fmt(cost),c:'#ffb59e',l:0});toast('Gare '+deN(s.name)+' construite'+(supplies(s).length?'':' · rien à charger ici'));UI.ver++;checkObj();save()}
 function ghostUpdate(dt){if(UI.tool!=='station')return;const o=UI.sopt;
  if(!UI.ghost){window.__stTerm=!!o.term;const g=stationGeo(o.n,o.len,o.style);window.__stTerm=false;const st={n:o.n,len:o.len,style:o.style,term:!!o.term},r=stRect(st,0);g.quad(null,[r.x0,.4,r.z0],[r.x1,.4,r.z0],[r.x1,.4,r.z1],[r.x0,.4,r.z1],C('#ffffff',1));UI.ghost=E.mesh(g)}
  UI.ghostT-=dt;if(UI.ghostT<=0){UI.ghostT=.15;const pw=$('panel').hidden?0:0;const w=pick(E.W/2,E.H*.5);if(w){const st=newStation(Math.round(w[0]),Math.round(w[2]),o.ang,o.n,o.len,o.style);st.term=!!o.term;UI.ghostWhy=stationCheck(st);UI.ghostSt=st;
-  const b=$('stBuild');if(b)b.textContent='Construire · '+fmtk(stationCost(st))}}
+  const b=$('stBuild');if(b)b.textContent='Poser, '+fmtk(stationCost(st))}}
  const st=UI.ghostSt;if(!st)return;const ok=!UI.ghostWhy;E.inst(UI.ghost,1);E.put(UI.ghost,M4.trs(st.x,st.y||W.hAt(st.x,st.z),st.z,-st.ang,1,1,1),ok?.5:1,ok?1:.4,ok?.55:.35,.62);E.flush(UI.ghost)}
 
 /* ---------- panneaux ---------- */
 function openPanel(fn){if(UI.panelFn!==fn)$('panel').scrollTop=0;UI.panelFn=fn;fn();$('panel').hidden=false;document.body.classList.add('pan')}
 function closePanel(){UI.panelFn=null;if(UI.tool==='lines')setTimeout(opts,0);UI.sel=null;$('panel').hidden=true;document.body.classList.remove('pan');if(typeof dockState==='function')setTimeout(dockState,0);if(UI.tool!=='demolish'){UI.selSeg=null;selMesh(null)}}
 function setPanel(h){const p=$('panel');p.classList.toggle('mini',!!UI.lpick);if(UI.lastHtml!==h){UI.lastHtml=h;const sc=p.scrollTop;p.innerHTML=h;p.scrollTop=sc}}
-const head=(t,ren)=>'<div class="ph"><h2>'+esc(t)+'</h2>'+(ren?'<button class="ed" data-a="rename" data-v="'+ren+'" aria-label="Renommer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>':'')+'<button class="x" data-a="close" aria-label="Fermer">×</button></div>';
+let head=(t,ren)=>'<div class="ph"><h2>'+esc(t)+'</h2>'+(ren?'<button class="ed" data-a="rename" data-v="'+ren+'" aria-label="Renommer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>':'')+'<button class="x" data-a="close" aria-label="Fermer">×</button></div>';
 const sw=c=>'<i style="background:'+CARGO[c].c+'"></i>';
 const lineDot=l=>'<span class="dot" style="background:'+l.color+'"></span>';
 const vehName=v=>v.bus?RVEHI[v.v].n:VEHI[v.cons[0]].n;
@@ -478,9 +478,9 @@ function pill(x,y,t,font,bg,fg){oc.font=font;const w=oc.measureText(t).width+10,
 const onScr=(p,m)=>p&&p.w<E.cam.dist*2.6+1800&&p.x>-m&&p.y>-m&&p.x<E.W+m&&p.y<E.H+m;
 function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,ov.width,ov.height);oc.setTransform(d,0,0,d,0,0);if(!playing)return;if(window.preOverlay)try{preOverlay()}catch(e){}
  const far=E.cam.dist;const LB=[],hit=(x,y,w,h)=>{for(const q of LB)if(Math.abs(q[0]-x)<(q[2]+w)/2+4&&Math.abs(q[1]-y)<(q[3]+h)/2+2)return true;LB.push([x,y,w,h]);return false};
- if(SET.labels)for(const t of W.towns){if(far>[1e9,9500,5200,2600][t.tier])continue;const p=E.proj(t.x,W.hAt(t.x,t.z)+60,t.z);if(!onScr(p,80))continue;
-  LB.push([p.x,p.y,140,40]);pill(p.x,p.y-10,t.name,"700 "+[16,14,12.5,11.5][t.tier]+"px 'Barlow Condensed',sans-serif",'rgba(18,40,27,.7)','#fff');if(far<[3200,1700,1000,650][t.tier])pill(p.x,p.y+8,fmtPop(t)+' hab.','600 10px Barlow,sans-serif','rgba(246,240,224,.82)','#1c2a21')}
- if(SET.labels&&far<300)for(const m of W.marks){if(m.y0&&year()<m.y0)continue;const p=E.proj(m.x,W.hAt(m.x,m.z)+(m.type==='cathedrale'||m.type==='notredame'||m.type==='chateau'?48:30),m.z);if(onScr(p,40)){oc.font='italic 600 10px Barlow,sans-serif';if(hit(p.x,p.y,oc.measureText(m.name).width+12,18))continue;pill(p.x,p.y,m.name,'italic 600 10px Barlow,sans-serif','rgba(255,255,255,.7)','#3a2f22')}}
+ if(SET.labels)for(const t of W.towns){if(far>[1e9,9500,5200,2600][t.tier])continue;if(MONDE.on&&t.tier>1&&far>3000)continue;const p=E.proj(t.x,W.hAt(t.x,t.z)+60,t.z);if(!onScr(p,80))continue;
+  if(hit(p.x,p.y,110,24))continue;U14.plaque(p.x,p.y,t.name,far<[3200,1700,1000,650][t.tier]?fmtPop(t)+' hab.':'',t.tier)}
+ if(SET.labels&&far<300)for(const m of W.marks){if((m.y0&&year()<m.y0)||(m.y1&&year()>=m.y1))continue;const p=E.proj(m.x,W.hAt(m.x,m.z)+(m.type==='cathedrale'||m.type==='notredame'||m.type==='chateau'?48:30),m.z);if(onScr(p,40)){oc.font='italic 600 10px Barlow,sans-serif';if(hit(p.x,p.y,oc.measureText(m.name).width+12,18))continue;pill(p.x,p.y,m.name,'italic 600 10px Barlow,sans-serif','rgba(255,255,255,.7)','#3a2f22')}}
  if(SET.labels&&far<700)for(const dd of W.inds){const p=E.proj(dd.x,W.hAt(dd.x,dd.z)+8,dd.z);if(onScr(p,60))pill(p.x,p.y,INDT[dd.type].s,'600 10px Barlow,sans-serif','rgba(255,255,255,.75)','#2a2a2a')}
  /* icônes d'arrêts et de gares, visibles à toutes les distances */
  const linesOf=id=>G.lines.filter(l=>l.stops.includes(id));
@@ -507,7 +507,7 @@ function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect
  for(const tr of[...G.trains,...G.buses]){if(tr.st!=='nopath'||!tr.pos)continue;const q=tr.pos[0],p=E.proj(q[0],q[1]+9,q[2]);if(p)pill(p.x,p.y,'⚠','700 13px Barlow,sans-serif','#e0552b','#fff')}
  if(UI.sel&&UI.sel.k==='veh'&&UI.sel.o.pos){const q=UI.sel.o.pos[0],p=E.proj(q[0],q[1]+3,q[2]);if(p){oc.strokeStyle='#fff';oc.lineWidth=2;oc.setLineDash([5,4]);oc.beginPath();oc.arc(p.x,p.y,22,0,7);oc.stroke();oc.setLineDash([])}}
  for(const pp of G.pops){if(!pp.snd){pp.snd=1;if(pp.t[0]==='+'&&Math.hypot(pp.x-E.cam.tx,pp.z-E.cam.tz)<E.cam.dist*1.5&&E.time-(UI.lastCash||0)>.4){UI.lastCash=E.time;sfx('cash')}}pp.l+=dt;const p=E.proj(pp.x,pp.y,pp.z);if(!p)continue;oc.globalAlpha=Math.min(1,(2.2-pp.l)*2);oc.font="700 14px 'Barlow Condensed',sans-serif";oc.textAlign='center';oc.lineWidth=3;oc.strokeStyle='rgba(20,30,20,.85)';
-  const y=p.y-pp.l*28;oc.strokeText(pp.t,p.x,y);oc.fillStyle=pp.c;oc.fillText(pp.t,p.x,y)}oc.globalAlpha=1;G.pops=G.pops.filter(p=>p.l<2.2);
+  const y=p.y-pp.l*28;oc.strokeText(pp.t,p.x,y);oc.fillStyle=pp.c;oc.fillText(pp.t,p.x,y)}oc.globalAlpha=1;G.pops=G.pops.filter(p=>p.l<2.2);U14.poser();
  if(UI.tool==='rail'&&far<2000)for(const n of TK.nodes.values()){if(n.segs.length>1)continue;const p=E.proj(n.x,n.y+.5,n.z);if(!onScr(p,0))continue;oc.fillStyle='rgba(255,255,255,.95)';oc.strokeStyle='#16301f';oc.lineWidth=2.5;oc.beginPath();oc.arc(p.x,p.y,7,0,7);oc.fill();oc.stroke()}
  if(UI.anchor){const p=E.proj(UI.anchor.x,W.pickH(UI.anchor.x,UI.anchor.z)+1,UI.anchor.z);if(p){const a=.5+.5*Math.sin(E.time*5);oc.strokeStyle='rgba(240,195,74,'+(.6+a*.4)+')';oc.lineWidth=3.5;oc.beginPath();oc.arc(p.x,p.y,11+a*5,0,7);oc.stroke()}}
  const pl=UI.pend||(gest&&gest.mode==='rail'?UI.plan:null);
@@ -525,7 +525,7 @@ function lineOverlay(){const g=new Geo();
  if(!TMESH.lines)TMESH.lines=E.mesh(g,true);else E.update(TMESH.lines,g)}
 
 /* ---------- bus : rendu ---------- */
-function busMats(){const cnt={};const AB=[...G.buses,...RIV.buses];for(const b of AB)cnt[b.v]=(cnt[b.v]||0)+1;for(const v of RVEH)E.inst(MOD.bus[v.id],cnt[v.id]||0);const m=new Float32Array(16);
+function busMats(){const cnt={};const AB=[...G.buses,...RIV.buses];for(const b of AB)cnt[b.v]=(cnt[b.v]||0)+1;const pret=k=>typeof MOD.bus.$[k]!=='function';for(const v of RVEH)if(cnt[v.id]||pret(v.id))E.inst(MOD.bus[v.id],cnt[v.id]||0);const m=new Float32Array(16);
  for(const b of AB){const v=RVEHI[b.v];let x,y,z,dx,dz;
   let dy=0;const vm=vMode(v);
   if(b.path){const q=busPos(b,b.F-v.len/2);x=q.x;y=q.y;z=q.z;const f=busPos(b,b.F),r=busPos(b,b.F-v.len);dx=f.x-r.x;dz=f.z-r.z;dy=0}
@@ -535,7 +535,7 @@ function busMats(){const cnt={};const AB=[...G.buses,...RIV.buses];for(const b o
   
   if(vm==='metro'){if(!b.path)y=W.hAt(x,z)-30;else{y=y+.4;}dy=0}
   if(Math.hypot(dx,dz)<.01){dx=1;dz=0}M4.basis(x,y,z,dx,dy,dz,1,m);const c=C(b.liv);E.put(MOD.bus[b.v],m,c[0],c[1],c[2],1);b.pos=[[x,y,z]]}
- for(const v of RVEH)E.flush(MOD.bus[v.id])}
+ for(const v of RVEH)if(pret(v.id))E.flush(MOD.bus[v.id])}
 
 /* ---------- qualité automatique : la résolution et les effets s'adaptent au téléphone ---------- */
 function autoQual(dt){perf.t+=dt;perf.n++;if(perf.t<2.5)return;const fps=perf.n/perf.t;perf.t=0;perf.n=0;perf.cool=Math.max(0,(perf.cool||0)-1);
@@ -564,7 +564,7 @@ function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const
  /* une seule grosse reconstruction par image : le travail est étalé, pas de gel */if(TK.dirty){rebuildTrackMesh();UI.ver++}else if(TK.treesDirty){rebuildTrees();TK.treesDirty=false}else if(TK.townDirty){rebuildTowns(year());TK.townDirty=false}
  const showLines=UI.tool==='lines'||(UI.sel&&UI.sel.k==='line');if(showLines&&typeof EQ11!=='undefined')EQ11.zoom();if(showLines&&UI.lineVer!==UI.ver){lineOverlay();UI.lineVer=UI.ver}
  trainMats();busMats();trafficTick(dt);trafficMats();puffMats(dt);ghostUpdate(dt);bladeMats(E.time);stopMats();barrierMats();
- const o=sceneObjs().concat(trackObjs());for(const m of MOD.cars)o.push({m,shadow:E.cam.dist<900});for(const v of VEH)o.push({m:MOD.veh[v.id],shadow:true});for(const k in MOD.load)o.push({m:MOD.load[k]});for(const v of RVEH)o.push({m:MOD.bus[v.id],shadow:true});o.push({m:MOD.bpost,shadow:true},{m:MOD.barm,shadow:true},{m:MOD.blight});
+ const o=sceneObjs().concat(trackObjs());for(const m of MOD.cars)o.push({m,shadow:E.cam.dist<900});for(const v of VEH)if(typeof MOD.veh.$[v.id]!=='function')o.push({m:MOD.veh[v.id],shadow:true});for(const k in MOD.load)o.push({m:MOD.load[k]});for(const v of RVEH)if(typeof MOD.bus.$[v.id]!=='function')o.push({m:MOD.bus[v.id],shadow:true});o.push({m:MOD.bpost,shadow:true},{m:MOD.barm,shadow:true},{m:MOD.blight});
  o.push({m:W.water,mode:2,blend:true});
  if(showLines)o.push({m:TMESH.lines,mode:3});
  if(UI.plan&&TMESH.prev)o.push({m:TMESH.prev,mode:3,blend:true});if(UI.selSeg&&TMESH.sel)o.push({m:TMESH.sel,mode:3,blend:true});
@@ -594,15 +594,15 @@ function boot(data){
  if(!E.init(glc)){$('nogl').hidden=false;$('title').hidden=true;return}
  resize();addEventListener('resize',resize);buildModels();
  const saved=(data&&data.save)||loadSave();let used=false;
- if(saved){try{restore(saved);$('bCont').hidden=false}catch(e){console.error(e);newWorld((Math.random()*1e9)|0)}}else newWorld((Math.random()*1e9)|0);
+ if(saved){try{restore(saved);$('bCont').hidden=false}catch(e){console.error(e);newWorld((Math.random()*1e9)|0)}}else{newWorld((Math.random()*1e9)|0);UI.neuve=W.seed}
  {let t=W.towns[0];Object.assign(E.cam,{tx:t.x,tz:t.z,dist:2600,pitch:.62,yaw:.4})}
  $('bCont').onclick=()=>start();
  const cols=['#e0552b','#2f6fb5','#2f8a4a','#c9a227','#7a2a50','#16a2a2','#8a1c2b','#2b2b2b'];let sc=cols[0],sd=1;
  const rs=()=>{$('sCol').innerHTML=cols.map(c=>'<button data-c="'+c+'" class="'+(c===sc?'on':'')+'" style="background:'+c+'" aria-label="Couleur"></button>').join('');$('sDiff').innerHTML=DIFF.map((d,i)=>'<button data-i="'+i+'" class="'+(i===sd?'on':'')+'">'+d.n+'</button>').join('')};rs();
  $('sCol').onclick=e=>{const b=e.target.closest('button');if(b){sc=b.dataset.c;rs()}};$('sDiff').onclick=e=>{const b=e.target.closest('button');if(b){sd=+b.dataset.i;rs()}};
  $('bNew').onclick=()=>{$('menu0').hidden=true;$('setup').hidden=false};$('bBack').onclick=()=>{$('menu0').hidden=false;$('setup').hidden=true};
- $('bGo').onclick=()=>{const cfg={name:$('sName').value.trim()||'Compagnie de l’Horizon',color:sc,diff:sd};$('load').hidden=false;$('setup').hidden=true;
-  setTimeout(()=>{newWorld((Math.random()*1e9)|0,cfg);$('load').hidden=true;start()},40)};
+ $('bGo').onclick=()=>{const cfg={name:$('sName').value.trim()||'Compagnie du Grand Départ',color:sc,diff:sd};$('load').hidden=false;$('setup').hidden=true;
+  setTimeout(()=>{/* premier lancement : la carte de l'accueil n'a jamais servi, on la garde au lieu d'en créer une autre */if(UI.neuve!=null&&UI.neuve===W.seed&&!G.started&&W.gv>=7){resetAll(cfg);W.gv=G.gv=7;rebuildTrackMesh();UI.ver++;UI.mm=null}else newWorld((Math.random()*1e9)|0,cfg);UI.neuve=null;$('load').hidden=true;start()},40)};
  $('load').hidden=true;$('bNew').disabled=false;
  window.claude?.hot?.snapshot?.(()=>G.started?{save:ser()}:{});
  addEventListener('visibilitychange',()=>{if(document.hidden)save()});
@@ -610,9 +610,5 @@ function boot(data){
 window.__ldh={showTuto,zoomAt,camMode,CV,applySet,missionsTick,monthEvents,roadSnap,planRoad,applyRoad,newWorld,W,TK,G,E,UI,RD,planTrack,autoPlan,applyTrack,buildPlan,buildStation,stationCheck,newStation,catchment,stationName,buyTrain,buyBus,placeStop,consInfo,setTool,select,monthTick,start,snapAt,restore,ser,doPlan,cutSeg,setPending,confirmPlan};
 const boot2=d=>{const t0=performance.now(),go=()=>{if(window.__threeReady||performance.now()-t0>6000)boot(d);else setTimeout(go,30)};setTimeout(go,60)};window.claude?.hot?.ready?window.claude.hot.ready(boot2):boot2(window.claude?.hot?.data??{});
 
-/* Mise à jour téléchargée par l'appli Android : bandeau avec « Relancer » */
-window.majPrete=function(v){if(document.getElementById('majBar'))return;const d=document.createElement('div');d.id='majBar';
- d.style.cssText="position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:9999;background:#1c2a21;color:#f4efe2;border-radius:22px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font:600 14px Barlow,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35)";
- d.innerHTML='Nouvelle version du jeu prête <button style="background:#f0c34a;color:#1c2a21;border:0;border-radius:16px;padding:7px 14px;font:700 14px Barlow,sans-serif">Relancer</button><button aria-label="Plus tard" style="background:none;border:0;color:#f4efe2;font-size:18px;padding:4px 8px">×</button>';
- const[b,x]=d.querySelectorAll('button');b.onclick=()=>{try{save()}catch(e){}try{Appli.relancer()}catch(e){location.reload()}};x.onclick=()=>d.remove();document.body.appendChild(d)};
+
 document.body.classList.toggle('dessin',(SET.style||'dessin')==='dessin');

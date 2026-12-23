@@ -42,23 +42,23 @@ jobs:
           git commit -qm "journal de compilation" && git push -f origin ci-log
 
       - name: Renommer
-        run: cp android/app/build/outputs/apk/release/app-release.apk "LigneHorizon-v${{ github.run_number }}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "GrandDepart-v${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: LigneHorizon-apk
-          path: LigneHorizon-v${{ github.run_number }}.apk
+          name: GrandDepart-apk
+          path: GrandDepart-v${{ github.run_number }}.apk
 
       - name: Publier dans les Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: Ligne d'Horizon v${{ github.run_number }}
+          name: Grand Départ v${{ github.run_number }}
           body: |
-            APK du jeu Ligne d'Horizon (version ${{ github.run_number }}).
+            APK du jeu Grand Départ (version ${{ github.run_number }}).
             Sur ton téléphone : télécharge le fichier .apk ci-dessous, ouvre-le et autorise l'installation.
             Commit : ${{ github.sha }}
-          files: LigneHorizon-v${{ github.run_number }}.apk
+          files: GrandDepart-v${{ github.run_number }}.apk
           make_latest: true
 
       - name: Paquet de mise à jour du jeu (sans réinstaller l'APK)
@@ -73,7 +73,7 @@ jobs:
           tag_name: jeu-maj
           name: Mise à jour automatique du jeu
           body: |
-            Fichiers téléchargés automatiquement par l'appli Ligne d'Horizon au lancement (pas besoin de les ouvrir).
+            Fichiers téléchargés automatiquement par l'appli Grand Départ au lancement (pas besoin de les ouvrir).
             Dernière version : ${{ github.run_number }} (commit ${{ github.sha }}).
           files: |
             jeu.zip

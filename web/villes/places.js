@@ -4,6 +4,8 @@
      Tout est posé dans les secteurs libres entre les rues, jamais sur la chaussée.
    - Parkings : quelques îlots des quartiers péricentraux deviennent des parkings en surface à partir de 1955. */
 'use strict';
+/* objet fabrique a la premiere vue */
+const TARD=(f,o)=>{let m=null;return Object.defineProperty(Object.defineProperty(o,'m',{get(){return m||(m=f())},set(v){m=v},enumerable:true}),'pret',{get(){return !!m}})},TARDL=(L,cx,cz,lim)=>{/* 8 ms par image au plus : pas d'a-coup */const t0=performance.now(),r=[];let att=0;for(const q of L){if(!(q.r>1e4||Math.hypot(q.x-cx,q.z-cz)<lim))continue;if(q.pret===false){if(performance.now()-t0>8){att++;continue}q.m}r.push(q)}TARDL.att=att;return r};
 const PLC={list:[],key:'',yr:0,fount:[],ft:0};
 function fountainSpray(){const now=performance.now(),dt=Math.min(.25,((now-(PLC.last||now))/1000));PLC.last=now;if(!G.puffs||E.cam.dist>420)return;PLC.ft+=dt;const nE=Math.min(6,Math.floor(PLC.ft/.035));if(!nE)return;PLC.ft-=nE*.035;const cx=E.cam.tx,cz=E.cam.tz,lim=260+E.cam.dist;let n=0;
  for(const f of PLC.fount){if(Math.abs(f.x-cx)>lim||Math.abs(f.z-cz)>lim)continue;if(++n>24)break;for(let k=0;k<nE;k++){const a=Math.random()*6.283,v=.5+Math.random()*.7,l0=Math.random()*.1;G.puffs.push({x:f.x,y:f.y,z:f.z,r:.3*f.s,l:l0,m:.9,vx:Math.cos(a)*v*f.s,vy:3.3*f.s,vz:Math.sin(a)*v*f.s,gr:9,dr:.5,g:1,c:[.62,.82,1],a:.95})}}}
@@ -143,7 +145,7 @@ function fillGeo(list){const g=new Geo(),gs=new Geo(),H=(x,z)=>W.hAt(x,z),PV=C('
   const b0=at(w*.55,0,0);g.box(M4.trs(b0[0],b0[1],b0[2],S.ry+Math.PI/2,1,1,1),0,.45,0,1.8,.12,.5,WD2);g.box(M4.trs(b0[0],b0[1],b0[2],S.ry+Math.PI/2,1,1,1),0,0,0,.1,.45,.45,DK)}
  return[g,gs]}
 function placesBuild(){const yr=year(),key=W.seed+':'+(W.paths||[]).filter(P=>yr>=P.y0).length+':'+W.towns.map(t=>(t.places||[]).length+'/'+(t.parkings||[]).length).join(',')+':'+W.towns.map(t=>t.tier<=1?Math.floor(townCount(t)/60):0).join('.')+':'+(yr>=1955)+(yr>=1960)+(yr>=1965)+(yr>=1975)+':'+W.towns.map(t=>(t.lots||[]).filter(L=>L.k<=townCount(t)*.9&&RD.edges[L.e]&&RD.edges[L.e].on).length).join('')+':'+W.towns.map(t=>(t.parkings||[]).filter(P=>P.k<=townCount(t)*.85&&RD.edges[P.e]&&RD.edges[P.e].on).length).join('');if(key===PLC.key)return;PLC.key=key;
- for(const q of PLC.list)E.free(q.m);PLC.list=[];PLC.fount=[];
+ for(const q of PLC.list)if(q.pret!==false)E.free(q.m);PLC.list=[];PLC.fount=[];
  {const FL=[];for(const t of W.towns){if(t.tier>1)continue;const n=townCount(t),occ=[...(t.places||[]).map(p=>({x:p.x,z:p.z,r:p.r+6})),...(t.parkings||[]).map(p=>({x:p.x,z:p.z,r:Math.max(p.w,p.l)*.7})),...(t.lots||[]).map(p=>({x:p.x,z:p.z,r:Math.max(p.w,p.l)*.7})),...t.parks.map(p=>({x:p.x,z:p.z,r:p.r+6}))];
    const mk=W.marks.filter(m=>m.town===t.name);for(let k=0;k<n;k++){if(!t.blocked.has(k))continue;const S=t.slots[k];if(S.zone!=='core'&&S.zone!=='inner')continue;if(!(RD.edges[S.e]&&RD.edges[S.e].on))continue;
     if(occ.some(o=>Math.hypot(o.x-S.x,o.z-S.z)<o.r))continue;if(mk.some(m=>{const f=typeof markFootprint==='function'?markFootprint(m.type):null,R=f?Math.hypot(f[1]-f[0],f[3]-f[2])/2+Math.max(S.w,S.l)*.5:30;return Math.hypot(m.x-S.x,m.z-S.z)<R}))continue;
@@ -152,11 +154,11 @@ function placesBuild(){const yr=year(),key=W.seed+':'+(W.paths||[]).filter(P=>yr
  if(W.paths&&W.paths.length){const g=pathGeo(W.paths,yr);if(g.i.length)PLC.list.push({m:E.mesh(g),x:WD.MW/2,z:WD.MD/2,r:1e5,y:0,mode:9})}
  for(const t of W.towns)for(const pk of t.parks||[]){if(pk.poly||W.h0At(pk.x,pk.z)<.8)continue;if(W.marks.some(m=>m.type==='tour_fer'&&Math.hypot(m.x-pk.x,m.z-pk.z)<pk.r*.6))continue;PLC.fount.push({x:pk.x,y:W.hAt(pk.x,pk.z)+4.4,z:pk.z,s:1.2})}
  for(const m of W.marks)if(m.type==='fontaine')PLC.fount.push({x:m.x,y:W.hAt(m.x,m.z)+3.7,z:m.z,s:1});
- for(const t of W.towns){for(const pl of t.places||[]){const[g,gs]=placeGeo(t,pl),y=W.hAt(pl.x,pl.z);PLC.list.push({m:E.mesh(gs),x:pl.x,z:pl.z,r:pl.r,y,mode:9},{m:E.mesh(g),x:pl.x,z:pl.z,r:pl.r,y,mode:0});
+ for(const t of W.towns){for(const pl of t.places||[]){const y=W.hAt(pl.x,pl.z);let P2=null;const deux=k=>{if(!P2){const[g,gs]=placeGeo(t,pl);P2=[E.mesh(g),E.mesh(gs)]}return P2[k]};PLC.list.push(TARD(()=>deux(1),{x:pl.x,z:pl.z,r:pl.r,y,mode:9}),TARD(()=>deux(0),{x:pl.x,z:pl.z,r:pl.r,y,mode:0}));
    const Q=[];for(let a=0;a<12;a++)for(const f of[.3,.7,1])Q.push({x:pl.x+Math.cos(a/12*6.283)*pl.r*f,z:pl.z+Math.sin(a/12*6.283)*pl.r*f});if(clearTreesNear(Q,pl.r*.25))TK.treesDirty=true}
   if(yr>=1975&&t.pedE&&t.pedE.length){const e=RD.edges[t.pedE[0]],q=e.pts[e.pts.length>>1];PLC.list.push({m:E.mesh(pedGeo(t)),x:q.x,z:q.z,r:180,y:W.hAt(q.x,q.z),mode:0})}
-  for(const L of t.lots||[]){if(yr<L.y0||L.k>townCount(t)*.9||!(RD.edges[L.e]&&RD.edges[L.e].on))continue;PLC.list.push({m:E.mesh(lotGeo(L)),x:L.x,z:L.z,r:Math.max(L.w,L.l),y:W.hAt(L.x,L.z),mode:0});if(clearTreesNear([{x:L.x,z:L.z}],Math.max(L.w,L.l)*.6))TK.treesDirty=true}
-  const tc=townCount(t);if(yr>=1955)for(const P of t.parkings||[]){if(P.k>tc*.85||!(RD.edges[P.e]&&RD.edges[P.e].on))continue;PLC.list.push({m:E.mesh(parkingGeo(t,P,yr)),x:P.x,z:P.z,r:Math.max(P.w,P.l),y:W.hAt(P.x,P.z),mode:0});const Q=[{x:P.x,z:P.z}];if(clearTreesNear(Q,Math.max(P.w,P.l)*.6))TK.treesDirty=true}}}
+  for(const L of t.lots||[]){if(yr<L.y0||L.k>townCount(t)*.9||!(RD.edges[L.e]&&RD.edges[L.e].on))continue;PLC.list.push(TARD(()=>E.mesh(lotGeo(L)),{x:L.x,z:L.z,r:Math.max(L.w,L.l),y:W.hAt(L.x,L.z),mode:0}));if(clearTreesNear([{x:L.x,z:L.z}],Math.max(L.w,L.l)*.6))TK.treesDirty=true}
+  const tc=townCount(t);if(yr>=1955)for(const P of t.parkings||[]){if(P.k>tc*.85||!(RD.edges[P.e]&&RD.edges[P.e].on))continue;PLC.list.push(TARD(()=>E.mesh(parkingGeo(t,P,yr)),{x:P.x,z:P.z,r:Math.max(P.w,P.l),y:W.hAt(P.x,P.z),mode:0}));const Q=[{x:P.x,z:P.z}];if(clearTreesNear(Q,Math.max(P.w,P.l)*.6))TK.treesDirty=true}}}
 {const _pm=W.placeMarks;W.placeMarks=function(r){_pm.call(this,r);try{placesGen(this,r)}catch(e){console.error(e)}}}
 {const _so=sceneObjs;sceneObjs=function(){const o=_so();if(W.towns&&W.towns.length&&typeof roundBox==='function'){try{placesBuild();fountainSpray()}catch(e){console.error("places "+e.stack.replace(/\n/g," <- "))}
- const cx=E.cam.tx,cz=E.cam.tz,lim=Math.min(4500,1400+E.cam.dist*1.4);for(const q of PLC.list)if(q.r>1e4||Math.hypot(q.x-cx,q.z-cz)<lim)o.push(q.mode===9?{m:q.m,mode:9}:{m:q.m,shadow:E.cam.dist<1200,cull:[q.x,q.y,q.z,q.r+10]})}return o}}
+ const cx=E.cam.tx,cz=E.cam.tz,lim=Math.min(4500,1400+E.cam.dist*1.4);for(const q of TARDL(PLC.list,cx,cz,lim))o.push(q.mode===9?{m:q.m,mode:9}:{m:q.m,shadow:E.cam.dist<1200,cull:[q.x,q.y,q.z,q.r+10]})}return o}}

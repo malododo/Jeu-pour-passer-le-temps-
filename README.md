@@ -1,11 +1,11 @@
-# Ligne d'Horizon
+# Grand Départ
 
 Jeu de gestion de transports en 3D (bus, trains, bateaux, avions) inspiré de Transport Fever, pensé pour le téléphone en mode paysage.
 
 ## Installer sur Android
 
 1. Ouvre l'onglet **Releases** du dépôt depuis ton téléphone.
-2. Télécharge le fichier `LigneHorizon-vXX.apk` de la dernière version.
+2. Télécharge le fichier `GrandDepart-vXX.apk` de la dernière version.
 3. Ouvre-le et autorise l'installation depuis cette source.
 
 Chaque envoi sur la branche `main` fabrique automatiquement un nouvel APK (onglet **Actions**). Les mises à jour s'installent par-dessus l'ancienne version, les sauvegardes sont conservées.

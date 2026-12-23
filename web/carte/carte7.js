@@ -102,7 +102,7 @@ const segD=(px,pz,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;let t=L?(
 function pip(poly,x,z){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])ins=!ins}return ins}
 /* lissage de Chaikin d'une polyligne (en gardant les extrémités) */
 function chaikin(P,n){for(let k=0;k<n;k++){const Q=[P[0]];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];Q.push(a.map((v,m)=>typeof v==='number'?v*.75+b[m]*.25:v),a.map((v,m)=>typeof v==='number'?v*.25+b[m]*.75:v))}Q.push(P[P.length-1]);P=Q}return P}
-C7.coastSz=x=>{const P=C7.cS;if(!P)return 1e9;x=Math.max(P[0][0],Math.min(P[P.length-1][0],x));for(let i=1;i<P.length;i++)if(P[i][0]>=x){const a=P[i-1],b=P[i],t=(x-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*t}return P[P.length-1][1]};
+C7.coastSz=x=>{const P=C7.cS;if(!P)return 1e9;x=Math.max(P[0][0],Math.min(P[P.length-1][0],x));/* recherche par moitiés sur le maximum courant : même point que le parcours complet */if(C7.cSm0!==P){C7.cSm0=P;const M=C7.cSm=new Float64Array(P.length);let m=-1e9;for(let i=1;i<P.length;i++){if(P[i][0]>m)m=P[i][0];M[i]=m}M[0]=-1e9}const M=C7.cSm;let lo=1,hi=P.length;while(lo<hi){const m=(lo+hi)>>1;if(M[m]>=x)hi=m;else lo=m+1}for(let i=lo;i<P.length;i++)if(P[i][0]>=x){const a=P[i-1],b=P[i],t=(x-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*t}return P[P.length-1][1]};
 
 /* ---------- génération du relief ---------- */
 C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=performance.now();
@@ -161,13 +161,16 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
  C7.bil=bil;C7.near=near;
  // ---------- grille fine ----------
  const H=new Float32Array(NX*NZ),ridge=v=>1-Math.abs(v*2-1);
- for(let j=0;j<NZ;j++){const z=j*G;for(let i=0;i<NX;i++){const x=i*G,k=j*NX+i;
-  let h=bil(BASE,x,z)+2.2*(n3(x/150,z/150)-.5)+1.2*(n2(x/48+9,z/48)-.5);
+ /* colonnes de la grille grossière, calculées une fois */const cI=new Int32Array(NX),cU=new Float64Array(NX),cR=new Int32Array(NX);for(let i=0;i<NX;i++){const f=Math.max(0,Math.min(CX-1.001,i*G/CG));cI[i]=f|0;cU[i]=f-cI[i];cR[i]=Math.min(CX-1,Math.round(i*G/CG))}
+ const bk=(A,k,u,v)=>A[k]*(1-u)*(1-v)+A[k+1]*u*(1-v)+A[k+CX]*(1-u)*v+A[k+CX+1]*u*v;
+ const q3=new NoiseG(n3,NX,i=>i*G/150),q2=new NoiseG(n2,NX,i=>i*G/48+9),m1=new NoiseG(nm,NX,i=>i*G/1700),m2=new NoiseG(nm,NX,i=>i*G/640+11),m3=new NoiseG(nm,NX,i=>i*G/230+23),qv=new NoiseG(nv,NX,i=>i*G/3400);
+ for(let j=0;j<NZ;j++){const z=j*G,fz=Math.max(0,Math.min(CZ-1.001,z/CG)),jz=fz|0,v=fz-jz,rR=Math.min(CZ-1,Math.round(z/CG))*CX;q3.row(z/150);q2.row(z/48);m1.row(z/1700);m2.row(z/640);m3.row(z/230);qv.row(z/3400);for(let i=0;i<NX;i++){const x=i*G,k=j*NX+i,kc=jz*CX+cI[i],u=cU[i];
+  let h=bk(BASE,kc,u,v)+2.2*(q3.at(i)-.5)+1.2*(q2.at(i)-.5);
   // Alpes : arêtes et sommets, vallées larges entre les crêtes ; plus doux près de la côte et vers les Préalpes
-  const A=bil(ALP,x,z);if(A>.01){const r1=ridge(nm(x/1700,z/1700)),r2=ridge(nm(x/640+11,z/640)),r3=ridge(nm(x/230+23,z/230));const m=Math.pow(r1,1.6)*.62+r2*r2*.28+r3*.1,vy=Math.abs(nv(x/3400,z/3400)-.5),vm=sstep(.012,.075,vy);
+  const A=bk(ALP,kc,u,v);if(A>.01){const r1=ridge(m1.at(i)),r2=ridge(m2.at(i)),r3=ridge(m3.at(i));const m=Math.pow(r1,1.6)*.62+r2*r2*.28+r3*.1,vy=Math.abs(qv.at(i)-.5),vm=sstep(.012,.075,vy);
    const g2=(cx,cz,r)=>Math.exp(-((x-cx)*(x-cx)+(z-cz)*(z-cz))/(r*r)),high=Math.min(1,g2(25200,13300,3200)+g2(24300,9300,3000)*1.05+g2(23300,11600,2400)*.75+g2(27500,14800,2200)*.6),amp=230+430*high;h=Math.max(h,8)+A*(40+(.3+.7*vm)*amp*Math.pow(m,1.25))}
   // fleuves : lit, berges, plaine alluviale, versants de la vallée (gorges si la vallée est étroite)
-  let rd=bil(RVD,x,z);if(rd<2600){let hw=near(RVH,x,z),V=near(RVV,x,z),bed=near(RVB,x,z);
+  let rd=bk(RVD,kc,u,v);if(rd<2600){let hw=RVH[rR+cR[i]],V=RVV[rR+cR[i]],bed=RVB[rR+cR[i]];
    if(rd<hw+70){/* distance exacte : la grille de 50 m est trop grossière pour un lit étroit */let bd=1e9,bs=null,bt=0;for(const sg of rb.get(x,z)){const d=segD(x,z,sg[0],sg[1],sg[2],sg[3]);if(d<bd){bd=d;bs=sg;bt=sT}}
     if(bs){rd=bd;hw=bs[4]+(bs[5]-bs[4])*bt;V=bs[6];const pos=bs[7]+(bs[8]-bs[7])*bt,fromSrc=bs[10]?bs[9]-pos:pos;bed=bs[11]&&pos>bs[9]-500?-4.5+6.5*sstep(bs[9]-500,bs[9],pos):-4.5+6.8*(1-sstep(0,700,fromSrc))}}
    let tg;
@@ -175,7 +178,7 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
    if(tg<h)h=tg}
   // mer : profondeur, plages, falaises (la Côte d'Albâtre et les calanques tombent à pic)
   /* le rivage est une pente continue qui passe par zéro exactement sur le trait de côte : plus de dents de scie */
-  const s=bil(SEA,x,z),cl=bil(CLF,x,z),fa=sstep(.45,.85,cl)*(s>0?sstep(7,18,h):1),pt=.07+.16*sstep(.15,.5,cl);
+  const s=bk(SEA,kc,u,v);if(s>=260){H[k]=h;continue}const cl=bk(CLF,kc,u,v),fa=sstep(.45,.85,cl)*(s>0?sstep(7,18,h):1),pt=.07+.16*sstep(.15,.5,cl);
   if(s<0){const d=-s,fond=-(1.6+(nh(x/400,z/400)-.5)*2.4)-Math.min(1,d/(260+640*(1-fa)))*(25+5*fa)-fa*6*sstep(0,40,d);h=Math.min(h,Math.max(fond,-d*pt))}
   else if(s<260){const L=cl>.3?110:260,bh=1.5+.7*sstep(.15,.5,cl)+(cl>.3?nh(x/60,z/60)*1.6*sstep(12,40,s):0),plage=Math.min(s*pt,bh+(h-bh)*sstep(26,L+40,s)),fal=s<15?s*pt:15*pt+Math.max(0,h-15*pt)*sstep(15,z>16500?62:32,s);h=Math.min(h,plage+(fal-plage)*fa)}
   H[k]=h}}
@@ -206,6 +209,8 @@ C7.place=function(W2,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W2.H
   if(W2.towns.some(t=>Math.hypot(t.x-x,t.z-z)<gap(t)))continue;
   const h=C7.H(x,z);if(h<2.5||h>520)continue;let sl=0;for(let a=0;a<8;a++){const xx=x+Math.cos(a*.785)*120,zz=z+Math.sin(a*.785)*120;sl=Math.max(sl,Math.abs(C7.H(xx,zz)-h))}if(sl>(rg==='alp'?45:22))continue;
   mk(pool.pop(),3,x,z,rg,'')}
+ /* villages du littoral : tirage à part, le reste de la carte ne change pas */
+ if(typeof RIV12!=='undefined'){const r0=r;r=rng((W2.seed||7)^90817);for(const[n,x,z]of RIV12.villes){if(W2.towns.some(t=>Math.hypot(t.x-x*K,t.z-z*K)<240))continue;const a=W2.towns.find(t=>t.name===n);if(a){const p=pools.azu.length?pools.azu.pop():null;if(p)a.name=p;else continue}else if(pools.azu.includes(n))pools.azu.splice(pools.azu.indexOf(n),1);mk(n,3,x*K,z*K,C7.RC[C7.near(g.REG7,x*K,z*K)]==='alp'?'alp':'azu','c')}r=r0}
  /* deux villes voisines ne se chevauchent pas : la plus grande des deux se resserre d'abord */
  for(let it=0;it<3;it++)for(const a of W2.towns)for(const b of W2.towns){if(a===b||a.tier===0||b.tier===0)continue;const d=Math.hypot(a.x-b.x,a.z-b.z),s=(a.Rs+b.Rs)*1.04;if(d<s){const k=Math.max(.7,d/s);a.Rs*=k;b.Rs*=k}}
  // 3) terrain des villes : plateau doux autour du centre, piton pour les villages perchés
@@ -222,6 +227,8 @@ C7.place=function(W2,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W2.H
 /* hauteur pendant la génération (avant que W.H0 existe) */
 C7.H=(x,z)=>{const H=C7.genH||W.H0,G=WD.G;x=Math.max(0,Math.min(WD.MW-.01,x))/G;z=Math.max(0,Math.min(WD.MD-.01,z))/G;const i=x|0,j=z|0,u=x-i,v=z-j,N=WD.NX;return H[j*N+i]*(1-u)*(1-v)+H[j*N+i+1]*u*(1-v)+H[(j+1)*N+i]*(1-u)*v+H[(j+1)*N+i+1]*u*v};
 /* région fine d'un point (codes C7.RC) */
+/* hauteur permise près de la mer : pente douce sur 13 m, puis versant ; bassins des ports et Rocher de Monaco exclus */
+C7.rive=(x,z,h)=>{const g=C7.grid;if(!g||h<=0)return h;const s=C7.bil(g.SEA,x,z);if(s<=0||s>=24)return h;for(const b of C7.harbors||[])if(Math.hypot(b.x-x,b.z-z)<b.L*.5+b.W+260)return h;return Math.min(h,s*.4+Math.max(0,s-13)*2.6)};
 C7.region=(x,z)=>{if(!C7.grid)return'idf';return C7.RC[C7.near(C7.grid.REG7,x,z)]};
 })();
 
@@ -231,9 +238,9 @@ C7.region=(x,z)=>{if(!C7.grid)return'idf';return C7.RC[C7.near(C7.grid.REG7,x,z)
  const H=C7.gen(this,seed,r);this.H0=H;this.Hh=Float32Array.from(H);C7.genH=null;
  const nf=this.nf;this.forestN=(x,z)=>.62*nf(x/420,z/420)+.38*nf(x/110+20,z/110);this.riverZ=null;
  REG.coast=C7.coastSz;REG.alp=(x,z)=>C7.grid?C7.bil(C7.grid.ALP,x,z):0;REG.box={x0:18000,x1:WD.MW,z0:8000,z1:18600};REG.lake=null;
- const T=[performance.now()],tk=()=>T.push(performance.now());tk();this.marks=[];this.placeTowns(r);tk();this.placeInds(r);tk();RD.gen(r);tk();for(const t of this.towns)makeSlots(t);tk();this.placeMarks(r);tk();if(typeof R7!=='undefined'){R7.check();R7.imprint();if(typeof PONT!=='undefined')PONT.analyse(true);if(typeof QUAI!=='undefined'){QUAI.find();QUAI.creuser();QUAI.dirty=true}RD.genRonds();RD.mkGrid();try{blockFootprints(this)}catch(e){console.error(e)}}tk();this.placeTrees(r);tk();
+ const T=[performance.now()],tk=()=>T.push(performance.now());tk();this.marks=[];this.placeTowns(r);tk();this.placeInds(r);tk();RD.gen(r);tk();for(const t of this.towns)makeSlots(t);if(typeof EPUR12!=='undefined')try{EPUR12.fait()}catch(e){console.error('épure',e)}tk();this.placeMarks(r);tk();if(typeof R7!=='undefined'){R7.check();R7.imprint();if(typeof PONT!=='undefined')PONT.analyse(true);if(typeof QUAI!=='undefined'){QUAI.find();QUAI.creuser();QUAI.dirty=true}RD.genRonds();RD.mkGrid();try{blockFootprints(this)}catch(e){console.error(e)}}tk();this.placeTrees(r);tk();
  this.genT=T.map((v,i)=>i?Math.round(v-T[i-1]):Math.round(v-t00))}}
-{const _pt=W.placeTowns;W.placeTowns=function(r){if(!C7.on())return _pt.call(this,r);C7.place(this,r);this.Hh.set(this.H0);if(this.towns[0]&&this.towns[0].tier===0)carveSeine(this.towns[0])}}
+{const _pt=W.placeTowns;W.placeTowns=function(r){if(!C7.on())return _pt.call(this,r);C7.place(this,r);{const g=C7.grid,H=this.H0,q=Math.round(g.CG/WD.G);for(let j=0;j<g.CZ-1;j++)for(let i=0;i<g.CX-1;i++){const k=j*g.CX+i,a=g.SEA[k],b=g.SEA[k+1],c=g.SEA[k+g.CX],d=g.SEA[k+g.CX+1];if(Math.min(a,b,c,d)>24||Math.max(a,b,c,d)<0)continue;for(let v=0;v<q;v++)for(let u=0;u<q;u++){const I=i*q+u,J=j*q+v;if(I>=WD.NX||J>=WD.NZ)continue;const n=J*WD.NX+I;H[n]=C7.rive(I*WD.G,J*WD.G,H[n])}}}this.Hh.set(this.H0);if(this.towns[0]&&this.towns[0].tier===0)carveSeine(this.towns[0])}}
 {const _ra=regionAt;regionAt=function(x,z){if(!C7.on())return _ra(x,z);return C7.REGOLD[C7.region(x,z)]}}
 {const _es=W.edgeSea;W.edgeSea=function(x,z){if(!C7.on())return _es.call(this,x,z);return C7.grid?C7.bil(C7.grid.SEA,x,z)<0:false}}
 /* populations vers 1900 des villes de la nouvelle carte, et stations de ski des Alpes du Sud */
