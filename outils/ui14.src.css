@@ -375,3 +375,8 @@ body.cond15 #feed,body.cond15 .bulle14,body.cond15 .toast,body.cond15 #panel{dis
 .pe15 button.on{transform:translateY(3px);box-shadow:0 1px 0 var(--N);background:#35574c}.pe15 button+button.on{background:#2f7348}
 #cpt16{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:60;background:rgba(31,59,52,.92);color:#fbf7ec;border-radius:12px;padding:6px 12px;font:400 12px/1.35 'Fira Sans',sans-serif;pointer-events:none;text-align:center;white-space:nowrap}#cpt16[hidden]{display:none}
 #cpt16 b{font-size:15px;font-weight:700}
+.jr16{font-size:12px;line-height:1.35;color:#5c655f;padding:2px 14px 10px}
+#rep16{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:#bcd3e2;font-family:'Fira Sans',sans-serif}
+#rep16>div{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fbf7ec;color:#1f3b34;border:2px solid #1f3b34;border-radius:18px;padding:18px 26px;box-shadow:0 3px 0 #1f3b34;text-align:center}
+#rep16 b{font-size:18px;font-weight:700}#rep16 span{font-size:14px}
+#rep16 button{margin-top:8px;min-height:44px;padding:0 22px;border:0;border-radius:14px;background:#3f8f5b;color:#fff;font:600 15px 'Fira Sans',sans-serif}
