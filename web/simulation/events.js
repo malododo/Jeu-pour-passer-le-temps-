@@ -1,10 +1,9 @@
 /* Missions, événements, statistiques, réglages, difficulté, notifications */
 'use strict';
 const DIFF=[{n:'Facile',money:250000,rev:1.25,run:.8},{n:'Normal',money:120000,rev:1,run:1},{n:'Difficile',money:70000,rev:.85,run:1.2}];
-const SET=Object.assign({style:'dessin',quality:'fluide',vie:false,cpt:false,daynight:true,sound:true,labels:true,autosave:true,daylen:4,haptic:true,big:false,fs:true,tuto:false},(()=>{try{return JSON.parse(localStorage.getItem('ldh-set')||'{}')}catch(e){return{}}})());if(SET.qv!==3){SET.quality='fluide';SET.qv=3}
+const SET=Object.assign({style:'dessin',quality:'auto',daynight:true,sound:true,labels:true,autosave:true,daylen:4,haptic:true,big:false,fs:true,tuto:false},(()=>{try{return JSON.parse(localStorage.getItem('ldh-set')||'{}')}catch(e){return{}}})());if(SET.qv!==2){SET.quality='auto';SET.qv=2}
 function saveSet(){try{localStorage.setItem('ldh-set',JSON.stringify(SET))}catch(e){}}
-/* trois qualités fixes : le jeu n'en change jamais tout seul. dpr : finesse ; om : taille de la carte d'ombres ; fin : distance des modèles complets */
-const QUAL={fluide:{dpr:1.5,sh:true,tree:1,bld:1,post:true,msaa:0,bloom:false,om:2048,fin:.8},moyen:{dpr:2,sh:true,tree:1.1,bld:1,post:true,msaa:0,bloom:false,om:3072,fin:.95},haut:{dpr:2.5,sh:true,tree:1.3,bld:1.2,post:true,msaa:0,bloom:true,om:4096,fin:1.2}};
+const QUAL={auto:{dpr:1.5,sh:true,tree:1,bld:1,post:true,msaa:0,bloom:false,auto:true},bas:{dpr:1,sh:false,tree:.55,bld:.6,post:false},moyen:{dpr:1.25,sh:true,tree:.8,bld:.85,post:true,msaa:0,bloom:false},haut:{dpr:1.5,sh:true,tree:1.1,bld:1,post:true,msaa:4,bloom:true},ultra:{dpr:2,sh:true,tree:1.4,bld:1.2,post:true,msaa:4,bloom:true,ssao:true}};
 
 /* ---------- notifications ---------- */
 function notify(t,kind,at,act){G.feed=G.feed||[];const n={t,kind:kind||'info',at:at||null,act,date:MOIS[G.month%12]+' '+year(),time:performance.now()};G.feed.unshift(n);if(G.feed.length>60)G.feed.length=60;if(typeof showFeed==='function')showFeed(n)}

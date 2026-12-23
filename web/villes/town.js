@@ -273,19 +273,18 @@ const TPAL=[
  {w:['#e6e0d2','#d9d2c2','#8a6040','#cfc8b8','#7d5536','#e2d8c4'],r:['#3f4349','#4a4f57','#5b4a40','#53585f'],tim:.3,brk:0}];
 const ZINCS=['#6f777e','#7d8890','#5d646b','#8a9399','#4f565e','#8b9aa8','#9aa4ad','#6b7f8f','#7e8a84','#a0a8b0'],SHOPF=['#2f5b46','#7a2f2f','#2d4a73','#3b3b3b','#8a6a2e','#5a2d4f','#2e6a6a'];
 const TK_KEYS=['w','g','h','ms','f','sw','dm','bl','aw','c','tu','tr','tp','te','mc'];
-function buildTown(t,year){TACHES.vite(villeGen(t,year))}
-/* la ville est refaite à part, morceau par morceau ; l'ancienne reste affichée jusqu'à l'échange final */
-function*villeGen(t,year){const vieux=SC.towns[t.ti],o={sec:new Map()};if(W.gv>=7&&!MOD.wallR&&typeof ROND!=='undefined')MOD.wallR=ROND.boite();const SRC={w:W.gv>=7&&MOD.wallR?MOD.wallR:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP,te:MOD.terr,mc:MOD.morris};
+function buildTown(t,year){let o=SC.towns[t.ti];
+ if(!o||!o.sec)o=SC.towns[t.ti]={sec:new Map()};if(W.gv>=7&&!MOD.wallR&&typeof ROND!=='undefined')MOD.wallR=ROND.boite();const SRC={w:W.gv>=7&&MOD.wallR?MOD.wallR:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP,te:MOD.terr,mc:MOD.morris};
  const n=townCount(t);o.n=n;o.year=year;o.blk=t.blocked.size;
  const G7=W.gv>=7&&typeof BAT!=='undefined',yb7=year<1930?0:year<1958?1:2;
  const capF={w:14,g:3,h:2,ms:1,f:1.5,sw:1.5,dm:1.5,bl:2.5,aw:1,c:4.5,tu:1.2,tr:3.2,tp:2,te:.6,mc:.1};
  // la ville est découpée en secteurs : chacun a son niveau de détail selon la distance
  const SCS=420,sk=S=>Math.floor(S.x/SCS)*4096+Math.floor(S.z/SCS),cnt=new Map();
- for(let k=0;k<n;k++){if(k%60===0)yield;if(t.blocked.has(k))continue;const S=t.slots[k],q=sk(S);let e=cnt.get(q);if(!e)cnt.set(q,e={n:0,x0:1e9,x1:-1e9,z0:1e9,z1:-1e9});e.n++;if(G7){if(!S._bt||S._bty!==yb7){S._bt=BAT.pick(t,S,k,year);S._bty=yb7}const v=BAT.vol(S._bt);e.c=e.c||{};e.c[v.k]=(e.c[v.k]||0)+1;e.c.w=e.n;if(v.ch)e.c.c=(e.c.c||0)+1}const r=Math.max(S.w,S.l)*.8+6;e.x0=Math.min(e.x0,S.x-r);e.x1=Math.max(e.x1,S.x+r);e.z0=Math.min(e.z0,S.z-r);e.z1=Math.max(e.z1,S.z+r)}
+ for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const S=t.slots[k],q=sk(S);let e=cnt.get(q);if(!e)cnt.set(q,e={n:0,x0:1e9,x1:-1e9,z0:1e9,z1:-1e9});e.n++;if(G7){if(!S._bt||S._bty!==yb7){S._bt=BAT.pick(t,S,k,year);S._bty=yb7}const v=BAT.vol(S._bt);e.c=e.c||{};e.c[v.k]=(e.c[v.k]||0)+1;e.c.w=e.n;if(v.ch)e.c.c=(e.c.c||0)+1}const r=Math.max(S.w,S.l)*.8+6;e.x0=Math.min(e.x0,S.x-r);e.x1=Math.max(e.x1,S.x+r);e.z0=Math.min(e.z0,S.z-r);e.z1=Math.max(e.z1,S.z+r)}
  for(const[q,sec]of o.sec)if(!cnt.has(q)){for(const k of TK_KEYS){E.inst(sec.m[k],1);E.flush(sec.m[k])}}
- for(const[q,e]of cnt){let sec=o.sec.get(q);if(!sec){sec={m:{}};for(const k of TK_KEYS)sec.m[k]=E.clone(SRC[k]);o.sec.set(q,sec);yield}
+ for(const[q,e]of cnt){let sec=o.sec.get(q);if(!sec){sec={m:{}};for(const k of TK_KEYS)sec.m[k]=E.clone(SRC[k]);o.sec.set(q,sec)}
   for(const k of TK_KEYS)E.inst(sec.m[k],G7?(e.c[k]||0)+1:Math.ceil(e.n*capF[k])+8);const mx=(e.x0+e.x1)/2,mz=(e.z0+e.z1)/2;sec.cull=[mx,W.hAt(mx,mz)+8,mz,Math.hypot(e.x1-e.x0,e.z1-e.z0)/2+25]}
- let cur=null,insN=null;
+ let cur=null;
  o.cull=[t.x,W.hAt(t.x,t.z),t.z,t.Rs*1.3+60];
  const pal=TPAL[t.style],m=new Float32Array(16),paris=t.tier===0,big=t.tier<=1;
  const pk=(a,q)=>C(a[Math.min(a.length-1,(q*a.length)|0)]);
@@ -295,12 +294,12 @@ function*villeGen(t,year){const vieux=SC.towns[t.ti],o={sec:new Map()};if(W.gv>=
   if(mixR&&(key==='g'||key==='h')){const q=ID.roof;col=[col[0]+(q[0]-col[0])*mixR,col[1]+(q[1]-col[1])*mixR,col[2]+(q[2]-col[2])*mixR]}
   else if(mixW&&key==='w'&&al>.9){const q=ID.wall;col=[col[0]+(q[0]-col[0])*mixW,col[1]+(q[1]-col[1])*mixW,col[2]+(q[2]-col[2])*mixW]}
   if(S._cw){if(key==='w'&&al>.9)col=S._cw;else if(key==='g'||key==='h')col=S._cr}
-  if(insN)insN.push(cur[key],cur[key].ic);E.put(cur[key],m,col[0],col[1],col[2],al)};
+  if(S._ins)S._ins.push(cur[key],cur[key].ic);E.put(cur[key],m,col[0],col[1],col[2],al)};
  const wall=(lx,lz,w,H,l,col,code)=>P('w',lx,0,lz,0,w,H,l,col,code);
  const plain=(lx,ly,lz,w,H,l,col)=>P('w',lx,ly,lz,0,w,H,l,col,.5);
  const gable=(lx,ly,lz,w,h,l,col,perp)=>perp?P('g',lx,ly,lz,Math.PI/2,l,h,w,col,1):P('g',lx,ly,lz,0,w,h,l,col,1);
  const GREEN=C('#4c6e34'),STONE=C('#d6ccb6'),WOOD=C('#86684a'),ZINC=C('#6f777e'),DARK=C('#3a3d40'),BRICKC=C('#9a4b38');
- const neuf=new Map();for(let k=0;k<n;k++){if(k%25===0)yield;if(t.blocked.has(k))continue;S=t.slots[k];const sc0=S&&o.sec.get(sk(S));if(!sc0)continue;cur=o.sec.get(sk(S)).m;if(W.gv>=7){neuf.set(S,insN=[]);if(typeof BAT!=='undefined'){const yb=year<1930?0:year<1958?1:2;if(!S._bt||S._bty!==yb){S._bt=BAT.pick(t,S,k,year);S._bty=yb}S._cw=C(S._bt.pc);S._cr=BAT.roofC(S._bt)}}cs=Math.cos(S.ry);sn=Math.sin(S.ry);
+ for(let k=0;k<n;k++){if(t.blocked.has(k))continue;S=t.slots[k];cur=o.sec.get(sk(S)).m;if(W.gv>=7){S._ins=[];if(typeof BAT!=='undefined'){const yb=year<1930?0:year<1958?1:2;if(!S._bt||S._bty!==yb){S._bt=BAT.pick(t,S,k,year);S._bty=yb}S._cw=C(S._bt.pc);S._cr=BAT.roofC(S._bt)}}cs=Math.cos(S.ry);sn=Math.sin(S.ry);
   let hm=1e9;for(const[a,b]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])hm=Math.min(hm,W.hAt(S.x+a*S.w*S.ux-b*S.l*S.uz,S.z+a*S.w*S.uz+b*S.l*S.ux));y0=hm-.35;
   if(G7){/* refonte : le vrai volume de la typologie (mur, toit, cheminée), même silhouette que le modèle de près */
    const v=BAT.vol(S._bt),w7=S.w,l7=S.l,H7=v.H;P('w',0,0,0,0,w7,H7,l7,S._cw,v.code);
@@ -358,9 +357,7 @@ continue}
   else if(kind==='moderne'){const fl=Math.max(4,Math.min(8,Math.round(4+t.pop/4000+r2*3))),H=fl*3.1;wall(0,0,w,H,l,pk(MODERN,r2),.9);P('f',0,H,0,0,w,.5,l,[.6,.6,.58],1)}
   else if(kind==='tour'){const fl=14+((r2*10)|0),H=fl*3.1,ww=Math.min(w,16),ll=Math.min(l,16);if(W.gv>=6){modernBlock({P,wall,plain},ww,ll,fl,pk(TOWER,r2),r1,r3,true);continue}wall(0,0,ww,H,ll,pk(TOWER,r2),.9);P('f',0,H,0,0,ww,.6,ll,[.55,.56,.58],1)}
   else if(kind==='barre'){const fl=8+((r2*4)|0),H=fl*3.1;if(W.gv>=6){modernBlock({P,wall,plain},w,l,fl,pk(MODERN,r2),r1,r3,false);continue}wall(0,0,w,H,l,pk(MODERN,r2),.9);P('f',0,H,0,0,w,.5,l,[.6,.6,.58],1)}}
- for(const sec of o.sec.values())for(const k of TK_KEYS)E.flush(sec.m[k]);
- /* échange : tout d'un coup, sans trou ni double affichage */for(const S of t.slots){S._ins=neuf.get(S)||null;S._hid=false;S._sv=null}if(typeof BAT!=='undefined'){for(const S of t.slots)BAT.near.delete(S);BAT.ver++}
- SC.towns[t.ti]=o;if(vieux&&vieux.sec)for(const sec of vieux.sec.values())for(const k of TK_KEYS)E.free(sec.m[k])}
+ for(const sec of o.sec.values())for(const k of TK_KEYS)E.flush(sec.m[k])}
 function townObjs(o,cx,cz,BR,dist){const ex=E.eye[0],ez=E.eye[2],L=MOD.lo||{};
  for(const t of W.towns){const s=SC.towns[t.ti];if(!s||!s.sec)continue;if(Math.hypot(t.x-cx,t.z-cz)-t.Rs>BR)continue;
   for(const q of s.sec.values()){const M=q.m,c=q.cull;if(!M.w.ic&&!M.g.ic&&!M.tr.ic)continue;const de=Math.max(0,Math.hypot(c[0]-ex,c[2]-ez)-c[3]);

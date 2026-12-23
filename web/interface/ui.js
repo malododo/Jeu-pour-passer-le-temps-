@@ -270,7 +270,7 @@ function setPanel_(){const seg=(k,items)=>'<div class="seg2">'+items.map(([v,l])
   '<div class="setrow"><span>Noms sur la carte</span>'+seg('labels',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="setrow"><span>Sauvegarde automatique<small>Chaque mois de jeu</small></span>'+seg('autosave',[[true,'Oui'],[false,'Non']])+'</div>'+
   '<div class="acts"><button class="btn" data-a="savenow">Sauvegarder maintenant</button><button class="btn alt" data-a="newgame">Nouvelle partie</button></div>')}
-function applySet(){document.body.classList.toggle('big',!!SET.big);const q=QUAL[SET.quality]||QUAL.fluide;E.maxDpr=q.dpr;E.shadowOn=q.sh;E.post=q.post||E.toon;E.msaa=q.msaa;E.bloom=q.bloom;E.ssao=false;E.tex=true;TRI.regle(q);SC.treeF=q.tree;SC.bldF=q.bld;resize();document.documentElement.style.setProperty('--co',G.co?G.co.color:'#e0552b')}
+function applySet(){document.body.classList.toggle('big',!!SET.big);const q=QUAL[SET.quality]||QUAL.haut;E.maxDpr=q.auto?Math.min(q.dpr,1.25):q.dpr;E.shadowOn=q.sh;E.post=q.post||E.toon;E.msaa=q.msaa;E.bloom=q.bloom;E.ssao=!!q.ssao;E.tex=SET.quality!=='bas';SC.treeF=q.tree;SC.bldF=q.bld;resize();document.documentElement.style.setProperty('--co',G.co?G.co.color:'#e0552b')}
 function ask(title,val,cb){const d=$('dlg');d.innerHTML='<div><h2>'+esc(title)+'</h2><input type="text" id="dlgI" maxlength="32"><div class="acts"><button class="btn alt" id="dlgC">Annuler</button><button class="btn" id="dlgO">Valider</button></div></div>';
  const i=$('dlgI');i.value=val;d.hidden=false;setTimeout(()=>{i.focus();i.select()},50);const close=()=>{d.hidden=true;d.innerHTML=''};$('dlgC').onclick=close;
  const ok=()=>{const v=i.value.trim().slice(0,32);close();if(v)cb(v)};$('dlgO').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape')close()}}
@@ -538,6 +538,11 @@ function busMats(){const cnt={};const AB=[...G.buses,...RIV.buses];for(const b o
  for(const v of RVEH)if(pret(v.id))E.flush(MOD.bus[v.id])}
 
 /* ---------- qualité automatique : la résolution et les effets s'adaptent au téléphone ---------- */
+function autoQual(dt){perf.t+=dt;perf.n++;if(perf.t<2.5)return;const fps=perf.n/perf.t;perf.t=0;perf.n=0;perf.cool=Math.max(0,(perf.cool||0)-1);
+ const q=QUAL[SET.quality]||QUAL.haut;
+ if(!q.auto){if(!perf.done&&fps<22){perf.done=true;E.bloom=false;E.msaa=0;if(E.dpr>1.25){E.maxDpr=1.25;resize()}}return}
+ if(fps<27){if(E.maxDpr>.8){E.maxDpr=Math.max(.8,+(E.maxDpr-.15).toFixed(2));resize()}else if(E.shadowOn){E.shadowOn=false;perf.noSh=1}perf.cool=4}
+ else if(fps>50&&!perf.cool){if(perf.noSh){E.shadowOn=true;perf.noSh=0;perf.cool=4}else if(E.maxDpr<q.dpr){E.maxDpr=Math.min(q.dpr,+(E.maxDpr+.1).toFixed(2));resize();perf.cool=2}}}
 /* ---------- boucle ---------- */
 let last=performance.now(),uiT=0,pT=0,perf={t:0,n:0,done:false};
 function hud(){const m=$('money'),t=fmt(G.money);if(m.textContent!==t){m.textContent=t;m.classList.toggle('neg',G.money<0)}const w=G.wx&&G.wx!=='clair'?' '+WX[G.wx].i:'',d=MOIS[G.month%12]+' '+year()+w;if($('dateT').textContent!==d)$('dateT').textContent=d;
@@ -556,7 +561,7 @@ function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const
  if(UI.autoPitch)c.pitch+=((UI.top?1.38:.46+.62*Math.max(0,Math.min(1,(c.dist-50)/2400))+.12*Math.max(0,Math.min(1,(c.dist-2500)/6000)))-c.pitch)*Math.min(1,dt*5);
  if(SET.daynight)E.setDay(G.tod||.32);else E.setDay(.42);E.snow+=((playing?snowLevel():0)-E.snow)*Math.min(1,dt*.5);applyWeather(dt);
  E.camUpdate();
- /* une seule grosse reconstruction par image : le travail est étalé, pas de gel */if(TK.dirty){rebuildTrackMesh();UI.ver++}else if(TK.treesDirty){rebuildTrees();TK.treesDirty=false}else if(TK.townDirty&&!TACHES.a('villes')){TK.townDirty=false;TACHES.lance('villes',villesGen(year()),()=>{UI.ver++;if(RD.reste){RD.needMesh=true;TK.townDirty=true}},RD.needMesh&&!RD.reste?0:6)}
+ /* une seule grosse reconstruction par image : le travail est étalé, pas de gel */if(TK.dirty){rebuildTrackMesh();UI.ver++}else if(TK.treesDirty){rebuildTrees();TK.treesDirty=false}else if(TK.townDirty){rebuildTowns(year());TK.townDirty=false}
  const showLines=UI.tool==='lines'||(UI.sel&&UI.sel.k==='line');if(showLines&&typeof EQ11!=='undefined')EQ11.zoom();if(showLines&&UI.lineVer!==UI.ver){lineOverlay();UI.lineVer=UI.ver}
  trainMats();busMats();trafficTick(dt);trafficMats();puffMats(dt);ghostUpdate(dt);bladeMats(E.time);stopMats();barrierMats();
  const o=sceneObjs().concat(trackObjs());for(const m of MOD.cars)o.push({m,shadow:E.cam.dist<900});for(const v of VEH)if(typeof MOD.veh.$[v.id]!=='function')o.push({m:MOD.veh[v.id],shadow:true});for(const k in MOD.load)o.push({m:MOD.load[k]});for(const v of RVEH)if(typeof MOD.bus.$[v.id]!=='function')o.push({m:MOD.bus[v.id],shadow:true});o.push({m:MOD.bpost,shadow:true},{m:MOD.barm,shadow:true},{m:MOD.blight});
@@ -565,7 +570,8 @@ function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const
  if(UI.plan&&TMESH.prev)o.push({m:TMESH.prev,mode:3,blend:true});if(UI.selSeg&&TMESH.sel)o.push({m:TMESH.sel,mode:3,blend:true});
  if(UI.tool==='station'&&UI.ghost&&UI.ghostSt)o.push({m:UI.ghost,mode:3,blend:true});
  o.push({m:MOD.puff,mode:3,blend:true});
- TACHES.tour();E.render(o);drawOverlay(dt);
+ E.render(o);drawOverlay(dt);
+ if(playing&&!window.__noPerf&&!document.hidden)autoQual(dt);
  uiT+=dt;if(uiT>.25){uiT=0;hud();opts();pT++;if(UI.panelFn&&pT%2===0&&!UI.comp)UI.panelFn()}
  requestAnimationFrame(loop)}
 function goFull(force){const d=document.documentElement;if(document.fullscreenElement){if(force)document.exitFullscreen().catch(()=>{});return}

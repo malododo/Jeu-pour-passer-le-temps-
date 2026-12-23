@@ -154,15 +154,6 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 28) {
             w.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
-        /* demande la cadence d'écran la plus rapide, à la même définition (120 images par seconde sur les écrans qui le permettent) */
-        if (Build.VERSION.SDK_INT >= 23) {
-            android.view.Display.Mode m = getWindowManager().getDefaultDisplay().getMode(), mieux = m;
-            for (android.view.Display.Mode q : getWindowManager().getDefaultDisplay().getSupportedModes())
-                if (q.getPhysicalWidth() == m.getPhysicalWidth() && q.getPhysicalHeight() == m.getPhysicalHeight() && q.getRefreshRate() > mieux.getRefreshRate()) mieux = q;
-            WindowManager.LayoutParams lp = w.getAttributes();
-            lp.preferredDisplayModeId = mieux.getModeId();
-            w.setAttributes(lp);
-        }
         int emb = versionEmbarquee();
         SharedPreferences sp = getSharedPreferences("maj", MODE_PRIVATE);
         int vt = sp.getInt("v", 0);

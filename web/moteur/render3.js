@@ -300,7 +300,7 @@ Object.assign(E,{
   this.envScene=new T.Scene();this.envSky=new T.Mesh(new T.SphereGeometry(50,32,16),this.skyM);this.envScene.add(this.envSky);this.pmrem=new T.PMREMGenerator(r);this.envT=-99;
   this.mats={};this.toon=((window.SET&&SET.style)||'dessin')==='dessin';for(const k of[0,1,3,4,5,6,8])this.mats[k]=stdMat(k);this.mats[9]=stdMat(9);Object.assign(this.mats[9],{polygonOffset:true,polygonOffsetFactor:-1.5,polygonOffsetUnits:-4});this.r3=true;this.mats[2]=waterMat();
   this.hm=new T.DataTexture(new Uint16Array([T.DataUtils.toHalfFloat(-10)]),1,1,T.RedFormat,T.HalfFloatType);this.hm.needsUpdate=true;this.mapS=[1,1];
-  this.leafDepth=()=>LEAFDEPTH||(LEAFDEPTH=leafDepthMat());TRI.lie();this.live=new Set();this.cbf=true;this.postOk=true;
+  this.live=new Set();this.cbf=true;this.postOk=true;
   const s=[.55,.62,.45],l=Math.hypot(...s);this.sun=s.map(v=>v/l);return true},
  resize(){const d=this.dpr=Math.min(this.maxDpr||1.6,window.devicePixelRatio||1);this.W=innerWidth;this.H=innerHeight;this.r.setPixelRatio(d);this.r.setSize(this.W,this.H,false);this.cv.width=Math.round(this.W*d);this.cv.height=Math.round(this.H*d);this.compKey=null},
  setHeightMap(H,nx,nz,w,d){const a=new Uint16Array(H.length);for(let i=0;i<H.length;i++)a[i]=T.DataUtils.toHalfFloat(Math.max(-60000,Math.min(60000,H[i])));
@@ -316,15 +316,15 @@ Object.assign(E,{
  mesh(g,dyn){const m={geo:this.geo(...this.pack(g)),n:g.i.length,o3:{},icap:0,ic:0,inst:false};return m},
  meshRaw(P,N,Cc,I){return{geo:this.geo(P,N,Cc,I),n:I.length,o3:{},icap:0,ic:0,inst:false,raw:true}},
  clone(src){const g=new T.BufferGeometry();for(const k of['position','normal','aC'])g.setAttribute(k,src.geo.getAttribute(k));g.setIndex(src.geo.index);g.boundingSphere=src.geo.boundingSphere;g.userData.leaf=src.geo.userData.leaf;return{geo:g,n:src.n,o3:{},icap:0,ic:0,inst:false,src}},
- free(m){if(!m)return;if(m.los){for(const l of m.los.values())this.free(l);m.los=null}for(const k in m.o3){const o=m.o3[k];o.removeFromParent();this.live.delete(o)}m.o3={};if(!m.src)m.geo.dispose()},
+ free(m){if(!m)return;if(m.los){for(const l of m.los.values())this.free(l);m.los=null}for(const k in m.o3){const o=m.o3[k];this.scene.remove(o);this.live.delete(o)}m.o3={};if(!m.src)m.geo.dispose()},
  update(m,g){const old=m.geo;m.geo=this.geo(...this.pack(g));m.n=g.i.length;for(const k in m.o3)m.o3[k].geometry=m.geo;old.dispose()},
  updateArr(m,which,arr){const k={pb:'position',nb:'normal',cb:'aC'}[which];const a=m.geo.getAttribute(k);a.array.set(arr);a.needsUpdate=true},
  inst(m,cap){if(cap>m.icap||!m.im){m.icap=Math.max(cap,1);m.im=new T.InstancedBufferAttribute(new Float32Array(m.icap*16),16);m.im.setUsage(T.DynamicDrawUsage);m.icA=new T.InstancedBufferAttribute(new Float32Array(m.icap*4),4);m.icA.setUsage(T.DynamicDrawUsage);
-  m.geo.setAttribute('iC',m.icA);for(const k in m.o3){const o=m.o3[k];o.removeFromParent();this.live.delete(o)}m.o3={}}m.ic=0;m.inst=true;return m.im.array},
+  m.geo.setAttribute('iC',m.icA);for(const k in m.o3){const o=m.o3[k];this.scene.remove(o);this.live.delete(o)}m.o3={}}m.ic=0;m.inst=true;return m.im.array},
  put(m,mat,r,g,b,a){if(m.ic>=m.icap){this.drop=(this.drop||0)+1;return}m.im.array.set(mat,m.ic*16);const o=m.ic*4,d=m.icA.array;d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=a;m.ic++},
  flush(m){if(!m.im)return;m.im.needsUpdate=true;m.icA.needsUpdate=true;m.inst=true},
  /* niveau de détail : version allégée d'un maillage instancié, qui partage ses instances */
- lod(m,src){if(!src||!m)return m;if(!m.los)m.los=new Map();let l=m.los.get(src);if(!l){l=this.clone(src);m.los.set(src,l)}if(l.icA!==m.icA){for(const k in l.o3){const o=l.o3[k];o.removeFromParent();this.live.delete(o)}l.o3={};if(m.icA)l.geo.setAttribute('iC',m.icA)}l.im=m.im;l.icA=m.icA;l.icap=m.icap;l.ic=m.ic;l.inst=m.inst;return l},
+ lod(m,src){if(!src||!m)return m;if(!m.los)m.los=new Map();let l=m.los.get(src);if(!l){l=this.clone(src);m.los.set(src,l)}if(l.icA!==m.icA){for(const k in l.o3){const o=l.o3[k];this.scene.remove(o);this.live.delete(o)}l.o3={};if(m.icA)l.geo.setAttribute('iC',m.icA)}l.im=m.im;l.icA=m.icA;l.icap=m.icap;l.ic=m.ic;l.inst=m.inst;return l},
  obj(m,mode,blend){if(m.geo.userData.leaf)mode=8;const key=mode+(blend?'b':'');let o=m.o3[key];if(o)return o;const mat=this.mats[mode]||this.mats[0];
   if(m.inst&&m.im){o=new T.InstancedMesh(m.geo,mat,m.icap);o.instanceMatrix=m.im}else o=new T.Mesh(m.geo,mat);
   o.matrixAutoUpdate=false;o.frustumCulled=false;if(mode===8){if(!LEAFDEPTH)LEAFDEPTH=leafDepthMat();o.customDepthMaterial=LEAFDEPTH}o.receiveShadow=mode!==2&&mode!==3;if(mode===2)o.renderOrder=5;if(mode===3)o.renderOrder=6;m.o3[key]=o;this.scene.add(o);return o},
@@ -343,8 +343,8 @@ Object.assign(E,{
   const near=this.near15||Math.max(1,c.dist*.02),far=c.dist*6+6000;cm.near=near;cm.far=far;cm.fov=c.fov*180/Math.PI;cm.aspect=this.W/this.H;cm.position.set(...this.eye);cm.up.set(0,1,0);cm.lookAt(c.tx,c.ty,c.tz);cm.updateProjectionMatrix();cm.updateMatrixWorld();
   // lumières
   const sc=this.sunC,mx=Math.max(sc[0],sc[1],sc[2],1e-4),sun=this.sun;this.sunL.color.setRGB(sc[0]/mx,sc[1]/mx,sc[2]/mx,T.LinearSRGBColorSpace);this.sunL.intensity=mx*Math.PI*.95;
-  const tx=c.tx,tz=c.tz;this.sunL.position.set(tx+sun[0]*800,c.ty+sun[1]*800,tz+sun[2]*800);this.sunL.target.position.set(tx,c.ty,tz);this.sunL.target.updateMatrixWorld();
-  this.sunL.castShadow=!!this.shadowOn;
+  const tx=Math.round(c.tx/4)*4,tz=Math.round(c.tz/4)*4,s=Math.min(900,c.dist*1.15+80);this.sunL.position.set(tx+sun[0]*800,c.ty+sun[1]*800,tz+sun[2]*800);this.sunL.target.position.set(tx,c.ty,tz);this.sunL.target.updateMatrixWorld();
+  const sh=this.sunL.shadow.camera;if(sh.right!==s){sh.left=-s;sh.right=s;sh.top=s;sh.bottom=-s;sh.near=100;sh.far=1700;sh.updateProjectionMatrix()}this.sunL.castShadow=!!this.shadowOn;
   const a=this.ambS,g=this.ambG;this.hemi.color.setRGB(a[0],a[1],a[2],T.LinearSRGBColorSpace);this.hemi.groundColor.setRGB(g[0],g[1],g[2],T.LinearSRGBColorSpace);this.hemi.intensity=Math.PI*.55;
   S.environmentIntensity=.45;
   S.fog.color.setRGB(this.sky[0],this.sky[1],this.sky[2],T.SRGBColorSpace);S.fog.density=1/((c.dist*3.4+1600)*(this.fogK||1));
@@ -354,10 +354,16 @@ Object.assign(E,{
   // éclairage d'environnement recalculé depuis le ciel de temps en temps
   if(this.time-this.envT>40||Math.abs((this.envNight??-1)-this.night)>.08){this.envT=this.time;this.envNight=this.night;const prev=this.envRT;this.envSky.updateMatrixWorld();this.envRT=this.pmrem.fromScene(this.envScene,0,.1,200);S.environment=this.envRT.texture;if(prev)prev.dispose()}
   // objets
-  TRI.image(objs,c);
+  const seen=new Set();
+  for(const o of objs){const m=o.m;if(!m||!m.n||o.show===false)continue;if(m.inst&&m.ic===0)continue;if(o.cull&&!this.vis(o.cull[0],o.cull[1],o.cull[2],o.cull[3]))continue;
+   const ob=this.obj(m,o.mode||0,o.blend);if(seen.has(ob))continue;seen.add(ob);
+   if(o.M)ob.matrix.fromArray(o.M);else ob.matrix.identity();ob.matrixWorld.copy(ob.matrix);
+   if(ob.isInstancedMesh){ob.count=o.frac?Math.ceil(m.ic*o.frac):m.ic;if(ob.instanceMatrix!==m.im)ob.instanceMatrix=m.im}
+   ob.castShadow=!!o.shadow&&(!o.shDist||c.dist<o.shDist);ob.visible=true}
+  for(const ob of this.live)if(!seen.has(ob))ob.visible=false;this.live=seen;
+  for(const ch of S.children)if(ch.isMesh&&ch!==this.skyMesh&&!seen.has(ch))ch.visible=false;
   r.toneMappingExposure=(this.exposure||.55)*(1+this.night*.3)*(this.toon?1:1.2);
   this.postSetup();
   if(this.comp){if(this.outP){this.outP.uniforms.near.value=cm.near;this.outP.uniforms.far.value=cm.far}if(this.gradeP){this.gradeP.uniforms.toon.value=this.toon?1:0;this.gradeP.uniforms.night.value=this.night;this.gradeP.uniforms.sat.value=this.toon?1.3:(this.sat||1.12)}this.comp.render()}else r.render(S,cm)}
 });
-TRI.installe(T);
-};;
+};
