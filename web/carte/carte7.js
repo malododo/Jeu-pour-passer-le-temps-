@@ -105,6 +105,8 @@ function chaikin(P,n){for(let k=0;k<n;k++){const Q=[P[0]];for(let i=0;i<P.length
 C7.coastSz=x=>{const P=C7.cS;if(!P)return 1e9;x=Math.max(P[0][0],Math.min(P[P.length-1][0],x));/* recherche par moitiés sur le maximum courant : même point que le parcours complet */if(C7.cSm0!==P){C7.cSm0=P;const M=C7.cSm=new Float64Array(P.length);let m=-1e9;for(let i=1;i<P.length;i++){if(P[i][0]>m)m=P[i][0];M[i]=m}M[0]=-1e9}const M=C7.cSm;let lo=1,hi=P.length;while(lo<hi){const m=(lo+hi)>>1;if(M[m]>=x)hi=m;else lo=m+1}for(let i=lo;i<P.length;i++)if(P[i][0]>=x){const a=P[i-1],b=P[i],t=(x-a[0])/((b[0]-a[0])||1);return a[1]+(b[1]-a[1])*t}return P[P.length-1][1]};
 
 /* ---------- génération du relief ---------- */
+/* lecture des grandes grilles (50 m) : valeur adoucie ou case la plus proche */
+C7.lit=()=>{const{CG,CX,CZ}=C7.grid;C7.bil=(A,x,z)=>{const fx=Math.max(0,Math.min(CX-1.001,x/CG)),fz=Math.max(0,Math.min(CZ-1.001,z/CG)),i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*CX+i;return A[k]*(1-u)*(1-v)+A[k+1]*u*(1-v)+A[k+CX]*(1-u)*v+A[k+CX+1]*u*v};C7.near=(A,x,z)=>A[Math.min(CZ-1,Math.round(z/CG))*CX+Math.min(CX-1,Math.round(x/CG))]};
 C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=performance.now();
  const n1=mkNoise(seed+1),n2=mkNoise(seed+2),n3=mkNoise(seed+3),nm=mkNoise(seed+32),nv=mkNoise(seed+33),nh=mkNoise(seed+34);W2.nd=mkNoise(seed+6);W2.nf=mkNoise(seed+4);
  // Paris d'abord : son cadre donne les points d'entrée et de sortie de la Seine
@@ -156,9 +158,7 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
  {const tmp=new Float32Array(N),RAD=30;for(let p=0;p<2;p++){const src=p?tmp:ALP,dst=p?ALP:tmp;for(let j=0;j<CZ;j++)for(let i=0;i<CX;i++){let s=0,n=0;for(let d=-RAD;d<=RAD;d+=3){const ii=p?i:Math.max(0,Math.min(CX-1,i+d)),jj=p?Math.max(0,Math.min(CZ-1,j+d)):j;s+=src[jj*CX+ii];n++}dst[j*CX+i]=s/n}}}
  /* passage progressif entre plage et falaise (sur 300 m environ) : ni cassure du fond marin, ni marches au rivage */for(let q=0;q<2;q++){const t=new Float32Array(N),R=3;for(let j=0;j<CZ;j++){let a=0;for(let i=-R;i<CX;i++){if(i+R<CX)a+=CLF[j*CX+i+R];if(i-R-1>=0)a-=CLF[j*CX+i-R-1];if(i>=0)t[j*CX+i]=a/(Math.min(CX-1,i+R)-Math.max(0,i-R)+1)}}for(let i=0;i<CX;i++){let a=0;for(let j=-R;j<CZ;j++){if(j+R<CZ)a+=t[(j+R)*CX+i];if(j-R-1>=0)a-=t[(j-R-1)*CX+i];if(j>=0)CLF[j*CX+i]=a/(Math.min(CZ-1,j+R)-Math.max(0,j-R)+1)}}}
  C7.grid={CG,CX,CZ,SEA,CLF,RVD,RVH,RVV,RVB,BASE,ALP,REG7};
- const bil=(A,x,z)=>{const fx=Math.max(0,Math.min(CX-1.001,x/CG)),fz=Math.max(0,Math.min(CZ-1.001,z/CG)),i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*CX+i;return A[k]*(1-u)*(1-v)+A[k+1]*u*(1-v)+A[k+CX]*(1-u)*v+A[k+CX+1]*u*v};
- const near=(A,x,z)=>A[Math.min(CZ-1,Math.round(z/CG))*CX+Math.min(CX-1,Math.round(x/CG))];
- C7.bil=bil;C7.near=near;
+ C7.lit();const bil=C7.bil,near=C7.near;
  // ---------- grille fine ----------
  const H=new Float32Array(NX*NZ),ridge=v=>1-Math.abs(v*2-1);
  /* colonnes de la grille grossière, calculées une fois */const cI=new Int32Array(NX),cU=new Float64Array(NX),cR=new Int32Array(NX);for(let i=0;i<NX;i++){const f=Math.max(0,Math.min(CX-1.001,i*G/CG));cI[i]=f|0;cU[i]=f-cI[i];cR[i]=Math.min(CX-1,Math.round(i*G/CG))}
@@ -234,7 +234,7 @@ C7.region=(x,z)=>{if(!C7.grid)return'idf';return C7.RC[C7.near(C7.grid.REG7,x,z)
 
 /* ---------- branchements dans le monde existant ---------- */
 {const _gen=W.gen;W.gen=function(seed){if(!C7.on())return _gen.call(this,seed);
- const t00=performance.now();this.seed=seed;const r=rng(seed);
+ const t00=performance.now();this.seed=seed;this.HO=null;SLOT.vide();const r=rng(seed);
  const H=C7.gen(this,seed,r);this.H0=H;this.Hh=Float32Array.from(H);C7.genH=null;
  const nf=this.nf;this.forestN=(x,z)=>.62*nf(x/420,z/420)+.38*nf(x/110+20,z/110);this.riverZ=null;
  REG.coast=C7.coastSz;REG.alp=(x,z)=>C7.grid?C7.bil(C7.grid.ALP,x,z):0;REG.box={x0:18000,x1:WD.MW,z0:8000,z1:18600};REG.lake=null;

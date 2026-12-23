@@ -1,8 +1,11 @@
 /* mémoire : tous les arbres ont la même forme (sinon le moteur JS passe en stockage « dictionnaire », trois fois plus lourd) */
-const TREE_TOWNS=[];
-class TreeO{constructor(t){this.x=Math.round(t.x)|0;this.z=Math.round(t.z)|0;this.s1=Math.round(t.s*100)|0;this.t=t.t|0;this.c1=Math.round(t.c*1000)|0;this.ok=t.ok!==false;this.e1=t.e!=null?t.e|0:-1;this.fl=(t.av?1:0)|(t.prom?2:0);let ti=-1;if(t.town){ti=TREE_TOWNS.indexOf(t.town);if(ti<0){ti=TREE_TOWNS.length;TREE_TOWNS.push(t.town)}}this.ti=ti}
- get s(){return this.s1/100}set s(v){this.s1=Math.round(v*100)|0}get c(){return this.c1/1000}set c(v){this.c1=Math.round(v*1000)|0}
- get e(){return this.e1>=0?this.e1:null}set e(v){this.e1=v!=null?v|0:-1}get av(){return this.fl&1?1:0}get prom(){return this.fl&2?1:0}get town(){return this.ti>=0?TREE_TOWNS[this.ti]:null}}
+/* Les arbres de toute la France : quinze octets chacun, rangés par carrés de 800 m. On les lit avec un curseur (un seul objet pour tous). */
+class ArbreC{constructor(A){this.A=A;this.i=0}get x(){return this.A.X[this.i]}get z(){return this.A.Z[this.i]}get s(){return this.A.S[this.i]/100}get t(){return this.A.T[this.i]}get c(){return this.A.C[this.i]/1000}
+ get ok(){return this.A.K[this.i]===1}set ok(v){this.A.K[this.i]=v?1:0}get e(){const e=this.A.E[this.i];return e>=0?e:null}get av(){return this.A.F[this.i]&1?1:0}get prom(){return this.A.F[this.i]&2?1:0}}
+class Arbres{constructor(L){const n=this.length=L.length,S=SC.chunk,N=Math.ceil(WD.MW/S)*Math.ceil(WD.MD/S),D=this.D=new Uint32Array(N+1),Q=new Uint16Array(n);this.X=new Uint16Array(n);this.Z=new Uint16Array(n);this.S=new Uint16Array(n);this.C=new Uint16Array(n);this.T=new Uint8Array(n);this.K=new Uint8Array(n);this.F=new Uint8Array(n);this.E=new Int32Array(n);
+  let k=0;for(const t of L){D[(Q[k++]=treeKey(Math.round(t.x),Math.round(t.z)))+1]++}for(let q=0;q<N;q++)D[q+1]+=D[q];const P=D.slice();k=0;for(const t of L){const i=P[Q[k++]]++;this.X[i]=Math.max(0,Math.round(t.x));this.Z[i]=Math.max(0,Math.round(t.z));this.S[i]=Math.round(t.s*100);this.C[i]=Math.round(t.c*1000);this.T[i]=t.t;this.K[i]=t.ok===false?0:1;this.F[i]=(t.av?1:0)|(t.prom?2:0);this.E[i]=t.e!=null?t.e|0:-1}}
+ plage(a,b){const c=new ArbreC(this),o={value:c,done:false},f={value:undefined,done:true};c.i=a-1;return{[Symbol.iterator]:()=>({next:()=>++c.i<b?o:f})}}
+ carre(k){return this.plage(this.D[k],this.D[k+1])}[Symbol.iterator](){return this.plage(0,this.length)[Symbol.iterator]()}}
 /* Scène : arbres et villes par blocs visibles, monuments, routes, arrêts */
 'use strict';
 const SC={tchunks:[],towns:[],marks:[],chunk:800};
@@ -15,21 +18,24 @@ const hh=(n)=>{n=Math.imul(n^n>>>15,2246822519);n=Math.imul(n^n>>>13,3266489917)
 function treeKey(x,z){const S=SC.chunk,cx=Math.ceil(WD.MW/S),cz=Math.ceil(WD.MD/S);return Math.min(cx-1,Math.max(0,(x/S)|0))+Math.min(cz-1,Math.max(0,(z/S)|0))*cx}
 function rebuildTrees(){
  const S=SC.chunk,cx=Math.ceil(WD.MW/S),cz=Math.ceil(WD.MD/S);let full=false;
- if(SC.tchunks.length!==cx*cz){SC.tchunks=[];for(let j=0;j<cz;j++)for(let i=0;i<cx;i++)SC.tchunks.push({x:(i+.5)*S,z:(j+.5)*S,d:null,c:null,p:null,list:[]});full=true}
- if(SC.treeSrc!==W.trees){if(W.trees.some(t=>!(t instanceof TreeO)))W.trees=W.trees.map(t=>t instanceof TreeO?t:new TreeO(t));SC.treeSrc=W.trees;full=true;for(const ch of SC.tchunks)ch.list=[];for(const t of W.trees)SC.tchunks[treeKey(t.x,t.z)].list.push(t)}
- const keys=full||!SC.tdirty?SC.tchunks.map((c,i)=>i):[...SC.tdirty];SC.tdirty=new Set();const m=new Float32Array(16);
+ if(SC.tchunks.length!==cx*cz){SC.tchunks=[];for(let j=0;j<cz;j++)for(let i=0;i<cx;i++)SC.tchunks.push({x:(i+.5)*S,z:(j+.5)*S,d:null,c:null,p:null,k:j*cx+i});full=true}
+ if(SC.treeSrc!==W.trees){if(!(W.trees instanceof Arbres))W.trees=new Arbres(W.trees);SC.treeSrc=W.trees;full=true}
+ /* les matrices d'un carré d'arbres ne sont calculées que lorsque la caméra s'en approche, et jetées quand elle s'éloigne */
+ const keys=full||!SC.tdirty?SC.tchunks.map((c,i)=>i):[...SC.tdirty];SC.tdirty=new Set();for(const k of keys)SC.tchunks[k].sale=true}
+function treeVide(ch){for(const k of['d','c','p','q','a','o','cy'])if(ch[k]){E.free(ch[k]);ch[k]=null}if(ch.es){for(const e in ch.es)E.free(ch.es[e]);ch.es=null}ch.sale=true}
+function treeFait(ch){ch.sale=false;const m=new Float32Array(16);
  /* les arbres d'avenue n'apparaissent qu'avec leur avenue */const vis=t=>t.ok&&!(t.e!=null&&RD.edges[t.e]&&!RD.edges[t.e].on);
- for(const k of keys){const ch=SC.tchunks[k],n=new Array(15).fill(0);let nt=0;for(const t of ch.list)if(vis(t)){n[t.t]++;nt++}if(!ch.d&&nt){ch.d=E.clone(MOD.treeD);ch.c=E.clone(MOD.treeC);ch.p=E.clone(MOD.treeP)}if(!ch.d)continue;
+ {const n=new Array(15).fill(0);let nt=0;for(const t of W.trees.carre(ch.k))if(vis(t)){n[t.t]++;nt++}if(!ch.d&&nt){ch.d=E.clone(MOD.treeD);ch.c=E.clone(MOD.treeC);ch.p=E.clone(MOD.treeP)}if(!ch.d)return;
   if(n[3]&&!ch.q&&MOD.treePin)ch.q=E.clone(MOD.treePin);if(n[4]&&!ch.a&&MOD.treePalm)ch.a=E.clone(MOD.treePalm);if(n[5]&&!ch.o&&MOD.treeOli)ch.o=E.clone(MOD.treeOli);if(n[6]&&!ch.cy&&MOD.treeCyp)ch.cy=E.clone(MOD.treeCyp);for(let e=7;e<15;e++)if(n[e]&&MOD.esp){ch.es=ch.es||{};if(!ch.es[e])ch.es[e]=E.clone(MOD.esp[e])}if(ch.es)for(const e in ch.es)E.inst(ch.es[e],n[e]);if(ch.o)E.inst(ch.o,n[5]);if(ch.cy)E.inst(ch.cy,n[6]);
   E.inst(ch.d,n[0]);E.inst(ch.c,n[1]);E.inst(ch.p,n[2]);if(ch.q)E.inst(ch.q,n[3]);if(ch.a)E.inst(ch.a,n[4]);
-  for(const t of ch.list){if(!vis(t))continue;const h=W.hAt(t.x,t.z)-.3,v=.85+t.c*.3;M4.trs(t.x,h,t.z,t.c*6.28,t.s,t.s*(.9+t.c*.3),t.s,m);
+  for(const t of W.trees.carre(ch.k)){if(!vis(t))continue;const h=W.hAt(t.x,t.z)-.3,v=.85+t.c*.3;M4.trs(t.x,h,t.z,t.c*6.28,t.s,t.s*(.9+t.c*.3),t.s,m);
    if(t.t>6){if(ch.es&&ch.es[t.t])E.put(ch.es[t.t],m,v,v,v,1)}else if(t.t===1)E.put(ch.c,m,.95*v,v,.95*v,1);else if(t.t===2)E.put(ch.p,m,v,1.02*v,.9*v,1);else if(t.t===3){if(ch.q)E.put(ch.q,m,v,v,v,1)}else if(t.t===4){if(ch.a)E.put(ch.a,m,v,v,v,1)}else if(t.t===5){if(ch.o)E.put(ch.o,m,v,v,v,1)}else if(t.t===6){if(ch.cy)E.put(ch.cy,m,v,v,v,1)}else E.put(ch.d,m,(.9+t.c*.25)*v,v,.85*v,1)}
   E.flush(ch.d);E.flush(ch.c);E.flush(ch.p);if(ch.q)E.flush(ch.q);if(ch.a)E.flush(ch.a);if(ch.o)E.flush(ch.o);if(ch.cy)E.flush(ch.cy);if(ch.es)for(const e in ch.es)E.flush(ch.es[e]);ch.y=W.hAt(ch.x,ch.z)}}
 function clearTreesNear(pts,r){let ch=false;if(SC.treeSrc!==W.trees)rebuildTrees();if(!SC.tdirty)SC.tdirty=new Set();const seen=new Set();
  for(const p of pts)for(const dx of[-r,r])for(const dz of[-r,r])seen.add(treeKey(p.x+dx,p.z+dz));
  /* points rangés par cases de r mètres : chaque arbre ne regarde que ses neuf cases voisines */
  const B=new Map(),K=(i,j)=>i*65536+j,r2=r*r;for(const p of pts){const k=K(Math.floor(p.x/r),Math.floor(p.z/r)),L=B.get(k);if(L)L.push(p);else B.set(k,[p])}
- for(const k of seen){const c=SC.tchunks[k];if(!c)continue;for(const t of c.list){if(!t.ok)continue;const i=Math.floor(t.x/r),j=Math.floor(t.z/r);let hit=false;
+ for(const k of seen){const c=SC.tchunks[k];if(!c)continue;for(const t of W.trees.carre(c.k)){if(!t.ok)continue;const i=Math.floor(t.x/r),j=Math.floor(t.z/r);let hit=false;
   for(let a=-1;a<2&&!hit;a++)for(let b=-1;b<2&&!hit;b++){const L=B.get(K(i+a,j+b));if(L)for(const p of L){const dx=p.x-t.x,dz=p.z-t.z;if(dx*dx+dz*dz<r2){hit=true;break}}}
   if(hit){t.ok=false;ch=true;SC.tdirty.add(k)}}}return ch}
 function rebuildTowns(year,force){TACHES.ote('villes');RD.partiel=!window.POSE_VITE;TACHES.vite(villesGen(year,force));RD.partiel=false;if(RD.reste){RD.needMesh=true;TK.townDirty=true}}
@@ -62,7 +68,7 @@ function stopMats(){const all=[...RD.stops.values(),...RIV.stops.values()],ps=al
   for(const[o,sd]of spots){let x=st.x+nx*5.5*sd+ux*o,z=st.z+nz*5.5*sd+uz*o;if(W.gv>=7&&W.hAt(x,z)<1){/* jamais d'abri au-dessus de l'eau : on le décale jusqu'à la rive */let ok=false;for(let d=4;d<90&&!ok;d+=4)for(const g of[d,-d])if(W.hAt(x+ux*g,z+uz*g)>=1.2){x+=ux*g;z+=uz*g;ok=true;break}if(!ok)continue}E.put(MOD.stop,M4.trs(x,RD.y(x,z),z,-st.ang+(sd>0?Math.PI:0),1,1,1),1,1,1,1)}}E.flush(MOD.stop)}
 function sceneObjs(){const o=W.terrainObjs();o.push({m:W.base});if(RD.tiles)for(const T of RD.tiles.values()){if(T.mesh&&!T.empty)o.push({m:T.mesh,mode:9})}else if(RD.mesh)o.push({m:RD.mesh,mode:9});const cx=E.cam.tx,cz=E.cam.tz,dist=E.cam.dist,TR=Math.min(3200,900+dist*1.1)*(SC.treeF||1),BR=Math.min(7000,2200+dist*2)*(SC.bldF||1);
  const ex=E.eye[0],ez=E.eye[2],L=MOD.lo||{};
- for(const ch of SC.tchunks){if(!ch.d)continue;if(Math.hypot(ch.x-cx,ch.z-cz)>TR+560)continue;const c=[ch.x,ch.y||30,ch.z,600],de=Math.max(0,Math.hypot(ch.x-ex,ch.z-ez)-420);
+ let tf=0;for(const ch of SC.tchunks){const dt=Math.hypot(ch.x-cx,ch.z-cz);if(dt>TR+560){if(ch.d&&dt>TR+2200)treeVide(ch);continue}if(ch.sale&&(window.POSE_VITE||tf<(ch.d?1:3)||dt<700)){tf++;treeFait(ch)}if(!ch.d)continue;const c=[ch.x,ch.y||30,ch.z,600],de=Math.max(0,Math.hypot(ch.x-ex,ch.z-ez)-420);
   // niveau de détail selon la distance à l'œil : complet, allégé, très allégé et éclairci
   const lv=de<260?0:de<1500?1:2,fr=lv<2?0:Math.max(.3,.7-de/9000),sh=lv<2;
   const D=lv===0?ch.d:E.lod(ch.d,lv===1?L.treeD:L.treeD2),Cc=lv===0?ch.c:E.lod(ch.c,lv===1?L.treeC:L.treeC2),P=lv===0?ch.p:E.lod(ch.p,lv===1?L.treeP:L.treeP2);
@@ -97,7 +103,7 @@ function*solsGen(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);const 
   else if(s.zone==='ens'){box(s.x,s.z,ux,uz,s.w/2+16,s.l/2+22,110);box(s.x+bx*(s.l/2+6),s.z+bz*(s.l/2+6),ux,uz,s.w/2-2,4,235)}
   else{box(s.x-bx*4,s.z-bz*4,ux,uz,s.w/2+6,s.l/2+10,105);box(s.x+bx*1,s.z+bz*1,ux,uz,s.w/2+1.5,s.l/2+2,200)}}}
  /* îlots bâtis : minéraux aussi vus de très haut */if(typeof COUR!=='undefined'&&W.gv>=7)COUR.ilots(f=>{const P=f.P;for(let j=Math.max(0,Math.floor(f.z0/CS));j<=Math.min(h-1,Math.ceil(f.z1/CS));j++){const z=(j+.5)*CS+.011,I=[];for(let i=0,k=P.length-1;i<P.length;k=i++){const a=P[i],b=P[k];if((a.z>z)!==(b.z>z))I.push((b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)}I.sort((a,b)=>a-b);for(let q=0;q+1<I.length;q+=2)for(let i=Math.max(0,Math.ceil(I[q]/CS-.5));i<=Math.min(w-1,Math.floor(I[q+1]/CS-.5));i++){const k=j*w+i;if(M[k]<228)M[k]=228}}},0,1);
- yield;SC.gM=M;E.townMask(M,w,h,WD.MW,WD.MD)}
+ yield;E.townMask(M,w,h,WD.MW,WD.MD)}
 
 /* libère la mémoire graphique des villes (nouvelle partie, chargement) */
 function freeTowns(){for(const o of SC.towns){if(o&&o.sec)for(const q of o.sec.values())for(const k in q.m)E.free(q.m[k])}SC.towns=[]}

@@ -207,6 +207,6 @@ POSE.fabrique=function*(id,G2,i,j){const g=new Geo();for(const s of POSE.contenu
 /* passants et voyageurs : les mêmes personnages que le décor, vêtement teinté à l'affichage */
 {const _bm=buildModels;buildModels=function(){_bm();try{const PE=DEC.t.PE,m=f=>{DEC.o._p={k:'_p',n:1,f};const q=DEC.faire('_p',0);delete DEC.o._p;return E.mesh(q)};MOD.ped=m(()=>PE(0,0,Math.PI/2,{h:'tt',b:'gf',pas:.15,t:'c',kt:'no'}));MOD.ped2=m(()=>PE(0,0,Math.PI/2,{h:'tt',j:1,b:'tt',cv:'or',t:'p',sac:'b3'}))}catch(e){console.error('passants',e)}}}
 /* branchements */
-{const _g=W.gen;W.gen=function(s){POSE.pret=false;const r=_g.call(this,s);if(W.gv>=7)try{POSE.arb=[];POSE.plan()}catch(e){console.error('pose du décor',e)}return r}}
+{const _g=W.gen;W.gen=function(s){POSE.pret=false;const r=_g.call(this,s);SLOT.serre();this.h0Uni();if(W.gv>=7)try{POSE.arb=[];POSE.plan()}catch(e){console.error('pose du décor',e)}return r}}
 {const _so=sceneObjs;sceneObjs=function(){const o=_so();try{if(POSE.pret&&POSE.arb&&POSE.arb.length&&SC.treeSrc){const L=POSE.arb;POSE.arb=null;if(clearTreesNear(L,5))TK.treesDirty=true}o.push(...POSE.frame())}catch(e){if(!POSE.err){POSE.err=1;console.error('décor',e)}}return o}}
 })();

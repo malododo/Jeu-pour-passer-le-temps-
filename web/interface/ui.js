@@ -14,7 +14,7 @@ const pick=(x,y)=>E.pick(x,y,W.pickH);
 function resetAll(cfg){cfg=cfg||{};TK.nodes.clear();TK.segs.clear();TK.sts.clear();TK.res.clear();CT.occ.clear();TK.nid=1;TK.sid=1;TK.dirty=true;SC.marks=[];RD.built=[];const d=cfg.diff??1;
  Object.assign(G,{money:DIFF[d].money,month:0,loan:0,obj:0,nid:1,xp:0,lvl:1,lines:[],trains:[],buses:[],stats:{del:0,pax:0,dbl:0,bus:0,frt:0},yr:{inc:0,cost:0},lyr:{inc:0,cost:0},acc:0,puffs:[],pops:[],started:false,
   diff:d,co:{name:cfg.name||'Compagnie du Grand Départ',color:cfg.color||'#e0552b'},missions:[],events:[],hist:[],feed:[],tod:.32});mRng=null;eRng=null}
-function newWorld(seed,cfg){resetAll(cfg);W.gv=cfg&&cfg.money!==undefined?(cfg.gv||1):7;G.gv=W.gv;/* nouvelles parties : carte dessinée 32 × 22 km (refonte) ; les anciennes parties gardent leur carte */{const big=W.gv>=6;WD.MW=W.gv>=7?C7.MW:big?36000:24000;WD.MD=W.gv>=7?C7.MD:big?24000:16000;WD.NX=WD.MW/WD.G+1;WD.NZ=WD.MD/WD.G+1}freeTowns();W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
+function newWorld(seed,cfg){/* toute nouvelle partie se joue sur la France préparée ; les hasards de la partie ont leur propre numéro */const neuve=!cfg||cfg.money===undefined;if(neuve&&CARTE.la())seed=CARTE.graine;resetAll(cfg);if(neuve)G.al=(Math.random()*1e9)|0;W.gv=cfg&&cfg.money!==undefined?(cfg.gv||1):7;G.gv=W.gv;/* nouvelles parties : carte dessinée 32 × 22 km (refonte) ; les anciennes parties gardent leur carte */{const big=W.gv>=6;WD.MW=W.gv>=7?C7.MW:big?36000:24000;WD.MD=W.gv>=7?C7.MD:big?24000:16000;WD.NX=WD.MW/WD.G+1;WD.NZ=WD.MD/WD.G+1}freeTowns();W.gen(seed);rivInit();E.setHeightMap(W.H0,WD.NX,WD.NZ,WD.MW,WD.MD);W.buildTerrain();rebuildTrees();rebuildTowns(1900,true);rebuildTrackMesh();UI.ver++;UI.mm=null}
 /* L'aviation a été retirée du jeu : les aéroports, lignes aériennes et avions d'une ancienne sauvegarde sont retirés et remboursés. */
 const AIR_OLD=new Set(['av1','av2','avf','av3','av4']),AIR_PRICE={av1:180000,av2:380000,avf:220000,av3:1600000,av4:4200000};
 function purgeAir(d){let ref=0;const air=new Set((d.stops||[]).filter(s=>s.m==='air').map(s=>s.id));if(!air.size&&!(d.buses||[]).some(b=>AIR_OLD.has(b.v)))return 0;
@@ -559,13 +559,13 @@ function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const
  /* une seule grosse reconstruction par image : le travail est étalé, pas de gel */if(TK.dirty){rebuildTrackMesh();UI.ver++}else if(TK.treesDirty){rebuildTrees();TK.treesDirty=false}else if(TK.townDirty&&!TACHES.a('villes')){TK.townDirty=false;TACHES.lance('villes',villesGen(year()),()=>{UI.ver++;if(RD.reste){RD.needMesh=true;TK.townDirty=true}},RD.needMesh&&!RD.reste?0:6)}
  const showLines=UI.tool==='lines'||(UI.sel&&UI.sel.k==='line');if(showLines&&typeof EQ11!=='undefined')EQ11.zoom();if(showLines&&UI.lineVer!==UI.ver){lineOverlay();UI.lineVer=UI.ver}
  trainMats();busMats();trafficTick(dt);trafficMats();puffMats(dt);ghostUpdate(dt);bladeMats(E.time);stopMats();barrierMats();
- const o=sceneObjs().concat(trackObjs());for(const m of MOD.cars)o.push({m,shadow:E.cam.dist<900});for(const v of VEH)if(typeof MOD.veh.$[v.id]!=='function')o.push({m:MOD.veh[v.id],shadow:true});for(const k in MOD.load)o.push({m:MOD.load[k]});for(const v of RVEH)if(typeof MOD.bus.$[v.id]!=='function')o.push({m:MOD.bus[v.id],shadow:true});o.push({m:MOD.bpost,shadow:true},{m:MOD.barm,shadow:true},{m:MOD.blight});
+ /* les tâches passent avant la liste à dessiner : une forme remplacée n'y est plus */TACHES.tour();const o=sceneObjs().concat(trackObjs());for(const m of MOD.cars)o.push({m,shadow:E.cam.dist<900});for(const v of VEH)if(typeof MOD.veh.$[v.id]!=='function')o.push({m:MOD.veh[v.id],shadow:true});for(const k in MOD.load)o.push({m:MOD.load[k]});for(const v of RVEH)if(typeof MOD.bus.$[v.id]!=='function')o.push({m:MOD.bus[v.id],shadow:true});o.push({m:MOD.bpost,shadow:true},{m:MOD.barm,shadow:true},{m:MOD.blight});
  o.push({m:W.water,mode:2,blend:true});
  if(showLines)o.push({m:TMESH.lines,mode:3});
  if(UI.plan&&TMESH.prev)o.push({m:TMESH.prev,mode:3,blend:true});if(UI.selSeg&&TMESH.sel)o.push({m:TMESH.sel,mode:3,blend:true});
  if(UI.tool==='station'&&UI.ghost&&UI.ghostSt)o.push({m:UI.ghost,mode:3,blend:true});
  o.push({m:MOD.puff,mode:3,blend:true});
- TACHES.tour();E.render(o);drawOverlay(dt);
+ E.render(o);drawOverlay(dt);
  uiT+=dt;if(uiT>.25){uiT=0;hud();opts();pT++;if(UI.panelFn&&pT%2===0&&!UI.comp)UI.panelFn()}
  requestAnimationFrame(loop)}
 function goFull(force){const d=document.documentElement;if(document.fullscreenElement){if(force)document.exitFullscreen().catch(()=>{});return}
@@ -581,12 +581,12 @@ function showTuto(i){i=i||0;const t=TUTO[i];const el=$('tuto');el.hidden=false;
  el.innerHTML='<div class="tc"><svg viewBox="0 0 100 86" class="ti">'+t[2]+'</svg><div><small>Prise en main · '+(i+1)+'/'+TUTO.length+'</small><h2>'+t[0]+'</h2><p>'+t[1]+'</p><div class="dots">'+TUTO.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('')+'</div>'+
   '<div class="acts"><button class="btn alt" data-t="skip">Passer</button><button class="btn" data-t="'+(i<TUTO.length-1?'n'+(i+1):'end')+'">'+(i<TUTO.length-1?'Suivant':'C’est parti')+'</button></div></div></div>';
  el.onclick=e=>{const b=e.target.closest('button[data-t]');if(!b)return;vib(6);const v=b.dataset.t;if(v[0]==='n')showTuto(+v.slice(1));else{el.hidden=true;SET.tuto=true;saveSet()}}}
-function start(){if(SET.fs)goFull(false);$('title').hidden=true;playing=true;G.started=true;document.body.classList.add('play');applySet();UI.build=false;
+function start(){CARTE.oct=null;if(SET.fs)goFull(false);$('title').hidden=true;playing=true;G.started=true;document.body.classList.add('play');applySet();UI.build=false;
  let t=W.towns[0];for(const o of W.towns)if(o.pop>t.pop)t=o;Object.assign(E.cam,{tx:t.x,tz:t.z,ty:W.hAt(t.x,t.z),dist:650,yaw:.5});UI.autoPitch=true;
  lockTools();setTool('explore');dockState();hud();hint();save();if(!SET.tuto)setTimeout(()=>showTuto(0),400);if(G.month===0&&!(G.missions||[]).length){missionsTick();notify('Bienvenue chez '+G.co.name+' ! Commence par poser des arrêts et une ligne d’omnibus.','good')}}
 function boot(data){
  if(!E.init(glc)){$('nogl').hidden=false;$('title').hidden=true;return}
- resize();addEventListener('resize',resize);buildModels();
+ resize();addEventListener('resize',resize);buildModels();if(window.__atelier){$('load').hidden=true;$('bNew').disabled=false;return}
  const saved=(data&&data.save)||loadSave();let used=false;
  if(saved){try{restore(saved);$('bCont').hidden=false}catch(e){console.error(e);newWorld((Math.random()*1e9)|0)}}else{newWorld((Math.random()*1e9)|0);UI.neuve=W.seed}
  {let t=W.towns[0];Object.assign(E.cam,{tx:t.x,tz:t.z,dist:2600,pitch:.62,yaw:.4})}
@@ -594,15 +594,15 @@ function boot(data){
  const cols=['#e0552b','#2f6fb5','#2f8a4a','#c9a227','#7a2a50','#16a2a2','#8a1c2b','#2b2b2b'];let sc=cols[0],sd=1;
  const rs=()=>{$('sCol').innerHTML=cols.map(c=>'<button data-c="'+c+'" class="'+(c===sc?'on':'')+'" style="background:'+c+'" aria-label="Couleur"></button>').join('');$('sDiff').innerHTML=DIFF.map((d,i)=>'<button data-i="'+i+'" class="'+(i===sd?'on':'')+'">'+d.n+'</button>').join('')};rs();
  $('sCol').onclick=e=>{const b=e.target.closest('button');if(b){sc=b.dataset.c;rs()}};$('sDiff').onclick=e=>{const b=e.target.closest('button');if(b){sd=+b.dataset.i;rs()}};
- $('bNew').onclick=()=>{$('menu0').hidden=true;$('setup').hidden=false};$('bBack').onclick=()=>{$('menu0').hidden=false;$('setup').hidden=true};
+ $('bNew').onclick=()=>{CARTE.charge();$('menu0').hidden=true;$('setup').hidden=false};$('bBack').onclick=()=>{$('menu0').hidden=false;$('setup').hidden=true};
  $('bGo').onclick=()=>{const cfg={name:$('sName').value.trim()||'Compagnie du Grand Départ',color:sc,diff:sd};$('load').hidden=false;$('setup').hidden=true;
-  setTimeout(()=>{/* premier lancement : la carte de l'accueil n'a jamais servi, on la garde au lieu d'en créer une autre */if(UI.neuve!=null&&UI.neuve===W.seed&&!G.started&&W.gv>=7){resetAll(cfg);W.gv=G.gv=7;rebuildTrackMesh();UI.ver++;UI.mm=null}else newWorld((Math.random()*1e9)|0,cfg);UI.neuve=null;$('load').hidden=true;start()},40)};
+  CARTE.charge().then(()=>setTimeout(()=>{/* premier lancement : la carte de l'accueil n'a jamais servi, on la garde au lieu d'en créer une autre */if(UI.neuve!=null&&UI.neuve===W.seed&&!G.started&&W.gv>=7){resetAll(cfg);G.al=(Math.random()*1e9)|0;W.gv=G.gv=7;rebuildTrackMesh();UI.ver++;UI.mm=null}else newWorld((Math.random()*1e9)|0,cfg);UI.neuve=null;$('load').hidden=true;start()},40))};
  $('load').hidden=true;$('bNew').disabled=false;
  window.claude?.hot?.snapshot?.(()=>G.started?{save:ser()}:{});
  addEventListener('visibilitychange',()=>{if(document.hidden)save()});
  requestAnimationFrame(loop)}
 window.__ldh={showTuto,zoomAt,camMode,CV,applySet,missionsTick,monthEvents,roadSnap,planRoad,applyRoad,newWorld,W,TK,G,E,UI,RD,planTrack,autoPlan,applyTrack,buildPlan,buildStation,stationCheck,newStation,catchment,stationName,buyTrain,buyBus,placeStop,consInfo,setTool,select,monthTick,start,snapAt,restore,ser,doPlan,cutSeg,setPending,confirmPlan};
-const boot2=d=>{const t0=performance.now(),go=()=>{if(window.__threeReady||performance.now()-t0>6000)boot(d);else setTimeout(go,30)};setTimeout(go,60)};window.claude?.hot?.ready?window.claude.hot.ready(boot2):boot2(window.claude?.hot?.data??{});
+const boot2=d=>{const t0=performance.now(),go=()=>{if((window.__threeReady&&CARTE.pret)||performance.now()-t0>9000)boot(d);else setTimeout(go,30)};setTimeout(go,60)};window.claude?.hot?.ready?window.claude.hot.ready(boot2):boot2(window.claude?.hot?.data??{});
 
 
 document.body.classList.toggle('dessin',(SET.style||'dessin')==='dessin');

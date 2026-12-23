@@ -49,7 +49,7 @@ function genMission(r){const T=W.towns,lv=G.lvl,y=year(),pick=a=>a[(r()*a.length
  else{const k=pick(T.map((t,k)=>[t,k]).filter(([t])=>t.tier<=1))[1];m={type:'gare',town:k,reward:150000,months:36}}
  m.id=G.nid++;m.st='offre';m.reward=Math.round(m.reward/1000)*1000;m.xp=Math.round(m.reward*.5);return m}
 let mRng=null;
-function missionsTick(){G.missions=G.missions||[];if(!mRng)mRng=rng(W.seed*7+G.month);
+function missionsTick(){G.missions=G.missions||[];if(!mRng)mRng=rng((G.al||W.seed)*7+G.month);
  for(const m of G.missions){if(m.st==='on'){if(missionProg(m)>=1){m.st='ok';G.misOk=(G.misOk||0)+1;earn(m.reward,'mis');G.xp+=m.xp;checkLevel();notify('Mission réussie : '+missionText(m)+' · +'+fmtk(m.reward),'mission');sfx('win')}
    else if(G.month>=m.end){m.st='ko';notify('Mission échouée : '+missionText(m),'bad')}}
   if(m.st==='offre'&&G.month>=m.exp)m.st='old'}
@@ -73,7 +73,7 @@ const EVDEF={
  pelerinage:{n:'Grand pèlerinage',d:2,txt:e=>'Grand pèlerinage vers '+nameT(e.town)+' : la ville attire 80 % de voyageurs en plus.'},
  record:{n:'Record de vitesse',d:0,txt:e=>'Un de tes trains bat un record de vitesse ! La presse en parle : prime de '+fmtk(e.amt)+'.'}};
 let eRng=null;
-function monthEvents(){G.events=G.events||[];if(!eRng)eRng=rng(W.seed*13+G.month);const r=eRng;
+function monthEvents(){G.events=G.events||[];if(!eRng)eRng=rng((G.al||W.seed)*13+G.month);const r=eRng;
  for(const e of G.events)if(G.month>=e.end)notify('Fin : '+EVDEF[e.t].n,'info');G.events=G.events.filter(e=>G.month<e.end);
  missionsTick();
  if(G.month<6||G.events.length>=2||r()>.07)return;

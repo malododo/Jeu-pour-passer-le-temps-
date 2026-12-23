@@ -16,7 +16,7 @@ function yearlyFleet(){const old=[...G.trains,...G.buses].filter(worn);if(!old.l
 /* ---------- saisons et météo ---------- */
 const WX={clair:{n:'Beau temps',i:'☀️'},nuages:{n:'Nuageux',i:'⛅'},pluie:{n:'Pluie',i:'🌧️'},orage:{n:'Orage',i:'⛈️'},brouillard:{n:'Brouillard',i:'🌫️'},neige:{n:'Neige',i:'❄️'}};
 let wxR=null;
-function weatherTick(){if(!wxR)wxR=rng(W.seed*7+G.month);const r=wxR(),mo=G.month%12,winter=mo===11||mo<=1,summer=mo>=5&&mo<=7;
+function weatherTick(){if(!wxR)wxR=rng((G.al||W.seed)*7+G.month);const r=wxR(),mo=G.month%12,winter=mo===11||mo<=1,summer=mo>=5&&mo<=7;
  let t='clair';if(r<.3)t='nuages';else if(r<.48)t=winter&&r<.4?'neige':'pluie';else if(r<.53)t=summer?'orage':'pluie';else if(r<.6&&!summer)t='brouillard';
  if(evActive('hiver').length)t=r<.6?'neige':'nuages';const prev=G.wx;G.wx=t;
  if(prev!==t&&(t==='orage'||t==='brouillard'||t==='neige'))notify({orage:'Orage sur la région : les bateaux restent à quai par prudence, les bus ralentissent.',brouillard:'Brouillard épais : les bateaux et les bus ralentissent ce mois-ci.',neige:'Il neige : tous les véhicules ralentissent un peu.'}[t],'event')}
@@ -26,7 +26,7 @@ function seasonAut(){const mo=G.month%12+G.acc/MONTH;return Math.max(0,1-Math.ab
 const WXS={dark:0,fog:1,rain:0,flash:0,drops:null};
 function applyWeather(dt){const t=playing?G.wx||'clair':'clair',tg={clair:[0,1,0],nuages:[.18,.85,0],pluie:[.38,.6,.55],orage:[.55,.5,1],brouillard:[.25,.22,0],neige:[.3,.6,0]}[t];
  const k=Math.min(1,dt*.6);WXS.dark+=(tg[0]-WXS.dark)*k;WXS.fog+=(tg[1]-WXS.fog)*k;WXS.rain+=(tg[2]-WXS.rain)*k;
- const mo=G.month%12,cold=(mo===0||mo===1||mo===11)&&hh(W.seed+Math.floor(G.month/12))<.5?(W.gv>=7?.17:.3):0;E.snow=Math.max(E.snow,t==='neige'?.75:cold);
+ const mo=G.month%12,cold=(mo===0||mo===1||mo===11)&&hh((G.al||W.seed)+Math.floor(G.month/12))<.5?(W.gv>=7?.17:.3):0;E.snow=Math.max(E.snow,t==='neige'?.75:cold);
  E.aut=playing?seasonAut():0;E.fogK=WXS.fog;const cl={clair:.22,nuages:.62,pluie:.88,orage:.96,brouillard:.55,neige:.82}[t];E.cloud=(E.cloud==null?cl:E.cloud)+(cl-(E.cloud==null?cl:E.cloud))*k;E.wet=(E.wet||0)+(((t==='pluie'||t==='orage')?1:0)-(E.wet||0))*Math.min(1,dt*.15);const d=WXS.dark;
  if(d>.01){for(let i=0;i<3;i++){E.sunC[i]*=1-d*.75;E.ambS[i]=E.ambS[i]*(1-d*.3)+.25*d*.3;E.ambG[i]*=1-d*.2;E.sky[i]=E.sky[i]*(1-d*.6)+.55*d*.6;E.zen[i]=E.zen[i]*(1-d*.6)+.5*d*.6}}
  if(t==='orage'&&Math.random()<dt*.15)WXS.flash=1;if(WXS.flash>0){for(let i=0;i<3;i++){E.ambS[i]+=WXS.flash*.6;E.sky[i]+=WXS.flash*.3}WXS.flash=Math.max(0,WXS.flash-dt*5)}

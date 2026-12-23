@@ -1,8 +1,9 @@
 function GEO_FREE(){this.array=null}
 /* Points partagés : un modèle, ses copies et ses versions allégées lisent les mêmes points de la carte graphique, dont la copie en mémoire
    est déjà libérée. On ne les jette donc que lorsque PLUS PERSONNE ne s'en sert (sinon l'image suivante cherche des points disparus et tout s'arrête). */
-function GEO_LACHE(S){if(S&&--S.n<=0&&!S.mort){S.mort=true;Object.getPrototypeOf(S.g).dispose.call(S.g)}}
-function GEO_PART(g,src){const S=src.userData.S;if(S){S.n++;g.userData.S=S}}
+function GEO_LACHE(S,g){if(S&&S.vues&&g)S.vues.delete(g);if(S&&--S.n<=0&&!S.mort){S.mort=true;Object.getPrototypeOf(S.g).dispose.call(S.g)}}
+function GEO_PART(g,src){const S=src.userData.S;if(S){S.n++;g.userData.S=S;(S.vues||(S.vues=new Set())).add(g)}}
+const GEO_K=['position','normal','aC'],GEO_PTS=(g,src)=>{if(!src.index)return;for(const k of GEO_K)g.setAttribute(k,src.getAttribute(k));g.setIndex(src.index)};
 function GEO_JETE(){const S=this.userData.S;if(!S.f){S.f=true;GEO_LACHE(S)}}
 /* Rendu three.js : remplace l'ancien moteur WebGL en gardant la même interface (E.mesh, E.inst, E.render…).
    Matériaux PBR, éclairage d'environnement calculé depuis le ciel, ombres douces, bloom, occlusion ambiante. */
@@ -313,6 +314,9 @@ Object.assign(E,{
  /* ---------- maillages ---------- */
  geo(P,N,Cc,I){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,N instanceof Int8Array));g.setAttribute('aC',new T.BufferAttribute(Cc,4,Cc instanceof Uint8Array));g.setIndex(new T.BufferAttribute(I,1));g.computeBoundingSphere();g.userData.S={n:1,g,mort:false,f:false};g.dispose=GEO_JETE;
   /* mobile : une fois la géométrie envoyée à la carte graphique, on libère la copie en mémoire (jamais relue ensuite) */if(!window.__keepGeo){for(const k of['position','normal','aC'])g.getAttribute(k).onUpload(GEO_FREE);g.index.onUpload(GEO_FREE)}return g},
+ /* géométrie sans points (rangée sur le stockage), et retour de ses points */
+ geoVide(g){if(g){const S=g.userData.S,D=T.BufferGeometry.prototype.dispose;for(const v of[g,...(S&&S.vues||[])]){D.call(v);v.setIndex(null);for(const k of GEO_K)v.deleteAttribute(k)}return g}g=new T.BufferGeometry();g.userData.S={n:1,g,mort:false,f:false};g.dispose=GEO_JETE;return g},
+ geoMet(g,[P,N,Cc,I]){g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,N instanceof Int8Array));g.setAttribute('aC',new T.BufferAttribute(Cc,4,Cc instanceof Uint8Array));g.setIndex(new T.BufferAttribute(I,1));for(const k of['position','normal','aC'])g.getAttribute(k).onUpload(GEO_FREE);g.index.onUpload(GEO_FREE);const S=g.userData.S;if(S&&S.vues)for(const v of S.vues)GEO_PTS(v,g)},
  /* mémoire : normales sur 1 octet, couleurs sur 1 octet, index sur 2 octets quand c'est possible (≈ moitié moins de mémoire) */
  pack(g){const nv=g.p.length/3,N=new Int8Array(nv*3),Cc=new Uint8Array(nv*4),gn=g.n,gc=g.c;
   for(let i=0;i<nv*3;i++){const v=gn[i];N[i]=v>=1?127:v<=-1?-127:Math.round(v*127)}
@@ -320,8 +324,8 @@ Object.assign(E,{
   return[new Float32Array(g.p),N,Cc,nv<65535?new Uint16Array(g.i):new Uint32Array(g.i)]},
  mesh(g,dyn){const m={geo:this.geo(...this.pack(g)),n:g.i.length,o3:{},icap:0,ic:0,inst:false};return m},
  meshRaw(P,N,Cc,I){return{geo:this.geo(P,N,Cc,I),n:I.length,o3:{},icap:0,ic:0,inst:false,raw:true}},
- clone(src){const g=new T.BufferGeometry();for(const k of['position','normal','aC'])g.setAttribute(k,src.geo.getAttribute(k));g.setIndex(src.geo.index);g.boundingSphere=src.geo.boundingSphere;g.userData.leaf=src.geo.userData.leaf;GEO_PART(g,src.geo);return{geo:g,n:src.n,o3:{},icap:0,ic:0,inst:false,src}},
- free(m){if(!m)return;if(m.los){for(const l of m.los.values())this.free(l);m.los=null}for(const k in m.o3){const o=m.o3[k];o.removeFromParent();this.live.delete(o)}m.o3={};if(!m.src)m.geo.dispose();else if(!m.lache){m.lache=true;GEO_LACHE(m.geo.userData.S)}},
+ clone(src){const g=new T.BufferGeometry();GEO_PTS(g,src.geo);g.boundingSphere=src.geo.boundingSphere;g.userData.leaf=src.geo.userData.leaf;GEO_PART(g,src.geo);return{geo:g,n:src.n,o3:{},icap:0,ic:0,inst:false,src}},
+ free(m){if(!m)return;if(m.los){for(const l of m.los.values())this.free(l);m.los=null}for(const k in m.o3){const o=m.o3[k];o.removeFromParent();this.live.delete(o)}m.o3={};if(!m.src)m.geo.dispose();else if(!m.lache){m.lache=true;GEO_LACHE(m.geo.userData.S,m.geo)}},
  update(m,g){const old=m.geo;m.geo=this.geo(...this.pack(g));m.n=g.i.length;for(const k in m.o3)m.o3[k].geometry=m.geo;old.dispose()},
  updateArr(m,which,arr){const k={pb:'position',nb:'normal',cb:'aC'}[which];const a=m.geo.getAttribute(k);a.array.set(arr);a.needsUpdate=true},
  inst(m,cap){if(cap>m.icap||!m.im){m.icap=Math.max(cap,1);m.im=new T.InstancedBufferAttribute(new Float32Array(m.icap*16),16);m.im.setUsage(T.DynamicDrawUsage);m.icA=new T.InstancedBufferAttribute(new Float32Array(m.icap*4),4);m.icA.setUsage(T.DynamicDrawUsage);

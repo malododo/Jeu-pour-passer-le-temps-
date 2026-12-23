@@ -43,7 +43,7 @@ const SLOT7={pres(x,z,R){const n=RD.edges.length;if(SLOT7.in!==n||SLOT7.ie!==RD.
       if(dec+w>P.e.len*.62||h1+l>Q.e.len*.62||cx<30||cz<30||cx>WD.MW-30||cz>WD.MD-30)continue;const T={x:cx,z:cz,ux:P.ux,uz:P.uz,hw:w/2-.45,hl:l/2-.7,w,l,dec};let hm=1e9,hx=-1e9;for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const h=W.h0At(cx+P.ux*a*w/2+nx*b*l/2,cz+P.uz*a*w/2+nz*b*l/2);hm=Math.min(hm,h);hx=Math.max(hx,h)}
       if(hm<1||hx-hm>5||t.parks.some(q=>Math.hypot(q.x-cx,q.z-cz)<q.r+w*.6)||surRue(cx,cz,P.ux,P.uz,w/2-.3,l/2-.3,-1)||pris(T,null))continue;S=T;break}
      if(!S)continue;const side=P.dep?sg:-sg,ux=P.dep?P.ux:-P.ux,uz=P.dep?P.uz:-P.uz,th=Math.atan2(uz,ux),q1=P.e.id+':'+side,sQ=Q.dep?-sg:sg,q2=Q.e.id+':'+sQ,f2=zf(Math.hypot(S.x-t.x,S.z-t.z)/R,S.x,S.z);
-     const slot={x:S.x,z:S.z,w:S.w,l:S.l,ry:-(th+(side>0?Math.PI:0)),f:f2,zone:f2<coreF?'core':'inner',e:P.e.id,d:rang0(P.e,side)-R*.01,c:r(),h:r(),k:r(),cap:ZCAP[f2<coreF?'core':'inner'][ti]*KC,ux,uz,hw:S.hw,hl:S.hl,s0:P.dep?S.dec:P.e.len-S.dec-S.w,side,an:(side>0)===P.dep?1:-1};
+     const slot=new Parcelle({x:S.x,z:S.z,w:S.w,l:S.l,ry:-(th+(side>0?Math.PI:0)),f:f2,zone:f2<coreF?'core':'inner',e:P.e.id,d:rang0(P.e,side)-R*.01,c:r(),h:r(),k:r(),cap:ZCAP[f2<coreF?'core':'inner'][ti]*KC,ux,uz,hw:S.hw,hl:S.hl,s0:P.dep?S.dec:P.e.len-S.dec-S.w,side,an:(side>0)===P.dep?1:-1});
      t.slots.push(slot);put(slot);const m1=S.dec+S.w,m2=(h1+S.l)/sn+Math.max(0,-h2*co/sn);(P.dep?DEB:FIN).set(q1,[m1,slot]);(Q.dep?DEB:FIN).set(q2,[m2,slot])}}}
  for(const e of edges)for(const side of[-1,1]){if(e.riv&&RIV12.cote(e)===side)continue;/* rien entre la route et la mer */
   const mid=at(e,e.len/2),fm=Math.hypot(mid.x-t.x,mid.z-t.z)/R,thm=Math.atan2(mid.z-t.z,mid.x-t.x);if(fm>1.35&&!e.dist)continue;
@@ -71,7 +71,7 @@ const SLOT7={pres(x,z,R){const n=RD.edges.length;if(SLOT7.in!==n||SLOT7.ie!==RD.
      if(surRue(cx,cz,ux,uz,w2/2,l2/2,e.id))continue;if(pris(S,serre?prev:null))continue;ok=true;break}if(ok)break}
    if(!ok){s+=1.2;prev=null;continue}
    const th=Math.atan2(S.uz,S.ux),f2=zf(Math.hypot(S.x-t.x,S.z-t.z)/R,S.x,S.z);
-   const slot={x:S.x,z:S.z,w:S.w,l:S.l,ry:-(th+(side>0?Math.PI:0)),f:f2,zone,e:e.id,d:D+s*.002,c:r(),h:r(),k:r(),cap:ZCAP[zone][ti]*KC*(serre?S.w/((LG[0]+LG[1])/2):1),ux:S.ux,uz:S.uz,hw:S.hw,hl:S.hl,s0:s,side,sb,gap};
+   const slot=new Parcelle({x:S.x,z:S.z,w:S.w,l:S.l,ry:-(th+(side>0?Math.PI:0)),f:f2,zone,e:e.id,d:D+s*.002,c:r(),h:r(),k:r(),cap:ZCAP[zone][ti]*KC*(serre?S.w/((LG[0]+LG[1])/2):1),ux:S.ux,uz:S.uz,hw:S.hw,hl:S.hl,s0:s,side,sb,gap});
    if(zone==='zi')slot.d=R*.16+slot.d*.03;else if(zone==='ens')slot.d=R*.2+slot.d*.03;
    t.slots.push(slot);put(slot);prev=slot;s+=S.w+gap}}
  /* une rue presque sans maison n'a pas lieu d'exister : on ne la construit pas (pas de rue pavée au milieu des prés) */

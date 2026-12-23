@@ -38,8 +38,11 @@ const W={
  seed:1,H0:null,Hh:null,towns:[],inds:[],trees:[],
  hAt(x,z){const G=WD.G,mx=WD.MW-.001,mz=WD.MD-.001;x=(x>0?x<mx?x:mx:0)/G;z=(z>0?z<mz?z:mz:0)/G;const i=x|0,j=z|0,u=x-i,v=z-j,N=WD.NX,H=this.Hh;
   const a=H[j*N+i],b=H[j*N+i+1],c=H[(j+1)*N+i],d=H[(j+1)*N+i+1];/* mêmes triangles que le maillage du terrain : routes, bâtiments et arbres posés exactement sur le sol */return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)},
+ /* sol d'origine : le même tableau que le sol actuel, plus la liste des cases que le joueur a terrassées */
+ h0k(k){const O=this.HO;return O&&O.size?O.get(k)??this.H0[k]:this.H0[k]},
+ h0Uni(){this.HO=new Map();if(this.H0===this.Hh)return;const A=this.H0,B=this.Hh;let n=0;for(let k=0;k<A.length;k++)if(A[k]!==B[k]){n++;if(n>400000)return;this.HO.set(k,A[k])}this.H0=B},
  h0At(x,z){const G=WD.G,mx=WD.MW-.001,mz=WD.MD-.001;x=(x>0?x<mx?x:mx:0)/G;z=(z>0?z<mz?z:mz:0)/G;const i=x|0,j=z|0,u=x-i,v=z-j,N=WD.NX,H=this.H0;
-  const a=H[j*N+i],b=H[j*N+i+1],c=H[(j+1)*N+i],d=H[(j+1)*N+i+1];/* mêmes triangles que le maillage du terrain : routes, bâtiments et arbres posés exactement sur le sol */return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)},
+  let a=H[j*N+i],b=H[j*N+i+1],c=H[(j+1)*N+i],d=H[(j+1)*N+i+1];const O=this.HO;if(O&&O.size){const k=j*N+i;a=O.get(k)??a;b=O.get(k+1)??b;c=O.get(k+N)??c;d=O.get(k+N+1)??d}/* mêmes triangles que le maillage du terrain : routes, bâtiments et arbres posés exactement sur le sol */return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)},
  pickH(x,z){return(x<0||z<0||x>WD.MW||z>WD.MD)?-14:Math.max(0,W.hAt(x,z))},
  slope(x,z){const e=6;return Math.hypot(this.hAt(x+e,z)-this.hAt(x-e,z),this.hAt(x,z+e)-this.hAt(x,z-e))/(2*e)},
  gen(seed){
@@ -138,7 +141,7 @@ const W={
   else{c=mix([.47,.62,.28],[.56,.66,.33],n);c=mix(c,[.5,.57,.32],sstep(30,55,h));c=mix(c,[.58,.57,.48],sstep(62,80,h));
    const f=this.forestN(x,z);if(f>.5&&h<100)c=mix(c,[.33,.43,.21],sstep(.5,.6,f));
    const fl=this.fieldAt(x,z);if(fl>=0){const P=[[.82,.72,.38],[.55,.67,.3],[.62,.5,.33],[.74,.76,.4],[.45,.58,.26]];c=mix(c,P[Math.floor(fl*5)%5],.85)}}
-  if(this.Hh[k]!==this.H0[k]&&h>0)c=mix(c,[.62,.55,.44],Math.min(1,Math.abs(this.Hh[k]-this.H0[k])/2.5)*.8);
+  if(this.Hh[k]!==this.h0k(k)&&h>0)c=mix(c,[.62,.55,.44],Math.min(1,Math.abs(this.Hh[k]-this.h0k(k))/2.5)*.8);
   /* centres-villes : sol de pierre et de cours pavées au lieu de la pelouse entre les immeubles */
   if(h>0&&this.towns)for(const t of this.towns){if(t.tier>2)continue;const dx=x-t.x,dz=z-t.z,R=t.Rs*(t.tier===0?.7:t.tier===1?.5:.32);if(dx*dx+dz*dz>R*R*1.3)continue;const f=Math.sqrt(dx*dx+dz*dz)/R,u=(1-sstep(.7,1.12,f))*(t.tier===0?.9:.75);if(u>0){const st=mix([.70,.665,.585],[.63,.6,.53],n);c=mix(c,st,u)}}
   c=mix(c,[.55,.53,.5],sstep(.45,.75,sl));
@@ -147,7 +150,7 @@ const W={
  deform(pts,core,blend){
   const G=WD.G,NX=WD.NX,NZ=WD.NZ;if(!pts.length)return;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);z0=Math.min(z0,p.z);x1=Math.max(x1,p.x);z1=Math.max(z1,p.z)}
   const R=core+blend,i0=Math.max(0,Math.floor((x0-R)/G)),i1=Math.min(NX-1,Math.ceil((x1+R)/G)),j0=Math.max(0,Math.floor((z0-R)/G)),j1=Math.min(NZ-1,Math.ceil((z1+R)/G));
-  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*NX+i;if(this.H0[k]<-.2)continue;const vx=i*G,vz=j*G;let bw=0,bh=0;
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*NX+i;if(this.h0k(k)<-.2)continue;const vx=i*G,vz=j*G;let bw=0,bh=0;
    for(const p of pts){const d=Math.hypot(vx-p.x,vz-p.z);if(d>R)continue;const w=1-sstep(core,R,d);if(w>bw){bw=w;bh=p.h}}
    if(bw>0)this.Hh[k]=this.Hh[k]*(1-bw)+bh*bw}
   this.refreshTerrain(i0-1,j0-1,i1+1,j1+1,true)},
