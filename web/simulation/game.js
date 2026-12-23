@@ -148,7 +148,7 @@ function monthTick(){
   const nv=VEH.filter(v=>v.y===yr);for(const v of nv)toast('Nouveau : '+v.n+(v.k==='loco'?' ('+v.vmax+' km/h)':''),'good');
   for(const t of TTYPE)if(t.y===yr&&yr>1900)toast('Nouvelle voie disponible : '+t.n,'good');if(yr===ELEC.y)toast('L’électrification des voies est disponible','good');
   for(const s of STYLES)if(s.y===yr&&yr>1900)toast('Nouveau style de gare : '+s.n,'good')}
- if(G.month%3===0)rebuildTowns(yr);
+ if(G.month%3===0)TK.townDirty=true;
  monthEvents();extrasMonth();recordStats();checkObj();if(SET.autosave)save()}
 function addCargo(st,c,p){st.cargo[c]=Math.min(1500,(st.cargo[c]||0)+p)}
 

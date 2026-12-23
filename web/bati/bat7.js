@@ -46,9 +46,10 @@ const VC=new Map();BAT.vol=function(b){const k=b.id+'|'+b.wi+'|'+b.v+(b.an?'a':'
 /* couleur de toit d'une variante (pour la version lointaine) */
 const RC=new Map();BAT.roofC=function(b){const k=b.id+'|'+b.wi+'|'+b.v;let c=RC.get(k);if(!c){const ty=TYPO.T[b.id];const p=ty[6](b.v,ty[4][b.wi],.3);const r=p.roof||{};c=C(r.t==='flat'?(r.acro||'#cfc8ba'):(r.t==='mansard'?(r.c2||r.c||'#5f6873'):(r.c||'#a65a3c')));RC.set(k,c)}return c};
 /* maillage partagé d'une variante (construit au premier besoin) */
-BAT.mesh=function(id,wi,v,lv=0,ep=0,an=0){if(ep&&TYPO.T[id][3][0]>=1955)ep=0;const key=id+'|'+wi+'|'+v+'|'+lv+'|'+ep+'|'+an;let o=BAT.cache.get(key);if(o)return o;const ty=TYPO.T[id],w=ty[4][wi];
- const p=ty[6](v,w,((wi*7+v*3)%10)/10);p.seed=wi*11+v*5+1;if(an){p.an=an;p.mitoyen=1;if(!p.roof||p.roof.t==='gable')p.roof={...(p.roof||{}),t:'hip',lucarnes:0,pente:Math.min(.75,(p.roof&&p.roof.pente)||.6)};p.tour=0}if(ep)EPO.regler(p,ep,v,ty);let g;KIT.lite=lv;try{g=GEN7.bldg(p)}catch(e){KIT.lite=0;console.error('typologie',id,e);g=GEN7.bldg({w,d:9,F:[3,3],roof:{t:'gable'}})}
- KIT.lite=0;o={key,m:E.mesh(g),w:p.w,d:p.d,tri:g.i.length/3};BAT.cache.set(key,o);return o};
+BAT.mesh=function(id,wi,v,lv=0,ep=0,an=0,tot){if(ep&&TYPO.T[id][3][0]>=1955)ep=0;const key=id+'|'+wi+'|'+v+'|'+lv+'|'+ep+'|'+an;let o=BAT.cache.get(key);if(o)return o;
+ const range=(m,w,d,tri)=>{o={key,m,w,d,tri};BAT.cache.set(key,o);return o};
+ if(tot&&ATELIER.pret){/* fabriqué en arrière-plan : la version légère reste affichée en attendant */ATELIER.demande(key,[id,wi,v,lv,ep,an],d=>{if(BAT.cache.has(key))return;if(!d){const q=batGeo(id,wi,v,lv,ep,an);range(E.mesh(q.g),q.w,q.d,q.g.i.length/3)}else range(TRI.niveaux(d.L),d.w,d.d,d.L[0][3].length/3);BAT.neuf=1});return null}
+ const q=batGeo(id,wi,v,lv,ep,an);return range(E.mesh(q.g),q.w,q.d,q.g.i.length/3)};
 /* rayon des modèles complets selon la qualité */
 const RAD=()=>{const q=(typeof SET!=='undefined'&&SET.quality)||'moyen';return q==='bas'?{r:140,n:200,r1:45,n1:18}:q==='haut'?{r:280,n:650,r1:120,n1:150}:{r:210,n:380,r1:70,n1:28}};
 /* masquer / réafficher un bâtiment dans la version légère */
@@ -57,19 +58,19 @@ function show(S){if(!S._hid)return;if(S._ins&&S._sv)for(let i=0,s=0;i<S._ins.len
 BAT.touch=new Set();
 /* chaque image : bâtiments proches en modèle complet */
 BAT.frame=function(){if(!(W.gv>=7)||typeof TYPO==='undefined'||window.BAT_OFF)return[];const c=E.cam,cx=c.tx,cz=c.tz,{r,n,r1,n1}=RAD(),y=typeof year==='function'?year():1900;
- const far=c.dist>1200;const moved=Math.hypot(cx-BAT.lastX,cz-BAT.lastZ)>22||Math.abs(c.dist-BAT.lastD)>c.dist*.15||BAT.seen!==BAT.ver||BAT.yy!==(y|0);BAT.yy=y|0;
- if(moved){BAT.lastX=cx;BAT.lastZ=cz;BAT.lastD=c.dist;BAT.seen=BAT.ver;const want=[];
+ const far=c.dist>1200;const moved=Math.hypot(cx-BAT.lastX,cz-BAT.lastZ)>22||Math.abs(c.dist-BAT.lastD)>c.dist*.15||BAT.seen!==BAT.ver||BAT.yy!==(y|0)||BAT.neuf&&performance.now()-(BAT.tn||0)>120;BAT.yy=y|0;
+ if(moved){BAT.neuf=0;BAT.tn=performance.now();BAT.lastX=cx;BAT.lastZ=cz;BAT.lastD=c.dist;BAT.seen=BAT.ver;const want=[];
   if(!far)for(const t of W.towns){if(Math.hypot(t.x-cx,t.z-cz)>t.Rs*1.3+r)continue;const N=townCount(t);for(let k=0;k<N;k++){if(t.blocked.has(k))continue;const S=t.slots[k];const d=Math.hypot(S.x-cx,S.z-cz);if(d<r)want.push([d,t,S,k])}}
   want.sort((a,b)=>a[0]-b[0]);if(want.length>n)want.length=n;const keep=new Set(want.map(w=>w[2]));
-  for(const S of BAT.near)if(!keep.has(S))show(S);BAT.touch.forEach(m=>E.flush(m));
-  const per=new Map();let nf=0;for(const[d,t,S,k]of want){if(!S._bt||S._bty!==(y<1930?0:y<1958?1:2))S._bt=BAT.pick(t,S,k,y),S._bty=(y<1930?0:y<1958?1:2);const b=S._bt,lv=d<r1&&nf<n1?0:1;if(!lv)nf++;const o=BAT.mesh(b.id,b.wi,b.v,lv,EPO.de(y,hh(t.seed*5+k*37)),b.an||0);let L=per.get(o);if(!L)per.set(o,L=[]);L.push([t,S,b])}
-  for(const S of keep)hide(S);BAT.touch.forEach(m=>E.flush(m));BAT.touch.clear();BAT.near=keep;
+  const per=new Map();let nf=0;for(const[d,t,S,k]of want){if(!S._bt||S._bty!==(y<1930?0:y<1958?1:2))S._bt=BAT.pick(t,S,k,y),S._bty=(y<1930?0:y<1958?1:2);const b=S._bt,lv=d<r1&&nf<n1?0:1;if(!lv)nf++;const o=BAT.mesh(b.id,b.wi,b.v,lv,EPO.de(y,hh(t.seed*5+k*37)),b.an||0,!window.POSE_VITE);if(!o){keep.delete(S);continue}let L=per.get(o);if(!L)per.set(o,L=[]);L.push([t,S,b])}
+  for(const S of BAT.near)if(!keep.has(S))show(S);for(const S of keep)hide(S);BAT.touch.forEach(m=>E.flush(m));BAT.touch.clear();BAT.near=keep;
   for(const o of BAT.used.keys())if(!per.has(o)){E.inst(o.m,1);E.flush(o.m)}BAT.used=new Map();let tri=0;
   for(const[o,L]of per){E.inst(o.m,L.length);for(const[t,S,b]of L){let hm=1e9;for(const[a,q]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])hm=Math.min(hm,W.hAt(S.x+a*S.w*S.ux-q*S.l*S.uz,S.z+a*S.w*S.uz+q*S.l*S.ux));
     const sx=Math.max(.6,Math.min(1.3,S.w/o.w)),sz=Math.max(.7,Math.min(1.35,S.l/o.d)),pc=C(b.pc);E.put(o.m,M4.trs(S.x,hm-.3,S.z,S.ry,sx,1,sz),pc[0],pc[1],pc[2],1)}E.flush(o.m);BAT.used.set(o,L.length);tri+=o.tri*L.length}
+  /* on ne garde en mémoire que les immeubles vus récemment */if(BAT.cache.size>110){const V=[...BAT.cache.values()].filter(o=>!per.has(o)).sort((a,b)=>(a.vu||0)-(b.vu||0));for(const o of V.slice(0,BAT.cache.size-110)){E.free(o.m);BAT.cache.delete(o.key)}}for(const o of per.keys())o.vu=performance.now();
   BAT.stats={bat:want.length,variantes:per.size,triangles:Math.round(tri),cache:BAT.cache.size}}
  const out=[];for(const o of BAT.used.keys())out.push({m:o.m,mode:0,shadow:true});return out};
 })();
 /* branchements : la version légère note les instances de chaque bâtiment ; affichage des modèles complets */
-{const _bt=buildTown;buildTown=function(t,y){if(W.gv>=7){const own=new Set(t.slots);for(const S of t.slots){S._ins=null;S._hid=false;S._sv=null}BAT.near=new Set([...BAT.near].filter(S=>!own.has(S)));BAT.ver++}return _bt(t,y)}}
+/* (l'échange des instances est fait à la fin de villeGen, town.js) */
 {const _so=sceneObjs;sceneObjs=function(){const o=_so();if(W.gv>=7)try{o.push(...BAT.frame())}catch(e){console.error(e)}return o}}

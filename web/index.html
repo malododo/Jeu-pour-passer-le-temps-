@@ -241,6 +241,8 @@ body.photo #phX{display:block;position:fixed;z-index:30;top:calc(var(--st) + 10p
 <div id="nogl" hidden>Ton appareil ne prend pas en charge WebGL 2, nécessaire pour afficher le jeu en 3D.</div>
 
 <script src="moteur/engine.js"></script>
+<script src="moteur/taches16.js"></script>
+<script src="moteur/tri16.js"></script>
 <script src="moteur/render3.js"></script>
 <script>{/* three.js : copie locale dans l'appli, sinon version figée du CDN */const loc=location.protocol==='file:'||/^(localhost|127\.|appassets\.)/.test(location.hostname),c='https://cdn.jsdelivr.net/npm/three@0.170.0/';
 const m=document.createElement('script');m.type='importmap';m.textContent=JSON.stringify({imports:{three:loc?'./lib/three.module.js':c+'build/three.module.js','three/addons/':loc?'./lib/addons/':c+'examples/jsm/'}});document.currentScript.after(m)}</script>
@@ -296,6 +298,7 @@ window.__threeReady=true;
 <script src="bati/gen7.js"></script>
 <script src="bati/epoques7.js"></script>
 <script src="bati/typo7.js"></script>
+<script src="bati/atelier16.js"></script>
 <script src="bati/bat7.js"></script>
 <script src="interface/ui.js"></script>
 <script src="simulation/manage.js"></script>
@@ -343,7 +346,8 @@ window.__threeReady=true;
 <script src="bati/ports11.js"></script><script src="bati/plages12.js"></script><script src="bati/promenade12.js"></script>
 <script src="villes/bois11.js"></script>
 <script src="villes/cours11.js"></script>
-<script src="transport/cables11.js"></script><script src="simulation/monde12.js"></script><script src="histoire/chapitres13.js"></script><script src="histoire/recit13.js"></script><script src="histoire/confort13.js"></script><script src="histoire/lignes13.js"></script><script src="interface/images14.js"></script><script src="interface/ui14.js"></script><script src="interface/conduite15.js"></script><script src="interface/voiture15.js"></script>
+<script src="transport/cables11.js"></script><script src="simulation/monde12.js"></script><script src="histoire/chapitres13.js"></script><script src="histoire/recit13.js"></script><script src="histoire/confort13.js"></script><script src="histoire/lignes13.js"></script><script src="interface/images14.js"></script><script src="interface/fluide16.js"></script>
+<script src="interface/ui14.js"></script><script src="interface/conduite15.js"></script><script src="interface/voiture15.js"></script>
 
 
 <style id="hudB">
