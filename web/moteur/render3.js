@@ -4,7 +4,7 @@ function GEO_FREE(){this.array=null}
 'use strict';
 window.installThree=function(){
 const T=window.THREE,A=window.THREE_ADDONS;
-const U3={uRG:{value:0},uMap:{value:new T.Vector2(1,1)},uHz:{value:new T.Vector3(.7,.8,.9)},uSolT:{value:null},uNight:{value:0},uSnow:{value:0},uAut:{value:0},uTime:{value:0},uWet:{value:0},uTexOn:{value:0},uTMk:{value:null},uMS:{value:new T.Vector2(1,1)},uTMon:{value:0},uToon:{value:0},uUY:{value:1900},uMo:{value:0}};
+const U3={uRG:{value:0},uMap:{value:new T.Vector2(1,1)},uHz:{value:new T.Vector3(.7,.8,.9)},uSolT:{value:null},uNight:{value:0},uSnow:{value:0},uAut:{value:0},uTime:{value:0},uWet:{value:0},uTexOn:{value:0},uTMk:{value:null},uMS:{value:new T.Vector2(1,1)},uTMon:{value:0},uToon:{value:0},uUY:{value:1900},uMo:{value:0},uCut:{value:new T.Vector4()}};
 /* Rendu entièrement procédural : aucune texture image n'est chargée. */
 const texReady=0;
 {const d=new T.DataTexture(new Uint8Array(4),1,1,T.RGBAFormat);d.needsUpdate=true;U3.uSolT.value=d}
@@ -39,6 +39,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i)
 const VARS=`varying vec2 vU3;varying vec3 vC3;varying float vA3;varying vec3 vW3;varying vec3 vL3;varying vec3 vLN3;flat varying vec3 vT3;varying vec3 vH3;varying vec3 vWN3;`;
 const SEG1=`
  float route7=0.;
+ if(uMode==1&&uCut.x>0.){vec2 cb=uCut.zw-uCut.xy,ca=vW.xz-uCut.xy;float ct=dot(ca,cb)/dot(cb,cb);if(ct>0.&&ct<1.&&length(ca-cb*ct)<3.45)discard;}
  if(uMode==1){float d1=vn(vW.xz*.05),d2=vn(vW.xz*.23),d3=vn(vW.xz*1.1),d4=vn(vW.xz*4.3);c*=.8+(d1*.45+d2*.3+d3*.25)*.42;
   float dry=smoothstep(.58,.85,vn(vW.xz*.011+7.));c=mix(c,c*vec3(1.12,1.02,.72),dry*.4);c*=.9+.2*d4;
   float sl=1.-n.y;vec3 rock=pow(vec3(.5,.47,.42),vec3(2.2))*(.7+.55*vn(vec2(vW.x+vW.z,vW.y*2.6)*.4));if(uRG>.5&&vW.y<75.&&((vA<.1||vA>.65)||(vA>.4&&vA<.6))){/* falaises de craie (Normandie) et calcaire clair des calanques : lits de silex horizontaux, pied humide */
@@ -202,7 +203,7 @@ vC3=mix(aC.rgb,aC.rgb*ic3.rgb,aC.a);vU3=aC.rg;if(uMode==8)vC3=vec3(aC.b)*mix(vec
 if((uMode==6||uMode==8)&&position.y>1.){float k=(position.y-1.)*(position.y-1.)*.0075,s=sin(uTime*1.3+IM3[3].x*.031+IM3[3].z*.017)+.45*sin(uTime*2.7+IM3[3].z*.05);transformed.xz+=vec2(s,s*.55+.3)*k;}
 vW3=(modelMatrix*IM3*vec4(transformed,1.)).xyz;vWN3=mat3(modelMatrix*IM3)*normal;`);
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uNight,uSnow,uAut,uTime,uWet,uRG,uUY,uMo;uniform sampler2D uUA,uUB;uniform vec4 uUW;uniform vec2 uMap;uniform vec3 uHz;uniform sampler2D uSolT;uniform int uMode;uniform sampler2D uLeaf;uniform sampler2D uTMk;uniform vec2 uMS;uniform float uTMon,uToon;
+uniform float uNight,uSnow,uAut,uTime,uWet,uRG,uUY,uMo;uniform vec4 uCut;uniform sampler2D uUA,uUB;uniform vec4 uUW;uniform vec2 uMap;uniform vec3 uHz;uniform sampler2D uSolT;uniform int uMode;uniform sampler2D uLeaf;uniform sampler2D uTMk;uniform vec2 uMS;uniform float uTMon,uToon;
 ${VARS}
 ${NOISE}
 uniform float uTexOn;
@@ -338,8 +339,8 @@ Object.assign(E,{
   if(this.bloom){this.bloomP=new A.UnrealBloomPass(new T.Vector2(this.cv.width>>1,this.cv.height>>1),.22,.5,1.05);c.addPass(this.bloomP)}
   c.addPass(new A.OutputPass());this.gradeP=new A.ShaderPass(GRADE);c.addPass(this.gradeP);if((!this.msaa||this.toon)&&A.SMAAPass)c.addPass(new A.SMAAPass(this.cv.width,this.cv.height))},
  render(objs){const r=this.r,S=this.scene,c=this.cam,cm=this.cam3;
-  U3.uTexOn.value=(texReady>=2&&this.tex!==false&&!this.toon)?1:0;U3.uRG.value=(typeof W!=='undefined'&&W.gv>=7&&U3.uSolT.value&&U3.uSolT.value.image.width>1)?1:0;{const sk=this.sky||[.74,.83,.9];U3.uHz.value.set(sk[0],sk[1],sk[2])}U3.uToon.value=this.toon?1:0;U3.uNight.value=this.night;U3.uMo.value=typeof G!=='undefined'&&G.month!=null&&typeof MONTH!=='undefined'?(G.month%12)+Math.min(1,(G.acc||0)/MONTH):5.5;U3.uUY.value=typeof year==='function'&&typeof G!=='undefined'&&G.month!=null?year():1900;U3.uSnow.value=this.snow;U3.uAut.value=this.aut||0;U3.uTime.value=this.time;U3.uWet.value=this.wet||0;
-  const near=Math.max(1,c.dist*.02),far=c.dist*6+6000;cm.near=near;cm.far=far;cm.fov=c.fov*180/Math.PI;cm.aspect=this.W/this.H;cm.position.set(...this.eye);cm.up.set(0,1,0);cm.lookAt(c.tx,c.ty,c.tz);cm.updateProjectionMatrix();cm.updateMatrixWorld();
+  U3.uTexOn.value=(texReady>=2&&this.tex!==false&&!this.toon)?1:0;U3.uRG.value=(typeof W!=='undefined'&&W.gv>=7&&U3.uSolT.value&&U3.uSolT.value.image.width>1)?1:0;{const sk=this.sky||[.74,.83,.9];U3.uHz.value.set(sk[0],sk[1],sk[2])}U3.uToon.value=this.toon?1:0;U3.uNight.value=this.night;U3.uMo.value=typeof G!=='undefined'&&G.month!=null&&typeof MONTH!=='undefined'?(G.month%12)+Math.min(1,(G.acc||0)/MONTH):5.5;U3.uUY.value=typeof year==='function'&&typeof G!=='undefined'&&G.month!=null?year():1900;U3.uSnow.value=this.snow;U3.uAut.value=this.aut||0;U3.uTime.value=this.time;U3.uWet.value=this.wet||0;this.cut15=U3.uCut.value;
+  const near=this.near15||Math.max(1,c.dist*.02),far=c.dist*6+6000;cm.near=near;cm.far=far;cm.fov=c.fov*180/Math.PI;cm.aspect=this.W/this.H;cm.position.set(...this.eye);cm.up.set(0,1,0);cm.lookAt(c.tx,c.ty,c.tz);cm.updateProjectionMatrix();cm.updateMatrixWorld();
   // lumières
   const sc=this.sunC,mx=Math.max(sc[0],sc[1],sc[2],1e-4),sun=this.sun;this.sunL.color.setRGB(sc[0]/mx,sc[1]/mx,sc[2]/mx,T.LinearSRGBColorSpace);this.sunL.intensity=mx*Math.PI*.95;
   const tx=Math.round(c.tx/4)*4,tz=Math.round(c.tz/4)*4,s=Math.min(900,c.dist*1.15+80);this.sunL.position.set(tx+sun[0]*800,c.ty+sun[1]*800,tz+sun[2]*800);this.sunL.target.position.set(tx,c.ty,tz);this.sunL.target.updateMatrixWorld();
