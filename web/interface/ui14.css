@@ -497,3 +497,5 @@ body:has(#c15) #gd#gd#gd #cpt16,#gd#gd#gd:has(#c15) #cpt16{left:auto!important;r
 #gd#gd#gd#gd#gd#gd [hidden]{display:none!important}
 @keyframes fo15{0%{opacity:1}40%{opacity:1}100%{opacity:0}}
 @keyframes lo14{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+/* 2.27 : une seule famille d'icônes, mêmes bouts et mêmes coins ronds partout */
+#gd#gd#gd button svg,#gd#gd#gd button svg *,#gd#gd#gd .hchip svg *,#gd#gd#gd .tete14 svg *{stroke-linecap:round!important;stroke-linejoin:round!important}
