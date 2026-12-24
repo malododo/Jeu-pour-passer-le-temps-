@@ -6,7 +6,7 @@ const MSG={file:[],vus:[]};
 const T=document.getElementById('toasts'),net=U14.net,A=H13.act,nb=n=>Math.round(n).toLocaleString('fr-FR'),maj=s=>s.charAt(0).toUpperCase()+s.slice(1),B=document.body;
 /* le temps de lire : 6 secondes au moins, puis 70 millièmes par lettre au-delà de 70 */
 const duree=t=>6000+Math.max(0,t.length-70)*70;
-const place=()=>B.classList.contains('gr14')?1:3;
+const place=()=>1;
 const croix='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const ote=m=>{if(m.fin)return;m.fin=1;MSG.vus=MSG.vus.filter(x=>x!==m);m.e.classList.add('va');setTimeout(()=>{m.e.remove();suite()},180)};
 const montre=m=>{const e=m.e=document.createElement('button');e.className='toast'+(m.k?' '+m.k:'')+(m.imp?' imp':'');e.innerHTML='<span>'+esc(m.t)+'</span>'+(m.imp?croix:'');e.onclick=()=>{ote(m);if(m.imp&&m.n)ouvre(m.n)};T.appendChild(e);m.reste=duree(m.t);MSG.vus.push(m)};
@@ -14,7 +14,7 @@ const suite=()=>{while(MSG.file.length&&MSG.vus.length<place()){/* un cadre plei
 MSG.dit=(t,k,o={})=>{t=maj(net(String(t==null?'':t)));if(!t)return;const v=[...MSG.vus,...MSG.file].find(m=>m.t===t);if(v){v.reste=duree(t);return}/* une réponse à un geste remplace la précédente du même genre : elle ne s'empile pas */if(!o.n){const d=MSG.vus.find(m=>!m.n&&m.k==='bad'&&k==='bad');if(d)ote(d)}MSG.file.push({t,k:k||'',...o});if(MSG.file.length>40)MSG.file.splice(0,MSG.file.length-40);suite()};
 /* le temps ne passe que si le joueur regarde */setInterval(()=>{if(document.hidden)return;for(const m of[...MSG.vus])if(!m.imp&&(m.reste-=250)<=0)ote(m);suite()},250);
 toast=(t,k)=>MSG.dit(t,k);
-showFeed=n=>{if(!playing)return;if(typeof n==='string')return notify(net(n),'info');const u=urgence(n);MSG.dit(n.t,n.kind==='bad'||u?'bad':n.kind==='good'?'good':'',{n,imp:u||n.kind==='bad'})};
+/* les nouvelles vont toutes dans la cloche (notifs17.js) : rien ne s'affiche plus au milieu de l'écran */showFeed=n=>{if(!playing)return;if(typeof n==='string')return notify(net(n),'info');if(MSG.arrive)MSG.arrive(n)};
 /* ---------- journal ---------- */
 /* urgence : un problème qu'on peut régler ; elle reste en haut tant qu'il dure */
 const ligne=n=>typeof n.act==='string'&&n.act.startsWith('line:')?G.lines.find(l=>l.id===+n.act.slice(5)):null;

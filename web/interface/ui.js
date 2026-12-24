@@ -559,6 +559,7 @@ function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const
  if(SET.daynight)E.setDay(G.tod||.32);else E.setDay(.42);E.snow+=((playing?snowLevel():0)-E.snow)*Math.min(1,dt*.5);applyWeather(dt);
  E.camUpdate();
  if(typeof REPOS!=='undefined'&&REPOS.dort(dt)){uiT+=dt;if(uiT>.25){uiT=0;hud();opts();pT++;if(UI.panelFn&&pT%2===0&&!UI.comp)UI.panelFn()}requestAnimationFrame(loop);return}
+ /* plan du réseau à l'écran : la 3D cachée dessous n'est pas calculée du tout */if(playing&&typeof H13!=='undefined'&&H13.plan&&H13.plan.plein&&H13.plan.plein()){trafficTick(dt);TACHES.tour();drawOverlay(dt);uiT+=dt;if(uiT>.25){uiT=0;hud();opts();pT++;if(UI.panelFn&&pT%2===0&&!UI.comp)UI.panelFn()}requestAnimationFrame(loop);return}
  /* une seule grosse reconstruction par image : le travail est étalé, pas de gel */if(TK.dirty){rebuildTrackMesh();UI.ver++}else if(TK.treesDirty){rebuildTrees();TK.treesDirty=false}else if(TK.townDirty&&!TACHES.a('villes')){TK.townDirty=false;TACHES.lance('villes',villesGen(year()),()=>{UI.ver++;if(RD.reste){RD.needMesh=true;TK.townDirty=true}},RD.needMesh&&!RD.reste?0:6)}
  const showLines=UI.tool==='lines'||(UI.sel&&UI.sel.k==='line');if(showLines&&typeof EQ11!=='undefined')EQ11.zoom();if(showLines&&UI.lineVer!==UI.ver){lineOverlay();UI.lineVer=UI.ver}
  trainMats();busMats();trafficTick(dt);trafficMats();puffMats(dt);ghostUpdate(dt);bladeMats(E.time);stopMats();barrierMats();
@@ -568,7 +569,7 @@ function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const
  if(UI.plan&&TMESH.prev)o.push({m:TMESH.prev,mode:3,blend:true});if(UI.selSeg&&TMESH.sel)o.push({m:TMESH.sel,mode:3,blend:true});
  if(UI.tool==='station'&&UI.ghost&&UI.ghostSt)o.push({m:UI.ghost,mode:3,blend:true});
  o.push({m:MOD.puff,mode:3,blend:true});
- E.render(o);if(typeof REPOS!=='undefined')REPOS.O=o;drawOverlay(dt);
+ if(typeof REPOS!=='undefined')REPOS.O=o;E.render(o);drawOverlay(dt);
  uiT+=dt;if(uiT>.25){uiT=0;hud();opts();pT++;if(UI.panelFn&&pT%2===0&&!UI.comp)UI.panelFn()}
  requestAnimationFrame(loop)}
 function goFull(force){const d=document.documentElement;if(document.fullscreenElement){if(force)document.exitFullscreen().catch(()=>{});return}
