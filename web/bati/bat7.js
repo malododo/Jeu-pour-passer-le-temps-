@@ -65,8 +65,8 @@ BAT.frame=function(){if(!(W.gv>=7)||typeof TYPO==='undefined'||window.BAT_OFF)re
   const per=new Map();let nf=0;for(const[d,t,S,k]of want){if(!S._bt||S._bty!==(y<1930?0:y<1958?1:2))S._bt=BAT.pick(t,S,k,y),S._bty=(y<1930?0:y<1958?1:2);const b=S._bt,lv=d<r1&&nf<n1?0:1;if(!lv)nf++;const o=BAT.mesh(b.id,b.wi,b.v,lv,EPO.de(y,hh(t.seed*5+k*37)),b.an||0,!window.POSE_VITE);if(!o){keep.delete(S);continue}let L=per.get(o);if(!L)per.set(o,L=[]);L.push([t,S,b])}
   for(const S of BAT.near)if(!keep.has(S))show(S);for(const S of keep)hide(S);BAT.touch.forEach(m=>E.flush(m));BAT.touch.clear();BAT.near=keep;
   for(const o of BAT.used.keys())if(!per.has(o)){E.inst(o.m,1);E.flush(o.m)}BAT.used=new Map();let tri=0;
-  for(const[o,L]of per){E.inst(o.m,L.length);for(const[t,S,b]of L){let hm=1e9;for(const[a,q]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])hm=Math.min(hm,W.hAt(S.x+a*S.w*S.ux-q*S.l*S.uz,S.z+a*S.w*S.uz+q*S.l*S.ux));
-    const sx=Math.max(.6,Math.min(1.3,S.w/o.w)),sz=Math.max(.7,Math.min(1.35,S.l/o.d)),pc=C(b.pc);E.put(o.m,M4.trs(S.x,hm-.3,S.z,S.ry,sx,1,sz),pc[0],pc[1],pc[2],1)}E.flush(o.m);BAT.used.set(o,L.length);tri+=o.tri*L.length}
+  for(const[o,L]of per){E.inst(o.m,L.length);for(const[t,S,b]of L){const y0=solMaison(S)[0];
+    const sx=S.kl||S.kr||b.an||BAT.vol(b).mi?S.w/o.w:Math.max(.6,Math.min(1.3,S.w/o.w)),sz=Math.max(.7,Math.min(1.35,S.l/o.d)),pc=C(b.pc);E.put(o.m,FUZ(M4.trs(S.x,y0,S.z,S.ry,sx,1,sz),S,o.w,o.d,sx),pc[0],pc[1],pc[2],1)}E.flush(o.m);BAT.used.set(o,L.length);tri+=o.tri*L.length}
   /* on ne garde en mémoire que les immeubles vus récemment */if(BAT.cache.size>110){const V=[...BAT.cache.values()].filter(o=>!per.has(o)).sort((a,b)=>(a.vu||0)-(b.vu||0));for(const o of V.slice(0,BAT.cache.size-110)){E.free(o.m);BAT.cache.delete(o.key)}}for(const o of per.keys())o.vu=performance.now();
   BAT.stats={bat:want.length,variantes:per.size,triangles:Math.round(tri),cache:BAT.cache.size}}
  const out=[];for(const o of BAT.used.keys())out.push({m:o.m,mode:0,shadow:true});return out};

@@ -206,6 +206,15 @@ const SEG1=`
   else if(distance(vC,vec3(.545,.51,.451))<.012||distance(vC,vec3(.604,.588,.557))<.012){ly=15.;sc=1.6;}
   if(ly>=0.){c*=mix(vec3(1.),tD(vW.xz/sc,ly),.9*fdT);vec3 tn=tN(vW.xz/sc,ly);n=normalize(n+vec3(tn.x,0.,-tn.y)*.45*fdT);nm=1.;}}
 `;
+/* murs mitoyens : la quatrième ligne de la matrice d'une instance (toujours vide) porte le fuseau du bâtiment ;
+   la façade ne bouge pas, les murs de côté rejoignent exactement ceux des voisins, même dans une rue courbe */
+function FUSEAU(){const K=T.ShaderChunk;if(K.fuseau7)return;K.fuseau7='1';const M='mat4(vec4(m[0].xyz,0.),vec4(m[1].xyz,0.),vec4(m[2].xyz,0.),vec4(m[3].xyz,1.))'.replace(/m\[/g,'(m)[');
+ for(const k of['project_vertex','worldpos_vertex'])K[k]=K[k].replace(/instanceMatrix \* /g,'FIM(instanceMatrix) * ');
+ K.begin_vertex='#ifdef USE_INSTANCING\n#ifndef FIM\n#define FIM(m) '+M+'\n#endif\n#endif\n'+K.begin_vertex+'\n#ifdef USE_INSTANCING\ntransformed.x+=(instanceMatrix[2].w-transformed.z)*(instanceMatrix[0].w+instanceMatrix[1].w*transformed.x);\n#endif\n'}
+/* l'air de chaque région : soleil doré sur la Côte d'Azur et en Provence, lumière grise et douce en Normandie, air net en montagne.
+   soleil r v b, ombre r v b, lointain r v b, épaisseur de la brume ; on passe de l'une à l'autre en douceur */
+const AIR={idf:[1,1,1,1,1,1,1,1,1,1],nor:[.86,.91,1.02,1.05,1.08,1.16,.95,.97,1,1.35],cha:[1,.99,.96,1,1,1,1,1,.99,1],rho:[1.03,1,.93,1,1,.98,1.01,1,.98,1],cen:[.95,.98,1,1,1.03,1.05,.97,1,1.01,1.15],pro:[1.11,1.02,.86,1.03,1,.94,1.04,1.01,.95,.85],azu:[1.13,1.03,.84,1.04,1.01,.95,1.05,1.02,.96,.75],mon:[1.13,1.03,.84,1.04,1.01,.95,1.05,1.02,.96,.75],alp:[1.05,1.04,1.04,.92,.98,1.12,.97,1.01,1.05,.55]};let airA=AIR.idf.slice(),airT=0,airR='idf';
+const AMBIANCE=c=>{const t=performance.now();if(t-airT>900||!airT){airT=t;try{if(W.gv>=7&&C7.grid)airR=C7.region(Math.max(0,Math.min(WD.MW-1,c.tx)),Math.max(0,Math.min(WD.MD-1,c.tz)))}catch(e){}}const B=AIR[airR]||AIR.idf,k=window.__airvite?1:.03,n=Math.min(1,Math.max(0,((c.dist||0)-2500)/5000));for(let i=0;i<10;i++)airA[i]+=(B[i]*(1-n)+n-airA[i])*k;return airA};
 function patch(sh){Object.assign(sh.uniforms,U3);sh.uniforms.uMode=this.userData.uMode;
  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 aC;
@@ -216,7 +225,7 @@ uniform float uTime;uniform int uMode;
 ${VARS}`).replace('#include <begin_vertex>',`#include <begin_vertex>
 mat4 IM3=mat4(1.);vec4 ic3=vec4(1.);
 #ifdef USE_INSTANCING
-IM3=instanceMatrix;ic3=iC;
+IM3=FIM(instanceMatrix);ic3=iC;
 #endif
 vec3 sc3=vec3(length(IM3[0].xyz),length(IM3[1].xyz),length(IM3[2].xyz));
 vC3=mix(aC.rgb,aC.rgb*ic3.rgb,aC.a);vU3=aC.rg;if(uMode==8)vC3=vec3(aC.b)*mix(vec3(1.),ic3.rgb,aC.a);vA3=(uMode==1||uMode==9)?aC.a:ic3.a;vL3=position*sc3;vLN3=normal;vT3=IM3[3].xyz;vH3=.5*sc3;
@@ -315,7 +324,7 @@ const GRADE={uniforms:{tDiffuse:{value:null},sat:{value:1.12},night:{value:0},to
 Object.assign(E,{
  init(cv){this.cv=cv;let r;try{r=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance',stencil:false})}catch(e){return false}
   /* perte du contexte graphique (appli mise en arrière-plan sur Android) : on sauvegarde, puis on recharge proprement au retour */cv.addEventListener('webglcontextlost',e=>{e.preventDefault();window.__ctxLost=true;try{if(typeof save==='function')save()}catch(_){}},false);
-  if(!r.capabilities.isWebGL2)return false;this.r=r;r.outputColorSpace=T.SRGBColorSpace;T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/,'vec3 CustomToneMapping( vec3 color ) { color*=toneMappingExposure;float p=max(color.r,max(color.g,color.b));if(p<.62)return color;float q=1.-.1444/(p-.24);return mix(vec3(q),color*(q/p),.94); }');r.toneMapping=T.CustomToneMapping/* les hautes lumières sont adoucies sans changer la teinte : un toit orange reste orange en plein soleil */;r.toneMappingExposure=1;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.setClearColor(0x9fb8cc);
+  if(!r.capabilities.isWebGL2)return false;this.r=r;r.outputColorSpace=T.SRGBColorSpace;FUSEAU();T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/,'vec3 CustomToneMapping( vec3 color ) { color*=toneMappingExposure;float p=max(color.r,max(color.g,color.b));if(p<.62)return color;float q=1.-.1444/(p-.24);return mix(vec3(q),color*(q/p),.94); }');r.toneMapping=T.CustomToneMapping/* les hautes lumières sont adoucies sans changer la teinte : un toit orange reste orange en plein soleil */;r.toneMappingExposure=1;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.setClearColor(0x9fb8cc);
   const S=this.scene=new T.Scene();this.cam3=new T.PerspectiveCamera(45,1,1,10000);
   this.sunL=new T.DirectionalLight(0xffffff,3);this.sunL.castShadow=true;this.sunL.shadow.mapSize.set(2048,2048);this.sunL.shadow.bias=-.0004;this.sunL.shadow.normalBias=.6;this.sunL.shadow.radius=2.5;S.add(this.sunL);S.add(this.sunL.target);
   this.hemi=new T.HemisphereLight(0xbcd0e0,0x5a5040,1);S.add(this.hemi);S.fog=new T.FogExp2(0xbcd0e0,.0003);
@@ -370,12 +379,12 @@ Object.assign(E,{
   U3.uTexOn.value=(texReady>=2&&this.tex!==false&&!this.toon)?1:0;U3.uRG.value=(typeof W!=='undefined'&&W.gv>=7&&U3.uSolT.value&&U3.uSolT.value.image.width>1)?1:0;{const sk=this.sky||[.74,.83,.9];U3.uHz.value.set(sk[0],sk[1],sk[2])}U3.uToon.value=this.toon?1:0;U3.uNight.value=this.night;U3.uMo.value=typeof G!=='undefined'&&G.month!=null&&typeof MONTH!=='undefined'?(G.month%12)+Math.min(1,(G.acc||0)/MONTH):5.5;U3.uUY.value=typeof year==='function'&&typeof G!=='undefined'&&G.month!=null?year():1900;U3.uSnow.value=this.snow;U3.uAut.value=this.aut||0;U3.uTime.value=this.time;U3.uWet.value=this.wet||0;this.cut15=U3.uCut.value;
   const near=this.near15||Math.max(1,c.dist*.02),far=c.dist*6+6000;cm.near=near;cm.far=far;cm.fov=c.fov*180/Math.PI;cm.aspect=this.W/this.H;cm.position.set(...this.eye);cm.up.set(0,1,0);cm.lookAt(c.tx,c.ty,c.tz);cm.updateProjectionMatrix();cm.updateMatrixWorld();
   // lumières
-  const sc=this.sunC,mx=Math.max(sc[0],sc[1],sc[2],1e-4),sun=this.sun;this.sunL.color.setRGB(sc[0]/mx,sc[1]/mx,sc[2]/mx,T.LinearSRGBColorSpace);this.sunL.intensity=mx*Math.PI*.95;
+  const am=AMBIANCE(c);const sc=[this.sunC[0]*am[0],this.sunC[1]*am[1],this.sunC[2]*am[2]],mx=Math.max(sc[0],sc[1],sc[2],1e-4),sun=this.sun;this.sunL.color.setRGB(sc[0]/mx,sc[1]/mx,sc[2]/mx,T.LinearSRGBColorSpace);this.sunL.intensity=mx*Math.PI*.95;
   const tx=c.tx,tz=c.tz;this.sunL.position.set(tx+sun[0]*800,c.ty+sun[1]*800,tz+sun[2]*800);this.sunL.target.position.set(tx,c.ty,tz);this.sunL.target.updateMatrixWorld();
   this.sunL.castShadow=!!this.shadowOn;
-  const a=this.ambS,g=this.ambG;this.hemi.color.setRGB(a[0],a[1],a[2],T.LinearSRGBColorSpace);this.hemi.groundColor.setRGB(g[0],g[1],g[2],T.LinearSRGBColorSpace);this.hemi.intensity=Math.PI*.55;
+  const a=[this.ambS[0]*am[3],this.ambS[1]*am[4],this.ambS[2]*am[5]],g=this.ambG;this.hemi.color.setRGB(a[0],a[1],a[2],T.LinearSRGBColorSpace);this.hemi.groundColor.setRGB(g[0],g[1],g[2],T.LinearSRGBColorSpace);this.hemi.intensity=Math.PI*.55;
   S.environmentIntensity=.45;
-  S.fog.color.setRGB(this.sky[0],this.sky[1],this.sky[2],T.SRGBColorSpace);S.fog.density=1/((c.dist*3.4+1600)*(this.fogK||1));
+  S.fog.color.setRGB(Math.min(1,this.sky[0]*am[6]),Math.min(1,this.sky[1]*am[7]),Math.min(1,this.sky[2]*am[8]),T.SRGBColorSpace);S.fog.density=am[9]/((c.dist*3.4+1600)*(this.fogK||1));
   const su=this.skyM.uniforms;su.uSun.value.set(...sun);su.uSunC.value.set(...sc);su.uHor.value.set(...this.sky);su.uZen.value.set(...this.zen);su.uCloud.value=this.cloud==null?.3:this.cloud;
   this.skyMesh.position.copy(cm.position);this.skyMesh.scale.setScalar(far*.9);this.skyMesh.updateMatrixWorld();
   const wu=this.mats[2].uniforms;wu.uSun.value.set(...sun);wu.uSunC.value.set(...sc);wu.uFogC.value.set(...this.sky);wu.uZen.value.set(...this.zen);wu.uAmbS.value.set(...a);wu.uAmbG.value.set(...g);wu.uHm.value=this.hm;wu.uMapS.value.set(this.mapS[0],this.mapS[1]);wu.uFogD.value=(c.dist*3.4+1600)*(this.fogK||1);

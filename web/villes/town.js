@@ -245,7 +245,7 @@ W.placeMarks=function(r){
   const s=type==='chateau_eau'?pick(t,.55,.95,7):pick(t,.08,.45,9);
   if(s)add(t,type,s.x,s.z,s.ry,{beffroi:'Beffroi ',halle:'Halle ',chateau_eau:'Château d’eau '}[type]+deN(t.name),type==='halle'?16:10)});
  // lieux uniques, jardins et équipements : chaque ville a quelque chose à elle
- const UQ=[['kiosque','Kiosque à musique',10,0],['theatre','Théâtre',22,0],['statue','Statue',6,0],['marche','Marché',16,0],['grande_roue','Grande roue',16,1900],['abbaye','Abbaye',26,0],['cinema','Cinéma',14,1920]],UQS=[['arenes','Arènes',26,0],['marche','Marché provençal',16,0],['theatre','Théâtre antique',22,0]];
+ const UQ=[['kiosque','Kiosque à musique',10,0],['theatre','Théâtre',22,0],['statue','Statue',6,0],['marche','Marché',16,0],['grande_roue','Grande roue',16,1900],['abbaye','Abbaye',26,0],['cinema','Cinéma',14,1920]],UQS=[['grande_roue','Grande roue',16,1900],['marche','Marché provençal',16,0],['theatre','Théâtre antique',22,0]];
  const CINE=['Le Rex','L’Éden','Le Lux','Le Palace','L’Olympia','Le Royal'];let ci=0;
  this.towns.forEach((t,ti)=>{if(t.tier===0||!t.slots)return;const hsh=[...t.name].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7);
   for(const p of t.parks)if(!p.main&&!p.poly)this.marks.push({type:p.r>=40?'jardin':'jardin2',x:p.x,z:p.z,ry:0,town:t.name,name:'Jardin public '+deN(t.name)});
@@ -275,6 +275,9 @@ const ZINCS=['#6f777e','#7d8890','#5d646b','#8a9399','#4f565e','#8b9aa8','#9aa4a
 const TK_KEYS=['w','g','h','ms','f','sw','dm','bl','aw','c','tu','tr','tp','te','mc'];
 function buildTown(t,year){TACHES.vite(villeGen(t,year))}
 /* la ville est refaite à part, morceau par morceau ; l'ancienne reste affichée jusqu'à l'échange final */
+const PIERRE7={idf:C('#cbbf9f'),nor:C('#a89c86'),cha:C('#d8ccb0'),rho:C('#cdb78c'),cen:C('#a39a8c'),pro:C('#d9c496'),azu:C('#d8c49a'),mon:C('#e0cfa8'),alp:C('#a9a295')};
+/* niveau du rez-de-chaussée : celui du point le plus haut du trottoir devant la façade ; renvoie [niveau, point le plus bas, point le plus haut] */
+function solMaison(S){const fx=Math.sin(S.ry),fz=Math.cos(S.ry),ux=Math.cos(S.ry),uz=-Math.sin(S.ry),a=S.w/2,b=S.l/2,h=(u,v)=>W.hAt(S.x+ux*u+fx*v,S.z+uz*u+fz*v),f0=h(-a,b),f1=h(a,b),d0=h(-a,-b),d1=h(a,-b),F=Math.max(f0,f1),M=Math.max(F,d0,d1);return[Math.min(M,F+1.75)-.3,Math.min(f0,f1,d0,d1),M]}
 function*villeGen(t,year){const vieux=SC.towns[t.ti],o={sec:new Map()};if(W.gv>=7&&!MOD.wallR&&typeof ROND!=='undefined')MOD.wallR=ROND.boite();const SRC={w:W.gv>=7&&MOD.wallR?MOD.wallR:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP,te:MOD.terr,mc:MOD.morris};
  const n=townCount(t);o.n=n;o.year=year;o.blk=t.blocked.size;
  const G7=W.gv>=7&&typeof BAT!=='undefined',yb7=year<1930?0:year<1958?1:2;
@@ -295,15 +298,15 @@ function*villeGen(t,year){const vieux=SC.towns[t.ti],o={sec:new Map()};if(W.gv>=
   if(mixR&&(key==='g'||key==='h')){const q=ID.roof;col=[col[0]+(q[0]-col[0])*mixR,col[1]+(q[1]-col[1])*mixR,col[2]+(q[2]-col[2])*mixR]}
   else if(mixW&&key==='w'&&al>.9){const q=ID.wall;col=[col[0]+(q[0]-col[0])*mixW,col[1]+(q[1]-col[1])*mixW,col[2]+(q[2]-col[2])*mixW]}
   if(S._cw){if(key==='w'&&al>.9)col=S._cw;else if(key==='g'||key==='h')col=S._cr}
-  if(insN)insN.push(cur[key],cur[key].ic);E.put(cur[key],m,col[0],col[1],col[2],al)};
+  if(G7)FUZ(m,S,1,1,sx);if(insN)insN.push(cur[key],cur[key].ic);E.put(cur[key],m,col[0],col[1],col[2],al)};
  const wall=(lx,lz,w,H,l,col,code)=>P('w',lx,0,lz,0,w,H,l,col,code);
  const plain=(lx,ly,lz,w,H,l,col)=>P('w',lx,ly,lz,0,w,H,l,col,.5);
  const gable=(lx,ly,lz,w,h,l,col,perp)=>perp?P('g',lx,ly,lz,Math.PI/2,l,h,w,col,1):P('g',lx,ly,lz,0,w,h,l,col,1);
  const GREEN=C('#4c6e34'),STONE=C('#d6ccb6'),WOOD=C('#86684a'),ZINC=C('#6f777e'),DARK=C('#3a3d40'),BRICKC=C('#9a4b38');
  const neuf=new Map();for(let k=0;k<n;k++){if(k%25===0)yield;if(t.blocked.has(k))continue;S=t.slots[k];const sc0=S&&o.sec.get(sk(S));if(!sc0)continue;cur=o.sec.get(sk(S)).m;if(W.gv>=7){neuf.set(S,insN=[]);if(typeof BAT!=='undefined'){const yb=year<1930?0:year<1958?1:2;if(!S._bt||S._bty!==yb){S._bt=BAT.pick(t,S,k,year);S._bty=yb}S._cw=C(S._bt.pc);S._cr=BAT.roofC(S._bt)}}cs=Math.cos(S.ry);sn=Math.sin(S.ry);
-  let hm=1e9;for(const[a,b]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])hm=Math.min(hm,W.hAt(S.x+a*S.w*S.ux-b*S.l*S.uz,S.z+a*S.w*S.uz+b*S.l*S.ux));y0=hm-.35;
+  let hm=1e9;if(G7){[y0,hm]=solMaison(S);y0-=.03}else{for(const[a,b]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])hm=Math.min(hm,W.hAt(S.x+a*S.w*S.ux-b*S.l*S.uz,S.z+a*S.w*S.uz+b*S.l*S.ux));y0=hm-.35}
   if(G7){/* refonte : le vrai volume de la typologie (mur, toit, cheminée), même silhouette que le modèle de près */
-   const v=BAT.vol(S._bt),w7=S.w,l7=S.l,H7=v.H;P('w',0,0,0,0,w7,H7,l7,S._cw,v.code);
+   const v=BAT.vol(S._bt),w7=S.w,l7=S.l,H7=v.H;if(y0>hm-.1){/* terrain en pente : soubassement de pierre jusqu'au sol, marches devant la porte */const tp=insN;insN=null;P('w',0,hm-.6-y0,0,0,w7+.06,y0-hm+.72,l7+.06,PIERRE7[t.reg7]||PIERRE7.idf,.5);const hp=W.hAt(S.x+Math.sin(S.ry)*(l7/2+.4),S.z+Math.cos(S.ry)*(l7/2+.4)),mo=y0+.32-hp;if(mo>.34&&mo<2.4){const n=Math.min(5,Math.ceil(mo/.24));for(let i=0;i<n;i++)P('w',0,hp-.3-y0,l7/2+.16+i*.3,0,2.2,.3+mo*(n-i)/(n+1),.34,STONE,.5)}insN=tp}P('w',0,0,0,0,w7,H7,l7,S._cw,v.code);
    if(v.k==='ms')P('ms',0,H7,0,0,w7,4,l7,S._cr,1);else if(v.k==='f')P('f',0,H7,0,0,w7,.5,l7,S._cr,1);else if(v.k==='h')P('h',0,H7,0,0,w7+v.db*2,Math.min(w7,l7)/2*v.pt+.3,l7+v.db*2,S._cr,1);else gable(0,H7,0,w7+v.db,(v.z?w7:l7)/2*v.pt+.25,l7+v.db,S._cr,v.z);
    if(v.ch)P('c',w7*(S.c<.5?.25:-.25),H7+.6,-l7*.18,0,.9,(v.k==='ms'?4.2:(v.z?w7:l7)/2*v.pt)+.7,.9,C(v.cc),1);continue}
   const r1=hh(t.seed+k*7),r2=hh(t.seed+k*13+5),r3=hh(t.seed+k*29+11),wc=pk(pal.w,S.c),rc=pk(pal.r,S.h),w=S.w,l=S.l,z=S.zone;

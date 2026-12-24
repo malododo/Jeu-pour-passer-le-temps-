@@ -10,7 +10,7 @@ function rboxP(g,ox,oy,oz,sx,sy,sz,rx,ry,rz,col){const S=[sx,sy,sz],R=[rx,ry,rz]
  for(let a=0;a<3;a++){const b=(a+1)%3,c=(a+2)%3,B=1<<b,C1=1<<c;for(const h of[0,1]){const q=h<<a,N=[0,0,0];N[a]=h?1:-1;Q(v(a,q),v(a,q|B),v(a,q|B|C1),v(a,q|C1),N)}
   /* arêtes le long de l'axe a */for(const hb of[0,1])for(const hc of[0,1]){const q=(hb<<b)|(hc<<c),N=[0,0,0];N[b]=hb?1:-1;N[c]=hc?1:-1;Q(v(b,q),v(b,q|1<<a),v(c,q|1<<a),v(c,q),N)}}
  for(let q=0;q<8;q++)t(v(0,q),v(1,q),v(2,q),q&1?1:-1,q&2?1:-1,q&4?1:-1)}
-function rbox(g,ox,oy,oz,sx,sy,sz,rx,ry,rz,col,noBottom){const rm=RBL?Math.max(rx*sx,ry*sy,rz*sz):9;if(rm<.121&&!noBottom)return rboxP(g,ox,oy,oz,sx,sy,sz,rx*sx,ry*sy,rz*sz,col);const leger=rm<.21,cs=(r)=>leger?[0,r,1-r,1]:[0,r*(1-Math.cos(Math.PI/4)),r,1-r,1-r*(1-Math.cos(Math.PI/4)),1];
+function rbox(g,ox,oy,oz,sx,sy,sz,rx,ry,rz,col,noBottom){const rm=RBL===2?0:RBL?Math.max(rx*sx,ry*sy,rz*sz):9;if(rm<.121&&!noBottom)return rboxP(g,ox,oy,oz,sx,sy,sz,rx*sx,ry*sy,rz*sz,col);const leger=rm<.21,cs=(r)=>leger?[0,r,1-r,1]:[0,r*(1-Math.cos(Math.PI/4)),r,1-r,1-r*(1-Math.cos(Math.PI/4)),1];
   const ux=cs(rx),uy=cs(ry),uz=cs(rz),R=[rx,ry,rz];
   const P=(u,v,w)=>{const p=[u,v,w],o=[],n=[];let any=false;for(let i=0;i<3;i++){const lo=R[i],hi=1-R[i],c=Math.min(hi,Math.max(lo,p[i]));const d=(p[i]-c)/R[i];o.push(c);n.push(d);if(d)any=true}
    const l=Math.hypot(n[0],n[1],n[2])||1;const q=[0,1,2].map(i=>o[i]+n[i]/l*R[i]);const nn=[n[0]/R[0],n[1]/R[1],n[2]/R[2]],ln=Math.hypot(nn[0],nn[1],nn[2])||1;

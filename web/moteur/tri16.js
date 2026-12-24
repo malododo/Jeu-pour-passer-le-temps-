@@ -62,7 +62,7 @@ TRI.installe=function(T){
 #ifdef USE_INSTANCING
 I=instanceMatrix;
 #endif
-mat4 M=modelMatrix*I;vec3 s=normalize(transpose(mat3(M))*uS);vec3 p=position;float y=max(p.y,0.);p.xz-=s.xz/max(s.y,.28)*y;p.y=.07;vec4 w=M*vec4(p,1.);vD=distance(w.xyz,uE);gl_Position=projectionMatrix*viewMatrix*w;}`,
+vec3 p=position;p.x+=(I[2].w-p.z)*(I[0].w+I[1].w*p.x);I[0].w=0.;I[1].w=0.;I[2].w=0.;mat4 M=modelMatrix*I;vec3 s=normalize(transpose(mat3(M))*uS);float y=max(p.y,0.);p.xz-=s.xz/max(s.y,.28)*y;p.y=.07;vec4 w=M*vec4(p,1.);vD=distance(w.xyz,uE);gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`uniform float uA;varying float vD;void main(){float a=uA*(1.-smoothstep(260.,420.,vD));if(a<.02)discard;gl_FragColor=vec4(.03,.045,.09,a);}`});
  /* ---------- scène à part pour peindre les ombres du décor ---------- */
  const S=TRI.S=new T.Scene();S.matrixWorldAutoUpdate=false;const so=TRI.so=new T.DirectionalLight(0xffffff,1);so.castShadow=true;S.add(so);S.add(so.target);TRI.rt=new T.WebGLRenderTarget(1,1);TRI.cv=new T.PerspectiveCamera(10,1,.1,1);TRI.cv.position.set(0,-1e6,0);TRI.cv.updateMatrixWorld();
