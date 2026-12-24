@@ -534,7 +534,7 @@ function busMats(){const cnt={};const AB=[...G.buses,...RIV.buses];for(const b o
    else{x=s.x-Math.sin(s.ang)*1.7;z=s.z+Math.cos(s.ang)*1.7;y=RD.y(x,z);dx=Math.cos(s.ang);dz=Math.sin(s.ang)}}
   
   if(vm==='metro'){if(!b.path)y=W.hAt(x,z)-30;else{y=y+.4;}dy=0}
-  if(Math.hypot(dx,dz)<.01){dx=1;dz=0}M4.basis(x,y,z,dx,dy,dz,1,m);const c=C(b.liv);E.put(MOD.bus[b.v],m,c[0],c[1],c[2],1);b.pos=[[x,y,z]]}
+  if(Math.hypot(dx,dz)<.01){dx=1;dz=0}M4.basis(x,y,z,dx,dy,dz,1,m);if(vm==='eau'&&b.path&&PONT.coucher){const k=PONT.coucher(b,x,z,dx,dz,v.len/2,v.len>50?15:9);if(k<.995){m[4]*=k;m[5]*=k;m[6]*=k}}const c=C(b.liv);E.put(MOD.bus[b.v],m,c[0],c[1],c[2],1);b.pos=[[x,y,z]]}
  for(const v of RVEH)if(pret(v.id))E.flush(MOD.bus[v.id])}
 
 /* ---------- qualité automatique : la résolution et les effets s'adaptent au téléphone ---------- */

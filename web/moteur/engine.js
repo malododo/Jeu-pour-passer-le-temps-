@@ -278,7 +278,7 @@ void main(){vec3 c=tex(uv);if(any(isnan(c)))c=vec3(0.);
  put(m,mat,r,g,b,a){if(m.ic>=m.icap){this.drop=(this.drop||0)+1;return}const o=m.ic*20,d=m.idata;d.set(mat,o);d[o+16]=r;d[o+17]=g;d[o+18]=b;d[o+19]=a;m.ic++},
  flush(m){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,m.it);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.idata,0,m.ic*20);m.inst=true},
  /* caméra */
- camUpdate(){const c=this.cam,cp=Math.cos(c.pitch);this.eye=[c.tx+c.dist*cp*Math.sin(c.yaw),c.ty+c.dist*Math.sin(c.pitch),c.tz+c.dist*cp*Math.cos(c.yaw)];
+ camUpdate(){const c=this.cam,cp=Math.cos(c.pitch);this.eye=[c.tx+c.dist*cp*Math.sin(c.yaw),c.ty+c.dist*Math.sin(c.pitch),c.tz+c.dist*cp*Math.cos(c.yaw)];if(!this.near15&&!(typeof C15!=='undefined'&&C15.K&&C15.K())&&typeof W!=='undefined'&&W.pickH&&W.H0&&W.gv>=7){/* l'œil ne passe jamais sous la montagne */const e=this.eye,mg=Math.min(26,6+c.dist*.05);let h=0;for(const f of[.35,.6,.8,1]){const x=c.tx+(e[0]-c.tx)*f,z=c.tz+(e[2]-c.tz)*f;if(x<0||z<0||x>WD.MW||z>WD.MD)continue;const y=W.hAt(x,z)+mg-c.ty;h=Math.max(h,y/f)}const v=e[1]-c.ty;if(h>v)e[1]=c.ty+h}
   this.P=M4.persp(c.fov,this.W/this.H,Math.max(1,c.dist*.02),c.dist*6+6000);this.V=M4.look(this.eye,[c.tx,c.ty,c.tz],[0,1,0]);this.VP=M4.mul(this.P,this.V);this.IVP=M4.inv(this.VP);const m=this.VP;this.fr=[];for(const[a,sg]of[[0,1],[0,-1],[1,1],[1,-1],[2,1]]){let x=m[3]+sg*m[a],y=m[7]+sg*m[4+a],z=m[11]+sg*m[8+a],w=m[15]+sg*m[12+a];const l=Math.hypot(x,y,z);this.fr.push([x/l,y/l,z/l,w/l])}
   const s=Math.min(900,c.dist*1.15+80),L=this.sun,T=[c.tx,c.ty,c.tz];
   const tx=Math.round(T[0]/4)*4,tz=Math.round(T[2]/4)*4;

@@ -17,8 +17,8 @@ function viePaths(){const key=W.seed+':'+W.towns.length;if(VIE.key===key)return;
 function vieFrame(dt){if(!MOD.peniche)return;viePaths();const c=E.cam,y=year(),tt=performance.now()/1000,R=Math.min(5000,1500+c.dist*1.4),go=G.paused?0:1;
  const L1=[],L2=[];for(const b of VIE.boats){const P=b.P;b.s+=b.v*dt*go*(1+(UI.speed||1)*.3);if(b.s>P.length-1.01){b.s=P.length-1.01;b.v=-Math.abs(b.v)}if(b.s<0){b.s=0;b.v=Math.abs(b.v)}
   const i=Math.floor(b.s),f=b.s-i,a=P[i],q=P[i+1];const x=a.x+(q.x-a.x)*f,z=a.z+(q.z-a.z)*f;if(Math.abs(x-c.tx)>R||Math.abs(z-c.tz)>R)continue;
-  const dx=(q.x-a.x)*Math.sign(b.v),dz=(q.z-a.z)*Math.sign(b.v),side=b.k%2?2.5:-2.5,l=Math.hypot(dx,dz)||1;(y<1960||b.k%3)?L1.push([x-dz/l*side,z+dx/l*side,dx,dz]):L2.push([x-dz/l*side,z+dx/l*side,dx,dz])}
- const put=(m,A,sc)=>{E.inst(m,Math.max(8,A.length));const M=new Float32Array(16);for(const[x,z,dx,dz]of A){M4.basis(x,-.1+Math.sin(tt*1.3+x)*.08,z,dx,0,dz,sc,M);E.put(m,M,1,1,1,1)}E.flush(m)};
+  const dx=(q.x-a.x)*Math.sign(b.v),dz=(q.z-a.z)*Math.sign(b.v),side=b.k%2?2.5:-2.5,l=Math.hypot(dx,dz)||1;(y<1960||b.k%3)?L1.push([x-dz/l*side,z+dx/l*side,dx,dz,b]):L2.push([x-dz/l*side,z+dx/l*side,dx,dz,b])}
+ const put=(m,A,sc)=>{E.inst(m,Math.max(8,A.length));const M=new Float32Array(16);for(const[x,z,dx,dz,b]of A){M4.basis(x,-.1+Math.sin(tt*1.3+x)*.08,z,dx,0,dz,sc,M);if(W.gv>=7&&PONT.coucher){const k=PONT.coucher(b,x,z,dx,dz,9,m===MOD.voilier?6:4.2);if(k<.995){M[4]*=k;M[5]*=k;M[6]*=k}}E.put(m,M,1,1,1,1)}E.flush(m)};
  put(MOD.peniche,y>=1960?L1.filter((_,i)=>i%2===0):L1,1);put(MOD.voilier,y>=1960?L2.concat(L1.filter((_,i)=>i%2)):L2,1);
  // oiseaux : trois vols qui tournent au-dessus des villes proches de la caméra
  const towns=W.towns.filter(t=>Math.abs(t.x-c.tx)<R&&Math.abs(t.z-c.tz)<R).slice(0,3),M=new Float32Array(16),BL=[];
