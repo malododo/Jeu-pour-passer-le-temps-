@@ -34,7 +34,7 @@ function stopNear(sx,sy,kind){let best=null,bd=30;const test=(s,k)=>{if(kind&&k!
 
 /* ---------- Mini Metro (suite) : tirer le bout d'une ligne pour la prolonger, ou revenir en arrière pour retirer l'arrêt du bout ---------- */
 function lineKind(l){if(!l.bus)return'rail';const s=RD.stops.get(l.stops[0]);return s&&s.m==='eau'?'eau':s&&s.m==='metro'?'metro':'route'}
-function lineHandles(){const out=[];for(const l of G.lines){if(l.stops.length<2)continue;for(const end of['head','tail']){const i=end==='head'?0:l.stops.length-1,j=end==='head'?1:l.stops.length-2;
+function lineHandles(){/* beaucoup de lignes : seulement celle qui est choisie, sinon les bouts se mélangent */const sel=UI.sel&&UI.sel.k==='line'?UI.sel.o:null,LL=sel?[sel]:G.lines.length>4?[]:G.lines;const out=[];for(const l of LL){if(l.stops.length<2)continue;for(const end of['head','tail']){const i=end==='head'?0:l.stops.length-1,j=end==='head'?1:l.stops.length-2;
   const p=stopScreen(l.stops[i]),q=stopScreen(l.stops[j]);if(!p||!q)continue;let dx=p.x-q.x,dy=p.y-q.y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;
   // plusieurs lignes au même bout : on décale un peu les poignées
   const k=out.filter(h=>Math.hypot(h.px-p.x,h.py-p.y)<4).length;out.push({line:l,end,x:p.x+dx*28-dy*k*14,y:p.y+dy*28+dx*k*14,px:p.x,py:p.y,dx,dy})}}return out}
@@ -50,18 +50,18 @@ function lineHandles(){const out=[];for(const l of G.lines){if(l.stops.length<2)
   if(!ids.includes(s.id)){head?ids.unshift(s.id):ids.push(s.id);vib(8);sfx('click')}},true);
  glc.addEventListener('pointerup',e=>{if(!LD.on||!LD.ext||e.pointerId!==LD.pid)return;e.stopImmediatePropagation();const{line}=LD.ext,ids=LD.ids.slice();LD.on=false;LD.ext=null;LD.ids=[];
   if(ids.join()===line.stops.join())return;const added=ids.filter(id=>!line.stops.includes(id)).length,removed=line.stops.filter(id=>!ids.includes(id)).length;
-  line.stops=ids;for(const t of[...G.trains,...G.buses])if(t.line===line.id)t.k%=ids.length;if(line.bus)for(const id of ids){const s=RD.stops.get(id);if(s)s.served=true}
+  LIG.change(line,ids,line.via);
   sfx('build');toast(line.name+(added?' prolongée (+'+added+' arrêt'+(added>1?'s':'')+')':'')+(removed?(added?', ':' ')+'raccourcie (−'+removed+')':''),'good');UI.ver++;save();
   if(UI.panelFn===linesPanel||UI.panelFn===linePanel)openPanel(UI.panelFn)},true);
  glc.addEventListener('pointercancel',e=>{if(LD.on&&LD.ext&&e.pointerId===LD.pid){LD.on=false;LD.ext=null;LD.ids=[]}},true)}
 {const _d=drawOverlay;drawOverlay=function(dt){_d(dt);if(UI.tool!=='lines'||UI.lpick)return;const d=E.dpr;oc.setTransform(d,0,0,d,0,0);
   // les poignées au bout des lignes (le « T » de Mini Metro)
-  for(const h of lineHandles()){if(LD.on&&LD.ext&&LD.ext.line===h.line&&LD.ext.end===h.end)continue;oc.strokeStyle=h.line.color;oc.lineCap='round';oc.lineWidth=5;
-   oc.beginPath();oc.moveTo(h.px+h.dx*12,h.py+h.dy*12);oc.lineTo(h.x,h.y);oc.stroke();oc.beginPath();oc.moveTo(h.x-h.dy*9,h.y+h.dx*9);oc.lineTo(h.x+h.dy*9,h.y-h.dx*9);oc.stroke()}
+  for(const h of lineHandles()){if(LD.on&&LD.ext&&LD.ext.line===h.line&&LD.ext.end===h.end)continue;oc.lineCap='round';for(const[c,w]of[['#23302b',9],['#fbf6ea',7],[h.line.color,4.5]]){oc.strokeStyle=c;oc.lineWidth=w;oc.beginPath();oc.moveTo(h.px+h.dx*15,h.py+h.dy*15);oc.lineTo(h.x,h.y);oc.stroke()}
+   /* un bouton rond avec un plus : tire-le pour prolonger la ligne */oc.lineWidth=2;oc.strokeStyle='#23302b';oc.fillStyle=h.line.color;oc.beginPath();oc.arc(h.x,h.y,9,0,7);oc.fill();oc.stroke();oc.strokeStyle='#fff';oc.lineWidth=2.4;oc.beginPath();oc.moveTo(h.x-4,h.y);oc.lineTo(h.x+4,h.y);oc.moveTo(h.x,h.y-4);oc.lineTo(h.x,h.y+4);oc.stroke()}
   // prolongement en cours : la ligne entière, le bout suit le doigt
   if(LD.on&&LD.ext){const pts=LD.ids.map(stopScreen).filter(Boolean),col=LD.ext.line.color;if(LD.ext.end==='head')pts.reverse();
    oc.lineCap='round';oc.lineJoin='round';oc.strokeStyle='rgba(255,255,255,.9)';oc.lineWidth=9;oc.beginPath();pts.forEach((p,i)=>i?oc.lineTo(p.x,p.y):oc.moveTo(p.x,p.y));oc.lineTo(LD.x,LD.y);oc.stroke();
    oc.strokeStyle=col;oc.lineWidth=5;oc.beginPath();pts.forEach((p,i)=>i?oc.lineTo(p.x,p.y):oc.moveTo(p.x,p.y));oc.lineTo(LD.x,LD.y);oc.stroke()}}}
-{const _h2=hint;hint=function(){_h2();if(UI.tool==='lines'&&!UI.lpick&&G.lines.length){const h=$('hint'),t='Glisse d’un arrêt à l’autre pour une nouvelle ligne · tire le bout « T » d’une ligne pour la prolonger';if(UI.lastHint!==t){UI.lastHint=t;h.innerHTML=t;h.classList.remove('fade');clearTimeout(UI.hintT);UI.hintT=setTimeout(()=>h.classList.add('fade'),6000)}}}}
+{const _h2=hint;hint=function(){_h2();if(UI.tool==='lines'&&!UI.lpick&&G.lines.length){const h=$('hint'),t='Glisse d’un arrêt à l’autre pour une nouvelle ligne · tire le bouton « + » au bout d’une ligne pour la prolonger';if(UI.lastHint!==t){UI.lastHint=t;h.innerHTML=t;h.classList.remove('fade');clearTimeout(UI.hintT);UI.hintT=setTimeout(()=>h.classList.add('fade'),6000)}}}}
 // garde-fou : les « +€ » flottants ne s'accumulent jamais (vitesse 8×, appli en arrière-plan…)
 {const _s=step;step=function(h){_s(h);if(G.pops.length>60)G.pops.splice(0,G.pops.length-60)}}

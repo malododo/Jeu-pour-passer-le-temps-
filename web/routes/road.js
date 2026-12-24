@@ -115,7 +115,7 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
 
  at(e,s){s=Math.max(0,Math.min(e.len,s));const C=e.cum;let lo=0,hi=C.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(C[m]<=s)lo=m;else hi=m}const a=e.pts[lo],b=e.pts[hi],k=(s-C[lo])/((C[hi]-C[lo])||1);return{x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k}},
  /* itinéraire entre deux arrêts : polyligne */
- route(A,B){if(A.e===B.e){const e=this.edges[A.e];return this.part(e,A.s,B.s)}
+ route(A,B){if(A.e===B.e){const e=this.edges[A.e],p=this.part(e,A.s,B.s);p.edges=[e.id];p.eid=p.map(()=>(e.id+1)*(B.s>=A.s?1:-1));return p}
   const ea=this.edges[A.e],eb=this.edges[B.e],N=this.nodes.length,g=new Float64Array(N).fill(Infinity),fr=new Int32Array(N).fill(-1),fe=new Int32Array(N).fill(-1),done=new Uint8Array(N),hp=[];
   const push=(f,i)=>{hp.push([f,i]);hp.sort((x,y)=>x[0]-y[0])};
   g[ea.a]=A.s;push(A.s,ea.a);if(ea.len-A.s<g[ea.b]){g[ea.b]=ea.len-A.s;push(g[ea.b],ea.b)}
@@ -124,9 +124,9 @@ const RD={nodes:[],edges:[],stops:new Map(),grid:null,mesh:null,
    if(i===eb.a&&f+B.s<best){best=f+B.s;bestN=i}if(i===eb.b&&f+eb.len-B.s<best){best=f+eb.len-B.s;bestN=i}
    for(const eid of this.nodes[i].e){const e=this.edges[eid];if(e.cut||!e.on||e===eb)continue;const o=e.a===i?e.b:e.a,ng=f+e.len;if(ng<g[o]){g[o]=ng;fr[o]=i;fe[o]=eid;push(ng,o)}}}
   if(bestN<0)return null;const chain=[];let k=bestN;while(fe[k]>=0){chain.push([fe[k],k]);k=fr[k]}chain.reverse();
-  const startNode=k;let pts=this.part(ea,A.s,startNode===ea.a?0:ea.len);
-  for(const[eid,to]of chain){const e=this.edges[eid];pts=pts.concat(this.part(e,to===e.b?0:e.len,to===e.b?e.len:0).slice(1))}
-  pts=pts.concat(this.part(eb,bestN===eb.a?0:eb.len,B.s).slice(1));pts.edges=[ea.id,...chain.map(c=>c[0]),eb.id];return pts},
+  const startNode=k;let pts=this.part(ea,A.s,startNode===ea.a?0:ea.len);/* rue et sens de chaque point (tracé des lignes côte à côte) */const eid2=pts.map(()=>(ea.id+1)*(startNode===ea.a?-1:1)),aj=(q,e,d)=>{for(const p of q){pts.push(p);eid2.push((e.id+1)*d)}};
+  for(const[eid,to]of chain){const e=this.edges[eid];aj(this.part(e,to===e.b?0:e.len,to===e.b?e.len:0).slice(1),e,to===e.b?1:-1)}
+  aj(this.part(eb,bestN===eb.a?0:eb.len,B.s).slice(1),eb,bestN===eb.a?1:-1);pts.eid=eid2;pts.edges=[ea.id,...chain.map(c=>c[0]),eb.id];return pts},
  part(e,s0,s1){const out=[this.at(e,s0)];const C=e.cum;if(s0<s1){for(let i=0;i<C.length;i++)if(C[i]>s0&&C[i]<s1)out.push(e.pts[i])}else{for(let i=C.length-1;i>=0;i--)if(C[i]<s0&&C[i]>s1)out.push(e.pts[i])}out.push(this.at(e,s1));return out},
  buildMesh(year){return TACHES.vite(this.meshGen(year))},
  /* tout le pays en une seule tâche, par lots de 24 carreaux, sans recalculer les rues ouvertes entre deux lots */*meshGen(year){yield*this.meshLot(year,true);while(this.reste&&!this.partiel&&!window.POSE_VITE){yield;yield*this.meshLot(year,false)}},
@@ -267,7 +267,7 @@ function buyBus(line,id,liv){liv=liv||G.co.color;const v=RVEHI[id],st=RD.stops.g
 function busDepart(b){const line=lineGet(b.line);if(!line||line.stops.length<2){b.st='nopath';b.msg='Ligne incomplète';b.t=3;return}
  b.k%=line.stops.length;const A=stopGet(b.cur),B=stopGet(line.stops[b.k]);if(!A||!B){b.st='nopath';b.msg='Arrêt supprimé';b.t=3;return}
  const vm=vMode(RVEHI[b.v]);let P;
- if(vm==='route'){const pts=RD.route(A,B);if(!pts||pts.length<2){b.st='nopath';b.msg='Pas de route vers '+B.name;b.t=4;return}
+ if(vm==='route'){const pts=RD.trajet?RD.trajet(line,A,B):RD.route(A,B);if(!pts||pts.length<2){b.st='nopath';b.msg='Pas de route vers '+B.name;b.t=4;return}
   // décalage à droite
   P=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],c=pts[Math.min(pts.length-1,i+1)],dx=c.x-a.x,dz=c.z-a.z,l=Math.hypot(dx,dz)||1;P.push({x:pts[i].x-dz/l*1.7,z:pts[i].z+dx/l*1.7})}}
  else if(vm==='eau'){P=waterRoute(A,B);if(!P||P.length<2){b.st='nopath';b.msg='Pas de passage par l’eau vers '+B.name;b.t=5;return}}

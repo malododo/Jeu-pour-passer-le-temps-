@@ -399,3 +399,26 @@ body.txt13 .p14:has(.nu){flex-wrap:wrap}body.txt13 .p14:has(.nu)>div:first-child
 .lz16 i{height:12px;border-radius:6px;border:1.5px solid var(--N);background:linear-gradient(90deg,#db3326,#f58c29 34%,#fadb47 67%,#3dad4d)}
 .lz16.d i{background:linear-gradient(90deg,#9e336b,#db806b 34%,#eddb80 67%,#2978c7)}
 .lz16 span{display:flex;justify-content:space-between}.lz16 b{font-size:11.5px;font-weight:400;color:var(--S)}
+/* ---- messages : une pile, à gauche du cadre ouvert ---- */
+#toasts{display:flex;gap:6px;align-items:center}
+.toast{display:flex;align-items:center;gap:10px;text-align:left;pointer-events:auto;transition:opacity .18s,transform .18s;animation:to16 .2s ease-out}
+.toast.va{opacity:0;transform:translateY(6px)}
+.toast svg{flex:none;opacity:.85}
+@keyframes to16{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.jl16{display:flex;align-items:center;gap:7px}.jl16 .pt14{flex:1 1 0;min-width:0}
+.ur16{display:flex;flex-direction:column;gap:6px;padding:8px 10px;margin:0 -4px;background:#fbe6dc;border:1.5px solid #c4431f;border-radius:10px}
+/* ---- tableau de bord ---- */
+.tb16{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;height:100%}
+.tc16{grid-column:span 2;display:flex;flex-direction:column;background:#f2ecdc;border:1.5px solid var(--F);border-radius:12px;overflow:hidden}
+.tc16.vo,.tc16.ga{grid-column:span 3}
+.tm16{flex:1 1 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:8px 12px;text-align:left}
+.tm16 small{font-size:12.5px;color:var(--S)}.tm16 b{font-size:21px;font-weight:700;line-height:1.15;color:var(--T)}.tm16 span{font-size:12px;color:var(--S);line-height:1.25}
+.tm16 span.po{color:#2c6e46}.tm16 span.ne{color:#a8381a}
+.tk16{padding:7px 12px;font-size:12px;color:#2c6e46;border-top:1px solid var(--F)}
+.tr16{position:relative;display:flex;align-items:center;gap:8px;padding:6px 12px;min-height:32px;background:#fbe6dc;border-top:1px solid #e2b9a6;text-align:left}
+.tr16::after{content:'';position:absolute;inset:-6px 0}
+.tr16 i,#pb16{flex:none;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#c4431f;color:#fff;font:700 11.5px/18px 'Fira Sans',sans-serif;font-style:normal;text-align:center}
+.tr16 span{font-size:12px;line-height:1.2;color:var(--T)}
+#pb16{margin-left:-2px}#pb16[hidden]{display:none}
+.la16{display:flex;align-items:center}.la16 .rg14{flex:1 1 0;min-width:0}
+.x16{position:relative;flex:none;width:34px;height:34px;display:grid;place-items:center;color:var(--S);border-radius:8px}.x16::after{content:'';position:absolute;inset:-5px}
