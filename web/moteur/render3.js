@@ -216,6 +216,8 @@ function FUSEAU(){const K=T.ShaderChunk;if(K.fuseau7)return;K.fuseau7='1';const 
    soleil r v b, ombre r v b, lointain r v b, épaisseur de la brume ; on passe de l'une à l'autre en douceur */
 const AIR={idf:[1,1,1,1,1,1,1,1,1,1],nor:[.86,.91,1.02,1.05,1.08,1.16,.95,.97,1,1.35],cha:[1,.99,.96,1,1,1,1,1,.99,1],rho:[1.03,1,.93,1,1,.98,1.01,1,.98,1],cen:[.95,.98,1,1,1.03,1.05,.97,1,1.01,1.15],pro:[1.11,1.02,.86,1.03,1,.94,1.04,1.01,.95,.85],azu:[1.13,1.03,.84,1.04,1.01,.95,1.05,1.02,.96,.75],mon:[1.13,1.03,.84,1.04,1.01,.95,1.05,1.02,.96,.75],alp:[1.05,1.04,1.04,.92,.98,1.12,.97,1.01,1.05,.55]};let airA=AIR.idf.slice(),airT=0,airR='idf';
 const AMBIANCE=c=>{const t=performance.now();if(t-airT>900||!airT){airT=t;try{if(W.gv>=7&&C7.grid)airR=C7.region(Math.max(0,Math.min(WD.MW-1,c.tx)),Math.max(0,Math.min(WD.MD-1,c.tz)))}catch(e){}}const B=AIR[airR]||AIR.idf,k=window.__airvite?1:.03,n=Math.min(1,Math.max(0,((c.dist||0)-2500)/5000));for(let i=0;i<10;i++)airA[i]+=(B[i]*(1-n)+n-airA[i])*k;return airA};
+/* un mur presque parallèle aux rayons du soleil reçoit une lumière douce et unie : plus de trame de petits points */
+const LUMRAS=T.ShaderChunk.lights_fragment_begin.replace(/(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*;)/,(m)=>'{vec3 lc3=directLight.color;'+m+'float nl3=dot(geometryNormal,directLight.direction);directLight.color=mix(lc3*(.3+.55*smoothstep(-.12,.06,nl3)),directLight.color,max(smoothstep(.06,.3,nl3),smoothstep(.55,.8,abs(nW3.y))));if(uMode==6||uMode==8)directLight.color=lc3*(.42+.58*smoothstep(-.15,.45,nl3));/* arbres : lumière en dégradé doux, sans bande sombre */}');
 function patch(sh){Object.assign(sh.uniforms,U3);sh.uniforms.uMode=this.userData.uMode;
  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute vec4 aC;
@@ -261,7 +263,7 @@ ${SEG2}
  if(uRG>.5){float ed=min(min(vW.x,uMap.x-vW.x),min(vW.z,uMap.y-vW.z));c=mix(c,pow(uHz,vec3(2.2))*.95,(1.-smoothstep(-200.,1700.,ed))*.92*smoothstep(500.,2600.,length(cameraPosition-vW)));}
  gz3=gz;em3=em;nm3=nm;nW3=n;diffuseColor.rgb=c;if(uMode==3)diffuseColor.a*=vA;}`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 if(uMode==1||nm3>0.)normal=normalize((viewMatrix*vec4(nW3,0.)).xyz);`).replace('#include <opaque_fragment>',`#include <opaque_fragment>
-/* le sol se signale au dessin des contours : aucun trait noir dans l'herbe ni sur la chaussée */if(uMode==1)gl_FragColor.a=.4;`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+/* le sol se signale au dessin des contours : aucun trait noir dans l'herbe ni sur la chaussée */if(uMode==1||uMode==9&&nW3.y>.7)gl_FragColor.a=.4;`).replace('#include <lights_fragment_begin>',LUMRAS).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 roughnessFactor=gz3>0.?.1:uMode==1?mix(.97,.35,uWet):uMode==5?.8:uMode==4?.9:uMode==6?.92:uMode==8?.78:.86;`).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
 metalnessFactor=gz3>0.?.1:0.;`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 totalEmissiveRadiance+=vec3(1.,.55,.2)*em3*uNight*1.4;`)}

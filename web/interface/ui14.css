@@ -419,6 +419,8 @@
 #gd#gd#gd .pe15 button.on{transform:translateY(3px)!important;box-shadow:0 1px 0 var(--N)!important;background:#35574c!important}
 #gd#gd#gd .pe15 button+button.on{background:#2f7348!important}
 #gd#gd#gd #cpt16{position:fixed!important;left:50%!important;transform:translateX(-50%)!important;top:8px!important;z-index:60!important;background:rgba(31,59,52,.92)!important;color:#fbf7ec!important;border-radius:12px!important;padding:6px 12px!important;font:400 12px/1.35 'Fira Sans',sans-serif!important;pointer-events:none!important;text-align:center!important;white-space:nowrap!important}
+/* en conduite, les boutons sont en haut à droite et la rue en haut à gauche : le compteur se range dessous */
+body:has(#c15) #gd#gd#gd #cpt16,#gd#gd#gd:has(#c15) #cpt16{left:auto!important;right:calc(12px + env(safe-area-inset-right))!important;transform:none!important;top:74px!important}
 #gd#gd#gd #cpt16[hidden]{display:none!important}
 #gd#gd#gd #cpt16 b{font-size:calc(15px*var(--tx,1))!important;font-weight:700!important}
 #gd#gd#gd .tu14.li14{height:auto!important;align-self:stretch!important}
