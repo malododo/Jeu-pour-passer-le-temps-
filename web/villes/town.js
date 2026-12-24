@@ -13,6 +13,14 @@ const REALPOP={'Paris':2714000,'Rouen':116000,'Le Havre':130000,'Reims':108000,'
 function realPop(t){if(!t)return 0;if(!(W.gv>=6))return t.pop;const n=t.name.replace(/'/g,'’');let b=REALPOP[n];if(!b){const h=[...t.name].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%1000/1000;b=[2000000,50000,12000,1500][t.tier]*(.6+h*.9)}
  const p0=t.pop0||t.pop;return Math.round(b*t.pop/p0/10)*10}
 function fmtPop(t){return realPop(t).toLocaleString('fr-FR')}
+/* LA TAILLE D'UNE VILLE (plan 13, étape 4) : une seule règle pour toutes, d'après les vrais habitants de 1900.
+   500 habitants : 50 bâtiments ; 100 000 : 1 180 ; Marseille : 3 050 ; Paris : 8 500. */
+const TAILLE={hab:t=>{const p=t.pop;t.pop=t.pop0||p;const h=realPop(t);t.pop=p;return h},bat:h=>Math.max(34,1180*Math.pow(h/101000,.6)),
+ /* rayon du plan pour loger ces bâtiments et un siècle de croissance */ray:(h,perche)=>Math.max(perche?118:128,588*Math.sqrt(TAILLE.bat(h)/1180)),
+ /* la population mène au nombre de bâtiments : deux fois plus d'habitants, 1,75 fois plus de maisons */
+ poser(t,fin){const n0=t.nb0=TAILLE.bat(TAILLE.hab(t)),p0=t.pop0||t.pop,c=t.cum=[];let i=0,v=0;t.slots.forEach((s,k)=>{if(!(fin&&t.blocked.has(k))){i++;const q=p0*Math.pow(i/n0,1.25);s.cap=q-v;v=q}else s.cap=0;c.push(v)})}};
+/* la ville pousse vers sa gare (4.6) : les terrains encore libres de ce côté passent devant les autres ; ce qui est bâti ne bouge pas */
+TAILLE.elan=(t,ang,n0)=>{const old=t.slots,n=Math.min(old.length,n0),L=old.slice(n).map((s,i)=>{const d=Math.abs(Math.atan2(Math.sin(Math.atan2(s.z-t.z,s.x-t.x)-ang),Math.cos(Math.atan2(s.z-t.z,s.x-t.x)-ang)));return[i*(d<.45?.3:d<.9?.55:1.15),s,i+n]}).sort((a,b)=>a[0]-b[0]||a[2]-b[2]),M=new Map(L.map((q,i)=>[q[2],i+n])),re=k=>M.has(k)?M.get(k):k;t.slots=[...old.slice(0,n),...L.map(q=>q[1])];t.blocked=new Set([...t.blocked].map(re));for(const p of t.places||[])if(p.avoid)p.avoid=p.avoid.map(re);t._ca=t._vois=t._rmS=null;TAILLE.poser(t,1);(t.elan=t.elan||[]).push([+ang.toFixed(3),n])};
 const TOWN_PLAN=[{nA:8,ring:82,r0:64,arc:150},{nA:6,ring:70,r0:40,arc:140},{nA:5,ring:64,r0:30,arc:135},{nA:3,ring:80,r0:24,arc:150}];
 /* capacité (habitants) d'un bâtiment selon la zone */
 const ZCAP={core:[7,7,7,7],inner:[3.4,4.6,5.2,7],sub:[1.9,3,3.6,6.2],farm:[1.5,3,3.5,5],ens:[14,14,12,12],zi:[1.2,1.2,1.2,1.2]};

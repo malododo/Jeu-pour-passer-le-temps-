@@ -191,11 +191,11 @@ C7.gen=function(W2,seed,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,t0=p
 
 /* ---------- placement des villes ---------- */
 C7.place=function(W2,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W2.H0,Hh=W2.Hh,g=C7.grid;W2.towns=[];
- const mk=(name,tier,x,z,rg,opt='')=>{const Rs=TIER_RS[tier]*(tier===0?1:tier===3&&/h/.test(opt)?.7:.9+r()*.2);
+ const mk=(name,tier,x,z,rg,opt='')=>{const hb=REALPOP[name];/* le rang suit les habitants */if(tier===3&&hb>=12000&&!/h/.test(opt))tier=2;const alea=r(),Rs=tier===0?TIER_RS[0]:TAILLE.ray(hb||1500*(.6+alea*.9),/h/.test(opt));
   const t={name,tier,Rs,x,z,ang:r()*Math.PI/2,ti:W2.towns.length,pop:Math.round(TIER_POP[tier]*(tier===0?1:.8+r()*.4)),slots:[],blocked:new Set(),style:name==='Paris'?3:C7.STYLE[rg],seed:(r()*1e6)|0,parks:[],cum:[],reg:C7.REGOLD[rg],reg7:rg};
   if(/c/.test(opt))t.coast=1;if(/h/.test(opt))t.perche=1;if(/s/.test(opt)){t.station=1;t.tou=1}if(/v/.test(opt))t.vigne=1;if(rg==='azu'||rg==='mon')t.tou=1;W2.towns.push(t);return t};
  // 1) villes de la liste, aux positions dessinées ; une ville trop près d'un fleuve est poussée sur sa rive
- for(const[n,tier,x,z,rg,opt]of C7.towns){let X=x*K,Z=z*K;const Rs=TIER_RS[tier];/* aucune ville de banlieue ne déborde sur Paris */if(tier>0){const P0=W2.towns[0],dx=X-P0.x,dz=Z-P0.z,d=Math.hypot(dx,dz)||1,m=P0.Rs*1.0+Rs*1.08+80;if(d<m){X=P0.x+dx/d*m;Z=P0.z+dz/d*m}}
+ for(const[n,tier,x,z,rg,opt]of C7.towns){let X=x*K,Z=z*K;const Rs=tier?TAILLE.ray(REALPOP[n]||1500,/h/.test(opt||'')):TIER_RS[0];/* aucune ville de banlieue ne déborde sur Paris */if(tier>0){const P0=W2.towns[0],dx=X-P0.x,dz=Z-P0.z,d=Math.hypot(dx,dz)||1,m=P0.Rs*1.0+Rs*1.08+80;if(d<m){X=P0.x+dx/d*m;Z=P0.z+dz/d*m}}
   if(tier>0){for(let it=0;it<30;it++){const rd=C7.bil(g.RVD,X,Z),hw=C7.near(g.RVH,X,Z);const need=hw+Math.min(Rs*.35,90)+25;if(rd>=need)break;const e=40,gx=C7.bil(g.RVD,X+e,Z)-C7.bil(g.RVD,X-e,Z),gz=C7.bil(g.RVD,X,Z+e)-C7.bil(g.RVD,X,Z-e),L=Math.hypot(gx,gz)||1;X+=gx/L*30;Z+=gz/L*30}
    // une ville côtière ne doit pas être dans l'eau : on recule vers la terre
    for(let it=0;it<40;it++){const s=C7.bil(g.SEA,X,Z);if(s>(/c/.test(opt||'')?Math.min(Rs*.5,160):Rs*.8))break;const e=40,gx=C7.bil(g.SEA,X+e,Z)-C7.bil(g.SEA,X-e,Z),gz=C7.bil(g.SEA,X,Z+e)-C7.bil(g.SEA,X,Z-e),L=Math.hypot(gx,gz)||1;X+=gx/L*30;Z+=gz/L*30}}
@@ -209,11 +209,14 @@ C7.place=function(W2,r){const MW=WD.MW,MD=WD.MD,G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W2.H
   if(W2.towns.some(t=>Math.hypot(t.x-x,t.z-z)<gap(t)))continue;
   const h=C7.H(x,z);if(h<2.5||h>520)continue;let sl=0;for(let a=0;a<8;a++){const xx=x+Math.cos(a*.785)*120,zz=z+Math.sin(a*.785)*120;sl=Math.max(sl,Math.abs(C7.H(xx,zz)-h))}if(sl>(rg==='alp'?45:22))continue;
   mk(pool.pop(),3,x,z,rg,'')}
- if(typeof VRAIES17!=='undefined'){const V={};for(const[n,,x,z]of C7.towns)V[n]=[x*K,z*K];VRAIES17.nomme(W2.towns.filter(t=>!used.has(t.name)),V)}
+ if(typeof VRAIES17!=='undefined'){const V={};for(const[n,,x,z]of C7.towns)V[n]=[x*K,z*K];VRAIES17.nomme(W2.towns.filter(t=>!used.has(t.name)),V);for(const t of W2.towns)if(!used.has(t.name)&&!t.perche)t.Rs=TAILLE.ray(TAILLE.hab(t))}
  /* villages du littoral : tirage à part, le reste de la carte ne change pas */
  if(typeof RIV12!=='undefined'){const r0=r;r=rng((W2.seed||7)^90817);for(const[n,x,z]of RIV12.villes){if(W2.towns.some(t=>Math.hypot(t.x-x*K,t.z-z*K)<240))continue;const a=W2.towns.find(t=>t.name===n);if(a){const p=pools.azu.length?pools.azu.pop():null;if(p)a.name=p;else continue}else if(pools.azu.includes(n))pools.azu.splice(pools.azu.indexOf(n),1);mk(n,3,x*K,z*K,C7.RC[C7.near(g.REG7,x*K,z*K)]==='alp'?'alp':'azu','c')}r=r0}
  /* deux villes voisines ne se chevauchent pas : la plus grande des deux se resserre d'abord */
- for(let it=0;it<3;it++)for(const a of W2.towns)for(const b of W2.towns){if(a===b||a.tier===0||b.tier===0)continue;const d=Math.hypot(a.x-b.x,a.z-b.z),s=(a.Rs+b.Rs)*1.04;if(d<s){const k=Math.max(.7,d/s);a.Rs*=k;b.Rs*=k}}
+ {const V=W2.towns.slice(1).sort((a,b)=>b.Rs-a.Rs),bon=(t,x,z)=>{if(x<t.Rs+80||z<t.Rs+80||x>MW-t.Rs-80||z>MD-t.Rs-80)return false;const rd=C7.bil(g.RVD,x,z),hw=C7.near(g.RVH,x,z);if(rd<hw+Math.min(t.Rs*.35,90)+25||C7.bil(g.SEA,x,z)<t.Rs*.8)return false;const h=C7.H(x,z);let sl=0;for(let a=0;a<8;a++)sl=Math.max(sl,Math.abs(C7.H(x+Math.cos(a*.785)*t.Rs*.7,z+Math.sin(a*.785)*t.Rs*.7)-h));return sl<Math.max(40,t.Rs*.13)},P=W2.towns[0];
+  /* la petite ville recule tant que la place le permet ; sinon elle se resserre, puis la grande */
+  for(let it=0;it<10;it++)for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++){const a=V[i],b=V[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||1,s=(a.Rs+b.Rs)*1.04;if(d>=s)continue;if(it<7&&!b.coast&&!b.perche&&!b.station){const a0=Math.atan2(dz,dx);let ok=false;for(const da of[0,.35,-.35,.7,-.7,1.05,-1.05]){const x=a.x+Math.cos(a0+da)*(s+8),z=a.z+Math.sin(a0+da)*(s+8);if(Math.hypot(x-b.x,z-b.z)>950||Math.hypot(x-P.x,z-P.z)<P.Rs+b.Rs*1.08+80||!bon(b,x,z))continue;if(V.some(o=>o!==b&&o!==a&&o.Rs>b.Rs&&Math.hypot(o.x-x,o.z-z)<(o.Rs+b.Rs)*1.02))continue;b.x=x;b.z=z;ok=true;break}if(ok)continue}
+   if(it<3)continue;const m=TAILLE.ray(TAILLE.hab(b),b.perche)*.68,q=Math.max(m,d/1.04-a.Rs);b.Rs=Math.min(b.Rs,q);if(d<(a.Rs+b.Rs)*1.04)a.Rs=Math.max(a.Rs*.9,d/1.04-b.Rs)}}
  // 3) terrain des villes : plateau doux autour du centre, piton pour les villages perchés
  for(const t of W2.towns){if(t.tier===0)continue;const R=t.Rs*(t.perche?1:1.05),Rt=R+(t.perche?260:220),i0=Math.max(0,Math.floor((t.x-Rt)/G)),i1=Math.min(NX-1,Math.ceil((t.x+Rt)/G)),j0=Math.max(0,Math.floor((t.z-Rt)/G)),j1=Math.min(NZ-1,Math.ceil((t.z+Rt)/G));
   const hs=[];for(let a=0;a<24;a++)for(const f of[0,.4,.8]){const h=C7.H(t.x+Math.cos(a*.26)*R*f,t.z+Math.sin(a*.26)*R*f);if(h>1.5)hs.push(h)}hs.sort((a,b)=>a-b);let base=hs.length?hs[(hs.length*.5)|0]:4;base=Math.max(base,3.2);

@@ -1,0 +1,22 @@
+/* PARIS, L'ENCEINTE (plan 13, 4.4) : jusqu'en 1925, un talus d'herbe et de pierre à bastions entoure la ville ;
+   chaque grande route le traverse par une porte, entre deux pavillons d'octroi. */
+'use strict';
+const FORTIF={m:null,cle:''};
+(()=>{
+const hy=Math.hypot,PI=Math.PI;
+const trace=t=>{const F=parisFrame(t),{R,vr,L2W}=F,at=(u,s)=>{const a=Math.abs(s),b=a<.15?1:Math.max(.5,1-(a-.15)*.75);return L2W(u*R,vr(u*R)*b+s*R)},o=[];for(let i=0;i<560;i++){const a=i/560*2*PI,s=Math.sin(a),q=at(Math.cos(a)*.98,Math.sign(s)*(.06*Math.min(1,Math.abs(s)*4)+.72*Math.abs(s)));o.push(q)}return o};
+FORTIF.faire=()=>{const t=W.towns[0],g=new Geo();if(!t||t.tier!==0||!t.pf&&typeof parisFrame!=='function')return null;const P0=trace(t),n=P0.length,st=C('#d9c9a4'),s2=C('#c4b28a'),he=C('#7fae52'),h2=C('#93bd60'),wh=C('#f6ecd2'),rf=C('#5f6f80');
+ /* longueur et normale vers l'extérieur */const P=P0.map((p,i)=>{const a=P0[(i+n-1)%n],b=P0[(i+1)%n],l=hy(b.x-a.x,b.z-a.z)||1;let nx=(b.z-a.z)/l,nz=-(b.x-a.x)/l;if((p.x-t.x)*nx+(p.z-t.z)*nz<0){nx=-nx;nz=-nz}return{x:p.x,z:p.z,nx,nz}});let c=0;P.forEach((p,i)=>{if(i)c+=hy(p.x-P[i-1].x,p.z-P[i-1].z);p.s=c});
+ const PAS=112,off=s=>{const u=((s%PAS)+PAS)%PAS/PAS;return 30+(u<.3?u/.3*22:u<.44?22:u<.56?22-(u-.44)/.12*22:0)},libre=(x,z)=>W.h0At(x,z)>1.4&&!RD.near(x,z,8.5)&&!nearTrackSample(x,z,8);
+ const pts=[];for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],l=hy(b.x-a.x,b.z-a.z),m=Math.max(1,Math.round(l/7));for(let k=0;k<m;k++){const f=k/m,s=a.s+l*f,nx=a.nx+(b.nx-a.nx)*f,nz=a.nz+(b.nz-a.nz)*f,d=off(s),x=a.x+(b.x-a.x)*f+nx*d,z=a.z+(b.z-a.z)*f+nz*d;pts.push({x,z,nx,nz,ok:libre(x,z)&&libre(x-nx*9,z-nz*9)&&libre(x+nx*4,z+nz*4)})}}
+ /* un tronçon isolé de moins de 20 m n'a pas de sens */const N=pts.length;let tr=0,portes=0;
+ const lisse=(i)=>{const a=pts[(i+N-1)%N],b=pts[(i+1)%N],l=hy(b.x-a.x,b.z-a.z)||1;let nx=(b.z-a.z)/l,nz=-(b.x-a.x)/l;const p=pts[i];if(nx*p.nx+nz*p.nz<0){nx=-nx;nz=-nz}return[nx,nz]};const NN=pts.map((p,i)=>lisse(i));
+ const prof=[[4.5,-1.2,s2],[3.2,4.6,st],[2.7,5.3,wh],[1.6,5.3,wh],[1.2,4.7,he],[-4.6,4.5,h2],[-11,.05,he]];
+ for(let i=0;i<N;i++){const j=(i+1)%N,a=pts[i],b=pts[j];if(!a.ok||!b.ok){continue}tr++;const ha=W.hAt(a.x,a.z),hb=W.hAt(b.x,b.z),na=NN[i],nb=NN[j],Q=(p,m,h,q)=>[p.x+m[0]*q[0],h+q[1],p.z+m[1]*q[0]];for(let k=0;k<prof.length-1;k++){const p=prof[k],q=prof[k+1];g.quad(null,Q(b,nb,hb,p),Q(a,na,ha,p),Q(a,na,ha,q),Q(b,nb,hb,q),k<3?p[2]:q[2])}
+  for(const[e,m,h,ot]of[[a,na,ha,pts[(i+N-1)%N]],[b,nb,hb,pts[(j+1)%N]]])if(!ot.ok){/* bout fermé */const c0=Q(e,m,h,[0,0]);for(let k=0;k<prof.length-1;k++){g.tri(null,Q(e,m,h,prof[k]),Q(e,m,h,prof[k+1]),c0,st);g.tri(null,Q(e,m,h,prof[k+1]),Q(e,m,h,prof[k]),c0,st)}}}
+ /* portes : deux pavillons d'octroi au bord de la route */
+ for(let i=0;i<N;i++){if(pts[i].ok||!pts[(i+N-1)%N].ok)continue;let k=0;while(k<14&&!pts[(i+k)%N].ok)k++;if(k>=14)continue;const A=pts[(i+N-1)%N],B=pts[(i+k)%N],m=pts[(i+(k>>1))%N];if(!RD.near(m.x,m.z,14)||W.h0At(m.x,m.z)<1.6)continue;portes++;for(const e of[A,B]){const x=e.x-e.nx*13,z=e.z-e.nz*13;if(!libre(x,z)||RD.near(x,z,9.5))continue;const M=M4.trs(x,W.hAt(x,z)-.4,z,Math.atan2(e.nx,e.nz),1,1,1);const g0=new Geo();roundBox(g0,0,0,0,6,5.2,5.4,.3,wh);roundBox(g0,0,5,0,6.7,.5,6.1,.15,st);if(window.TOON_ROOF)addGeo(g0,window.TOON_ROOF,0,5.4,0,6.6,2.4,6,0,rf);for(const s of[-1,1]){roundBox(g0,s*1.6,1.3,2.74,1.1,2.1,.1,.04,C('#4f7596'));roundBox(g0,s*1.6,1.3,-2.74,1.1,2.1,.1,.04,C('#4f7596'))}roundBox(g0,0,0,2.76,1.2,2.6,.1,.04,C('#3f6f5a'));const i0=g.vc;for(let q=0;q<g0.p.length;q+=3){const X=g0.p[q],Y=g0.p[q+1],Z=g0.p[q+2],a=g0.n[q],b=g0.n[q+1],c=g0.n[q+2],w=q/3*4;g.v(null,M[0]*X+M[8]*Z+M[12],Y+M[13],M[2]*X+M[10]*Z+M[14],M[0]*a+M[8]*c,b,M[2]*a+M[10]*c,[g0.c[w],g0.c[w+1],g0.c[w+2],g0.c[w+3]])}for(const q of g0.i)g.i.push(q+i0)}}
+ FORTIF.stat={tr,portes,tri:g.i.length/3};return g};
+{const _so=sceneObjs;let n=0;sceneObjs=function(){const o=_so();if(!(W.gv>=7)||!W.towns.length)return o;const t=W.towns[0],y=year();if(y>=1925||t.tier!==0||hy(E.cam.tx-t.x,E.cam.tz-t.z)>t.Rs*2.6+E.cam.dist||E.cam.dist>5200)return o;if(n++%40===0){const k=W.seed+':'+TK.segs.size+':'+RD.edges.length;if(k!==FORTIF.cle&&(window.POSE_VITE||!TACHES.L.size||!FORTIF.m)){FORTIF.cle=k;try{const g=FORTIF.faire();if(FORTIF.m){E.free(FORTIF.m);FORTIF.m=null}if(g&&g.i.length)FORTIF.m=E.mesh(g)}catch(e){console.error('enceinte',e)}}}if(FORTIF.m)o.push({m:FORTIF.m,mode:0,shadow:E.cam.dist<900});return o}}
+{const _g=W.gen;W.gen=function(s){FORTIF.cle='';return _g.call(this,s)}}
+})();

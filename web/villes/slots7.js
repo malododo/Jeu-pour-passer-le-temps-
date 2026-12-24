@@ -36,7 +36,7 @@ const SLOT7={pres(x,z,R){const n=RD.edges.length;if(SLOT7.in!==n||SLOT7.ie!==RD.
  const pli=(S,side)=>{S.slot.kl=side>0?-S.b1:S.b0;S.slot.kr=side>0?-S.b0:S.b1};
  const edges=[...SLOT7.pres(t.x,t.z,R*1.6+300)].filter(e=>!e.dead&&e.kind==='rue'&&RD.nodes[e.a].town===t).sort((a,b)=>(b.av?2:b.main?1:0)-(a.av?2:a.main?1:0));
  const at=(e,s)=>{const c=e.cum;let i=1;while(i<c.length-1&&c[i]<s)i++;const a=e.pts[i-1],b=e.pts[i],f=Math.max(0,Math.min(1,(s-c[i-1])/((c[i]-c[i-1])||1))),l=Math.hypot(b.x-a.x,b.z-a.z)||1;return{x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,ux:(b.x-a.x)/l,uz:(b.z-a.z)/l}};
- const coreF=[.4,.34,.26,.16][ti],innerF=[.74,.68,.6,.44][ti];
+ /* quatre couronnes : centre serré, faubourg, pavillons avec jardin, fermes ; en 1900 la ville s'arrête dans les pavillons, jamais sur un mur d'immeubles */const coreF=[.4,.3,.25,.16][ti],innerF=[.74,.5,.45,.4][ti];
  /* Paris : le quartier de l'Étoile est bâti aussi serré que le centre, et dès le début */const ET=t.pf&&t.plan==='paris'&&t.etoile,V2=t.rive,/* rive d'en face : bâtie depuis le quai, dès le début */zr2=(f,x,z)=>{if(!V2)return f;const a=x-t.x,b=z-t.z,u=a*V2.px+b*V2.pz,v=a*V2.dx+b*V2.dz;if(Math.abs(u)>V2.L*1.1)return f;let q=V2.lis[0];for(const o of V2.lis)if(Math.abs(o[0]-u)<Math.abs(q[0]-u))q=o;const d=v-q[1]+34;return d<0?f:Math.min(f,(ti===1?.3:.36)+Math.max(0,d-30)/V2.prof*.42+Math.abs(u)/V2.L*.22)},zf=(f,x,z)=>V2?zr2(f,x,z):ET?Math.min(f*.9,.24+Math.hypot(x-ET.x,z-ET.z)/900):f,prem=(D,m)=>ET?Math.min(D,130+Math.hypot(m.x-ET.x,m.z-ET.z)*.8):D;
  /* largeur de façade typique du centre, selon la ville et la région */
  const LG=t.pf?[12,17]:t.name==='Le Havre'?[17,23]:t.name==='Lyon'?[11.5,15]:t.name==='Marseille'||t.name==='Toulon'?[7,9]:{idf:[8,12],nor:[6.5,9],cha:[8.5,12],rho:[8,11],cen:[8,10.5],pro:[5.6,8],azu:ti<=2&&!t.perche?[9.5,13.5]:[5.4,7.6],mon:[11.5,15],alp:t.station?[12,19]:[5.4,8]}[g]||[8,11];
@@ -54,12 +54,13 @@ const SLOT7={pres(x,z,R){const n=RD.edges.length;if(SLOT7.in!==n||SLOT7.ie!==RD.
      if(!S)continue;const side=P.dep?sg:-sg,ux=P.dep?P.ux:-P.ux,uz=P.dep?P.uz:-P.uz,th=Math.atan2(uz,ux),q1=P.e.id+':'+side,sQ=Q.dep?-sg:sg,q2=Q.e.id+':'+sQ,f2=zf(Math.hypot(S.x-t.x,S.z-t.z)/R,S.x,S.z);
      const slot=new Parcelle({x:S.x,z:S.z,w:S.w,l:S.l,ry:-(th+(side>0?Math.PI:0)),f:f2,zone:f2<coreF?'core':'inner',e:P.e.id,d:rang0(P.e,side)-R*.01,c:r(),h:r(),k:r(),cap:ZCAP[f2<coreF?'core':'inner'][ti]*KC,ux,uz,hw:S.hw,hl:S.hl,s0:P.dep?S.dec:P.e.len-S.dec-S.w,side,an:(side>0)===P.dep?1:-1});
      t.slots.push(slot);S.slot=slot;put(S);/* mur arrière de l'immeuble d'angle : départ de la rangée de l'autre rue */const pm=P.dep?1:-1,mq={x:cx0(S,nx,nz),z:cz0(S,nx,nz),dx:P.ux,dz:P.uz};S.mq=mq;const m1=S.dec+S.w,m2=(h1+S.l)/sn+Math.max(0,-h2*co/sn);(P.dep?DEB:FIN).set(q1,[m1,S,0]);(Q.dep?DEB:FIN).set(q2,[m2,S,mq])}}}
+ /* côté opposé à l'industrie : un quartier de barres ; côté industrie : ateliers et magasins */const hab0=TAILLE.hab(t),aE=(t.seed%628)/100,ecart=(x,z,a)=>Math.abs(Math.atan2(Math.sin(Math.atan2(z-t.z,x-t.x)-a),Math.cos(Math.atan2(z-t.z,x-t.x)-a))),quart=(e,f)=>{if(ti===0||hab0<9000||e.main||e.av||e.ru||f<.78||e.len<62)return null;const m=at(e,e.len/2);return ecart(m.x,m.z,aE)<(hab0>60000?.42:.32)?'ens':ecart(m.x,m.z,aE+2.6)<.3?'zi':null};
  for(const e of edges)for(const side of[-1,1]){if(e.riv&&RIV12.cote(e)===side)continue;/* rien entre la route et la mer */
   const mid=at(e,e.len/2),fm=zf(Math.hypot(mid.x-t.x,mid.z-t.z)/R,mid.x,mid.z),thm=Math.atan2(mid.z-t.z,mid.x-t.x);if(fm>(t.rive?1.9:1.35)&&!e.dist)continue;
   /* rang de construction de tout ce côté de rue */
   let D=t.pf?(()=>{const L=t.pf.W2L(mid.x,mid.z),dv=L[1]-t.pf.vr(L[0]);return Math.hypot(L[0]/1.18,dv/.82)*(.68+.64*gN(Math.cos(thm)*2.6+5,Math.sin(thm)*2.6+9))*(e.main||e.av?.8:1)})():fm*R*(.76+.48*gN(Math.cos(thm)*1.6+5,Math.sin(thm)*1.6+9))*(e.main||e.av?.66:1);D=rang0(e,side);if(e.riv)D=e.dist?R*(.03+.27*((e.id*37%100)/100)):D*.5;
   const zr=r(),rang=r()<.8,hw=SLOT7.trot(e);const deb=DEB.get(e.id+':'+side),fin=FIN.get(e.id+':'+side),bout=e.len-(fin?fin[0]:0);let s=deb?deb[0]:1,prev=null;if(deb&&!deb[2]){prev=deb[1];prev.s1=s}let pend=0;
-  const zoneDe=f=>{if(e.dist)return e.dist;if((ti===3&&f>.62&&zr<.35)||(ti===2&&f>.95&&zr<.2))return'farm';return f<coreF?'core':f<innerF?'inner':'sub'};
+  const zoneDe=f=>{if(e.dist)return e.dist;const q=quart(e,f);if(q)return q;if((ti===3&&f>.62&&zr<.35)||(ti===2&&f>.95&&zr<.2))return'farm';return f<coreF?'core':f<innerF?'inner':'sub'};
   while(s<bout-3){const p=at(e,s),f=zf(Math.hypot(p.x-t.x,p.z-t.z)/R,p.x,p.z),zone=zoneDe(f);let w,l,sb,gap;const a=r(),b=r();
    if(zone==='ens'){w=40+a*18;l=11.5;sb=11+b*4;gap=12+b*5}else if(zone==='zi'){w=22+a*22;l=18+b*10;sb=6;gap=6+b*4}
    else if(zone==='core'){w=LG[0]+a*(LG[1]-LG[0]);l=t.pf?12.5+b*2:10+b*2.5;sb=0;gap=0}
@@ -93,7 +94,10 @@ const SLOT7={pres(x,z,R){const n=RD.edges.length;if(SLOT7.in!==n||SLOT7.ie!==RD.
    t.slots.push(slot);put(S);prev=S;s+=S.w+gap}}
  /* une rue presque sans maison n'a pas lieu d'exister : on ne la construit pas (pas de rue pavée au milieu des prés) */
  const F=new Map();for(const S of t.slots)F.set(S.e,(F.get(S.e)||0)+S.w+(S.zone==='sub'?6:0));t.slots=t.slots.filter(S=>{const e=RD.edges[S.e];return e.dist||e.main||e.av||F.get(S.e)>e.len*.7});
- t.slots.sort((a,b)=>a.d-b.d);let c=0;t.cum=t.slots.map(s=>c+=s.cap)}}
+ t.slots.sort((a,b)=>a.d-b.d);
+ /* les grands ensembles arrivent après 1955, les zones d'activité après 1965 : ils attendent leur tour derrière les pavillons */
+ if(t.tier){const n0=TAILLE.bat(TAILLE.hab(t)),G=t.slots.filter(s=>s.zone==='ens'),Z=t.slots.filter(s=>s.zone==='zi');if(G.length||Z.length){const O=t.slots.filter(s=>s.zone!=='ens'&&s.zone!=='zi'),a=Math.min(O.length,Math.round(n0*1.24)),b=Math.min(O.length,Math.max(a,Math.round(n0*1.42)));t.slots=[...O.slice(0,a),...G,...O.slice(a,b),...Z,...O.slice(b)]}}
+ TAILLE.poser(t)}}
 /* contrôle : longueur de façade manquante entre deux bâtiments d'un même côté de rue, au centre */
 SLOT7.audit=function(){let run=0,trou=0,n=0,trav=0,tot=0;const ex=[];for(const t of W.towns){const N=townCount(t),M=new Map();for(let k=0;k<N;k++){const S=t.slots[k];tot++;if(S.zone!=='core')continue;/* un monument ou une place à cet endroit n'est pas un trou */const q=S.e+':'+S.side;let L=M.get(q);if(!L)M.set(q,L=[]);L.push(S)}
   for(const L of M.values()){L.sort((a,b)=>a.s0-b.s0);for(let i=1;i<L.length;i++){const g=L[i].s0-L[i-1].s0-L[i-1].w;run+=L[i].w;if(g>1.5){trou+=g;n++;if(ex.length<5)ex.push([t.name,L[i].x|0,L[i].z|0,g|0])}}}}

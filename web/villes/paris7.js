@@ -25,15 +25,16 @@ function ilots(net,E){const out=new Map(),H=[];for(const e of E){const f={e,P:e.
 /* la façade se met d'équerre avec la rue qu'elle regarde */
 const rueDevant=(P,c,ry)=>{let b=null,bd=1e9;for(let i=0;i<P.length;i++){const A=P[i],C=P[(i+1)%P.length],dx=C.x-A.x,dz=C.z-A.z,L=dx*dx+dz*dz;if(L<4)continue;const t=Math.max(0,Math.min(1,((c.x-A.x)*dx+(c.z-A.z)*dz)/L)),x=A.x+dx*t-c.x,z=A.z+dz*t-c.z,a=Math.atan2(x,z),e=Math.abs(Math.atan2(Math.sin(a-ry),Math.cos(a-ry))),d=hy(x,z)*(1+e*.8);if(e<1.25&&d<bd){bd=d;let n=Math.atan2(dz,-dx);if(Math.cos(n-a)<0)n+=Math.PI;b=n}}return b==null?ry:b};
 const RES=[],gene=(A,C)=>RES.some(([x,z,q])=>{const dx=C.x-A.x,dz=C.z-A.z,t=Math.max(0,Math.min(1,((x-A.x)*dx+(z-A.z)*dz)/(dx*dx+dz*dz||1)));return hy(A.x+dx*t-x,A.z+dz*t-z)<q+5});
+const DECO={};/* penchant de chaque quartier : dans les faubourgs, les rues suivent les anciens chemins de village, pas un quadrillage */
 function decoupe(P,Lmax,out,r,prof=0){if(prof>9||P.length<3)return;let x0=0,z0=0;for(const p of P){x0+=p.x;z0+=p.z}x0/=P.length;z0/=P.length;
  let best=null;for(let k=0;k<18;k++){const a=k*Math.PI/18,c=Math.cos(a),s=Math.sin(a);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const p of P){const u=p.x*c+p.z*s,v=-p.x*s+p.z*c;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}const A=(u1-u0)*(v1-v0);if(!best||A<best.A)best={A,a:u1-u0>=v1-v0?a:a+Math.PI/2,l:Math.max(u1-u0,v1-v0),w:Math.min(u1-u0,v1-v0),um:(u0+u1)/2,vm:(v0+v1)/2,a0:a}}
- const lm=Lmax(x0,z0);if(best.l<=lm||Math.abs(aire(P))<lm*lm*.42)return;
+ if(DECO.n){const q=DECO.n(x0/330,z0/330),d=DECO.d(x0,z0);DECO.k=Math.round((q-.5)*13*d);DECO.f=Math.round((DECO.n(x0/210+9,z0/210+4)-.5)*8*d)}else DECO.k=DECO.f=0;const lm=Lmax(x0,z0);if(best.l<=lm||Math.abs(aire(P))<lm*lm*.42)return;
  const n=P.length,coin=[];for(let i=0;i<n;i++){let j=i,k=i,d=0;while(d<6&&j>i-n){d+=hy(P[(j+n)%n].x-P[(j-1+n)%n].x,P[(j+n)%n].z-P[(j-1+n)%n].z);j--}d=0;while(d<6&&k<i+n){d+=hy(P[k%n].x-P[(k+1)%n].x,P[k%n].z-P[(k+1)%n].z);k++}const a=P[(j+n)%n],b=P[i],c=P[k%n],q=Math.atan2(b.z-a.z,b.x-a.x)-Math.atan2(c.z-b.z,c.x-b.x);if(Math.abs(Math.atan2(Math.sin(q),Math.cos(q)))>.42)coin.push(b)}
  const cx=best.um*Math.cos(best.a0)-best.vm*Math.sin(best.a0),cz=best.um*Math.sin(best.a0)+best.vm*Math.cos(best.a0),ax=Math.cos(best.a),az=Math.sin(best.a);
  for(const[dm,am]of[[25,.5],[18,.68],[13,.85]]){let B=null;for(let fi=-6;fi<=6;fi++)for(let k=-5;k<=5;k++){const o=fi/6*.3*best.l,an=best.a+Math.PI/2+k*.09,dx=Math.cos(an),dz=Math.sin(an),ox=cx+ax*o,oz=cz+az*o,X=[];
    for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],ex=b.x-a.x,ez=b.z-a.z,den=dx*ez-dz*ex;if(Math.abs(den)<1e-9)continue;const t=((a.x-ox)*ez-(a.z-oz)*ex)/den,u=((a.x-ox)*dz-(a.z-oz)*dx)/den;if(u<0||u>=1)continue;const l=hy(ex,ez)||1;X.push({t,i,x:ox+dx*t,z:oz+dz*t,bi:Math.abs((ex*dx+ez*dz)/l)})}
    if(X.length<2)continue;X.sort((a,b)=>a.t-b.t);for(let j=0;j<X.length-1;j+=1){const A=X[j],C=X[j+1],L=C.t-A.t;if(L<38||!dedans(P,(A.x+C.x)/2,(A.z+C.z)/2))continue;if(A.bi>am||C.bi>am||gene(A,C))continue;if(coin.some(q=>hy(q.x-A.x,q.z-A.z)<dm||hy(q.x-C.x,q.z-C.z)<dm))continue;
-    const sc=Math.abs(fi)*.16+Math.abs(k)*.1+(A.bi+C.bi)*1.2+L/best.w*.4+r()*.05;if(!B||sc<B.sc)B={sc,A,C}}}
+    const sc=Math.abs(fi-(DECO.f||0))*.16+Math.abs(k-(DECO.k||0))*.1+(A.bi+C.bi)*1.2+L/best.w*.4+r()*.05;if(!B||sc<B.sc)B={sc,A,C}}}
   if(!B)continue;const{A,C}=B,cut=(p,q)=>{const o=[{x:p.x,z:p.z}];let i=(p.i+1)%n,g=0;while(g++<=n){o.push(P[i]);if(i===q.i)break;i=(i+1)%n}o.push({x:q.x,z:q.z});return o},P1=cut(A,C),P2=cut(C,A);
   if(Math.min(Math.abs(aire(P1)),Math.abs(aire(P2)))<1700)continue;const m=Math.max(1,Math.ceil(hy(C.x-A.x,C.z-A.z)/10)),L=[];for(let i=0;i<=m;i++)L.push({x:A.x+(C.x-A.x)*i/m,z:A.z+(C.z-A.z)*i/m});out.push(L);decoupe(P1,Lmax,out,r,prof+1);decoupe(P2,Lmax,out,r,prof+1);return}}
 PARIS7.reseau=reseau;PARIS7.ilots=ilots;PARIS7.decoupe=decoupe;PARIS7.aire=aire;PARIS7.dBord=dBord;
@@ -95,7 +96,7 @@ PARIS7.streets=function(t,node,edge){const F=parisFrame(t),{R,vr,cs,wi,wH,L2W,Li
    pk.ok=1;if(rr){c=c||b;t.sites11[pk.n]={x:c.x,z:c.z,r:rr,ry:pk.n==='trocadero'?Math.atan2(pk.v.x-c.x,pk.v.z-c.z):rueDevant(P,c,Math.atan2(pk.v.x-c.x,pk.v.z-c.z)),P,q:pk.q};RES.push([c.x,c.z,rr])}
    else{garde=true;t.parkPoly.push(P);if(pk.v)t.sites11[pk.n]={x:b.x,z:b.z,r:bd,ry:rueDevant(P,b,Math.atan2(pk.v.x-pk.q.x,pk.v.z-pk.q.z)),P,q:pk.q};else t.parks.push({poly:P,kind:pk.n,axe:AXE[pk.n]&&Math.atan2(AXE[pk.n][1].x-AXE[pk.n][0].x,AXE[pk.n][1].z-AXE[pk.n][0].z),x:b.x,z:b.z,r:Math.max(24,Math.min(120,bd-13)),main:pk.n==='tour',...(pk.n==='lux'?{lux:1,vry:Math.atan2(LX[1].x-LX[0].x,LX[1].z-LX[0].z)}:{})})}}
   if(garde)continue;
-  nf++;decoupe(P,(x,z)=>{const d=hy(x-t.x,z-t.z)/R;return d<.4?128:d<.7?146:168},rues,r)}
+  nf++;if(!DECO.n){DECO.n=mkNoise(t.seed+515);DECO.d=(x,z)=>Math.max(0,Math.min(1,(hy(x-t.x,z-t.z)/R-.35)*2.6))}decoupe(P,(x,z)=>{const d=hy(x-t.x,z-t.z)/R,q=DECO.n(x/260+3,z/260+7);return d<.4?128:d<.7?120+q*50:104+q*120},rues,r)}DECO.n=null;
  const PL2=g1.E.map(e=>({pts:e.pts,main:e.pl.main,av:e.pl.av,bridge:e.pl.bridge,isl:e.pl.isl,snap:0}));for(const p of rues)PL2.push({pts:p,snap:4});
  const n2=planarize(PL2,.01),g2=reseau(n2);
  /* tout doit tenir d'un seul bloc */
