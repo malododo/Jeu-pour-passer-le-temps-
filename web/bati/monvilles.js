@@ -88,7 +88,7 @@ const MONV={};
   B(g,-10,0,-9,7,14,7,st);crenX(g,-13.5,-6.5,-12.5,14,st2,2);crenX(g,-13.5,-6.5,-5.5,14,st2,2);
   for(const[x0,z0,x1,z1]of[[13,6,24,16],[24,16,14,26],[-13,6,-22,18]]){const m=M4.basis((x0+x1)/2,0,(z0+z1)/2,x1-x0,0,z1-z0);g.box(m,0,0,0,Math.hypot(x1-x0,z1-z0),4.5,1.8,st2)}
   B(g,16,0,-10,9,5,7,C('#d8d2c4'));g.roof(null,16,5,-10,9.5,1.6,7.5,SL);const bub=C('#dff0f8');for(const[k,a]of[[0,.0],[1,.6]]){B(g,20+k*6,6.5-k*2,-10,.15,2.5,.15,DK);BA(g,20+k*6,5-k*2,-10,1.5,bub,10)}return g};
- MONV.palais_isle=()=>{const g=new Geo(),st=C('#d8ccb0'),ti=C('#a9563d'),wa=C('#3e8fb0');B(g,0,-1.2,0,70,1,22,wa);
+ MONV.palais_isle=()=>{const g=new Geo(),st=C('#d8ccb0'),ti=C('#a9563d'),wa=C('#3e8fb0');B(g,0,-.55,0,70,1,22,wa);for(const q of[-1,1])B(g,0,-.4,q*11.6,71,1.3,1.4,C('#d9ccb0'));
   /* le « vieux bateau » : château-prison en proue au milieu du canal */B(g,4,0,0,30,9,8,st);g.roof(null,4,9,0,31,4,9,ti);g.tri(null,[-11,0,-4],[-11,0,4],[-19,0,0],st);g.tri(null,[-11,9,4],[-11,9,-4],[-19,9,0],st);
   g.quad(null,[-11,0,-4],[-19,0,0],[-19,9,0],[-11,9,-4],st);g.quad(null,[-19,0,0],[-11,0,4],[-11,9,4],[-19,9,0],st);g.tri(null,[-11,9,-4],[-19,9,0],[-11,13,0],ti);g.tri(null,[-19,9,0],[-11,9,4],[-11,13,0],ti);
   B(g,16,0,0,6,14,8,st);g.roof(null,16,14,0,7,4,9,ti);for(const x of[-30,30])B(g,x,0,6,10,.6,1.6,st);winZ(g,-6,16,-4.05,2.5,2,DK,.9,1.4,3);return g};

@@ -28,7 +28,7 @@ QUAI.find=function(){QUAI.walls=[];
  // Paris : la Seine dessinée par le cadre de Paris
  const P=W.towns[0];if(P&&P.pf&&P.seine){const F=P.pf,ax=[];for(let u=P.seine.uMin+20;u<=P.seine.uMax-20;u+=3){const q=F.L2W(u,F.vr(u));ax.push(q)}QUAI.walls.push(...chain(sections(ax,140)).map(w=>({pts:w,town:'Paris'})))}
  // Rouen et les autres grandes villes sur la Seine ou le Rhône : axe du fleuve dans la ville
- if(C7.rv)for(const t of W.towns){if(t.tier>1||t.tier===0)continue;for(const rv of C7.rv){if(rv.n!=='Seine'&&rv.n!=='Rhône'&&rv.n!=='Saône')continue;const ax=[];for(const p of rv.P){if(Math.hypot(p[0]-t.x,p[1]-t.z)<t.Rs*1.25)ax.push({x:p[0],z:p[1]})}
+ if(C7.rv)for(const t of W.towns){if(t.tier>2||t.tier===0)continue;for(const rv of C7.rv){if(/^Lac/.test(rv.n))continue;const ax=[];for(const p of rv.P){if(Math.hypot(p[0]-t.x,p[1]-t.z)<t.Rs*1.25)ax.push({x:p[0],z:p[1]})}
   if(ax.length<4)continue;const dense=[];for(let i=0;i<ax.length-1;i++){const a=ax[i],b=ax[i+1],L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(L/5));for(let k=0;k<n;k++)dense.push({x:a.x+(b.x-a.x)*k/n,z:a.z+(b.z-a.z)*k/n})}
   QUAI.walls.push(...chain(sections(dense,160)).map(w=>({pts:w,town:t.name})))}}
  // bassins des ports : contour par coupes le long de l'axe du bassin

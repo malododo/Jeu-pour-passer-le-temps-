@@ -481,6 +481,7 @@ function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect
  if(SET.labels)for(const t of W.towns){if(far>[1e9,9500,5200,2600][t.tier])continue;if(MONDE.on&&t.tier>1&&far>3000)continue;const p=E.proj(t.x,W.hAt(t.x,t.z)+60,t.z);if(!onScr(p,80))continue;
   if(hit(p.x,p.y,110,24))continue;U14.plaque(p.x,p.y,t.name,far<[3200,1700,1000,650][t.tier]?fmtPop(t)+' hab.':'',t.tier)}
  if(SET.labels&&far<300)for(const m of W.marks){if((m.y0&&year()<m.y0)||(m.y1&&year()>=m.y1))continue;const p=E.proj(m.x,W.hAt(m.x,m.z)+(m.type==='cathedrale'||m.type==='notredame'||m.type==='chateau'?48:30),m.z);if(onScr(p,40)){oc.font='italic 600 10px Barlow,sans-serif';if(hit(p.x,p.y,oc.measureText(m.name).width+12,18))continue;pill(p.x,p.y,m.name,'italic 600 10px Barlow,sans-serif','rgba(255,255,255,.7)','#3a2f22')}}
+ if(SET.labels&&far<430&&typeof N17!=='undefined')for(const q of N17.rues()){if(Math.abs(q.x-E.cam.tx)>520||Math.abs(q.z-E.cam.tz)>520)continue;const p=E.proj(q.x,W.hAt(q.x,q.z)+3,q.z);if(onScr(p,40)){oc.font='600 10px Barlow,sans-serif';if(hit(p.x,p.y,oc.measureText(q.nom).width+12,18))continue;pill(p.x,p.y,q.nom,'600 10px Barlow,sans-serif','rgba(38,74,120,.82)','#fff')}}
  if(SET.labels&&far<700)for(const dd of W.inds){const p=E.proj(dd.x,W.hAt(dd.x,dd.z)+8,dd.z);if(onScr(p,60))pill(p.x,p.y,INDT[dd.type].s,'600 10px Barlow,sans-serif','rgba(255,255,255,.75)','#2a2a2a')}
  /* icônes d'arrêts et de gares, visibles à toutes les distances */
  const linesOf=id=>G.lines.filter(l=>l.stops.includes(id));

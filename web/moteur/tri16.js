@@ -57,7 +57,7 @@ TRI.installe=function(T){
  E.flush=function(m){vieux.flush.call(this,m);m.ver=(m.ver||0)+1;m.vf=TRI.f};
  E.inst=function(m,c){const a=m.im,r=vieux.inst.call(this,m,c);if(m.im!==a)m.ver=(m.ver||0)+1;return r};
  /* ---------- ombre portée des véhicules : le modèle est couché sur le sol, dans le sens du soleil ---------- */
- const matO=TRI.matO=new T.ShaderMaterial({transparent:true,depthWrite:true,depthFunc:T.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,side:T.DoubleSide,uniforms:{uS:{value:new T.Vector3(0,1,0)},uA:{value:.4},uE:{value:new T.Vector3()}},
+ const matO=TRI.matO=new T.ShaderMaterial({/* une seule couche d'ombre par point (pochoir), sans toucher à la profondeur : plus de contour ni de plaques dans l'ombre */transparent:true,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,side:T.DoubleSide,uniforms:{uS:{value:new T.Vector3(0,1,0)},uA:{value:.4},uE:{value:new T.Vector3()}},
   vertexShader:`uniform vec3 uS,uE;varying float vD;void main(){mat4 I=mat4(1.);
 #ifdef USE_INSTANCING
 I=instanceMatrix;
@@ -152,7 +152,7 @@ vec3 p=position;p.x+=(I[2].w-p.z)*(I[0].w+I[1].w*p.x);I[0].w=0.;I[1].w=0.;I[2].w
   const ds=O.s?s[0]*O.s[0]+s[1]*O.s[1]+s[2]*O.s[2]:0,dep=O.R?hyp(c.tx-O.x,c.tz-O.z):1e9;
   if(!(!O.R||dep>O.R*.17||sR>O.R*1.02||sR<O.R*.6||ds<.9994&&t-O.t>.5||hash!==O.h&&t-O.t>.9))return;
   const R=sR*1.08;Object.assign(O,{x:c.tx,z:c.tz,R,h:hash,s:[s[0],s[1],s[2]],t});O.n++;
-  const pasT=2*R/so.shadow.mapSize.x,k=pasT<.16?0:pasT<.35?1:pasT<.7?2:3,vus=new Set();let tri=0;
+  const pasT=2*R/so.shadow.mapSize.x;so.shadow.normalBias=Math.max(.6,Math.min(2.4,pasT*5));const k=pasT<.16?0:pasT<.35?1:pasT<.7?2:3,vus=new Set();let tri=0;
   const L0=so.shadow.camera;L0.left=L0.bottom=-R;L0.right=L0.top=R;L0.near=100;L0.far=1900;L0.updateProjectionMatrix();
   so.position.set(c.tx+s[0]*900,c.ty+s[1]*900,c.tz+s[2]*900);so.target.position.set(c.tx,c.ty,c.tz);so.updateMatrixWorld();so.target.updateMatrixWorld();
   const poser=(m,q)=>{const Rm=racine(m);if(!Rm.L&&Rm.P0)TRI.demande(Rm,m.inst&&m.im?m.es[5]:1,q.mode===6,!m.inst&&!q.M);let l=Rm.L?Rm.L[k]:Rm;let v=m,cle='sh';if(!l.geo.index&&l.dq){l.omw=1;DISQUE.veut(l);l=Rm.L&&Rm.L.find(x=>x.geo.index);if(!l)return}{const S=l.geo.userData.S;if(S){S.uf=TRI.f;S.ut=DISQUE.t}}

@@ -34,9 +34,9 @@ SOL.build=function(){const g=C7.grid;if(!g)return;const CX=g.CX,CZ=g.CZ,CG=g.CG,
  const urb=new Uint8Array(N);for(const t of T){const R=t.Rs*1.08,i0=Math.max(0,Math.floor((t.x-R)/CG)),i1=Math.min(CX-1,Math.ceil((t.x+R)/CG)),j0=Math.max(0,Math.floor((t.z-R)/CG)),j1=Math.min(CZ-1,Math.ceil((t.z+R)/CG));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(Math.hypot(i*CG-t.x,j*CG-t.z)<R)urb[j*CX+i]=1}
  const inZ=(x,z,cx,cz,a,b)=>((x-cx)/a)**2+((z-cz)/b)**2<1;
  for(let j=0;j<CZ;j++)for(let i=0;i<CX;i++){const x=i*CG,z=j*CG,k=j*CX+i,h=W.h0At(x,z),rg=C7.RC[g.REG7[k]],ri=g.REG7[k],sl=W.slope(x,z),f=W.forestN(x,z);let c=K.vide;
-  if(h>.5&&!urb[k]){const sea=C7.bil(g.SEA,x,z);
+  if(h>.5){const sea=C7.bil(g.SEA,x,z);
    if(rg==='alp'&&h>400)c=sl>.6?K.vide:K.alpage;
-   else if(f>(thr[rg]??.56)+(sl>.3?-.08:0))c=K.foret;
+   else if(!urb[k]&&f>(thr[rg]??.56)+(sl>.3?-.08:0))c=K.foret;
    else if(sea<120&&h<2.3)c=K.vide;
    else if(rg==='pro'&&inZ(x,z,10000,19050,1500,800)&&h<4)c=K.marais;/* Camargue */
    else if(rg==='pro'&&(inZ(x,z,17000,15400,1500,950)||inZ(x,z,14400,16300,1300,600)||inZ(x,z,14000,17000,1600,500)))c=sl>.25?K.garrigue:K.lavande;
@@ -46,8 +46,9 @@ SOL.build=function(){const g=C7.grid;if(!g)return;const CX=g.CX,CZ=g.CZ,CG=g.CG,
    else if(rg==='nor')c=sl>.25?K.pre:(vn2(x/900,z/900)<.78?K.bocage:K.labour);
    else if(rg==='cen')c=sl>.25?K.pre:(vn2(x/800,z/800)<.6?K.bocage:K.pre);
    else if(rg==='alp')c=sl>.45?K.vide:K.pre;
-   else c=sl>.2?K.pre:K.labour}
-  D[k*4]=ri*25;D[k*4+1]=c*20;D[k*4+2]=c===K.foret?255:0;D[k*4+3]=Math.min(255,sl*255)|0}
+   else c=sl>.2?K.pre:K.labour
+   /* entre les rues d'une ville : des prés et des jardins, jamais un champ de blé */if(urb[k]&&(c===K.labour||c===K.bocage||c===K.vigne||c===K.lavande))c=K.pre}
+  D[k*4]=ri*25;D[k*4+1]=c*20;D[k*4+2]=c===K.foret?255:0;/* sable : seulement au bord de la mer et des rivières */{const ss=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)};D[k*4+3]=Math.round(255*Math.max(1-ss(90,280,C7.bil(g.SEA,x,z)),1-ss(12,60,C7.bil(g.RVD,x,z)-g.RVH[k])))}}
  /* masque de forêt adouci (contours arrondis au lieu de marches de 50 m) */{const B=new Uint8Array(N);for(let p=0;p<2;p++){for(let j=1;j<CZ-1;j++)for(let i=1;i<CX-1;i++){const k=j*CX+i;let s2=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)s2+=D[((j+b)*CX+i+a)*4+2];B[k]=s2/9}for(let k=0;k<N;k++)D[k*4+2]=B[k]}}
  SOL.G={D,CX,CZ,CG};if(E.solTex)E.solTex(D,CX,CZ);return D};
 SOL.at=(x,z)=>{const G=SOL.G;if(!G)return{c:0,r:0};const i=Math.max(0,Math.min(G.CX-1,Math.round(x/G.CG))),j=Math.max(0,Math.min(G.CZ-1,Math.round(z/G.CG))),k=(j*G.CX+i)*4;return{r:Math.round(G.D[k]/25),c:Math.round(G.D[k+1]/20),f:G.D[k+2]/255}};

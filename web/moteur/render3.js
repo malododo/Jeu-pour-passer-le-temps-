@@ -64,7 +64,7 @@ const SEG1=`
   float sl=1.-n.y;vec3 rock=pow(vec3(.5,.47,.42),vec3(2.2))*(.7+.55*vn(vec2(vW.x+vW.z,vW.y*2.6)*.4));if(uRG>.5&&vW.y<75.&&((vA<.1||vA>.65)||(vA>.4&&vA<.6))){/* falaises de craie (Normandie) et calcaire clair des calanques : lits de silex horizontaux, pied humide */
    float cal=step(.4,vA)*step(vA,.6),yb=vW.y+vn(vW.xz*.09)*1.6,st1=smoothstep(.36,.42,abs(fract(yb/6.2)-.5)),pl=vn(vec2((vW.x+vW.z)*.16,vW.y*.03));vec3 cr=pow(mix(vec3(.95,.93,.86),vec3(.88,.83,.72),cal),vec3(2.2))*(.84+.26*pl);cr=mix(cr,cr*vec3(.72,.7,.64),st1*.8);cr*=mix(.62,1.,smoothstep(0.,3.2,vW.y));rock=mix(cr,rock,smoothstep(55.,75.,vW.y));}
   float cote=uRG>.5&&vW.y<75.&&vA>.4&&vA<.6?.05:0.;c=mix(c,rock,smoothstep(.2+cote,.4+cote,sl+(d3-.5)*.14));
-  float beach=1.-smoothstep(1.35,2.05,vW.y+(d2-.5)*.5);c=mix(c,pow(vec3(.8,.74,.57),vec3(2.2))*(.9+.2*d4),beach*(1.-smoothstep(.3,.5,sl)));if(vW.y<.1)c*=uRG>.5?mix(vec3(.62),vec3(.34,.72,.74),(1.-smoothstep(-1.6,-.2,vW.y))):vec3(.62);/* fond marin : turquoise dès qu'il y a un peu d'eau */
+  float beach=1.-smoothstep(1.35,2.05,vW.y+(d2-.5)*.5);if(uRG>.5){vec2 bs=vec2(textureSize(uSolT,0)),bq=vW.xz/uMap*(bs-1.),b0=floor(bq),bf=bq-b0;beach*=mix(mix(texture(uSolT,(b0+.5)/bs).a,texture(uSolT,(b0+vec2(1.5,.5))/bs).a,bf.x),mix(texture(uSolT,(b0+vec2(.5,1.5))/bs).a,texture(uSolT,(b0+1.5)/bs).a,bf.x),bf.y);}c=mix(c,pow(vec3(.8,.74,.57),vec3(2.2))*(.9+.2*d4),beach*(1.-smoothstep(.3,.5,sl)));if(vW.y<.1)c*=uRG>.5?mix(vec3(.62),vec3(.34,.72,.74),(1.-smoothstep(-1.6,-.2,vW.y))):vec3(.62);/* fond marin : turquoise dès qu'il y a un peu d'eau */
   float hb=vn(vW.xz*.7),bx=vn(vW.xz*.7+vec2(.45,0.))-hb,bz=vn(vW.xz*.7+vec2(0.,.45))-hb;n=normalize(n+vec3(-bx,0.,-bz)*.8);
   if(fdT>0.){float rw=smoothstep(.2,.4,sl+(d3-.5)*.14),bw=beach*(1.-smoothstep(.3,.5,sl));vec2 uv=vW.xz/7.;
    vec3 gd=mix(tD(uv,8.),tD(uv*.29+.37,8.),.45);gd=mix(gd,tD(uv*.8,12.),dry*.6);vec2 ru=vec2(vW.x+vW.z,vW.y*1.4)/9.;vec3 rd=tD(ru,10.),sd=tD(uv*1.5,11.);
@@ -119,7 +119,7 @@ const SEG1=`
    }
    /* Riviera : garrigue plus sèche, vert olive plutôt que vert pré */if(vA>.4&&vA<.6&&fld<.5){float lu=dot(c,vec3(.3,.55,.15));c=mix(vec3(lu),c,.6)*vec3(1.05,1.,.8);}
    // montagnes : roche puis neige en altitude
-   bool alp=vA>.2&&vA<.4;float alt=(vW.y+(vn(vW.xz*.012)-.5)*(alp?60.:25.))/(alp?3.4:vA>.4?1.5:1.);float rk=max(smoothstep(.42,.6,sl)*smoothstep(50.,80.,alt),(vA>.2&&vA<.4)?smoothstep(165.,180.,alt):smoothstep(130.,160.,alt));c=mix(c,pow(vec3(.47,.45,.44),vec3(2.2))*(.85+.3*vn(vW.xz*.05)),rk*.85);c=mix(c,vec3(.86,.9,.95),smoothstep(175.,195.,alt)*(1.-smoothstep(.55,.8,sl)*.5)*(vA>.4?0.:1.));if(alp){c=mix(c,c*vec3(.92,.97,1.08),smoothstep(170.,190.,alt));c*=mix(1.,.74,smoothstep(.2,.75,sl));}}
+   bool alp=vA>.2&&vA<.4;float alt=(vW.y+(vn(vW.xz*.012)-.5)*(alp?60.:25.))/(alp?3.4:vA>.4?1.5:uRG>.5?3.4:1.);float rk=max(smoothstep(.42,.6,sl)*smoothstep(50.,80.,alt),(vA>.2&&vA<.4)?smoothstep(165.,180.,alt):smoothstep(130.,160.,alt));c=mix(c,pow(vec3(.47,.45,.44),vec3(2.2))*(.85+.3*vn(vW.xz*.05)),rk*.85);c=mix(c,vec3(.86,.9,.95),smoothstep(175.,195.,alt)*(1.-smoothstep(.55,.8,sl)*.5)*(vA>.4?0.:1.));if(alp){c=mix(c,c*vec3(.92,.97,1.08),smoothstep(170.,190.,alt));c*=mix(1.,.74,smoothstep(.2,.75,sl));}}
   if(uTMon>0.){float um=texture(uTMk,vW.xz/uMS).r,pv=smoothstep(.6,.8,um),gr=smoothstep(.28,.42,um)*(1.-pv),hard=smoothstep(.8,.92,um);
    float pn=vn(vW.xz*.35);vec3 lawn=c*mix(vec3(.72,.86,.62),vec3(.62,.74,.5),pn);float veg=smoothstep(.58,.72,vn(vW.xz/7.+3.))*.6;lawn=mix(lawn,pow(vec3(.42,.33,.22),vec3(2.2))*(.8+.4*vn(vec2(vW.x*2.,vW.z*.3))),veg*.7);
    if(fdT>0.)lawn*=mix(vec3(1.),tD(vW.xz/4.,8.),.6*fdT);c=mix(c,lawn,gr);
@@ -260,7 +260,8 @@ ${SEG1}
 ${SEG2}
  if(uRG>.5){float ed=min(min(vW.x,uMap.x-vW.x),min(vW.z,uMap.y-vW.z));c=mix(c,pow(uHz,vec3(2.2))*.95,(1.-smoothstep(-200.,1700.,ed))*.92*smoothstep(500.,2600.,length(cameraPosition-vW)));}
  gz3=gz;em3=em;nm3=nm;nW3=n;diffuseColor.rgb=c;if(uMode==3)diffuseColor.a*=vA;}`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-if(uMode==1||nm3>0.)normal=normalize((viewMatrix*vec4(nW3,0.)).xyz);`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+if(uMode==1||nm3>0.)normal=normalize((viewMatrix*vec4(nW3,0.)).xyz);`).replace('#include <opaque_fragment>',`#include <opaque_fragment>
+/* le sol se signale au dessin des contours : aucun trait noir dans l'herbe ni sur la chaussée */if(uMode==1)gl_FragColor.a=.4;`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 roughnessFactor=gz3>0.?.1:uMode==1?mix(.97,.35,uWet):uMode==5?.8:uMode==4?.9:uMode==6?.92:uMode==8?.78:.86;`).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
 metalnessFactor=gz3>0.?.1:0.;`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 totalEmissiveRadiance+=vec3(1.,.55,.2)*em3*uNight*1.4;`)}
@@ -312,11 +313,14 @@ const OUTLINE={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:ne
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform sampler2D tDiffuse,tDepth;uniform vec2 res;uniform float near,far,th,str;varying vec2 vUv;
  float ld(vec2 uv){float z=texture2D(tDepth,uv).x;return near*far/(far-z*(far-near));}
- void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 p=th/res;float d=ld(vUv);if(d>far*.98){gl_FragColor=c;return;}
+ void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 p=th/res;float d=ld(vUv);if(d>far*.98){c.a=1.;gl_FragColor=c;return;}
   float l=ld(vUv-vec2(p.x,0.)),r=ld(vUv+vec2(p.x,0.)),u=ld(vUv+vec2(0.,p.y)),b=ld(vUv-vec2(0.,p.y));
   float l2=max(l,ld(vUv-vec2(2.*p.x,0.))),r2=max(r,ld(vUv+vec2(2.*p.x,0.))),u2=max(u,ld(vUv+vec2(0.,2.*p.y))),b2=max(b,ld(vUv-vec2(0.,2.*p.y)));/* un trait n'entoure que ce qui a au moins deux pixels d'épaisseur : plus de croix autour des mâts */
   float i0=1./d,sil=max(1./l2+1./r2-2.*i0,1./u2+1./b2-2.*i0)/i0;/* en 1/profondeur un plan reste droit : le sol en vue rasante n'est plus pris pour un bord */float sd=clamp(d*.00016,0.,.05);float es=smoothstep(.015+sd,.04+sd*1.3,sil);
   float iw=1./d,lap=abs(1./l+1./r+1./u+1./b-4.*iw)/iw;float ec=smoothstep(.005,.014,lap);
+  /* sol contre sol : pas de trait aux plis du terrain, seulement la ligne de crête des collines */
+  float so=max(max(c.a,texture2D(tDiffuse,vUv-vec2(p.x,0.)).a),max(max(texture2D(tDiffuse,vUv+vec2(p.x,0.)).a,texture2D(tDiffuse,vUv+vec2(0.,p.y)).a),texture2D(tDiffuse,vUv-vec2(0.,p.y)).a));
+  if(so<.7){ec=0.;es*=smoothstep(.12,.4,sil);}c.a=1.;
   float e=max(es*(1.-smoothstep(500.,2200.,d)),ec*.6*(1.-smoothstep(160.,650.,d)))*str;
   c.rgb=mix(c.rgb,vec3(.018,.011,.006),clamp(e,0.,.95));gl_FragColor=c;}`};
 const GRADE={uniforms:{tDiffuse:{value:null},sat:{value:1.12},night:{value:0},toon:{value:0}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -369,7 +373,7 @@ Object.assign(E,{
  /* ---------- rendu ---------- */
  postSetup(){const r=this.r,key=[this.cv.width,this.cv.height,this.post,this.bloom,this.msaa,this.ssao,this.toon].join();if(this.compKey===key)return;this.compKey=key;
   if(this.comp){this.comp.dispose&&this.comp.dispose();this.comp=null}if(!this.post||!A)return;
-  const rt=new T.WebGLRenderTarget(this.cv.width,this.cv.height,{type:T.HalfFloatType,samples:this.msaa&&!this.toon?4:0});if(this.toon){rt.depthTexture=new T.DepthTexture(this.cv.width,this.cv.height);rt.depthTexture.type=T.UnsignedIntType}const c=this.comp=new A.EffectComposer(r,rt);c.setPixelRatio(1);c.setSize(this.cv.width,this.cv.height);
+  const rt=new T.WebGLRenderTarget(this.cv.width,this.cv.height,{type:T.HalfFloatType,samples:this.msaa&&!this.toon?4:0});if(this.toon){rt.depthTexture=new T.DepthTexture(this.cv.width,this.cv.height);rt.stencilBuffer=true;rt.depthTexture.format=T.DepthStencilFormat;rt.depthTexture.type=T.UnsignedInt248Type}const c=this.comp=new A.EffectComposer(r,rt);c.setPixelRatio(1);c.setSize(this.cv.width,this.cv.height);
   c.addPass(new A.RenderPass(this.scene,this.cam3));
   if(this.toon){const op=this.outP=new A.ShaderPass(OUTLINE);const orig=op.render.bind(op);op.render=(rr,w,rd,dt,mk)=>{op.uniforms.tDepth.value=rd.depthTexture;orig(rr,w,rd,dt,mk)};
    op.uniforms.res.value.set(this.cv.width,this.cv.height);op.uniforms.th.value=Math.max(1.6,Math.min(3,this.cv.width/620));c.addPass(op)}else this.outP=null;
