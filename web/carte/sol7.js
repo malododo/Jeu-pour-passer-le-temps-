@@ -61,7 +61,7 @@ SOL.crop=function(cls,reg,id){if(cls===K.vigne)return id<.82?'vigne':'ble';if(cl
  SOL.build();this.trees=[];const tw=this.towns,MW=WD.MW,MD=WD.MD,K=SOL.K;
  /* villes, industries et monuments rangés par cases de 400 m : on ne teste que ceux du coin */
  const CB=400,BW=Math.ceil(MW/CB)+1,BH=Math.ceil(MD/CB)+1,BK=new Array(BW*BH);const ranger=(x,z,R,q)=>{for(let j=Math.max(0,Math.floor((z-R)/CB));j<=Math.min(BH-1,Math.floor((z+R)/CB));j++)for(let i=Math.max(0,Math.floor((x-R)/CB));i<=Math.min(BW-1,Math.floor((x+R)/CB));i++)(BK[j*BW+i]=BK[j*BW+i]||[]).push(q)};
- for(const t of tw){const R=t.Rs*1.15+12;ranger(t.x,t.z,R,[t.x,t.z,R,1])}for(const d of this.inds)ranger(d.x,d.z,75,[d.x,d.z,75,0]);for(const m of this.marks)ranger(m.x,m.z,40,[m.x,m.z,40,0]);
+ for(const t of tw){const R=t.Rs*1.15+12;ranger(t.x,t.z,R,[t.x,t.z,R,1])}for(const d of this.inds)ranger(d.x,d.z,75,[d.x,d.z,75,0]);for(const m of this.marks)ranger(m.x,m.z,40,[m.x,m.z,40,0]);if(typeof HAM17!=='undefined'&&HAM17.P)for(let i=0;i<HAM17.P.length;i+=5)if(HAM17.P[i+4]<1901){const x=HAM17.P[i],z=HAM17.P[i+1];ranger(x,z,11,[x,z,11,1])}
  const pris=(px,pz)=>{const L=BK[Math.floor(pz/CB)*BW+Math.floor(px/CB)];if(!L)return false;for(let i=0;i<L.length;i++){const q=L[i],dx=q[0]-px,dz=q[1]-pz;if(q[3]?dx*dx+dz*dz<q[2]*q[2]:Math.abs(dx)<q[2]&&Math.abs(dz)<q[2])return true}return false};
  const busy=(px,pz,rr=7)=>pris(px,pz)||RD.near(px,pz,rr)||(typeof PONT!=='undefined'&&PONT.deckAt(px,pz)!=null);
  const add=(x,z,s,t,extra)=>{const o={x,z,s,t,c:r(),ok:true};this.trees.push(extra?Object.assign(o,extra):o)};

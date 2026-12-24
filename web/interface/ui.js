@@ -503,6 +503,7 @@ function drawOverlay(dt){const d=E.dpr;oc.setTransform(1,0,0,1,0,0);oc.clearRect
  for(const s of TK.sts.values())stopLbl(s,s.y+14,'#9a3f2c','rail');
  try{metroOverlay(oc,far)}catch(e){}
  for(const s of RD.stops.values())stopLbl(s,RD.y(s.x,s.z)+6,s.m==='eau'?'#1f6f8b':s.m==='metro'?'#2f5a3e':'#2f5d8c',s.m==='metro'?'metro':'stop');
+ if(W.gv>=7&&typeof BORD17!=='undefined'&&far<5200)for(const[n,x,z]of BORD17.PAN){if(Math.hypot(x-E.cam.tx,z-E.cam.tz)>1500+far*1.2)continue;const p=E.proj(x,Math.max(2,W.hAt(x,z))+26,z);if(p)pill(p.x,p.y,n,'700 12px Barlow,sans-serif','#f3efe2','#1c4a36')}
  if(UI.apick){const p=E.proj(UI.apick.x,UI.apick.y+30,UI.apick.z);if(p)pill(p.x,p.y,'Départ','700 13px Barlow,sans-serif','#f0c34a','#1c2a21')}
  for(const tr of[...G.trains,...G.buses]){if(tr.st!=='nopath'||!tr.pos)continue;const q=tr.pos[0],p=E.proj(q[0],q[1]+9,q[2]);if(p)pill(p.x,p.y,'⚠','700 13px Barlow,sans-serif','#e0552b','#fff')}
  if(UI.sel&&UI.sel.k==='veh'&&UI.sel.o.pos){const q=UI.sel.o.pos[0],p=E.proj(q[0],q[1]+3,q[2]);if(p){oc.strokeStyle='#fff';oc.lineWidth=2;oc.setLineDash([5,4]);oc.beginPath();oc.arc(p.x,p.y,22,0,7);oc.stroke();oc.setLineDash([])}}
@@ -552,7 +553,7 @@ function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const
  if(!playing)c.yaw+=dt*.04;else camTick(dt);
  if(UI.rotT){const k=Math.min(UI.rotT,dt*3);c.yaw+=k;UI.rotT-=k;if(UI.rotT<.001)UI.rotT=0}
  if(UI.follow){const tr=[...G.trains,...G.buses].find(t=>t.id===UI.follow);if(tr&&tr.pos){c.tx+=(tr.pos[0][0]-c.tx)*Math.min(1,dt*3);c.tz+=(tr.pos[0][2]-c.tz)*Math.min(1,dt*3)}else UI.follow=0}
- c.tx=Math.max(0,Math.min(WD.MW,c.tx));c.tz=Math.max(0,Math.min(WD.MD,c.tz));c.ty+=(W.pickH(c.tx,c.tz)-c.ty)*Math.min(1,dt*4);
+ c.tx=Math.max(0,Math.min(WD.MW,c.tx));c.tz=Math.max(0,Math.min(WD.MD,c.tz));if(playing&&W.gv>=7&&typeof BORD17!=='undefined'&&!(typeof C15!=='undefined'&&C15.K&&C15.K()))BORD17.frein(c,dt);c.ty+=(W.pickH(c.tx,c.tz)-c.ty)*Math.min(1,dt*4);
  if(UI.autoPitch)c.pitch+=((UI.top?1.38:.46+.62*Math.max(0,Math.min(1,(c.dist-50)/2400))+.12*Math.max(0,Math.min(1,(c.dist-2500)/6000)))-c.pitch)*Math.min(1,dt*5);
  if(SET.daynight)E.setDay(G.tod||.32);else E.setDay(.42);E.snow+=((playing?snowLevel():0)-E.snow)*Math.min(1,dt*.5);applyWeather(dt);
  E.camUpdate();

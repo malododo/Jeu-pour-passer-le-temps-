@@ -93,6 +93,7 @@ function*solsGen(){const CS=8,w=Math.ceil(WD.MW/CS),h=Math.ceil(WD.MD/CS);const 
  for(const t of W.towns){if(W.gv<3||t.pf||(W.gv>=7&&t.tier>=2))continue;const n=townCount(t);let fm=0;for(let k=0;k<n;k++)if(t.slots[k].zone!=='sub'&&t.slots[k].zone!=='farm')fm=Math.max(fm,Math.hypot(t.slots[k].x-t.x,t.slots[k].z-t.z));
   if(fm>0){const R=Math.min(fm,t.Rs*.24),i0=Math.max(0,Math.floor((t.x-R)/CS)),i1=Math.min(w-1,Math.ceil((t.x+R)/CS)),j0=Math.max(0,Math.floor((t.z-R)/CS)),j1=Math.min(h-1,Math.ceil((t.z+R)/CS));
    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot((i+.5)*CS-t.x,(j+.5)*CS-t.z);if(d<R){const k=j*w+i,v=d<R*.7?225:200;if(M[k]<v)M[k]=v}}}}
+ /* cours et jardins des hameaux, des fermes et des villas : la maison n'est plus posée dans les sillons */if(typeof HAM17!=='undefined'&&HAM17.P){const P=HAM17.P;for(let i=0;i<P.length;i+=5){if((i&1023)===0)yield;if(P[i+3]>=33)continue;const a=P[i+2],c=Math.cos(a),q=Math.sin(a);box(P[i]+q*2,P[i+1]+c*2,c,-q,15,14,105)}}
  for(const t of W.towns){const n=townCount(t);for(let k=0;k<n;k++){if(k%60===0)yield;if(t.blocked.has(k))continue;const s=t.slots[k],ux=Math.cos(s.ry),uz=-Math.sin(s.ry),bx=Math.sin(s.ry),bz=Math.cos(s.ry);
   // bx,bz : vers la rue (avant du bâtiment)
   if(W.gv>=7&&(t.tier>=2||s.zone!=='core')&&s.zone!=='zi'&&s.zone!=='farm'){box(s.x-bx*5,s.z-bz*5,ux,uz,s.w/2+3,s.l/2+8,105);continue}/* bourgs et faubourgs : jardins derrière les maisons */
