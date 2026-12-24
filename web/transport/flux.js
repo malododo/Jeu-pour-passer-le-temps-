@@ -59,14 +59,3 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
 {const _mt=monthTick;monthTick=function(){_mt();try{for(const l of G.lines){const A=lineAdvice(l);if(A.a==='add'&&A.k==='bad'&&(l.alY==null||G.month-l.alY>=12)){l.alY=G.month;notify(l.name+' est saturée : ajoute un véhicule','warn',null,'line:'+l.id)}
    else if(A.a==='rm'&&(l.alY==null||G.month-l.alY>=12)){l.alY=G.month;notify(l.name+' roule presque à vide : un véhicule pourrait être retiré','info',null,'line:'+l.id)}}
   for(const s of[...TK.sts.values(),...RD.stops.values()]){if(s.own)continue;if(stSat(s)>.8&&(s.alY==null||G.month-s.alY>=12)){s.alY=G.month;notify((s.bus?'Arrêt ':'Gare ')+s.name+' saturé'+(s.bus?'':'e')+' : agrandis-l'+(s.bus?'e':'a'),'warn',{x:s.x,z:s.z})}}}catch(e){console.error(e)}}}
-/* carte de desserte : quand on pose un arrêt ou une gare, chaque quartier se colore (vert : desservi, orange : un peu loin, rouge : personne ne passe) */
-const COV={key:'',m:null};
-function covBuild(){const y=year(),pts=[...RD.stops.values()].filter(s=>!s.m&&!s.own).map(s=>[s.x,s.z,300]).concat([...TK.sts.values()].map(s=>[s.x,s.z,R_ST*(1+.3*(s.lvl||0))+120]));
- const key=pts.map(p=>p[0]|0).join(',')+':'+W.towns.map(t=>townCount(t)>>4).join('.');if(key===COV.key&&COV.m)return COV.m;COV.key=key;if(COV.m)E.free(COV.m);
- const g=new Geo(),S=36,GR=[.25,.78,.35,.42],OR=[1,.62,.12,.42],RE=[.92,.2,.15,.42];
- for(const t of W.towns){const n=townCount(t);if(!n)continue;const cells=new Map();for(let k=0;k<n;k++){if(t.blocked.has(k))continue;const s=t.slots[k];const key=Math.floor(s.x/S)+','+Math.floor(s.z/S);cells.set(key,(cells.get(key)||0)+1)}
-  for(const key of cells.keys()){const[i,j]=key.split(',').map(Number),x=(i+.5)*S,z=(j+.5)*S;let d=1e9;
-   if(typeof mobOn==='function'&&mobOn()){let F=0;for(const s of mobStops()){if(!s.served&&!s.bus)continue;const r=s.bus?MOB_R.bus:MOB_R.rail,Lv=1+.25*(s.lvl||0);F+=walkF(Math.hypot(s.x-x,s.z-z),[r[0]*Lv,r[1]*Lv])}d=F>=.75?1:F>.2?1.5:9}else for(const p of pts){const q=Math.hypot(p[0]-x,p[1]-z)/p[2];if(q<d)d=q}
-   const col=d<=1?GR:d<=1.7?OR:RE,h=W.hAt(x,z)+.6,a=S*.46;g.quad(null,[x-a,h,z-a],[x+a,h,z-a],[x+a,h,z+a],[x-a,h,z+a],col)}}
- COV.m=E.mesh(g);return COV.m}
-{const _so=sceneObjs;sceneObjs=function(){const o=_so();try{if(UI&&(UI.tool==='stop'||UI.tool==='station')&&W.towns&&W.towns.length){const m=covBuild();if(m)o.push({m,mode:3,blend:true})}}catch(e){console.error(e)}return o}}

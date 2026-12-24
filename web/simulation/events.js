@@ -1,7 +1,7 @@
 /* Missions, événements, statistiques, réglages, difficulté, notifications */
 'use strict';
 const DIFF=[{n:'Facile',money:250000,rev:1.25,run:.8},{n:'Normal',money:120000,rev:1,run:1},{n:'Difficile',money:70000,rev:.85,run:1.2}];
-const SET=Object.assign({style:'dessin',quality:'fluide',vie:false,cpt:false,daynight:true,sound:true,labels:true,autosave:true,daylen:4,haptic:true,big:false,fs:true,tuto:false},(()=>{try{return JSON.parse(localStorage.getItem('ldh-set')||'{}')}catch(e){return{}}})());if(SET.qv!==3){SET.quality='fluide';SET.qv=3}
+const SET=Object.assign({style:'dessin',quality:'fluide',vie:false,zone:'nor',cpt:false,daynight:true,sound:true,labels:true,autosave:true,daylen:4,haptic:true,big:false,fs:true,tuto:false},(()=>{try{return JSON.parse(localStorage.getItem('ldh-set')||'{}')}catch(e){return{}}})());if(SET.qv!==3){SET.quality='fluide';SET.qv=3}
 function saveSet(){try{localStorage.setItem('ldh-set',JSON.stringify(SET))}catch(e){}}
 /* trois qualités fixes : le jeu n'en change jamais tout seul. dpr : finesse ; om : taille de la carte d'ombres ; fin : distance des modèles complets */
 const QUAL={fluide:{dpr:1.5,sh:true,tree:1,bld:1,post:true,msaa:0,bloom:false,om:2048,fin:.8},moyen:{dpr:2,sh:true,tree:1.1,bld:1,post:true,msaa:0,bloom:false,om:3072,fin:.95},haut:{dpr:2.5,sh:true,tree:1.3,bld:1.2,post:true,msaa:0,bloom:true,om:4096,fin:1.2}};

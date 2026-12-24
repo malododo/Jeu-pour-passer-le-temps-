@@ -17,6 +17,8 @@ const texReady=0;
 /* carte d'occupation du sol de la refonte (phase 6) : une texture lue au pixel près, sans filtrage */
 /* sol unique : fenêtre de distances aux rues (sols7.js) */
 {const mk=D=>{const t=new T.DataTexture(D,4,4,T.RGBAFormat,T.UnsignedByteType);t.minFilter=t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;return t};U3.uUA={value:null};U3.uUB={value:null};U3.uUW={value:new T.Vector4(0,0,1,0)};
+/* zone de desserte (zone16.js) : une image de 256 points posée sur la ville regardée. R : niveau de desserte, V : distance au bord */U3.uZT={value:mk(new Uint8Array(64))};U3.uZW={value:new T.Vector4(0,0,1,0)};U3.uZC={value:0};
+E.zoneTex=(D,n,ox,oz,S)=>{let t=U3.uZT.value;if(t.image.width!==n){t=mk(D);t.image={data:D,width:n,height:n};U3.uZT.value=t}t.image.data=D;t.needsUpdate=true;U3.uZW.value.set(ox,oz,S,U3.uZW.value.w)};E.zoneOn=(v,c)=>{U3.uZW.value.w=v;U3.uZC.value=c?1:0};
 E.urbTex=(A,B,n,ox,oz,S)=>{for(const[k,D]of[['uUA',A],['uUB',B]]){let t=U3[k].value;if(!t||t.image.width!==n){t=mk(D);t.image={data:D,width:n,height:n};U3[k].value=t}t.needsUpdate=true}U3.uUW.value.set(ox,oz,S,1)};E.urbOn=v=>{U3.uUW.value.w=v}}
 window.__U3=U3;E.solTex=function(D,w,h){const t=new T.DataTexture(D,w,h,T.RGBAFormat,T.UnsignedByteType);t.minFilter=T.NearestFilter;t.magFilter=T.NearestFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;t.needsUpdate=true;U3.uSolT.value=t;U3.uMap.value.set((w-1)*(C7.grid?C7.grid.CG:50),(h-1)*(C7.grid?C7.grid.CG:50))};
 E.townMask=function(M,w,h,mw,md){let t=U3.uTMk.value;if(!t||t.image.width!==w||t.image.height!==h){t=new T.DataTexture(M,w,h,T.RedFormat,T.UnsignedByteType);t.minFilter=T.LinearFilter;t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;t.onUpdate=()=>{t.image.data=null};U3.uTMk.value=t}else t.image.data=M;t.needsUpdate=true;U3.uMS.value.set(mw,md);U3.uTMon.value=1};
@@ -42,9 +44,20 @@ function leafDepthMat(){const m=new T.MeshDepthMaterial({depthPacking:T.RGBADept
 let LEAFDEPTH=null;
 const NOISE=`float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}`;
+const ZONEG=`
+vec3 zcol(float v){vec3 a=uZC>.5?vec3(.62,.2,.42):vec3(.86,.2,.15),b=uZC>.5?vec3(.86,.5,.42):vec3(.96,.55,.16),d=uZC>.5?vec3(.93,.86,.5):vec3(.98,.86,.28),e=uZC>.5?vec3(.16,.47,.78):vec3(.24,.68,.3);
+ a=pow(a,vec3(2.2));b=pow(b,vec3(2.2));d=pow(d,vec3(2.2));e=pow(e,vec3(2.2));return v<.34?mix(a,b,v/.34):v<.67?mix(b,d,(v-.34)/.33):mix(d,e,(v-.67)/.33);}
+/* c : sol déjà peint ; de : distance au bord de la chaussée (négatif = dessus) */
+vec3 zone(vec3 c,vec3 w,float de){vec2 q=(w.xz-uZW.xy)/uZW.z;if(q.x<.002||q.y<.002||q.x>.998||q.y>.998)return c;vec2 z=texture2D(uZT,q).rg;float sd=(z.g-.5)*160.,px=max(length(fwidth(w.xz)),.05),k=min(1.,uZW.w*2.2);if(sd<-20.)return c;
+ float ins=smoothstep(-px,px,sd),lu=dot(c,vec3(.3,.55,.15));vec3 g=zcol(z.r);
+ /* l'eau garde sa couleur : de = 200 */if(de<150.)c=mix(mix(c,vec3(lu)*1.12,ins*min(1.,uZW.w*1.7)),g*(.66+lu*.9),ins*uZW.w);
+ /* les rues, en clair avec un bord fin : jamais plus étroites que deux points de l'écran */
+ float pr=min(px,2.1),e=de-max(0.,pr*1.1-1.6),t=max(.32,pr*.75);if(de<7.&&e<t*2.&&sd>0.){vec3 r=pow(vec3(.99,.96,.88),vec3(2.2));float on=k*ins;c=mix(c,pow(vec3(.33,.27,.22),vec3(2.2)),(1.-smoothstep(t,t*2.,e))*on);c=mix(c,r,(1.-smoothstep(-pr*.4,pr*.4,e))*on);}
+ /* une seule ligne tout autour */
+ float l=max(1.5,px*1.5),a=abs(sd);c=mix(c,pow(vec3(.99,.97,.9),vec3(2.2)),(1.-smoothstep(l*1.9,l*2.3,a))*k);c=mix(c,g*.8,(1.-smoothstep(l*.95,l*1.25,a))*k);return de<150.?c*(1.+uNight*1.7*smoothstep(-4.,1.,sd)*k):c;}`;
 const VARS=`varying vec2 vU3;varying vec3 vC3;varying float vA3;varying vec3 vW3;varying vec3 vL3;varying vec3 vLN3;flat varying vec3 vT3;varying vec3 vH3;varying vec3 vWN3;`;
 const SEG1=`
- float route7=0.;
+ float route7=0.,zde=99.;
  if(uMode==1&&uCut.x>0.){vec2 cb=uCut.zw-uCut.xy,ca=vW.xz-uCut.xy;float ct=dot(ca,cb)/dot(cb,cb);if(ct>0.&&ct<1.&&length(ca-cb*ct)<3.45)discard;}
  if(uMode==1){float d1=vn(vW.xz*.05),d2=vn(vW.xz*.23),d3=vn(vW.xz*1.1),d4=vn(vW.xz*4.3);c*=.8+(d1*.45+d2*.3+d3*.25)*.42;
   float dry=smoothstep(.58,.85,vn(vW.xz*.011+7.));c=mix(c,c*vec3(1.12,1.02,.72),dry*.4);c*=.9+.2*d4;
@@ -125,8 +138,9 @@ const SEG1=`
     else if(sf<.75){vec2 q=vW.xz*vec2(1.5,2.3);q.x+=floor(q.y)*.5;vec2 f=fract(q)-.5;float j=smoothstep(.34,.47,max(abs(f.x),abs(f.y)));r=pow(vec3(.61,.585,.56),vec3(2.2));r=mix(r*(.92+.1*vn(vW.xz*.15)),mix(r*(.82+.36*hs(floor(q)+3.)),r*.55,j),fd);}
     else{r=pow(uUY<1950.?vec3(.54,.55,.58):uUY<1975.?vec3(.37,.39,.44):vec3(.29,.31,.36),vec3(2.2))*(.93+.1*vn(vW.xz*1.9)*fd+.05*vn(vW.xz*.12));}
     if(sw>.6){r*=mix(.72,1.,smoothstep(0.,.5,-de));/* caniveau */vec3 k=pow(uUY<1910.?vec3(.74,.68,.57):vec3(.82,.78,.71),vec3(2.2));c=mix(c,k,1.-smoothstep(.34-aa,.34+aa,de));}
-    c=mix(c,r,1.-smoothstep(-aa,aa,de));route7=1.-smoothstep(-1.1,-.3,de);}
+    c=mix(c,r,1.-smoothstep(-aa,aa,de));route7=1.-smoothstep(-1.1,-.3,de);}zde=de;
   }}}
+ if(uZW.w>0.&&(uMode==1||(uMode==9&&vA>.25&&vA<.75)))c=zone(c,vW,uMode==9?-9.:zde);
  if(uMode==6){c*=.82+.36*vn(vW.xz*1.7+vW.y*1.3);c*=.75+.25*smoothstep(1.,6.,vW.y-vT.y);}
 
  if(uAut>0.&&(uMode==0||uMode==6)){float gd=vC.g-max(vC.r,vC.b);if(gd>.05){float h=hs(floor(vT.xz*.21)+floor(vW.xz*.05));vec3 au=pow(mix(vec3(.82,.36,.1),vec3(.93,.7,.18),h),vec3(2.2));c=mix(c,au*(.35+length(c)*1.6),uAut*smoothstep(.05,.14,gd)*(.55+.45*h));}}
@@ -209,9 +223,10 @@ vC3=mix(aC.rgb,aC.rgb*ic3.rgb,aC.a);vU3=aC.rg;if(uMode==8)vC3=vec3(aC.b)*mix(vec
 if((uMode==6||uMode==8)&&position.y>1.){float k=(position.y-1.)*(position.y-1.)*.0075,s=sin(uTime*1.3+IM3[3].x*.031+IM3[3].z*.017)+.45*sin(uTime*2.7+IM3[3].z*.05);transformed.xz+=vec2(s,s*.55+.3)*k;}
 vW3=(modelMatrix*IM3*vec4(transformed,1.)).xyz;vWN3=mat3(modelMatrix*IM3)*normal;`);
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uNight,uSnow,uAut,uTime,uWet,uRG,uUY,uMo;uniform vec4 uCut;uniform sampler2D uUA,uUB;uniform vec4 uUW;uniform vec2 uMap;uniform vec3 uHz;uniform sampler2D uSolT;uniform int uMode;uniform sampler2D uLeaf;uniform sampler2D uTMk;uniform vec2 uMS;uniform float uTMon,uToon;
+uniform float uNight,uSnow,uAut,uTime,uWet,uRG,uUY,uMo;uniform vec4 uCut;uniform sampler2D uUA,uUB;uniform vec4 uUW;uniform sampler2D uZT;uniform vec4 uZW;uniform float uZC;uniform vec2 uMap;uniform vec3 uHz;uniform sampler2D uSolT;uniform int uMode;uniform sampler2D uLeaf;uniform sampler2D uTMk;uniform vec2 uMS;uniform float uTMon,uToon;
 ${VARS}
 ${NOISE}
+${ZONEG}
 uniform float uTexOn;
 vec3 tD(vec2 uv,float l){return vec3(.92+.16*vn(uv*2.3+l*7.1));}
 vec3 tN(vec2 uv,float l){return vec3(0.,0.,1.);}
@@ -244,8 +259,9 @@ function stdMat(mode){const o={color:0xffffff,side:T.DoubleSide,transparent:mode
 /* ---------- eau ---------- */
 function waterMat(){return new T.ShaderMaterial({transparent:true,depthWrite:true,side:T.DoubleSide,uniforms:Object.assign({uSun:{value:new T.Vector3()},uSunC:{value:new T.Vector3()},uFogC:{value:new T.Vector3()},uZen:{value:new T.Vector3()},uAmbS:{value:new T.Vector3()},uAmbG:{value:new T.Vector3()},uHm:{value:null},uMapS:{value:new T.Vector2(1,1)},uFogD:{value:3000}},U3),
  vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 uSun,uSunC,uFogC,uZen,uAmbS,uAmbG;uniform sampler2D uHm;uniform vec2 uMapS;uniform float uRG;uniform vec2 uMap;uniform vec3 uHz;uniform float uTime,uFogD;varying vec3 vW;
+ fragmentShader:`uniform vec3 uSun,uSunC,uFogC,uZen,uAmbS,uAmbG;uniform sampler2D uHm;uniform vec2 uMapS;uniform float uRG;uniform vec2 uMap;uniform vec3 uHz;uniform float uTime,uFogD;varying vec3 vW;uniform sampler2D uZT;uniform vec4 uZW;uniform float uZC,uNight;
 ${NOISE}
+${ZONEG}
 vec3 skyc(vec3 d){float h=max(d.y,0.);vec3 hz=pow(uFogC,vec3(2.2)),zn=pow(uZen,vec3(2.2));vec3 c=mix(hz,zn,pow(h,.5));float s=max(dot(d,uSun),0.);c+=uSunC*(pow(s,10.)*.06+pow(s,300.)*.9);if(d.y<0.)c=hz*.7;return c;}
 void main(){vec3 vv=normalize(cameraPosition-vW);vec2 p=vW.xz;float t=uTime,th=texture2D(uHm,p/uMapS).r,depth=max(0.,vW.y-th);
  if(uRG>.5&&th>vW.y+1.2&&vW.x>0.&&vW.z>0.&&vW.x<uMapS.x&&vW.z<uMapS.y)discard;/* jamais d'eau par-dessus la terre ferme */
@@ -257,6 +273,7 @@ void main(){vec3 vv=normalize(cameraPosition-vW);vec2 p=vW.xz;float t=uTime,th=t
  vec3 col=mix(wc*(amb*.8+uSunC*.3),sky,fr*.85)+uSunC*sp*3.;
  float fm=(1.-smoothstep(.05,.7,depth))*smoothstep(.45,.85,vn(p*.4+t*.25)*.55+vn(p*1.6-t*.45)*.45+(.6-depth)*.3);
  col=mix(col,pow(vec3(.9,.93,.95),vec3(2.2))*(amb+uSunC*.7),fm*.75);
+ if(uZW.w>0.)col=zone(col,vW,200.);
  float a=max(mix(.55,1.,smoothstep(0.,6.,depth)),fm*.9);
  float dist=length(cameraPosition-vW),f=clamp(1.-exp(-pow(dist/uFogD,2.)),0.,1.);col=mix(col,pow(uFogC,vec3(2.2)),f);
  if(uRG>.5){float ed=min(min(vW.x,uMap.x-vW.x),min(vW.z,uMap.y-vW.z));col=mix(col,pow(uHz,vec3(2.2))*.95,(1.-smoothstep(-200.,1800.,ed))*.92*smoothstep(500.,2600.,length(cameraPosition-vW)));}
