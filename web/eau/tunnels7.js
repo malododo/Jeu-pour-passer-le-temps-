@@ -17,7 +17,7 @@ const cel=(x,z)=>{const M=TUNP.mailles();if(!M||!M.size)return null;/* loin de t
 TUNP.h=function(L,x,z,h){for(const H of L){const q=TUNP.pos(H,x,z);if(q.t<6.4){if(q.s<LG+7){const rj=Math.max(0,Math.min(1,(q.s-12)/16)),b=(q.y-.12)*(1-rj)+h*rj+Math.max(0,q.d-H.w)*TA+Math.max(0,q.s-LG)*1.2;h=q.d<H.w&&q.s<LG?b:Math.min(h,b)}}
   else if(q.t<26){const c=H.y0+TUNP.HH-.3-Math.max(0,q.o-H.W)*.75-Math.max(0,q.t-11)*.75;h=Math.max(h,c)}}return h};
 /* hauteur de la chaussée devant une entrée (null ailleurs) */
-TUNP.route=function(x,z){const L=cel(x,z);if(!L)return null;for(const H of L){const q=TUNP.pos(H,x,z);if(q.t<1&&q.d<H.w+.6&&q.s<LG){const rj=Math.max(0,Math.min(1,(q.s-12)/16));return q.y*(1-rj)+(W.hAt(x,z)+.08)*rj}}return null};
+TUNP.route=function(x,z){const L=cel(x,z);if(!L)return null;for(const H of L){if(PONT.ici>=0&&H.e!==PONT.ici)continue;const q=TUNP.pos(H,x,z);if(PONT.haut!=null&&Math.abs(q.y-PONT.haut)>5)continue;if(q.t<1&&q.d<H.w+.6&&q.s<LG){const rj=Math.max(0,Math.min(1,(q.s-12)/16));let b=W.hAt(x,z)+.08;if(rj>0&&PONT.deckAt){const d=PONT.deckAt(x,z);if(d!=null)b=d-.02}return q.y*(1-rj)+b*rj}}return null};
 TUNP.devant=function(x,z){const L=cel(x,z);if(!L)return false;for(const H of L){const q=TUNP.pos(H,x,z);if(q.t<3.2&&q.d<H.w+2&&q.s<LG)return true}return false};
 /* pas d'arbre dans la tranchée ni sur le portail */
 TUNP.libre=function(x,z){const L=cel(x,z);if(!L)return true;for(const H of L){const q=TUNP.pos(H,x,z);if(q.t<1?(q.d<H.w+7&&q.s<LG+4):(q.t<10&&q.o<H.W+1.5))return false}return true};

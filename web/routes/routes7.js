@@ -20,7 +20,9 @@ R7.NAT=[
  ['Avignon','Gordes','Manosque','Sisteron'],['Aix-en-Provence','Manosque'],['Gap','Barcelonnette'],['Nice','Utelle','Lantosque','Saint-Martin-Vésubie'],['Lyon','Le Puy-en-Velay'],['Valence','Le Puy-en-Velay']];
 R7.HW={1:3.6,2:3.1,3:2.4};
 /* demi-largeur de chaussée d'une route (les rues gardent leurs valeurs) */
-function RDhw(e,def){return e&&e.kind==='route'&&e.rank?R7.HW[e.rank]+(def-3.1):def}
+/* un axe devenu autoroute (1960 : Paris-Lyon-Marseille ; 1975 : Normandie, Champagne, Côte d'Azur) a deux fois deux voies */
+const RDauto=e=>e&&e.auto&&W.genT&&typeof year==='function'&&year()>=e.auto;
+function RDhw(e,def){if(RDauto(e))return 6+(def-3.1);return e&&e.kind==='route'&&e.rank?R7.HW[e.rank]+(def-3.1):def}
 
 R7.net=function(RDo,node,edge){const T=W.towns,MW=WD.MW,MD=WD.MD,CS=75,GW=Math.ceil(MW/CS),GH=Math.ceil(MD/CS),N=GW*GH;
  /* coût du terrain : pente, eau (pont), mer interdite, monuments et industries interdits */
@@ -120,13 +122,13 @@ R7.imprint=function(){const G=WD.G,NX=WD.NX,NZ=WD.NZ,H0=W.H0,Hh=W.Hh,t0=performa
   e.prof=S;
   // gravure : plateforme pleine sur la chaussée et les accotements, talus de part et d'autre
   const core0=hw+18,tal0=isR?24:12;let core=core0,tal=tal0,RR=core+tal;const TU=S.filter(q=>q.u).map(q=>q.s);
-  for(let i=1;i<S.length;i++){const a=S[i-1],b=S[i];if((a.w||a.v||a.u)&&(b.w||b.v||b.u))continue;if(TU.length){/* devant un tunnel : tranchée étroite, la montagne reste au-dessus de l'entrée */let m=1e9;for(const u of TU)m=Math.min(m,Math.abs(u-b.s));const pr=m<34;core=pr?hw+9:core0;tal=pr?9:tal0;RR=core+tal}const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-RR)/G)),x1=Math.min(NX-1,Math.ceil((Math.max(a.x,b.x)+RR)/G)),z0=Math.max(0,Math.floor((Math.min(a.z,b.z)-RR)/G)),z1=Math.min(NZ-1,Math.ceil((Math.max(a.z,b.z)+RR)/G));
+  for(let i=1;i<S.length;i++){const a=S[i-1],b=S[i];if((a.w||a.v||a.u)&&(b.w||b.v||b.u))continue;if(TU.length){/* devant un tunnel : tranchée étroite, la montagne reste au-dessus de l'entrée */let m=1e9;for(const u of TU)m=Math.min(m,Math.abs(u-b.s));const pr=m<34;core=pr?hw+9:core0;tal=pr?9:tal0;RR=core+tal}{/* à flanc de colline : plateforme étroite et talus court, pour que deux lacets voisins ne se mangent pas */const lx=b.x-a.x,lz=b.z-a.z,l=Math.hypot(lx,lz)||1,ux=-lz/l*22,uz=lx/l*22,q=(x,z)=>{const k=Math.max(0,Math.min(NZ-1,Math.round(z/G)))*NX+Math.max(0,Math.min(NX-1,Math.round(x/G)));return ORIG[k]},de=Math.abs(q(a.x+ux,a.z+uz)-q(a.x-ux,a.z-uz))/44;if(de>.13&&core>hw+9.5){core=isR?hw+9:hw+13;tal=isR?9:8;RR=core+tal}else if(!TU.length){core=core0;tal=tal0;RR=core+tal}}const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-RR)/G)),x1=Math.min(NX-1,Math.ceil((Math.max(a.x,b.x)+RR)/G)),z0=Math.max(0,Math.floor((Math.min(a.z,b.z)-RR)/G)),z1=Math.min(NZ-1,Math.ceil((Math.max(a.z,b.z)+RR)/G));
    const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,ax=a.x,az=a.z,R2=RR*RR*(1+1e-9);
    for(let j=z0;j<=z1;j++)for(let ii=x0;ii<=x1;ii++){const x=ii*G,z=j*G;let t=((x-ax)*dx+(z-az)*dz)/l2;t=t<0?0:t>1?1:t;const ex=x-ax-dx*t,ez=z-az-dz*t,d2=ex*ex+ez*ez;if(d2>R2)continue;const d=Math.sqrt(d2);if(d>RR)continue;const k=j*NX+ii;if(ORIG[k]<.3)continue;
-    const y=a.y+(b.y-a.y)*t;if(d<=core){const wc=1/(1+d);SUM[k]+=y*wc;WT[k]+=wc}else{const w=Math.pow(1-(d-core)/tal,1.5);if(w>TW[k]){TW[k]=w;TY[k]=y}}}}}
+    const y=a.y+(b.y-a.y)*t;if(d<=core){const wc=1/Math.pow(1+d*.5,3);SUM[k]+=y*wc;WT[k]+=wc}else{const w=Math.pow(1-(d-core)/tal,1.5);if(w>TW[k]){TW[k]=w;TY[k]=y}}}}}
  // application : plateforme = moyenne pondérée des profils ; talus = mélange avec le terrain naturel
  let n=0;for(let k=0;k<SUM.length;k++){let v;if(WT[k]>0)v=SUM[k]/WT[k];else if(TW[k]>0)v=ORIG[k]*(1-TW[k])+TY[k]*TW[k];else continue;H0[k]=v;Hh[k]=v;n++}
- /* les profils en long ne servent plus qu’aux viaducs : on libère les autres (70 Mo) */setTimeout(()=>{for(const e of RD.edges)if(e.prof&&!e.prof.some(q=>q.v||q.u))e.prof=null},0);R7.stats.imprintMs=Math.round(performance.now()-t0);R7.stats.cells=n};
+ /* les profils en long ne servent plus qu’aux ouvrages : on libère les autres (70 Mo) */setTimeout(()=>{for(const e of RD.edges)if(e.prof&&!e.prof.some(q=>q.v||q.u||q.w))e.prof=null},0);R7.stats.imprintMs=Math.round(performance.now()-t0);R7.stats.cells=n};
 
 /* ---------- audit : un point par mètre sur toutes les routes ---------- */
 R7.audit=function(){/* reproduit la chaussée dessinée : morceaux de 3 m au plus, chaque bord à sa propre hauteur */let n=0,under=0,far=0,max=0,wet=0;const bad=[];

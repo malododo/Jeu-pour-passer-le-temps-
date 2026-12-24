@@ -45,8 +45,8 @@ function edgeAt(e,s){const P=e.pts;let acc=0;for(let i=1;i<P.length;i++){const a
 {const _so=sceneObjs;sceneObjs=function(){const o=_so();if(MOD.feu&&RD.nodes&&RD.nodes.length){try{rueBuild();rueFrame(1/30)}catch(e){console.error(e)}if(E.cam.dist<=1300){o.push({m:MOD.feu,shadow:true},{m:MOD.stopS,shadow:false},{m:MOD.banc,shadow:false},{m:MOD.morris,shadow:true});
   if(RUE.pm)for(const m of RUE.pm)if(m)o.push({m,shadow:true});if(RUE.pedN&&RUE.pedM)o.push({m:RUE.pedM,shadow:false},...(RUE.pedF?[{m:RUE.pedF,shadow:false}]:[]))}}return o}}
 /* aucun arbre sur une chaussée ou dans un carrefour : chaque arbre est testé contre les vrais bords des routes */
-function treesOffRoads(){const key=RD.edges.length+':'+RD.edges.filter(e=>e.cut).length+':'+W.trees.length;if(treesOffRoads.k===key&&treesOffRoads.t===W.trees)return false;treesOffRoads.k=key;treesOffRoads.t=W.trees;
- const CS=24,grid=new Map(),RW=e=>(e.av?5.4:e.kind==='rue'?3.6:3.1)+.9;
+function treesOffRoads(){const key=RD.edges.length+':'+RD.edges.filter(e=>e.cut).length+':'+W.trees.length+(year()>=1960?year()>=1975?2:1:0);if(treesOffRoads.k===key&&treesOffRoads.t===W.trees)return false;treesOffRoads.k=key;treesOffRoads.t=W.trees;
+ const CS=24,grid=new Map(),RW=e=>(e.av?5.4:e.kind==='rue'?3.6:RDhw(e,3.1))+(RDauto(e)?3.4:.9);
  for(const e of RD.edges){if(!e.on||e.cut||e.dead)continue;const w=RW(e);for(let i=1;i<e.pts.length;i++){const a=e.pts[i-1],b=e.pts[i],x0=Math.floor((Math.min(a.x,b.x)-w)/CS),x1=Math.floor((Math.max(a.x,b.x)+w)/CS),z0=Math.floor((Math.min(a.z,b.z)-w)/CS),z1=Math.floor((Math.max(a.z,b.z)+w)/CS);
   for(let gx=x0;gx<=x1;gx++)for(let gz=z0;gz<=z1;gz++){const k=gx*100000+gz;let L=grid.get(k);if(!L)grid.set(k,L=[]);L.push(a.x,a.z,b.x,b.z,w)}}}
  let n=0;for(const t of W.trees){if(t.ok===false)continue;const L=grid.get(Math.floor(t.x/CS)*100000+Math.floor(t.z/CS));if(!L)continue;

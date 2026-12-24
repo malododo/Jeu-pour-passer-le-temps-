@@ -18,13 +18,15 @@ function sampleBz(p){const ch=Math.hypot(p[3][0]-p[0][0],p[3][1]-p[0][1])+Math.h
  for(let i=0;i<=N;i++){const t=i/N,q=bz(p,t),d=bzd(p,t),l=Math.hypot(d[0],d[1])||1;if(i)s+=Math.hypot(q[0]-px,q[1]-pz);px=q[0];pz=q[1];out.push({x:q[0],z:q[1],t,s,tx:d[0]/l,tz:d[1]/l,y:0,h0:0,br:false})}return out}
 function minRadius(sm){let r=1e9;for(let i=2;i<sm.length-2;i++){const a=sm[i-2],b=sm[i+2];const da=Math.atan2(b.tz,b.tx)-Math.atan2(a.tz,a.tx);const ang=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));if(ang<1e-4)continue;r=Math.min(r,(b.s-a.s)/ang)}return r}
 /* profil en long : suit le relief, pente limitée, tablier au-dessus de l'eau */
-function profile(sm,ya,yb,flat){const n=sm.length,L=sm[n-1].s;
+function profile(sm,ya,yb,flat,pm){const n=sm.length,L=sm[n-1].s,moy=Math.abs(ya-yb)/(L||1);if(!flat&&moy>GRADE+.002)return false;/* pente douce si possible, jamais de marche : tout le profil respecte la même limite */const g=Math.min(GRADE,Math.max(pm||.05,moy*1.12+.002));
  for(const q of sm){q.h0=W.h0At(q.x,q.z);q.tg=flat?ya+(yb-ya)*q.s/L:Math.max(q.h0,0)+.25}
  const R=Math.min(40,Math.max(8,(n/6)|0)),tg=sm.map((q,i)=>{let a=0,w=0;for(let j=Math.max(0,i-R);j<=Math.min(n-1,i+R);j++){a+=sm[j].tg;w++}return a/w});
- for(let i=0;i<n;i++){const q=sm[i],s=q.s;let lo=Math.max(ya-GRADE*s,yb-GRADE*(L-s)),hi=Math.min(ya+GRADE*s,yb+GRADE*(L-s));
-  if(q.h0<.4&&s>4&&s<L-4)lo=Math.max(lo,3.4);if(lo>hi+.05)return false;q.lo=lo;q.hi=hi;q.y=Math.max(lo,Math.min(hi,tg[i]))}
+ for(let i=0;i<n;i++){const q=sm[i],s=q.s;q.hi=Math.min(ya+g*s,yb+g*(L-s));q.lo=Math.max(ya-g*s,yb-g*(L-s));if(q.h0<.4&&s>4&&s<L-4)q.lo=Math.max(q.lo,3.4)}
+ for(let i=1;i<n;i++)sm[i].lo=Math.max(sm[i].lo,sm[i-1].lo-g*(sm[i].s-sm[i-1].s));for(let i=n-2;i>=0;i--)sm[i].lo=Math.max(sm[i].lo,sm[i+1].lo-g*(sm[i+1].s-sm[i].s));
+ for(let i=0;i<n;i++){const q=sm[i];q.lo=Math.min(q.lo,q.hi);q.y=Math.max(q.lo,Math.min(q.hi,tg[i]))}
  sm[0].y=ya;sm[n-1].y=yb;
- for(let it=0;it<4;it++)for(let i=1;i<n-1;i++){const v=(sm[i-1].y+sm[i].y*2+sm[i+1].y)/4;sm[i].y=Math.max(sm[i].lo,Math.min(sm[i].hi,v))}
+ for(let it=0;it<6;it++){for(let i=1;i<n-1;i++){const v=(sm[i-1].y+sm[i].y*2+sm[i+1].y)/4;sm[i].y=Math.max(sm[i].lo,Math.min(sm[i].hi,v))}
+  if(!flat){for(let i=1;i<n;i++){const d=g*(sm[i].s-sm[i-1].s);sm[i].y=Math.max(sm[i-1].y-d,Math.min(sm[i-1].y+d,sm[i].y))}for(let i=n-2;i>=0;i--){const d=g*(sm[i+1].s-sm[i].s);sm[i].y=Math.max(sm[i+1].y-d,Math.min(sm[i+1].y+d,sm[i].y))}sm[0].y=ya;sm[n-1].y=yb}}
  for(const q of sm){q.br=q.h0<.4||q.y-q.h0>5;q.tn=!q.br&&q.h0-q.y>TDEPTH}
  // pas de tunnel trop court : on le remplace par une tranchée
  for(let i=0;i<n;){if(!sm[i].tn){i++;continue}let j=i;while(j<n&&sm[j].tn)j++;if(sm[Math.min(n-1,j)].s-sm[i].s<30)for(let k=i;k<j;k++)sm[k].tn=false;i=j}
@@ -253,13 +255,13 @@ function autoPlan(A,B,o){
   if(W.inds.some(d=>Math.abs(d.x-x)<62&&Math.abs(d.z-z)<62&&Math.hypot(d.x-x,d.z-z)<62))return 1e9;if(inStation(x,z,14))return 1e9;if(W.marks.some(m=>Math.hypot(m.x-x,m.z-z)<45))return 1e9;
   for(const t of W.towns){if(Math.abs(t.x-x)>t.Rs||Math.abs(t.z-z)>t.Rs)continue;const d=Math.hypot(t.x-x,t.z-z);if(d<t.Rs*.75)c+=6*(1-d/(t.Rs*.75))+2}if(nearTrack(x,z,8))c+=3;return c};
  const si=Math.floor(PA.x/CS)+Math.floor(PA.z/CS)*GW,ti=Math.floor(PB.x/CS)+Math.floor(PB.z/CS)*GW,g=new Float32Array(GW*GH).fill(1e18),fr=new Int32Array(GW*GH).fill(-1),cc=new Float32Array(GW*GH).fill(-1),hp=[[0,si]];g[si]=0;
- const cget=i=>{if(cc[i]<0)cc[i]=cost(i);return cc[i]};
+ const HA=new Float32Array(GW*GH).fill(-99),alt=i=>{if(HA[i]===-99)HA[i]=W.h0At((i%GW)*CS+CS/2,((i/GW)|0)*CS+CS/2);return HA[i]};const cget=i=>{if(cc[i]<0)cc[i]=cost(i);return cc[i]};
  const push=(f,i)=>{hp.push([f,i]);let k=hp.length-1;while(k>0){const p=(k-1)>>1;if(hp[p][0]<=hp[k][0])break;[hp[p],hp[k]]=[hp[k],hp[p]];k=p}};
  const pop=()=>{const t=hp[0],l=hp.pop();if(hp.length){hp[0]=l;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<hp.length&&hp[a][0]<hp[m][0])m=a;if(b<hp.length&&hp[b][0]<hp[m][0])m=b;if(m===k)break;[hp[m],hp[k]]=[hp[k],hp[m]];k=m}}return t};
  const tx=ti%GW,tz=(ti/GW)|0;let it=0;/* estimation pondérée : la recherche file vers l'arrivée au lieu d'explorer toute la montagne */const HW=(W.gv|0)>=6?1.5:1;
  while(hp.length&&it++<2500000){const[f,i]=pop();if(i===ti)break;const x=i%GW,z=(i/GW)|0;if(f-HW*Math.hypot(x-tx,z-tz)>g[i]+1e-3)continue;
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;const nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=GW||nz>=GH)continue;const ni=nz*GW+nx;let c=cget(ni);if(c>=1e9&&(W.gv|0)>=6&&(Math.hypot(nx-tx,nz-tz)<4||Math.hypot(nx-(si%GW),nz-((si/GW)|0))<4))c=6;/* abords immédiats des gares : jamais enfermés */if(c>=1e9&&ni!==ti)continue;
-   const ng=g[i]+Math.hypot(dx,dz)*c;if(ng<g[ni]){g[ni]=ng;fr[ni]=i;push(ng+HW*Math.hypot(nx-tx,nz-tz),ni)}}}
+   const dl=Math.hypot(dx,dz),ha=alt(i),hb=alt(ni),pe=ha<.4||hb<.4?0:Math.abs(hb-ha)/(dl*CS);const ng=g[i]+dl*(c+Math.max(0,pe-.04)*90);if(ng<g[ni]){g[ni]=ng;fr[ni]=i;push(ng+HW*Math.hypot(nx-tx,nz-tz),ni)}}}
  if(fr[ti]<0&&si!==ti)return{ok:false,why:'Aucun passage trouvé entre ces gares'+(window.__dbgT?' ['+it+'/'+hp.length+']':''),lanes:[],cost:0};
  let path=[];let k=ti;while(k!==si&&k>=0){path.push({x:(k%GW)*CS+CS/2,z:((k/GW)|0)*CS+CS/2});k=fr[k]}path.reverse();
  let pts=[PA,...path.slice(1,-1),PB];
@@ -267,7 +269,7 @@ function autoPlan(A,B,o){
  let res=null;
  for(const step of[160,240,360,520,99999]){
   const wp=[ca,PA];let acc=0;for(let i=1;i<pts.length-1;i++){acc+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z);if(acc>=step&&Math.hypot(pts[i].x-PB.x,pts[i].z-PB.z)>step*.6){wp.push(pts[i]);acc=0}}wp.push(PB,cb);
-  const r2=chainPlan(wp,{x:ea.dx,z:ea.dz},{x:-eb.dx,z:-eb.dz},la,lb,count,o);r2.mr=Math.min(...r2.lanes.map(l=>l.minR));
+  let r2=chainPlan(wp,{x:ea.dx,z:ea.dz},{x:-eb.dx,z:-eb.dz},la,lb,count,{...o,pm:.045});/* d'abord 4,5 %, puis ce que la montagne impose */for(const pm of[.065,.085])if(!r2.ok&&/Pente/.test(r2.why))r2=chainPlan(wp,{x:ea.dx,z:ea.dz},{x:-eb.dx,z:-eb.dz},la,lb,count,{...o,pm});r2.mr=Math.min(...r2.lanes.map(l=>l.minR));
   if(!res||(r2.ok&&!res.ok)||(r2.ok===res.ok&&r2.mr>res.mr*1.15))res=r2}
  return res}
 function chainPlan(wp,t0,tN,la,lb,count,o){
@@ -276,10 +278,10 @@ function chainPlan(wp,t0,tN,la,lb,count,o){
  const oA=offs(la,wp[0],T[0]),oB=offs(lb,wp[n-1],T[n-1]),std=[];for(let k=0;k<count;k++)std.push((k-(count-1)/2)*LANE);
  // hauteurs du centre avec pente limitée
  const cum=[0];for(let i=1;i<n;i++)cum.push(cum[i-1]+Math.hypot(wp[i].x-wp[i-1].x,wp[i].z-wp[i-1].z));
- const ys=wp.map(p=>nodeY(p.x,p.z));ys[0]=la[0].y;ys[n-1]=lb[0].y;const g=GRADE*.85;
+ const ys=wp.map(p=>nodeY(p.x,p.z));ys[0]=la[0].y;ys[n-1]=lb[0].y;for(let i=1;i<n-1;i++)if(W.h0At(wp[i].x,wp[i].z)<.4)ys[i]=Math.max(ys[i],3.4);const g=o.pm||GRADE*.85;
  for(let i=1;i<n-1;i++)ys[i]=Math.min(ys[i],ys[i-1]+g*(cum[i]-cum[i-1]));for(let i=n-2;i>0;i--)ys[i]=Math.min(ys[i],ys[i+1]+g*(cum[i+1]-cum[i]));
  for(let i=1;i<n-1;i++)ys[i]=Math.max(ys[i],ys[i-1]-g*(cum[i]-cum[i-1]));for(let i=n-2;i>0;i--)ys[i]=Math.max(ys[i],ys[i+1]-g*(cum[i+1]-cum[i]));
- for(let i=1;i<n-1;i++)if(W.h0At(wp[i].x,wp[i].z)<.4)ys[i]=Math.max(ys[i],3.4);
+
  const res={lanes:[],cost:0,ok:true,why:'',auto:true,o:{...o}},tc=TTYPE[o.type].c+(o.elec?ELEC.c:0);
  for(let k=0;k<count;k++){
   const off=i=>i===0?oA[k]:i===n-1?oB[k]:std[k];
@@ -288,7 +290,7 @@ function chainPlan(wp,t0,tN,la,lb,count,o){
    const p=[p0,[p0[0]+T[i][0]*d,p0[1]+T[i][1]*d],[p3[0]-T[i+1][0]*d,p3[1]-T[i+1][1]*d],p3];
    const na=i===0?la[k]:null,nb=i===n-2?lb[k]:null,ya=i===0?la[k].y:ys[i],yb=i===n-2?lb[k].y:ys[i+1];
    const sm=sampleBz(p),len=sm[sm.length-1].s,ln={p,na,nb,ts:T[i],te:T[i+1],ya,yb,sm,len,ok:true,why:''};
-   if(!profile(sm,ya,yb,o.flat)){ln.ok=false;ln.why='Pente trop forte'}const mr=minRadius(sm);ln.minR=mr;if(mr<RMIN){ln.ok=false;ln.why='Courbe trop serrée'}
+   if(!profile(sm,ya,yb,o.flat,o.pm)){ln.ok=false;ln.why='Pente trop forte'}const mr=minRadius(sm);ln.minR=mr;if(mr<RMIN){ln.ok=false;ln.why='Courbe trop serrée'}
    for(const q of sm){if(W.inds.some(dd=>Math.hypot(dd.x-q.x,dd.z-q.z)<50)){ln.ok=false;ln.why='Une industrie bloque le tracé';break}
     if(q.s>3&&q.s<len-3&&inStation(q.x,q.z,1)){ln.ok=false;ln.why='Une gare bloque le tracé';break}}
    let br=0,tn=0;for(let j=1;j<sm.length;j++){if(sm[j].br)br+=sm[j].s-sm[j-1].s;if(sm[j].tn)tn+=sm[j].s-sm[j-1].s}ln.tun=tn;ln.cost=len*tc+br*BRIDGE_C+tn*TUNNEL_C;res.cost+=ln.cost;res.lanes.push(ln);if(!ln.ok&&res.ok){res.ok=false;res.why=ln.why}}}

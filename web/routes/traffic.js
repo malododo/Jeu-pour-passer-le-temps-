@@ -21,4 +21,4 @@ function carPos(c,d){const C_=c.cum,P=c.P;let lo=0,hi=C_.length-1;d=Math.max(0,M
  const a=P[lo],b=P[hi],k=(d-C_[lo])/((C_[hi]-C_[lo])||1);return{x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k}}
 function trafficMats(){const K=MOD.cars.length,n=new Array(K).fill(0);for(const c of TRF.cars)n[c.k]++;for(let k=0;k<K;k++)E.inst(MOD.cars[k],n[k]);const m=new Float32Array(16);
  for(const c of TRF.cars){const L=typeof V11!=='undefined'&&V11.L?V11.long(c.k):c.k===0?5.5:c.k<4?4:4.8,q=carPos(c,c.F-L*.4),f=carPos(c,c.F),r=carPos(c,c.F-L);let dx=f.x-r.x,dz=f.z-r.z;if(Math.hypot(dx,dz)<.01){dx=1;dz=0}
-  M4.basis(q.x,RD.y(q.x,q.z),q.z,dx,0,dz,1,m);E.put(MOD.cars[c.k],m,c.col[0],c.col[1],c.col[2],1)}for(let k=0;k<K;k++)E.flush(MOD.cars[k])}
+  PONT.haut=c.hy==null||c.hP!==c.P?null:c.hy;const yq=RD.y(q.x,q.z);PONT.haut=yq;const yf=RD.y(f.x,f.z),yr=RD.y(r.x,r.z);PONT.haut=null;c.hy=yq;c.hP=c.P;M4.basis(q.x,(yq+Math.max(yq,(yf+yr)/2))/2,q.z,dx,Math.max(-.35,Math.min(.35,(yf-yr)/(Math.hypot(dx,dz)||1)))*Math.hypot(dx,dz),dz,1,m);E.put(MOD.cars[c.k],m,c.col[0],c.col[1],c.col[2],1)}for(let k=0;k<K;k++)E.flush(MOD.cars[k])}
