@@ -20,7 +20,7 @@ PONT.model=sp=>{if(sp.tunnel)return'tunnel';const q=sp.S[sp.S.length>>1],reg=typ
  /* jamais deux ponts de la même famille côte à côte */const p=vus.filter(v=>hy(v.x-q.x,v.z-q.z)<520).map(v=>v.m),m=C.find(c=>!p.includes(c))||C[0];vus.push({x:q.x,z:q.z,m});return m};
 /* nombre de travées toujours impair : le milieu du fleuve reste libre pour les bateaux */
 PONT.imp=v=>{let n=Math.max(1,Math.round(v));if(n%2===0)n=v>n?n+1:n-1;return n};PONT.nba=(sp,m)=>m==='viaduc'||m==='viaducb'?Math.max(1,Math.round(sp.L/16)):PONT.imp(sp.L/20);
-/* une pile ne se pose jamais sur une route qui passe dessous */PONT.gene=(q,id)=>{const s=RD.snap(q.x,q.z,9);if(!s)return false;for(const e of RD.edges)if(e.id!==id&&!e.dead&&e.on&&!e.cut){const m=e.pts[e.pts.length>>1];if(Math.abs(m.x-q.x)>e.len||Math.abs(m.z-q.z)>e.len)continue;for(const p of e.pts)if(hy(p.x-q.x,p.z-q.z)<7)return true}return false};
+/* une pile ne se pose jamais sur une route qui passe dessous */{let MC=new Map(),src=null;PONT.gene=(q,id)=>{if(src!==PONT.spans){if(MC.size>4000)MC.clear();src=PONT.spans}const k=Math.round(q.x)*40000+Math.round(q.z);let r=MC.get(k);if(r!==undefined)return r;r=false;for(const e of SLOT7.pres(q.x,q.z,900)){if(e.id===id||e.dead||e.cut)continue;const P=e.pts;if(Math.abs(P[0].x-q.x)>e.len+8||Math.abs(P[0].z-q.z)>e.len+8)continue;for(let m=0;m<P.length;m++)if(Math.abs(P[m].x-q.x)<7&&Math.abs(P[m].z-q.z)<7){r=true;break}if(r)break}MC.set(k,r);return r}}
 const K=c=>C(c),po=(g,a,b,r,c,n)=>MK.poutre(g,a,b,r,K(c));
 const lit=(x,z)=>Math.min(-1,W.hAt(x,z)),ang=n=>-Math.atan2(n[0],-n[1]);
 /* 5.12 : murs de culée jusqu'au sol, des deux côtés, et mur de front face à l'eau */
