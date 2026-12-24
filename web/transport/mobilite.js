@@ -28,7 +28,7 @@ function mobCompute(){const stops=mobStops(),key=stops.map(s=>s.id+':'+(s.served
    for(const[s,f]of fs){const m=MOB.stops.get(s.id),p=cap*F*f/sum;m.pop+=p;m.cen+=p*cen;m.byTown.set(ti,(m.byTown.get(ti)||0)+p)}}
   t.cov=tot?covPop/tot:0});
  // attraits touristiques : monuments et plages à moins de 600 m d'un arrêt
- for(const mk of W.marks){for(const s of stops){if(Math.hypot(s.x-mk.x,s.z-mk.z)<600){const m=MOB.stops.get(s.id);if(m)m.tou+=['plage','port','cathedrale','notredame','tour_fer','basilique','chateau','arenes','opera','abbaye'].includes(mk.type)?400:120}}}
+ for(const mk of W.marks){if(mk.aero){/* un aéroport ouvert remplit les arrêts tout proches, comme une petite ville */const y=year();if(y<mk.y0||mk.y1&&y>=mk.y1||mk.fer&&y>=1975||/musee/.test(mk.type))continue;const F=[mk.x+Math.sin(mk.ry)*96+Math.cos(mk.ry)*20,mk.z+Math.cos(mk.ry)*96-Math.sin(mk.ry)*20],p=mk.type==='aero_pre'?250:y<1960?1400:4200,ti=W.towns.findIndex(t=>t.name===mk.town);for(const s of stops)if(Math.hypot(s.x-F[0],s.z-F[1])<420){const m=MOB.stops.get(s.id);if(m){m.pop+=p;m.cen+=p*.5;m.tou+=p*.6;if(ti>=0)m.byTown.set(ti,(m.byTown.get(ti)||0)+p)}}continue}for(const s of stops){if(Math.hypot(s.x-mk.x,s.z-mk.z)<600){const m=MOB.stops.get(s.id);if(m)m.tou+=['plage','port','cathedrale','notredame','tour_fer','basilique','chateau','arenes','opera','abbaye'].includes(mk.type)?400:120}}}
  // qualité (fréquence) et destinations accessibles
  const lineOf=new Map();for(const l of G.lines){const T=lineTiming(l);l.tm=T;for(const id of l.stops){(lineOf.get(id)||lineOf.set(id,[]).get(id)).push(l)}}
  const attr=id=>{const m=MOB.stops.get(id);if(!m)return 0;return m.pop*(1+1.2*(m.pop?m.cen/m.pop:0))+m.tou};

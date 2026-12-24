@@ -69,7 +69,7 @@ RD.ilots=function(){const N=this.nodes,E=this.edges,on=id=>{const e=E[id];return
  const P=C.filter(c=>c.len<1500);if(!P.length)return 0;const pl=new Set();for(const t of W.towns){const n=townCount(t);for(let k=0;k<n;k++)if(!t.blocked.has(k)&&t.slots[k])pl.add(t.slots[k].e)}for(const s of this.stops.values())if(s.e!=null)pl.add(s.e);let nb=0,rel=0;
  for(const c of P){const L=new Set();for(const u of c.n)for(const id of N[u].e)if(on(id))L.add(id);if([...L].some(id=>E[id].user||E[id].riv||E[id].isl))continue;
   const D=new Map(),F=new Map(),Q=[];for(const u of c.n){D.set(u,0);Q.push(u)}let but=-1,g=0;while(Q.length&&g++<600){let b=0;for(let i=1;i<Q.length;i++)if(D.get(Q[i])<D.get(Q[b]))b=i;const u=Q[b];Q[b]=Q[Q.length-1];Q.pop();if(comp[u]>=0&&comp[u]!==c.k){but=u;break}const d=D.get(u);if(d>700)break;for(const id of N[u].e){const f=E[id];if(!f||f.dead||f.cut)continue;const o=f.a===u?f.b:f.a,q=d+f.len;if(!D.has(o)||q<D.get(o)){if(!D.has(o))Q.push(o);D.set(o,q);F.set(o,id)}}}
-  const hab=[...L].some(id=>pl.has(id));if(but>=0&&(hab||D.get(but)<120)){let u=but,z=0;while(comp[u]!==c.k&&z++<80){const f=E[F.get(u)];f.on=true;if(f.kind==='rue')f.ever=true;u=f.a===u?f.b:f.a}rel++}else if(!hab){for(const id of L){E[id].on=false;E[id].ever=false}nb++}}
+  const hab=[...L].some(id=>pl.has(id)||E[id].quart);if(but>=0&&(hab||D.get(but)<120)){let u=but,z=0;while(comp[u]!==c.k&&z++<80){const f=E[F.get(u)];f.on=true;if(f.kind==='rue')f.ever=true;u=f.a===u?f.b:f.a}rel++}else if(!hab){for(const id of L){E[id].on=false;E[id].ever=false}nb++}}
  RD.ilotStat={fermes:nb,relies:rel,groupes:C.length};return nb+rel};
 {const _a=RD.activate2;RD.activate2=function(){const r=_a.apply(this,arguments);if(W.gv>=7&&this.ilots())this.mkGrid();return r}}
 })();

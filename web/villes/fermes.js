@@ -20,7 +20,7 @@ function farmBuild(){const key=RD.edges.length+':'+TK.segs.size+':'+TK.sts.size;
  const L={A:[],B:[],C:[],V:[]},hs=n=>{let h=n*2654435761>>>0;h^=h>>>15;return(h%10000)/10000};
  const ok=(x,z,r)=>{if(x<80||z<80||x>WD.MW-80||z>WD.MD-80)return false;const h=W.h0At(x,z);if(h<1.5)return false;
   for(const t of W.towns)if(Math.hypot(t.x-x,t.z-z)<t.Rs*1.3+60)return false;for(const d of W.inds)if(Math.hypot(d.x-x,d.z-z)<160)return false;
-  for(const m of W.marks)if(Math.hypot(m.x-x,m.z-z)<70)return false;if(RD.near(x,z,r))return false;if(typeof nearTrackSample==='function'&&nearTrackSample(x,z,r+8))return false;if(inStation(x,z,30))return false;
+  for(const m of W.marks)if(Math.hypot(m.x-x,m.z-z)<70)return false;if(typeof AERO17!=='undefined'&&AERO17.dans(x,z,40))return false;if(RD.near(x,z,r))return false;if(typeof nearTrackSample==='function'&&nearTrackSample(x,z,r+8))return false;if(inStation(x,z,30))return false;
   let mx=0;for(const[a,b]of[[r,0],[-r,0],[0,r],[0,-r]])mx=Math.max(mx,Math.abs(W.h0At(x+a,z+b)-h));return mx<2.5};
  for(const e of RD.edges){if(e.dead||e.cut||e.kind!=='route')continue;const P=e.pts;let acc=hs(e.id)*360;
   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=Math.hypot(b.x-a.x,b.z-a.z)||1;acc+=l;if(acc<380)continue;acc=0;const u=hs(e.id*31+i),sd=u<.5?1:-1,nx=-(b.z-a.z)/l*sd,nz=(b.x-a.x)/l*sd,d=26+u*30,x=b.x+nx*d,z=b.z+nz*d;

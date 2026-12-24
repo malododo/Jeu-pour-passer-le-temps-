@@ -26,7 +26,7 @@ ASSISE.points=function(){PONT.analyse(false);const R=[];for(const e of RD.edges)
   if(S.length<2)continue;PONT.ici=e.id;for(const q of S){const y=PONT.deckAt(q.x,q.z);if(y!=null)q.p=1;else if(W.h0At(q.x,q.z)<1.3)q.eau=1;/* rue au bord de l'eau, sans pont : elle a toujours un sol sec */if(y!=null&&!PONT.tunAt(q.x,q.z))q.pl=y-.12}PONT.ici=-1;
   if(e.prof)for(const r of e.prof)if(r.v||r.u){const i=Math.round(r.s/c*(S.length-1));for(let k=-2;k<=2;k++)if(S[i+k])S[i+k].p=1}
   R.push([e,S,hwd(e)])}return R};
-ASSISE.faire=function(it=window.__atelier?500:40){ASSISE.replis();ASSISE.maisons();const t0=performance.now(),G=WD.G,NX=WD.NX,NZ=WD.NZ,H=W.Hh,n=NX*NZ,H1=Float32Array.from(H),M=new Uint8Array(n).fill(1);const R=ASSISE.points();
+ASSISE.faire=function(it=window.__atelier?500:40){ASSISE.replis();if(typeof QUART17!=='undefined'&&QUART17.L.length)try{QUART17.verif()}catch(e){console.error('quartiers',e)}ASSISE.maisons();const t0=performance.now(),G=WD.G,NX=WD.NX,NZ=WD.NZ,H=W.Hh,n=NX*NZ,H1=Float32Array.from(H),M=new Uint8Array(n).fill(1);const R=ASSISE.points();
  /* l'eau ne bouge pas, sauf la case qui porte la chaussée */for(let k=0;k<n;k++)if(H[k]<.45)M[k]=0;for(const[e,S,hw]of R)for(const q of S){if(q.p)continue;const r=hw+4;for(let j=Math.max(0,Math.ceil((q.z-r)/G));j<=Math.min(NZ-1,Math.floor((q.z+r)/G));j++)for(let i=Math.max(0,Math.ceil((q.x-r)/G));i<=Math.min(NX-1,Math.floor((q.x+r)/G));i++)if(!M[j*NX+i]&&hy(i*G-q.x,j*G-q.z)<r)M[j*NX+i]=1}
  /* une règle : deux points du sol, écart permis, force */let nb=0;for(const[,S]of R)nb+=S.length;const cap=nb*7,I=new Int32Array(cap*2),F=new Float32Array(cap*4),T=new Float32Array(cap*2);let m=0;
  const pt=(o,x,z)=>{x=cl(x/G,0,NX-1.001);z=cl(z/G,0,NZ-1.001);const i=x|0,j=z|0;I[o]=j*NX+i;F[o*2]=x-i;F[o*2+1]=z-j},reg=(ax,az,bx,bz,t,f)=>{pt(m*2,ax,az);pt(m*2+1,bx,bz);T[m*2]=t;T[m*2+1]=f;m++};
@@ -46,5 +46,5 @@ ASSISE.faire=function(it=window.__atelier?500:40){ASSISE.replis();ASSISE.maisons
  for(let p=0;p<14;p++){const D2=Float32Array.from(D);for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const k=j*NX+i;if(X[k]||H1[k]<.45)continue;const a=D[k-1],b=D[k+1],c=D[k-NX],d=D[k+NX];if(a||b||c||d)D2[k]=(a+b+c+d)*.245}D=D2}
  let ch=0;for(let k=0;k<n;k++){if(X[k]){if(M[k]&&H[k]<1.05&&H[k]!==H1[k])H[k]=Math.max(H[k],Math.min(1.05,Math.max(H1[k],1.05)));}else if(D[k])H[k]=H1[k]>=.45?Math.max(.5,H1[k]+D[k]):H1[k];if(Math.abs(H[k]-H1[k])>.02)ch++;if(W.H0!==H)W.H0[k]=H[k]}
  PONT.analyse(false);if(window.__atelier!==0)ASSISE.raides();if(PROM12.G)PROM12.prep();ASSISE.st.cases=ch;ASSISE.st.ms=Math.round(performance.now()-t0);console.log('assise '+JSON.stringify(ASSISE.st));return ASSISE.st};
-{const _g=W.gen;W.gen=function(){const r=_g.apply(this,arguments);if(W.gv>=7)try{ASSISE.faire()}catch(e){console.error('assise',e)}return r}}
+{const _g=W.gen;W.gen=function(){const r=_g.apply(this,arguments);if(W.gv>=7)try{ASSISE.faire()}catch(e){console.error('assise',e)}if(W.gv>=7&&typeof AERO17!=='undefined')try{AERO17.nettoie()}catch(e){console.error('aeroports',e)}return r}}
 })();
