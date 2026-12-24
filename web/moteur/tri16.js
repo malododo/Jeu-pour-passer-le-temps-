@@ -137,6 +137,8 @@ mat4 M=modelMatrix*I;vec3 s=normalize(transpose(mat3(M))*uS);vec3 p=position;flo
     if((C.hb===S0||C.dem===S0||C.hb!==-1&&f-C.s<=12)&&C.m){for(let i=0;i<C.R0.length;i+=2)fixe(C.R0[i],C.R0[i+1]);const b=C.m.geo.boundingSphere,o=b.center;if(E.vis(o.x,o.y,o.z,b.radius))pose(C.m,C);else st.cach++;continue}}
    if(C.m&&!prets(C)){const b=C.m.geo.boundingSphere,o=b.center;if(E.vis(o.x,o.y,o.z,b.radius))pose(C.m,C);for(let i=0;i<C.R0.length;i+=2)fixe(C.R0[i],C.R0[i+1]);continue}
    for(let i=1;i<C.n;i+=2)fixe(C.L[i-1],C.L[i])}
+  /* en conduite : les formes de l'endroit où l'auto sera dans quelques secondes sont relues d'avance, et gardées */
+  if(typeof DEVANT!=='undefined'&&DEVANT.p&&f%12===0){const[ax,az]=DEVANT.p;let n=0;const va=m=>{const o=m.geo.boundingSphere,r=o.radius,d=Math.max(0,hyp(o.center.x-ax,o.center.z-az)-r);if(d>D[1]*.8)return;const L=m.L,l=L?L[d<D[0]?0:1]:m,S=l.geo.userData.S;if(l.ote||S&&S.mort)return;if(l.geo.index){if(S)S.ut=DISQUE.t}else if(n++<6)DISQUE.veut(l)};for(const C of PT.values())if(C.f===f&&Math.abs(C.x-ax)<C.cp/2+D[1]&&Math.abs(C.z-az)<C.cp/2+D[1])for(let i=0;i<C.n;i+=2)va(C.L[i])}
   DISQUE.tour(f);
   for(const[k,g]of GR){if(g.f!==f){if(f-g.f>300){if(g.v)ote(g.v);GR.delete(k)}continue}let v=g.v;if(!v||v.icap<g.n||v.g0!==g.l.geo){if(v)ote(v);v=g.v=vueDe(g.l,Math.ceil(g.n*1.4)+4);v.q0=g.qui;g.sig=-1}
    if(g.sig!==g.h){g.sig=g.h;let o=0;const A=v.im.array,C=v.icA.array,P=g.P;for(let i=0;i<P.length;i+=3){const n=P[i+2];if(P[i].length===n*16){A.set(P[i],o*16);C.set(P[i+1],o*4)}else{A.set(P[i].subarray(0,n*16),o*16);C.set(P[i+1].subarray(0,n*4),o*4)}o+=n}v.ic=o;envoie(v)}

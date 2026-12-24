@@ -1,11 +1,7 @@
-/* FLUIDITÉ, réglages : trois qualités fixes, choisies par le joueur et jamais changées toutes seules ; compteur d'images ;
-   habitants et petit décor animé en option. */
+/* FLUIDITÉ, réglages : trois qualités fixes, choisies par le joueur et jamais changées toutes seules ; compteur d'images. */
 'use strict';
 const FLU={t:[],c:null,m:0,n:0};
 (function(){
-/* petits modèles vivants, coupés par défaut */
-const vie=()=>!!SET.vie;FLU.vie=vie;
-{const _p=pedMats;pedMats=function(dt){if(!vie()){if(MOD.ped&&MOD.ped.ic){E.inst(MOD.ped,1);E.flush(MOD.ped)}return}return _p.apply(this,arguments)};pedMats.dirty=true}
 /* compteur : moyenne sur une seconde, image la plus lente, blocages de plus de 50 ms depuis l'ouverture */
 const boite=()=>{let b=document.getElementById('cpt16');if(!b){b=document.createElement('div');b.id='cpt16';document.body.append(b)}return b};
 let av=0,d=[],bl=0,mn=999,t0=0;

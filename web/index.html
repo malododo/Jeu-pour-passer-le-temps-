@@ -37,7 +37,7 @@ body.dessin #dlg{background:rgba(59,36,20,.45)}
 <canvas id="gl"></canvas><canvas id="wx" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1"></canvas><canvas id="ov"></canvas><button id="phX" aria-label="Quitter le mode photo">✕ Quitter le mode photo</button>
 
 <style>
-#gl,#ov{position:fixed;inset:0;width:100%;height:100%;display:block}#gl{touch-action:none}#ov{pointer-events:none}
+#gl,#ov{position:fixed;inset:0;width:100%;height:100%;display:block}#der16{position:absolute;left:calc(252px + var(--sl));top:0;right:0;bottom:0;z-index:1;background:#bcd3e2 center/cover;pointer-events:none}#title.p13 #der16{display:none}#voile16{position:fixed;inset:0;z-index:2;background:center/cover;transition:opacity .5s;pointer-events:none}#gl{touch-action:none}#ov{pointer-events:none}
 #top{position:fixed;z-index:6;left:0;right:0;top:0;height:calc(var(--st) + 48px);padding:var(--st) calc(var(--sr) + 8px) 0 calc(var(--sl) + 8px);display:flex;align-items:center;gap:10px;background:var(--bar);box-shadow:0 2px 14px rgba(0,0,0,.3);font-family:'Barlow Condensed',sans-serif}
 #co{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;border-radius:10px;max-width:24vw}
 #co i{width:30px;height:30px;border-radius:8px;background:var(--co);display:grid;place-items:center;font:700 16px 'Barlow Condensed';color:#fff;font-style:normal;flex:none}
@@ -218,6 +218,7 @@ body.photo #phX{display:block;position:fixed;z-index:30;top:calc(var(--st) + 10p
 .jr p{margin:8px 0;font-size:15px;line-height:1.4}.jr p b{font-variant:small-caps;margin-right:4px}.jr .btn{font-family:inherit}
 </style>
 <div id="title">
+  <div id="der16" hidden></div><script>/* dernière image de la partie, affichée tout de suite pendant que le reste se charge */try{var q=localStorage.getItem('gd-image');if(q){var d=document.getElementById('der16');d.style.backgroundImage='url('+q+')';d.hidden=false}}catch(e){}</script>
   <div class="in">
     <h1>Grand<br>Départ</h1>
     <p>Cent ans de voyages, 1900 à 2000</p>
@@ -333,7 +334,7 @@ window.__threeReady=true;
 <script src="transport/autos11.js"></script>
 <script src="transport/bus11.js"></script>
 <script src="transport/metro11.js"></script>
-<script src="transport/bateaux11.js"></script>
+<script src="transport/bateaux11.js"></script><script src="transport/visibles16.data.js"></script><script src="transport/visibles16.js"></script>
 <script src="villes/flotte11.js"></script>
 <script src="bati/gares11.js"></script>
 <script src="bati/gares12.js"></script>
@@ -347,7 +348,7 @@ window.__threeReady=true;
 <script src="villes/bois11.js"></script>
 <script src="villes/cours11.js"></script>
 <script src="transport/cables11.js"></script><script src="simulation/monde12.js"></script><script src="histoire/chapitres13.js"></script><script src="histoire/recit13.js"></script><script src="histoire/confort13.js"></script><script src="histoire/lignes13.js"></script><script src="interface/images14.js"></script><script src="interface/fluide16.js"></script>
-<script src="interface/ui14.js"></script><script src="interface/conduite15.js"></script><script src="interface/voiture15.js"></script><script src="moteur/carte16.js"></script>
+<script src="interface/ui14.js"></script><script src="interface/conduite15.js"></script><script src="interface/voiture15.js"></script><script src="interface/repos16.js"></script><script src="moteur/carte16.js"></script>
 
 
 <style id="hudB">

@@ -9,7 +9,7 @@ for(const id in PL)if(VEHI[id]){VEHI[id].cap=PL[id];VEHI[id].cg='pax'}
 TR11.auto=id=>id in PL;
 /* mise à l'échelle : le dessin garde ses cotes réelles, le jeu le réduit */
 for(const v of VEH){v.len0=v.len;v.len=Math.round(v.len*ECH*100)/100}
-{const _g=vehGeo;vehGeo=function(v){const g=_g(v.len0?{...v,len:v.len0}:v);if(v.len0)for(let i=0;i<g.p.length;i++)g.p[i]*=ECH;return g}}
+{const _g=vehGeo;vehGeo=function(v){RBL=1;let g;try{g=_g(v.len0?{...v,len:v.len0}:v)}finally{RBL=0}if(v.len0)for(let i=0;i<g.p.length;i++)g.p[i]*=ECH;return g}}
 TR11.modele=id=>vehGeo(VEHI[id]||{id,len:26});
 /* rails et caténaire à la même échelle */
 PROF.r1=PROF.r1.map(q=>[q[0]+.04,q[1]]);PROF.r2=PROF.r2.map(q=>[q[0]-.04,q[1]]);PROF.wire=PROF.wire.map(q=>[q[0],4.72]);

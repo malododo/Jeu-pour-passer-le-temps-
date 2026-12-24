@@ -9,7 +9,7 @@ let pedT=0;
 function pedMats(dt){if(!MOD.ped)return;pedT-=dt;if(pedT>0&&!pedMats.dirty)return;pedT=.6;pedMats.dirty=false;
  const c=E.cam,far=c.dist>1100;if(far){E.inst(MOD.ped,1);E.flush(MOD.ped);return}
  const list=[],R=Math.max(700,c.dist*1.4);
- for(const st of RD.stops.values()){if(st.m)continue;if(Math.abs(st.x-c.tx)>R||Math.abs(st.z-c.tz)>R)continue;const n=Math.min(9,Math.ceil((st.cargo.pax||0)/6));if(!n)continue;
+ for(const st of RD.stops.values()){if(st.m)continue;if(Math.abs(st.x-c.tx)>R||Math.abs(st.z-c.tz)>R)continue;/* de 1 à 8 personnes debout par arrêt */const n=Math.max(1,Math.min(8,Math.ceil((st.cargo.pax||0)/8)));
   const nx=-Math.sin(st.ang),nz=Math.cos(st.ang),dx=Math.cos(st.ang),dz=Math.sin(st.ang);
   for(let k=0;k<n;k++){const h=hh(st.id*31+k*7),u=(k-(n-1)/2)*1.05+(h-.5)*.4,v=8.2+hh(st.id+k*13)*1.6,x=st.x+nx*v+dx*u,z=st.z+nz*v+dz*u;list.push([x,RD.y(x,z),z,h])}}
  for(const st of TK.sts.values()){if(Math.abs(st.x-c.tx)>R||Math.abs(st.z-c.tz)>R)continue;const n=Math.min(24,Math.ceil((st.cargo.pax||0)/12));if(!n)continue;

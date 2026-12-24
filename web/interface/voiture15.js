@@ -42,7 +42,9 @@ const pas=dt=>{const k=K(),M=k.M;if(hy(k.x-k.ox,k.z-k.oz)>60||k.oy!==year())auto
  if(hit){const vi=Math.abs(k.v);if(vi>5&&hit>.5){try{vib(30)}catch(e){}k.ch=E.time}k.v*=hit>.7?-.18:1-Math.min(.9,hit*dt*9)}
  const X=WD.MW-60,Z=WD.MD-60;if(eau(k.x,k.z)||k.x<60||k.z<60||k.x>X||k.z>Z){k.x=x0;k.z=z0;k.v*=-.25;if(!k.eau||E.time-k.eau>4){k.eau=E.time;C15.dire('La route s’arrête ici','Fais demi-tour.')}}
  /* assiette : hauteur aux deux essieux */const em=M.L*.32,ya=sol(k,k.x+Math.cos(k.h)*em,k.z+Math.sin(k.h)*em),yb=sol(k,k.x-Math.cos(k.h)*em,k.z-Math.sin(k.h)*em),y=(ya+yb)/2,p=Math.atan2(ya-yb,2*em);if(k.y==null){k.y=y;k.pi=p}else{const q=Math.min(1,dt*14);k.y+=(y-k.y)*q;k.pi+=(p-k.pi)*Math.min(1,dt*9)}k.par+=Math.abs(k.v)*dt};
-{const _c=camTick;camTick=function(dt){const k=K();if(!k)return _c(dt);if(k.t==='auto'){let s=Math.min(dt,.2);while(s>1e-5){const h=Math.min(s,.04);pas(h);s-=h}}}}
+/* CHARGER AVANT D'ARRIVER (1.23) : le point où l'auto sera dans huit secondes, 260 m au plus */
+const DEVANT=globalThis.DEVANT={p:null};
+{const _c=camTick;camTick=function(dt){const k=K();if(k&&k.t==='auto'&&Math.abs(k.v)>4){const d=cl(k.v*8,-60,260);DEVANT.p=[k.x+Math.cos(k.h)*d,k.z+Math.sin(k.h)*d]}else DEVANT.p=null;if(!k)return _c(dt);if(k.t==='auto'){let s=Math.min(dt,.2);while(s>1e-5){const h=Math.min(s,.04);pas(h);s-=h}}}}
 /* ---------- caméra ---------- */
 const cam=c=>{const k=K(),M=k.M,dx=Math.cos(k.h),dz=Math.sin(k.h);if(!k.vue){/* yeux du conducteur, à gauche, derrière le pare-brise */
   const x=M.ws+.05,g=Math.min(.36,M.W*.42),y=Math.max(M.cap+.3,Math.min(M.top-.22,M.cap+.4)),sp=Math.sin(k.pi),cp=Math.cos(k.pi);E.near15=.2;C15.poser(c,k.x+dx*(x*cp-y*sp)+dz*g,k.y+y*cp+x*sp+Math.sin(k.par*1.7)*.008*Math.min(1,Math.abs(k.v)/6),k.z+dz*(x*cp-y*sp)-dx*g,dx,dz,.075-k.pi,40,1.0)}

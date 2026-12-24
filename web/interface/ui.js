@@ -546,7 +546,7 @@ function hud(){const m=$('money'),t=fmt(G.money);if(m.textContent!==t){m.textCon
  const nOff=(G.missions||[]).filter(m=>m.st==='offre').length,bd=$('misBd');bd.hidden=!nOff;bd.textContent=nOff;
  $('sunI').style.color=E.night>.5?'#9fb7ff':'#f0c34a'}
 function step(h){G.acc+=h;G.tod=((G.tod||0)+h/(SET.daylen*60))%1;while(G.acc>=MONTH){G.acc-=MONTH;monthTick()}for(const tr of G.trains)upTrain(tr,h);for(const b of G.buses)upBus(b,h);for(const b of RIV.buses)upBus(b,h);industrySmoke(h);updateXings(h)}
-function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const dt=Math.min(.1,(now-last)/1000);last=now;E.time+=dt;
+function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const dt=Math.min(.1,(now-last)/1000);last=now;/* en pause, l'eau, les bateaux et le petit décor s'arrêtent aussi */G.paused=playing&&!G.spd;if(!G.paused)E.time+=dt;
  if(playing&&G.spd>0){let s=dt*G.spd;while(s>1e-6){const h=Math.min(s,.1);step(h);s-=h}}
  const c=E.cam;
  if(!playing)c.yaw+=dt*.04;else camTick(dt);
@@ -556,6 +556,7 @@ function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const
  if(UI.autoPitch)c.pitch+=((UI.top?1.38:.46+.62*Math.max(0,Math.min(1,(c.dist-50)/2400))+.12*Math.max(0,Math.min(1,(c.dist-2500)/6000)))-c.pitch)*Math.min(1,dt*5);
  if(SET.daynight)E.setDay(G.tod||.32);else E.setDay(.42);E.snow+=((playing?snowLevel():0)-E.snow)*Math.min(1,dt*.5);applyWeather(dt);
  E.camUpdate();
+ if(typeof REPOS!=='undefined'&&REPOS.dort(dt)){uiT+=dt;if(uiT>.25){uiT=0;hud();opts();pT++;if(UI.panelFn&&pT%2===0&&!UI.comp)UI.panelFn()}requestAnimationFrame(loop);return}
  /* une seule grosse reconstruction par image : le travail est étalé, pas de gel */if(TK.dirty){rebuildTrackMesh();UI.ver++}else if(TK.treesDirty){rebuildTrees();TK.treesDirty=false}else if(TK.townDirty&&!TACHES.a('villes')){TK.townDirty=false;TACHES.lance('villes',villesGen(year()),()=>{UI.ver++;if(RD.reste){RD.needMesh=true;TK.townDirty=true}},RD.needMesh&&!RD.reste?0:6)}
  const showLines=UI.tool==='lines'||(UI.sel&&UI.sel.k==='line');if(showLines&&typeof EQ11!=='undefined')EQ11.zoom();if(showLines&&UI.lineVer!==UI.ver){lineOverlay();UI.lineVer=UI.ver}
  trainMats();busMats();trafficTick(dt);trafficMats();puffMats(dt);ghostUpdate(dt);bladeMats(E.time);stopMats();barrierMats();
@@ -565,7 +566,7 @@ function loop(now){if(window.__ctxLost){requestAnimationFrame(loop);return}const
  if(UI.plan&&TMESH.prev)o.push({m:TMESH.prev,mode:3,blend:true});if(UI.selSeg&&TMESH.sel)o.push({m:TMESH.sel,mode:3,blend:true});
  if(UI.tool==='station'&&UI.ghost&&UI.ghostSt)o.push({m:UI.ghost,mode:3,blend:true});
  o.push({m:MOD.puff,mode:3,blend:true});
- E.render(o);drawOverlay(dt);
+ E.render(o);if(typeof REPOS!=='undefined')REPOS.O=o;drawOverlay(dt);
  uiT+=dt;if(uiT>.25){uiT=0;hud();opts();pT++;if(UI.panelFn&&pT%2===0&&!UI.comp)UI.panelFn()}
  requestAnimationFrame(loop)}
 function goFull(force){const d=document.documentElement;if(document.fullscreenElement){if(force)document.exitFullscreen().catch(()=>{});return}

@@ -33,5 +33,6 @@ ROND.plier=function(g,o){/* o.gros : un angle plus arrondi que les autres (immeu
     if(j===undefined){j=out.vc;keys.set(key,j);out.p.push(m[0],m[1],m[2]);out.n.push(nn[0],nn[1],nn[2]);for(const v of col)out.c.push(v)}out.i.push(j)}}}
  g.p=out.p;g.n=out.n;g.c=out.c;g.i=out.i;return g};
 /* mur unitaire à angles ronds, pour les bâtiments lointains */
-ROND.boite=()=>{const g=new Geo();g.box(null,0,0,0,1,1,1,C('#ffffff',1));return E.mesh(ROND.plier(g,{w:1,d:1,r:.15,seg:2}))};
+ROND.boite=()=>{/* quatre murs et quatre angles arrondis ; le dessous et les découpes inutiles ne sont plus dessinés (34 triangles au lieu de 130) */const g=new Geo(),c=C('#ffffff',1),r=.15,L=[];for(let q=0;q<4;q++){const a0=q*Math.PI/2,ox=[.5-r,-.5+r,-.5+r,.5-r][q],oz=[.5-r,.5-r,-.5+r,-.5+r][q];for(let k=0;k<3;k++){const a=a0+k*Math.PI/4;L.push([ox+Math.cos(a)*r,oz+Math.sin(a)*r,Math.cos(a),Math.sin(a)])}}
+ const n=L.length;for(let i=0;i<n;i++){const A=L[i],B=L[(i+1)%n],k=g.vc;g.v(null,A[0],0,A[1],A[2],0,A[3],c);g.v(null,A[0],1,A[1],A[2],0,A[3],c);g.v(null,B[0],1,B[1],B[2],0,B[3],c);g.v(null,B[0],0,B[1],B[2],0,B[3],c);g.i.push(k,k+1,k+2,k,k+2,k+3)}const k=g.vc;for(const p of L)g.v(null,p[0],1,p[1],0,1,0,c);for(let i=1;i<n-1;i++)g.i.push(k,k+i+1,k+i);return E.mesh(g)};
 })();

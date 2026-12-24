@@ -318,7 +318,9 @@ Object.assign(E,{
  geoVide(g){if(g){const S=g.userData.S,D=T.BufferGeometry.prototype.dispose;for(const v of[g,...(S&&S.vues||[])]){D.call(v);v.setIndex(null);for(const k of GEO_K)v.deleteAttribute(k)}return g}g=new T.BufferGeometry();g.userData.S={n:1,g,mort:false,f:false};g.dispose=GEO_JETE;return g},
  geoMet(g,[P,N,Cc,I]){g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,N instanceof Int8Array));g.setAttribute('aC',new T.BufferAttribute(Cc,4,Cc instanceof Uint8Array));g.setIndex(new T.BufferAttribute(I,1));for(const k of['position','normal','aC'])g.getAttribute(k).onUpload(GEO_FREE);g.index.onUpload(GEO_FREE);const S=g.userData.S;if(S&&S.vues)for(const v of S.vues)GEO_PTS(v,g)},
  /* mémoire : normales sur 1 octet, couleurs sur 1 octet, index sur 2 octets quand c'est possible (≈ moitié moins de mémoire) */
- pack(g){const nv=g.p.length/3,N=new Int8Array(nv*3),Cc=new Uint8Array(nv*4),gn=g.n,gc=g.c;
+ /* les triangles sans surface (pôles des boules, pointes des cônes) ne servent à rien : jamais envoyés */
+ plein(g){const P=g.p,I=g.i,q=(a,b)=>P[a]===P[b]&&P[a+1]===P[b+1]&&P[a+2]===P[b+2];let k=0;for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;let nul=q(a,b)||q(b,c)||q(a,c);if(!nul){const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;nul=x*x+y*y+z*z<1e-14}if(nul)continue;if(k!==i){I[k]=I[i];I[k+1]=I[i+1];I[k+2]=I[i+2]}k+=3}if(k<I.length){if(Array.isArray(I))I.length=k;else g.i=I.slice(0,k)}},
+ pack(g){this.plein(g);const nv=g.p.length/3,N=new Int8Array(nv*3),Cc=new Uint8Array(nv*4),gn=g.n,gc=g.c;
   for(let i=0;i<nv*3;i++){const v=gn[i];N[i]=v>=1?127:v<=-1?-127:Math.round(v*127)}
   for(let i=0;i<nv*4;i++){const v=gc[i];Cc[i]=v>=1?255:v<=0?0:Math.round(v*255)}
   return[new Float32Array(g.p),N,Cc,nv<65535?new Uint16Array(g.i):new Uint32Array(g.i)]},

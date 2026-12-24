@@ -55,3 +55,5 @@ for(const id in D){const q=D[id],v=RVEHI[id],L=(()=>{const g=new Geo();try{F[id]
 RVEH.sort((a,b)=>a.y-b.y);
 {const _b=buildModels;buildModels=function(){_b();if(E.toon)for(const v of RVEH)if(v.m==='metro'&&F[v.id])try{MOD.bus[v.id]=()=>E.mesh(busGeo(v))}catch(e){console.error('métro',v.id,e)}}}
 })();
+/* pièces fines plus légères (voir RBL) pour les bus, métros et bateaux aussi */
+{const _b=busGeo;busGeo=function(v){RBL=1;try{return _b(v)}finally{RBL=0}};const _v=V11.busGeo;if(_v)V11.busGeo=v=>{RBL=1;try{return _v(v)}finally{RBL=0}}}
