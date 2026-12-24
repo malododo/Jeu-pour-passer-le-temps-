@@ -286,6 +286,7 @@ function buildTown(t,year){TACHES.vite(villeGen(t,year))}
 const PIERRE7={idf:C('#cbbf9f'),nor:C('#a89c86'),cha:C('#d8ccb0'),rho:C('#cdb78c'),cen:C('#a39a8c'),pro:C('#d9c496'),azu:C('#d8c49a'),mon:C('#e0cfa8'),alp:C('#a9a295')};
 /* niveau du rez-de-chaussée : celui du point le plus haut du trottoir devant la façade ; renvoie [niveau, point le plus bas, point le plus haut] */
 function solMaison(S){const fx=Math.sin(S.ry),fz=Math.cos(S.ry),ux=Math.cos(S.ry),uz=-Math.sin(S.ry),a=S.w/2,b=S.l/2,h=(u,v)=>W.hAt(S.x+ux*u+fx*v,S.z+uz*u+fz*v),f0=h(-a,b),f1=h(a,b),d0=h(-a,-b),d1=h(a,-b),F=Math.max(f0,f1),M=Math.max(F,d0,d1);return[Math.min(M,F+1.75)-.3,Math.min(f0,f1,d0,d1),M]}
+const CMUR=new Map();/* une couleur de mur = un seul tableau */
 function*villeGen(t,year){const vieux=SC.towns[t.ti],o={sec:new Map()};if(W.gv>=7&&!MOD.wallR&&typeof ROND!=='undefined')MOD.wallR=ROND.boite();const SRC={w:W.gv>=7&&MOD.wallR?MOD.wallR:MOD.wall,g:MOD.roof,h:MOD.hip,ms:MOD.mansard,f:MOD.flat,sw:MOD.saw,dm:MOD.dorm,bl:MOD.balc,aw:MOD.awn,c:MOD.chim,tu:MOD.turret,tr:MOD.treeD,tp:MOD.treeP,te:MOD.terr,mc:MOD.morris};
  const n=townCount(t);o.n=n;o.year=year;o.blk=t.blocked.size;
  const G7=W.gv>=7&&typeof BAT!=='undefined',yb7=year<1930?0:year<1958?1:2;
@@ -311,7 +312,7 @@ function*villeGen(t,year){const vieux=SC.towns[t.ti],o={sec:new Map()};if(W.gv>=
  const plain=(lx,ly,lz,w,H,l,col)=>P('w',lx,ly,lz,0,w,H,l,col,.5);
  const gable=(lx,ly,lz,w,h,l,col,perp)=>perp?P('g',lx,ly,lz,Math.PI/2,l,h,w,col,1):P('g',lx,ly,lz,0,w,h,l,col,1);
  const GREEN=C('#4c6e34'),STONE=C('#d6ccb6'),WOOD=C('#86684a'),ZINC=C('#6f777e'),DARK=C('#3a3d40'),BRICKC=C('#9a4b38');
- const neuf=new Map();for(let k=0;k<n;k++){if(k%25===0)yield;if(t.blocked.has(k))continue;S=t.slots[k];const sc0=S&&o.sec.get(sk(S));if(!sc0)continue;cur=o.sec.get(sk(S)).m;if(W.gv>=7){neuf.set(S,insN=[]);if(typeof BAT!=='undefined'){const yb=year<1930?0:year<1958?1:2;if(!S._bt||S._bty!==yb){S._bt=BAT.pick(t,S,k,year);S._bty=yb}S._cw=C(S._bt.pc);S._cr=BAT.roofC(S._bt)}}cs=Math.cos(S.ry);sn=Math.sin(S.ry);
+ const neuf=new Map();for(let k=0;k<n;k++){if(k%25===0)yield;if(t.blocked.has(k))continue;S=t.slots[k];const sc0=S&&o.sec.get(sk(S));if(!sc0)continue;cur=o.sec.get(sk(S)).m;if(W.gv>=7){neuf.set(S,insN=[]);if(typeof BAT!=='undefined'){const yb=year<1930?0:year<1958?1:2;if(!S._bt||S._bty!==yb){S._bt=BAT.pick(t,S,k,year);S._bty=yb}S._cw=CMUR.get(S._bt.pc)||(CMUR.set(S._bt.pc,C(S._bt.pc)),CMUR.get(S._bt.pc));S._cr=BAT.roofC(S._bt)}}cs=Math.cos(S.ry);sn=Math.sin(S.ry);
   let hm=1e9;if(G7){[y0,hm]=solMaison(S);y0-=.03}else{for(const[a,b]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])hm=Math.min(hm,W.hAt(S.x+a*S.w*S.ux-b*S.l*S.uz,S.z+a*S.w*S.uz+b*S.l*S.ux));y0=hm-.35}
   if(G7){/* refonte : le vrai volume de la typologie (mur, toit, cheminée), même silhouette que le modèle de près */
    const v=BAT.vol(S._bt),w7=S.w,l7=S.l,H7=v.H;if(y0>hm-.1){/* terrain en pente : soubassement de pierre jusqu'au sol, marches devant la porte */const tp=insN;insN=null;P('w',0,hm-.6-y0,0,0,w7+.06,y0-hm+.72,l7+.06,PIERRE7[t.reg7]||PIERRE7.idf,.5);const hp=W.hAt(S.x+Math.sin(S.ry)*(l7/2+.4),S.z+Math.cos(S.ry)*(l7/2+.4)),mo=y0+.32-hp;if(mo>.34&&mo<2.4){const n=Math.min(5,Math.ceil(mo/.24));for(let i=0;i<n;i++)P('w',0,hp-.3-y0,l7/2+.16+i*.3,0,2.2,.3+mo*(n-i)/(n+1),.34,STONE,.5)}insN=tp}P('w',0,0,0,0,w7,H7,l7,S._cw,v.code);
