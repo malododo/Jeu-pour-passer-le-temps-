@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- version simple, une seule couleur : icônes thématiques et notifications -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M22,43 H50 C65,43.500 75,51 85,61.500 Q89.500,66 86.500,70 Q85,72 81.500,72 H22 Z M54,47.500 C63,49 69,53 74,58 L62.500,57.500 Q58,57 56.500,53.500 Z M27,48 H33 V53 H27 Z M37,48 H43 V53 H37 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M22,75.500 H86 V78.500 H22 Z" />
+</vector>

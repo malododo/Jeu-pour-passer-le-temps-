@@ -422,3 +422,7 @@ body.txt13 .p14:has(.nu){flex-wrap:wrap}body.txt13 .p14:has(.nu)>div:first-child
 #pb16{margin-left:-2px}#pb16[hidden]{display:none}
 .la16{display:flex;align-items:center}.la16 .rg14{flex:1 1 0;min-width:0}
 .x16{position:relative;flex:none;width:34px;height:34px;display:grid;place-items:center;color:var(--S);border-radius:8px}.x16::after{content:'';position:absolute;inset:-5px}
+#title .lg16{display:block;width:50px;height:50px;margin:0 0 7px;border-radius:12px}
+#title .in{padding-top:min(20px,5vh)}#title.p13 .lg16{display:none}
+@media (max-height:372px){#title .lg16{width:40px;height:40px;margin-bottom:4px}}
+.toast{position:relative}.toast::after{content:'';position:absolute;inset:-7px 0}

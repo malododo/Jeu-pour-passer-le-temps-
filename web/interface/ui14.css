@@ -483,6 +483,14 @@
 #gd#gd#gd .la16 .rg14{flex:1 1 0!important;min-width:0!important}
 #gd#gd#gd .x16{position:relative!important;flex:none!important;width:34px!important;height:34px!important;display:grid!important;place-items:center!important;color:var(--S)!important;border-radius:8px!important}
 #gd#gd#gd .x16::after{content:''!important;position:absolute!important;inset:-5px!important}
+#gd#gd#gd #title .lg16{display:block!important;width:50px!important;height:50px!important;margin:0 0 7px!important;border-radius:12px!important}
+#gd#gd#gd #title .in{padding-top:min(20px,5vh)!important}
+#gd#gd#gd #title.p13 .lg16{display:none!important}
+
+@media (max-height:372px){#gd#gd#gd #title .lg16{width:40px!important;height:40px!important;margin-bottom:4px!important}
+}
+#gd#gd#gd .toast{position:relative!important}
+#gd#gd#gd .toast::after{content:''!important;position:absolute!important;inset:-7px 0!important}
 
 #gd#gd#gd#gd#gd#gd [hidden]{display:none!important}
 @keyframes fo15{0%{opacity:1}40%{opacity:1}100%{opacity:0}}
