@@ -1,0 +1,37 @@
+/* LES BANLIEUES (plan 13, 6.1 et 6.12 à 6.18) — autour de chaque grande ville, une première couronne de communes qui se touchent,
+   puis une deuxième. Chaque commune est à la bonne direction de la grande ville ; sa distance est réduite comme le reste de la carte.
+   [nom, direction en degrés (0 = nord, 90 = est), couronne, habitants de 1901, habitants vers 2000, options (c : bord de mer)] */
+'use strict';
+const BANL={L:{
+Paris:[['Montreuil',68,1,31773,100000],['Pantin',42,1,29716,55000],['Clichy',338,1,39521,57000],['Créteil',128,1,4900,82000],['Ivry-sur-Seine',152,1,28585,57000],['Montrouge',192,1,15900,46000],['Clamart',216,1,6800,52000],['Nanterre',290,1,14140,86000],['Argenteuil',318,1,17375,95000],
+ ['Aubervilliers',22,1,31215,73000],['Nogent-sur-Marne',104,1,10600,29000],['Sarcelles',2,2,2300,58000],['Bobigny',48,2,1900,48000],['Marne-la-Vallée',94,2,1400,78000],['Évry',158,2,900,53000],['Antony',194,2,2600,61000],['Cergy',309,2,1500,58000],['Champigny-sur-Marne',112,2,6700,76000],['Choisy-le-Roi',166,2,10400,37000],['Drancy',30,2,1500,66000],['Aulnay-sous-Bois',64,2,1700,82000],['Longjumeau',206,2,2400,20000],['Corbeil',146,2,9200,42000]],
+Lyon:[['Villeurbanne',78,1,29220,131000],['Vénissieux',142,1,3900,56000],['Oullins',204,1,9300,25000],['Caluire',18,1,9700,41000],['Tassin',262,1,3000,18000],['Écully',300,1,3300,18000],['Bron',108,1,2300,38000],['Saint-Fons',172,1,3600,16000],['Rillieux',44,2,1200,28000],['Saint-Priest',124,2,2300,41000],['Givors',194,2,11800,18000],['Limonest',330,2,900,3000]],
+Marseille:[['L’Estaque',318,1,11000,14000,'c'],['Allauch',42,1,3000,19000],['Aubagne',94,1,8700,43000],['Septèmes-les-Vallons',4,1,2300,10000],['Château-Gombert',22,1,2100,9000],['La Valentine',68,1,2600,12000],['Mazargues',150,1,3900,16000],['Gémenos',84,2,1400,5400],['Vitrolles',330,2,900,37000],['Gardanne',30,2,4100,19000]],
+Nice:[['Saint-Laurent-du-Var',258,1,1700,27000,'c'],['Cimiez',4,1,5200,16000],['La Trinité',44,1,1900,10000],['Saint-Isidore',302,1,1200,8000],['Contes',26,2,1500,6500],['Carros',318,2,500,10700]],
+Rouen:[['Sotteville-lès-Rouen',172,1,18600,29500],['Le Petit-Quevilly',212,1,14600,22600],['Darnétal',82,1,7000,9400],['Bois-Guillaume',14,1,3700,12000],['Mont-Saint-Aignan',338,1,3200,21700],['Maromme',306,1,3300,12700],['Bonsecours',124,1,2000,6900],['Elbeuf',196,2,19000,17000]],
+'Le Havre':[['Sainte-Adresse',318,1,2600,8000,'c'],['Harfleur',92,1,2700,8500],['Montivilliers',52,1,5200,16000],['Bléville',346,1,2300,11000,'c'],['Graville',74,1,10500,18000],['Gonfreville',108,2,1300,10000]],
+Toulon:[['La Seyne-sur-Mer',238,1,21000,60000,'c'],['La Garde',92,1,2900,25000],['La Valette-du-Var',62,1,2700,21000],['Ollioules',292,1,3700,12000],['Le Revest',8,1,800,3700],['Six-Fours',262,2,3100,33000,'c'],['Le Pradet',112,2,1200,11000,'c']],
+Dijon:[['Chenôve',204,1,900,16000],['Talant',288,1,500,12000],['Longvic',156,1,900,9000],['Quetigny',88,1,250,9400],['Fontaine-lès-Dijon',330,1,600,9000],['Saint-Apollinaire',58,1,500,5600]],
+Reims:[['Tinqueux',272,1,600,10000],['Bétheny',22,1,900,6300],['Cormontreuil',152,1,1100,6400],['Witry-lès-Reims',52,1,1600,4700],['Saint-Brice',312,1,700,3600],['Bezannes',222,1,400,1400]]},
+/* communes déjà sur la carte mais, en vrai, plus loin que la première couronne : elles reculent */
+loin:{Paris:{Versailles:560,'Mantes-la-Jolie':760,Rambouillet:300,'Saint-Germain-en-Laye':620,Pontoise:900,'Auvers-sur-Oise':820,Chevreuse:1000,Vincennes:0,'Saint-Denis':0},Lyon:{Cluny:620,'Mâcon':480,Vienne:420}}};
+(()=>{
+const hy=Math.hypot;for(const v in BANL.L)for(const q of BANL.L[v])REALPOP[q[0]]=q[3];
+BANL.pop2=n=>{for(const v in BANL.L)for(const q of BANL.L[v])if(q[0]===n)return q[4];return({'Vincennes':44000,'Saint-Denis':86000,'Boulogne-Billancourt':106000,'Versailles':85000})[n]||0};
+/* appelé pendant le placement des villes */
+BANL.recule=(n,X,Z,T)=>{for(const v in BANL.loin){const d=BANL.loin[v][n],P=d&&T.find(t=>t.name===v);if(!P)continue;const l=hy(X-P.x,Z-P.z)||1;return[X+(X-P.x)/l*d,Z+(Z-P.z)/l*d]}return null};
+BANL.poser=(W2,mk)=>{const g=C7.grid,T=W2.towns;BANL.st={poses:0,rates:[]};const libre=(x,z,R,cote,P,serre)=>{if(x<R+90||z<R+90||x>WD.MW-R-90||z>WD.MD-R-90)return 1e9;const rd=C7.bil(g.RVD,x,z),hw=C7.near(g.RVH,x,z);if(rd<hw+Math.min(R*.3,70)+20)return 1e9;const s=C7.bil(g.SEA,x,z);if(s<(cote?Math.min(R*.5,150):R*.85))return 1e9;let c=0;const h=C7.H(x,z);let sl=0;for(let a=0;a<8;a++)sl=Math.max(sl,Math.abs(C7.H(x+Math.cos(a*.785)*R*.6,z+Math.sin(a*.785)*R*.6)-h));if(sl>Math.max(70,R*.24))return 1e9;c+=sl*3;if(cote)c+=s*.6;
+  for(const o of T){const d=hy(o.x-x,o.z-z),m=(o.Rs+R)*(serre);if(d<m)return 1e9}return c};
+ for(const v in BANL.L){const P=T.find(t=>t.name===v);if(!P)continue;for(const[n,az,cour,h1,h2,opt='']of BANL.L[v]){if(T.some(t=>t.name===n))continue;/* la place est prévue pour l'an 2000, les maisons viennent avec le siècle */const R0=Math.max(290,Math.min(430,TAILLE.ray(Math.max(h1,h2*.62)))),a0=(az-90)*Math.PI/180;let B=null,R=R0;
+   for(const[serre,kr]of[[1.0,1],[.93,1],[1,.78],[.95,.62],[.92,.5]]){R=Math.max(165,R0*kr);for(let da=0;da<=8;da++)for(const sg of da?[1,-1]:[1])for(let k=0;k<(cour>1?16:9);k++){const a=a0+sg*da*.085,d=P.Rs+R*1.02+(cour>1?R*1.5:0)+k*70,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d,c=libre(x,z,R,/c/.test(opt),P,serre);if(c>=1e8)continue;const q=c+da*130+k*(cour>1?55:105);if(!B||q<B.q)B={q,x,z}}if(B)break}
+   if(!B){BANL.st.rates.push(v+'/'+n);continue}const t=mk(n,h2>3500?2:3,B.x,B.z,P.reg7,opt);t.Rs=R;t.ban=v;t.cour=cour;BANL.st.poses++}
+  for(const n of['Vincennes','Saint-Denis','Boulogne-Billancourt','Versailles','Saint-Jean-Cap-Ferrat','Cagnes-sur-Mer','Villefranche-sur-Mer']){const t=T.find(t=>t.name===n);if(t&&!t.ban&&hy(t.x-P.x,t.z-P.z)<P.Rs+t.Rs+900){t.ban=v;t.cour=1;t.fort=1}}P.agglo=1}};
+/* à qui est ce terrain ? entre deux communes voisines, la frontière passe au milieu : leurs rues se rejoignent sans champ entre elles */
+BANL.vois=new Map();BANL.chez=(t,x,z)=>{if(!t.ban&&!t.agglo)return true;let L=BANL.vois.get(t);if(!L||L.n!==W.towns.length){L=W.towns.filter(o=>o!==t&&hy(o.x-t.x,o.z-t.z)<(o.Rs+t.Rs)*1.6+60);L.n=W.towns.length;BANL.vois.set(t,L)}const d=hy(x-t.x,z-t.z)-t.Rs;for(const o of L)if(hy(x-o.x,z-o.z)-o.Rs<d-6)return false;return true};
+/* une commune de banlieue se remplit au fil du siècle, même mal desservie */
+BANL.part=y=>{const P=[[1900,.15],[1920,.25],[1938,.47],[1950,.53],[1965,.74],[1980,.92],[2000,1]];for(let i=1;i<P.length;i++)if(y<P[i][0]){const a=P[i-1],b=P[i];return a[1]+(b[1]-a[1])*(y-a[0])/(b[0]-a[0])}return 1};
+/* habitants affichés : du recensement de 1901 à celui de 2000 */
+{const _r=realPop;realPop=function(t){if(t&&t.ban&&t.p00!=null&&W.gv>=7){const b=BANL.pop2(t.name);if(b){const h=REALPOP[t.name]||1500,m=t.cum&&t.cum.length?t.cum[t.cum.length-1]*.985:0,p=m*.15+t.p00*.85,f=m>p?Math.max(0,Math.min(1.1,(t.pop-p)/(m-p))):0;return Math.round((h+(b-h)*f)/10)*10}}return _r(t)}}
+BANL.debut=()=>{for(const t of W.towns){if(!t.ban||!t.cum||!t.cum.length)continue;const max=t.cum[t.cum.length-1]*.985;t.p00=Math.min(t.pop,max);t.pop=t.p00+(max-t.p00)*.15}};
+BANL.pousse=()=>{const f=BANL.part(G.month/12+1900);for(const t of W.towns){if(!t.ban&&!t.agglo||!t.cum||!t.cum.length)continue;const max=t.cum[t.cum.length-1]*.985,p0=t.p00||(t.p00=Math.min(t.pop,max)),but=p0+(max-p0)*f*(t.agglo?.9:1);if(t.pop<but){t.pop=Math.min(but,t.pop+Math.max(4,(but-t.pop)*.3));TK.townDirty=true}}};
+})();

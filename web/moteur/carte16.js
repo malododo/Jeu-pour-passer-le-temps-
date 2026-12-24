@@ -2,7 +2,7 @@
    CARTE.ecrire : (atelier) photographie tout ce que la fabrication a produit. CARTE.pose : (téléphone) le remet en place.
    Un objet connu du jeu avant la fabrication (modèle, fiche, fonction) est noté par son adresse ; tout le reste est écrit en entier. */
 'use strict';
-const CARTE={V:5,graine:190019,f:'carte/france.bin',noms:['SLOT','W','RD','R7','PONT','QUAI','SC','SLOT7','PLAN7','REG','C7','SOL','PLC','TUNP','RIV12','EPUR12','QG','REMP','ROCHE','HYDRO','POSE','GP11','PORT11','PLAGE12','PROM12','BOIS','COUR','CAB','WD'],sauf:new Set(['SLOT.K','SLOT.S','SLOT.Z','POSE.enc','W.nf','W.nd','W.forestN','REG.alp','C7.bil','C7.near','BOIS.sl','SLOT7.im','SLOT7.ie','SLOT7.in']),CL:{},pret:false,oct:null};
+const CARTE={V:6,graine:190019,f:'carte/france.bin',noms:['SLOT','W','RD','R7','PONT','QUAI','SC','SLOT7','PLAN7','REG','C7','SOL','PLC','TUNP','RIV12','EPUR12','QG','REMP','ROCHE','HYDRO','POSE','GP11','PORT11','PLAGE12','PROM12','BOIS','COUR','CAB','WD'],sauf:new Set(['SLOT.K','SLOT.S','SLOT.Z','POSE.enc','W.nf','W.nd','W.forestN','REG.alp','C7.bil','C7.near','BOIS.sl','SLOT7.im','SLOT7.ie','SLOT7.in']),CL:{},pret:false,oct:null};
 (function(){
 const racine=n=>(0,eval)(n);
 const FA=new Float32Array(1),FB=new Uint8Array(FA.buffer),DA=new Float64Array(1),DB=new Uint8Array(DA.buffer);

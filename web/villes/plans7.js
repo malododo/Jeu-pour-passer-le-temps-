@@ -9,7 +9,7 @@ const PLAN7={V:{},stat:{}};
 const PI=Math.PI,sq=Math.hypot;
 /* carnet de tracé d'une ville */
 function carnet(t,r){const S=[],CE=12,GR=new Map(),gk=(i,j)=>i*100003+j,nz=mkNoise(t.seed+77);
- const sec=(x,z)=>x>30&&z>30&&x<WD.MW-30&&z<WD.MD-30&&W.h0At(x,z)>1.1&&W.slope(x,z)<(t.perche?.62:.42)&&!SITES7.pris(t,x,z)&&!t.parks.some(p=>sq(p.x-x,p.z-z)<p.r+6);
+ const sec=(x,z)=>x>30&&z>30&&x<WD.MW-30&&z<WD.MD-30&&W.h0At(x,z)>1.1&&W.slope(x,z)<(t.perche?.62:.42)&&!SITES7.pris(t,x,z)&&(typeof BANL==='undefined'||BANL.chez(t,x,z))&&!t.parks.some(p=>sq(p.x-x,p.z-z)<p.r+6);
  const dense=P=>{const o=[P[0]];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(1,Math.ceil(sq(b.x-a.x,b.z-a.z)/4));for(let k=1;k<=n;k++)o.push({x:a.x+(b.x-a.x)*k/n,z:a.z+(b.z-a.z)*k/n})}return o};
  const pres=(x,z,R,f)=>{const n=Math.ceil(R/CE),gi=Math.floor(x/CE),gj=Math.floor(z/CE);let best=null,bd=R;for(let i=gi-n;i<=gi+n;i++)for(let j=gj-n;j<=gj+n;j++){const L=GR.get(gk(i,j));if(L)for(const q of L){const d=sq(q.x-x,q.z-z);if(d<bd&&(!f||f(q))){bd=d;best=q}}}return best&&{q:best,d:bd}};
  const para=(x,z,R,ux,uz,se)=>{const n=Math.ceil(R/CE),gi=Math.floor(x/CE),gj=Math.floor(z/CE);for(let i=gi-n;i<=gi+n;i++)for(let j=gj-n;j<=gj+n;j++){const L=GR.get(gk(i,j));if(L)for(let m=0;m<L.length;m++){const q=L[m],dx=q.x-x,dz=q.z-z;if(Math.abs(q.ux*ux+q.uz*uz)>se&&Math.sqrt(dx*dx+dz*dz)<R)return true}}return false};
@@ -108,11 +108,11 @@ const rive2=T=>{const{t,R}=T;if(t.tier<1||t.tier>2||t.perche)return;const f=fleu
   if(!bu)continue;const[u,b]=bu;/* on remonte jusqu'à la première rue de la rive d'origine */let v0=b[0]-14;for(let v=b[0]-10;v>b[0]-120;v-=4){const[x,z]=P(u,v);if(T.S.some(s=>s.P.some(q=>sq(q.x-t.x-x,q.z-t.z-z)<6))){v0=v;break}}
   T.pont([P(u,v0),P(u,de(u)),P(u,de(u)+prof*.86)],{av:t.tier===1&&k===0,main:1})}
  T.quartier(dans,Math.atan2(pz,px)+.02,t.tier===1?54:50,t.tier===1?82:74,.22,{cx:dx*f.d,cz:dz*f.d})};
-PLAN7.choix=t=>V[t.name]?t.name:t.perche?'perche':t.tier===3&&t.reg7==='nor'&&t.seed%3!==0?'rue':t.tier===3&&t.seed%4===0?'rue':'bourg';
+PLAN7.choix=t=>V[t.name]?t.name:t.ban?'bourg':t.perche?'perche':t.tier===3&&t.reg7==='nor'&&t.seed%3!==0?'rue':t.tier===3&&t.seed%4===0?'rue':'bourg';
 /* ---------- du dessin au réseau ---------- */
 PLAN7.streets=function(t,node,edge){const r=rng(t.seed^61211),R=t.Rs;t.parks=t.parks||[];
  if(t.tier<=2){/* jardin public, au bord du centre, sur un sol plat et sec */for(let k=0;k<12;k++){const a=r()*2*PI,d=R*(t.tier===1?.56:.6),x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d,pr=t.tier===1?44:30;let ok=true;for(let q=0;q<8;q++)if(W.h0At(x+Math.cos(q*.785)*(pr+20),z+Math.sin(q*.785)*(pr+20))<1.5)ok=false;if(ok){t.parks.push({x,z,r:pr,main:false});break}}}
- const T=carnet(t,r),nom=PLAN7.choix(t);V[nom](T);rive2(T);t.plan=nom;const S=T.S;
+ const T=carnet(t,r),nom=PLAN7.choix(t);V[nom](T);rive2(T);t.plan=nom;if(t.ban||t.agglo){/* la dernière couronne va jusqu'à la commune voisine */const a=r()*PI;for(let k=0;k<4;k++)T.rayon(a+k*PI/2,R*.9,R*1.5,{main:1,ond:.2});T.quartier(dansR(R*.93,t.agglo?R+330:R*1.5),a,t.agglo?86:76,t.agglo?124:112,.12)}const S=T.S;
  /* croisements et raccords */
  const C=14,H=new Map(),k2=(i,j)=>i*100003+j;for(const s of S){s.cum=[0];for(let i=1;i<s.P.length;i++)s.cum.push(s.cum[i-1]+sq(s.P[i].x-s.P[i-1].x,s.P[i].z-s.P[i-1].z));s.X=[];for(let i=1;i<s.P.length;i++){const a=s.P[i-1],b=s.P[i],q={s,i,a,b};const set=new Set([k2(Math.floor(a.x/C),Math.floor(a.z/C)),k2(Math.floor(b.x/C),Math.floor(b.z/C)),k2(Math.floor((a.x+b.x)/2/C),Math.floor((a.z+b.z)/2/C))]);for(const k of set){let L=H.get(k);if(!L)H.set(k,L=[]);L.push(q)}}}
  const J=[];const jn=(x,z)=>{for(const j of J)if(sq(j.x-x,j.z-z)<13)return j;const j={x,z,id:J.length};J.push(j);return j};

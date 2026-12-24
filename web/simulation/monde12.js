@@ -80,3 +80,5 @@ MONDE.bouton=()=>{let b=document.getElementById('bFlux');if(!b){b=document.creat
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(!b)return;e.stopPropagation();const[a,c]=b.dataset.fx.split('-').map(Number);relier(a,c)});
 MONDE.bouton();
 })();
+/* 6.12 : les banlieues se remplissent au fil du siècle */
+{const _m=mobTowns;mobTowns=function(all){_m(all);if(W.gv>=7)BANL.pousse()}}
