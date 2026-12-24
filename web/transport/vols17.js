@@ -4,7 +4,7 @@
 const VOL17={L:[],max:3,m:{},prochain:0,concorde:-1e9,t:0};
 (()=>{
 const hy=Math.hypot,PI=Math.PI,cl=(v,a,b)=>v<a?a:v>b?b:v,ouverts=y=>AERO17.L.filter(a=>y>=a.y0&&!(a.pub&&y>=a.pub));
-{const _g=W.gen;W.gen=function(){const r=_g.apply(this,arguments);VOL17.L=[];VOL17.m17=0;if(W.gv>=7)AERO17.relis();else AERO17.L=[];return r}}
+{const _g=W.gen;W.gen=function(){const r=_g.apply(this,arguments);/* même carte, nouveau monde : les listes de parcs et de places sont refaites, sinon la France précédente reste en mémoire */PARC.key="";PLC.key="";if(W.gv>=7){for(const e of RD.edges)if(e.cum)e.cum=SLOT.reels(e.cum);for(const t of W.towns)if(t.cum)t.cum=SLOT.reels(t.cum)}VOL17.L=[];VOL17.m17=0;if(W.gv>=7)AERO17.relis();else AERO17.L=[];return r}}
 /* virages arrondis sur le tarmac */
 const arrondi=(P,R=15)=>{const O=[P[0]];for(let i=1;i<P.length-1;i++){const a=P[i-1],b=P[i],c=P[i+1],la=hy(a[0]-b[0],a[1]-b[1]),lc=hy(c[0]-b[0],c[1]-b[1]),d=Math.min(R,la*.48,lc*.48),A=[b[0]+(a[0]-b[0])/la*d,b[1]+(a[1]-b[1])/la*d],B=[b[0]+(c[0]-b[0])/lc*d,b[1]+(c[1]-b[1])/lc*d];for(let k=0;k<=6;k++){const t=k/6,u=1-t;O.push([A[0]*u*u+2*b[0]*u*t+B[0]*t*t,A[1]*u*u+2*b[1]*u*t+B[1]*t*t])}}O.push(P[P.length-1]);return O};
 const dense=(P,pas)=>{const O=[P[0]];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=hy(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(l/pas));for(let k=1;k<=n;k++)O.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}return O};

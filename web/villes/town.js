@@ -371,7 +371,7 @@ continue}
   else if(kind==='tour'){const fl=14+((r2*10)|0),H=fl*3.1,ww=Math.min(w,16),ll=Math.min(l,16);if(W.gv>=6){modernBlock({P,wall,plain},ww,ll,fl,pk(TOWER,r2),r1,r3,true);continue}wall(0,0,ww,H,ll,pk(TOWER,r2),.9);P('f',0,H,0,0,ww,.6,ll,[.55,.56,.58],1)}
   else if(kind==='barre'){const fl=8+((r2*4)|0),H=fl*3.1;if(W.gv>=6){modernBlock({P,wall,plain},w,l,fl,pk(MODERN,r2),r1,r3,false);continue}wall(0,0,w,H,l,pk(MODERN,r2),.9);P('f',0,H,0,0,w,.5,l,[.6,.6,.58],1)}}
  for(const sec of o.sec.values())for(const k of TK_KEYS)E.flush(sec.m[k]);
- /* échange : tout d'un coup, sans trou ni double affichage */for(const S of t.slots){S._ins=neuf.get(S)||null;S._hid=false;S._sv=null}if(typeof BAT!=='undefined'){for(const S of t.slots)BAT.near.delete(S);BAT.ver++}
+ /* échange : tout d'un coup, sans trou ni double affichage */SLOT.range(t,neuf);if(typeof BAT!=='undefined'){for(const S of t.slots)BAT.near.delete(S);BAT.ver++}
  SC.towns[t.ti]=o;if(vieux&&vieux.sec)for(const sec of vieux.sec.values())for(const k of TK_KEYS)E.free(sec.m[k])}
 function townObjs(o,cx,cz,BR,dist){const ex=E.eye[0],ez=E.eye[2],L=MOD.lo||{};
  for(const t of W.towns){const s=SC.towns[t.ti];if(!s||!s.sec)continue;if(Math.hypot(t.x-cx,t.z-cz)-t.Rs>BR)continue;
