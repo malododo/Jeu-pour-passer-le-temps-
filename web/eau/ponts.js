@@ -106,21 +106,21 @@ PONT.buildGen=function*(){const g=new Geo();TUNP.build(g);yield;const C1=(h)=>C(
     for(let k=0;k<K;k++){const p=arc[k],q=arc[k+1];if(p.ii===q.ii)continue;for(const sd of[1,-1]){KIT.Q(g,P(p.ii,sd*pw,-dk),P(q.ii,sd*pw,-dk),[S[q.ii].x+N[q.ii][0]*sd*pw,q.y,S[q.ii].z+N[q.ii][1]*sd*pw],[S[p.ii].x+N[p.ii][0]*sd*pw,p.y,S[p.ii].z+N[p.ii][1]*sd*pw],wallC,[N[p.ii][0]*sd,0,N[p.ii][1]*sd])}
      KIT.Q(g,[S[p.ii].x+N[p.ii][0]*pw,p.y,S[p.ii].z+N[p.ii][1]*pw],[S[q.ii].x+N[q.ii][0]*pw,q.y,S[q.ii].z+N[q.ii][1]*pw],[S[q.ii].x-N[q.ii][0]*pw,q.y,S[q.ii].z-N[q.ii][1]*pw],[S[p.ii].x-N[p.ii][0]*pw,p.y,S[p.ii].z-N[p.ii][1]*pw],underC,[0,-1,0])}
     // pile (sauf aux culées) avec avant-bec
-    if(a>0){const q=S[ia],base=m==='viaduc'?W.hAt(q.x,q.z)-1:bedAt(q.x,q.z),top=q.y-dk,ang=-Math.atan2(N[ia][0],-N[ia][1]);if(top>base+.5&&!(m==='viaduc'&&PONT.gene(q,sp.e))){g.box(M4.trs(q.x,base,q.z,ang,1,1,1),0,0,0,m==='viaduc'?2.6:2.2,top-base,pw*2+.24,wallC);g.box(M4.trs(q.x,base,q.z,ang,1,1,1),0,Math.max(.1,top-base-rise-.35),0,m==='viaduc'?3.1:2.6,.34,pw*2+.7,C1(st[0]));
+    if(a>0){const q=S[ia],base=m==='viaduc'?W.hAt(q.x,q.z)-1:bedAt(q.x,q.z),top=q.y-dk,ang=-Math.atan2(N[ia][0],-N[ia][1]);if(top>base+.5&&!PONT.gene(q,sp.e)){g.box(M4.trs(q.x,base,q.z,ang,1,1,1),0,0,0,m==='viaduc'?2.6:2.2,top-base,pw*2+.24,wallC);g.box(M4.trs(q.x,base,q.z,ang,1,1,1),0,Math.max(.1,top-base-rise-.35),0,m==='viaduc'?3.1:2.6,.34,pw*2+.7,C1(st[0]));
      if(m!=='viaduc'){g.box(M4.trs(q.x,base,q.z,ang,1,1,1),0,0,pw+.9,1.6,Math.min(top-base,3.4-base),1.6,C1(st[1]));g.box(M4.trs(q.x,base,q.z,ang,1,1,1),0,0,-pw-.9,1.6,Math.min(top-base,3.4-base),1.6,C1(st[1]))}}}}
    // culées en pierre jusqu'au sol
    for(const i of[0,n-1]){const q=S[i],gnd=W.hAt(q.x,q.z);if(q.y-dk>gnd+.2){const ang=-Math.atan2(N[i][0],-N[i][1]);g.box(M4.trs(q.x,gnd-1,q.z,ang,1,1,1),0,0,0,3,q.y-dk-gnd+1,pw*2+.8,wallC)}}}
   else if(m==='metal'){/* poutres latérales en treillis */const H=Math.min(5,2.2+sp.L*.03),tc=C1('#4f6158');for(const sd of[1,-1]){for(let i=0;i<n-1;i++)KIT.Q(g,P(i,sd*(pw+.1),H),P(i+1,sd*(pw+.1),H),P(i+1,sd*(pw+.1),H-.3),P(i,sd*(pw+.1),H-.3),tc,[N[i][0]*sd,0,N[i][1]*sd]);
     for(let i=0;i<n-1;i+=2){const j=Math.min(n-1,i+2),a0=P(i,sd*(pw+.1),.1),b0=P(j,sd*(pw+.1),H-.2),dx=b0[0]-a0[0],dy=b0[1]-a0[1],dz=b0[2]-a0[2],L=Math.hypot(dx,dy,dz);const ux=dx/L,uy=dy/L,uz=dz/L;let px=-uz,pz=ux;const pl=Math.hypot(px,pz)||1;px/=pl;pz/=pl;const qx=uy*pz,qy=uz*px-ux*pz,qz=-uy*px;
      g.cyl(new Float32Array([px,0,pz,0,ux,uy,uz,0,qx,qy,qz,0,a0[0],a0[1],a0[2],1]),0,0,0,.1,.1,L,5,tc,false);if(i%4===0)g.box(null,a0[0],a0[1],a0[2],.22,H,.22,tc)}}
-   const np=PONT.imp(sp.L/38)-1;for(let k=1;k<=np;k++){const i=Math.round(n*k/(np+1)),q=S[i],base=bedAt(q.x,q.z);g.box(M4.trs(q.x,base,q.z,-Math.atan2(N[i][0],-N[i][1]),1,1,1),0,0,0,2,q.y-dk-base,pw*2,C1('#bdb3a0'))}}
+   const np=PONT.imp(sp.L/38)-1;for(let k=1;k<=np;k++){const i=Math.round(n*k/(np+1)),q=S[i],base=bedAt(q.x,q.z);if(PONT.gene(q,sp.e))continue;g.box(M4.trs(q.x,base,q.z,-Math.atan2(N[i][0],-N[i][1]),1,1,1),0,0,0,2,q.y-dk-base,pw*2,C1('#bdb3a0'))}}
   else if(m==='suspendu'){/* deux portiques, câbles porteurs et suspentes */const tc=C1('#d6ccb5'),cc=C1('#3a3f42'),TH=Math.min(16,7+sp.L*.06),tw=[Math.min(n-1,Math.round(n*.06)),Math.max(0,Math.round(n*.94))];
    for(const i of tw){const q=S[i];for(const sd of[1,-1]){const x=q.x+N[i][0]*sd*(pw+.4),z=q.z+N[i][1]*sd*(pw+.4),b=Math.min(-1,W.hAt(q.x,q.z)),h=q.y+TH-b;g.cyl(null,x,b,z,.95,.68,h,10,tc);g.cyl(null,x,b,z,1.5,1.4,Math.max(.4,q.y+.5-b),10,C1('#c4b89d'));g.ball(null,x,b+h,z,.95,C1('#e8dfca'),8)}
     for(const h of[TH-1,TH-3.4])MK.poutre(g,P(i,-(pw+.4),h),P(i,pw+.4,h),h>TH-2?1.1:.7,tc)}
    for(const sd of[1,-1])for(let i=tw[0];i<tw[1];i++){const t0=(i-tw[0])/(tw[1]-tw[0]),t1=(i+1-tw[0])/(tw[1]-tw[0]),c0=TH*(1-4*t0*(1-t0))*.92+.9,c1=TH*(1-4*t1*(1-t1))*.92+.9;const A=P(i,sd*(pw+.4),c0),B=P(i+1,sd*(pw+.4),c1);
     KIT.Q(g,A,B,[B[0],B[1]-.12,B[2]],[A[0],A[1]-.12,A[2]],cc,[N[i][0]*sd,0,N[i][1]*sd]);if(i%2===0)g.box(null,A[0],S[i].y,A[2],.05,Math.max(.1,c0-.1),.05,cc)}}
   else if(m==='grand')PONT.grand(g,sp,S,n,N,P,pw,dk);
-  else{/* béton : piles fines */const np=Math.max(0,Math.round(sp.L/30)-1);for(let k=1;k<=np;k++){const i=Math.round(n*k/(np+1)),q=S[i],base=bedAt(q.x,q.z);g.box(M4.trs(q.x,base,q.z,-Math.atan2(N[i][0],-N[i][1]),1,1,1),0,0,0,1.4,q.y-dk-base,pw*1.6,C1('#c9c3b6'))}}}
+  else{/* béton : piles fines */const np=Math.max(0,Math.round(sp.L/30)-1);for(let k=1;k<=np;k++){const i=Math.round(n*k/(np+1)),q=S[i],base=bedAt(q.x,q.z);if(PONT.gene(q,sp.e))continue;g.box(M4.trs(q.x,base,q.z,-Math.atan2(N[i][0],-N[i][1]),1,1,1),0,0,0,1.4,q.y-dk-base,pw*1.6,C1('#c9c3b6'))}}}
  yield;if(PONT.mesh)E.update(PONT.mesh,g);else PONT.mesh=E.mesh(g,true);PONT.tri=g.i.length/3};
 })();
 /* contrôle : points de route au-dessus de l'eau qui ne sont pas sur un pont */
