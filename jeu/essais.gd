@@ -43,13 +43,25 @@ func _interface() -> void:
 	jeu.cadre.fermer()
 	for i in 5: await get_tree().process_frame
 	await photo("ui-jeu")
-	for k in ["construire", "lignes", "vehicules", "histoire", "compagnie", "carte", "notifications", "reglages"]:
+	for k in ["construire", "lignes", "vehicules", "histoire", "missions", "compagnie", "carte", "notifications", "reglages"]:
 		jeu.panneaux.ouvrir(k)
 		for i in 5: await get_tree().process_frame
 		await photo("ui-" + ("reglages2" if k == "reglages" else k))
 		jeu.cadre.fermer()
 	await _transports()
 	await _trains()
+	# deux ans de vie : missions, evenements, trophees
+	_couler(24)
+	print("VIE missions ", g_().missions.map(func(m): return [m.e, jeu.li.vie.texte(m)]), " trophees ", g_().trophees.keys(), " objectifs ", g_().obj, " evenements ", g_().evenements)
+	for k in ["fin", "stats", "conc", "even", "obj", "tro"]:
+		jeu.panneaux.onglet_co = k
+		jeu.panneaux.ouvrir("compagnie")
+		for i in 5: await get_tree().process_frame
+		await photo("ui-co-" + k)
+	jeu.panneaux.ouvrir("missions")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-missions2")
+	jeu.cadre.fermer()
 	# la partie se garde et se retrouve
 	var g0: Dictionary = jeu.partie.g
 	for i in 14: jeu.partie._mois()
@@ -66,6 +78,7 @@ func _interface() -> void:
 	DisplayServer.window_set_size(Vector2i(1200, 540))
 	for i in 4: await get_tree().process_frame
 
+func g_() -> Dictionary: return jeu.partie.g
 func _iv(n: String) -> int: return jeu.outils._ville(n)
 func _couler(mois: int) -> void:
 	# le temps passe vite, sans dessin

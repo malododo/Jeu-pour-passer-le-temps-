@@ -211,14 +211,16 @@ func fiche_vehicule() -> void:
 	var f: Dictionary = jeu.li.fiches[v.v]
 	var w: Dictionary = jeu.li.vif.get(v.id, {})
 	var age: int = jeu.partie.an() - int(v.an)
-	var us := clampf(age / 25.0, 0, 1)
+	var us := clampf(age / float(jeu.li.vie.duree(v)), 0, 1)
 	var chg := []
 	for c in v.get("fret", {}): chg.append(["Transporte", "%d t, %s" % [int(v.fret[c].q), jeu.li.sim.cargo[c].n]])
-	var L := [P.kv(chg + [["Modèle", f.n + (" et %d voitures" % (v.cons.size() - 1) if v.has("cons") and v.cons.size() > 1 else "")], ["À bord", "%d sur %d" % [int(v.q), int(jeu.li.cap_de(v))]], ["Vitesse", "%d km/h" % roundi(w.get("sp", 0.0) * 3.6)], ["Cette année", _signe(v.gain), _coul(v.gain)], ["Âge", "%d an%s sur 25" % [age, "s" if age > 1 else ""], "ne" if age > 22 else ""]]), P.jauge("Usure", us, P.VE if us < 0.6 else P.JA if us < 0.9 else P.R)]
+	var L := [P.kv(chg + [["Modèle", f.n + (" et %d voitures" % (v.cons.size() - 1) if v.has("cons") and v.cons.size() > 1 else "")], ["À bord", "%d sur %d" % [int(v.q), int(jeu.li.cap_de(v))]], ["Vitesse", "%d km/h" % roundi(w.get("sp", 0.0) * 3.6)], ["Cette année", _signe(v.gain), _coul(v.gain)], ["Âge", "%d an%s sur %d" % [age, "s" if age > 1 else "", jeu.li.vie.duree(v)], "ne" if us > 0.9 else ""]]), P.jauge("Usure", us, P.VE if us < 0.6 else P.JA if us < 0.9 else P.R)]
 	L.append(P.rangee([P.bouton("Lâcher" if jeu.outils.suivi == int(v.id) else "Suivre", func():
 		jeu.outils.suivi = -1 if jeu.outils.suivi == int(v.id) else int(v.id)
 		if jeu.outils.suivi >= 0: jeu.dist = minf(jeu.dist, 160.0)
 		fiche_vehicule(), 3), P.bouton("Sa ligne", func(): ligne = jeu.li.ligne(v.ligne); ouvrir("fiche_ligne"), 2)]))
+	var vie: Node = jeu.li.vie
+	if vie.age(v) >= vie.duree(v) - 3: L.append(P.bouton("Renouveler, " + P.eur(vie.prix_neuf(v)), func(): if vie.renouveler(v): fiche_vehicule(), 1, jeu.partie.g.argent < vie.prix_neuf(v)))
 	if sup == int(v.id):
 		L.append(P.note("Vendre ce véhicule ?"))
 		L.append(P.rangee([P.bouton("Garder", func(): sup = -1; fiche_vehicule(), 2), P.bouton("Vendre", func(): sup = -1; jeu.li.vendre(v); ouvrir("vehicules"))]))
@@ -435,7 +437,31 @@ func histoire() -> void:
 	var T := []
 	for q in CARNETS: T.append(P.tuile(P.vignette(q[0]), q[1], "", func(): pass, false, 34))
 	L.append(P.grille(3, T, 6))
+	L.append(P.ligne())
+	var of: int = g.missions.filter(func(m): return m.e == "offre").size()
+	L.append(P.bouton("Missions" + (", %d offre%s" % [of, "s" if of > 1 else ""] if of else ""), func(): ouvrir("missions")))
 	cadre.montrer("histoire", t, d, L, {"im": im, "h": 54})
+
+func missions() -> void:
+	var g: Dictionary = jeu.partie.g
+	var vie: Node = jeu.li.vie
+	var L := []
+	var on: Array = g.missions.filter(func(m): return m.e == "on")
+	for m in on:
+		L.append(P.texte(vie.texte(m), 13, 1, P.T, true))
+		L.append(P.texte("%s, reste %d mois" % [P.eur(m.prime), maxi(1, m.fin - int(g.mois))], 12, 0, P.S))
+		L.append(P.jauge(P.nb(m.fait) if m.has("n") else "Avancée", vie.avancee(m)))
+		L.append(P.ligne())
+	for m in g.missions:
+		if m.e != "offre": continue
+		L.append(P.texte(vie.texte(m), 13, 1, P.T, true))
+		var b := P.bouton("Accepter", func(): vie.accepter(m); missions(), 1, on.size() >= 3, 30)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+		L.append(P.rangee([P.large(P.texte("%s, %d mois" % [P.eur(m.prime), m.mois], 12, 0, P.S)), b]))
+		L.append(P.ligne())
+	if L.is_empty(): L.append(P.note("De nouvelles missions arrivent régulièrement."))
+	else: L.pop_back()
+	cadre.montrer("missions", "Missions", "%d en cours sur 3" % on.size(), L)
 
 func notifications() -> void:
 	var L := []
@@ -491,9 +517,9 @@ func compagnie() -> void:
 				for k in K.slice(0, 4): q.append([noms.get(k, "Divers"), P.eur(d[k])])
 				return P.kv(q) if q.size() else P.note("Rien encore cette année.")
 			L = [P.chiffres([[P.eur(g.argent), "en caisse"], [_signe(r), "cette année", "po" if r > 0.5 else "ne" if r < -0.5 else ""], [_signe(r0), "en %d" % (pa.an() - 1), "po" if r0 > 0.5 else "ne" if r0 < -0.5 else ""], [P.eur(g.emprunt), "emprunt à 5 %"]]), P.ligne(),
-				P.rangee([P.large(P.colonne([P.titre("D’où vient l’argent"), ou.call(g.an.plus, {"pax": "Voyageurs", "fret": "Marchandises", "mis": "Missions"})], 7)), P.large(P.colonne([P.titre("Où part l’argent"), ou.call(g.an.moins, {"staff": "Personnel", "energy": "Énergie", "vmaint": "Entretien, véhicules", "track": "Entretien, voies", "stations": "Gares", "stops": "Arrêts", "loan": "Intérêts", "buy": "Achats", "build": "Constructions"})], 7))], 24), P.ligne(),
+				P.rangee([P.large(P.colonne([P.titre("D’où vient l’argent"), ou.call(g.an.plus, {"pax": "Voyageurs", "fret": "Marchandises", "mis": "Missions", "sub": "Aides de l’État", "event": "Événements"})], 7)), P.large(P.colonne([P.titre("Où part l’argent"), ou.call(g.an.moins, {"staff": "Personnel", "energy": "Énergie", "vmaint": "Entretien, véhicules", "track": "Entretien, voies", "stations": "Gares", "stops": "Arrêts", "loan": "Intérêts", "buy": "Achats", "build": "Constructions"})], 7))], 24), P.ligne(),
 				P.op("Remplacer les véhicules usés chaque année", P.choix([[false, "Non"], [true, "Oui"]], g.renouveler, func(v): g.renouveler = v; compagnie())),
-				P.rangee([P.bouton("Emprunter", func(): g.emprunt += 50000.0; g.argent += 50000.0; pa.change.emit(); compagnie(), 2, g.emprunt + 50000 > niv[2]), P.bouton("Rembourser", func(): var v := minf(minf(50000.0, g.emprunt), g.argent); g.emprunt -= v; g.argent -= v; pa.change.emit(); compagnie(), 2, g.emprunt <= 0 or g.argent <= 0)]),
+				P.rangee([P.bouton("Emprunter", func(): g.emprunt += 50000.0; g.argent += 50000.0; pa.change.emit(); compagnie(), 2, g.emprunt + 50000 > niv[2]), P.bouton("Rembourser", func(): var v := minf(minf(50000.0, g.emprunt), g.argent); g.emprunt -= v; g.argent -= v; g.rembourse = g.get("rembourse", false) or g.emprunt <= 0; pa.change.emit(); compagnie(), 2, g.emprunt <= 0 or g.argent <= 0)]),
 				P.op("Couleur", P.palette(pa.COULEURS, g.couleur, func(k): g.couleur = k; compagnie()))]
 		"stats":
 			var v := []
@@ -504,7 +530,21 @@ func compagnie() -> void:
 			var k := []
 			for q in v.slice(0, 6): k.append([q[1], P.nb(q[0]) + " habitants"])
 			L = [P.rangee([P.large(P.colonne([P.titre("Argent gagné par mois"), _courbe(g.hist)], 7), 1.2), P.large(P.colonne([P.titre("Les plus grandes villes"), P.kv(k)], 7))], 24)]
-		_: L = [P.note("Rien encore : cette page se remplira avec les transports.")]
+		"even":
+			for e in g.evenements: L.append(P.avis(P.colonne([P.texte(jeu.li.vie.EV[e.t][0], 13, 1), P.texte(e.x, 12, 0, P.S, true)], 2)))
+			if g.evenements.is_empty(): L.append(P.note("Aucun événement en ce moment."))
+			L.append(P.ligne())
+			L.append(P.titre("Journal"))
+			for q in g.notifs.slice(0, 14): L.append(P.rangee([P.large(P.texte(q.t, 12.5, 0, P.T, true)), P.texte(q.d, 12, 0, P.S)], 12))
+		"obj":
+			for i in jeu.li.vie.OBJ.size(): L.append(P.coche(i < int(g.obj), jeu.li.vie.OBJ[i][0], P.eur(jeu.li.vie.OBJ[i][1])))
+		"tro":
+			var T := []
+			for t in jeu.li.vie.TRO:
+				var a: bool = g.trophees.has(t[0])
+				T.append(P.tuile(P.vignette(t[3]), t[1], str(1900 + int(g.trophees[t[0]]) / 12) if a else t[2], func(): pass, not a, 54.0))
+			L = [P.note("%d trophée%s sur %d" % [g.trophees.size(), "s" if g.trophees.size() > 1 else "", jeu.li.vie.TRO.size()]), P.grille(4, T, 9)]
+		_: L = [P.note("Les compagnies rivales ne sont pas encore refaites dans cette version.")]
 	var ed := P.nu(func(): demander_texte("Nom de ta compagnie", g.nom, func(t): g.nom = t; compagnie()), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color(1, 1, 1, 0.12), 9))
 	ed.custom_minimum_size = Vector2(40, 44)
 	P.garnir(ed, P.icone(P.CRAYON, 14))

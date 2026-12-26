@@ -85,7 +85,7 @@ func mois() -> void:
 		var q := 0.0
 		if r.has("prod"):
 			e.niv = minf(4.0, e.niv + 0.012 * li.ech_mois)
-			q = r.base * e.niv * li.ech_mois
+			q = r.base * e.niv * li.ech_mois * li.vie.production(i.id)
 		elif r.has("out") and e.stock > 0.0:
 			q = e.stock * 0.9
 			e.stock = 0.0

@@ -673,7 +673,7 @@ func avancer(v: Dictionary, dt: float) -> void:
 	var i: int = w.i
 	while i < cum.size() - 2 and cum[i + 1] <= w.F: i += 1
 	w.i = i
-	var va: float = minf(minf(w.inf.vmax / 3.6, w.vl), sqrt(1.5 * maxf(0.0, w.fin - w.F)) + 0.3)
+	var va: float = minf(minf(w.inf.vmax / 3.6, w.vl) * li.allure_f, sqrt(1.5 * maxf(0.0, w.fin - w.F)) + 0.3)
 	var vm: PackedFloat32Array = w.vm
 	for k in range(maxi(0, i - 6), cum.size()):
 		var d: float = cum[k] - w.F

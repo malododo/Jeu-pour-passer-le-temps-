@@ -10,6 +10,7 @@ var jeu: Node3D
 var pa: Node
 var rail: Node3D
 var ind: Node3D
+var vie: Node
 var re := Reseau.new()
 var sim := {}
 var fiches := {}
@@ -61,6 +62,12 @@ func _ready() -> void:
 	ind.pa = pa
 	add_child(ind)
 	pa.nouveau_mois.connect(mois)
+	vie = Node.new()
+	vie.set_script(load("res://vie.gd"))
+	vie.jeu = jeu
+	vie.li = self
+	vie.pa = pa
+	add_child(vie)
 	_poteau()
 
 func _poteau() -> void:
@@ -270,6 +277,7 @@ func _maj_arrets() -> void:
 ## une partie vient d'etre chargee ou commencee
 func reprendre() -> void:
 	while not re.pret or not rail.pret: OS.delay_msec(5)
+	vie.garnir()
 	for id in vif.keys(): _oter_vif(id)
 	for id in traces.keys(): _effacer_trace(id)
 	chemins.clear()
@@ -287,8 +295,12 @@ func garder() -> void:
 	pa.g.pop = p
 
 ## --- le mouvement ---
+var allure_r := 1.0
+var allure_f := 1.0
 func _process(dt: float) -> void:
 	if not pa.en_jeu: return
+	allure_r = vie.allure(false)
+	allure_f = vie.allure(true)
 	if pa.vitesse > 0 and not pa.retenue:
 		var t: float = dt * pa.vitesse
 		var n := ceili(t / 0.05)
@@ -299,6 +311,9 @@ func _process(dt: float) -> void:
 	_dessiner(dt)
 
 func _depart(v: Dictionary, w: Dictionary) -> void:
+	if vie.age(v) >= vie.duree(v) and hasard.randf() < 0.04 + 0.01 * (vie.age(v) - vie.duree(v)):
+		w.etat = "bloque"; w.msg = "En panne : réparation en cours"; w.t = 22.0
+		return
 	var l := ligne(v.ligne)
 	if l.is_empty() or l.arrets.size() < 2:
 		w.etat = "bloque"; w.msg = "Ligne incomplète"; w.t = 3.0
@@ -331,7 +346,7 @@ func _avancer(v: Dictionary, dt: float) -> void:
 		return
 	var cum: PackedFloat32Array = w.cum
 	var fin := cum[cum.size() - 1]
-	var va: float = minf(fiches[v.v].vmax / 3.6, sqrt(2.8 * maxf(0.0, fin - w.F)) + 0.2)
+	var va: float = minf(fiches[v.v].vmax / 3.6 * allure_r, sqrt(2.8 * maxf(0.0, fin - w.F)) + 0.2)
 	var tour: PackedFloat32Array = w.tour
 	var i: int = w.i
 	while i < cum.size() - 2 and cum[i + 1] <= w.F: i += 1
@@ -361,8 +376,9 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		var secs := maxf(5.0, (pa.g.mois + pa.g.frac - v.t0) * pa.DUREE_MOIS)
 		var kmh := dist / (secs / 3600.0)
 		var d: Dictionary = sim.diff[int(pa.g.diff)]
-		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") else TYPES[genre(l)][1]) * l.prix * _bonus(B))
+		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") else TYPES[genre(l)][1]) * l.prix * _bonus(B) * vie.recette(B, v.has("cons")))
 		pa.g.voyageurs = int(pa.g.voyageurs) + int(v.q)
+		if A.size(): vie.transporte(A, v.q)
 		v.gain += gain
 		l.gain += gain
 		pa.gagner(gain, "pax")
@@ -408,6 +424,7 @@ func _livrer_fret(v: Dictionary, B: Dictionary, l: Dictionary) -> void:
 		tot += f.q * (k.b + maxf(0.3, dist) * k.r) * (0.65 + 0.35 * minf(1.0, dist / (secs / 3600.0) / 90.0)) * sim.diff[int(pa.g.diff)].rev * (1.1 if pa.g.comp == "est" and pa.an() < 1938 else 1.0)
 		pa.g.tonnes = pa.g.get("tonnes", 0.0) + f.q
 		ind.livre(B, c, f.q)
+		vie.livre(B, c, f.q)
 		v.mvt = v.get("mvt", 0.0) + f.q
 		v.fret.erase(c)
 	if tot <= 0.0: return
@@ -556,7 +573,7 @@ func mois() -> void:
 		var m: Dictionary = mob.get(int(a.id), {})
 		if m.is_empty() or m.pop <= 0: continue
 		var q: float = m.pop / 12.0 + m.tou * 0.012
-		a.pax = minf(1500.0, a.pax + q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois)
+		a.pax = minf(1500.0, a.pax + q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * vie.affluence(ville_en(a.x, a.z)))
 	var c := 0.0
 	var d: Dictionary = sim.diff[int(pa.g.diff)]
 	for v in pa.g.vehicules:
@@ -577,7 +594,7 @@ func mois() -> void:
 			if int(v.y) == pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg"): pa.notifier("Nouveau véhicule : " + v.n, "bon")
 	_objectifs()
 
-func _age(v: Dictionary) -> float: return 1.0 + maxf(0.0, (pa.an() - v.an) - 12.0) * 0.04
+func _age(v: Dictionary) -> float: return 1.0 + maxf(0.0, (pa.an() - v.an) - vie.duree(v)) * 0.07
 
 func servie(nom: String) -> bool:
 	for i in villes.size():
