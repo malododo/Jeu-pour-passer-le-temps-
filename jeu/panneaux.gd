@@ -330,8 +330,8 @@ func outil() -> void:
 		"stop":
 			cadre.montrer("o-stop", "Arrêt", "", [P.kv([["Prix", P.eur(li.PRIX_ARRET), "ne" if g.argent < li.PRIX_ARRET else ""], ["Arrêts posés", str(g.arrets.size())]]), P.note("Chaque arrêt dessert les maisons à moins de 100 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("l_arret"), "h": 70})
 		"station":
-			var g := {"n": u.gare_n, "style": 2 if jeu.partie.an() >= 1950 else 1}
-			cadre.montrer("o-gare", "Gare", "", [P.op("Voies à quai", P.choix([[2, "2"], [4, "4"]], u.gare_n, func(k): u.gare_n = k; outil())), P.kv([["Prix", P.eur(li.rail.prix_gare(g)), "ne" if g_cher(li.rail.prix_gare(g)) else ""], ["Gares posées", str(jeu.partie.g.gares.size())]]), P.note("Une gare attire les habitants jusqu’à 700 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("g_h2riviera"), "h": 60})
+			var ga := {"n": u.gare_n, "style": 2 if jeu.partie.an() >= 1950 else 1}
+			cadre.montrer("o-gare", "Gare", "", [P.op("Voies à quai", P.choix([[2, "2"], [4, "4"]], u.gare_n, func(k): u.gare_n = k; outil())), P.kv([["Prix", P.eur(li.rail.prix_gare(ga)), "ne" if g_cher(li.rail.prix_gare(ga)) else ""], ["Gares posées", str(jeu.partie.g.gares.size())]]), P.note("Une gare attire les habitants jusqu’à 700 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("g_h2riviera"), "h": 60})
 		"rail":
 			var L := []
 			if u.calcul: L.append(P.note("Calcul du tracé…"))

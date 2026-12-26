@@ -85,7 +85,7 @@ func nouvel_id() -> int:
 func ville_en(x: float, z: float, marge := 220.0) -> int:
 	var b := -1; var bd := marge
 	for i in villes.size():
-		var d := Vector2(villes[i].x - x, villes[i].z - z).length() - villes[i].Rs * 1.1
+		var d: float = Vector2(villes[i].x - x, villes[i].z - z).length() - villes[i].Rs * 1.1
 		if d < bd: bd = d; b = i
 	return b
 

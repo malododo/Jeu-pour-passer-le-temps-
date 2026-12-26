@@ -90,7 +90,7 @@ func _note(x: float, z: float, a: float, dm: float) -> Array:
 	var n := (hi - lo) * 12.0
 	# au moins un cote doit pouvoir sortir
 	var libres := 0
-	for s in [-1, 1]:
+	for s: int in [-1, 1]:
 		var ok := true
 		for u in range(72, 176, 8): if drap(x + d.x * u * s, z + d.y * u * s) & 1: ok = false
 		if ok: libres += 1
@@ -126,7 +126,7 @@ func gare_ici(x: float, z: float, n: int) -> Dictionary:
 	var t: int = li.ville_en(x, z, 1e9)
 	var v: Dictionary = li.villes[t]
 	var best := {}; var bs := 1e8
-	for r in [0.0, 14.0, 28.0]:
+	for r: float in [0.0, 14.0, 28.0]:
 		for q in (1 if r == 0.0 else 8):
 			var px := x + cos(q * PI / 4) * r; var pz := z + sin(q * PI / 4) * r
 			for k in 24:
@@ -164,7 +164,7 @@ func _cote(g: Dictionary, o: Dictionary) -> Array:
 	var d := axe(g)
 	var s := 1 if d.x * (o.x - g.x) + d.y * (o.z - g.z) > 0 else -1
 	var L := []
-	for c in [s, -s]:
+	for c: int in [s, -s]:
 		var ok := true
 		for u in range(72, 176, 8): if drap(g.x + d.x * u * c, g.z + d.y * u * c) & 1 and u > 80: ok = false
 		if ok: L.append(c)
@@ -286,7 +286,7 @@ func _profil(L: PackedVector2Array, ya: float, yb: float) -> PackedFloat32Array:
 			var bg := 1e9; var bk := 0
 			var p := k + dec
 			# meme hauteur, puis pente douce, puis pente forte
-			for q in ([0] if plat else [0, -1, 1, -2, 2]):
+			for q: int in ([0] if plat else [0, -1, 1, -2, 2]):
 				var r: int = p + q
 				if r < 0 or r >= NB: continue
 				var v := g[r] + (0.0 if q == 0 else 0.12 if absi(q) == 1 else 1.6)
@@ -790,7 +790,7 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 					var u := float(q) / N; var w := float(q + 1) / N
 					var y0: float = ar.call(fmod(s0 + l * u, 18.0)); var y1: float = ar.call(fmod(s0 + l * w, 18.0))
 					var A := a.lerp(b, u); var B := a.lerp(b, w); var tA := ta.lerp(tb, u); var tB := ta.lerp(tb, w)
-					for s in [-1.0, 1.0]:
+					for s: float in [-1.0, 1.0]:
 						var c := A + tA * 2.45 * s; var d := B + tB * 2.45 * s
 						if s < 0: m.quad(c + Vector3(0, y0, 0), d + Vector3(0, y1, 0), d + Vector3(0, -1.45, 0), c + Vector3(0, -1.45, 0), pierre)
 						else: m.quad(c + Vector3(0, -1.45, 0), d + Vector3(0, -1.45, 0), d + Vector3(0, y1, 0), c + Vector3(0, y0, 0), pierre)
@@ -812,7 +812,7 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 			if rs[i] and e < 0.9 and not plat: m.bande(a, b, ta, tb, [[-3.0, -0.1], [-2.6, 0.22], [2.6, 0.22], [3.0, -0.1]], bois)
 			elif not plat:
 				var ga := maxf(0.4, e0) + 1.6; var gb := maxf(0.4, e1) + 1.6
-				for s in [-1.0, 1.0]:
+				for s: float in [-1.0, 1.0]:
 					var A := a + ta * 2.6 * s + Vector3(0, -0.62, 0); var B := b + tb * 2.6 * s + Vector3(0, -0.62, 0)
 					var c := a + ta * (2.6 + ga * 1.25) * s + Vector3(0, -ga, 0); var d := b + tb * (2.6 + gb * 1.25) * s + Vector3(0, -gb, 0)
 					if s < 0: m.quad(c, d, B, A, herbe)
@@ -847,7 +847,7 @@ func _entree(m: Maille, a: Vector3, t: Vector3, d: Vector3, c: Color, noir: Colo
 		m.quad(ext.call(u), ext.call(w), ext.call(w) + d * 1.6, ext.call(u) + d * 1.6, c)
 		m.quad(o + Vector3(0, 2.6, 0) + d * 0.9, o + Vector3(0, 2.6, 0) + d * 0.9, inn.call(w) + d * 0.9, inn.call(u) + d * 0.9, noir)
 		m.quad(inn.call(w), inn.call(u), inn.call(u) + d, inn.call(w) + d, noir)
-	for s in [-1.0, 1.0]:
+	for s: float in [-1.0, 1.0]:
 		var x := [o + t * 3.1 * s + Vector3(0, -1.5, 0), o + t * 5.6 * s + Vector3(0, -1.5, 0), o + t * 5.6 * s + Vector3(0, 1.4, 0), o + t * 3.1 * s + Vector3(0, 2.6, 0)]
 		if s > 0: m.quad(x[0], x[1], x[2], x[3], c)
 		else: m.quad(x[1], x[0], x[3], x[2], c)
