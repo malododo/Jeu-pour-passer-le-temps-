@@ -37,12 +37,17 @@ func _chercher(etat: Dictionary, ici: int) -> Dictionary:
 		await get_tree().create_timer(3.0).timeout
 		return etat
 	# les gros fichiers d'abord, le code en dernier : rien n'est change tant que tout n'est pas la
+	var reste := []
+	for nom in v.gros:
+		if _lire("res://donnees/empreintes.json").get(nom, "") != v.gros[nom].sha and not FileAccess.file_exists(DOS + String(v.gros[nom].sha) + ".bin"): reste.append(nom)
+	var rang := 0
 	for nom in v.gros:
 		var g: Dictionary = v.gros[nom]
 		var emp: String = g.sha
 		if _lire("res://donnees/empreintes.json").get(nom, "") == emp: continue
 		if FileAccess.file_exists(DOS + emp + ".bin"): continue
-		if not await _fichier(ICI + String(g.url), DOS + emp + ".tmp", emp, "Carte de France"): return etat
+		rang += 1
+		if not await _fichier(ICI + String(g.url), DOS + emp + ".tmp", emp, "Téléchargement %d sur %d" % [rang, reste.size()]): return etat
 		DirAccess.rename_absolute(DOS + emp + ".tmp", DOS + emp + ".bin")
 	if not await _fichier(ICI + String(v.code.url), DOS + "code.tmp", v.code.sha, "Mise à jour %d" % int(v.n)): return etat
 	DirAccess.rename_absolute(DOS + "code.tmp", DOS + "code.zip")
@@ -74,6 +79,7 @@ func _fichier(u: String, c: String, sha: String, quoi: String) -> bool:
 	while fin.is_empty():
 		var t := h.get_body_size()
 		part = float(h.get_downloaded_bytes()) / t if t > 0 else 0.0
+		if t > 5000000: texte = "%s : %d Mo sur %d" % [quoi, h.get_downloaded_bytes() / 1000000, t / 1000000]
 		queue_redraw()
 		await get_tree().process_frame
 	part = -1.0
@@ -90,7 +96,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-position, size), Color("1f3b34"))
 	var c := size / 2
 	draw_string(police, Vector2(0, c.y - 24), "Grand Départ", HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, Color("fbf7ec"))
-	draw_string(police, Vector2(0, c.y + 14), texte + ("  %d %%" % int(part * 100) if part >= 0 else ""), HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color("e2b04a"))
+	draw_string(police, Vector2(0, c.y + 14), texte, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color("e2b04a"))
 	if part >= 0:
 		var r := Rect2(c.x - 130, c.y + 34, 260, 12)
 		var s := StyleBoxFlat.new()

@@ -184,6 +184,8 @@ func pente() -> float:
 	return deg_to_rad(lerpf(38.0, 82.0, clampf(log(dist / 90.0) / log(200.0), 0.0, 1.0)))
 
 var vie := 0.0
+var elan_auto := []
+var pauses := 0
 func _process(dt: float) -> void:
 	# quatre secondes sans plantage : la mise a jour est bonne
 	if vie < 4.0:
@@ -328,6 +330,15 @@ func carte() -> void:
 func _physics_process(_d: float) -> void:
 	if mode == "auto" and auto:
 		monde.collisions(auto.global_position, 0.0)
+		# le sol n'est pas encore charge devant : l'auto attend une fraction de seconde au lieu de tomber
+		var tient: bool = monde.porte(auto.global_position) and monde.porte(auto.global_position + auto.linear_velocity * 0.25)
+		if auto.freeze == tient:
+			if not tient: elan_auto = [auto.linear_velocity, auto.angular_velocity]
+			auto.freeze = not tient
+			if tient and elan_auto.size():
+				auto.linear_velocity = elan_auto[0]
+				auto.angular_velocity = elan_auto[1]
+			if not tient: pauses += 1
 
 func _glisser(d: Vector2) -> void:
 	var e := dist * 2.0 * tan(deg_to_rad(cam.fov) / 2.0) / get_viewport().get_visible_rect().size.y

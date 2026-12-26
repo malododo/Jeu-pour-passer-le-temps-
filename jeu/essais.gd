@@ -1,12 +1,15 @@
 extends Node
 ## Photos et controles automatiques, faits par GitHub avant chaque envoi.
 var jeu: Node3D
+var t_att := 0
 func attendre() -> void:
 	for i in 12: await get_tree().process_frame
 	var n = 0
+	t_att = Time.get_ticks_msec()
 	while (not jeu.monde.charge() or jeu.monde.det_n or jeu.monde.deco_n) and n < 900:
 		n += 1
 		await get_tree().process_frame
+	if n > 120: print("  ATTENTE %d images, %d ms : carte %s, maisons %d, decor %d, tuiles %d, manque %d" % [n, Time.get_ticks_msec() - t_att, jeu.monde.charge(), jeu.monde.det_n, jeu.monde.deco_n, jeu.monde.vis.size(), jeu.monde.manque.size()])
 	for i in 4: await get_tree().process_frame
 
 func photo(nom: String) -> void:
@@ -42,6 +45,7 @@ func _ready() -> void:
 	await vue("07-montagne", 25500, 14000, 2600, 0.4)
 	await vue("20-promenade", 24235, 18800, 190, 0.35)
 	await vue("21-quai", 24260, 18830, 110, -0.5)
+	jeu.monde.det_n = 0
 	jeu.mode = "attente"
 	jeu.cam.position = Vector3(23700, 16, 18450)
 	jeu.cam.look_at(Vector3(23450, 40, 17800))
@@ -146,7 +150,9 @@ func _toutes() -> void:
 		if ec > float(v[4]) + 250.0: loin.append([v[0], roundi(ec)])
 		var a: PackedVector3Array = q[2]
 		var k: int = q[3]
+		var t1 := Time.get_ticks_msec()
 		await jeu.conduire(q[0], q[1])
+		if no % 9 == part[0] or Time.get_ticks_msec() - t1 > 6000: print("  ville %d %s : depart en %d ms, %d images, tuiles %d, en tout %d s" % [no, v[0], Time.get_ticks_msec() - t1, jeu.attente_n, jeu.monde.vis.size(), (Time.get_ticks_msec() - t0) / 1000])
 		var au: VehicleBody3D = jeu.auto
 		var dep := au.global_position
 		var bas := false
@@ -324,4 +330,5 @@ func _robot() -> void:
 			bl += 1
 			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
 	if secs.size(): print("SECOUSSES ", secs)
+	print("PAUSES pour laisser charger le sol : %d" % jeu.pauses)
 	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 7), tot, bl, rate, so, ret, sec])

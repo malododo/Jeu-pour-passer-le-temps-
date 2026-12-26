@@ -28,5 +28,7 @@ func _lire(c: String) -> Dictionary:
 	var j = JSON.parse_string(FileAccess.get_file_as_string(c))
 	return j if j is Dictionary else {}
 
+## les gros fichiers restent : ils sont controles un par un et evitent de tout retelecharger
 func _vider() -> void:
-	for f in DirAccess.get_files_at(DOS): DirAccess.remove_absolute(DOS + f)
+	for f in DirAccess.get_files_at(DOS):
+		if not f.ends_with(".bin"): DirAccess.remove_absolute(DOS + f)

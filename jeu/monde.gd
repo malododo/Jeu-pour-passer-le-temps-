@@ -77,7 +77,7 @@ func _ready() -> void:
 	var dx := FileAccess.get_file_as_bytes("res://donnees/deco.idx")
 	for k in range(0, dx.size(), 44):
 		var kt := cle(0, dx.decode_s32(k), dx.decode_s32(k + 4))
-		if not deco.has(kt): deco[kt] = [null, null, null]
+		if not deco.has(kt): deco[kt] = [null, null, null, null]
 		deco[kt][dx.decode_s32(k + 8)] = [dx.decode_s32(k + 12), dx.decode_s32(k + 16), dx.decode_s32(k + 20), dx.decode_s32(k + 24), dx.decode_s32(k + 28), dx.decode_float(k + 32), dx.decode_float(k + 36), "deco-%d.mp4" % dx.decode_s32(k + 40)]
 	var m := FileAccess.get_file_as_bytes("res://donnees/monuments.bin").to_float32_array()
 	for k in range(0, m.size(), 17):
@@ -286,7 +286,8 @@ func suivre(cam: Vector3) -> void:
 		etat[q[1]] = 0
 		fil_n += 1
 		WorkerThreadPool.add_task(_lire.bind(q[1]), false, "carte")
-	for tour in (4 if pret == 0 else 1):
+	# on ne range que lorsque tout ce qu'il faut est la : sinon un morceau utile partait et revenait sans fin
+	for tour in (3 if manque.is_empty() and pret == 0 else 1 if vis.size() > 300 else 0):
 		if vis.size() <= 130: break
 		var pire := -1; var pd := 0.0
 		for k in vis:
@@ -632,7 +633,7 @@ func decor(cam: Vector3) -> void:
 	for a in range(ci - ra, ci + ra + 1):
 		for b in range(cj - ra, cj + ra + 1):
 			var k := cle(0, a, b)
-			if deco.has(k): proches[k] = true
+			if deco.has(k) and tuiles.has(k): proches[k] = true
 	for q in deco_pret.keys():
 		var k: int = q / 4
 		if proches.has(k) or not deco_pret[q] is Array: continue
@@ -669,6 +670,12 @@ func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 	var om := RenderingServer.SHADOW_CASTING_SETTING_OFF
 	if n == 1: om = RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON if d < 150.0 else RenderingServer.SHADOW_CASTING_SETTING_OFF
 	RenderingServer.instance_geometry_set_cast_shadows_setting(a[0], om)
+
+## le sol sous le joueur est-il solide ?
+func porte(p: Vector3) -> bool:
+	var k := cle(0, floori(p.x / 256.0), floori(p.z / 256.0))
+	if not tuiles.has(k): k = cle(1, floori(p.x / 512.0), floori(p.z / 512.0))
+	return not tuiles.has(k) or (vis.has(k) and vis[k].corps.is_valid())
 
 ## --- hitbox : sol, maisons, arbres, monuments, autour du joueur ---
 var formes := {}
@@ -755,7 +762,20 @@ func _corps(d: Dictionary) -> void:
 	var cy := PhysicsServer3D.cylinder_shape_create()
 	PhysicsServer3D.shape_set_data(cy, {"radius": 0.4, "height": 5.0})
 	d.fo.append(cy)
-	for e in 4:
+	# les arbres et les murets de quai du decor d'origine
+	var kd := cle(d.l, int(o.x / 256.0), int(o.z / 256.0))
+	var solides = deco[kd][3] if d.l == 0 and deco.has(kd) else null
+	if solides != null:
+		var f := FileAccess.open(gros[solides[7]], FileAccess.READ)
+		f.seek(solides[0])
+		var bo := f.get_buffer(solides[1]).decompress(solides[2], FileAccess.COMPRESSION_DEFLATE).to_float32_array()
+		for k in range(0, bo.size(), 7):
+			var b := PhysicsServer3D.box_shape_create()
+			PhysicsServer3D.shape_set_data(b, Vector3(bo[k + 4], bo[k + 5], bo[k + 6]) * 0.5)
+			PhysicsServer3D.body_add_shape(c, b, Transform3D(Basis(Vector3.UP, bo[k + 3]), Vector3(bo[k], bo[k + 1], bo[k + 2])))
+			d.fo.append(b)
+			hit.arbres += 1
+	for e in (4 if solides == null else 0):
 		var a: PackedFloat32Array = d.ar[e]
 		for k in range(0, a.size(), 16):
 			PhysicsServer3D.body_add_shape(c, cy, Transform3D(Basis(), Vector3(a[k + 3], a[k + 7] + 2.0, a[k + 11])))
