@@ -446,7 +446,7 @@ func _corps(d: Dictionary) -> void:
 			PhysicsServer3D.body_add_shape(c, cy, Transform3D(Basis(), Vector3(a[k + 3], a[k + 7] + 2.0, a[k + 11])))
 			hit.arbres += 1
 	PhysicsServer3D.body_set_state(c, PhysicsServer3D.BODY_STATE_TRANSFORM, d.o)
-	PhysicsServer3D.body_set_friction(c, 0.6)
+	PhysicsServer3D.body_set_param(c, PhysicsServer3D.BODY_PARAM_FRICTION, 0.6)
 	PhysicsServer3D.body_set_space(c, espace)
 	d.corps = c
 

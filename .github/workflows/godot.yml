@@ -41,6 +41,11 @@ jobs:
           export/android/debug_keystore_pass = "android"
           F
           keytool -genkeypair -keystore ~/debug.keystore -alias androiddebugkey -storepass android -keypass android -dname CN=essai -keyalg RSA -validity 9999 2>/dev/null
+      - name: Vérifier les scripts
+        run: |
+          mkdir -p jeu/donnees; E=0
+          for s in monde trafic auto ecran essais principal; do timeout 60 /tmp/godot --headless --path jeu --check-only --script res://$s.gd >> /tmp/photos/scripts.txt 2>&1 || E=1; done
+          cat /tmp/photos/scripts.txt; if grep -q "SCRIPT ERROR" /tmp/photos/scripts.txt; then E=1; fi; exit $E
       - name: Fabriquer la France
         run: |
           set -o pipefail
@@ -55,7 +60,21 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          timeout 1200 xvfb-run -a -s "-screen 0 1200x540x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos 2>&1 | tee /tmp/photos/journal.txt | tail -80
+          timeout 500 xvfb-run -a -s "-screen 0 1200x540x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/journal.txt | tail -80
+      - name: Robot et hitbox
+        continue-on-error: true
+        run: timeout 500 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/robot.txt | tail -30
+      - name: Renvoyer photos et journaux
+        if: always()
+        run: |
+          cp -r /tmp/photos /tmp/ph && cd /tmp/ph && git init -q -b godot-photos
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          echo "${{ github.run_number }} ${{ github.sha }}" > numero.txt
+          git add -A && git commit -qm "photos essai ${{ github.run_number }}"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} godot-photos
+      - name: Rien en ligne sans photos ni robot
+        run: |
+          ls /tmp/photos/08-auto.jpg && grep -q "FIN DES CONTROLES" /tmp/photos/robot.txt && ! grep -q "SCRIPT ERROR" /tmp/photos/journal.txt /tmp/photos/robot.txt
       - name: Fabriquer l'appli
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/ligne-horizon.jks
@@ -65,14 +84,6 @@ jobs:
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/;s/^version\/name=.*/version\/name=\"essai ${{ github.run_number }}\"/" jeu/export_presets.cfg
           timeout 900 /tmp/godot --headless --path jeu --export-release Android /tmp/GrandDepart-Essai.apk 2>&1 | tee /tmp/photos/export.txt | tail -40
           ls -la /tmp/GrandDepart-Essai.apk | tee -a /tmp/photos/export.txt
-      - name: Renvoyer photos et journaux
-        if: always()
-        run: |
-          cp -r /tmp/photos /tmp/ph && cd /tmp/ph && git init -q -b godot-photos
-          git config user.name ci && git config user.email ci@users.noreply.github.com
-          echo "${{ github.run_number }} ${{ github.sha }}" > numero.txt
-          git add -A && git commit -qm "photos essai ${{ github.run_number }}"
-          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} godot-photos
       - name: Mettre l'appli à disposition
         uses: softprops/action-gh-release@v2
         with:

@@ -77,7 +77,7 @@ func depart(c: Vector3) -> Array:
 	for a in traits:
 		if a.size() < 40: continue
 		for k in range(10, a.size() - 20, 5):
-			var d := Vector2(a[k].x - c.x, a[k].z - c.z).length()
+			var d: float = Vector2(a[k].x - c.x, a[k].z - c.z).length()
 			if d < best:
 				best = d
 				var di: Vector3 = (a[k + 1] - a[k]).normalized()
@@ -103,7 +103,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 				q.t = -1
 				if grille.has(g):
 					var L: PackedInt32Array = grille[g]
-					var x := L[hasard.randi() % L.size()]
+					var x: int = L[hasard.randi() % L.size()]
 					q.t = x >> 12
 					q.s = float(x & 4095)
 					q.d = 1 if hasard.randf() < 0.5 else -1
@@ -127,11 +127,11 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 			q.s = clampf(q.s, 1.01, a.size() - 2.01)
 		var n := int(q.s)
 		var u := a[n + 1] - a[n]
-		var di := u.normalized() * q.d
+		var di: Vector3 = u.normalized() * q.d
 		q.a = q.a.slerp(di, minf(1.0, dt * 6)) if q.a.dot(di) > -0.9 else di
-		var cote := Vector3(-q.a.z, 0, q.a.x).normalized()
+		var cote: Vector3 = Vector3(-q.a.z, 0, q.a.x).normalized()
 		q.p = a[n] + u * (q.s - n) + cote * voie * minf(ech, 2.0)
-		var up := cote.cross(q.a)
+		var up: Vector3 = cote.cross(q.a)
 		if up.y < 0: up = -up
 		var gx: Vector3 = up.cross(q.a) * ech
 		var gy := up * ech
