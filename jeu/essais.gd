@@ -25,8 +25,53 @@ func vue(nom: String, x: float, z: float, d: float, l := 0.0) -> void:
 	await attendre()
 	await photo(nom)
 
+func _interface() -> void:
+	# chaque ecran de l'interface, a la taille du Xiaomi 15
+	DisplayServer.window_set_size(Vector2i(2576, 1158))
+	jeu.appliquer("taille", 0)
+	for i in 6: await get_tree().process_frame
+	print("INTERFACE ", jeu.accueil.size)
+	var vues := [["ui-accueil", func(): pass], ["ui-nouvelle", func(): jeu.panneaux.nouvelle()], ["ui-scenarios", func(): jeu.panneaux.scenarios()], ["ui-reglages", func(): jeu.panneaux.reglages()]]
+	for q in vues:
+		q[1].call()
+		for i in 5: await get_tree().process_frame
+		await photo(q[0])
+		jeu.cadre.fermer()
+	jeu.commencer({"comp": "plm", "nom": "Compagnie du Sud", "couleur": "#2f8a4a", "mode": "histoire", "diff": 1})
+	await attendre()
+	await photo("ui-chapitre")
+	jeu.cadre.fermer()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-jeu")
+	for k in ["construire", "lignes", "vehicules", "histoire", "compagnie", "carte", "notifications", "reglages"]:
+		jeu.panneaux.ouvrir(k)
+		for i in 5: await get_tree().process_frame
+		await photo("ui-" + ("reglages2" if k == "reglages" else k))
+		jeu.cadre.fermer()
+	# la partie se garde et se retrouve
+	var g0: Dictionary = jeu.partie.g
+	for i in 14: jeu.partie._mois()
+	jeu.partie.payer(12345.0, "build")
+	var a := [jeu.partie.date(), roundi(g0.argent), g0.nom]
+	jeu.accueillir()
+	for i in 4: await get_tree().process_frame
+	await photo("ui-accueil2")
+	jeu.partie.g = {}
+	jeu.continuer()
+	var b := [jeu.partie.date(), roundi(jeu.partie.g.argent), jeu.partie.g.nom]
+	print("SAUVEGARDE ", "identique" if a == b else "DIFFERENTE", " ", a, " ", b)
+	jeu.regler_taille(0)
+	DisplayServer.window_set_size(Vector2i(1200, 540))
+	for i in 4: await get_tree().process_frame
+
 func _ready() -> void:
 	await get_tree().process_frame
+	if DisplayServer.get_name() != "headless" and not "--villes" in OS.get_cmdline_user_args(): await _interface()
+	else:
+		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre"})
+		jeu._entrer()
+	jeu.partie.vitesse = 0
+	jeu.barre.visible = false
 	if "--villes" in OS.get_cmdline_user_args():
 		if DisplayServer.get_name() == "headless": await _toutes()
 		else: await _portraits()
@@ -85,24 +130,15 @@ func _decor() -> void:
 			if v[0] == q[0]: await vue("d-" + String(q[0]).to_lower(), v[1], v[2], q[1], q[2])
 	await vue("20-promenade", 24235, 18800, 190, 0.35)
 	# les ponts et les quais, vus au ras de l'eau
-	for q in [["pont-lyon", 14800, 0], ["pont-paris", 13950, 5200]]:
-		var best := 1e9; var ou := Vector3.ZERO; var sens := Vector3.FORWARD
-		var ce := Vector2.ZERO
-		for v in jeu.monde.infos.villes:
-			if v[0] == ("Lyon" if q[0] == "pont-lyon" else "Paris"): ce = Vector2(v[1], v[2])
-		for a in jeu.trafic.traits:
-			for k in range(4, a.size() - 4, 3):
-				var d := Vector2(a[k].x, a[k].z).distance_to(ce)
-				if d < best and a[k].y > 3.0 and jeu.monde.eau(a[k].x, a[k].z):
-					best = d; ou = a[k]; sens = (a[k + 1] - a[k]).normalized()
-		print("PONT ", q[0], " ", ou)
-		await vue("x", ou.x, ou.z, 120)
+	for q in [["lyon", 14216.953125, 3.98112154006958, 13139.998046875, -1.0, 0.0, 61.4208984375], ["paris", 14069.8759765625, 2.9933888912200928, 5199.17822265625, 0.2474840134382248, -0.9688920378684998, 55.76093673706055]]:
+		await vue("x", q[1], q[3], 120)
 		jeu.mode = "attente"
 		jeu.cam.near = 0.3
-		jeu.cam.position = ou + Vector3(-sens.z, 0, sens.x) * 45.0 - sens * 30.0 + Vector3(0, 3.0, 0)
-		jeu.cam.look_at(ou + Vector3(0, -1.5, 0))
-		for i in 6: await get_tree().process_frame
-		await photo(q[0])
+		var ou := Vector3(q[1], q[2], q[3])
+		jeu.cam.position = ou + Vector3(-q[5], 0, q[4]) * (q[6] * 0.62) + Vector3(0, 1.0 - q[2] + 4.0, 0) - Vector3(q[4], 0, q[5]) * 6.0
+		jeu.cam.look_at(ou + Vector3(0, -1.0, 0))
+		for i in 8: await get_tree().process_frame
+		await photo("pont-" + q[0])
 	for t in ["louvre", "versailles", "luxpalais", "tour_fer"]:
 		var i: int = jeu.monde.infos.noms.find(t)
 		for c in jeu.monde.monu:

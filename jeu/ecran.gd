@@ -1,4 +1,5 @@
 extends Control
+const P := preload("res://pieces.gd")
 ## Ecran : pilule de mesures, boutons ronds, commandes de l'auto. Formes arrondies partout.
 var jeu: Node3D
 var temps := []
@@ -104,26 +105,14 @@ func _draw() -> void:
 	zones.clear()
 	var L := size.x
 	var H := size.y
-	if jeu.mode == "carte": _villes()
+	if jeu.mode == "carte" and jeu.partie.reglage("noms", true): _villes()
+	if not jeu.partie.reglage("cpt", true) and jeu.mode == "carte": return
 	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
 	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
 	_boite(Rect2(L / 2 - 105, 41, 210, 16), Color(VERT, 0.75), 8)
 	_txt(Vector2(L / 2, 49), "mini %s   blocages %d%s" % [str(roundi(mini)) if mini < 900 else "-", gels, "  (%d ms, %s)" % [roundi(pire * 1000), cause] if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
 	if jeu.mode == "carte":
-		_bouton("france", Rect2(16, H - 50, 88, 36), "France")
-		_bouton("paris", Rect2(112, H - 50, 74, 36), "Paris")
-		_bouton("vnice", Rect2(194, H - 50, 70, 36), "Nice")
-		# la ville la plus proche du centre de l'ecran ; de tres loin, on choisit d'abord une ville
-		if jeu.dist < 9000.0:
-			var tx := "Conduire " + _a(String(jeu.ville()[0]))
-			var lt := maxf(160.0, police.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 28)
-			_bouton("nice", Rect2(L - 16 - lt, H - 52, lt, 40), tx, true)
-		else:
-			_boite(Rect2(L - 206, H - 50, 190, 36), Color(VERT, 0.8), 10)
-			_txt(Vector2(L - 111, H - 32), "Touche une ville pour y aller", 13, CREME, true)
-		_bouton("taille", Rect2(16, 8, 138, 30), "Taille : " + ["normale", "grande", "très grande"][jeu.taille])
-		_bouton("images", Rect2(L - 226, 8, 102, 30), "Images : " + ("max" if jeu.rapide else "60"))
-		_bouton("traits", Rect2(L - 116, 8, 100, 30), "Traits : " + ("oui" if jeu.traits_v else "non"))
+		pass
 	elif jeu.mode == "attente":
 		_boite(Rect2(L / 2 - 120, H / 2 - 24, 240, 48), VERT, 12, ENCRE, 2)
 		_txt(Vector2(L / 2, H / 2), "Préparation du quartier…", 16, CREME, true)
@@ -229,7 +218,9 @@ func _villes() -> void:
 		var e := c.unproject_position(p)
 		if not Rect2(0, 60, size.x, size.y - 120).has_point(e): continue
 		var t := 15 if ti == 0 else 13 if ti == 1 else 11
-		var l := police.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, t).x + 18
+		var ln := police.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, t).x
+		var h_: String = "%s hab." % P.nb(jeu.panneaux.hab.get(q[0], 0)) if jeu.papier < 0.5 and jeu.dist < 1800.0 else ""
+		var l := ln + 18 + (fine.get_string_size(h_, HORIZONTAL_ALIGNMENT_LEFT, -1, t - 1).x + 6 if h_ else 0.0)
 		var r := Rect2(e - Vector2(l / 2, t * 0.8), Vector2(l, t * 1.6))
 		var gene := false
 		for o in pris:
@@ -246,7 +237,10 @@ func _villes() -> void:
 			draw_string(police, pp, q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("6b5a49"))
 		else:
 			_boite(r, Color("1f4f8c"), 5, CREME, 2)
-			_txt(e, q[0], t, CREME, true)
+			if h_ == "": _txt(e, q[0], t, CREME, true)
+			else:
+				_txt(Vector2(r.position.x + 9, e.y), q[0], t, CREME)
+				draw_string(fine, Vector2(r.position.x + 15 + ln, e.y + (t - 1) * 0.36), h_, HORIZONTAL_ALIGNMENT_LEFT, -1, t - 1, CREME)
 
 ## « au Havre », « aux Sables », « à Lyon »
 func _a(n: String) -> String:
@@ -281,7 +275,7 @@ func _conduite() -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["nice", "france", "paris", "vnice", "carte", "vue", "relever", "traits", "images", "taille", "mD", "mN", "mR"]:
+			for id in ["carte", "vue", "relever", "traits", "mD", "mN", "mR"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
@@ -297,24 +291,10 @@ func _input(e: InputEvent) -> void:
 
 func _action(id: String) -> void:
 	match id:
-		"nice": jeu.conduire()
-		"france": jeu.cible = Vector3(16400, 0, 11200); jeu.dist = 21000; jeu.lacet = 0
-		"paris": jeu.cible = Vector3(14000, 0, 5200); jeu.dist = 1500; jeu.lacet = 0
-		"vnice": jeu.cible = jeu.NICE; jeu.dist = 900; jeu.lacet = 0
 		"carte": jeu.carte()
-		"images":
-			jeu.regler_images(not jeu.rapide)
-			jeu.garder()
-			mini = 999.0
-			gels = 0
-			pire = 0.0
-			depart = Time.get_ticks_msec() - 5000
-		"taille":
-			jeu.regler_taille((jeu.taille + 1) % 3)
-			jeu.garder()
 		"traits":
+			jeu.partie.poser_reglage("traits", not jeu.traits_v)
 			jeu.regler_traits(not jeu.traits_v)
-			jeu.garder()
 		"vue": jeu.vue_int = not jeu.vue_int
 		"mD": if jeu.auto.vitesse() > -2.0: jeu.auto.marche = 1
 		"mN": jeu.auto.marche = 0

@@ -5,6 +5,12 @@ var cam: Camera3D
 var soleil: DirectionalLight3D
 var env: Environment
 var ui: Control
+var partie: Node
+var barre: Control
+var cadre: Control
+var panneaux: Node
+var accueil: Control
+const P := preload("res://pieces.gd")
 var mode := "carte"
 var cible := Vector3(16400, 0, 11200)
 var dist := 21000.0
@@ -106,7 +112,31 @@ func _ready() -> void:
 	ui.jeu = self
 	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cl.add_child(ui)
+	# l'interface d'origine : partie, barres, cadres, accueil
+	partie = Node.new()
+	partie.set_script(load("res://partie.gd"))
+	add_child(partie)
+	partie.charger_reglages()
+	barre = Control.new()
+	barre.set_script(load("res://barre.gd"))
+	cadre = Control.new()
+	cadre.set_script(load("res://cadre.gd"))
+	panneaux = Node.new()
+	panneaux.set_script(load("res://panneaux.gd"))
+	panneaux.jeu = self
+	panneaux.cadre = cadre
+	barre.jeu = self
+	add_child(panneaux)
+	accueil = Control.new()
+	accueil.set_script(load("res://accueil.gd"))
+	accueil.jeu = self
+	cl.add_child(barre)
+	cl.add_child(accueil)
+	cl.add_child(cadre)
+	for k in ["images", "traits", "taille", "eco"]: appliquer(k, partie.reglage(k, {"images": 60, "traits": true, "taille": taille, "eco": false}[k]))
+	P.au_toucher = func(): if partie.reglage("vibre", true): Input.vibrate_handheld(12)
 	regler_traits(true)
+	accueillir()
 	print("PILOTE ", RenderingServer.get_video_adapter_name())
 	if "--photos" in OS.get_cmdline_user_args():
 		var e := Node.new()
@@ -125,14 +155,72 @@ func regler_traits(v: bool) -> void:
 	traits.visible = v
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if v else Viewport.MSAA_2X
 
+## --- passages entre l'accueil et le jeu ---
+func accueillir() -> void:
+	if auto: carte()
+	if partie.en_jeu:
+		partie.g.camera = [cible.x, cible.z, dist, lacet]
+		partie.quitter()
+	cadre.fermer()
+	mode = "accueil"
+	barre.visible = false
+	ui.visible = false
+	accueil.visible = true
+	accueil.menu()
+	# rien a dessiner derriere l'affiche : le telephone reste froid
+	get_viewport().disable_3d = true
+
+func _entrer() -> void:
+	mode = "carte"
+	accueil.visible = false
+	barre.visible = true
+	ui.visible = true
+	get_viewport().disable_3d = false
+	der_cam = Vector3(1e9, 0, 0)
+	barre.maj()
+
+func commencer(o: Dictionary) -> void:
+	partie.nouvelle(o)
+	_entrer()
+	for v in monde.infos.villes: if v[0] == "Paris": voir(v[1], v[2], 650.0)
+	lacet = 0.5
+	if o.mode == "histoire": panneaux.chapitre(0)
+	else: barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
+
+func continuer() -> void:
+	if not partie.reprendre(): return
+	_entrer()
+	var c: Array = partie.g.camera
+	if c.size() == 4:
+		voir(c[0], c[1], c[2])
+		lacet = c[3]
+
+func voir(x: float, z: float, d: float) -> void:
+	vol = []
+	cible = Vector3(x, hauteur(x, z), z)
+	dist = d
+
+func nord() -> void:
+	lacet = 0.0
+	bouge = 1.0
+
+func annonce(t: String) -> void:
+	print("ANNONCE ", t)
+
+func appliquer(k: String, v) -> void:
+	match k:
+		"images", "eco":
+			var n := 30 if partie.reglage("eco", false) else int(partie.reglage("images", 60))
+			regler_images(n)
+		"traits": regler_traits(v)
+		"taille": regler_taille(int(v))
+
 var taille := 0
 ## reglages gardes sur le telephone d'une partie a l'autre
 func _reglages() -> void:
 	var c := ConfigFile.new()
 	if not "--photos" in OS.get_cmdline_user_args() and c.load("user://reglages.cfg") == OK:
 		taille = clampi(int(c.get_value("ecran", "taille", 0)), 0, 2)
-		if c.get_value("ecran", "rapide", false): regler_images.call_deferred(true)
-		if not c.get_value("ecran", "traits", true): regler_traits.call_deferred(false)
 	regler_taille(taille)
 
 func garder() -> void:
@@ -147,15 +235,15 @@ func regler_taille(t: int) -> void:
 	get_tree().root.content_scale_size = Vector2i([560, 500, 450][t], [386, 345, 310][t])
 
 var rapide := false
-func regler_images(v: bool) -> void:
+func regler_images(n: int) -> void:
 	# 60 images fixes, plus frais ; ou plus vite, si l'ecran l'accepte
-	rapide = v
-	Engine.max_fps = 90 if v else 60
+	rapide = n > 60
+	Engine.max_fps = n
 	if Engine.has_singleton("AndroidRuntime"):
 		var a = Engine.get_singleton("AndroidRuntime")
 		var act = a.getActivity()
 		if act:
-			var f := 120.0 if v else 60.0
+			var f := float(maxi(60, n))
 			act.runOnUiThread(a.createRunnableFromGodotCallable(func(): act.getWindow().getDecorView().setRequestedFrameRate(f)))
 
 ## la ville la plus proche de l'endroit regarde
@@ -195,6 +283,7 @@ func _process(dt: float) -> void:
 			var gardes: Array = monde.gros.values()
 			for f in DirAccess.get_files_at("user://maj/"):
 				if f.ends_with(".bin") and not ("user://maj/" + f) in gardes: DirAccess.remove_absolute("user://maj/" + f)
+	if mode == "accueil": return
 	bouge = maxf(0.0, bouge - dt)
 	if mode == "carte":
 		if doigts.is_empty() and elan.length() > 2.0:
@@ -280,6 +369,8 @@ func _cam_auto(dt: float) -> void:
 
 func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	vol = []
+	cadre.fermer()
+	barre.visible = false
 	if p.x < 0:
 		var v := ville()
 		var q: Array = trafic.depart(Vector3(v[1], 0, v[2]))
@@ -320,8 +411,11 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	add_child(auto)
 	cam_p = Vector3.ZERO
 	mode = "auto"
+	barre.visible = false
 
 func carte() -> void:
+	barre.visible = partie.en_jeu
+	barre.maj.call_deferred()
 	if auto:
 		cible = auto.global_position
 		dist = 420
