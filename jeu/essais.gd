@@ -142,6 +142,16 @@ func _transports() -> void:
 	await photo("ui-vehicules2")
 	jeu.cadre.fermer()
 
+func _meilleur_fret() -> Array:
+	# l'industrie et le client les plus proches
+	var b := []; var bd := 1e9
+	for i in jeu.li.ind.L:
+		for o in jeu.li.ind.L:
+			if not jeu.li.ind.regle(i).get("prod", "-") in jeu.li.ind.regle(o).get("acc", []): continue
+			var d := Vector2(i.x - o.x, i.z - o.z).length()
+			if d < bd: bd = d; b = [i, o]
+	return b
+
 func _trains() -> void:
 	# une liaison en train, comme le joueur la fait
 	var g: Dictionary = jeu.partie.g
@@ -190,6 +200,26 @@ func _trains() -> void:
 	jeu.panneaux.ouvrir("boutique")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-boutique-train")
+	jeu.cadre.fermer()
+	# les industries, et une ligne de marchandises
+	var vu := {}
+	for i in jeu.li.ind.L:
+		if vu.has(i.type): continue
+		vu[i.type] = true
+		if vu.size() <= 5: await vue("ind-" + i.type, i.x, i.z, 190.0, 0.5 - i.ry)
+	jeu.panneaux.industrie = jeu.li.ind.L[0]
+	jeu.panneaux.ouvrir("fiche_industrie")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-industrie")
+	var F := _meilleur_fret()
+	if F.size():
+		var p: Dictionary = jeu.li.rail.plan_fret(F[0], F[1])
+		print("FRET ", p.get("noms"), " ", p.ok, " ", p.pourquoi)
+		if p.ok:
+			jeu.li.rail.construire_express(p)
+			_couler(4)
+			print("FRET bilan ", _bilan(g.lignes[-1]), " tonnes ", g.get("tonnes", 0.0))
+			await vue("fret-gare", F[0].x, F[0].z, 420.0, 0.4)
 	jeu.panneaux.ligne = g.lignes[-1]
 	jeu.panneaux.vue_l = "b"
 	jeu.panneaux.ouvrir("fiche_ligne")
@@ -253,6 +283,17 @@ func _reseau() -> void:
 		var a0: float = jeu.partie.g.argent
 		_couler(24)
 		print("TRAINS ", q, " ", _bilan(l), " ; deux ans : ", roundi(jeu.partie.g.argent - a0), " ; etats ", jeu.li.vehicules_de(l.id).map(func(v): return [jeu.li.vif[v.id].etat, jeu.li.vif[v.id].get("msg", "")]))
+	var F := _meilleur_fret()
+	jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
+	jeu.partie.g.argent = 5e7
+	jeu.li.reprendre()
+	var pf: Dictionary = jeu.li.rail.plan_fret(F[0], F[1])
+	print("FRET ", pf.get("noms"), " ", pf.ok, " ", pf.pourquoi)
+	if pf.ok:
+		var l: Dictionary = jeu.li.rail.construire_express(pf)
+		var a0: float = jeu.partie.g.argent
+		_couler(24)
+		print("FRET deux ans ", _bilan(l), " tonnes ", jeu.partie.g.get("tonnes", 0.0), " argent ", roundi(jeu.partie.g.argent - a0))
 	# rentable ? deux ans de quelques lignes
 	for v in ["Paris", "Nice", "Lyon", "Rambouillet"]:
 		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
