@@ -136,7 +136,7 @@ func garder() -> void:
 
 func regler_taille(t: int) -> void:
 	taille = t
-	get_tree().root.content_scale_size = Vector2i([640, 570, 500][t], [430, 380, 335][t])
+	get_tree().root.content_scale_size = Vector2i([560, 500, 450][t], [386, 345, 310][t])
 
 var rapide := false
 func regler_images(v: bool) -> void:

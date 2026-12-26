@@ -88,7 +88,7 @@ jobs:
           git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} godot-photos
       - name: Rien en ligne sans photos ni robot
         run: |
-          ls /tmp/photos/08-auto.jpg && grep 'TAILLE 0' /tmp/photos/journal.txt && grep -qE 'TAILLE 0 .*volant 1[5-7]' /tmp/photos/journal.txt && grep -q "route 3" /tmp/photos/robot.txt && ! grep -q "SCRIPT ERROR" /tmp/photos/journal.txt /tmp/photos/robot.txt
+          ls /tmp/photos/08-auto.jpg && grep 'TAILLE 0' /tmp/photos/journal.txt && grep -qE 'TAILLE 0 .*volant 1[678]' /tmp/photos/journal.txt && grep -q "route 3" /tmp/photos/robot.txt && ! grep -q "SCRIPT ERROR" /tmp/photos/journal.txt /tmp/photos/robot.txt
       - name: Fabriquer l'appli
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/ligne-horizon.jks
