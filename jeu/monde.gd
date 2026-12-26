@@ -28,6 +28,8 @@ var deco_pret := {}
 var deco_file := []
 var deco_n := 0
 var loin_deco := 520.0
+var pres_deco := 45.0
+var ombre_deco := 150.0
 var tab: Array
 var infos: Dictionary
 var maille_n := 0
@@ -593,6 +595,7 @@ func _objet(i: int) -> Array:
 	verrou_o.unlock()
 	if r != null: return r
 	var p := i * 20
+	if objets_ix.decode_u32(p + 8) == 0: return [[], []]
 	var f := FileAccess.open(gros["objets.mp4"], FileAccess.READ)
 	f.seek(objets_ix.decode_u32(p))
 	var b := f.get_buffer(objets_ix.decode_u32(p + 4)).decompress(objets_ix.decode_u32(p + 8), FileAccess.COMPRESSION_DEFLATE)
@@ -701,10 +704,10 @@ func decor(cam: Vector3) -> void:
 		var vu: bool = vis.has(k) and vis[k].vu
 		for n in [0, 1, 2, 4, 5]:
 			var q: int = k * 8 + n
-			var veut: bool = deco[k][mini(n, 4)] != null and vu and (d < 45.0 if n == 0 or n == 5 else d < loin_deco)
+			var veut: bool = deco[k][mini(n, 4)] != null and vu and (d < pres_deco if n == 0 or n == 5 else d < loin_deco)
 			if deco_pret.has(q):
 				# de loin la version legere ; de pres la version complete, l'autre ne fait plus que l'ombre
-				if deco_pret[q] is Array: _voir_deco(q, veut, d < 45.0 and (n == 2 or deco_pret.get(k * 8 + (5 if n == 4 else 0)) is Array), d)
+				if deco_pret[q] is Array: _voir_deco(q, veut, d < pres_deco and (n == 2 or deco_pret.get(k * 8 + (5 if n == 4 else 0)) is Array), d)
 			elif veut and deco_n < 2:
 				deco_n += 1
 				deco_pret[q] = 0
@@ -715,7 +718,7 @@ func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 	var n := q % 8
 	if n != 2 and not a[0].is_valid(): return
 	if n == 2:
-		var et := (2 if pres_ok else 1 if d < 150.0 else 0) if veut else -1
+		var et := (2 if pres_ok else 1 if d < ombre_deco else 0) if veut else -1
 		if a[1] == et: return
 		a[1] = et
 		for e in a[0]:
@@ -726,7 +729,7 @@ func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 		return
 	RenderingServer.instance_set_visible(a[0], veut)
 	var om := RenderingServer.SHADOW_CASTING_SETTING_OFF
-	if n == 1 or n == 4: om = RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON if d < 150.0 else RenderingServer.SHADOW_CASTING_SETTING_OFF
+	if n == 1 or n == 4: om = RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON if d < ombre_deco else RenderingServer.SHADOW_CASTING_SETTING_OFF
 	RenderingServer.instance_geometry_set_cast_shadows_setting(a[0], om)
 
 ## y a-t-il de l'eau sous ce point ? (couleur du niveau le plus fin charge, sinon relief)

@@ -346,3 +346,14 @@ static func eur(n) -> String:
 
 ## nom court d'un arret : sans la ville devant
 static func court(n: String) -> String: return n.get_slice(" · ", 1) if n.contains(" · ") else n
+
+## avant de quitter : rien ne doit rester en memoire apres la fermeture du moteur
+static func fermer() -> void:
+	son = Callable()
+	au_toucher = Callable()
+	icones.clear()
+	images.clear()
+	vig_ix.clear()
+	vig_f = null
+	F4 = null; F6 = null; F7 = null; M8 = null
+	ombre_arrondi = null

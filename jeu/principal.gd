@@ -341,6 +341,7 @@ func _process(dt: float) -> void:
 		traits.visible = traits_v and papier < 0.5
 		soleil.directional_shadow_max_distance = clampf(dist * 1.9, 170, 520)
 		soleil.shadow_enabled = dist < 330
+		if soleil.directional_shadow_mode != DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS: soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	elif auto:
 		if papier > 0.0:
 			papier = 0.0
@@ -358,10 +359,12 @@ func _process(dt: float) -> void:
 	# un morceau pret est pose a chaque image : une ville entiere arrive quatre fois plus vite
 	elif monde.file_pretes.size(): monde._prendre()
 	var t1 := Time.get_ticks_usec()
-	if tic % 2 == 0 and mode != "attente": monde.details(cp, 150.0)
+	if tic % 2 == 0 and mode != "attente": monde.details(cp, 150.0 if mode == "carte" else 105.0)
 	monde.noter("immeubles", t1)
 	var t9 := Time.get_ticks_usec()
-	monde.loin_deco = 520.0 if mode == "carte" else 330.0
+	monde.loin_deco = 520.0 if mode == "carte" else 270.0
+	monde.pres_deco = 45.0 if mode == "carte" else 18.0
+	monde.ombre_deco = 150.0 if mode == "carte" else 40.0
 	cam.far = 60000.0 if mode == "carte" else 7000.0
 	if tic % 4 == 1 and mode != "attente": monde.decor(cp)
 	monde.noter("decor", t9)
@@ -374,7 +377,9 @@ func _cam_auto(dt: float) -> void:
 	var v: float = auto.vitesse()
 	var b := auto.global_basis
 	soleil.shadow_enabled = true
-	soleil.directional_shadow_max_distance = 150
+	# au volant : une seule carte d'ombres, serree autour de l'auto. Le reste du decor n'est plus dessine trois fois.
+	soleil.directional_shadow_max_distance = 95
+	if soleil.directional_shadow_mode != DirectionalLight3D.SHADOW_ORTHOGONAL: soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	cam.near = 0.12
 	env.fog_density = 0.00022
 	cam.fov = lerpf(cam.fov, 58.0 + clampf(v / 45.0, 0.0, 1.0) * 14.0, 1.0 - exp(-3.0 * dt))
@@ -501,3 +506,5 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: dist = maxf(70, dist * 0.9)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: dist = minf(24000, dist * 1.1)
+
+func _exit_tree() -> void: P_SON.fermer()
