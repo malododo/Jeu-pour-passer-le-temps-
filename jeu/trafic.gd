@@ -1,0 +1,150 @@
+extends Node3D
+## Vehicules qui circulent sur les vraies routes, autour de l'endroit regarde.
+const NB := 420
+var traits := []
+var grille := {}
+var v := []
+var mm: MultiMesh
+var ombres := []
+var hasard := RandomNumberGenerator.new()
+var tampon := PackedFloat32Array()
+var voie := 1.8
+
+func _ready() -> void:
+	hasard.seed = 7
+	var b := FileAccess.get_file_as_bytes("res://donnees/trafic.bin")
+	var n := b.decode_s32(0)
+	var p := 4
+	for i in n:
+		var m := b.decode_s32(p); var rg := b.decode_s32(p + 4)
+		var a := b.slice(p + 8, p + 8 + m * 12).to_vector3_array()
+		p += 8 + m * 12
+		traits.append(a)
+		for k in range(2, m - 2, 8):
+			var c := Vector2i(int(a[k].x) >> 9, int(a[k].z) >> 9)
+			if not grille.has(c): grille[c] = PackedInt32Array()
+			grille[c].append(i * 4096 + k if k < 4096 else i * 4096)
+	mm = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _jouet()
+	mm.instance_count = NB
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
+	add_child(mi)
+	tampon.resize(NB * 16)
+	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "c": Color.from_hsv(hasard.randf(), 0.65, 0.85) if i % 3 else Color(0.93, 0.93, 0.9)})
+	for i in 10:
+		var c := AnimatableBody3D.new()
+		c.sync_to_physics = false
+		var f := CollisionShape3D.new()
+		var x := BoxShape3D.new()
+		x.size = Vector3(1.7, 1.4, 4.0)
+		f.shape = x
+		f.position.y = 0.75
+		c.add_child(f)
+		c.position.y = -500
+		add_child(c)
+		ombres.append(c)
+
+func _bloc(st: SurfaceTool, c: Vector3, t: Vector3, r: float, coul: Color) -> void:
+	# boite aux coins arrondis
+	var s := SphereMesh.new()
+	s.radius = 1; s.height = 2; s.radial_segments = 12; s.rings = 5
+	var a := s.get_mesh_arrays()
+	for k in a[Mesh.ARRAY_INDEX]:
+		var n: Vector3 = a[Mesh.ARRAY_VERTEX][k]
+		st.set_normal(n)
+		st.set_color(coul)
+		st.add_vertex(c + n * r + Vector3(signf(roundf(n.x * 50)) * (t.x / 2 - r), signf(roundf(n.y * 50)) * (t.y / 2 - r), signf(roundf(n.z * 50)) * (t.z / 2 - r)))
+
+func _jouet() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_bloc(st, Vector3(0, 0.62, 0), Vector3(1.7, 0.7, 3.9), 0.28, Color(1, 1, 1))
+	_bloc(st, Vector3(0, 1.12, -0.2), Vector3(1.42, 0.62, 2.0), 0.26, Color(0.16, 0.22, 0.28))
+	_bloc(st, Vector3(0, 1.36, -0.2), Vector3(1.3, 0.16, 1.55), 0.08, Color(1, 1, 1))
+	for x in [-0.72, 0.72]:
+		for z in [-1.2, 1.2]: _bloc(st, Vector3(x, 0.32, z), Vector3(0.26, 0.64, 0.64), 0.125, Color(0.09, 0.09, 0.1))
+	st.index()
+	var m := st.commit()
+	m.surface_set_material(0, get_parent().monde.mat_arbre)
+	return m
+
+func depart(c: Vector3) -> Array:
+	var best := 1e9; var r := []
+	for a in traits:
+		if a.size() < 40: continue
+		for k in range(10, a.size() - 20, 5):
+			var d := Vector2(a[k].x - c.x, a[k].z - c.z).length()
+			if d < best:
+				best = d
+				var di: Vector3 = (a[k + 1] - a[k]).normalized()
+				r = [a[k] + Vector3(-di.z, 0, di.x) * voie, di, a, k]
+	return r
+
+func suivre(c: Vector3, dist: float, dt: float) -> void:
+	visible = dist < 5200
+	if not visible: return
+	var ray := clampf(dist * 1.3, 260.0, 4600.0)
+	var ech := clampf(dist / 420.0, 1.0, 6.5)
+	var jo: VehicleBody3D = get_parent().auto
+	var pres := []
+	var essais := 0
+	for i in NB:
+		var q: Dictionary = v[i]
+		if q.t < 0 or Vector2(q.p.x - c.x, q.p.z - c.z).length() > ray * 1.25:
+			if essais > 24:
+				q.t = -1
+			else:
+				essais += 1
+				var g := Vector2i(int(c.x + hasard.randf_range(-ray, ray)) >> 9, int(c.z + hasard.randf_range(-ray, ray)) >> 9)
+				q.t = -1
+				if grille.has(g):
+					var L: PackedInt32Array = grille[g]
+					var x := L[hasard.randi() % L.size()]
+					q.t = x >> 12
+					q.s = float(x & 4095)
+					q.d = 1 if hasard.randf() < 0.5 else -1
+					q.v = hasard.randf_range(9, 15)
+					q.p = traits[q.t][int(q.s)]
+					if jo and q.p.distance_to(jo.global_position) < 60: q.t = -1
+		var k := i * 16
+		if q.t < 0:
+			for e in 12: tampon[k + e] = 0.0
+			continue
+		var a: PackedVector3Array = traits[q.t]
+		var vi: float = q.v
+		if jo:
+			var r: Vector3 = jo.global_position - q.p
+			var l := r.length()
+			if l < 26 and r.dot(q.a) > 0 and absf(r.cross(Vector3.UP).dot(q.a)) < 2.4: vi = 0.0 if l < 11 else vi * (l - 11) / 15
+			if l < 45: pres.append([l, i])
+		q.s += q.d * vi * dt / 6.0
+		if q.s <= 1 or q.s >= a.size() - 2:
+			q.d = -q.d
+			q.s = clampf(q.s, 1.01, a.size() - 2.01)
+		var n := int(q.s)
+		var u := a[n + 1] - a[n]
+		var di := u.normalized() * q.d
+		q.a = q.a.slerp(di, minf(1.0, dt * 6)) if q.a.dot(di) > -0.9 else di
+		var cote := Vector3(-q.a.z, 0, q.a.x).normalized()
+		q.p = a[n] + u * (q.s - n) + cote * voie * minf(ech, 2.0)
+		var up := cote.cross(q.a)
+		if up.y < 0: up = -up
+		var gx: Vector3 = up.cross(q.a) * ech
+		var gy := up * ech
+		var gz: Vector3 = q.a * ech
+		tampon[k] = gx.x; tampon[k + 1] = gy.x; tampon[k + 2] = gz.x; tampon[k + 3] = q.p.x
+		tampon[k + 4] = gx.y; tampon[k + 5] = gy.y; tampon[k + 6] = gz.y; tampon[k + 7] = q.p.y
+		tampon[k + 8] = gx.z; tampon[k + 9] = gy.z; tampon[k + 10] = gz.z; tampon[k + 11] = q.p.z
+		tampon[k + 12] = q.c.r; tampon[k + 13] = q.c.g; tampon[k + 14] = q.c.b; tampon[k + 15] = 1.0
+	mm.buffer = tampon
+	if jo:
+		pres.sort_custom(func(x, y): return x[0] < y[0])
+		for i in 10:
+			if i < pres.size():
+				var q: Dictionary = v[pres[i][1]]
+				ombres[i].global_transform = Transform3D(Basis.looking_at(-q.a, Vector3.UP), q.p)
+			else: ombres[i].position = Vector3(0, -500, 0)

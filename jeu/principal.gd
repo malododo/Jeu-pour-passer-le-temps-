@@ -1,10 +1,213 @@
 extends Node3D
-func _ready():
-	var c := Camera3D.new(); add_child(c); c.position = Vector3(4, 4, 7); c.look_at(Vector3.ZERO)
-	var s := DirectionalLight3D.new(); s.rotation_degrees = Vector3(-50, 40, 0); s.shadow_enabled = true; add_child(s)
-	var m := MeshInstance3D.new(); var b := CapsuleMesh.new(); b.radius = 1; b.height = 3; m.mesh = b; add_child(m)
+const NICE := Vector3(24050, 0, 18620)
+var monde: Node3D
+var cam: Camera3D
+var soleil: DirectionalLight3D
+var env: Environment
+var ui: Control
+var mode := "carte"
+var cible := Vector3(16400, 0, 11200)
+var dist := 21000.0
+var lacet := 0.0
+var elan := Vector2.ZERO
+var doigts := {}
+var auto: VehicleBody3D
+var vue_int := false
+var bouge := 0.0
+var robot := false
+var trafic: Node3D
+var cam_p := Vector3.ZERO
+
+func _ready() -> void:
+	Engine.max_fps = 90
+	get_tree().root.content_scale_size = Vector2i(0, 540)
+	monde = Node3D.new()
+	monde.set_script(load("res://monde.gd"))
+	add_child(monde)
+	cam = Camera3D.new()
+	cam.fov = 50
+	cam.near = 0.3
+	cam.far = 60000
+	add_child(cam)
+	soleil = DirectionalLight3D.new()
+	soleil.rotation_degrees = Vector3(-48, 38, 0)
+	soleil.light_color = Color(1.0, 0.95, 0.85)
+	soleil.light_energy = 1.25
+	soleil.shadow_enabled = true
+	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	soleil.directional_shadow_max_distance = 170
+	soleil.shadow_normal_bias = 1.5
+	soleil.shadow_blur = 1.2
+	add_child(soleil)
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var ciel := Sky.new()
+	var cm := ShaderMaterial.new()
+	cm.shader = load("res://ciel.gdshader")
+	ciel.sky_material = cm
+	ciel.radiance_size = Sky.RADIANCE_SIZE_32
+	ciel.process_mode = Sky.PROCESS_MODE_QUALITY
+	env.sky = ciel
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.70, 0.80, 0.95)
+	env.ambient_light_energy = 0.62
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.74, 0.86, 0.95)
+	env.fog_density = 0.00002
+	env.fog_sky_affect = 0.0
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	trafic = Node3D.new()
+	trafic.set_script(load("res://trafic.gd"))
+	add_child(trafic)
+	var cl := CanvasLayer.new()
+	add_child(cl)
+	ui = Control.new()
+	ui.set_script(load("res://ecran.gd"))
+	ui.jeu = self
+	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cl.add_child(ui)
 	print("PILOTE ", RenderingServer.get_video_adapter_name())
 	if "--photos" in OS.get_cmdline_user_args():
-		for i in 5: await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_jpg("/tmp/photos/0.jpg", .9)
-		get_tree().quit()
+		var e := Node.new()
+		e.set_script(load("res://essais.gd"))
+		e.jeu = self
+		add_child(e)
+
+func sol_y(x: float, z: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 900, z), Vector3(x, -60, z))
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	return r.position.y if r else 0.0
+
+func hauteur(x: float, z: float) -> float:
+	# hauteur approchee pour la camera de carte
+	var k = monde.tuiles.get(monde.cle(2, floori(clampf(x, 0, 32767) / 1024), floori(clampf(z, 0, 24575) / 1024)))
+	return clampf((k[0] + k[1]) * 0.5, 0, 400) if k else 0.0
+
+func pente() -> float:
+	return deg_to_rad(lerpf(38.0, 82.0, clampf(log(dist / 90.0) / log(200.0), 0.0, 1.0)))
+
+func _process(dt: float) -> void:
+	bouge = maxf(0.0, bouge - dt)
+	if mode == "carte":
+		if doigts.is_empty() and elan.length() > 2.0:
+			_glisser(elan * dt)
+			elan *= exp(-4.0 * dt)
+			bouge = 1.0
+		var p := pente()
+		var h := hauteur(cible.x, cible.z) if dist < 6000 else 0.0
+		cible.y = lerpf(cible.y, h, 1.0 - exp(-3.0 * dt))
+		var d := Vector3(sin(lacet) * cos(p), sin(p), cos(lacet) * cos(p))
+		cam.position = cible + d * dist
+		cam.near = clampf(dist * 0.02, 0.5, 200.0)
+		cam.look_at(cible, Vector3(-sin(lacet), 0.001, -cos(lacet)) if p > 1.5 else Vector3.UP)
+		cam.fov = 45
+		env.fog_density = 0.000006
+		soleil.directional_shadow_max_distance = clampf(dist * 1.9, 170, 520)
+		soleil.shadow_enabled = dist < 330
+	elif auto:
+		_cam_auto(dt)
+	monde.suivre(cam.global_position)
+	monde.details(cam.global_position, 210.0)
+	trafic.suivre(cible if mode == "carte" else auto.global_position, dist if mode == "carte" else 60.0, dt)
+
+func _cam_auto(dt: float) -> void:
+	var v: float = auto.vitesse()
+	var b := auto.global_basis
+	soleil.shadow_enabled = true
+	soleil.directional_shadow_max_distance = 150
+	cam.near = 0.12
+	env.fog_density = 0.00022
+	cam.fov = lerpf(cam.fov, 58.0 + clampf(v / 45.0, 0.0, 1.0) * 14.0, 1.0 - exp(-3.0 * dt))
+	if vue_int:
+		cam.global_transform = Transform3D(b * Basis(Vector3.UP, PI), auto.global_position + b * Vector3(0.0, 1.22, 0.95))
+		return
+	var av := b.z
+	av.y = 0
+	av = av.normalized()
+	var vou := auto.global_position - av * (6.0 + absf(v) * 0.05) + Vector3(0, 2.7, 0)
+	if cam_p == Vector3.ZERO: cam_p = vou
+	cam_p = cam_p.lerp(vou, 1.0 - exp(-7.0 * dt))
+	var de := auto.global_position + Vector3(0, 1.4, 0)
+	var q := PhysicsRayQueryParameters3D.create(de, cam_p)
+	q.exclude = [auto.get_rid()]
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	cam.position = r.position + (de - cam_p).normalized() * 0.3 if r else cam_p
+	cam.look_at(auto.global_position + Vector3(0, 1.25, 0) + av * 3.0)
+
+func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
+	if p.x < 0:
+		var q: Array = trafic.depart(NICE)
+		p = q[0]; dir = q[1]
+	mode = "attente"
+	cible = p
+	cam.position = p + Vector3(0, 60, 40)
+	cam.look_at(p)
+	ui.queue_redraw()
+	while not monde.charge() or not monde.collisions(p, 0.0):
+		monde.suivre(p + Vector3(0, 30, 0))
+		await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if auto: auto.queue_free()
+	auto = VehicleBody3D.new()
+	auto.set_script(load("res://auto.gd"))
+	var i := 0
+	for a in monde.infos.autos:
+		if a[0] == "p206": i = int(a[1])
+	auto.preparer(monde.auto_mesh(i))
+	auto.position = Vector3(p.x, p.y + 0.5, p.z)
+	auto.rotation.y = atan2(dir.x, dir.z)
+	auto.body_entered.connect(func(_b): auto.chocs += 1)
+	add_child(auto)
+	cam_p = Vector3.ZERO
+	mode = "auto"
+
+func carte() -> void:
+	if auto:
+		cible = auto.global_position
+		dist = 420
+		auto.queue_free()
+		auto = null
+	mode = "carte"
+
+func _physics_process(_d: float) -> void:
+	if mode == "auto" and auto:
+		monde.collisions(auto.global_position, 0.0)
+
+func _glisser(d: Vector2) -> void:
+	var e := dist * 2.0 * tan(deg_to_rad(cam.fov) / 2.0) / get_viewport().get_visible_rect().size.y
+	var a := Vector2(d.x, d.y / maxf(0.5, sin(pente()))).rotated(-lacet) * e
+	cible.x = clampf(cible.x - a.x, 0, 32000)
+	cible.z = clampf(cible.z - a.y, 0, 22000)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if mode != "carte": return
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			doigts[e.index] = e.position
+			elan = Vector2.ZERO
+		else: doigts.erase(e.index)
+		bouge = 2.0
+	elif e is InputEventScreenDrag and doigts.has(e.index):
+		bouge = 2.0
+		if doigts.size() == 1:
+			_glisser(e.relative)
+			elan = e.velocity
+		elif doigts.size() == 2:
+			var o: Vector2 = Vector2.ZERO
+			for k in doigts: if k != e.index: o = doigts[k]
+			var a: Vector2 = doigts[e.index] - o
+			var b: Vector2 = e.position - o
+			if a.length() > 10 and b.length() > 10:
+				dist = clampf(dist * a.length() / b.length(), 70.0, 24000.0)
+				lacet += a.angle_to(b)
+			_glisser(e.relative * 0.5)
+			elan = Vector2.ZERO
+		doigts[e.index] = e.position
+	elif e is InputEventMouseButton and e.pressed:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP: dist = maxf(70, dist * 0.9)
+		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: dist = minf(24000, dist * 1.1)

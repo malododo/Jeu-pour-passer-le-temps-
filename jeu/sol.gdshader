@@ -1,0 +1,36 @@
+shader_type spatial;
+render_mode specular_disabled, diffuse_lambert_wrap, cull_back;
+uniform sampler2D couleurs : source_color, filter_linear_mipmap, repeat_disable;
+varying vec3 mp;
+varying flat float genre;
+void vertex() {
+	mp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	genre = COLOR.a;
+}
+float bruit(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 h = fract(sin(vec4(dot(i, vec2(12.7, 31.1)), dot(i + vec2(1, 0), vec2(12.7, 31.1)), dot(i + vec2(0, 1), vec2(12.7, 31.1)), dot(i + vec2(1, 1), vec2(12.7, 31.1)))) * 4375.5);
+	return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+void fragment() {
+	vec3 c;
+	ROUGHNESS = 1.0;
+	if (genre > 0.9) {
+		c = pow(COLOR.rgb, vec3(2.2));
+	} else if (genre > 0.3) {
+		// eau : bords clairs, large profond, reflets doux
+		float p = COLOR.r;
+		float o = sin(mp.x * 0.09 + TIME * 0.7 + 2.0 * sin(mp.z * 0.043 + TIME * 0.3)) * sin(mp.z * 0.11 - TIME * 0.55);
+		c = mix(vec3(0.16, 0.56, 0.62), vec3(0.03, 0.20, 0.42), smoothstep(0.02, 0.75, p));
+		c = mix(vec3(0.62, 0.86, 0.84), c, smoothstep(0.0, 0.035, p + 0.008 * o));
+		float d = length(VERTEX);
+		c += 0.035 * smoothstep(0.55, 0.75, o) * (1.0 - smoothstep(300.0, 1400.0, d));
+	} else {
+		c = texture(couleurs, mp.xz / vec2(32012.5, 22012.5) + vec2(0.0)).rgb;
+		float d = length(VERTEX);
+		float n = bruit(mp.xz * 0.35) - 0.5;
+		c *= 1.0 + 0.16 * smoothstep(-0.12, 0.12, n) * (1.0 - smoothstep(60.0, 320.0, d)) - 0.05;
+	}
+	ALBEDO = c;
+}

@@ -41,6 +41,14 @@ jobs:
           export/android/debug_keystore_pass = "android"
           F
           keytool -genkeypair -keystore ~/debug.keystore -alias androiddebugkey -storepass android -keypass android -dname CN=essai -keyalg RSA -validity 9999 2>/dev/null
+      - name: Fabriquer la France
+        run: |
+          set -o pipefail
+          mkdir -p src jeu/donnees && tar xJf donnees/source.tar.xz -C src
+          cp donnees/modeles/* jeu/donnees/
+          gcc -O3 -march=native -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm
+          /tmp/cuire src jeu/donnees 24050 18620 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
+          ls -la jeu/donnees | tee -a /tmp/photos/atelier.txt
       - name: Préparer
         run: timeout 600 /tmp/godot --headless --path jeu --import 2>&1 | tee /tmp/photos/import.txt | tail -40
       - name: Photos et contrôles

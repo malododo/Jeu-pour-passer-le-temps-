@@ -1,0 +1,24 @@
+# modeles repris du jeu : maisons detaillees du quartier de Nice, monuments, autos
+import numpy as np,json,zlib,struct,sys
+S,O=sys.argv[1],sys.argv[2];X,Z,R=24050,18620,1300
+inf=json.load(open(S+'/info.json'));J=inf['modeles'];mp=np.memmap(S+'/mp.bin','<f4').reshape(-1,3);mn=np.memmap(S+'/mn.bin','i1').reshape(-1,3);mc=np.memmap(S+'/mc.bin','u1').reshape(-1,4);mi=np.memmap(S+'/mi.bin','<u4')
+H=np.fromfile(S+'/maisons.bin','<f4').reshape(-1,20);K=np.fromfile(S+'/monuments.bin','<f4').reshape(-1,17)
+h=H[np.hypot(H[:,1]-X,H[:,2]-Z)<R];k=K[np.hypot(K[:,13]-X,K[:,15]-Z)<R+900]
+U=sorted(set(h[:,0].astype(int)));V=sorted(set(k[:,0].astype(int)));A=[i for _,i in inf['autos']]
+print('maisons',len(h),'modeles',len(U),'monuments',len(k),[J[i][0] for i in V])
+out=[];tab=[];off=0
+def oct(n):
+    n=n.astype('f4');n/=np.maximum(1e-6,np.abs(n).sum(1))[:,None];a=n[:,0].copy();b=n[:,1].copy();m=n[:,2]<0;a[m]=(1-np.abs(n[m,1]))*np.where(n[m,0]>=0,1,-1);b[m]=(1-np.abs(n[m,0]))*np.where(n[m,1]>=0,1,-1);return np.stack([np.round((a*.5+.5)*65535),np.round((b*.5+.5)*65535)],1).astype('<u2')
+for i in U+V+A:
+    q=J[i];a,n,b,m=q[3:7] if (i in V or i in A or not q[8]) else q[7:11]
+    P=np.array(mp[a:a+n]);N=np.array(mn[a:a+n]);C=np.array(mc[a:a+n]);I=np.array(mi[b:b+m]).reshape(-1,3)
+    f=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);s=(f*N[I].astype('f4').sum(1)).sum(1)>0;I[s]=I[s][:,[0,2,1]]
+    P=np.round(P*512)/512;r=P.astype('<f4').tobytes()+oct(N).tobytes()+C.tobytes()+I.astype('<u2' if n<=65536 else '<u4').tobytes();z=zlib.compress(r,7)
+    tab.append([off,len(z),len(r),n,m,*[float(v) for v in P.min(0)],*[float(v) for v in P.max(0)]]);out.append(z);off+=len(z)
+ix={v:j for j,v in enumerate(U+V+A)}
+print('tri maisons',np.mean([t[4]/3 for t in tab[:len(U)]]),'mon max',max([t[4]//3 for t in tab[len(U):len(U)+len(V)]]),'autos',[t[4]//3 for t in tab[-len(A):]],'Mo',off/1e6)
+open(O+'/modeles.mp4','wb').write(b''.join(out))
+h=h.copy();h[:,0]=[ix[int(v)] for v in h[:,0]];h.astype('<f4').tofile(O+'/pres.bin')
+k=k.copy();k[:,0]=[ix[int(v)] for v in k[:,0]];k.astype('<f4').tofile(O+'/monuments.bin')
+json.dump({'tab':tab,'autos':[[n,ix[i]] for n,i in inf['autos']],'nmod':len(U),'nmon':len(V),'villes':inf['villes']},open(O+'/modeles.json','w'))
+import shutil;shutil.copy(S+'/couleur.bin',O+'/couleur.bin')

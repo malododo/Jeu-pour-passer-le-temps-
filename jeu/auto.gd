@@ -1,0 +1,53 @@
+extends VehicleBody3D
+## L'auto du joueur : vraie physique, vraies hitbox.
+var gaz := 0.0
+var frein := 0.0
+var volant := 0.0
+var marche := 1
+var chocs := 0
+var braque := 0.0
+var vmax := 185.0 / 3.6
+
+func preparer(corps: MeshInstance3D) -> void:
+	mass = 1050
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0, 0.35, 0)
+	continuous_cd = true
+	contact_monitor = true
+	max_contacts_reported = 4
+	corps.rotation.y = -PI / 2
+	add_child(corps)
+	var ab := corps.mesh.get_aabb()
+	var f := BoxShape3D.new()
+	f.size = Vector3(ab.size.z * 0.96, ab.size.y * 0.55, ab.size.x * 0.97)
+	var c := CollisionShape3D.new()
+	c.shape = f
+	c.position = Vector3(0, ab.size.y * 0.55 + 0.05, 0)
+	add_child(c)
+	for q in [Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:
+		var w := VehicleWheel3D.new()
+		w.position = Vector3(q.x * (ab.size.z * 0.5 - 0.16), 0.52, q.z * ab.size.x * 0.32)
+		w.wheel_radius = 0.32
+		w.wheel_rest_length = 0.2
+		w.suspension_travel = 0.22
+		w.suspension_stiffness = 48
+		w.damping_compression = 0.45 * 2.0 * sqrt(48.0)
+		w.damping_relaxation = 0.6 * 2.0 * sqrt(48.0)
+		w.suspension_max_force = 12000
+		w.wheel_friction_slip = 2.6
+		w.wheel_roll_influence = 0.08
+		w.use_as_steering = q.z > 0
+		w.use_as_traction = q.z > 0
+		add_child(w)
+
+func vitesse() -> float:
+	return linear_velocity.dot(global_basis.z)
+
+func _physics_process(dt: float) -> void:
+	var v := vitesse()
+	var lim := deg_to_rad(lerpf(34.0, 5.0, clampf(absf(v) / 38.0, 0.0, 1.0)))
+	braque = move_toward(braque, -volant * lim, dt * 1.6)
+	steering = braque
+	var pente := 1.0 - pow(clampf(absf(v) / vmax, 0.0, 1.0), 2.0)
+	engine_force = gaz * marche * 4600.0 * pente / (1.0 + absf(v) * 0.035)
+	brake = frein * 42.0 + (0.6 if gaz < 0.05 else 0.0)
