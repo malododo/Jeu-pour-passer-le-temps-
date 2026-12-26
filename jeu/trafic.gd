@@ -131,6 +131,8 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 			var r: Vector3 = jo.global_position - q.p
 			var l := r.length()
 			if l < 26 and r.dot(q.a) > 0 and absf(r.cross(Vector3.UP).dot(q.a)) < 2.4: vi = 0.0 if l < 11 else vi * (l - 11) / 15
+			# nez a nez ou cote a cote : elle s'arrete avant de toucher
+			if l < 9.0 and absf(r.dot(q.a)) < 6.5 and r.dot(q.a) > -1.0 and absf(r.cross(Vector3.UP).dot(q.a)) < 2.6: vi = 0.0
 			if l < 45: pres.append([l, i])
 		var ca: int = (q.t * 8192 + int(q.s + q.d * 1.6)) * 2 + (1 if q.d > 0 else 0)
 		var ci: int = (q.t * 8192 + int(q.s)) * 2 + (1 if q.d > 0 else 0)
@@ -162,7 +164,8 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 			if i < pres.size():
 				var q: Dictionary = v[pres[i][1]]
 				# une auto qui traverserait le joueur disparait au lieu de le bousculer
-				if pres[i][0] < 2.6:
+				var rl: Vector3 = jo.global_position - q.p
+				if absf(rl.dot(q.a)) < 3.4 and absf(rl.cross(Vector3.UP).dot(q.a)) < 1.35:
 					q.t = -1
 					ombres[i].position = Vector3(0, -500, 0)
 					continue

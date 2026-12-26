@@ -69,9 +69,11 @@ func _violent() -> void:
 		var bas = false
 		for pas in 60 * 25:
 			await get_tree().physics_frame
+			# relancee a 110 km/h toutes les quatre secondes, puis volant a fond
+			if pas % 240 == 60: au.linear_velocity = au.global_basis.z * 30.5
 			au.gaz = 1.0
-			au.frein = 1.0 if pas % 400 > 370 else 0.0
-			au.volant = signf(sin(pas * (0.02 + n * 0.012))) * (1.0 if pas > 180 else 0.0)
+			au.frein = 1.0 if n > 1 and pas % 240 > 150 else 0.0
+			au.volant = (1.0 if (pas / 240 + n) % 2 else -1.0) if pas % 240 > 70 else 0.0
 			vm = maxf(vm, au.vitesse())
 			var h: float = au.global_basis.y.y
 			pire = minf(pire, h)
@@ -111,6 +113,7 @@ func _robot() -> void:
 		if a.size() < 60: continue
 		var m: Vector3 = a[a.size() / 2]
 		if Vector2(m.x - jeu.NICE.x, m.z - jeu.NICE.z).length() < 1500 and Vector2(a[4].x - jeu.NICE.x, a[4].z - jeu.NICE.z).length() < 1800: liste.append(a)
+	var secs = []
 	var tot = 0.0; var bl = 0; var so = 0; var hors = 0; var rate = []; var sec = 0.0; var ret = 0
 	for n in mini(liste.size(), 7):
 		var a: PackedVector3Array = liste[n]
@@ -142,6 +145,7 @@ func _robot() -> void:
 			if p.y < a[k].y - 4: so += 1
 			sec = maxf(sec, absf(au.linear_velocity.y))
 			if au.global_basis.y.y < 0.5: ret += 1
+			if absf(au.linear_velocity.y) > 8.0 and secs.size() < 5: secs.append([n, pas, p.round(), au.linear_velocity.round()])
 			arret = arret + 1 if v < 0.3 and vb > 0 else 0
 			if arret > 60 * 4:
 				coince = true
@@ -153,4 +157,5 @@ func _robot() -> void:
 		if coince:
 			bl += 1
 			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
+	if secs.size(): print("SECOUSSES ", secs)
 	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 7), tot, bl, rate, so, ret, sec])

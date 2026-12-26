@@ -104,7 +104,8 @@ func _draw() -> void:
 	if jeu.mode == "carte": _villes()
 	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
 	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
-	_txt(Vector2(L / 2, 48), "mini %s   blocages %d%s" % [str(roundi(mini)) if mini < 900 else "-", gels, "  (%d ms)" % roundi(pire * 1000) if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
+	_boite(Rect2(L / 2 - 90, 41, 180, 16), Color(VERT, 0.75), 8)
+	_txt(Vector2(L / 2, 49), "mini %s   blocages %d%s" % [str(roundi(mini)) if mini < 900 else "-", gels, "  (%d ms)" % roundi(pire * 1000) if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
 	if jeu.mode == "carte":
 		_bouton("france", Rect2(16, H - 50, 88, 36), "France")
 		_bouton("paris", Rect2(112, H - 50, 74, 36), "Paris")
@@ -169,10 +170,10 @@ func _auto(L: float, H: float) -> void:
 		draw_line(k + d * 63, k + d * (54.0 if i % 5 == 0 else 58.0), CREME, 2.0 if i % 5 == 0 else 1.2, true)
 	var v: float = absf(a.vitesse()) * 3.6
 	var ai := Vector2.LEFT.rotated(PI * clampf(v / 200.0, 0, 1))
-	draw_line(k + ai * 26, k + ai * 56, Color("f0703a"), 3, true)
-	draw_circle(k, 27, ENCRE, true, -1, true)
-	_txt(k - Vector2(0, 32), str(roundi(v)), 24, CREME, true)
-	_txt(k - Vector2(0, 14), "km/h", 11, CREME, true, true)
+	draw_line(k + ai * 40, k + ai * 57, Color("f0703a"), 3, true)
+	draw_circle(k - Vector2(0, 14), 32, ENCRE, true, -1, true)
+	_txt(k - Vector2(0, 26), str(roundi(v)), 24, CREME, true)
+	_txt(k - Vector2(0, 8), "km/h", 11, CREME, true, true)
 	# aide : disparait des que l'auto a roule un peu
 	if conduit > 3.0: aide = maxf(0.0, aide - 0.04)
 	if aide > 0.0:

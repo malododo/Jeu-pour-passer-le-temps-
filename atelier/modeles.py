@@ -22,7 +22,7 @@ with open('/tmp/ml.bin','wb') as F:
     F.write(np.array([nu],'<i4').tobytes())
     for kk,i in enumerate(U+V):
         q=J[i];a,n,b,m=q[3:7] if (i in V or not q[8]) else q[7:11]
-        F.write(np.array([n,m,900 if kk<len(U) else 2600],'<i4').tobytes());F.write(np.array(mp[a:a+n],'<f4').tobytes());F.write((np.array(mn[a:a+n],'<f4')/127).tobytes());F.write((np.array(mc[a:a+n],'<f4')/255).tobytes());F.write(np.array(mi[b:b+m],'<u4').tobytes())
+        F.write(np.array([n,m,1500 if kk<len(U) else 3200],'<i4').tobytes());F.write(np.array(mp[a:a+n],'<f4').tobytes());F.write((np.array(mn[a:a+n],'<f4')/127).tobytes());F.write((np.array(mc[a:a+n],'<f4')/255).tobytes());F.write(np.array(mi[b:b+m],'<u4').tobytes())
 subprocess.check_call(['/tmp/leger','/tmp/ml.bin','/tmp/mo.bin'])
 d=open('/tmp/mo.bin','rb').read();p=0;leg=[]
 for kk in range(nu):

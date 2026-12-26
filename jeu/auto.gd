@@ -69,4 +69,7 @@ func _physics_process(dt: float) -> void:
 		linear_velocity = Vector3.ZERO
 		angular_velocity = Vector3.ZERO
 		global_transform = Transform3D(Basis(Vector3.UP, atan2(av.x, av.z)), global_position + Vector3(0, 0.9, 0))
+	# jamais projetee en l'air, quoi qu'elle touche
+	if linear_velocity.y > 6.0: linear_velocity.y = 6.0
+	if angular_velocity.length() > 3.5: angular_velocity = angular_velocity.normalized() * 3.5
 	brake = frein * 42.0 + (0.6 if gaz < 0.05 else 0.0)

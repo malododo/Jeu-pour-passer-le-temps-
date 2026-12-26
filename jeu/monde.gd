@@ -358,7 +358,10 @@ func details(cam: Vector3, rayon: float) -> void:
 			var kt := cle(0, floori(c.x / 4.0), floori(c.y / 4.0))
 			if not vis.has(kt) or not vis[kt].vu: continue
 			# modele complet tout pres, version legere au-dela
-			var pl: bool = d < (62.0 if detail_plein.get(c, false) else 52.0)
+			var bx := maxf(absf(ce.x - cam.x) - 32.0, 0.0)
+			var bz := maxf(absf(ce.y - cam.z) - 32.0, 0.0)
+			var db := sqrt(bx * bx + bz * bz) + cam.y * 0.4
+			var pl: bool = db < (64.0 if detail_plein.get(c, false) else 54.0)
 			if not detail.has(c) or detail_plein.get(c, false) != pl:
 				if fait:
 					if detail.has(c): garde[c] = true
