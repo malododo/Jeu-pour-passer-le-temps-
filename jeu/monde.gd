@@ -77,7 +77,7 @@ func _ready() -> void:
 	var dx := FileAccess.get_file_as_bytes("res://donnees/deco.idx")
 	for k in range(0, dx.size(), 44):
 		var kt := cle(0, dx.decode_s32(k), dx.decode_s32(k + 4))
-		if not deco.has(kt): deco[kt] = [null, null, null]
+		if not deco.has(kt): deco[kt] = [null, null, null, null]
 		deco[kt][dx.decode_s32(k + 8)] = [dx.decode_s32(k + 12), dx.decode_s32(k + 16), dx.decode_s32(k + 20), dx.decode_s32(k + 24), dx.decode_s32(k + 28), dx.decode_float(k + 32), dx.decode_float(k + 36), "deco-%d.mp4" % dx.decode_s32(k + 40)]
 	var m := FileAccess.get_file_as_bytes("res://donnees/monuments.bin").to_float32_array()
 	for k in range(0, m.size(), 17):
@@ -755,7 +755,20 @@ func _corps(d: Dictionary) -> void:
 	var cy := PhysicsServer3D.cylinder_shape_create()
 	PhysicsServer3D.shape_set_data(cy, {"radius": 0.4, "height": 5.0})
 	d.fo.append(cy)
-	for e in 4:
+	# les arbres et les murets de quai du decor d'origine
+	var kd := cle(d.l, int(o.x / 256.0), int(o.z / 256.0))
+	var solides = deco[kd][3] if d.l == 0 and deco.has(kd) else null
+	if solides != null:
+		var f := FileAccess.open(gros[solides[7]], FileAccess.READ)
+		f.seek(solides[0])
+		var bo := f.get_buffer(solides[1]).decompress(solides[2], FileAccess.COMPRESSION_DEFLATE).to_float32_array()
+		for k in range(0, bo.size(), 7):
+			var b := PhysicsServer3D.box_shape_create()
+			PhysicsServer3D.shape_set_data(b, Vector3(bo[k + 4], bo[k + 5], bo[k + 6]) * 0.5)
+			PhysicsServer3D.body_add_shape(c, b, Transform3D(Basis(Vector3.UP, bo[k + 3]), Vector3(bo[k], bo[k + 1], bo[k + 2])))
+			d.fo.append(b)
+			hit.arbres += 1
+	for e in (4 if solides == null else 0):
 		var a: PackedFloat32Array = d.ar[e]
 		for k in range(0, a.size(), 16):
 			PhysicsServer3D.body_add_shape(c, cy, Transform3D(Basis(), Vector3(a[k + 3], a[k + 7] + 2.0, a[k + 11])))
