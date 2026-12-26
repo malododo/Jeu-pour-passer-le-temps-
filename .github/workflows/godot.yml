@@ -99,6 +99,8 @@ jobs:
         continue-on-error: true
         run: timeout 600 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos > /tmp/r.txt 2>&1; grep -v "Leaked instance\|~Dependency" /tmp/r.txt | head -c 300000 > /tmp/photos/robot.txt; tail -30 /tmp/photos/robot.txt
       - name: Toutes les villes, photos et robot
+        # deja passe sur la branche d'essai avant toute mise en ligne
+        if: github.ref != 'refs/heads/godot'
         continue-on-error: true
         run: |
           for k in 0 1 2; do (timeout 1300 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --villes --part=$k/3 > /tmp/v$k.txt 2>&1 || true) & done
