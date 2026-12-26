@@ -255,6 +255,15 @@ func _montrer(k: int, v: bool) -> void:
 var voulu := {}
 var montre := {}
 var manque := []
+## ce qui a pris le plus de temps, pour savoir d'ou vient un blocage
+var pire_nom := ""
+var pire_ms := 0.0
+func noter(nom: String, t0: int) -> void:
+	var m := (Time.get_ticks_usec() - t0) / 1000.0
+	if m > pire_ms:
+		pire_ms = m
+		pire_nom = nom
+
 func suivre(cam: Vector3) -> void:
 	voulu.clear(); montre.clear(); manque.clear()
 	for i in 4:
@@ -286,7 +295,9 @@ func _prendre() -> int:
 	if r.has("erreur"):
 		push_error("tuile illisible %d" % r.k)
 		return 0
+	var t0 := Time.get_ticks_usec()
 	_poser(r)
+	noter("carte", t0)
 	return 1
 
 func _dist(l: int, i: int, j: int, c: Vector3) -> float:

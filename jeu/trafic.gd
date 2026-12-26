@@ -1,6 +1,6 @@
 extends Node3D
 ## Vehicules qui circulent sur les vraies routes, autour de l'endroit regarde.
-const NB := 150
+const NB := 45
 const COUL := [Color("f2efe6"), Color("b8bcc0"), Color("2f4a6d"), Color("a8362c"), Color("3d4247"), Color("e8e2d2"), Color("4f7358"), Color("8a9299"), Color("d9a441"), Color("6d8fb0")]
 var traits := []
 var grille := {}

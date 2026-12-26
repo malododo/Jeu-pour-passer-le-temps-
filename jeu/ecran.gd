@@ -25,6 +25,7 @@ var aide := 1.0
 var conduit := 0.0
 var styles := {}
 var im := 0
+var cause := ""
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -43,6 +44,8 @@ func _process(dt: float) -> void:
 		if dt > 0.1:
 			gels += 1
 			pire = maxf(pire, dt)
+			cause = jeu.monde.pire_nom if jeu.monde.pire_ms > 25.0 else "dessin"
+		if im % 30 == 0: jeu.monde.pire_ms = 0.0
 		if temps.size() == 60: mini = minf(mini, fps)
 	t_aff -= dt
 	if t_aff <= 0:
@@ -104,8 +107,8 @@ func _draw() -> void:
 	if jeu.mode == "carte": _villes()
 	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
 	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
-	_boite(Rect2(L / 2 - 90, 41, 180, 16), Color(VERT, 0.75), 8)
-	_txt(Vector2(L / 2, 49), "mini %s   blocages %d%s" % [str(roundi(mini)) if mini < 900 else "-", gels, "  (%d ms)" % roundi(pire * 1000) if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
+	_boite(Rect2(L / 2 - 105, 41, 210, 16), Color(VERT, 0.75), 8)
+	_txt(Vector2(L / 2, 49), "mini %s   blocages %d%s" % [str(roundi(mini)) if mini < 900 else "-", gels, "  (%d ms, %s)" % [roundi(pire * 1000), cause] if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
 	if jeu.mode == "carte":
 		_bouton("france", Rect2(16, H - 50, 88, 36), "France")
 		_bouton("paris", Rect2(112, H - 50, 74, 36), "Paris")
