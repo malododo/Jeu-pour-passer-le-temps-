@@ -77,29 +77,48 @@ func _hitbox() -> void:
 	print("HITBOX maisons solides %d, traversables %d ; coins controles %d, coins qui flottent %d ; %s" % [ok, rate, n, vol, jeu.monde.hit])
 
 func _robot() -> void:
+	# le robot prend toutes les grandes rues autour de Nice, l'une apres l'autre
 	jeu.robot = true
-	var q: Array = jeu.trafic.depart(jeu.NICE)
-	var a: PackedVector3Array = q[2]
-	var k: int = q[3]
-	var au: VehicleBody3D = jeu.auto
-	var bas = 0; var bloque = 0; var vm = 0.0; var par = 0.0; var der = au.global_position; var cote = 1.0; var haut = 0.0
-	for pas in 60 * 150:
-		await get_tree().physics_frame
-		var p = au.global_position
-		while k < a.size() - 2 and Vector2(a[k].x - p.x, a[k].z - p.z).length() < 9.0: k += 1
-		if k >= a.size() - 3: break
-		var di = (a[k + 1] - a[k]).normalized()
-		var vise = a[k] + Vector3(-di.z, 0, di.x) * jeu.trafic.voie * cote
-		var l = au.global_basis.inverse() * (vise - p)
-		au.volant = clampf(-atan2(l.x, l.z) * 2.2, -1, 1)
-		var v: float = au.vitesse()
-		var vb = 12.0 / (1.0 + absf(au.volant) * 1.2)
-		au.gaz = 0.7 if v < vb else 0.0
-		au.frein = 0.4 if v > vb + 2 else 0.0
-		vm = maxf(vm, v)
-		if p.y < a[k].y - 4: bas += 1
-		haut = maxf(haut, absf(au.linear_velocity.y))
-		if pas > 120 and v < 0.3: bloque += 1
-		par += Vector2(p.x - der.x, p.z - der.z).length()
-		der = p
-	print("ROBOT %.0f m parcourus, vitesse max %.0f km/h, sous le sol %d, bloque %.1f s, chocs %d, secousse max %.1f m/s, trait %d sur %d" % [par, vm * 3.6, bas, bloque / 60.0, au.chocs, haut, k, a.size()])
+	var liste = []
+	for a in jeu.trafic.traits:
+		if a.size() < 40: continue
+		var m: Vector3 = a[a.size() / 2]
+		if Vector2(m.x - jeu.NICE.x, m.z - jeu.NICE.z).length() < 1500 and Vector2(a[4].x - jeu.NICE.x, a[4].z - jeu.NICE.z).length() < 1800: liste.append(a)
+	var tot = 0.0; var bl = 0; var so = 0; var hors = 0; var rate = []; var sec = 0.0; var ret = 0
+	for n in mini(liste.size(), 26):
+		var a: PackedVector3Array = liste[n]
+		var k = 3
+		var di: Vector3 = (a[k + 1] - a[k]).normalized()
+		await jeu.conduire(a[k] + Vector3(-di.z, 0, di.x) * jeu.trafic.voie, di)
+		var au: VehicleBody3D = jeu.auto
+		var der = au.global_position; var arret = 0; var coince = false
+		for pas in 60 * 45:
+			await get_tree().physics_frame
+			var p: Vector3 = au.global_position
+			while k < a.size() - 3 and Vector2(a[k].x - p.x, a[k].z - p.z).length() < 8.0: k += 1
+			if k >= a.size() - 4: break
+			di = (a[k + 1] - a[k]).normalized()
+			var vise: Vector3 = a[k] + Vector3(-di.z, 0, di.x) * jeu.trafic.voie
+			var l: Vector3 = au.global_basis.inverse() * (vise - p)
+			au.volant = clampf(-atan2(l.x, l.z) * 2.2, -1, 1)
+			var v: float = au.vitesse()
+			var vb = 13.0 / (1.0 + absf(au.volant) * 1.2)
+			# il attend derriere les autres voitures
+			for o in jeu.trafic.ombres:
+				var e: Vector3 = au.global_basis.inverse() * (o.global_position - p)
+				if e.z > 0 and e.z < 12 and absf(e.x) < 1.8: vb = 0.0
+			au.gaz = 0.8 if v < vb else 0.0
+			au.frein = 0.6 if v > vb + 1.5 else 0.0
+			if p.y < a[k].y - 4: so += 1
+			sec = maxf(sec, absf(au.linear_velocity.y))
+			if au.global_basis.y.y < 0.5: ret += 1
+			arret = arret + 1 if v < 0.3 and vb > 0 else 0
+			if arret > 60 * 4:
+				coince = true
+				break
+			tot += Vector2(p.x - der.x, p.z - der.z).length()
+			der = p
+		if coince:
+			bl += 1
+			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
+	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 26), tot, bl, rate, so, ret, sec])

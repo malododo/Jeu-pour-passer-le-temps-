@@ -21,4 +21,8 @@ open(O+'/modeles.mp4','wb').write(b''.join(out))
 h=h.copy();h[:,0]=[ix[int(v)] for v in h[:,0]];h.astype('<f4').tofile(O+'/pres.bin')
 k=k.copy();k[:,0]=[ix[int(v)] for v in k[:,0]];k.astype('<f4').tofile(O+'/monuments.bin')
 json.dump({'tab':tab,'autos':[[n,ix[i]] for n,i in inf['autos']],'nmod':len(U),'nmon':len(V),'villes':inf['villes']},open(O+'/modeles.json','w'))
-import shutil;shutil.copy(S+'/couleur.bin',O+'/couleur.bin')
+# sol des villes : pave la ou il y a des maisons, d'apres leur densite
+import cv2
+c=np.fromfile(S+'/couleur.bin','u1').reshape(881,1281,4)[:,:,:3].astype('f4');d=np.zeros((881,1281),'f4');np.add.at(d,(np.clip(np.round(H[:,2]/25).astype(int),0,880),np.clip(np.round(H[:,1]/25).astype(int),0,1280)),H[:,6]*H[:,7]*np.minimum(H[:,8],16)/12)
+k=cv2.GaussianBlur(d,(0,0),1.6)/625;f=np.clip((k-.10)/.22,0,1);f=(f*f*(3-2*f)*.9)[:,:,None];c=c*(1-f)+np.array([196,186,164],'f4')*f
+np.dstack([np.round(c).astype('u1'),np.full((881,1281),255,'u1')]).tofile(O+'/couleur.bin')

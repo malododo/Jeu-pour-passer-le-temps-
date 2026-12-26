@@ -17,7 +17,11 @@ static inline f cl(f v,f a,f b){return v<a?a:v>b?b:v;}
 static inline f sst(f a,f b,f v){v=cl((v-a)/(b-a),0,1);return v*v*(3-2*v);}
 static inline f rh(int i,int j){i=i<0?0:i>=NXR?NXR-1:i;j=j<0?0:j>=NZR?NZR-1:j;return REL[j*(long)NXR+i]*.02f;}
 static inline f cr(f a,f b,f c,f d,f t){return b+.5f*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));}
-static f hb(f x,f z){f u=x/12.5f,v=z/12.5f;int i=floorf(u),j=floorf(v);u-=i;v-=j;f r[4];for(int k=0;k<4;k++)r[k]=cr(rh(i-1,j-1+k),rh(i,j-1+k),rh(i+1,j-1+k),rh(i+2,j-1+k),u);return cr(r[0],r[1],r[2],r[3],v);}
+static inline f bs(f a,f b,f c,f d,f t){f u=1-t;return(a*u*u*u+b*(3*t*t*t-6*t*t+4)+c*(-3*t*t*t+3*t*t+3*t+1)+d*t*t*t)/6;}
+static f hb0(f x,f z);
+static int NIV;static f CE;
+static f hb(f x,f z){/* hors de France : le sol plonge sous la mer */f dx=fmaxf(fmaxf(-x,x-32000),0),dz=fmaxf(fmaxf(-z,z-22000),0),h=hb0(x,z),o=hypotf(dx,dz);if(NIV>=3&&h<14&&h>-.5f){/* vu de loin, une riviere reste un trait continu */f e=CE*.5f,m=h;for(int k=0;k<9;k++){f q=hb0(x+(k%3-1)*e,z+(k/3-1)*e);if(q<m)m=q;}if(m<-.3f)h=m;}if(o>0)h=h*(1-sst(0,140,o))-o*.05f;return h;}
+static f hb0(f x,f z){f u=x/12.5f,v=z/12.5f;int i=floorf(u),j=floorf(v);u-=i;v-=j;f r[4];for(int k=0;k<4;k++)r[k]=cr(rh(i-1,j-1+k),rh(i,j-1+k),rh(i+1,j-1+k),rh(i+2,j-1+k),u);f c=cr(r[0],r[1],r[2],r[3],v);if(c>9)return c;for(int k=0;k<4;k++)r[k]=bs(rh(i-1,j-1+k),rh(i,j-1+k),rh(i+1,j-1+k),rh(i+2,j-1+k),u);f b=bs(r[0],r[1],r[2],r[3],v)-.35f*sst(4,0,fabsf(c));return b+(c-b)*sst(4,9,c);}
 /* ---------- routes : morceaux au sol assembles en longs traits ---------- */
 typedef struct{f x,z,y,w,s;}P; typedef struct{P*p;int n;int rg;}T;
 static T*TR;static int NT,CT; typedef struct{P*p;int n;f w,s;int tun;}D; static D*DK;static int ND;
@@ -51,9 +55,8 @@ static void routes(void){long a,b;f*R=lis("routes",&a),*Q=lis("points",&b);int n
    ajT(u,n,V[i].rg);}
  fprintf(stderr,"traits %d (morceaux %d), tabliers %d, noeuds %d\n",NT,nv,ND,NN);}
 /* ---------- champ des routes, par niveau de detail ---------- */
-typedef struct{f ax,az,ay,aw,as,dx,dz,dy,dw,ds,l2;int t;}Sg; static Sg*SG;static int NS;static u32*GS;static int*GI;static int GX,GZ;static f GC;static f REACH,KS;static int NIV;static f CE;
-static void champ(int L){NIV=L;CE=2<<L;KS=L<2?3.2f:CE*.6f;REACH=12+CE*1.5f;GC=fmaxf(32,CE*4);GX=LX/GC+3;GZ=LZ/GC+3;free(SG);free(GS);free(GI);long c=0;for(int i=0;i<NT;i++)c+=TR[i].n;SG=malloc(c*sizeof(Sg));NS=0;
- static const f mn[7][8]={{0},{0},{0,5.4f,4.6f,4.2f,4,6,5.5f,5},{0,7,0,0,0,10,8.5f,7},{0,0,0,0,0,18,15,0},{0,0,0,0,0,34,0,0},{0}};
+typedef struct{f ax,az,ay,aw,as,dx,dz,dy,dw,ds,l2;int t;}Sg; static Sg*SG;static int NS;static u32*GS;static int*GI;static int GX,GZ;static f GC;static f REACH,KS;static void champ(int L){NIV=L;CE=2<<L;KS=L<2?3.2f:CE*.6f;REACH=12+CE*1.5f;GC=fmaxf(32,CE*4);GX=LX/GC+3;GZ=LZ/GC+3;free(SG);free(GS);free(GI);long c=0;for(int i=0;i<NT;i++)c+=TR[i].n;SG=malloc(c*sizeof(Sg));NS=0;
+ static const f mn[7][8]={{0},{0},{0,5.4f,4.6f,4.2f,4,6,5.5f,5},{0,12,0,0,0,14,12.5f,0},{0,0,0,0,0,27,25,0},{0,0,0,0,0,52,0,0},{0}};
  for(int i=0;i<NT;i++){f m=mn[L][TR[i].rg];if(L>=2&&m==0)continue;int pas=L<2?1:1<<(L-1);for(int k=0;k+1<TR[i].n;k+=pas){int k2=k+pas;if(k2>TR[i].n-1)k2=TR[i].n-1;P*a=&TR[i].p[k],*b=&TR[i].p[k2];f wa=fmaxf(a->w,m),wb=fmaxf(b->w,m),sa=L<2?a->s:wa-1,sb=L<2?b->s:wb-1;Sg s={a->x,a->z,a->y,wa,sa,b->x-a->x,b->z-a->z,b->y-a->y,wb-wa,sb-sa,0,i};s.l2=s.dx*s.dx+s.dz*s.dz;SG[NS++]=s;}}
  GS=calloc(GX*GZ+1,4);for(int ps=0;ps<2;ps++){if(ps){for(int k=0;k<GX*GZ;k++)GS[k+1]+=GS[k];GI=malloc(GS[GX*GZ]*4+4);}for(int q=ps?NS-1:0;ps?q>=0:q<NS;q+=ps?-1:1){Sg*s=&SG[q];f r=fmaxf(s->aw,s->as)+REACH+1;int i0=cl((fminf(s->ax,s->ax+s->dx)-r)/GC,0,GX-1),i1=cl((fmaxf(s->ax,s->ax+s->dx)+r)/GC,0,GX-1),j0=cl((fminf(s->az,s->az+s->dz)-r)/GC,0,GZ-1),j1=cl((fmaxf(s->az,s->az+s->dz)+r)/GC,0,GZ-1);for(int j=j0;j<=j1;j++)for(int i=i0;i<=i1;i++){int k=j*GX+i;if(!ps)GS[k]++;else GI[--GS[k]]=q;}}if(!ps){}else{}}
 }
@@ -90,7 +93,7 @@ typedef struct{double x,z;f d,s,y;}Q;
 static void norm(f x,f z,f*n){f e=NIV==0?1.2f:CE*.7f,a,b,d,s;f h[4];sol(x+e,z,&d,&s,h);sol(x-e,z,&d,&s,h+1);sol(x,z+e,&d,&s,h+2);sol(x,z-e,&d,&s,h+3);a=(h[1]-h[0])/(2*e);b=(h[3]-h[2])/(2*e);f l=sqrtf(a*a+b*b+1);n[0]=a/l;n[1]=1/l;n[2]=b/l;}
 static f haus(const Q*q){return .14f*cl(-q->s/1.1f,0,1);}
 static int pt(const Q*q,int r){int a=lround(q->x*512),b=lround(q->z*512);u32 h=(a*73856093u^b*19349663u^r*83492791u)&(HC-1);for(int k=HV[h];k>=0;k=HL[k].s)if(HL[k].x==a&&HL[k].z==b&&HL[k].r==r)return HL[k].v;
- f n[3]={0,1,0},x=q->x,z=q->z,y=q->y;u32 c;if(r==3){f p=cl(-y*8,0,255);y=0;/* eau : la couleur suit la profondeur */f hh=hb(x,z);p=cl(-hh*9,0,255);c=RGB((int)p,0,0,128);}else{norm(x,z,n);if(r==0)c=RGB(0,0,0,0);else if(r==1)c=RGB(104,108,116,255);else{c=RGB(214,204,186,255);y+=haus(q);}}
+ f n[3]={0,1,0},x=q->x,z=q->z,y=q->y;u32 c;if(r==3){f p=cl(-y*8,0,255);y=0;/* eau : la couleur suit la profondeur */f hh=hb(x,z);p=cl(-hh*9,0,255);c=RGB((int)p,0,0,128);}else{norm(x,z,n);if(r==0)c=RGB(0,0,0,0);else if(r==1)c=NIV<3?RGB(104,108,116,255):NIV==3?RGB(186,180,166,255):RGB(236,226,198,255);else{c=RGB(214,204,186,255);y+=haus(q);}}
  int v=vt(&MS,x-TX,y,z-TZ,n[0],n[1],n[2],c);if(HN%65536==0)HL=realloc(HL,(HN+65536)*sizeof(HE));HL[HN]=(HE){a,b,r,v,HV[h]};HV[h]=HN++;return v;}
 static void inter(const Q*a,const Q*b,int k,Q*o){/* meme calcul des deux cotes */if(a->x>b->x||(a->x==b->x&&a->z>b->z)){const Q*t=a;a=b;b=t;}f u=k==0?a->d:k==1?a->s:a->y,v=k==0?b->d:k==1?b->s:b->y;double t=(double)u/((double)u-v);o->x=a->x+(b->x-a->x)*t;o->z=a->z+(b->z-a->z)*t;o->d=a->d+(b->d-a->d)*t;o->s=a->s+(b->s-a->s)*t;o->y=a->y+(b->y-a->y)*t;if(k==0)o->d=0;else if(k==1)o->s=0;else o->y=0;}
 static int coupeP(const Q*p,int n,int k,Q*pos,int*np,Q*neg,int*nn){*np=*nn=0;for(int i=0;i<n;i++){const Q*a=&p[i],*b=&p[(i+1)%n];f u=k==0?a->d:k==1?a->s:a->y,v=k==0?b->d:k==1?b->s:b->y;if(u>=0)pos[(*np)++]=*a;if(u<=0)neg[(*nn)++]=*a;if((u>0&&v<0)||(u<0&&v>0)){Q o;inter(a,b,k,&o);pos[(*np)++]=o;neg[(*nn)++]=o;}}

@@ -60,6 +60,18 @@ func _ready() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	# la mer continue autour de la France
+	var mer := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(300000, 300000)
+	mer.mesh = pl
+	mer.position = Vector3(16000, -6, 11000)
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.albedo_color = Color(0.03, 0.20, 0.42).linear_to_srgb()
+	mer.material_override = mm
+	mer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mer)
 	trafic = Node3D.new()
 	trafic.set_script(load("res://trafic.gd"))
 	add_child(trafic)
@@ -111,7 +123,7 @@ func _process(dt: float) -> void:
 	elif auto:
 		_cam_auto(dt)
 	monde.suivre(cam.global_position)
-	monde.details(cam.global_position, 210.0)
+	monde.details(cam.global_position, 150.0)
 	trafic.suivre(cible if mode == "carte" else auto.global_position, dist if mode == "carte" else 60.0, dt)
 
 func _cam_auto(dt: float) -> void:

@@ -1,6 +1,7 @@
 extends Node3D
 ## Vehicules qui circulent sur les vraies routes, autour de l'endroit regarde.
-const NB := 420
+const NB := 150
+const COUL := [Color("f2efe6"), Color("b8bcc0"), Color("2f4a6d"), Color("a8362c"), Color("3d4247"), Color("e8e2d2"), Color("4f7358"), Color("8a9299"), Color("d9a441"), Color("6d8fb0")]
 var traits := []
 var grille := {}
 var v := []
@@ -9,6 +10,7 @@ var ombres := []
 var hasard := RandomNumberGenerator.new()
 var tampon := PackedFloat32Array()
 var voie := 1.8
+var mail: MultiMeshInstance3D
 
 func _ready() -> void:
 	hasard.seed = 7
@@ -33,8 +35,9 @@ func _ready() -> void:
 	mi.multimesh = mm
 	mi.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 	add_child(mi)
+	mail = mi
 	tampon.resize(NB * 16)
-	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "c": Color.from_hsv(hasard.randf(), 0.65, 0.85) if i % 3 else Color(0.93, 0.93, 0.9)})
+	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "c": COUL[i % COUL.size()].srgb_to_linear()})
 	for i in 10:
 		var c := AnimatableBody3D.new()
 		c.sync_to_physics = false
@@ -51,7 +54,7 @@ func _ready() -> void:
 func _bloc(st: SurfaceTool, c: Vector3, t: Vector3, r: float, coul: Color) -> void:
 	# boite aux coins arrondis
 	var s := SphereMesh.new()
-	s.radius = 1; s.height = 2; s.radial_segments = 12; s.rings = 5
+	s.radius = 1; s.height = 2; s.radial_segments = 8; s.rings = 3
 	var a := s.get_mesh_arrays()
 	for k in a[Mesh.ARRAY_INDEX]:
 		var n: Vector3 = a[Mesh.ARRAY_VERTEX][k]
@@ -90,6 +93,8 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 	var ray := clampf(dist * 1.3, 260.0, 4600.0)
 	var ech := clampf(dist / 420.0, 1.0, 6.5)
 	var jo: VehicleBody3D = get_parent().auto
+	mail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dist < 140 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var occ := {}
 	var pres := []
 	var essais := 0
 	for i in NB:
@@ -121,6 +126,10 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 			var l := r.length()
 			if l < 26 and r.dot(q.a) > 0 and absf(r.cross(Vector3.UP).dot(q.a)) < 2.4: vi = 0.0 if l < 11 else vi * (l - 11) / 15
 			if l < 45: pres.append([l, i])
+		var ca: int = (q.t * 8192 + int(q.s + q.d * 1.6)) * 2 + (1 if q.d > 0 else 0)
+		var ci: int = (q.t * 8192 + int(q.s)) * 2 + (1 if q.d > 0 else 0)
+		if occ.has(ca) or occ.has(ci): vi = 0.0
+		occ[ci] = true
 		q.s += q.d * vi * dt / 6.0
 		if q.s <= 1 or q.s >= a.size() - 2:
 			q.d = -q.d
@@ -128,7 +137,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 		var n := int(q.s)
 		var u := a[n + 1] - a[n]
 		var di: Vector3 = u.normalized() * q.d
-		q.a = q.a.slerp(di, minf(1.0, dt * 6)) if q.a.dot(di) > -0.9 else di
+		q.a = q.a.lerp(di, minf(1.0, dt * 6)).normalized() if q.a.dot(di) > -0.5 else di
 		var cote: Vector3 = Vector3(-q.a.z, 0, q.a.x).normalized()
 		q.p = a[n] + u * (q.s - n) + cote * voie * minf(ech, 2.0)
 		var up: Vector3 = cote.cross(q.a)

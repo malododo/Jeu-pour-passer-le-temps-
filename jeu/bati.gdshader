@@ -21,7 +21,7 @@ void fragment() {
 			float e = fwidth(uvv.x) + fwidth(uvv.y);
 			float f = boite(q, vec2(0.19, 0.29), 0.07);
 			float g = boite(q, vec2(0.33, 0.31), 0.05);
-			vec3 volet = mix(vec3(0.10, 0.28, 0.24), vec3(0.16, 0.26, 0.42), step(0.5, fract(coul.r * 37.0)));
+			vec3 volet = mix(vec3(0.09, 0.24, 0.10), vec3(0.16, 0.26, 0.34), step(0.72, fract(coul.r * 37.0)));
 			c = mix(c, volet, v * (1.0 - smoothstep(-e, e, g)) * (1.0 - smoothstep(0.0, 1.0, e * 1.6)));
 			c = mix(c, vec3(0.80, 0.78, 0.72), v * (1.0 - smoothstep(-e, e, f - 0.03)) * (1.0 - smoothstep(0.2, 1.0, e)));
 			c = mix(c, vec3(0.10, 0.17, 0.24), v * (1.0 - smoothstep(-e, e, f)));

@@ -175,7 +175,7 @@ func _poser(r: Dictionary) -> void:
 	var tt := float(256 << l)
 	var o := Transform3D(Basis(), Vector3(i * tt, 0, j * tt))
 	var d := {"l": l, "o": o, "inst": [], "mail": [], "grp": {}, "h": r.h, "tri": r.tri, "vu": true, "mm": [], "corps": RID(), "sol": r.sol if l == 0 else null, "ar": r.arbres if l == 0 else null}
-	_inst(d, r.sol, mat_sol, o, l == 0)
+	_inst(d, r.sol, mat_sol, o, false)
 	for s in r.s:
 		var ins := _inst(d, s[1], mat_bati, o, l == 0)
 		d.grp[s[0]] = ins
@@ -359,7 +359,7 @@ func _groupe(c: Vector2i, v: bool) -> void:
 	if not vis.has(kt): return
 	var d: Dictionary = vis[kt]
 	var g := posmod(c.y, 4) * 4 + posmod(c.x, 4)
-	if d.grp.has(g) and d.vu: RenderingServer.instance_set_visible(d.grp[g], v)
+	if d.grp.has(g) and d.vu: RenderingServer.instance_geometry_set_cast_shadows_setting(d.grp[g], RenderingServer.SHADOW_CASTING_SETTING_ON if v else RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 
 func _faire(c: Vector2i) -> bool:
 	# un modele nouveau par image au plus : pas d'a-coup
@@ -374,6 +374,7 @@ func _faire(c: Vector2i) -> bool:
 		var b := Basis(Vector3.UP, h[3]) * Basis.from_scale(Vector3(h[4], 1, h[5]))
 		RenderingServer.instance_set_transform(ins, Transform3D(b, Vector3(h[1], h[18], h[2])))
 		RenderingServer.instance_geometry_set_material_override(ins, mat_modele.get_rid())
+		RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		RenderingServer.instance_geometry_set_shader_parameter(ins, "teinte", Vector4(h[11], h[12], h[13], 1))
 		RenderingServer.instance_geometry_set_shader_parameter(ins, "fuseau", Vector4(h[9] / h[4], h[10] / h[4], h[6] / h[4] * 0.5, h[7] / h[5]))
 		L.append(ins)
