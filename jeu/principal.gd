@@ -134,6 +134,7 @@ func _process(dt: float) -> void:
 		monde.suivre(cp)
 	var t1 := Time.get_ticks_usec()
 	if tic % 4 == 2: monde.details(cp, 150.0)
+	if tic % 4 == 1: monde.decor(cp)
 	var t2 := Time.get_ticks_usec()
 	trafic.suivre(auto.global_position if mode == "auto" and auto else cible, dist if mode == "carte" else 60.0, dt)
 	var t3 := Time.get_ticks_usec()

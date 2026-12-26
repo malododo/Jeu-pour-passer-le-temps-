@@ -4,7 +4,7 @@ var jeu: Node3D
 func attendre() -> void:
 	for i in 12: await get_tree().process_frame
 	var n = 0
-	while (not jeu.monde.charge() or jeu.monde.det_n) and n < 900:
+	while (not jeu.monde.charge() or jeu.monde.det_n or jeu.monde.deco_n) and n < 900:
 		n += 1
 		await get_tree().process_frame
 	for i in 4: await get_tree().process_frame

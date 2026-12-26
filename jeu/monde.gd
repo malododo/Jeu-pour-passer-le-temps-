@@ -19,6 +19,11 @@ var detail := {}          # cle de carre -> [instances]
 var pres := {}            # carre de 64 m -> liste de maisons detaillees
 var monu := []
 var modeles := {}
+var deco := {}            # tuile -> [tres pres, plus loin] : [debut, taille, taille reelle, points, indices, bas, haut]
+var deco_vu := {}
+var deco_pret := {}
+var deco_file := []
+var deco_n := 0
 var tab: Array
 var infos: Dictionary
 var maille_n := 0
@@ -37,11 +42,7 @@ func _ready() -> void:
 		tuiles[cle(ix.decode_s32(k), ix.decode_s32(k + 4), ix.decode_s32(k + 8))] = [ix.decode_float(k + 12), ix.decode_float(k + 16), ix.decode_u32(k + 20), ix.decode_u32(k + 24), ix.decode_u32(k + 28)]
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
-	var im := Image.create_from_data(1281, 881, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes("res://donnees/couleur.bin"))
-	im.convert(Image.FORMAT_RGB8)
-	im.generate_mipmaps()
 	mat_sol = _mat("res://sol.gdshader")
-	mat_sol.set_shader_parameter("couleurs", ImageTexture.create_from_image(im))
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
 	mat_modele = _mat("res://modele.gdshader")
@@ -53,6 +54,11 @@ func _ready() -> void:
 		var c := Vector2i(floori(p[k + 1] / 64.0), floori(p[k + 2] / 64.0))
 		if not pres.has(c): pres[c] = []
 		pres[c].append(p.slice(k, k + 20))
+	var dx := FileAccess.get_file_as_bytes("res://donnees/deco.idx")
+	for k in range(0, dx.size(), 40):
+		var kt := cle(0, dx.decode_s32(k), dx.decode_s32(k + 4))
+		if not deco.has(kt): deco[kt] = [null, null]
+		deco[kt][dx.decode_s32(k + 8)] = [dx.decode_s32(k + 12), dx.decode_s32(k + 16), dx.decode_s32(k + 20), dx.decode_s32(k + 24), dx.decode_s32(k + 28), dx.decode_float(k + 32), dx.decode_float(k + 36)]
 	var m := FileAccess.get_file_as_bytes("res://donnees/monuments.bin").to_float32_array()
 	for k in range(0, m.size(), 17):
 		var t := Transform3D(Vector3(m[k + 1], m[k + 2], m[k + 3]), Vector3(m[k + 5], m[k + 6], m[k + 7]), Vector3(m[k + 9], m[k + 10], m[k + 11]), Vector3(m[k + 13], m[k + 14], m[k + 15]))
@@ -162,6 +168,9 @@ func _lire(k: int) -> void:
 			r.arbres.append(b.slice(p, p + n * 64).to_float32_array() if n else PackedFloat32Array())
 			p += n * 64
 		r.h = b.slice(p, p + nh * 32).to_float32_array() if nh else PackedFloat32Array()
+		p += nh * 32
+		r.im = Image.create_from_data(128, 128, false, Image.FORMAT_RGB8, b.slice(p, p + 49152))
+		r.im.generate_mipmaps()
 		r.tri = ni / 3
 	verrou.lock()
 	file_pretes.append(r)
@@ -175,14 +184,18 @@ func _poser(r: Dictionary) -> void:
 	var tt := float(256 << l)
 	var o := Transform3D(Basis(), Vector3(i * tt, 0, j * tt))
 	var d := {"l": l, "o": o, "inst": [], "mail": [], "grp": {}, "h": r.h, "tri": r.tri, "vu": true, "mm": [], "corps": RID(), "sol": r.sol if l == 0 else null, "ar": r.arbres if l == 0 else null}
-	_inst(d, r.sol, mat_sol, o, false)
+	var ms: ShaderMaterial = mat_sol.duplicate()
+	ms.set_shader_parameter("couleurs", ImageTexture.create_from_image(r.im))
+	ms.set_shader_parameter("coin", Vector3(i * tt, j * tt, tt))
+	d.ms = ms
+	_inst(d, r.sol, ms, o, false)
 	for s in r.s:
 		var ins := _inst(d, s[1], mat_bati, o, l == 0)
 		d.grp[s[0]] = ins
 		d.tri += s[1].index_count / 3
 	for e in 4:
 		var a: PackedFloat32Array = r.arbres[e]
-		if a.is_empty(): continue
+		if a.is_empty() or (l == 0 and deco.has(k)): continue
 		var mm := RenderingServer.multimesh_create()
 		RenderingServer.multimesh_allocate_data(mm, a.size() / 16, RenderingServer.MULTIMESH_TRANSFORM_3D, true)
 		RenderingServer.multimesh_set_mesh(mm, (arbres_pres if l == 0 else arbres_loin)[e].get_rid())
@@ -383,6 +396,57 @@ func _faire(c: Vector2i) -> bool:
 		L.append(ins)
 	detail[c] = L
 	return true
+
+## --- decor du jeu : cours, parcs, clotures, mobilier, arbres d'origine ---
+func _lire_deco(k: int, n: int) -> void:
+	var t: Array = deco[k][n]
+	var f := FileAccess.open("res://donnees/deco.mp4", FileAccess.READ)
+	f.seek(t[0])
+	var b := f.get_buffer(t[1]).decompress(t[2], FileAccess.COMPRESSION_DEFLATE)
+	f.close()
+	var nv: int = t[3]
+	var ni: int = t[4]
+	var s := {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20, nv * 20 + (ni * 2 if nv <= 65536 else ni * 4)), "index_count": ni, "aabb": AABB(Vector3(-60, t[5] - 1, -60), Vector3(376, t[6] - t[5] + 2, 376))}
+	verrou.lock()
+	deco_file.append([k, n, s])
+	verrou.unlock()
+
+func decor(cam: Vector3) -> void:
+	verrou.lock()
+	var r = deco_file.pop_front() if deco_file.size() else null
+	verrou.unlock()
+	if r != null:
+		deco_n -= 1
+		var me := RenderingServer.mesh_create()
+		RenderingServer.mesh_add_surface(me, r[2])
+		var ins := RenderingServer.instance_create2(me, scen)
+		RenderingServer.instance_set_transform(ins, Transform3D(Basis(), Vector3(((r[0] / 1000) % 1000) * 256.0, 0, (r[0] % 1000) * 256.0)))
+		RenderingServer.instance_geometry_set_material_override(ins, mat_modele.get_rid())
+		RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_ON if r[1] == 1 else RenderingServer.SHADOW_CASTING_SETTING_OFF)
+		RenderingServer.instance_set_visible(ins, false)
+		deco_pret[r[0] * 2 + r[1]] = [ins, me]
+	for k in deco:
+		var i: int = (k / 1000) % 1000
+		var j: int = k % 1000
+		var d := _dist(0, i, j, cam)
+		var vu: bool = vis.has(k) and vis[k].vu
+		for n in 2:
+			var q: int = k * 2 + n
+			var veut: bool = deco[k][n] != null and vu and (d < 45.0 if n == 0 else d < 520.0)
+			if deco_pret.has(q):
+				if deco_pret[q] is Array:
+					# de loin la version legere ; de pres la version complete, l'autre ne fait plus que l'ombre
+					var pres_ok: bool = d < 45.0 and deco_pret.get(k * 2) is Array
+					RenderingServer.instance_set_visible(deco_pret[q][0], veut)
+					if n == 1: RenderingServer.instance_geometry_set_cast_shadows_setting(deco_pret[q][0], RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON)
+					if d > 900.0:
+						RenderingServer.free_rid(deco_pret[q][0])
+						RenderingServer.free_rid(deco_pret[q][1])
+						deco_pret.erase(q)
+			elif veut and deco_n < 2:
+				deco_n += 1
+				deco_pret[q] = 0
+				WorkerThreadPool.add_task(_lire_deco.bind(k, n), false, "decor")
 
 ## --- hitbox : sol, maisons, arbres, monuments, autour du joueur ---
 var formes := {}

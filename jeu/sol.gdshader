@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode specular_disabled, diffuse_lambert_wrap, cull_back;
 uniform sampler2D couleurs : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec3 coin = vec3(0.0, 0.0, 256.0);
 varying vec3 mp;
 varying flat float genre;
 void vertex() {
@@ -27,10 +28,10 @@ void fragment() {
 		float d = length(VERTEX);
 		c += 0.035 * smoothstep(0.55, 0.75, o) * (1.0 - smoothstep(300.0, 1400.0, d));
 	} else {
-		c = texture(couleurs, mp.xz / vec2(32012.5, 22012.5) + vec2(0.0)).rgb;
+		c = texture(couleurs, ((mp.xz - coin.xy) / coin.z * 127.0 + 0.5) / 128.0).rgb;
 		float d = length(VERTEX);
 		float n = bruit(mp.xz * 0.35) - 0.5;
-		c *= 1.0 + 0.16 * smoothstep(-0.12, 0.12, n) * (1.0 - smoothstep(60.0, 320.0, d)) - 0.05;
+		c *= 1.0 + 0.09 * smoothstep(-0.12, 0.12, n) * (1.0 - smoothstep(60.0, 320.0, d)) - 0.03;
 	}
 	ALBEDO = c;
 }

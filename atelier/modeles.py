@@ -25,4 +25,4 @@ json.dump({'tab':tab,'autos':[[n,ix[i]] for n,i in inf['autos']],'nmod':len(U),'
 import cv2
 c=np.fromfile(S+'/couleur.bin','u1').reshape(881,1281,4)[:,:,:3].astype('f4');d=np.zeros((881,1281),'f4');np.add.at(d,(np.clip(np.round(H[:,2]/25).astype(int),0,880),np.clip(np.round(H[:,1]/25).astype(int),0,1280)),H[:,6]*H[:,7]*np.minimum(H[:,8],16)/12)
 k=cv2.GaussianBlur(d,(0,0),1.6)/625;f=np.clip((k-.10)/.22,0,1);f=(f*f*(3-2*f)*.9)[:,:,None];c=c*(1-f)+np.array([226,204,160],'f4')*f
-c=np.clip(c*np.array([1.05,1.02,.86],'f4')+np.array([12,8,0],'f4'),0,255);np.dstack([np.round(c).astype('u1'),np.full((881,1281),255,'u1')]).tofile(O+'/couleur.bin')
+c=np.clip(c*np.array([1.05,1.02,.86],'f4')+np.array([12,8,0],'f4'),0,255);np.dstack([np.round(c).astype('u1'),np.round(f[:,:,0]/.9*255).astype('u1')]).tofile(O+'/couleur.bin')
