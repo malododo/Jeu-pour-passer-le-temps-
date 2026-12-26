@@ -160,10 +160,14 @@ func pente() -> float:
 
 var vie := 0.0
 func _process(dt: float) -> void:
-	# dix secondes sans plantage : la mise a jour est bonne
-	if vie < 10.0:
+	# quatre secondes sans plantage : la mise a jour est bonne
+	if vie < 4.0:
 		vie += dt
-		if vie >= 10.0 and FileAccess.file_exists("user://maj/essai"): DirAccess.remove_absolute("user://maj/essai")
+		if vie >= 4.0 and FileAccess.file_exists("user://maj/essai"): 
+			DirAccess.remove_absolute("user://maj/essai")
+			var gardes: Array = monde.gros.values()
+			for f in DirAccess.get_files_at("user://maj/"):
+				if f.ends_with(".bin") and not ("user://maj/" + f) in gardes: DirAccess.remove_absolute("user://maj/" + f)
 	bouge = maxf(0.0, bouge - dt)
 	if mode == "carte":
 		if doigts.is_empty() and elan.length() > 2.0:
