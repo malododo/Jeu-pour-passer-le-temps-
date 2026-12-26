@@ -84,6 +84,25 @@ func _decor() -> void:
 		for v in jeu.monde.infos.villes:
 			if v[0] == q[0]: await vue("d-" + String(q[0]).to_lower(), v[1], v[2], q[1], q[2])
 	await vue("20-promenade", 24235, 18800, 190, 0.35)
+	# les ponts et les quais, vus au ras de l'eau
+	for q in [["pont-lyon", 14800, 0], ["pont-paris", 13950, 5200]]:
+		var best := 1e9; var ou := Vector3.ZERO; var sens := Vector3.FORWARD
+		var ce := Vector2.ZERO
+		for v in jeu.monde.infos.villes:
+			if v[0] == ("Lyon" if q[0] == "pont-lyon" else "Paris"): ce = Vector2(v[1], v[2])
+		for a in jeu.trafic.traits:
+			for k in range(4, a.size() - 4, 3):
+				var d := Vector2(a[k].x, a[k].z).distance_to(ce)
+				if d < best and a[k].y > 3.0 and jeu.monde.eau(a[k].x, a[k].z):
+					best = d; ou = a[k]; sens = (a[k + 1] - a[k]).normalized()
+		print("PONT ", q[0], " ", ou)
+		await vue("x", ou.x, ou.z, 120)
+		jeu.mode = "attente"
+		jeu.cam.near = 0.3
+		jeu.cam.position = ou + Vector3(-sens.z, 0, sens.x) * 45.0 - sens * 30.0 + Vector3(0, 3.0, 0)
+		jeu.cam.look_at(ou + Vector3(0, -1.5, 0))
+		for i in 6: await get_tree().process_frame
+		await photo(q[0])
 	for t in ["louvre", "versailles", "luxpalais", "tour_fer"]:
 		var i: int = jeu.monde.infos.noms.find(t)
 		for c in jeu.monde.monu:

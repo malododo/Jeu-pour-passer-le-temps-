@@ -671,6 +671,11 @@ func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 	if n == 1: om = RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON if d < 150.0 else RenderingServer.SHADOW_CASTING_SETTING_OFF
 	RenderingServer.instance_geometry_set_cast_shadows_setting(a[0], om)
 
+## y a-t-il de l'eau sous ce point ? (couleur du niveau le plus fin charge, sinon relief)
+func eau(x: float, z: float) -> bool:
+	var t = tuiles.get(cle(0, floori(x / 256.0), floori(z / 256.0)))
+	return t != null and t[0] < -0.5
+
 ## le sol sous le joueur est-il solide ?
 func porte(p: Vector3) -> bool:
 	var k := cle(0, floori(p.x / 256.0), floori(p.z / 256.0))
