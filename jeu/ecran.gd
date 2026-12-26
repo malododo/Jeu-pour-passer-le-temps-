@@ -93,6 +93,7 @@ func _draw() -> void:
 	_boite(Rect2(L / 2 - 112, 49, 224, 26), Color(ENCRE, 0.78), 13)
 	_txt(Vector2(L / 2, 62), "mini %s   blocages %d%s" % [str(roundi(mini)) if mini < 900 else "-", gels, "   (%d ms)" % roundi(pire * 1000) if gels else ""], 13, CREME, true)
 	if jeu.mode == "carte":
+		_bouton("traits", Rect2(L - 154, 12, 130, 40), "Traits : " + ("oui" if jeu.traits.visible else "non"))
 		_bouton("nice", Rect2(L - 214, H - 62, 190, 44), "Conduire à Nice", true)
 		_bouton("france", Rect2(24, H - 62, 130, 44), "France")
 		_bouton("paris", Rect2(164, H - 62, 100, 44), "Paris")
@@ -103,6 +104,7 @@ func _draw() -> void:
 	elif jeu.auto:
 		_bouton("carte", Rect2(24, 12, 100, 40), "Carte")
 		_bouton("vue", Rect2(134, 12, 90, 40), "Vue")
+		_bouton("traits", Rect2(L - 290, 12, 130, 40), "Traits : " + ("oui" if jeu.traits.visible else "non"))
 		_bouton("relever", Rect2(L - 150, 12, 126, 40), "Remettre")
 		var a = jeu.auto
 		var c := Vector2(130, H - 125)
@@ -169,7 +171,7 @@ func _conduite() -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["nice", "france", "paris", "vnice", "carte", "vue", "relever", "marche"]:
+			for id in ["nice", "france", "paris", "vnice", "carte", "vue", "relever", "marche", "traits"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
@@ -190,11 +192,13 @@ func _action(id: String) -> void:
 		"paris": jeu.cible = Vector3(14000, 0, 5200); jeu.dist = 1500; jeu.lacet = 0
 		"vnice": jeu.cible = jeu.NICE; jeu.dist = 900; jeu.lacet = 0
 		"carte": jeu.carte()
+		"traits": jeu.traits.visible = not jeu.traits.visible
 		"vue": jeu.vue_int = not jeu.vue_int
 		"marche":
 			if absf(jeu.auto.vitesse()) < 2.0: jeu.auto.marche = -jeu.auto.marche
 		"relever":
 			var q: Array = jeu.trafic.depart(jeu.auto.global_position)
+			jeu.trafic.degager(q[0])
 			var a = jeu.auto
 			a.linear_velocity = Vector3.ZERO
 			a.angular_velocity = Vector3.ZERO

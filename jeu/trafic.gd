@@ -87,6 +87,12 @@ func depart(c: Vector3) -> Array:
 				r = [a[k] + Vector3(-di.z, 0, di.x) * voie, di, a, k]
 	return r
 
+## fait de la place autour du joueur avant de le poser
+func degager(p: Vector3) -> void:
+	for q in v:
+		if q.t >= 0 and q.p.distance_to(p) < 45.0: q.t = -1
+	for o in ombres: o.position = Vector3(0, -500, 0)
+
 func suivre(c: Vector3, dist: float, dt: float) -> void:
 	visible = dist < 5200
 	if not visible: return
@@ -114,7 +120,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 					q.d = 1 if hasard.randf() < 0.5 else -1
 					q.v = hasard.randf_range(9, 15)
 					q.p = traits[q.t][int(q.s)]
-					if jo and q.p.distance_to(jo.global_position) < 60: q.t = -1
+					if jo and q.p.distance_to(jo.global_position) < 80: q.t = -1
 		var k := i * 16
 		if q.t < 0:
 			for e in 12: tampon[k + e] = 0.0
@@ -155,5 +161,10 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 		for i in 10:
 			if i < pres.size():
 				var q: Dictionary = v[pres[i][1]]
+				# une auto qui traverserait le joueur disparait au lieu de le bousculer
+				if pres[i][0] < 2.6:
+					q.t = -1
+					ombres[i].position = Vector3(0, -500, 0)
+					continue
 				ombres[i].global_transform = Transform3D(Basis.looking_at(-q.a, Vector3.UP), q.p)
 			else: ombres[i].position = Vector3(0, -500, 0)

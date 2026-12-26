@@ -18,6 +18,7 @@ var robot := false
 var trafic: Node3D
 var cam_p := Vector3.ZERO
 var tic := 0
+var traits: MeshInstance3D
 var der_cam := Vector3(1e9, 0, 0)
 var cout := [0.0, 0.0, 0.0, 0.0]
 
@@ -32,6 +33,18 @@ func _ready() -> void:
 	cam.near = 0.3
 	cam.far = 60000
 	add_child(cam)
+	traits = MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(2, 2)
+	traits.mesh = qm
+	var tm := ShaderMaterial.new()
+	tm.shader = load("res://traits.gdshader")
+	tm.render_priority = 100
+	traits.material_override = tm
+	traits.extra_cull_margin = 16384
+	traits.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	traits.position.z = -5
+	cam.add_child(traits)
 	soleil = DirectionalLight3D.new()
 	soleil.rotation_degrees = Vector3(-48, 38, 0)
 	soleil.light_color = Color(1.0, 0.90, 0.72)
@@ -178,7 +191,8 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 		await get_tree().process_frame
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	if auto: auto.queue_free()
+	trafic.degager(p)
+	if auto: auto.free()
 	auto = VehicleBody3D.new()
 	auto.set_script(load("res://auto.gd"))
 	var i := 0
