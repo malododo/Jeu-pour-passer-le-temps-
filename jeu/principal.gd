@@ -10,6 +10,7 @@ var cible := Vector3(16400, 0, 11200)
 var dist := 21000.0
 var lacet := 0.0
 var elan := Vector2.ZERO
+var touche := []
 var doigts := {}
 var auto: VehicleBody3D
 var vue_int := false
@@ -157,6 +158,23 @@ func regler_images(v: bool) -> void:
 			var f := 120.0 if v else 60.0
 			act.runOnUiThread(a.createRunnableFromGodotCallable(func(): act.getWindow().getDecorView().setRequestedFrameRate(f)))
 
+## la ville la plus proche de l'endroit regarde
+func ville() -> Array:
+	var r := []
+	var best := 1e18
+	for v in monde.infos.villes:
+		var d := Vector2(v[1] - cible.x, v[2] - cible.z).length() - float(v[4])
+		if d < best:
+			best = d
+			r = v
+	return r
+
+## la camera glisse jusqu'a la ville touchee sur la carte
+var vol := []
+func aller(v: Array) -> void:
+	vol = [cible, dist, Vector3(v[1], 0, v[2]), clampf(float(v[4]) * 1.5, 420.0, 1600.0), 0.0]
+	elan = Vector2.ZERO
+
 func hauteur(x: float, z: float) -> float:
 	# hauteur approchee pour la camera de carte
 	var k = monde.tuiles.get(monde.cle(2, floori(clampf(x, 0, 32767) / 1024), floori(clampf(z, 0, 24575) / 1024)))
@@ -181,6 +199,14 @@ func _process(dt: float) -> void:
 			_glisser(elan * dt)
 			elan *= exp(-4.0 * dt)
 			bouge = 1.0
+		if vol.size():
+			vol[4] = minf(1.0, vol[4] + dt / 1.1)
+			var k := smoothstep(0.0, 1.0, vol[4])
+			cible.x = lerpf(vol[0].x, vol[2].x, k)
+			cible.z = lerpf(vol[0].z, vol[2].z, k)
+			dist = exp(lerpf(log(vol[1]), log(vol[3]), k))
+			bouge = 1.0
+			if vol[4] >= 1.0: vol = []
 		var p := pente()
 		var h := hauteur(cible.x, cible.z) if dist < 6000 else 0.0
 		cible.y = lerpf(cible.y, h, 1.0 - exp(-3.0 * dt))
@@ -249,8 +275,10 @@ func _cam_auto(dt: float) -> void:
 	cam.look_at(auto.global_position + Vector3(0, 1.25, 0) + av * 3.0)
 
 func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
+	vol = []
 	if p.x < 0:
-		var q: Array = trafic.depart(NICE)
+		var v := ville()
+		var q: Array = trafic.depart(Vector3(v[1], 0, v[2]))
 		p = q[0]; dir = q[1]
 	mode = "attente"
 	cible = p
@@ -313,7 +341,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.pressed:
 			doigts[e.index] = e.position
 			elan = Vector2.ZERO
-		else: doigts.erase(e.index)
+			vol = []
+			touche = [e.position, Time.get_ticks_msec()] if doigts.size() == 1 else []
+		else:
+			doigts.erase(e.index)
+			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400: ui.toucher(e.position)
+			touche = []
 		bouge = 2.0
 	elif e is InputEventScreenDrag and doigts.has(e.index):
 		bouge = 2.0

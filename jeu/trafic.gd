@@ -76,16 +76,32 @@ func _jouet() -> Mesh:
 	return m
 
 func depart(c: Vector3) -> Array:
+	# la grande rue la plus proche, cherchee de carre en carre
 	var best := 1e9; var r := []
-	for a in traits:
-		if a.size() < 40: continue
-		for k in range(10, a.size() - 20, 5):
-			var d: float = Vector2(a[k].x - c.x, a[k].z - c.z).length()
-			if d < best:
-				best = d
-				var di: Vector3 = (a[k + 1] - a[k]).normalized()
-				r = [a[k] + Vector3(-di.z, 0, di.x) * voie, di, a, k]
-	return r
+	var g := Vector2i(int(c.x) >> 9, int(c.z) >> 9)
+	for an in 12:
+		if best < (an - 1) * 512.0: break
+		for a in range(-an, an + 1):
+			for b in range(-an, an + 1):
+				if maxi(absi(a), absi(b)) != an: continue
+				for x in grille.get(g + Vector2i(a, b), PackedInt32Array()):
+					var t: PackedVector3Array = traits[x >> 12]
+					if t.size() < 40: continue
+					var k := clampi(x & 4095, 10, t.size() - 21)
+					var d: float = Vector2(t[k].x - c.x, t[k].z - c.z).length()
+					if d < best:
+						best = d
+						r = [t, k]
+	if r.is_empty(): return r
+	var a: PackedVector3Array = r[0]
+	var m: int = r[1]
+	for k in range(maxi(10, m - 8), mini(a.size() - 20, m + 9)):
+		var d: float = Vector2(a[k].x - c.x, a[k].z - c.z).length()
+		if d < best:
+			best = d
+			m = k
+	var di: Vector3 = (a[m + 1] - a[m]).normalized()
+	return [a[m] + Vector3(-di.z, 0, di.x) * voie, di, a, m]
 
 ## fait de la place autour du joueur avant de le poser
 func degager(p: Vector3) -> void:

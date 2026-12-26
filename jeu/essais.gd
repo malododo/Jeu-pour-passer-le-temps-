@@ -24,6 +24,11 @@ func vue(nom: String, x: float, z: float, d: float, l := 0.0) -> void:
 
 func _ready() -> void:
 	await get_tree().process_frame
+	if "--villes" in OS.get_cmdline_user_args():
+		if DisplayServer.get_name() == "headless": await _toutes()
+		else: await _portraits()
+		get_tree().quit()
+		return
 	if DisplayServer.get_name() == "headless":
 		await _controles()
 		get_tree().quit()
@@ -43,6 +48,7 @@ func _ready() -> void:
 	jeu.cam.near = 0.2
 	await attendre()
 	await photo("07b-colline")
+	jeu.cible = jeu.NICE
 	await jeu.conduire()
 	print("DEPART pret apres %d images, immeubles detailles %d carres" % [jeu.attente_n, jeu.monde.detail.size()])
 	# photo tout de suite : c'est ce que le joueur voit en arrivant
@@ -69,7 +75,71 @@ func _ready() -> void:
 	print("FIN DES ESSAIS")
 	get_tree().quit()
 
+func _portraits() -> void:
+	# les grandes villes vues d'en haut, puis au volant
+	var n := 0
+	for v in jeu.monde.infos.villes:
+		if int(v[3]) > 1: continue
+		n += 1
+		var nom: String = String(v[0]).to_lower().replace(" ", "-").replace("'", "")
+		await vue("v%02d-%s" % [n, nom], v[1], v[2], 520, 0.5)
+		print("  couverture %s : %d monuments en vue" % [v[0], jeu.monde.monu_vus.size()])
+	# les monuments de Paris qui manquaient
+	for t in ["louvre", "pantheon", "invalides", "concorde", "trocadero", "pompidou"]:
+		var i: int = jeu.monde.infos.noms.find(t)
+		if i < 0:
+			print("MANQUE ", t)
+			continue
+		for c in jeu.monde.monu:
+			for m in jeu.monde.monu[c]:
+				if m.m == i + int(jeu.monde.infos.nmod): await vue("m-" + t, m.t.origin.x, m.t.origin.z, 260, 0.4)
+	for v in jeu.monde.infos.villes:
+		if not v[0] in ["Paris", "Lyon", "Marseille", "Bordeaux", "Lille", "Strasbourg"]: continue
+		jeu.cible = Vector3(v[1], 0, v[2])
+		await jeu.conduire()
+		for i in 30: await get_tree().physics_frame
+		await attendre()
+		await photo("a-" + String(v[0]).to_lower())
+		jeu.carte()
+	print("FIN DES PORTRAITS")
+
+func _toutes() -> void:
+	# dans chaque ville : on pose l'auto, elle doit tenir au sol et rouler six secondes
+	jeu.robot = true
+	var ok := 0; var rates := []; var loin := []; var tot := 0.0; var t0 := Time.get_ticks_msec(); var lent := 0.0
+	for v in jeu.monde.infos.villes:
+		var q: Array = jeu.trafic.depart(Vector3(v[1], 0, v[2]))
+		if q.is_empty():
+			rates.append([v[0], "pas de route"])
+			continue
+		var ec := Vector2(q[0].x - v[1], q[0].z - v[2]).length()
+		if ec > float(v[4]) + 250.0: loin.append([v[0], roundi(ec)])
+		var a: PackedVector3Array = q[2]
+		var k: int = q[3]
+		await jeu.conduire(q[0], q[1])
+		var au: VehicleBody3D = jeu.auto
+		var dep := au.global_position
+		var bas := false
+		for pas in 360:
+			await get_tree().physics_frame
+			var p: Vector3 = au.global_position
+			while k < a.size() - 3 and Vector2(a[k].x - p.x, a[k].z - p.z).length() < 8.0: k += 1
+			if k >= a.size() - 4: break
+			var di: Vector3 = (a[k + 1] - a[k]).normalized()
+			var l: Vector3 = au.global_basis.inverse() * (a[k] + Vector3(-di.z, 0, di.x) * jeu.trafic.voie - p)
+			au.volant = clampf(-atan2(l.x, l.z) * 2.2, -1, 1)
+			au.gaz = 0.8 if au.vitesse() < 12.0 else 0.0
+			if p.y < a[k].y - 4.0: bas = true
+		var m := Vector2(au.global_position.x - dep.x, au.global_position.z - dep.z).length()
+		tot += m
+		if bas or m < 12.0 or au.global_basis.y.y < 0.5: rates.append([v[0], "sous le sol" if bas else "%d m" % roundi(m), au.global_position.round()])
+		else: ok += 1
+	print("VILLES %d sur %d roulent, %.0f m, %d s ; ratees %s" % [ok, jeu.monde.infos.villes.size(), tot, (Time.get_ticks_msec() - t0) / 1000, rates])
+	print("VILLES depart loin du centre : ", loin)
+	print("FIN DES VILLES")
+
 func _controles() -> void:
+	jeu.cible = jeu.NICE
 	await jeu.conduire()
 	for i in 40: await get_tree().physics_frame
 	await _hitbox()
@@ -81,6 +151,7 @@ func _violent() -> void:
 	# pleine vitesse et coups de volant : l'auto ne doit pas se retourner
 	var pire = 1.0; var tonneaux = 0; var vm = 0.0; var red = 0
 	for n in 4:
+		jeu.cible = jeu.NICE
 		await jeu.conduire()
 		var au: VehicleBody3D = jeu.auto
 		var bas = false

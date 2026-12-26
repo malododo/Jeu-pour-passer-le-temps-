@@ -16,8 +16,11 @@ var vis := {}
 var arbres_pres := []
 var arbres_loin := []
 var detail := {}          # cle de carre -> [instances]
-var pres := {}            # carre de 64 m -> liste de maisons detaillees
-var monu := []
+var pres := {}            # carre de 64 m -> debut et nombre dans pa
+var pa := PackedFloat32Array()
+var monu := {}            # carre de 512 m -> monuments
+var monu_vus := []
+var monu_corps := []
 var modeles := {}
 var deco := {}            # tuile -> [tres pres, plus loin] : [debut, taille, taille reelle, points, indices, bas, haut]
 var deco_vu := {}
@@ -39,7 +42,7 @@ func cle(l: int, i: int, j: int) -> int:
 var gros := {}
 func _chemins() -> void:
 	var e = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/empreintes.json")) if FileAccess.file_exists("res://donnees/empreintes.json") else {}
-	for n in ["france.mp4", "loin.mp4", "deco.mp4", "modeles.mp4"]:
+	for n in e:
 		var c := "user://maj/%s.bin" % str(e.get(n, "-"))
 		gros[n] = c if FileAccess.file_exists(c) else "res://donnees/" + n
 
@@ -54,6 +57,10 @@ func _ready() -> void:
 	var il := FileAccess.get_file_as_bytes("res://donnees/loin.bin")
 	for k in range(0, il.size(), 60):
 		tuiles[cle(il.decode_s32(k), il.decode_s32(k + 4), il.decode_s32(k + 8))] = [il.decode_float(k + 12), il.decode_float(k + 16), il.decode_u32(k + 20), il.decode_u32(k + 24), il.decode_u32(k + 28)]
+	# le sol detaille de toutes les villes, range en plusieurs fichiers
+	var iv := FileAccess.get_file_as_bytes("res://donnees/villes.bin")
+	for k in range(0, iv.size(), 32):
+		tuiles[cle(0, iv.decode_s32(k), iv.decode_s32(k + 4))] = [iv.decode_float(k + 8), iv.decode_float(k + 12), iv.decode_u32(k + 16), iv.decode_u32(k + 20), iv.decode_u32(k + 24), "villes-%d.mp4" % iv.decode_s32(k + 28)]
 	RenderingServer.global_shader_parameter_add("papier", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
@@ -64,20 +71,21 @@ func _ready() -> void:
 	for e in 4:
 		arbres_pres.append(_arbre(e, true))
 		arbres_loin.append(_arbre(e, false))
-	var p := FileAccess.get_file_as_bytes("res://donnees/pres.bin").to_float32_array()
-	for k in range(0, p.size(), 20):
-		var c := Vector2i(floori(p[k + 1] / 64.0), floori(p[k + 2] / 64.0))
-		if not pres.has(c): pres[c] = []
-		pres[c].append(p.slice(k, k + 20))
+	pa = FileAccess.get_file_as_bytes("res://donnees/pres.bin").to_float32_array()
+	var px := FileAccess.get_file_as_bytes("res://donnees/pres.idx").to_int32_array()
+	for k in range(0, px.size(), 4): pres[Vector2i(px[k], px[k + 1])] = Vector2i(px[k + 2], px[k + 3])
 	var dx := FileAccess.get_file_as_bytes("res://donnees/deco.idx")
-	for k in range(0, dx.size(), 40):
+	for k in range(0, dx.size(), 44):
 		var kt := cle(0, dx.decode_s32(k), dx.decode_s32(k + 4))
-		if not deco.has(kt): deco[kt] = [null, null]
-		deco[kt][dx.decode_s32(k + 8)] = [dx.decode_s32(k + 12), dx.decode_s32(k + 16), dx.decode_s32(k + 20), dx.decode_s32(k + 24), dx.decode_s32(k + 28), dx.decode_float(k + 32), dx.decode_float(k + 36)]
+		if not deco.has(kt): deco[kt] = [null, null, null]
+		deco[kt][dx.decode_s32(k + 8)] = [dx.decode_s32(k + 12), dx.decode_s32(k + 16), dx.decode_s32(k + 20), dx.decode_s32(k + 24), dx.decode_s32(k + 28), dx.decode_float(k + 32), dx.decode_float(k + 36), "deco-%d.mp4" % dx.decode_s32(k + 40)]
 	var m := FileAccess.get_file_as_bytes("res://donnees/monuments.bin").to_float32_array()
 	for k in range(0, m.size(), 17):
 		var t := Transform3D(Vector3(m[k + 1], m[k + 2], m[k + 3]), Vector3(m[k + 5], m[k + 6], m[k + 7]), Vector3(m[k + 9], m[k + 10], m[k + 11]), Vector3(m[k + 13], m[k + 14], m[k + 15]))
-		monu.append({"plein": false, "m": int(m[k]), "t": t, "i": RID(), "c": RID()})
+		var q := {"plein": false, "m": int(m[k]), "t": t, "i": RID(), "c": RID()}
+		var cm := Vector2i(floori(t.origin.x / 512.0), floori(t.origin.z / 512.0))
+		if not monu.has(cm): monu[cm] = []
+		monu[cm].append(q)
 
 func _mat(c: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -153,7 +161,7 @@ func _arbre(e: int, p: bool) -> ArrayMesh:
 ## --- lecture d'une tuile : dans un fil a part ---
 func _lire(k: int) -> void:
 	var t: Array = tuiles[k]
-	var f := FileAccess.open(gros["loin.mp4" if k >= 3000000 else "france.mp4"], FileAccess.READ)
+	var f := FileAccess.open(gros[t[5] if t.size() > 5 else "loin.mp4" if k >= 3000000 else "france.mp4"], FileAccess.READ)
 	f.seek(t[2])
 	var b := f.get_buffer(t[3]).decompress(t[4], FileAccess.COMPRESSION_DEFLATE)
 	f.close()
@@ -198,7 +206,7 @@ func _poser(r: Dictionary) -> void:
 	var j := k % 1000
 	var tt := float(256 << l)
 	var o := Transform3D(Basis(), Vector3(i * tt, 0, j * tt))
-	var d := {"l": l, "o": o, "inst": [], "mail": [], "grp": {}, "h": r.h, "tri": r.tri, "vu": true, "mm": [], "corps": RID(), "sol": r.sol if l == 0 else null, "ar": r.arbres if l == 0 else null}
+	var d := {"l": l, "o": o, "inst": [], "mail": [], "grp": {}, "h": r.h, "tri": r.tri, "vu": true, "mm": [], "corps": RID(), "sol": r.sol if l <= 1 else null, "ar": r.arbres if l <= 1 else null}
 	var ms: ShaderMaterial = mat_sol.duplicate()
 	ms.set_shader_parameter("couleurs", ImageTexture.create_from_image(r.im))
 	ms.set_shader_parameter("coin", Vector3(i * tt, j * tt, tt))
@@ -380,10 +388,13 @@ func maille(i: int) -> RID:
 	return me
 
 func _surface(i: int) -> Dictionary:
-	var t: Array = tab[i]
-	var f := FileAccess.open(gros["modeles.mp4"], FileAccess.READ)
+	return _tirer("modeles.mp4", tab[i])
+
+func _tirer(nom: String, t: Array) -> Dictionary:
+	var f := FileAccess.open(gros[nom], FileAccess.READ)
 	f.seek(int(t[0]))
 	var b := f.get_buffer(int(t[1])).decompress(int(t[2]), FileAccess.COMPRESSION_DEFLATE)
+	f.close()
 	var nv := int(t[3]); var ni := int(t[4])
 	var a := Vector3(t[5], t[6], t[7])
 	return {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20), "index_count": ni, "aabb": AABB(a, Vector3(t[8], t[9], t[10]) - a)}
@@ -426,28 +437,67 @@ func details(cam: Vector3, rayon: float) -> void:
 			garde[c] = true
 	for c in detail.keys():
 		if garde.has(c): continue
-		for i in detail[c]: RenderingServer.free_rid(i)
+		_oter_maisons(c)
 		detail.erase(c)
 		detail_plein.erase(c)
 		_groupe(c, true)
 	for c in garde: _groupe(c, false)
-	for m in monu:
-		var o: Vector3 = m.t.origin
-		var v := Vector2(o.x - cam.x, o.z - cam.z).length() < maxf(700.0, cam.y * 1.2) and cam.y < 1500
-		if v and not m.i.is_valid() and demander(int(infos.leger[m.m])):
-			m.plein = false
-			m.i = RenderingServer.instance_create2(maille(int(infos.leger[m.m])), scen)
-			RenderingServer.instance_set_transform(m.i, m.t)
-			RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
-		elif v and m.i.is_valid() and m.plein != ((o - cam).length() < (125.0 if m.plein else 105.0)):
-			if not demander(m.m if not m.plein else int(infos.leger[m.m])): continue
-			m.plein = not m.plein
-			RenderingServer.instance_set_base(m.i, maille(m.m if m.plein else int(infos.leger[m.m])))
-			RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
-		elif not v and m.i.is_valid():
-			RenderingServer.free_rid(m.i)
+	var rm := maxf(700.0, cam.y * 1.2)
+	var vus := []
+	if cam.y < 1500:
+		for m in _monuments(cam, rm):
+			vus.append(m)
+			var o: Vector3 = m.t.origin
+			if not m.i.is_valid():
+				var l := int(infos.leger[m.m])
+				if not demander(l): continue
+				m.plein = false
+				m.i = RenderingServer.instance_create2(maille(l), scen)
+				_tenir(l, 1)
+				RenderingServer.instance_set_transform(m.i, m.t)
+				RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
+			elif m.plein != ((o - cam).length() < (150.0 if m.plein else 130.0)):
+				var nv: int = m.m if not m.plein else int(infos.leger[m.m])
+				if not demander(nv): continue
+				_tenir(m.m if m.plein else int(infos.leger[m.m]), -1)
+				_tenir(nv, 1)
+				m.plein = not m.plein
+				RenderingServer.instance_set_base(m.i, maille(nv))
+				RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
+	for m in monu_vus:
+		if m.i.is_valid() and Vector2(m.t.origin.x - cam.x, m.t.origin.z - cam.z).length() > rm or cam.y >= 1500:
+			if m.i.is_valid():
+				RenderingServer.free_rid(m.i)
+				_tenir(m.m if m.plein else int(infos.leger[m.m]), -1)
 			m.i = RID()
+	monu_vus = vus
+	_alleger_memoire()
 	det_n = 1 if fait or det_reste > 0 else 0
+
+func _monuments(c: Vector3, ra: float) -> Array:
+	var L := []
+	for a in range(floori((c.x - ra) / 512.0), floori((c.x + ra) / 512.0) + 1):
+		for b in range(floori((c.z - ra) / 512.0), floori((c.z + ra) / 512.0) + 1):
+			for m in monu.get(Vector2i(a, b), []):
+				if Vector2(m.t.origin.x - c.x, m.t.origin.z - c.z).length() < ra: L.append(m)
+	return L
+
+## un modele qui ne sert plus depuis longtemps quitte la memoire
+var tenus := {}
+var mod_t := {}
+func _tenir(i: int, d: int) -> void:
+	tenus[i] = tenus.get(i, 0) + d
+	mod_t[i] = Time.get_ticks_msec()
+
+func _alleger_memoire() -> void:
+	if modeles.size() < 260: return
+	var pire := -1; var pt := Time.get_ticks_msec() - 8000
+	for i in modeles:
+		if tenus.get(i, 0) <= 0 and mod_t.has(i) and mod_t[i] < pt:
+			pt = mod_t[i]; pire = i
+	if pire >= 0:
+		RenderingServer.free_rid(modeles[pire][0])
+		modeles.erase(pire)
 
 func _groupe(c: Vector2i, v: bool) -> void:
 	var kt := cle(0, floori(c.x / 4.0), floori(c.y / 4.0))
@@ -459,39 +509,113 @@ func _groupe(c: Vector2i, v: bool) -> void:
 func _faire(c: Vector2i, plein: bool) -> bool:
 	# un modele nouveau par image au plus : pas d'a-coup
 	var tous := true
-	for h in pres[c]:
-		if not demander(int(h[0]) if plein else int(infos.leger[int(h[0])])): tous = false
+	var z: Vector2i = pres[c]
+	for n in z.y:
+		var mo := int(pa[(z.x + n) * 20])
+		if not demander(mo if plein else int(infos.leger[mo])): tous = false
 	if not tous: return false
 	var L := []
-	for h in pres[c]:
-		var t: Array = tab[int(h[0])]
-		var ins := RenderingServer.instance_create2(maille(int(h[0]) if plein else int(infos.leger[int(h[0])])), scen)
-		var b := Basis(Vector3.UP, h[3]) * Basis.from_scale(Vector3(h[4], 1, h[5]))
-		RenderingServer.instance_set_transform(ins, Transform3D(b, Vector3(h[1], h[18], h[2])))
+	for n in z.y:
+		var h := (z.x + n) * 20
+		var mo := int(pa[h])
+		if not plein: mo = int(infos.leger[mo])
+		var ins := RenderingServer.instance_create2(maille(mo), scen)
+		_tenir(mo, 1)
+		var b := Basis(Vector3.UP, pa[h + 3]) * Basis.from_scale(Vector3(pa[h + 4], 1, pa[h + 5]))
+		RenderingServer.instance_set_transform(ins, Transform3D(b, Vector3(pa[h + 1], pa[h + 18], pa[h + 2])))
 		RenderingServer.instance_geometry_set_material_override(ins, mat_modele.get_rid())
 		RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_OFF)
-		RenderingServer.instance_geometry_set_shader_parameter(ins, "teinte", Vector4(h[11], h[12], h[13], 1))
-		RenderingServer.instance_geometry_set_shader_parameter(ins, "fuseau", Vector4(h[9] / h[4], h[10] / h[4], h[6] / h[4] * 0.5, h[7] / h[5]))
+		RenderingServer.instance_geometry_set_shader_parameter(ins, "teinte", Vector4(pa[h + 11], pa[h + 12], pa[h + 13], 1))
+		RenderingServer.instance_geometry_set_shader_parameter(ins, "fuseau", Vector4(pa[h + 9] / pa[h + 4], pa[h + 10] / pa[h + 4], pa[h + 6] / pa[h + 4] * 0.5, pa[h + 7] / pa[h + 5]))
 		L.append(ins)
-	if detail.has(c):
-		for i in detail[c]: RenderingServer.free_rid(i)
+	if detail.has(c): _oter_maisons(c)
 	detail[c] = L
 	detail_plein[c] = plein
 	return true
 
+func _oter_maisons(c: Vector2i) -> void:
+	var z: Vector2i = pres[c]
+	var pl: bool = detail_plein.get(c, false)
+	for n in detail[c].size():
+		RenderingServer.free_rid(detail[c][n])
+		var mo := int(pa[(z.x + n) * 20])
+		_tenir(mo if pl else int(infos.leger[mo]), -1)
+
 ## --- decor du jeu : cours, parcs, clotures, mobilier, arbres d'origine ---
 func _lire_deco(k: int, n: int) -> void:
 	var t: Array = deco[k][n]
-	var f := FileAccess.open(gros["deco.mp4"], FileAccess.READ)
+	var f := FileAccess.open(gros[t[7]], FileAccess.READ)
 	f.seek(t[0])
 	var b := f.get_buffer(t[1]).decompress(t[2], FileAccess.COMPRESSION_DEFLATE)
 	f.close()
 	var nv: int = t[3]
 	var ni: int = t[4]
-	var s := {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20, nv * 20 + (ni * 2 if nv <= 65536 else ni * 4)), "index_count": ni, "aabb": AABB(Vector3(-60, t[5] - 1, -60), Vector3(376, t[6] - t[5] + 2, 376))}
+	var bo := AABB(Vector3(-60, t[5] - 1, -60), Vector3(376, t[6] - t[5] + 2, 376))
+	var s = null
+	if n < 2:
+		s = {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20, nv * 20 + (ni * 2 if nv <= 65536 else ni * 4)), "index_count": ni, "aabb": bo}
+	else:
+		# pieces repetees : [forme, nombre, places et teintes]
+		s = [bo.grow(16)]
+		var p := 0
+		for g in nv:
+			var c := b.decode_s32(p + 4)
+			s.append([b.decode_s32(p), c, b.slice(p + 8, p + 8 + c * 64).to_float32_array()])
+			p += 8 + c * 64
 	verrou.lock()
 	deco_file.append([k, n, s])
 	verrou.unlock()
+
+var formes_t := []
+var formes_m := {}
+func _forme(i: int, d: int) -> RID:
+	var q := i * 2 + d
+	if formes_m.has(q): return formes_m[q]
+	if formes_t.is_empty(): formes_t = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes.json"))
+	var r := RID()
+	if formes_t[i][d] is Array:
+		r = RenderingServer.mesh_create()
+		RenderingServer.mesh_add_surface(r, _tirer("formes.mp4", formes_t[i][d]))
+	formes_m[q] = r
+	return r
+
+func _instance_deco(k: int, base: RID) -> RID:
+	var ins := RenderingServer.instance_create2(base, scen)
+	RenderingServer.instance_set_transform(ins, Transform3D(Basis(), Vector3(((k / 1000) % 1000) * 256.0, 0, (k % 1000) * 256.0)))
+	RenderingServer.instance_geometry_set_material_override(ins, mat_modele.get_rid())
+	RenderingServer.instance_set_visible(ins, false)
+	return ins
+
+func _poser_deco(r: Array) -> void:
+	var q: int = r[0] * 4 + r[1]
+	if r[1] < 2:
+		var me := RenderingServer.mesh_create()
+		RenderingServer.mesh_add_surface(me, r[2])
+		deco_pret[q] = [_instance_deco(r[0], me), me]
+		return
+	var L := []
+	for g in range(1, r[2].size()):
+		var e: Array = r[2][g]
+		var mm := RenderingServer.multimesh_create()
+		RenderingServer.multimesh_allocate_data(mm, e[1], RenderingServer.MULTIMESH_TRANSFORM_3D, false, true)
+		var pr := _forme(e[0], 0)
+		var lo := _forme(e[0], 1)
+		RenderingServer.multimesh_set_mesh(mm, lo if lo.is_valid() else pr)
+		RenderingServer.multimesh_set_buffer(mm, e[2])
+		RenderingServer.multimesh_set_custom_aabb(mm, r[2][0])
+		L.append([_instance_deco(r[0], mm), mm, pr, lo])
+	deco_pret[q] = [L, -1]
+
+func _oter_deco(q: int) -> void:
+	var a = deco_pret[q]
+	if q % 4 == 2:
+		for e in a[0]:
+			RenderingServer.free_rid(e[0])
+			RenderingServer.free_rid(e[1])
+	else:
+		RenderingServer.free_rid(a[0])
+		RenderingServer.free_rid(a[1])
+	deco_pret.erase(q)
 
 func decor(cam: Vector3) -> void:
 	verrou.lock()
@@ -499,68 +623,104 @@ func decor(cam: Vector3) -> void:
 	verrou.unlock()
 	if r != null:
 		deco_n -= 1
-		var me := RenderingServer.mesh_create()
-		RenderingServer.mesh_add_surface(me, r[2])
-		var ins := RenderingServer.instance_create2(me, scen)
-		RenderingServer.instance_set_transform(ins, Transform3D(Basis(), Vector3(((r[0] / 1000) % 1000) * 256.0, 0, (r[0] % 1000) * 256.0)))
-		RenderingServer.instance_geometry_set_material_override(ins, mat_modele.get_rid())
-		RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_ON if r[1] == 1 else RenderingServer.SHADOW_CASTING_SETTING_OFF)
-		RenderingServer.instance_set_visible(ins, false)
-		deco_pret[r[0] * 2 + r[1]] = [ins, me]
-	for k in deco:
-		var i: int = (k / 1000) % 1000
-		var j: int = k % 1000
-		var d := _dist(0, i, j, cam)
+		_poser_deco(r)
+	var proches := {}
+	var ci := floori(cam.x / 256.0)
+	var cj := floori(cam.z / 256.0)
+	var ra := ceili(loin_deco / 256.0)
+	for a in range(ci - ra, ci + ra + 1):
+		for b in range(cj - ra, cj + ra + 1):
+			var k := cle(0, a, b)
+			if deco.has(k): proches[k] = true
+	for q in deco_pret.keys():
+		var k: int = q / 4
+		if proches.has(k) or not deco_pret[q] is Array: continue
+		if _dist(0, (k / 1000) % 1000, k % 1000, cam) > 900.0: _oter_deco(q)
+		else: _voir_deco(q, false, false, 1000.0)
+	for k in proches:
+		var d := _dist(0, (k / 1000) % 1000, k % 1000, cam)
 		var vu: bool = vis.has(k) and vis[k].vu
-		for n in 2:
-			var q: int = k * 2 + n
+		for n in 3:
+			var q: int = k * 4 + n
 			var veut: bool = deco[k][n] != null and vu and (d < 45.0 if n == 0 else d < loin_deco)
 			if deco_pret.has(q):
-				if deco_pret[q] is Array:
-					# de loin la version legere ; de pres la version complete, l'autre ne fait plus que l'ombre
-					var pres_ok: bool = d < 45.0 and deco_pret.get(k * 2) is Array
-					RenderingServer.instance_set_visible(deco_pret[q][0], veut)
-					if n == 1: RenderingServer.instance_geometry_set_cast_shadows_setting(deco_pret[q][0], RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON if d < 150.0 else RenderingServer.SHADOW_CASTING_SETTING_OFF)
-					if d > 900.0:
-						RenderingServer.free_rid(deco_pret[q][0])
-						RenderingServer.free_rid(deco_pret[q][1])
-						deco_pret.erase(q)
+				# de loin la version legere ; de pres la version complete, l'autre ne fait plus que l'ombre
+				if deco_pret[q] is Array: _voir_deco(q, veut, d < 45.0 and (n == 2 or deco_pret.get(k * 4) is Array), d)
 			elif veut and deco_n < 2:
 				deco_n += 1
 				deco_pret[q] = 0
 				WorkerThreadPool.add_task(_lire_deco.bind(k, n), false, "decor")
+
+func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
+	var a: Array = deco_pret[q]
+	var n := q % 4
+	if n == 2:
+		var et := (2 if pres_ok else 1 if d < 150.0 else 0) if veut else -1
+		if a[1] == et: return
+		a[1] = et
+		for e in a[0]:
+			var m: RID = e[2] if pres_ok or not e[3].is_valid() and d < 90.0 else e[3]
+			RenderingServer.instance_set_visible(e[0], veut and m.is_valid())
+			if m.is_valid(): RenderingServer.multimesh_set_mesh(e[1], m)
+			RenderingServer.instance_geometry_set_cast_shadows_setting(e[0], RenderingServer.SHADOW_CASTING_SETTING_ON if et > 0 else RenderingServer.SHADOW_CASTING_SETTING_OFF)
+		return
+	RenderingServer.instance_set_visible(a[0], veut)
+	var om := RenderingServer.SHADOW_CASTING_SETTING_OFF
+	if n == 1: om = RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON if d < 150.0 else RenderingServer.SHADOW_CASTING_SETTING_OFF
+	RenderingServer.instance_geometry_set_cast_shadows_setting(a[0], om)
 
 ## --- hitbox : sol, maisons, arbres, monuments, autour du joueur ---
 var formes := {}
 var hit := {"maisons": 0, "arbres": 0, "monuments": 0}
 func collisions(p: Vector3, r: float) -> bool:
 	var tout := true
+	var faits := {}
 	for a in range(-1, 2):
 		for b in range(-1, 2):
-			var k := cle(0, floori(p.x / 256.0) + a, floori(p.z / 256.0) + b)
-			if not tuiles.has(k): continue
-			var o := Vector2(clampf(p.x, (floori(p.x / 256.0) + a) * 256.0, (floori(p.x / 256.0) + a + 1) * 256.0) - p.x, clampf(p.z, (floori(p.z / 256.0) + b) * 256.0, (floori(p.z / 256.0) + b + 1) * 256.0) - p.z).length()
+			var ti := floori(p.x / 256.0) + a
+			var tj := floori(p.z / 256.0) + b
+			var k := cle(0, ti, tj)
+			var t := 256.0
+			# hors des villes, le sol visible est celui du niveau 1 : la hitbox aussi
+			if not tuiles.has(k):
+				ti = floori(ti / 2.0); tj = floori(tj / 2.0)
+				k = cle(1, ti, tj)
+				t = 512.0
+				if not tuiles.has(k): continue
+			if faits.has(k): continue
+			faits[k] = true
+			var o := Vector2(clampf(p.x, ti * t, (ti + 1) * t) - p.x, clampf(p.z, tj * t, (tj + 1) * t) - p.z).length()
 			if not vis.has(k):
 				if o < 80.0 + r: tout = false
 				continue
 			if not vis[k].corps.is_valid():
 				_corps(vis[k])
 				return false
-	for m in monu:
-		var o: Vector3 = m.t.origin
-		if not m.c.is_valid() and Vector2(o.x - p.x, o.z - p.z).length() < 220:
-			maille(m.m)
-			var s: Dictionary = modeles[m.m][1]
-			var fa := _faces(s, s.vertex_count)
-			m.c = PhysicsServer3D.body_create()
-			PhysicsServer3D.body_set_mode(m.c, PhysicsServer3D.BODY_MODE_STATIC)
-			var fo := PhysicsServer3D.concave_polygon_shape_create()
-			PhysicsServer3D.shape_set_data(fo, {"faces": fa, "backface_collision": true})
-			PhysicsServer3D.body_add_shape(m.c, fo)
-			PhysicsServer3D.body_set_state(m.c, PhysicsServer3D.BODY_STATE_TRANSFORM, m.t)
-			PhysicsServer3D.body_set_space(m.c, espace)
-			hit.monuments += 1
-			return false
+	for m in _monuments(p, 220.0):
+		if m.c.is_valid(): continue
+		# la forme se lit dans un fil a part ; la version legere suffit pour se cogner
+		var l := int(infos.leger[m.m])
+		if not demander(l):
+			tout = false
+			continue
+		var s: Dictionary = modeles[l][1]
+		m.c = PhysicsServer3D.body_create()
+		PhysicsServer3D.body_set_mode(m.c, PhysicsServer3D.BODY_MODE_STATIC)
+		m.f = PhysicsServer3D.concave_polygon_shape_create()
+		PhysicsServer3D.shape_set_data(m.f, {"faces": _faces(s, s.vertex_count), "backface_collision": true})
+		PhysicsServer3D.body_add_shape(m.c, m.f)
+		PhysicsServer3D.body_set_state(m.c, PhysicsServer3D.BODY_STATE_TRANSFORM, m.t)
+		PhysicsServer3D.body_set_space(m.c, espace)
+		monu_corps.append(m)
+		hit.monuments += 1
+		return false
+	for m in monu_corps:
+		if Vector2(m.t.origin.x - p.x, m.t.origin.z - p.z).length() > 420.0:
+			PhysicsServer3D.free_rid(m.c)
+			PhysicsServer3D.free_rid(m.f)
+			m.c = RID()
+			monu_corps.erase(m)
+			break
 	return tout
 
 func _faces(s: Dictionary, nv: int) -> PackedVector3Array:

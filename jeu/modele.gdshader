@@ -8,7 +8,8 @@ void vertex() {
 	// parcelles en biais : les cotes de la maison suivent la rue voisine
 	float t = clamp((fuseau.w * 0.5 - VERTEX.z) / fuseau.w, 0.0, 1.2);
 	VERTEX.x += (VERTEX.x < 0.0 ? fuseau.x : fuseau.y) * t * min(1.0, abs(VERTEX.x) / fuseau.z);
-	COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * teinte.rgb, COLOR.a);
+	vec3 te = INSTANCE_CUSTOM.a > 0.5 ? INSTANCE_CUSTOM.rgb : teinte.rgb;
+	COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * te, COLOR.a);
 }
 vec3 chaud(vec3 c) {
 	float l = dot(c, vec3(0.3, 0.55, 0.15));

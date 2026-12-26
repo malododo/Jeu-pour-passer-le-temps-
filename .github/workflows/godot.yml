@@ -1,7 +1,7 @@
 name: Essai Godot
 on:
   push:
-    branches: [godot]
+    branches: [godot, godot-lot]
 permissions:
   contents: write
 env:
@@ -9,7 +9,7 @@ env:
 jobs:
   essai:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -52,6 +52,11 @@ jobs:
         with:
           path: france
           key: "france-${{ hashFiles('atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+      - name: Villes deja fabriquees ?
+        uses: actions/cache@v4
+        with:
+          path: villes
+          key: "villes-${{ hashFiles('atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
       - name: Fabriquer la France
         run: |
           set -o pipefail
@@ -65,11 +70,19 @@ jobs:
           gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/loin atelier/loin.c -lz -lm
           mkdir -p loin; cp donnees/modeles/{couleur.bin,pres.bin,monuments.bin} loin/; /tmp/loin src loin 24050 18620 2300 3 5 2>&1 | tee -a /tmp/photos/atelier.txt
           cp loin/loin.mp4 loin/loin.bin jeu/donnees/
-          cp donnees/modeles/{deco.mp4,deco.idx,modeles.mp4,modeles.json} jeu/donnees/
+          # toutes les villes : sol detaille, immeubles et monuments
+          if [ ! -f villes/villes.mp4 ]; then
+            mkdir -p villes; cp donnees/modeles/couleur.bin donnees/tout/{pres.bin,monuments.bin} villes/
+            gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/villes atelier/villes.c -lz -lm
+            /tmp/villes src villes 16384 12288 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
+          fi
+          pip install -q numpy; python3 atelier/couper.py villes jeu/donnees donnees/modeles/deco.idx
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4
+          cp donnees/modeles/deco.mp4 jeu/donnees/deco-0.mp4
           echo ${{ github.run_number }} > jeu/numero.txt
           (cd jeu/donnees; python3 -c "
           import hashlib,json
-          print(json.dumps({n:hashlib.sha256(open(n,'rb').read()).hexdigest() for n in('france.mp4','loin.mp4','deco.mp4','modeles.mp4')}))" > /tmp/e.json; cat /tmp/e.json; mv /tmp/e.json empreintes.json)
+          print(json.dumps({n:hashlib.sha256(open(n,'rb').read()).hexdigest() for n in sorted(__import__('glob').glob('*.mp4'))}))" > /tmp/e.json; cat /tmp/e.json; mv /tmp/e.json empreintes.json)
           ls -la jeu/donnees | tee -a /tmp/photos/atelier.txt
       - name: Préparer
         run: timeout 600 /tmp/godot --headless --path jeu --import 2>&1 | tee /tmp/photos/import.txt | tail -40
@@ -81,6 +94,12 @@ jobs:
       - name: Robot et hitbox
         continue-on-error: true
         run: timeout 420 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos 2>&1 | grep -v "Leaked instance\|~Dependency" | head -c 300000 | tee /tmp/photos/robot.txt | tail -30
+      - name: Toutes les villes, photos et robot
+        continue-on-error: true
+        run: |
+          (timeout 900 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --villes 2>&1 | grep -v "Leaked instance\|~Dependency" | head -c 300000 > /tmp/photos/villes.txt) &
+          timeout 900 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos --villes 2>&1 | head -c 1000000 > /tmp/photos/portraits.txt || true
+          wait; tail -5 /tmp/photos/villes.txt; tail -40 /tmp/photos/portraits.txt
       - name: Renvoyer photos et journaux
         if: always()
         run: |
@@ -93,6 +112,7 @@ jobs:
         run: |
           ls /tmp/photos/08-auto.jpg && grep 'TAILLE 0' /tmp/photos/journal.txt && grep -qE 'TAILLE 0 .*volant 1[678]' /tmp/photos/journal.txt && grep -q 'tonneaux 0' /tmp/photos/robot.txt && grep -q "route 3" /tmp/photos/robot.txt && ! grep -q "SCRIPT ERROR" /tmp/photos/journal.txt /tmp/photos/robot.txt
       - name: Fabriquer l'appli
+        if: github.ref == 'refs/heads/godot'
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/ligne-horizon.jks
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: jeu
@@ -102,12 +122,14 @@ jobs:
           timeout 900 /tmp/godot --headless --path jeu --export-release Android /tmp/GrandDepart-Essai.apk 2>&1 | tee /tmp/photos/export.txt | tail -40
           ls -la /tmp/GrandDepart-Essai.apk | tee -a /tmp/photos/export.txt
       - name: Contrôler le fichier d'installation
+        if: github.ref == 'refs/heads/godot'
         run: |
           B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $B/apksigner verify --verbose --print-certs /tmp/GrandDepart-Essai.apk
           $B/zipalign -c -P 16 4 /tmp/GrandDepart-Essai.apk && echo "alignement bon"
           $B/aapt2 dump badging /tmp/GrandDepart-Essai.apk | head -20
       - name: Paquet de mise à jour, et contrôle qu'il se charge
+        if: github.ref == 'refs/heads/godot'
         run: |
           python3 - <<'F'
           import zipfile,hashlib,json,shutil,os
@@ -127,8 +149,10 @@ jobs:
           timeout 300 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos > /tmp/maj.txt 2>&1 || true
           grep -E "MAJ|ROBOT|SCRIPT ERROR|FIN" /tmp/maj.txt | head; grep -q "MAJ chargee" /tmp/maj.txt && grep -q "FIN DES CONTROLES" /tmp/maj.txt && ! grep -q "SCRIPT ERROR" /tmp/maj.txt
       - name: Nommer
+        if: github.ref == 'refs/heads/godot'
         run: mv /tmp/GrandDepart-Essai.apk /tmp/GrandDepart-Essai-${{ github.run_number }}.apk
       - name: Mettre l'appli à disposition
+        if: github.ref == 'refs/heads/godot'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: essai-godot
@@ -139,6 +163,7 @@ jobs:
             /tmp/france-*.bin
             /tmp/loin-*.bin
             /tmp/deco-*.bin
+            /tmp/villes-*.bin
             /tmp/modeles-*.bin
             /tmp/maj-code-*.zip
             /tmp/version.json

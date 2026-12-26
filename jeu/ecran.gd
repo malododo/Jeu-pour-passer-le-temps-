@@ -113,7 +113,14 @@ func _draw() -> void:
 		_bouton("france", Rect2(16, H - 50, 88, 36), "France")
 		_bouton("paris", Rect2(112, H - 50, 74, 36), "Paris")
 		_bouton("vnice", Rect2(194, H - 50, 70, 36), "Nice")
-		_bouton("nice", Rect2(L - 176, H - 52, 160, 40), "Conduire à Nice", true)
+		# la ville la plus proche du centre de l'ecran ; de tres loin, on choisit d'abord une ville
+		if jeu.dist < 9000.0:
+			var tx := "Conduire à " + String(jeu.ville()[0])
+			var lt := maxf(160.0, police.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 28)
+			_bouton("nice", Rect2(L - 16 - lt, H - 52, lt, 40), tx, true)
+		else:
+			_boite(Rect2(L - 206, H - 50, 190, 36), Color(VERT, 0.8), 10)
+			_txt(Vector2(L - 111, H - 32), "Touche une ville pour y aller", 13, CREME, true)
 		_bouton("taille", Rect2(16, 8, 138, 30), "Taille : " + ["normale", "grande", "très grande"][jeu.taille])
 		_bouton("images", Rect2(L - 226, 8, 102, 30), "Images : " + ("max" if jeu.rapide else "60"))
 		_bouton("traits", Rect2(L - 116, 8, 100, 30), "Traits : " + ("oui" if jeu.traits_v else "non"))
@@ -211,6 +218,7 @@ func _boite2(r: Rect2, c: Color) -> void:
 func _villes() -> void:
 	var c: Camera3D = jeu.cam
 	var pris := []
+	noms.clear()
 	var n := 0
 	var tmax := 0 if jeu.dist > 15000 else 1 if jeu.dist > 6500 else 2 if jeu.dist > 2500 else 3
 	for q in jeu.monde.infos.villes:
@@ -228,6 +236,7 @@ func _villes() -> void:
 			if o.intersects(r): gene = true; break
 		if gene: continue
 		pris.append(r.grow(3))
+		noms.append([r.grow(10), q])
 		n += 1
 		if jeu.papier > 0.5:
 			# carte de papier : un point et le nom, comme dans le jeu
@@ -238,6 +247,13 @@ func _villes() -> void:
 		else:
 			_boite(r, Color("1f4f8c"), 5, CREME, 2)
 			_txt(e, q[0], t, CREME, true)
+
+var noms := []
+func toucher(p: Vector2) -> void:
+	for q in noms:
+		if q[0].has_point(p):
+			jeu.aller(q[1])
+			return
 
 func _conduite() -> void:
 	var a = jeu.auto
