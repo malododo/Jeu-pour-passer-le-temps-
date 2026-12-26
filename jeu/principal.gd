@@ -24,7 +24,7 @@ var cout := [0.0, 0.0, 0.0, 0.0]
 
 func _ready() -> void:
 	Engine.max_fps = 60
-	get_tree().root.content_scale_size = Vector2i(0, 430)
+	_reglages()
 	monde = Node3D.new()
 	monde.set_script(load("res://monde.gd"))
 	add_child(monde)
@@ -116,6 +116,27 @@ func regler_traits(v: bool) -> void:
 	# la lecture de la profondeur demande un rendu sans lissage multiple
 	traits.visible = v
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if v else Viewport.MSAA_2X
+
+var taille := 0
+## reglages gardes sur le telephone d'une partie a l'autre
+func _reglages() -> void:
+	var c := ConfigFile.new()
+	if not "--photos" in OS.get_cmdline_user_args() and c.load("user://reglages.cfg") == OK:
+		taille = clampi(int(c.get_value("ecran", "taille", 0)), 0, 2)
+		if c.get_value("ecran", "rapide", false): regler_images.call_deferred(true)
+		if not c.get_value("ecran", "traits", true): regler_traits.call_deferred(false)
+	regler_taille(taille)
+
+func garder() -> void:
+	var c := ConfigFile.new()
+	c.set_value("ecran", "taille", taille)
+	c.set_value("ecran", "rapide", rapide)
+	c.set_value("ecran", "traits", traits.visible)
+	c.save("user://reglages.cfg")
+
+func regler_taille(t: int) -> void:
+	taille = t
+	get_tree().root.content_scale_size = Vector2i([640, 570, 500][t], [430, 380, 335][t])
 
 var rapide := false
 func regler_images(v: bool) -> void:

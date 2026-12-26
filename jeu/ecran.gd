@@ -111,6 +111,7 @@ func _draw() -> void:
 		_bouton("paris", Rect2(112, H - 50, 74, 36), "Paris")
 		_bouton("vnice", Rect2(194, H - 50, 70, 36), "Nice")
 		_bouton("nice", Rect2(L - 176, H - 52, 160, 40), "Conduire à Nice", true)
+		_bouton("taille", Rect2(16, 8, 138, 30), "Taille : " + ["normale", "grande", "très grande"][jeu.taille])
 		_bouton("images", Rect2(L - 226, 8, 102, 30), "Images : " + ("max" if jeu.rapide else "60"))
 		_bouton("traits", Rect2(L - 116, 8, 100, 30), "Traits : " + ("oui" if jeu.traits.visible else "non"))
 	elif jeu.mode == "attente":
@@ -248,7 +249,7 @@ func _conduite() -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["nice", "france", "paris", "vnice", "carte", "vue", "relever", "traits", "images", "mD", "mN", "mR"]:
+			for id in ["nice", "france", "paris", "vnice", "carte", "vue", "relever", "traits", "images", "taille", "mD", "mN", "mR"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
@@ -271,11 +272,17 @@ func _action(id: String) -> void:
 		"carte": jeu.carte()
 		"images":
 			jeu.regler_images(not jeu.rapide)
+			jeu.garder()
 			mini = 999.0
 			gels = 0
 			pire = 0.0
 			depart = Time.get_ticks_msec() - 5000
-		"traits": jeu.regler_traits(not jeu.traits.visible)
+		"taille":
+			jeu.regler_taille((jeu.taille + 1) % 3)
+			jeu.garder()
+		"traits":
+			jeu.regler_traits(not jeu.traits.visible)
+			jeu.garder()
 		"vue": jeu.vue_int = not jeu.vue_int
 		"mD": if jeu.auto.vitesse() > -2.0: jeu.auto.marche = 1
 		"mN": jeu.auto.marche = 0

@@ -8,7 +8,7 @@ var police: Font
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	get_tree().root.content_scale_size = Vector2i(0, 430)
+	get_tree().root.content_scale_size = Vector2i(640, 430)
 	police = load("res://polices/fira600.woff")
 	DirAccess.make_dir_recursive_absolute(DOS)
 	var etat := _lire(DOS + "etat.json")

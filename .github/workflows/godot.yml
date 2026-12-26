@@ -74,7 +74,7 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          timeout 500 xvfb-run -a -s "-screen 0 1200x540x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/journal.txt | tail -80
+          timeout 500 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/journal.txt | tail -80
       - name: Robot et hitbox
         continue-on-error: true
         run: timeout 420 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos 2>&1 | grep -v "Leaked instance\|~Dependency" | head -c 300000 | tee /tmp/photos/robot.txt | tail -30
@@ -88,7 +88,7 @@ jobs:
           git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} godot-photos
       - name: Rien en ligne sans photos ni robot
         run: |
-          ls /tmp/photos/08-auto.jpg && grep -q "route 3" /tmp/photos/robot.txt && ! grep -q "SCRIPT ERROR" /tmp/photos/journal.txt /tmp/photos/robot.txt
+          ls /tmp/photos/08-auto.jpg && grep 'TAILLE 0' /tmp/photos/journal.txt && grep -qE 'TAILLE 0 .*volant 1[5-7]' /tmp/photos/journal.txt && grep -q "route 3" /tmp/photos/robot.txt && ! grep -q "SCRIPT ERROR" /tmp/photos/journal.txt /tmp/photos/robot.txt
       - name: Fabriquer l'appli
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/ligne-horizon.jks

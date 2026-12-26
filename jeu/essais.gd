@@ -45,6 +45,17 @@ func _ready() -> void:
 	for i in 40: await get_tree().physics_frame
 	await attendre()
 	await photo("08-auto")
+	# meme taille que l'ecran du Xiaomi 15 : on mesure vraiment ce que le joueur verra
+	DisplayServer.window_set_size(Vector2i(2576, 1158))
+	for t in 3:
+		jeu.regler_taille(t)
+		for i in 4: await get_tree().process_frame
+		var v: Vector2 = jeu.ui.size
+		print("TAILLE %d : fenetre %s, interface %s, volant %.1f %% de la largeur, gaz %.1f %%, pilule %.1f %%" % [t, DisplayServer.window_get_size(), v, 15200.0 / v.x, 6600.0 / v.x, 22400.0 / v.x])
+		await photo("tel-%d" % t)
+	jeu.regler_taille(0)
+	DisplayServer.window_set_size(Vector2i(1200, 540))
+	for i in 3: await get_tree().process_frame
 	jeu.vue_int = true
 	for i in 3: await get_tree().process_frame
 	await photo("09-interieur")
