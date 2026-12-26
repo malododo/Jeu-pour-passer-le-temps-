@@ -10,6 +10,9 @@ var modifie := {}          # ligne dont on change les arrets
 var ex_a := -1
 var plan := {}
 var suivi := -1
+var mode := "bus"
+var calcul := false         # un trace se calcule
+var gare_n := 2
 
 func prendre(k: String) -> void:
 	outil = k
@@ -19,7 +22,9 @@ func prendre(k: String) -> void:
 	plan = {}
 	match k:
 		"stop": jeu.barre.dire("Touche une rue pour poser un arrêt.")
-		"link": jeu.barre.dire("Liaison express en bus : touche une <b>ville</b>.")
+		"link": jeu.barre.dire("Liaison express en train : touche la <b>ville de départ</b>." if mode == "rail" else "Liaison express en bus : touche une <b>ville</b>.")
+		"station": jeu.barre.dire("Touche un terrain plat et libre pour poser une gare.")
+		"rail": jeu.barre.dire("Touche la <b>gare de départ</b>.")
 		"ligne": jeu.barre.dire("Touche les arrêts dans l’ordre.")
 		"demolish": jeu.barre.dire("Touche l’arrêt que tu veux enlever.")
 		_: jeu.barre.dire("")
@@ -51,10 +56,10 @@ func _sol(e: Vector2) -> Vector3:
 func _arret_sous(e: Vector2) -> Dictionary:
 	var b := {}
 	var bd := 34.0
-	for a in pa.g.arrets:
+	for a in li.tous():
 		var p := Vector3(a.x, a.y + 1.5, a.z)
 		if jeu.cam.is_position_behind(p): continue
-		var d: float = jeu.cam.unproject_position(p).distance_to(e)
+		var d: float = jeu.cam.unproject_position(p).distance_to(e) - (14.0 if a.has("gare") else 0.0)
 		if d < bd: bd = d; b = a
 	return b
 
@@ -70,7 +75,8 @@ func _vehicule_sous(e: Vector2) -> Dictionary:
 
 ## vrai si le toucher a servi
 func toucher(e: Vector2) -> bool:
-	if not li.re.pret: return false
+	if not li.re.pret or not li.rail.pret: return false
+	if calcul: return true
 	match outil:
 		"stop":
 			var p := _sol(e)
@@ -84,6 +90,28 @@ func toucher(e: Vector2) -> bool:
 			jeu.dire(a.nom, "bon")
 			jeu.panneaux.rafraichir()
 			return true
+		"station":
+			var p := _sol(e)
+			if p == Vector3.INF: return true
+			var g: Dictionary = li.rail.gare_ici(p.x, p.z, gare_n)
+			if g.is_empty(): jeu.dire("Pas assez de place ici", "mal"); return true
+			if li.rail.prix_gare(g) > pa.g.argent: jeu.dire("Pas assez d’argent", "mal"); return true
+			li.rail.poser_gare(g)
+			jeu.dire(g.nom, "bon")
+			jeu.panneaux.rafraichir()
+			return true
+		"rail":
+			var a := _arret_sous(e)
+			if not a.has("gare"): jeu.dire("Touche une gare", "mal"); return true
+			if choix.is_empty():
+				choix = [a.id]
+				jeu.barre.dire("Touche la <b>gare d’arrivée</b>.")
+			elif a.id != choix[0]:
+				if li.rail.voie_entre(choix[0], a.id).size(): jeu.dire("Ces gares sont déjà reliées", "mal"); return true
+				choix = [choix[0], a.id]
+				_calculer(func(): return _voie_seule(choix[0], choix[1]))
+			jeu.panneaux.rafraichir()
+			return true
 		"demolish":
 			var a := _arret_sous(e)
 			if a.size():
@@ -94,6 +122,7 @@ func toucher(e: Vector2) -> bool:
 		"ligne":
 			var a := _arret_sous(e)
 			if a.is_empty(): jeu.dire("Touche un arrêt", "mal"); return true
+			if choix.size() and li.arret(choix[0]).has("gare") != a.has("gare"): jeu.dire("Une ligne ne mélange pas gares et arrêts de bus", "mal"); return true
 			if a.id in choix: choix.erase(a.id)
 			else: choix.append(a.id)
 			jeu.panneaux.rafraichir()
@@ -127,17 +156,59 @@ func _ville(n: String) -> int:
 	return -1
 
 func planifier(a: int, b: int) -> void:
+	if mode == "rail":
+		if a == b: jeu.dire("Choisis une autre ville", "mal"); return
+		_calculer(func(): return li.rail.plan_express(a, b))
+		return
 	plan = li.plan_express(a, b)
+	_montrer_plan(a, b)
+
+func _voie_seule(a: int, b: int) -> Dictionary:
+	var A: Dictionary = li.arret(a); var B: Dictionary = li.arret(b)
+	var v: Dictionary = li.rail.tracer(A, B, 1 if pa.an() >= 1920 else 0)
+	if not v.ok: return {"ok": false, "pourquoi": v.pourquoi, "rail": true}
+	var ok: bool = v.prix <= pa.g.argent
+	return {"ok": ok, "pourquoi": "" if ok else "Il manque %s" % P.eur(v.prix - pa.g.argent), "rail": true, "seule": true, "voie": v, "gares": [A, B], "items": [["Voie de %s km" % String.num(v.long / 1000.0, 1).replace(".", ","), v.prix]], "prix": v.prix}
+
+## le calcul se fait a cote : la carte reste fluide
+func _calculer(f: Callable) -> void:
+	calcul = true
+	jeu.barre.dire("Calcul du tracé…")
+	jeu.panneaux.rafraichir()
+	WorkerThreadPool.add_task(func():
+		var r: Dictionary = f.call()
+		_calcule.call_deferred(r))
+
+signal calcule
+func _calcule(r: Dictionary) -> void:
+	calcul = false
+	if outil != "link" and outil != "rail": return
+	plan = r
+	if r.has("a"): _montrer_plan(r.a, r.b)
+	else:
+		jeu.barre.dire("Vérifie le tracé puis touche <b>Construire</b>." if r.ok else r.pourquoi)
+		if not r.ok and not r.has("voie"): choix = []
+		jeu.panneaux.rafraichir()
+	calcule.emit()
+
+func _montrer_plan(a: int, b: int) -> void:
 	jeu.barre.dire("Vérifie la liaison puis touche <b>Tout construire</b>." if plan.ok else plan.pourquoi)
 	jeu.panneaux.rafraichir()
-	if plan.has("S"):
+	if plan.has("S") or plan.has("gares"):
 		var A: Dictionary = li.villes[a]; var B: Dictionary = li.villes[b]
 		jeu.voir((A.x + B.x) / 2.0, (A.z + B.z) / 2.0, clampf(Vector2(A.x - B.x, A.z - B.z).length() * 1.5, maxf(420.0, A.Rs * 1.6), 9000.0))
 
 func confirmer() -> void:
 	if not plan.get("ok", false): return
-	var l: Dictionary = li.construire_express(plan)
-	var n: int = plan.neufs
+	if plan.has("seule"):
+		li.rail.poser_voie(plan.voie, plan.gares[0], plan.gares[1])
+		choix = []
+		plan = {}
+		jeu.dire("La voie est posée", "bon")
+		jeu.barre.dire("Touche la <b>gare de départ</b>.")
+		jeu.panneaux.rafraichir()
+		return
+	var l: Dictionary = li.rail.construire_express(plan) if plan.has("rail") else li.construire_express(plan)
 	lacher()
 	jeu.panneaux.ligne = l
 	jeu.panneaux.ouvrir("fiche_ligne")
@@ -148,7 +219,7 @@ func valider_ligne() -> void:
 	if choix.size() < 2: return
 	for i in choix.size() - 1:
 		if li.chemin(li.arret(choix[i]), li.arret(choix[i + 1])).size() < 2:
-			jeu.dire("Pas de route entre ces arrêts", "mal")
+			jeu.dire("Pas de voie entre ces gares" if li.arret(choix[i]).has("gare") else "Pas de route entre ces arrêts", "mal")
 			return
 	var l: Dictionary
 	if modifie.size():
@@ -158,7 +229,7 @@ func valider_ligne() -> void:
 		for v in li.vehicules_de(l.id): li._oter_vif(v.id)
 		li._tracer(l)
 		li.ver += 1
-	else: l = li.nouvelle_ligne(choix.duplicate())
+	else: l = li.nouvelle_ligne(choix.duplicate(), false, "rail" if li.arret(choix[0]).has("gare") else "route")
 	lacher()
 	jeu.panneaux.ligne = l
 	jeu.panneaux.ouvrir("fiche_ligne")

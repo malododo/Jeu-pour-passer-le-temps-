@@ -1,0 +1,926 @@
+extends Node3D
+## Gares, voies ferrees et trains. Le trace contourne les maisons, suit le relief, passe en pont ou en tunnel.
+const P := preload("res://pieces.gd")
+const Reseau := preload("res://reseau.gd")
+const TV := 4096
+const TH := 3072
+const CW := 1365
+const CH := 1024
+const LONG := 120.0          # longueur des quais
+const GORGE := 70.0          # aiguillages entre les quais et la ligne
+const VOIES := [["Standard", 120.0, 110.0, 1850], ["Renforcée", 160.0, 170.0, 1920], ["LGV", 300.0, 330.0, 1975]]
+const PONT := 700.0
+const TUNNEL := 1100.0
+const PAS := 12.0
+var jeu: Node3D
+var li: Node3D
+var pa: Node
+var terr: PackedByteArray
+var grille := AStarGrid2D.new()
+var pret := false
+var quais := {}
+var occ := {}              # "gare:quai" -> train
+var sens := {}             # voie -> [sens, nombre de trains]
+var objets := {}           # gare ou voie -> noeud
+var traverses: MultiMesh
+var trav_ou := Vector3(1e9, 0, 0)
+var verrou := Mutex.new()
+
+func charger() -> void:
+	var im := Image.new()
+	im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://donnees/terrain.bin"))
+	im.convert(Image.FORMAT_LA8)
+	terr = im.get_data()
+	im = Image.new()
+	im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://donnees/cout.bin"))
+	im.convert(Image.FORMAT_L8)
+	var c := im.get_data()
+	grille.region = Rect2i(0, 0, CW, CH)
+	grille.cell_size = Vector2(1, 1)
+	grille.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
+	grille.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grille.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grille.update()
+	for j in CH:
+		for i in CW: grille.set_point_weight_scale(Vector2i(i, j), c[j * CW + i] * 0.25)
+	pret = true
+
+## --- terrain ---
+func _h(i: int, j: int) -> float:
+	var k := (clampi(j, 0, TH - 1) * TV + clampi(i, 0, TV - 1)) * 2
+	return ((terr[k] * 256 + terr[k + 1]) >> 2) * 0.125 - 16.0
+func haut(x: float, z: float) -> float:
+	var u := x / 8.0; var v := z / 8.0
+	var i := floori(u); var j := floori(v)
+	u -= i; v -= j
+	return lerpf(lerpf(_h(i, j), _h(i + 1, j), u), lerpf(_h(i, j + 1), _h(i + 1, j + 1), u), v)
+func drap(x: float, z: float) -> int:
+	return terr[(clampi(roundi(z / 8.0), 0, TH - 1) * TV + clampi(roundi(x / 8.0), 0, TV - 1)) * 2 + 1] & 3
+func _occuper(g: Dictionary) -> void:
+	# le terrain d'une gare n'est plus libre
+	var d := axe(g); var c := Vector2(-d.y, d.x)
+	for u in range(-68, 69, 4):
+		for v in range(-int(demi(g)) - 9, int(demi(g)) + 41, 4):
+			var x: float = g.x + d.x * u + c.x * v; var z: float = g.z + d.y * u + c.y * v
+			var k := (clampi(roundi(z / 8.0), 0, TH - 1) * TV + clampi(roundi(x / 8.0), 0, TV - 1)) * 2 + 1
+			terr[k] = terr[k] | 1
+			grille.set_point_weight_scale(Vector2i(clampi(int(x / 24.0), 0, CW - 1), clampi(int(z / 24.0), 0, CH - 1)), 60.0)
+
+## --- gares ---
+func axe(g: Dictionary) -> Vector2: return Vector2(cos(g.ang), sin(g.ang))
+func voie_v(g: Dictionary, k: int) -> float: return quais[int(g.n)].v[k]
+func demi(g: Dictionary) -> float: return quais[int(g.n)].demi
+func bout(g: Dictionary, cote: int, dist := LONG / 2.0 + GORGE) -> Vector3:
+	var d := axe(g)
+	return Vector3(g.x + d.x * cote * dist, g.y, g.z + d.y * cote * dist)
+
+## note d'un emplacement : 1e9 si la place est prise, sinon plus petit = plus plat
+func _note(x: float, z: float, a: float, dm: float) -> Array:
+	var d := Vector2(cos(a), sin(a)); var c := Vector2(-d.y, d.x)
+	var lo := 1e9; var hi := -1e9
+	for u in range(-64, 65, 8):
+		var v := -dm - 8.0
+		while v <= dm + 38.0:
+			var px := x + d.x * u + c.x * v; var pz := z + d.y * u + c.y * v
+			if px < 100 or pz < 100 or px > 31900 or pz > 24300 or drap(px, pz): return [1e9, 0.0]
+			var h := haut(px, pz)
+			lo = minf(lo, h); hi = maxf(hi, h)
+			v += 7.0
+	if lo < 0.8 or hi - lo > 9.0: return [1e9, 0.0]
+	var n := (hi - lo) * 12.0
+	# au moins un cote doit pouvoir sortir
+	var libres := 0
+	for s in [-1, 1]:
+		var ok := true
+		for u in range(72, 176, 8): if drap(x + d.x * u * s, z + d.y * u * s) & 1: ok = false
+		if ok: libres += 1
+	if libres == 0: return [1e9, 0.0]
+	return [n + (12.0 if libres == 1 else 0.0), hi]
+
+func _gare(x: float, z: float, a: float, y: float, n: int) -> Dictionary:
+	return {"x": snappedf(x, 0.1), "z": snappedf(z, 0.1), "y": snappedf(y + 0.35, 0.05), "ang": snappedf(a, 0.0001), "n": n, "style": 2 if pa.an() >= 1950 else 1, "pax": 0.0, "servi": false, "niv": 0, "gare": true}
+
+## cherche une place au bord de la ville t, quais tournes vers o
+func chercher_gare(t: Dictionary, o: Dictionary, n: int) -> Dictionary:
+	var by := atan2(o.z - t.z, o.x - t.x)
+	var best := {}; var bs := 1e8
+	var dm: float = quais[n].demi
+	for rf in [0.35, 0.5, 0.65, 0.8, 0.95, 1.1, 1.3, 1.5, 1.8, 2.2]:
+		for dp in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.14]:
+			var x: float = t.x + cos(by + dp) * t.Rs * rf; var z: float = t.z + sin(by + dp) * t.Rs * rf
+			if drap(x, z): continue
+			for da in [0.0, 0.26, -0.26, 0.52, -0.52, 0.8, -0.8, 1.2, -1.2]:
+				var a: float = by + da
+				# la facade regarde la ville
+				var vx: float = t.x - x; var vz: float = t.z - z
+				if -sin(a) * vx + cos(a) * vz < 0: a += PI
+				var q := _note(x, z, a, dm)
+				if q[0] > 1e8: continue
+				var s: float = q[0] + rf * 55.0 + absf(da) * 14.0 + absf(dp) * 6.0
+				if s < bs: bs = s; best = _gare(x, z, a, q[1], n)
+		if bs < rf * 55.0 + 30.0: break
+	return best
+
+## a la main : la meilleure orientation la ou le doigt a touche
+func gare_ici(x: float, z: float, n: int) -> Dictionary:
+	var t: int = li.ville_en(x, z, 1e9)
+	var v: Dictionary = li.villes[t]
+	var best := {}; var bs := 1e8
+	for r in [0.0, 14.0, 28.0]:
+		for q in (1 if r == 0.0 else 8):
+			var px := x + cos(q * PI / 4) * r; var pz := z + sin(q * PI / 4) * r
+			for k in 24:
+				var a := k * TAU / 24.0
+				if -sin(a) * (v.x - px) + cos(a) * (v.z - pz) < 0: continue
+				var o := _note(px, pz, a, quais[n].demi)
+				if o[0] + r < bs: bs = o[0] + r; best = _gare(px, pz, a, o[1], n)
+	return best
+
+func prix_gare(g: Dictionary) -> float: return roundf((30000.0 + g.n * 20000.0 + LONG * 130.0) * (1.3 if int(g.style) == 1 else 1.6) / 1000.0) * 1000.0
+
+func poser_gare(g: Dictionary) -> Dictionary:
+	g.id = li.nouvel_id()
+	g.nom = li._nom(g.x, g.z).get_slice(" · ", 0)
+	var pris := {}
+	for a in pa.g.gares: pris[a.nom] = true
+	var base: String = "Gare de " + g.nom
+	if g.nom.left(1) in ["A", "E", "I", "O", "U", "É", "Î"]: base = "Gare d’" + g.nom
+	elif g.nom.begins_with("Le "): base = "Gare du " + g.nom.substr(3)
+	g.nom = base
+	var k := 2
+	while pris.has(g.nom):
+		g.nom = "%s %d" % [base, k]
+		k += 1
+	pa.g.gares.append(g)
+	pa.payer(prix_gare(g), "build")
+	_occuper(g)
+	_dessiner_gare(g)
+	li.ver += 1
+	return g
+
+## --- trace d'une voie ---
+func _cote(g: Dictionary, o: Dictionary) -> Array:
+	# de preference le cote qui regarde l'arrivee, s'il est libre
+	var d := axe(g)
+	var s := 1 if d.x * (o.x - g.x) + d.y * (o.z - g.z) > 0 else -1
+	var L := []
+	for c in [s, -s]:
+		var ok := true
+		for u in range(72, 176, 8): if drap(g.x + d.x * u * c, g.z + d.y * u * c) & 1 and u > 80: ok = false
+		if ok: L.append(c)
+	return L if L.size() else [s]
+
+func _pourquoi(p: Dictionary) -> int: return 0 if p.ok else 1
+
+func tracer(A: Dictionary, B: Dictionary, type := 0) -> Dictionary:
+	var meilleur := {"ok": false, "pourquoi": "Aucun tracé possible entre ces gares"}
+	for ca in _cote(A, B):
+		for cb in _cote(B, A):
+			var p := _tracer(A, ca, B, cb, type)
+			if p.ok and (not meilleur.ok or p.prix < meilleur.prix * 0.8): meilleur = p
+			elif not meilleur.ok: meilleur.pourquoi = p.pourquoi
+			if meilleur.ok: return meilleur
+	return meilleur
+
+func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dictionary:
+	var a0 := bout(A, ca); var b0 := bout(B, cb)
+	var a1 := bout(A, ca, LONG / 2.0 + GORGE + 48.0); var b1 := bout(B, cb, LONG / 2.0 + GORGE + 48.0)
+	verrou.lock()
+	var ids := grille.get_id_path(Vector2i(int(a1.x / 24.0), int(a1.z / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)), Vector2i(int(b1.x / 24.0), int(b1.z / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)))
+	verrou.unlock()
+	if ids.is_empty(): return {"ok": false, "pourquoi": "Aucun passage trouvé entre ces gares"}
+	var L := PackedVector2Array([Vector2(a0.x, a0.z), Vector2(a1.x, a1.z)])
+	for k in range(2, ids.size() - 2): L.append(Vector2(ids[k].x * 24.0 + 12.0, ids[k].y * 24.0 + 12.0))
+	L.append(Vector2(b1.x, b1.z)); L.append(Vector2(b0.x, b0.z))
+	L = _regulier(L)
+	# la ligne s'assouplit, sans entrer dans une maison
+	for tour in 3:
+		for it in 70:
+			var N := L.duplicate()
+			for i in range(4, L.size() - 4):
+				# lissage sans retrait : la courbe s'ouvre au lieu de se froisser
+				var m := (L[i - 1] + L[i + 1]) * 0.5
+				var g := (L[i - 2] + L[i + 2]) * 0.5
+				var q := L[i].lerp(m.lerp(g, 0.5), 0.8)
+				if not drap(q.x, q.y) & 1 or drap(L[i].x, L[i].y) & 1: N[i] = q
+			L = N
+		L = _regulier(L)
+	var n := L.size()
+	if n < 12: return {"ok": false, "pourquoi": "Les deux gares sont trop proches"}
+	var maisons := 0
+	for i in range(1, n - 1): if drap(L[i].x, L[i].y) & 1: maisons += 1
+	if maisons > 1: return {"ok": false, "pourquoi": "Des maisons bloquent le passage"}
+	var y := _profil(L, A.y, B.y)
+	if y.is_empty(): return {"ok": false, "pourquoi": "Pente trop forte"}
+	var o := PackedVector3Array()
+	var prix := 0.0; var pont := 0.0; var tun := 0.0; var rm := 1e9
+	var tab: Array = VOIES[type]
+	for i in n:
+		o.append(Vector3(L[i].x, y[i], L[i].y))
+		if i == 0: continue
+		var l := L[i].distance_to(L[i - 1])
+		var e := y[i] - haut(L[i].x, L[i].y)
+		prix += l * tab[2]
+		if e > 5.0: prix += l * PONT; pont += l
+		elif e < -3.0: prix += l * TUNNEL; tun += l
+	for i in range(2, n - 2):
+		var t := absf((L[i] - L[i - 2]).angle_to(L[i + 2] - L[i]))
+		if t > 0.01: rm = minf(rm, L[i].distance_to(L[i - 2]) / t)
+	return {"ok": true, "pourquoi": "", "pts": o, "prix": roundf(prix / 100.0) * 100.0, "pont": pont, "tunnel": tun, "rayon": rm, "ca": ca, "cb": cb, "type": type, "long": n * PAS}
+
+func _regulier(L: PackedVector2Array) -> PackedVector2Array:
+	# un point tous les 12 m environ
+	var t := 0.0
+	for i in range(1, L.size()): t += L[i].distance_to(L[i - 1])
+	var n := maxi(2, roundi(t / PAS))
+	var pas := t / n
+	var o := PackedVector2Array([L[0]])
+	var reste := pas
+	for i in range(1, L.size()):
+		var a := L[i - 1]
+		var l := a.distance_to(L[i])
+		var d := 0.0
+		while l - d >= reste - 0.0001 and o.size() < n:
+			d += reste
+			o.append(a.lerp(L[i], d / l))
+			reste = pas
+		reste -= l - d
+	if o.size() == n + 1: o[n] = L[-1]
+	else: o.append(L[-1])
+	return o
+
+## hauteur des rails : programmation dynamique, 160 hauteurs possibles autour du sol
+func _profil(L: PackedVector2Array, ya: float, yb: float) -> PackedFloat32Array:
+	const NB := 160
+	const DEMI := 80
+	const Q := 0.5
+	var n := L.size()
+	var sol := PackedFloat32Array(); var rue := PackedByteArray(); var c := PackedFloat32Array()
+	for i in n:
+		var d := (L[mini(n - 1, i + 1)] - L[maxi(0, i - 1)]).normalized()
+		var h := -1e9; var r := 0
+		for q in [Vector2.ZERO, Vector2(-d.y, d.x) * 2.6, Vector2(d.y, -d.x) * 2.6, d * 6.0]:
+			h = maxf(h, haut(L[i].x + q.x, L[i].y + q.y))
+			r |= drap(L[i].x + q.x, L[i].y + q.y) & 2
+		sol.append(h); rue.append(r); c.append(h)
+	for it in 40:
+		var N := c.duplicate()
+		for i in range(1, n - 1): N[i] = (c[i - 1] + c[i] * 2.0 + c[i + 1]) * 0.25
+		c = N
+	for i in n:
+		c[i] = lerpf(ya, c[i], minf(1.0, i / 20.0)) if i < 20 else c[i]
+	for i in 20:
+		if n - 1 - i >= 0: c[n - 1 - i] = lerpf(yb, c[n - 1 - i], i / 20.0)
+	var base := PackedInt32Array()
+	for i in n: base.append(roundi(c[i] / Q) - DEMI)
+	var g := PackedFloat32Array(); g.resize(NB); g.fill(1e9)
+	g[clampi(roundi(ya / Q) - base[0], 0, NB - 1)] = 0.0
+	var de := PackedByteArray(); de.resize(n * NB)
+	for i in range(1, n):
+		var N := PackedFloat32Array(); N.resize(NB); N.fill(1e9)
+		var dec := base[i] - base[i - 1]
+		var plat := i < 3 or i > n - 4
+		var s := sol[i]
+		var eau := s < 0.5
+		for k in NB:
+			var bg := 1e9; var bk := 0
+			var p := k + dec
+			# meme hauteur, puis pente douce, puis pente forte
+			for q in ([0] if plat else [0, -1, 1, -2, 2]):
+				var r: int = p + q
+				if r < 0 or r >= NB: continue
+				var v := g[r] + (0.0 if q == 0 else 0.12 if absi(q) == 1 else 1.6)
+				if v < bg: bg = v; bk = q + 2
+			if bg > 1e8: continue
+			var e := (base[i] + k) * Q - s
+			var co := 0.0
+			if eau: co = 6.0 if (base[i] + k) * Q > 4.4 else 60.0
+			elif e < -9.0: co = 11.0
+			elif e < 0.1: co = 34.0
+			elif rue[i]: co = 0.0 if e < 0.8 else 26.0 if e < 5.4 else 4.0 + (e - 5.0) * 0.3
+			elif e < 5.0: co = e * 0.7
+			else: co = 4.0 + (e - 5.0) * 0.3
+			if plat: co = 0.0
+			N[k] = bg + co
+			de[i * NB + k] = bk
+		g = N
+	var k := clampi(roundi(yb / Q) - base[n - 1], 0, NB - 1)
+	var ecart := 0
+	while ecart < 4 and g[k] > 1e8:
+		ecart += 1
+		if k + ecart < NB and g[k + ecart] < 1e8: k += ecart
+		elif k - ecart >= 0 and g[k - ecart] < 1e8: k -= ecart
+	if g[k] > 1e8: return PackedFloat32Array()
+	var y := PackedFloat32Array(); y.resize(n)
+	for i in range(n - 1, -1, -1):
+		y[i] = (base[i] + k) * Q
+		if i: k = k + base[i] - base[i - 1] + de[i * NB + k] - 2
+	y[0] = ya; y[n - 1] = yb
+	for it in 5:
+		var N := y.duplicate()
+		for i in range(2, n - 2): N[i] = (y[i - 1] + y[i] * 2.0 + y[i + 1]) * 0.25
+		y = N
+	for i in range(2, n - 2):
+		var e := y[i] - sol[i]
+		if e < 0.22 and e > -2.0: y[i] = sol[i] + 0.22
+	for i in 3: y[i] = ya; y[n - 1 - i] = yb
+	return y
+
+func poser_voie(p: Dictionary, A: Dictionary, B: Dictionary) -> Dictionary:
+	var t := []
+	for q in p.pts: t.append_array([snappedf(q.x, 0.05), snappedf(q.y, 0.05), snappedf(q.z, 0.05)])
+	var v := {"id": li.nouvel_id(), "a": A.id, "b": B.id, "ca": p.ca, "cb": p.cb, "type": p.type, "elec": false, "long": snappedf(p.long, 1.0), "pts": t}
+	pa.g.voies.append(v)
+	pa.payer(p.prix, "build")
+	_dessiner_voie(v)
+	li.ver += 1
+	return v
+
+func points(v: Dictionary) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	for i in v.pts.size() / 3: o.append(Vector3(v.pts[i * 3], v.pts[i * 3 + 1], v.pts[i * 3 + 2]))
+	return _doux(o)
+func _doux(L: PackedVector3Array) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	var n := L.size()
+	for i in n - 1:
+		o.append(L[i])
+		o.append(L[i].cubic_interpolate(L[i + 1], L[maxi(0, i - 1)], L[mini(n - 1, i + 2)], 0.5))
+	o.append(L[n - 1])
+	return o
+
+func voie_entre(a: int, b: int) -> Dictionary:
+	for v in pa.g.voies: if int(v.a) == a and int(v.b) == b or int(v.a) == b and int(v.b) == a: return v
+	return {}
+
+## suite de voies d'une gare a l'autre, par les gares de passage
+func itineraire(a: int, b: int) -> Array:
+	var vu := {a: []}
+	var F := [a]
+	while F.size():
+		var x: int = F.pop_front()
+		if x == b: return vu[x]
+		for v in pa.g.voies:
+			var y := -1
+			if int(v.a) == x: y = int(v.b)
+			elif int(v.b) == x: y = int(v.a)
+			if y >= 0 and not vu.has(y):
+				vu[y] = vu[x] + [[v, int(v.a) == x]]
+				F.append(y)
+	return []
+
+## --- liaison express en train ---
+func meilleur_train() -> Array:
+	var y: int = pa.an()
+	var l := {}; var w := {}
+	for v in li.sim.veh:
+		if v.has("reg") or v.y > y or v.has("fin") and y > v.fin: continue
+		if v.k == "loco" and not v.get("elec", false) and (l.is_empty() or v.vmax > l.vmax or v.vmax == l.vmax and v.y > l.y): l = v
+		if v.k == "wag" and v.get("cg", "") == "pax": w = v
+	return [l.id, w.id, w.id, w.id] if l.size() and w.size() else []
+
+func plan_express(ia: int, ib: int) -> Dictionary:
+	if ia == ib: return {"ok": false, "pourquoi": "Choisis une autre ville", "rail": true, "a": ia, "b": ib}
+	var A: Dictionary = li.villes[ia]; var B: Dictionary = li.villes[ib]
+	var p := {"ok": false, "pourquoi": "", "rail": true, "a": ia, "b": ib, "prix": 0.0, "items": []}
+	var G := []
+	for q in [[A, B], [B, A]]:
+		var t: Dictionary = q[0]
+		var g := {}; var bd: float = t.Rs * 1.6 + 200.0
+		for o in pa.g.gares:
+			var d := Vector2(o.x - t.x, o.z - t.z).length()
+			if d < bd: bd = d; g = o
+		if g.is_empty():
+			g = chercher_gare(t, q[1], 4 if t.rang <= 1 and pa.g.argent > 1.5e6 else 2)
+			if g.is_empty():
+				p.pourquoi = "Pas de place pour une gare à " + t.nom
+				return p
+			p.items.append(["Gare de " + t.nom, prix_gare(g)])
+			p.prix += prix_gare(g)
+		G.append(g)
+	p.gares = G
+	if G[0].has("id") and G[1].has("id") and itineraire(G[0].id, G[1].id).size(): p.deja = true
+	else:
+		var ty := 1 if pa.an() >= 1920 else 0
+		var v := tracer(G[0], G[1], ty)
+		if not v.ok:
+			p.pourquoi = v.pourquoi
+			return p
+		p.voie = v
+		p.items.append(["Voie de %s km" % String.num(v.long / 1000.0, 1).replace(".", ","), v.prix])
+		p.prix += v.prix
+	p.cons = meilleur_train()
+	if p.cons.is_empty():
+		p.pourquoi = "Aucun train disponible"
+		return p
+	var i := infos(p.cons)
+	p.items.append(["%s et 3 voitures" % li.fiches[p.cons[0]].n, i.prix])
+	p.prix += i.prix
+	p.ok = p.prix <= pa.g.argent
+	if not p.ok: p.pourquoi = "Il manque %s pour cette liaison" % P.eur(p.prix - pa.g.argent)
+	return p
+
+func construire_express(p: Dictionary) -> Dictionary:
+	var ids := []
+	for g in p.gares: ids.append(int(g.id if g.has("id") else poser_gare(g).id))
+	if p.has("voie"): poser_voie(p.voie, p.gares[0], p.gares[1])
+	var l: Dictionary = li.nouvelle_ligne(ids, false, "rail")
+	acheter(l, p.cons)
+	return l
+
+## --- trains ---
+func infos(cons: Array) -> Dictionary:
+	var o := {"long": 0.0, "masse": 0.0, "pw": 0.0, "vmax": 999.0, "cap": 0.0, "prix": 0.0, "run": 0.0, "elec": false}
+	for i in cons.size():
+		var v: Dictionary = li.fiches[cons[i]]
+		o.long += v.len + (0.6 if i else 0.0)
+		o.masse += v.wt; o.prix += v.p; o.run += v.run
+		o.vmax = minf(o.vmax, v.vmax)
+		if v.k == "loco":
+			o.pw += v.pw
+			if v.get("elec", false): o.elec = true
+		if v.has("cap") and v.get("cg", "pax") == "pax": o.cap += v.cap
+	return o
+
+## combien de trains une ligne peut porter sans se bloquer
+func place_pour(l: Dictionary) -> bool:
+	var n := 0
+	for i in l.arrets:
+		var g: Dictionary = li.arret(i)
+		n += int(g.n)
+	var t := 0
+	for v in pa.g.vehicules:
+		if not v.has("cons"): continue
+		for i in li.ligne(v.ligne).get("arrets", []): if i in l.arrets: t += 1; break
+	return t < n - 1
+
+func acheter(l: Dictionary, cons: Array) -> Dictionary:
+	var n := 1
+	for v in pa.g.vehicules: if v.has("cons"): n += 1
+	var i := infos(cons)
+	var v := {"id": li.nouvel_id(), "nom": "Train %d" % n, "ligne": l.id, "v": cons[0], "cons": cons.duplicate(), "couleur": pa.g.couleur, "k": 1, "cur": l.arrets[0], "gain": 0.0, "gain_avant": 0.0, "an": pa.an(), "q": 0.0, "de": 0, "t0": 0.0, "quai": -1, "inv": false}
+	pa.payer(i.prix, "buy")
+	pa.g.vehicules.append(v)
+	garer(v)
+	li.mob_cle = ""
+	li.ver += 1
+	return v
+
+func quai_libre(g: Dictionary, id: int) -> int:
+	for k in int(g.n):
+		var c := "%d:%d" % [g.id, k]
+		if not occ.has(c) or occ[c] == id: return k
+	return -1
+
+## met un train a quai, sur la voie libre de sa gare
+func garer(v: Dictionary) -> void:
+	var w := {"etat": "quai", "t": 6.0, "sp": 0.0, "F": 0.0, "inf": infos(v.cons), "voies": []}
+	li.vif[v.id] = w
+	var g: Dictionary = li.arret(v.cur)
+	if g.is_empty(): return
+	var k := quai_libre(g, v.id)
+	if k < 0: k = 0
+	v.quai = k
+	occ["%d:%d" % [g.id, k]] = v.id
+	var a := _sur_quai(g, k, -1); var b := _sur_quai(g, k, 1)
+	w.merge(Reseau.voie(PackedVector3Array([a, b]), 0.0), true)
+	w.F = LONG / 2.0 + w.inf.long / 2.0
+
+func _sur_quai(g: Dictionary, k: int, cote: int) -> Vector3:
+	var d := axe(g); var o := voie_v(g, k)
+	return Vector3(g.x - d.y * o + d.x * cote * LONG / 2.0, g.y, g.z + d.x * o + d.y * cote * LONG / 2.0)
+
+func _gorge(g: Dictionary, k: int, cote: int) -> PackedVector3Array:
+	# du bout du quai a la ligne : une courbe en S
+	var o := PackedVector3Array()
+	var d := axe(g); var v := voie_v(g, k)
+	for i in 11:
+		var t := i / 10.0
+		var s := t * t * (3.0 - 2.0 * t)
+		var u := (LONG / 2.0 + GORGE * t) * cote
+		var w := v * (1.0 - s)
+		o.append(Vector3(g.x + d.x * u - d.y * w, g.y, g.z + d.y * u + d.x * w))
+	return o
+
+func liberer(v: Dictionary) -> void:
+	for c in occ.keys(): if occ[c] == v.id: occ.erase(c)
+	var w: Dictionary = li.vif.get(v.id, {})
+	for q in w.get("voies", []): _lacher(q)
+	w.voies = []
+func _lacher(q: Array) -> void:
+	if not sens.has(q[0]): return
+	sens[q[0]][1] -= 1
+	if sens[q[0]][1] <= 0: sens.erase(q[0])
+
+func depart(v: Dictionary, w: Dictionary) -> void:
+	var l: Dictionary = li.ligne(v.ligne)
+	if l.is_empty() or l.arrets.size() < 2:
+		w.etat = "bloque"; w.msg = "Ligne incomplète"; w.t = 3.0
+		return
+	v.k = int(v.k) % l.arrets.size()
+	if int(l.arrets[v.k]) == int(v.cur): v.k = (int(v.k) + 1) % l.arrets.size()
+	var A: Dictionary = li.arret(v.cur); var B: Dictionary = li.arret(l.arrets[v.k])
+	if A.is_empty() or B.is_empty():
+		w.etat = "bloque"; w.msg = "Gare supprimée"; w.t = 4.0
+		return
+	var it := itineraire(A.id, B.id)
+	if it.is_empty():
+		w.etat = "bloque"; w.msg = "Pas de voie vers " + B.nom; w.t = 4.0
+		return
+	if w.inf.elec:
+		for q in it:
+			if not q[0].elec:
+				w.etat = "bloque"; w.msg = "Pas d’itinéraire électrifié vers " + B.nom; w.t = 4.0
+				return
+	# une voie simple ne sert que dans un sens a la fois
+	for q in it:
+		if sens.has(q[0].id) and sens[q[0].id][0] != q[1]:
+			w.etat = "attend"; w.msg = "Attend une voie libre"; w.t = 1.5
+			return
+	var kb := quai_libre(B, v.id)
+	if kb < 0:
+		w.etat = "attend"; w.msg = "Attend un quai libre"; w.t = 1.5
+		return
+	var ka: int = v.quai
+	var pts := PackedVector3Array()
+	var x: Dictionary = A
+	for i in it.size():
+		var q: Array = it[i]
+		var t: Dictionary = q[0]
+		var c1: int = t.ca if q[1] else t.cb
+		var c2: int = t.cb if q[1] else t.ca
+		var y: Dictionary = li.arret(t.b if q[1] else t.a)
+		if i == 0:
+			pts.append(_sur_quai(A, ka, -c1))
+			# le train repart-il a reculons ?
+			if w.get("cote", c1) != c1: v.inv = not v.inv
+		else: pts.append(_sur_quai(x, 0, -c1))
+		pts.append_array(_gorge(x, ka if i == 0 else 0, c1))
+		var L := points(t)
+		if not q[1]: L.reverse()
+		pts.append_array(L.slice(1, L.size() - 1))
+		var go := _gorge(y, kb if i == it.size() - 1 else 0, c2)
+		go.reverse()
+		pts.append_array(go)
+		if i == it.size() - 1:
+			pts.append(_sur_quai(y, kb, -c2))
+			w.cote = -c2
+		x = y
+	w.merge(Reseau.voie(pts, 0.0), true)
+	# vitesse permise dans chaque courbe
+	var cum: PackedFloat32Array = w.cum
+	var vm := PackedFloat32Array(); vm.resize(cum.size()); vm.fill(999.0)
+	for i in range(1, cum.size() - 1):
+		if w.tour[i] > 0.004:
+			var ra: float = (cum[i + 1] - cum[i - 1]) * 0.5 / w.tour[i]
+			vm[i] = maxf(5.0, 4.6 * sqrt(ra) / 3.6)
+	# un point froisse ne freine pas un train : la courbe compte sur trois points
+	var vs := vm.duplicate()
+	for i in range(1, vm.size() - 1): vs[i] = maxf(vm[i], minf(vm[i - 1], vm[i + 1]))
+	w.vm = vs
+	w.vl = VOIES[int(it[0][0].type)][1] / 3.6
+	w.F = LONG / 2.0 + w.inf.long / 2.0
+	w.fin = cum[cum.size() - 1] - LONG / 2.0 + w.inf.long / 2.0
+	w.i = 0; w.sp = 0.0; w.etat = "route"; w.msg = ""; w.vers = B.id; w.rang = Time.get_ticks_usec()
+	occ.erase("%d:%d" % [A.id, ka])
+	occ["%d:%d" % [B.id, kb]] = v.id
+	v.quai = kb
+	w.voies = []
+	for q in it:
+		if not sens.has(q[0].id): sens[q[0].id] = [q[1], 0]
+		sens[q[0].id][1] += 1
+		w.voies.append([q[0].id])
+	if v.q < 1.0:
+		var q: float = minf(w.inf.cap, floorf(A.pax))
+		if q > 0:
+			A.pax -= q
+			v.q = q; v.de = A.id; v.t0 = pa.g.mois + pa.g.frac
+
+func avancer(v: Dictionary, dt: float) -> void:
+	if not li.vif.has(v.id): garer(v)
+	var w: Dictionary = li.vif[v.id]
+	if w.etat != "route":
+		w.t -= dt
+		if w.t <= 0: depart(v, w)
+		return
+	var cum: PackedFloat32Array = w.cum
+	var i: int = w.i
+	while i < cum.size() - 2 and cum[i + 1] <= w.F: i += 1
+	w.i = i
+	var va: float = minf(minf(w.inf.vmax / 3.6, w.vl), sqrt(1.5 * maxf(0.0, w.fin - w.F)) + 0.3)
+	var vm: PackedFloat32Array = w.vm
+	for k in range(maxi(0, i - 6), cum.size()):
+		var d: float = cum[k] - w.F
+		if d > 500.0: break
+		if d < -w.inf.long: continue
+		if vm[k] < 200.0: va = minf(va, sqrt(vm[k] * vm[k] + 1.5 * maxf(0.0, d)))
+	# le train de devant, sur la meme voie
+	for o in pa.g.vehicules:
+		if o.id == v.id or not o.has("cons") or o.ligne != v.ligne: continue
+		var z: Dictionary = li.vif.get(o.id, {})
+		if z.get("etat", "") == "route" and z.vers == w.vers and z.rang < w.rang: va = minf(va, sqrt(1.5 * maxf(0.0, z.F - z.inf.long - 60.0 - w.F)))
+	var m: float = w.inf.masse + v.q * 0.08
+	var ac := clampf(w.inf.pw / (m * maxf(w.sp, 3.0)), 0.06, 1.1)
+	w.sp = minf(va, w.sp + ac * dt) if w.sp < va else maxf(va, w.sp - 1.5 * dt)
+	w.F += w.sp * dt
+	if w.F < w.fin - 0.05: return
+	w.F = w.fin
+	for q in w.voies: _lacher(q)
+	w.voies = []
+	li._arrivee(v, w)
+	w.t = 10.0 + v.get("mvt", 0.0) * 0.04
+
+func point_a(w: Dictionary, f: float) -> Vector3:
+	var p: PackedVector3Array = w.p
+	var c: PackedFloat32Array = w.cum
+	f = clampf(f, 0.0, c[c.size() - 1])
+	var i := clampi(c.bsearch(f) - 1, 0, p.size() - 2)
+	return p[i].lerp(p[i + 1], clampf((f - c[i]) / maxf(0.01, c[i + 1] - c[i]), 0, 1))
+
+## --- dessin ---
+class Maille:
+	var P_ := PackedVector3Array(); var N := PackedVector3Array(); var C := PackedColorArray(); var I := PackedInt32Array()
+	func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, k: Color) -> void:
+		var n := (c - a).cross(b - a)
+		if n.length_squared() < 1e-10: n = (d - a).cross(c - a)
+		n = n.normalized()
+		var o := P_.size()
+		P_.append(a); P_.append(b); P_.append(c); P_.append(d)
+		for i in 4: N.append(n); C.append(k)
+		I.append_array(PackedInt32Array([o, o + 1, o + 2, o, o + 2, o + 3]))
+	func fini() -> ArrayMesh:
+		var m := ArrayMesh.new()
+		if P_.is_empty(): return m
+		var t := []; t.resize(Mesh.ARRAY_MAX)
+		t[Mesh.ARRAY_VERTEX] = P_; t[Mesh.ARRAY_NORMAL] = N; t[Mesh.ARRAY_COLOR] = C; t[Mesh.ARRAY_INDEX] = I
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
+		return m
+	## bande le long de la voie : profil [cote, hauteur], du cote gauche au cote droit
+	func bande(A: Vector3, B: Vector3, ta: Vector3, tb: Vector3, prof: Array, k: Color) -> void:
+		for q in prof.size() - 1:
+			var u: Array = prof[q]; var v: Array = prof[q + 1]
+			quad(A + ta * u[0] + Vector3(0, u[1], 0), B + tb * u[0] + Vector3(0, u[1], 0), B + tb * v[0] + Vector3(0, v[1], 0), A + ta * v[0] + Vector3(0, v[1], 0), k)
+
+static func _c(h: String) -> Color: return Color(Color(h).srgb_to_linear(), 1.0)
+const BALLAST := [[-1.75, -0.02], [1.75, -0.02]]
+const RAIL_G := [[-0.8, 0.12], [-0.8, 0.34], [-0.68, 0.34], [-0.68, 0.12]]
+const RAIL_D := [[0.68, 0.12], [0.68, 0.34], [0.8, 0.34], [0.8, 0.12]]
+
+func _noeud(cle: String, m: ArrayMesh) -> void:
+	_effacer(cle)
+	if m.get_surface_count() == 0: return
+	m.surface_set_material(0, jeu.monde.mat_arbre)
+	var i := MeshInstance3D.new()
+	i.mesh = m
+	i.extra_cull_margin = 4.0
+	add_child(i)
+	objets[cle] = [i]
+func _effacer(cle: String) -> void:
+	for n in objets.get(cle, []):
+		if n is RID: RenderingServer.free_rid(n)
+		else: n.queue_free()
+	objets.erase(cle)
+
+func _dessiner_gare(g: Dictionary) -> void:
+	var m := Maille.new()
+	var d := axe(g)
+	var D := Vector3(d.x, 0, d.y); var S := Vector3(-d.y, 0, d.x)
+	var O := Vector3(g.x, g.y, g.z)
+	var dm := demi(g)
+	# terre-plein aux bords adoucis
+	var x1 := LONG / 2.0 + 4.0; var z0 := -dm - 9.0; var z1 := dm + 40.0
+	var bas := g.y as float
+	for u in range(-64, 65, 16):
+		for v in [z0, 0.0, z1 * 0.5, z1]: bas = minf(bas, haut(g.x + d.x * u + S.x * v, g.z + d.y * u + S.z * v))
+	bas = bas - g.y - 1.5
+	var herbe := _c("8fae5d"); var pave := _c("dccfae"); var gravier := _c("b29b7c")
+	var T := func(u: float, v: float, y: float) -> Vector3: return O + D * u + S * v + Vector3(0, y, 0)
+	m.quad(T.call(-x1, z0, -0.06), T.call(x1, z0, -0.06), T.call(x1, dm + 5.5, -0.06), T.call(-x1, dm + 5.5, -0.06), gravier)
+	m.quad(T.call(-x1, dm + 5.5, -0.1), T.call(x1, dm + 5.5, -0.1), T.call(x1, z1, -0.1), T.call(-x1, z1, -0.1), pave)
+	var e := -bas * 1.1
+	var R := [[-x1, z0, -x1 - e, z0 - e], [x1, z0, x1 + e, z0 - e], [x1, z1, x1 + e, z1 + e], [-x1, z1, -x1 - e, z1 + e]]
+	for i in 4:
+		var a: Array = R[i]; var b: Array = R[(i + 1) % 4]
+		m.quad(T.call(a[2], a[3], bas), T.call(b[2], b[3], bas), T.call(b[0], b[1], -0.06), T.call(a[0], a[1], -0.06), herbe)
+	for k in int(g.n):
+		var a := _sur_quai(g, k, -1); var b := _sur_quai(g, k, 1)
+		for q in 10:
+			var u := a.lerp(b, q / 10.0); var v := a.lerp(b, (q + 1) / 10.0)
+			m.bande(u, v, S, S, RAIL_G, _c("d3d9e0"))
+			m.bande(u, v, S, S, RAIL_D, _c("d3d9e0"))
+	_noeud("g%d" % g.id, m.fini())
+	# le batiment et les quais d'origine
+	var reg: String = li.villes[li.ville_en(g.x, g.z, 1e9)].reg
+	var f := "g_%s%d%d" % [reg if li.sim.formes.has("g_" + reg + "21") else "idf", int(g.n), int(g.style)]
+	for q in [[0, 0.0, 700.0], [1, 700.0, 0.0]]:
+		var i := RenderingServer.instance_create2(li._forme(f, q[0]), get_world_3d().scenario)
+		RenderingServer.instance_geometry_set_material_override(i, jeu.monde.mat_modele.get_rid())
+		RenderingServer.instance_geometry_set_shader_parameter(i, "teinte", Vector4(1, 1, 1, 1))
+		RenderingServer.instance_geometry_set_shader_parameter(i, "fuseau", Vector4(0, 0, 1, 1))
+		RenderingServer.instance_geometry_set_visibility_range(i, q[1], q[2], 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+		RenderingServer.instance_set_transform(i, Transform3D(Basis(D, Vector3.UP, S), O))
+		objets["g%d" % g.id].append(i)
+
+func _dessiner_voie(v: Dictionary) -> void:
+	var cle := "v%d" % v.id
+	_effacer(cle)
+	var A: Dictionary = li.arret(v.a); var B: Dictionary = li.arret(v.b)
+	if A.is_empty() or B.is_empty(): return
+	var tout := []
+	for q in [[A, v.ca], [B, v.cb]]:
+		for k in int(q[0].n): tout.append([_gorge(q[0], k, q[1]), true])
+	tout.append([points(v), false])
+	var L := []
+	for t in tout:
+		var p: PackedVector3Array = t[0]
+		# morceaux de 40 points : le telephone ne dessine que ce qu'il voit
+		var i := 0
+		while i < p.size() - 1:
+			var j := mini(p.size() - 1, i + 40)
+			var m := Maille.new()
+			_ruban(m, p, i, j, t[1], v)
+			var am := m.fini()
+			if am.get_surface_count():
+				am.surface_set_material(0, jeu.monde.mat_arbre)
+				var n := MeshInstance3D.new()
+				n.mesh = am
+				n.visibility_range_end = 14000.0
+				add_child(n)
+				L.append(n)
+			i = j
+	objets[cle] = L
+	trav_ou = Vector3(1e9, 0, 0)
+
+func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary) -> void:
+	var gravier := _c("b29b7c"); var fer := _c("d3d9e0"); var herbe := _c("8fae5d"); var pierre := _c("c9bfa8"); var ombre := _c("a89c86"); var noir := _c("17191b"); var bois := _c("a87452")
+	var n := p.size()
+	var cum := 0.0
+	for i in range(1, i0 + 1): cum += p[i].distance_to(p[i - 1])
+	var hs := PackedFloat32Array(); var rs := PackedByteArray()
+	for i in n:
+		if i < i0 - 1 or i > i1 + 1: hs.append(0.0); rs.append(0)
+		else: hs.append(p[i].y - haut(p[i].x, p[i].z)); rs.append(drap(p[i].x, p[i].z) & 2)
+	for i in range(i0, i1):
+		var a := p[i]; var b := p[i + 1]
+		var ta := _cote_de(p, i); var tb := _cote_de(p, i + 1)
+		var l := a.distance_to(b)
+		var e0 := hs[i]; var e1 := hs[i + 1]
+		var e := maxf(e0, e1)
+		if minf(e0, e1) < -0.9 and not plat:
+			# sous la terre : galerie de pierre tant que la colline n'a pas tout recouvert
+			if maxf(e0, e1) > -9.0: _voute(m, a, b, ta, tb, pierre, ombre)
+			if hs[maxi(0, i - 1)] >= -0.9 and i > 0 and e1 < e0: _entree(m, a, ta, (b - a).normalized(), pierre, noir)
+			if i + 2 < n and hs[i + 2] >= -0.9 and e0 < e1: _entree(m, b, tb, (a - b).normalized(), pierre, noir)
+			cum += l
+			continue
+		var pont := not plat and (e > 5.2 or rs[i] and e > 0.9 or a.y - e0 < 0.4 or b.y - e1 < 0.4)
+		if pont:
+			m.bande(a, b, ta, tb, [[-2.7, -1.5], [-2.9, 0.75], [-2.55, 0.85], [-2.5, 0.0], [2.5, 0.0], [2.55, 0.85], [2.9, 0.75], [2.7, -1.5]], pierre)
+			m.bande(a, b, ta, tb, [[2.7, -1.5], [-2.7, -1.5]], ombre)
+			m.bande(a, b, ta, tb, [[-1.7, 0.05], [1.7, 0.05]], gravier)
+			if e > 4.0:
+				# arches arrondies tous les 18 m
+				var s0 := fmod(cum, 18.0); var hm := maxf(e, 3.0) - 1.4
+				var mont := minf(hm * 0.75, 7.0)
+				var ar := func(s: float) -> float:
+					var t := clampf(absf(s / 18.0 - 0.5) * 2.0, 0.0, 1.0)
+					return -1.5 - 0.7 - mont * (1.0 - sqrt(maxf(0.0, 1.0 - minf(1.0, t * 1.12) ** 2)))
+				var N := 4
+				for q in N:
+					var u := float(q) / N; var w := float(q + 1) / N
+					var y0: float = ar.call(fmod(s0 + l * u, 18.0)); var y1: float = ar.call(fmod(s0 + l * w, 18.0))
+					var A := a.lerp(b, u); var B := a.lerp(b, w); var tA := ta.lerp(tb, u); var tB := ta.lerp(tb, w)
+					for s in [-1.0, 1.0]:
+						var c := A + tA * 2.45 * s; var d := B + tB * 2.45 * s
+						if s < 0: m.quad(c + Vector3(0, y0, 0), d + Vector3(0, y1, 0), d + Vector3(0, -1.45, 0), c + Vector3(0, -1.45, 0), pierre)
+						else: m.quad(c + Vector3(0, -1.45, 0), d + Vector3(0, -1.45, 0), d + Vector3(0, y1, 0), c + Vector3(0, y0, 0), pierre)
+					m.quad(A + tA * 2.45 + Vector3(0, y0, 0), B + tB * 2.45 + Vector3(0, y1, 0), B - tB * 2.45 + Vector3(0, y1, 0), A - tA * 2.45 + Vector3(0, y0, 0), ombre)
+				# une pile ronde a chaque pied d'arche
+				if s0 + l >= 18.0 or cum < 0.1:
+					var c := a.lerp(b, clampf((18.0 - s0) / l, 0, 1))
+					var bas := minf(haut(c.x, c.z), c.y - 3.0) - 1.5
+					if not drap(c.x, c.z) & 2 or e > 9.0:
+						for q in 12:
+							var u := q * TAU / 12.0; var w := (q + 1) * TAU / 12.0
+							var f := (b - a).normalized(); f.y = 0
+							var k := func(t: float, r: float, y: float) -> Vector3: return Vector3(c.x, y, c.z) + f * cos(t) * 1.15 * r + ta * sin(t) * 2.5 * r
+							m.quad(k.call(u, 1.18, bas), k.call(w, 1.18, bas), k.call(w, 0.95, c.y - 2.0), k.call(u, 0.95, c.y - 2.0), pierre if q % 2 else ombre)
+		else:
+			m.bande(a, b, ta, tb, [[-2.6, -0.62], [-1.75, -0.02]], gravier)
+			m.bande(a, b, ta, tb, BALLAST, gravier)
+			m.bande(a, b, ta, tb, [[1.75, -0.02], [2.6, -0.62]], gravier)
+			if rs[i] and e < 0.9 and not plat: m.bande(a, b, ta, tb, [[-3.0, -0.1], [-2.6, 0.22], [2.6, 0.22], [3.0, -0.1]], bois)
+			elif not plat:
+				var ga := maxf(0.4, e0) + 1.6; var gb := maxf(0.4, e1) + 1.6
+				for s in [-1.0, 1.0]:
+					var A := a + ta * 2.6 * s + Vector3(0, -0.62, 0); var B := b + tb * 2.6 * s + Vector3(0, -0.62, 0)
+					var c := a + ta * (2.6 + ga * 1.25) * s + Vector3(0, -ga, 0); var d := b + tb * (2.6 + gb * 1.25) * s + Vector3(0, -gb, 0)
+					if s < 0: m.quad(c, d, B, A, herbe)
+					else: m.quad(A, B, d, c, herbe)
+		m.bande(a, b, ta, tb, RAIL_G, fer)
+		m.bande(a, b, ta, tb, RAIL_D, fer)
+		if v.elec: m.bande(a, b, ta, tb, [[-0.05, 6.25], [0.05, 6.25]], noir)
+		cum += l
+
+func _cote_de(p: PackedVector3Array, i: int) -> Vector3:
+	var d := p[mini(p.size() - 1, i + 1)] - p[maxi(0, i - 1)]
+	d.y = 0
+	d = d.normalized()
+	return Vector3(-d.z, 0, d.x)
+
+func _voute(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, c: Color, c2: Color) -> void:
+	var prof := [[-4.2, -2.0], [-4.2, 2.6]]
+	for q in range(1, 8): prof.append([-4.2 * cos(q * PI / 8), 2.6 + 4.2 * sin(q * PI / 8)])
+	prof.append_array([[4.2, 2.6], [4.2, -2.0]])
+	for q in prof.size() - 1: m.bande(a, b, ta, tb, [prof[q], prof[q + 1]], c if q % 2 else c2)
+
+func _entree(m: Maille, a: Vector3, t: Vector3, d: Vector3, c: Color, noir: Color) -> void:
+	# mur de tete arrondi, et l'ouverture sombre
+	d.y = 0
+	var o := a - d * 0.6
+	var N := 16
+	for q in N:
+		var u := PI - q * PI / N; var w := PI - (q + 1) * PI / N
+		var ext := func(k: float) -> Vector3: return o + t * cos(k) * 5.6 + Vector3(0, 1.4 + sin(k) * 7.4, 0)
+		var inn := func(k: float) -> Vector3: return o + t * cos(k) * 3.1 + Vector3(0, 2.6 + sin(k) * 3.1, 0)
+		m.quad(inn.call(u), inn.call(w), ext.call(w), ext.call(u), c)
+		m.quad(ext.call(u), ext.call(w), ext.call(w) + d * 1.6, ext.call(u) + d * 1.6, c)
+		m.quad(o + Vector3(0, 2.6, 0) + d * 0.9, o + Vector3(0, 2.6, 0) + d * 0.9, inn.call(w) + d * 0.9, inn.call(u) + d * 0.9, noir)
+		m.quad(inn.call(w), inn.call(u), inn.call(u) + d, inn.call(w) + d, noir)
+	for s in [-1.0, 1.0]:
+		var x := [o + t * 3.1 * s + Vector3(0, -1.5, 0), o + t * 5.6 * s + Vector3(0, -1.5, 0), o + t * 5.6 * s + Vector3(0, 1.4, 0), o + t * 3.1 * s + Vector3(0, 2.6, 0)]
+		if s > 0: m.quad(x[0], x[1], x[2], x[3], c)
+		else: m.quad(x[1], x[0], x[3], x[2], c)
+	m.quad(o - t * 3.1 + d * 0.9 + Vector3(0, -1.5, 0), o + t * 3.1 + d * 0.9 + Vector3(0, -1.5, 0), o + t * 3.1 + d * 0.9 + Vector3(0, 2.6, 0), o - t * 3.1 + d * 0.9 + Vector3(0, 2.6, 0), noir)
+
+## traverses : seulement autour du regard
+func traverser(c: Vector3, dist: float) -> void:
+	if traverses == null:
+		traverses = MultiMesh.new()
+		traverses.transform_format = MultiMesh.TRANSFORM_3D
+		RenderingServer.multimesh_set_mesh(traverses.get_rid(), li._forme("traverse", 1))
+		var i := MultiMeshInstance3D.new()
+		i.material_override = jeu.monde.mat_arbre
+		i.multimesh = traverses
+		i.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
+		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(i)
+	if dist > 420.0:
+		traverses.visible_instance_count = 0
+		trav_ou = Vector3(1e9, 0, 0)
+		return
+	if trav_ou.distance_to(c) < 60.0: return
+	trav_ou = c
+	var T := []
+	var R := []
+	for v in pa.g.voies:
+		var A: Dictionary = li.arret(v.a); var B: Dictionary = li.arret(v.b)
+		R.append(points(v))
+		for q in [[A, v.ca], [B, v.cb]]: for k in int(q[0].n): R.append(_gorge(q[0], k, q[1]))
+	for g in pa.g.gares: for k in int(g.n): R.append(PackedVector3Array([_sur_quai(g, k, -1), _sur_quai(g, k, 1)]))
+	for p in R:
+		var reste := 0.4
+		for i in p.size() - 1:
+			var a: Vector3 = p[i]; var b: Vector3 = p[i + 1]
+			var l := a.distance_to(b)
+			if a.distance_to(c) > 260.0 + l: reste = 0.4; continue
+			var d := (b - a) / l
+			var s := Vector3(-d.z, 0, d.x).normalized()
+			while reste < l:
+				var q := a + d * reste
+				if q.distance_to(c) < 260.0: T.append(Transform3D(Basis(d, s.cross(d), s), q + Vector3(0, 0.12, 0)))
+				reste += 0.9
+			reste -= l
+	if traverses.instance_count < T.size(): traverses.instance_count = T.size() + 400
+	for i in T.size(): traverses.set_instance_transform(i, T[i])
+	traverses.visible_instance_count = T.size()
+
+func reprendre() -> void:
+	for k in objets.keys(): _effacer(k)
+	occ.clear(); sens.clear()
+	trav_ou = Vector3(1e9, 0, 0)
+	for g in pa.g.gares: _occuper(g); _dessiner_gare(g)
+	for v in pa.g.voies: _dessiner_voie(v)
+	for v in pa.g.vehicules: if v.has("cons"): garer(v)
+
+func supprimer_gare(g: Dictionary) -> void:
+	for v in pa.g.voies.duplicate(): if v.a == g.id or v.b == g.id: supprimer_voie(v)
+	_effacer("g%d" % g.id)
+	pa.g.gares.erase(g)
+func supprimer_voie(v: Dictionary) -> void:
+	_effacer("v%d" % v.id)
+	pa.g.voies.erase(v)
+	trav_ou = Vector3(1e9, 0, 0)
+	for t in pa.g.vehicules:
+		if t.has("cons") and li.vif.get(t.id, {}).get("etat", "") == "route":
+			li._cacher(t.id)
+			liberer(t)
+			garer(t)
+
+func entretien() -> void:
+	# voies, gares, par mois
+	var l := 0.0; var c := 0.0
+	for v in pa.g.voies: l += v.long * (1.6 if v.elec else 1.0) * (1.0 + 0.5 * v.type)
+	for g in pa.g.gares: c += prix_gare(g) * 0.012 / 12.0
+	if l > 0: pa.payer(l * 3.2 / 12.0 * li.ech_mois, "track")
+	if c > 0: pa.payer(c * li.ech_mois, "stations")

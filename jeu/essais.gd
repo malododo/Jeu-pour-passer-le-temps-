@@ -49,6 +49,7 @@ func _interface() -> void:
 		await photo("ui-" + ("reglages2" if k == "reglages" else k))
 		jeu.cadre.fermer()
 	await _transports()
+	await _trains()
 	# la partie se garde et se retrouve
 	var g0: Dictionary = jeu.partie.g
 	for i in 14: jeu.partie._mois()
@@ -70,7 +71,9 @@ func _couler(mois: int) -> void:
 	# le temps passe vite, sans dessin
 	for i in int(mois * jeu.partie.DUREE_MOIS / 0.25):
 		for v in jeu.partie.g.vehicules:
-			for k in 5: jeu.li._avancer(v, 0.05)
+			for k in 5:
+				if v.has("cons"): jeu.li.rail.avancer(v, 0.05)
+				else: jeu.li._avancer(v, 0.05)
 		jeu.partie.g.frac = fmod(i * 0.25 / jeu.partie.DUREE_MOIS, 1.0)
 		if i and i % int(jeu.partie.DUREE_MOIS / 0.25) == 0: jeu.partie._mois()
 
@@ -139,6 +142,65 @@ func _transports() -> void:
 	await photo("ui-vehicules2")
 	jeu.cadre.fermer()
 
+func _trains() -> void:
+	# une liaison en train, comme le joueur la fait
+	var g: Dictionary = jeu.partie.g
+	while not jeu.li.rail.pret: await get_tree().process_frame
+	g.niveau = 3
+	g.argent = 9e7
+	for q in [["Paris", "Versailles"], ["Nice", "Cannes"], ["Lyon", "Vienne"]]:
+		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("VILLE absente ", q); continue
+		jeu.outils.mode = "rail"
+		jeu.outils.prendre("link")
+		jeu.outils.ex_a = _iv(q[0])
+		var t := Time.get_ticks_msec()
+		jeu.outils.planifier(_iv(q[0]), _iv(q[1]))
+		while jeu.outils.calcul: await get_tree().process_frame
+		var p: Dictionary = jeu.outils.plan
+		print("TRAIN %s-%s : %s %s, %d ms" % [q[0], q[1], p.ok, p.pourquoi, Time.get_ticks_msec() - t])
+		if not p.ok: continue
+		if p.has("voie"): print("  voie %.0f m, ponts %.0f, tunnels %.0f, rayon mini %.0f, prix %.0f" % [p.voie.long, p.voie.pont, p.voie.tunnel, p.voie.rayon, p.prix])
+		await attendre()
+		await photo("rail-%s-plan" % q[0])
+		jeu.outils.confirmer()
+		jeu.cadre.fermer()
+		var G: Dictionary = g.gares[-2]
+		var ang: float = G.ang
+		await vue("rail-%s-gare" % q[0], G.x, G.z, 210.0, 0.6 - ang)
+		await vue("rail-%s-gare2" % q[0], G.x, G.z, 620.0, 0.6 - ang)
+		var L: PackedVector3Array = jeu.li.rail.points(g.voies[-1])
+		# le plus haut pont, l'entree d'un tunnel, une courbe
+		var hp := 0; var he := 0.0; var tu := -1; var pn := -1
+		for i in L.size():
+			var e: float = L[i].y - jeu.li.rail.haut(L[i].x, L[i].z)
+			if e > he: he = e; hp = i
+			if e < -3.0 and tu < 0: tu = i
+			if jeu.li.rail.drap(L[i].x, L[i].z) & 2 and e < 0.8 and pn < 0 and i > 10: pn = i
+		for r in [["pont", hp], ["tunnel", maxi(0, tu - 3)], ["passage", pn], ["milieu", L.size() / 2]]:
+			if r[1] <= 0: continue
+			var c: Vector3 = L[r[1]]
+			await vue("rail-%s-%s" % [q[0], r[0]], c.x, c.z, 150.0, 0.7)
+		var tr: Dictionary = g.vehicules[-1]
+		for i in 4000:
+			jeu.li.rail.avancer(tr, 0.05)
+			if jeu.li.vif[tr.id].get("F", 0.0) > 700.0 and jeu.li.vif[tr.id].etat == "route": break
+		var pt: Array = jeu.li.position_de(tr)
+		if pt.size(): await vue("rail-%s-train" % q[0], pt[0].x, pt[0].z, 110.0, 0.9)
+	jeu.panneaux.boutique_l = g.lignes[-1]
+	jeu.panneaux.ouvrir("boutique")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-boutique-train")
+	jeu.panneaux.ligne = g.lignes[-1]
+	jeu.panneaux.vue_l = "b"
+	jeu.panneaux.ouvrir("fiche_ligne")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-ligne-train")
+	for k in ["station", "rail", "demolish", "stop"]:
+		jeu.outils.prendre(k)
+		for i in 5: await get_tree().process_frame
+		await photo("ui-outil-" + k)
+	jeu.cadre.fermer()
+
 ## toutes les villes : une ligne se construit, et deux villes voisines se relient
 func _reseau() -> void:
 	while not jeu.li.re.pret: await get_tree().process_frame
@@ -158,6 +220,39 @@ func _reseau() -> void:
 		if not q.ok: ko2.append("%s-%s" % [jeu.li.villes[i].nom, jeu.li.villes[bv].nom])
 		n += 1
 	print("LIGNES %d villes : %d sans ligne %s ; %d sans liaison %s ; %d ms en moyenne, pire %d" % [n, ko.size(), ko.slice(0, 20), ko2.size(), ko2.slice(0, 20), tms / n, pire])
+	# le train : chaque ville de rang 0 a 2 vers sa voisine de meme rang
+	while not jeu.li.rail.pret: await get_tree().process_frame
+	var V := []
+	for i in jeu.li.villes.size(): if jeu.li.villes[i].rang <= 2: V.append(i)
+	var bon := 0; var tt := 0; var pt := 0; var rk := []; var lon := 0.0; var po := 0.0; var tu := 0.0; var ray := []
+	for i in V:
+		var bv := -1; var bd := 1e9
+		for j in V:
+			var d := Vector2(jeu.li.villes[i].x - jeu.li.villes[j].x, jeu.li.villes[i].z - jeu.li.villes[j].z).length()
+			if j != i and d < bd and d > 1500.0: bd = d; bv = j
+		if bv < 0: continue
+		var t := Time.get_ticks_msec()
+		var p: Dictionary = jeu.li.rail.plan_express(i, bv)
+		t = Time.get_ticks_msec() - t
+		tt += t; pt = maxi(pt, t)
+		if p.has("voie"):
+			bon += 1
+			lon += p.voie.long; po += p.voie.pont; tu += p.voie.tunnel; ray.append(int(p.voie.rayon))
+		else: rk.append("%s-%s : %s" % [jeu.li.villes[i].nom, jeu.li.villes[bv].nom, p.pourquoi])
+	ray.sort()
+	print("RAIL %d liaisons sur %d ; %.0f km, ponts %.1f %%, tunnels %.1f %% ; rayons %s ; %d ms en moyenne, pire %d ; refus %s" % [bon, V.size(), lon / 1000.0, 100.0 * po / maxf(1, lon), 100.0 * tu / maxf(1, lon), ray.slice(0, 12), tt / maxi(1, V.size()), pt, rk.slice(0, 25)])
+	# trois trains sur une voie simple : personne ne reste bloque
+	for q in [["Paris", "Versailles"], ["Nice", "Cannes"]]:
+		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
+		jeu.partie.g.argent = 5e7
+		jeu.li.reprendre()
+		var p: Dictionary = jeu.li.rail.plan_express(_iv(q[0]), _iv(q[1]))
+		if not p.ok: print("PAS DE TRAIN ", q, p.pourquoi); continue
+		var l: Dictionary = jeu.li.rail.construire_express(p)
+		while jeu.li.rail.place_pour(l) and jeu.li.vehicules_de(l.id).size() < 3: jeu.li.rail.acheter(l, p.cons)
+		var a0: float = jeu.partie.g.argent
+		_couler(24)
+		print("TRAINS ", q, " ", _bilan(l), " ; deux ans : ", roundi(jeu.partie.g.argent - a0), " ; etats ", jeu.li.vehicules_de(l.id).map(func(v): return [jeu.li.vif[v.id].etat, jeu.li.vif[v.id].get("msg", "")]))
 	# rentable ? deux ans de quelques lignes
 	for v in ["Paris", "Nice", "Lyon", "Rambouillet"]:
 		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})

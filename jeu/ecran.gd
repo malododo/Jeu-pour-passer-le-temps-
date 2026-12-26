@@ -212,7 +212,7 @@ func _reseau() -> void:
 	var g: Dictionary = jeu.partie.g
 	var tous: bool = u.outil in ["ligne", "demolish", "stop"]
 	if jeu.papier < 0.5 and (jeu.dist < 2600.0 or tous and jeu.dist < 6000.0):
-		for a in g.arrets:
+		for a in jeu.li.tous():
 			var p := Vector3(a.x, a.y + 1.5, a.z)
 			if c.is_position_behind(p): continue
 			var e := c.unproject_position(p)
@@ -222,7 +222,7 @@ func _reseau() -> void:
 			draw_circle(e, r + 2.0, ENCRE, true, -1, true)
 			draw_circle(e, r, OR if i >= 0 else CREME, true, -1, true)
 			if i >= 0: _txt(e, str(i + 1), 11, ENCRE, true)
-			elif jeu.dist < 330.0: _txt(e + Vector2(0, -16), String(a.nom).get_slice(" · ", 1), 11, CREME, true, true)
+			elif jeu.dist < 330.0: _txt(e + Vector2(0, -16), P.court(String(a.nom)), 11, CREME, true, true)
 		if u.plan.has("S"):
 			for s in u.plan.S:
 				var p: Vector3 = s.p if s.has("p") else Vector3(s.x, s.y, s.z)
@@ -230,6 +230,21 @@ func _reseau() -> void:
 				var e := c.unproject_position(p)
 				draw_circle(e, 8.0, ENCRE, true, -1, true)
 				draw_circle(e, 6.0, GAZ, true, -1, true)
+	if u.plan.has("voie") and jeu.papier < 0.5:
+		var t := PackedVector2Array()
+		for p in u.plan.voie.pts:
+			if c.is_position_behind(p): continue
+			t.append(c.unproject_position(p + Vector3(0, 2, 0)))
+		if t.size() > 1:
+			draw_polyline(t, ENCRE, 7.0, true)
+			draw_polyline(t, OR, 4.0, true)
+	if u.plan.has("gares"):
+		for s in u.plan.gares:
+			var p := Vector3(s.x, s.y, s.z)
+			if c.is_position_behind(p): continue
+			var e := c.unproject_position(p)
+			draw_circle(e, 9.0, ENCRE, true, -1, true)
+			draw_circle(e, 7.0, OR, true, -1, true)
 	for b in jeu.li.bulles:
 		if c.is_position_behind(b[0]) or jeu.dist > 2600.0: continue
 		var e := c.unproject_position(b[0]) - Vector2(0, b[2] * 22.0)

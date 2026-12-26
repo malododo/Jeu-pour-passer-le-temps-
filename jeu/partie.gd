@@ -33,7 +33,7 @@ var der_sauve := -1
 var retenue := false       # une fenetre est ouverte : le temps attend
 
 func vide() -> Dictionary:
-	return {"version": 1, "nom": "Compagnie", "comp": "plm", "couleur": "#2f5a3a", "mode": "histoire", "diff": 1, "argent": 120000.0, "emprunt": 0.0, "mois": 0, "frac": 0.0, "xp": 0.0, "niveau": 1, "voyageurs": 0, "chapitre": 0, "objectifs": {}, "an": {"plus": {}, "moins": {}}, "an_avant": {"plus": {}, "moins": {}}, "hist": [], "notifs": [], "lignes": [], "vehicules": [], "arrets": [], "renouveler": false, "camera": [], "suivant": 1}
+	return {"version": 1, "nom": "Compagnie", "comp": "plm", "couleur": "#2f5a3a", "mode": "histoire", "diff": 1, "argent": 120000.0, "emprunt": 0.0, "mois": 0, "frac": 0.0, "xp": 0.0, "niveau": 1, "voyageurs": 0, "chapitre": 0, "objectifs": {}, "an": {"plus": {}, "moins": {}}, "an_avant": {"plus": {}, "moins": {}}, "hist": [], "notifs": [], "lignes": [], "vehicules": [], "arrets": [], "gares": [], "voies": [], "renouveler": false, "camera": [], "suivant": 1}
 
 func nouvelle(o: Dictionary) -> void:
 	g = vide()
@@ -135,7 +135,10 @@ func reprendre() -> bool:
 	for k in j: g[k] = j[k]
 	for k in ["mois", "niveau", "voyageurs", "chapitre", "diff", "suivant"]: g[k] = int(g[k])
 	# les nombres relus dans le fichier redeviennent des numeros
+	for k in ["gares", "voies"]: if not g.has(k): g[k] = []
 	for a in g.arrets: for k in ["id", "e", "niv"]: a[k] = int(a[k])
+	for a in g.gares: for k in ["id", "n", "niv", "style"]: a[k] = int(a[k])
+	for a in g.voies: for k in ["id", "a", "b", "ca", "cb", "type"]: a[k] = int(a[k])
 	for l in g.lignes:
 		l.id = int(l.id)
 		l.arrets = l.arrets.map(func(x): return int(x))

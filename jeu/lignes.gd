@@ -8,6 +8,7 @@ const TYPES := {"urb": ["Ligne urbaine", 1.0], "peri": ["Ligne périurbaine", 1.
 var ech_mois := 2.5
 var jeu: Node3D
 var pa: Node
+var rail: Node3D
 var re := Reseau.new()
 var sim := {}
 var fiches := {}
@@ -44,51 +45,35 @@ func _ready() -> void:
 	for i in villes.size(): pop[i] = villes[i].pop0
 	ech_mois = pa.DUREE_MOIS / 30.0
 	WorkerThreadPool.add_task(re.charger, true, "reseau")
+	rail = Node3D.new()
+	rail.set_script(load("res://rail.gd"))
+	rail.jeu = jeu
+	rail.li = self
+	rail.pa = pa
+	for q in sim.quais: rail.quais[int(q.n)] = q
+	add_child(rail)
+	WorkerThreadPool.add_task(rail.charger, true, "terrain")
 	pa.nouveau_mois.connect(mois)
 	_poteau()
 
 func _poteau() -> void:
-	# un arret : poteau, disque rond et petit abri arrondi
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var aj := func(m: PrimitiveMesh, t: Transform3D, c: Color):
-		var a := m.get_mesh_arrays()
-		var nb := t.basis.inverse().transposed()
-		for k in a[Mesh.ARRAY_INDEX]:
-			st.set_color(Color(c.srgb_to_linear(), c.a))
-			st.set_normal((nb * a[Mesh.ARRAY_NORMAL][k]).normalized())
-			st.add_vertex(t * a[Mesh.ARRAY_VERTEX][k])
-	var c := CylinderMesh.new()
-	c.top_radius = 0.07; c.bottom_radius = 0.07; c.height = 3.0; c.radial_segments = 8; c.rings = 0
-	aj.call(c, Transform3D(Basis(), Vector3(0, 1.5, 0)), Color("2c3e38"))
-	var d := CylinderMesh.new()
-	d.top_radius = 0.55; d.bottom_radius = 0.55; d.height = 0.12; d.radial_segments = 20; d.rings = 0
-	aj.call(d, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 3.1, 0)), Color("fbf7ec"))
-	d = CylinderMesh.new()
-	d.top_radius = 0.42; d.bottom_radius = 0.42; d.height = 0.16; d.radial_segments = 20; d.rings = 0
-	aj.call(d, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 3.1, 0)), Color("c4431f"))
-	var to := CapsuleMesh.new()
-	to.radius = 0.75; to.height = 3.6; to.radial_segments = 12; to.rings = 3
-	aj.call(to, Transform3D(Basis(Vector3.FORWARD, PI / 2).scaled(Vector3(1, 0.22, 1)), Vector3(2.6, 2.45, 0.5)), Color("1f3b34"))
-	for x in [1.1, 4.1]: aj.call(c, Transform3D(Basis().scaled(Vector3(1, 0.8, 1)), Vector3(x, 1.2, 0.9)), Color("2c3e38"))
-	var ba := CapsuleMesh.new()
-	ba.radius = 0.16; ba.height = 2.6; ba.radial_segments = 8; ba.rings = 2
-	aj.call(ba, Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(2.6, 0.55, 0.75)), Color("a46c3c"))
-	st.index()
-	var m := st.commit()
-	m.surface_set_material(0, jeu.monde.mat_arbre)
+	# l'abribus arrondi du jeu d'origine
 	stop_mm = MultiMesh.new()
 	stop_mm.transform_format = MultiMesh.TRANSFORM_3D
-	stop_mm.mesh = m
+	RenderingServer.multimesh_set_mesh(stop_mm.get_rid(), _forme("arret", 0))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = stop_mm
+	mi.material_override = jeu.monde.mat_arbre
 	mi.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 	add_child(mi)
 
 ## --- acces ---
 func arret(id) -> Dictionary:
 	for a in pa.g.arrets: if int(a.id) == int(id): return a
+	for a in pa.g.gares: if int(a.id) == int(id): return a
 	return {}
+func tous() -> Array: return pa.g.arrets + pa.g.gares
+func cap_de(v: Dictionary) -> float: return rail.infos(v.cons).cap if v.has("cons") else fiches[v.v].cap
 func ligne(id) -> Dictionary:
 	for l in pa.g.lignes: if int(l.id) == int(id): return l
 	return {}
@@ -142,12 +127,12 @@ func poser_arret(q: Dictionary, gratuit := false) -> Dictionary:
 	_maj_arrets()
 	return a
 
-func nouvelle_ligne(ids: Array, boucle := false) -> Dictionary:
+func nouvelle_ligne(ids: Array, boucle := false, mode := "route") -> Dictionary:
 	var n := 1
 	var pris := {}
 	for l in pa.g.lignes: pris[l.nom] = true
 	while pris.has("Ligne %d" % n): n += 1
-	var l := {"id": nouvel_id(), "nom": "Ligne %d" % n, "couleur": COULEURS[(n - 1) % COULEURS.size()], "arrets": ids, "boucle": boucle, "prix": 1.0, "gain": 0.0, "gain_avant": 0.0}
+	var l := {"id": nouvel_id(), "nom": "Ligne %d" % n, "couleur": COULEURS[(n - 1) % COULEURS.size()], "arrets": ids, "boucle": boucle, "mode": mode, "prix": 1.0, "gain": 0.0, "gain_avant": 0.0}
 	pa.g.lignes.append(l)
 	for i in ids: arret(i).servi = true
 	mob_cle = ""
@@ -169,7 +154,10 @@ func acheter(l: Dictionary, modele: String) -> Dictionary:
 
 func vendre(v: Dictionary) -> void:
 	var f: Dictionary = fiches[v.v]
-	pa.g.argent += f.p * maxf(0.15, 0.5 - (pa.an() - v.an) * 0.03)
+	if v.has("cons"):
+		pa.g.argent += rail.infos(v.cons).prix * maxf(0.15, 0.55 - (pa.an() - v.an) * 0.02)
+		rail.liberer(v)
+	else: pa.g.argent += f.p * maxf(0.15, 0.5 - (pa.an() - v.an) * 0.03)
 	_oter_vif(v.id)
 	pa.g.vehicules.erase(v)
 	mob_cle = ""
@@ -185,6 +173,9 @@ func supprimer_ligne(l: Dictionary) -> void:
 	for a in pa.g.arrets:
 		a.servi = false
 		for o in pa.g.lignes: if a.id in o.arrets: a.servi = true
+	for a in pa.g.gares:
+		a.servi = false
+		for o in pa.g.lignes: if a.id in o.arrets: a.servi = true
 	pa.change.emit()
 
 func supprimer_arret(a: Dictionary) -> void:
@@ -193,9 +184,12 @@ func supprimer_arret(a: Dictionary) -> void:
 			l.arrets.erase(a.id)
 			if l.arrets.size() < 2: supprimer_ligne(l)
 			else:
-				for v in vehicules_de(l.id): _oter_vif(v.id)
+				for v in vehicules_de(l.id):
+					if v.has("cons"): rail.liberer(v)
+					_oter_vif(v.id)
 				_tracer(l)
-	pa.g.arrets.erase(a)
+	if a.has("gare"): rail.supprimer_gare(a)
+	else: pa.g.arrets.erase(a)
 	_maj_arrets()
 	mob_cle = ""
 	ver += 1
@@ -209,6 +203,15 @@ func meilleur_bus(tram := false) -> String:
 
 ## --- chemins et traces ---
 func chemin(a: Dictionary, b: Dictionary) -> PackedVector3Array:
+	if a.has("gare"):
+		var o := PackedVector3Array([Vector3(a.x, a.y, a.z)])
+		for q in rail.itineraire(a.id, b.id):
+			var L: PackedVector3Array = rail.points(q[0])
+			if not q[1]: L.reverse()
+			o.append_array(L)
+		if o.size() < 2: return PackedVector3Array()
+		o.append(Vector3(b.x, b.y, b.z))
+		return o
 	var k := "%d>%d" % [a.id, b.id]
 	if not chemins.has(k): chemins[k] = re.chemin({"e": int(a.e), "s": a.s}, {"e": int(b.e), "s": b.s})
 	return chemins[k]
@@ -255,11 +258,11 @@ func _maj_arrets() -> void:
 		var a: Dictionary = L[i]
 		var d := Vector3(a.dx, 0, a.dz)
 		var c := Vector3(-d.z, 0, d.x)
-		stop_mm.set_instance_transform(i, Transform3D(Basis(d, Vector3.UP, c), Vector3(a.x, a.y + 0.14, a.z) + c * (re.largeur(int(a.e)) + 0.7)))
+		stop_mm.set_instance_transform(i, Transform3D(Basis(-d, Vector3.UP, -c), Vector3(a.x, a.y + 0.14, a.z) + c * (re.largeur(int(a.e)) + 1.6)))
 
 ## une partie vient d'etre chargee ou commencee
 func reprendre() -> void:
-	while not re.pret: OS.delay_msec(5)
+	while not re.pret or not rail.pret: OS.delay_msec(5)
 	for id in vif.keys(): _oter_vif(id)
 	for id in traces.keys(): _effacer_trace(id)
 	chemins.clear()
@@ -267,7 +270,8 @@ func reprendre() -> void:
 	for i in villes.size(): pop[i] = pa.g.get("pop", {}).get(villes[i].nom, villes[i].pop0)
 	_maj_arrets()
 	for l in pa.g.lignes: _tracer(l)
-	for v in pa.g.vehicules: vif[v.id] = {"etat": "quai", "t": 1.0 + hasard.randf() * 6.0, "sp": 0.0, "F": 0.0}
+	for v in pa.g.vehicules: if not v.has("cons"): vif[v.id] = {"etat": "quai", "t": 1.0 + hasard.randf() * 6.0, "sp": 0.0, "F": 0.0}
+	rail.reprendre()
 	ver += 1
 
 func garder() -> void:
@@ -282,7 +286,9 @@ func _process(dt: float) -> void:
 		var t: float = dt * pa.vitesse
 		var n := ceili(t / 0.05)
 		for v in pa.g.vehicules:
-			for i in n: _avancer(v, t / n)
+			for i in n:
+				if v.has("cons"): rail.avancer(v, t / n)
+				else: _avancer(v, t / n)
 	_dessiner(dt)
 
 func _depart(v: Dictionary, w: Dictionary) -> void:
@@ -348,12 +354,13 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		var secs := maxf(5.0, (pa.g.mois + pa.g.frac - v.t0) * pa.DUREE_MOIS)
 		var kmh := dist / (secs / 3600.0)
 		var d: Dictionary = sim.diff[int(pa.g.diff)]
-		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / 60.0)) * d.rev * TYPES[genre(l)][1] * l.prix * _bonus(B))
+		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") else TYPES[genre(l)][1]) * l.prix * _bonus(B))
 		pa.g.voyageurs = int(pa.g.voyageurs) + int(v.q)
 		v.gain += gain
 		l.gain += gain
 		pa.gagner(gain, "pax")
 		bulles.append([Vector3(B.x, B.y + 9.0, B.z), "+ " + P.eur(gain), 0.0])
+		v.mvt = v.q
 		v.q = 0.0
 	w.t = 6.0
 	v.k = (int(v.k) + 1) % l.arrets.size()
@@ -400,7 +407,8 @@ func rythme(l: Dictionary) -> Dictionary:
 		len += Vector2(a.x - b.x, a.z - b.z).length() * 1.25
 	else: len *= 2.0
 	var vs := vehicules_de(l.id)
-	var sp := maxf(3.0, fiches[vs[0].v].vmax / 3.6 * 0.6) if vs.size() else 6.0
+	var fer: bool = l.get("mode", "route") == "rail"
+	var sp := maxf(3.0, (rail.infos(vs[0].cons).vmax if fer else fiches[vs[0].v].vmax) / 3.6 * 0.6) if vs.size() else 14.0 if fer else 6.0
 	var cyc := len / sp / 60.0 + n * 0.6 * (1.0 if l.boucle else 2.0)
 	return {"len": len, "att": cyc / vs.size() if vs.size() else 999.0, "n": vs.size(), "aller": len / (1.0 if l.boucle else 2.0) / sp / 60.0}
 
@@ -413,17 +421,18 @@ func habitants() -> void:
 	mob.clear()
 	var parts := {}
 	var tot := {}
-	for a in pa.g.arrets:
+	for a in tous():
 		mob[int(a.id)] = {"pop": 0.0, "cen": 0.0, "tou": 0.0, "v": {}, "q": 0.0, "A": 0.0, "dest": 0}
 		if not a.servi: continue
 		var k: float = 1.0 + 0.25 * a.niv
-		var r1 := 110.0 * k
+		var r0 := (300.0 if a.has("gare") else 55.0) * k
+		var r1 := (700.0 if a.has("gare") else 110.0) * k
 		for gi in range(int((a.x - r1) / 100.0), int((a.x + r1) / 100.0) + 1):
 			for gj in range(int((a.z - r1) / 100.0), int((a.z + r1) / 100.0) + 1):
 				var g := gj * bat_gx + gi
 				if g < 0 or g >= bat_d.size() - 1: continue
 				for b in range(bat_d[g], bat_d[g + 1]):
-					var f := _marche(Vector2(bat[b * 6] - a.x, bat[b * 6 + 1] - a.z).length(), 55.0 * k, r1)
+					var f := _marche(Vector2(bat[b * 6] - a.x, bat[b * 6 + 1] - a.z).length(), r0, r1)
 					if f > 0.0:
 						if not parts.has(b): parts[b] = []
 						parts[b].append([int(a.id), f])
@@ -446,11 +455,11 @@ func habitants() -> void:
 	for t in cv: couv[t] = cv[t] / maxf(1.0, pop[t])
 	for m in sim.marques:
 		if m[4]: continue
-		for a in pa.g.arrets:
+		for a in tous():
 			if absf(a.x - m[1]) < 600 and absf(a.z - m[2]) < 600 and Vector2(a.x - m[1], a.z - m[2]).length() < 600: mob[int(a.id)].tou += 400.0 if String(m[0]).get_slice("~", 0) in ["plage", "port", "cathedrale", "notredame", "tour_fer", "basilique", "chateau", "arenes", "opera", "abbaye"] else 120.0
 	var ry := {}
 	for l in pa.g.lignes: ry[l.id] = rythme(l)
-	for a in pa.g.arrets:
+	for a in tous():
 		var m: Dictionary = mob[int(a.id)]
 		var manque := 1.0
 		var vus := {}
@@ -497,7 +506,7 @@ func mois() -> void:
 	for t in villes.size():
 		var c := couv[t]
 		pop[t] = minf(_plein(t) * 0.98, pop[t] * (1.0015 + 0.0065 * c) + 2.0) if c > 0.02 else minf(_plein(t) * 0.98, pop[t] * 1.001)
-	for a in pa.g.arrets:
+	for a in tous():
 		if not a.servi: continue
 		var m: Dictionary = mob.get(int(a.id), {})
 		if m.is_empty() or m.pop <= 0: continue
@@ -506,7 +515,7 @@ func mois() -> void:
 	var c := 0.0
 	var d: Dictionary = sim.diff[int(pa.g.diff)]
 	for v in pa.g.vehicules:
-		var r: float = fiches[v.v].run / 12.0 * d.run * _age(v) * ech_mois
+		var r: float = (rail.infos(v.cons).run if v.has("cons") else fiches[v.v].run) / 12.0 * d.run * _age(v) * ech_mois
 		c += r
 		v.gain -= r
 		var l := ligne(v.ligne)
@@ -514,6 +523,7 @@ func mois() -> void:
 	if c > 0:
 		pa.payer(c * 0.45, "staff"); pa.payer(c * 0.33, "energy"); pa.payer(c * 0.22, "vmaint")
 	if pa.g.arrets.size(): pa.payer(pa.g.arrets.size() * 10.0 * ech_mois, "stops")
+	rail.entretien()
 	if int(pa.g.mois) % 12 == 0:
 		for o in pa.g.vehicules + pa.g.lignes:
 			o.gain_avant = o.gain
@@ -527,7 +537,7 @@ func _age(v: Dictionary) -> float: return 1.0 + maxf(0.0, (pa.an() - v.an) - 12.
 func servie(nom: String) -> bool:
 	for i in villes.size():
 		if villes[i].nom != nom: continue
-		for a in pa.g.arrets:
+		for a in tous():
 			if a.servi and Vector2(a.x - villes[i].x, a.z - villes[i].z).length() < villes[i].Rs + 90.0: return true
 	return false
 
@@ -626,13 +636,23 @@ func _forme(id: String, d: int) -> RID:
 		formes[k] = m
 	return formes[k]
 
+func _cacher(id) -> void:
+	var w: Dictionary = vif.get(id, {})
+	if w.has("i"):
+		RenderingServer.free_rid(w.i)
+		w.erase("i")
+	for r in w.get("wagons", []): RenderingServer.free_rid(r[0])
+	w.erase("wagons")
 func _oter_vif(id) -> void:
-	if vif.has(id):
-		if vif[id].has("i"): RenderingServer.free_rid(vif[id].i)
-		vif.erase(id)
+	_cacher(id)
+	vif.erase(id)
 
 func position_de(v: Dictionary) -> Array:
 	var w: Dictionary = vif.get(v.id, {})
+	if v.has("cons"):
+		if not w.has("p"): return []
+		var x: Vector3 = rail.point_a(w, w.F); var y: Vector3 = rail.point_a(w, w.F - 12.0)
+		return [x, (x - y).normalized()]
 	if not w.has("p"):
 		var a := arret(v.cur)
 		if a.is_empty(): return []
@@ -653,9 +673,13 @@ func _dessiner(dt: float) -> void:
 	var ech := clampf(h / 420.0, 1.0, 7.0)
 	var vu: bool = jeu.papier < 0.5 and h < 7000.0
 	visible = vu
+	rail.traverser(c if jeu.mode != "carte" else jeu.cible, h if vu else 1e9)
 	for v in pa.g.vehicules:
 		if not vif.has(v.id): continue
 		var w: Dictionary = vif[v.id]
+		if v.has("cons"):
+			_dessiner_train(v, w, c, h, vu)
+			continue
 		var q := position_de(v)
 		if q.is_empty(): continue
 		var d := c.distance_to(q[0])
@@ -686,3 +710,39 @@ func _dessiner(dt: float) -> void:
 	for b in bulles.duplicate():
 		b[2] += dt
 		if b[2] > 2.2: bulles.erase(b)
+
+func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: bool) -> void:
+	if not w.has("p") or not vu or c.distance_to(rail.point_a(w, w.F)) > maxf(2500.0, h * 2.4):
+		_cacher(v.id)
+		return
+	var ech := clampf(h / 900.0, 1.0, 5.0)
+	if not w.has("wagons"):
+		w.wagons = []
+		for id in v.cons:
+			var i := RenderingServer.instance_create2(_forme("v_" + String(id), 1), get_world_3d().scenario)
+			RenderingServer.instance_geometry_set_material_override(i, jeu.monde.mat_modele.get_rid())
+			var f: Dictionary = fiches[id]
+			var k := Color(v.couleur) if f.k == "loco" or f.get("cg", "") == "pax" else Color(f.get("col", "#8a8f93"))
+			RenderingServer.instance_geometry_set_shader_parameter(i, "teinte", Vector4(k.r, k.g, k.b, 1))
+			RenderingServer.instance_geometry_set_shader_parameter(i, "fuseau", Vector4(0, 0, 1, 1))
+			w.wagons.append([i, 1])
+	var o := 0.0
+	var L: float = w.inf.long
+	for n in v.cons.size():
+		var lg: float = fiches[v.cons[n]].len
+		var fa: float = w.F - o; var fb := fa - lg
+		if v.inv:
+			fa = w.F - L + o
+			fb = fa + lg
+		var A: Vector3 = rail.point_a(w, fa); var B: Vector3 = rail.point_a(w, fb)
+		var av := (A - B).normalized()
+		var co := av.cross(Vector3.UP).normalized()
+		var m := (A + B) * 0.5 + Vector3(0, 0.34, 0)
+		var r: Array = w.wagons[n]
+		var niv := 0 if c.distance_to(m) < 150.0 else 1
+		if niv != r[1]:
+			r[1] = niv
+			RenderingServer.instance_set_base(r[0], _forme("v_" + String(v.cons[n]), niv))
+			RenderingServer.instance_geometry_set_material_override(r[0], jeu.monde.mat_modele.get_rid())
+		RenderingServer.instance_set_transform(r[0], Transform3D(Basis(av, co.cross(av) * ech, co * ech), m))
+		o += lg + 0.6

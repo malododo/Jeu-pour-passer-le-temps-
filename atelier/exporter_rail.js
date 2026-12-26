@@ -1,0 +1,15 @@
+// Sort les regles du jeu d'origine : villes et leurs batiments, monuments, industries, vehicules et leurs formes.
+const L=require(process.env.LABO||'/home/claude/test/labo.js'),fs=require('fs'),[,,D,OUT]=process.argv;
+(async()=>{const{pg,err,ferme}=await L.ouvre(D,{w:300,h:200,init:()=>{window.__keepGeo=1;const P=WebGL2RenderingContext.prototype;for(const n of['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])P[n]=function(){}}});
+await pg.evaluate(()=>{const gv=E.geoVide.bind(E);E.geoVide=g=>g?g:gv();(0,eval)('GEO_FREE=function(){}');H13.muet=1;SET.tuto=true;newWorld(1,{name:'x',diff:1});start();G.spd=0});
+const r=await pg.evaluate(()=>{const F=window.__F={},oct=(k,a)=>F[k]=new Uint8Array(a.buffer,a.byteOffset,a.byteLength),o={};
+ const M=[],V=[];let nv=0,ni=0;const pk=(k,f)=>{try{let g=f();if(!g)return M.push([k,0,0,0,0]);const A=q=>g.getAttribute(q).array,oc=(a,k)=>a instanceof Float32Array?a.map(v=>v*k):a,a=g.p?E.pack(g):g.getAttribute?[A('position'),Int8Array.from(oc(A('normal'),127)),Uint8Array.from(oc(A('aC'),255)),g.index.array]:null;if(!a)return M.push([k,0,0,0,0]);V.push(a);M.push([k,nv,a[0].length/3,ni,a[3].length]);nv+=a[0].length/3;ni+=a[3].length}catch(e){M.push([k,0,0,0,0,String(e).slice(0,80)])}};
+ const R0=C7.region.bind(C7);let reg='idf';C7.region=()=>reg;
+ for(reg of['idf','nor','cha','rho','cen','pro','azu','mon','alp'])for(const n of[2,4])for(const st of[1,2]){window.__stObj={x:0,z:0,vp:1,n,len:120,style:st,id:n+st,ang:0,towns:[],inds:[]};pk('g_'+reg+n+st,()=>stationGeo(n,120,st,n+st,st===2?1965:1900))}window.__stObj=null;C7.region=R0;
+ o.quais=[2,4].map(n=>{const s={vp:1,n};return{n,v:Array.from({length:n},(_,k)=>VQ.v(s,k)),demi:VQ.demi(s),q:VQ.quais(s)}});
+ for(const[k,m]of[['traverse',MOD.sleeper],['poteau',MOD.pole],['pile',MOD.pier],['arret',MOD.stop],...Object.keys(MOD.load||{}).map(q=>['c_'+q,MOD.load[q]]),...Object.keys(MOD.depot||{}).filter(q=>/rail|bus/.test(q)).map(q=>['depot_'+q,MOD.depot[q]])]){const g=m&&(m.__geo||m.geo||m.g);o['cle_'+k]=m?Object.keys(m).join():'non';pk(k,()=>g)}
+ o.modeles=M;
+ const p=new Float32Array(nv*3),n=new Int8Array(nv*3),c=new Uint8Array(nv*4),i=new Uint32Array(ni);let a=0,b=0;for(const q of V){p.set(q[0],a*3);n.set(q[1],a*3);c.set(q[2],a*4);i.set(q[3],b);a+=q[0].length/3;b+=q[3].length}oct('vp',p);oct('vn',n);oct('vc',c);oct('vi',i);o.tailles=Object.fromEntries(Object.entries(F).map(([k,v])=>[k,v.length]));
+ return o});
+fs.mkdirSync(OUT,{recursive:true});for(const k in r.tailles){const fd=fs.openSync(OUT+'/'+k+'.bin','w');for(let o=0;o<r.tailles[k];o+=6e6)fs.writeSync(fd,Buffer.from(await pg.evaluate(([k,o])=>{const u=window.__F[k].subarray(o,o+6e6);let s='';for(let i=0;i<u.length;i+=30000)s+=String.fromCharCode.apply(null,u.subarray(i,i+30000));return btoa(s)},[k,o]),'base64'));fs.closeSync(fd)}
+fs.writeFileSync(OUT+'/sim.json',JSON.stringify(r));console.log(r.tailles,r.modeles.filter(m=>!m[2]),r.quais,Object.entries(r).filter(q=>/^cle_/.test(q[0])));console.log(err.slice(0,3));await ferme()})().catch(e=>{console.log(String(e.stack||e).slice(0,1500));process.exit(1)})

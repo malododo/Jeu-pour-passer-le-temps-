@@ -338,3 +338,6 @@ static func nb(n) -> String:
 
 static func eur(n) -> String:
 	return nb(n) + " €"
+
+## nom court d'un arret : sans la ville devant
+static func court(n: String) -> String: return n.get_slice(" · ", 1) if n.contains(" · ") else n
