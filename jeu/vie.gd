@@ -287,6 +287,8 @@ func _gagne(k: String) -> bool:
 		"big": return Array(li.pop).any(func(p): return p >= 30000.0)
 		"renew": return g.renouveles >= 5
 		"y1950": return pa.an() >= 1950
+		"buyr": return g.get("rachats", 0) >= 1
+		"top1": return int(g.mois) > 24 and li.riv.d().get("liste", []).filter(func(R): return R.vivant).all(func(R): return li.riv.valeur_joueur() > li.riv.valeur(R) * 1.5)
 		"lvl5": return g.niveau >= 5
 	return false
 

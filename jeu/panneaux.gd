@@ -544,7 +544,21 @@ func compagnie() -> void:
 				var a: bool = g.trophees.has(t[0])
 				T.append(P.tuile(P.vignette(t[3]), t[1], str(1900 + int(g.trophees[t[0]]) / 12) if a else t[2], func(): pass, not a, 54.0))
 			L = [P.note("%d trophée%s sur %d" % [g.trophees.size(), "s" if g.trophees.size() > 1 else "", jeu.li.vie.TRO.size()]), P.grille(4, T, 9)]
-		_: L = [P.note("Les compagnies rivales ne sont pas encore refaites dans cette version.")]
+		_:
+			var riv: Node3D = jeu.li.riv
+			L.append(P.note("Les autres compagnies se partagent les voyageurs des villes que tu dessers. Plus tu as d’arrêts, plus ta part grandit."))
+			var T := [[riv.valeur_joueur(), {"nom": g.nom + " (toi)", "couleur": g.couleur, "id": -1}, g.lignes.size(), g.vehicules.size()]]
+			for R in riv.d().get("liste", []): if R.vivant: T.append([riv.valeur(R), R, riv.d().lignes.filter(func(l): return l.own == R.id).size(), riv.d().bus.filter(func(b): return b.own == R.id).size()])
+			T.sort_custom(func(x, y): return x[0] > y[0])
+			for i in T.size():
+				var R: Dictionary = T[i][1]
+				var h := [_pastille({"couleur": R.couleur, "nom": "Ligne %d" % (i + 1)}), P.large(P.colonne([P.texte(R.nom, 13, 1, P.T, true), P.texte("Valeur %s, %d ligne%s, %d véhicule%s" % [P.eur(T[i][0]), T[i][2], "s" if T[i][2] > 1 else "", T[i][3], "s" if T[i][3] > 1 else ""], 12, 0, P.S)], 1))]
+				if R.id >= 0:
+					var A: Array = riv.d().arrets.filter(func(q): return q.own == R.id)
+					for b in [P.bouton("Voir", func(): cadre.fermer(); jeu.voir(A[0].x, A[0].z, 700.0), 2, A.is_empty(), 32), P.bouton("Racheter, " + P.eur(riv.prix(R)), func(): if riv.racheter(R): jeu.dire(R.nom + " est à toi", "bon"); compagnie(), 2, g.argent < riv.prix(R), 32)]:
+						b.size_flags_horizontal = Control.SIZE_SHRINK_END
+						h.append(b)
+				L.append(P.rangee(h, 9))
 	var ed := P.nu(func(): demander_texte("Nom de ta compagnie", g.nom, func(t): g.nom = t; compagnie()), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color(1, 1, 1, 0.12), 9))
 	ed.custom_minimum_size = Vector2(40, 44)
 	P.garnir(ed, P.icone(P.CRAYON, 14))

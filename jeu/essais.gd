@@ -52,6 +52,7 @@ func _interface() -> void:
 	await _trains()
 	# deux ans de vie : missions, evenements, trophees
 	_couler(24)
+	print("RIVAUX ", jeu.li.riv.d().liste.map(func(R): return [R.nom, roundi(R.argent), R.vivant]), " lignes ", jeu.li.riv.d().lignes.map(func(l): return l.nom), " bus ", jeu.li.riv.d().bus.size())
 	print("VIE missions ", g_().missions.map(func(m): return [m.e, jeu.li.vie.texte(m)]), " trophees ", g_().trophees.keys(), " objectifs ", g_().obj, " evenements ", g_().evenements)
 	for k in ["fin", "stats", "conc", "even", "obj", "tro"]:
 		jeu.panneaux.onglet_co = k
@@ -87,6 +88,7 @@ func _couler(mois: int) -> void:
 			for k in 5:
 				if v.has("cons"): jeu.li.rail.avancer(v, 0.05)
 				else: jeu.li._avancer(v, 0.05)
+		for k in 5: jeu.li.riv.avancer(0.05)
 		jeu.partie.g.frac = fmod(i * 0.25 / jeu.partie.DUREE_MOIS, 1.0)
 		if i and i % int(jeu.partie.DUREE_MOIS / 0.25) == 0: jeu.partie._mois()
 

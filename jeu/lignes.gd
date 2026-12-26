@@ -11,6 +11,7 @@ var pa: Node
 var rail: Node3D
 var ind: Node3D
 var vie: Node
+var riv: Node3D
 var re := Reseau.new()
 var sim := {}
 var fiches := {}
@@ -68,6 +69,12 @@ func _ready() -> void:
 	vie.li = self
 	vie.pa = pa
 	add_child(vie)
+	riv = Node3D.new()
+	riv.set_script(load("res://rivaux.gd"))
+	riv.jeu = jeu
+	riv.li = self
+	riv.pa = pa
+	add_child(riv)
 	_poteau()
 
 func _poteau() -> void:
@@ -278,6 +285,7 @@ func _maj_arrets() -> void:
 func reprendre() -> void:
 	while not re.pret or not rail.pret: OS.delay_msec(5)
 	vie.garnir()
+	riv.garnir()
 	for id in vif.keys(): _oter_vif(id)
 	for id in traces.keys(): _effacer_trace(id)
 	chemins.clear()
@@ -308,6 +316,7 @@ func _process(dt: float) -> void:
 			for i in n:
 				if v.has("cons"): rail.avancer(v, t / n)
 				else: _avancer(v, t / n)
+		riv.avancer(minf(t, 0.4))
 	_dessiner(dt)
 
 func _depart(v: Dictionary, w: Dictionary) -> void:
@@ -573,7 +582,7 @@ func mois() -> void:
 		var m: Dictionary = mob.get(int(a.id), {})
 		if m.is_empty() or m.pop <= 0: continue
 		var q: float = m.pop / 12.0 + m.tou * 0.012
-		a.pax = minf(1500.0, a.pax + q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * vie.affluence(ville_en(a.x, a.z)))
+		a.pax = minf(1500.0, a.pax + q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * vie.affluence(ville_en(a.x, a.z)) * (1.0 if a.has("gare") else riv.part(a)))
 	var c := 0.0
 	var d: Dictionary = sim.diff[int(pa.g.diff)]
 	for v in pa.g.vehicules:
@@ -735,6 +744,7 @@ func _dessiner(dt: float) -> void:
 	var ech := clampf(h / 420.0, 1.0, 7.0)
 	var vu: bool = jeu.papier < 0.5 and h < 7000.0
 	visible = vu
+	riv.dessiner(c, h, vu, dt)
 	rail.traverser(c if jeu.mode != "carte" else jeu.cible, h if vu else 1e9)
 	for v in pa.g.vehicules:
 		if not vif.has(v.id): continue
