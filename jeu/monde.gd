@@ -62,7 +62,7 @@ func _ready() -> void:
 	var m := FileAccess.get_file_as_bytes("res://donnees/monuments.bin").to_float32_array()
 	for k in range(0, m.size(), 17):
 		var t := Transform3D(Vector3(m[k + 1], m[k + 2], m[k + 3]), Vector3(m[k + 5], m[k + 6], m[k + 7]), Vector3(m[k + 9], m[k + 10], m[k + 11]), Vector3(m[k + 13], m[k + 14], m[k + 15]))
-		monu.append({"m": int(m[k]), "t": t, "i": RID(), "c": RID()})
+		monu.append({"plein": false, "m": int(m[k]), "t": t, "i": RID(), "c": RID()})
 
 func _mat(c: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
