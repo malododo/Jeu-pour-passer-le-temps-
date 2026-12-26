@@ -67,8 +67,8 @@ func _ouvrir(R: Dictionary) -> Dictionary:
 	var i: int = C[r.randi() % mini(6, C.size())][1]
 	var A: Dictionary = li.villes[i]
 	var S := []
-	var nom := "Ligne " + A.nom
-	var txt := "ouvre une ligne de bus à " + A.nom
+	var nom: String = "Ligne " + A.nom
+	var txt: String = "ouvre une ligne de bus à " + A.nom
 	var pts := []
 	if pa.an() >= 1908 and r.randf() < (0.5 if R.style == "prudent" else 0.3):
 		var V := []
