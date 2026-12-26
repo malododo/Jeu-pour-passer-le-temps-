@@ -16,6 +16,8 @@ const CREME := Color("fff8ea")
 const ENCRE := Color("27364a")
 const ROUGE := Color("e0552b")
 var police: Font
+var styles := {}
+var im := 0
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -38,7 +40,8 @@ func _process(dt: float) -> void:
 	if t_aff <= 0:
 		t_aff = 3.0
 		_chaleur()
-	queue_redraw()
+	im += 1
+	if im % 3 == 0 or jeu.mode == "carte": queue_redraw()
 	if jeu.auto and jeu.mode == "auto" and not jeu.robot: _conduite()
 
 func _chaleur() -> void:
@@ -53,7 +56,12 @@ func _chaleur() -> void:
 		if t > 0: chaleur = "%.1f °C" % (t / 10.0)
 
 func _boite(r: Rect2, c: Color, ray: float, bord := Color.TRANSPARENT, e := 0) -> void:
+	var cl := [c, int(ray), bord, e]
+	if styles.has(cl):
+		draw_style_box(styles[cl], r)
+		return
 	var s := StyleBoxFlat.new()
+	if styles.size() < 60: styles[cl] = s
 	s.bg_color = c
 	s.set_corner_radius_all(int(ray))
 	s.corner_detail = 12

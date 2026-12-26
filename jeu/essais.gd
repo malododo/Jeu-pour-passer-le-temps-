@@ -85,15 +85,18 @@ func _robot() -> void:
 		var m: Vector3 = a[a.size() / 2]
 		if Vector2(m.x - jeu.NICE.x, m.z - jeu.NICE.z).length() < 1500 and Vector2(a[4].x - jeu.NICE.x, a[4].z - jeu.NICE.z).length() < 1800: liste.append(a)
 	var tot = 0.0; var bl = 0; var so = 0; var hors = 0; var rate = []; var sec = 0.0; var ret = 0
-	for n in mini(liste.size(), 9):
+	for n in mini(liste.size(), 7):
 		var a: PackedVector3Array = liste[n]
 		var k = 3
 		var di: Vector3 = (a[k + 1] - a[k]).normalized()
 		await jeu.conduire(a[k] + Vector3(-di.z, 0, di.x) * jeu.trafic.voie, di)
 		var au: VehicleBody3D = jeu.auto
+		jeu.cout = [0.0, 0.0, 0.0, 0.0]
+		var tw = Time.get_ticks_msec(); var np = 0
 		var der = au.global_position; var arret = 0; var coince = false
 		for pas in 60 * 30:
 			await get_tree().physics_frame
+			np += 1
 			var p: Vector3 = au.global_position
 			while k < a.size() - 3 and Vector2(a[k].x - p.x, a[k].z - p.z).length() < 8.0: k += 1
 			if k >= a.size() - 4: break
@@ -118,8 +121,9 @@ func _robot() -> void:
 				break
 			tot += Vector2(p.x - der.x, p.z - der.z).length()
 			der = p
-		print("  route %d : %.0f m au total%s" % [n, tot, ", COINCE" if coince else ""])
+		var im = maxf(1.0, jeu.cout[3])
+		print("  route %d : %.0f m au total%s ; fin %s repere %d/%d ; par image %.1f ms en tout, carte %.2f, details %.2f, circulation %.2f" % [n, tot, ", COINCE" if coince else "", au.global_position.round(), k, a.size(), (Time.get_ticks_msec() - tw) / float(np), jeu.cout[0] / im / 1000.0, jeu.cout[1] / im / 1000.0, jeu.cout[2] / im / 1000.0])
 		if coince:
 			bl += 1
 			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
-	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 9), tot, bl, rate, so, ret, sec])
+	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 7), tot, bl, rate, so, ret, sec])

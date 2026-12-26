@@ -291,6 +291,9 @@ func _choisir(l: int, i: int, j: int, cam: Vector3) -> void:
 			return
 	if _pret(k): montre[k] = true
 
+func occupe() -> bool:
+	return not manque.is_empty() or fil_n > 0 or file_pretes.size() > 0
+
 func charge() -> bool:
 	return manque.is_empty() and fil_n == 0 and file_pretes.is_empty()
 

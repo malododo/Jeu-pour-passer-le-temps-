@@ -17,6 +17,9 @@ var bouge := 0.0
 var robot := false
 var trafic: Node3D
 var cam_p := Vector3.ZERO
+var tic := 0
+var der_cam := Vector3(1e9, 0, 0)
+var cout := [0.0, 0.0, 0.0, 0.0]
 
 func _ready() -> void:
 	Engine.max_fps = 90
@@ -122,9 +125,19 @@ func _process(dt: float) -> void:
 		soleil.shadow_enabled = dist < 330
 	elif auto:
 		_cam_auto(dt)
-	monde.suivre(cam.global_position)
-	monde.details(cam.global_position, 150.0)
+	# le choix des morceaux de carte ne se refait que si la camera a vraiment bouge
+	var t0 := Time.get_ticks_usec()
+	tic += 1
+	var cp := cam.global_position
+	if tic % 4 == 0 and (cp.distance_to(der_cam) > maxf(4.0, cp.y * 0.02) or monde.occupe() or tic % 60 == 0):
+		der_cam = cp
+		monde.suivre(cp)
+	var t1 := Time.get_ticks_usec()
+	if tic % 4 == 2: monde.details(cp, 150.0)
+	var t2 := Time.get_ticks_usec()
 	trafic.suivre(auto.global_position if mode == "auto" and auto else cible, dist if mode == "carte" else 60.0, dt)
+	var t3 := Time.get_ticks_usec()
+	cout[0] += t1 - t0; cout[1] += t2 - t1; cout[2] += t3 - t2; cout[3] += 1.0
 
 func _cam_auto(dt: float) -> void:
 	var v: float = auto.vitesse()
