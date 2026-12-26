@@ -215,7 +215,7 @@ func _circulation() -> void:
 		for v in jeu.monde.infos.villes:
 			if v[0] == lieu[0]: lieu = v
 		var c := Vector3(lieu[1], 0, lieu[2])
-		var tou := {}; var der := {}; var saut := 0; var arr := {}; var bloq := 0; var vit := 0.0; var nv := 0; var tour := 0; var ex := []; var arret := 0
+		var av := {}; var tou := {}; var der := {}; var saut := 0; var arr := {}; var bloq := 0; var vit := 0.0; var nv := 0; var tour := 0; var ex := []; var arret := 0
 		for pas in 60 * 90:
 			tr.suivre(c, 60.0, 1.0 / 60.0)
 			if pas % 600 == 0: await get_tree().process_frame
@@ -230,7 +230,10 @@ func _circulation() -> void:
 				vit += q.v
 				if q.v < 0.3: arret += 1
 				if q.cb.size(): tour += 1
-				if der.has(i) and der[i].distance_to(q.p) > 1.2 and der[i].distance_to(q.p) < 60.0: saut += 1
+				if der.has(i) and der[i].distance_to(q.p) > 1.2 and der[i].distance_to(q.p) < 60.0:
+					saut += 1
+					if saut < 6: print("  saut de %.1f m : %s -> %s, rue %d repere %.1f/%d sens %d, virage %s, avant %s" % [der[i].distance_to(q.p), der[i].round(), q.p.round(), q.t, q.s, tr.traits[q.t].size(), q.d, q.cb.size() > 0, av.get(i)])
+				av[i] = [q.t, snappedf(q.s, 0.1), q.d, q.cb.size() > 0, q.suite]
 				der[i] = q.p
 				arr[i] = arr.get(i, 0) + 1 if q.v < 0.2 else 0
 				if arr[i] == 60 * 16: bloq += 1
