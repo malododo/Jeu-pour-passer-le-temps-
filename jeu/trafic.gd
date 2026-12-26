@@ -293,7 +293,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 					var ok := true
 					var occ: Array = pris.get(no, [])
 					for j in occ:
-						if v[j].t != q.t or not v[j].cb.is_empty() or q.suite.size(): ok = false
+						if v[j].t != q.t or not v[j].cb.is_empty() or v[j].suite.size() == 4 or q.suite.size(): ok = false
 					# la rue la plus grande passe d'abord
 					if ok and am > 3.0:
 						for j in NB:

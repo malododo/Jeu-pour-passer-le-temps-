@@ -239,6 +239,8 @@ func _process(dt: float) -> void:
 	if tic % 4 == 0 and (cp.distance_to(der_cam) > maxf(4.0, cp.y * 0.02) or monde.occupe() or tic % 60 == 0):
 		der_cam = cp
 		monde.suivre(cp)
+	# un morceau pret est pose a chaque image : une ville entiere arrive quatre fois plus vite
+	elif monde.file_pretes.size(): monde._prendre()
 	var t1 := Time.get_ticks_usec()
 	if tic % 2 == 0 and mode != "attente": monde.details(cp, 150.0)
 	monde.noter("immeubles", t1)
