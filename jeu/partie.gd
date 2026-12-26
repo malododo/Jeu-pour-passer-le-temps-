@@ -75,7 +75,11 @@ func _mois() -> void:
 	change.emit()
 	if reglage("autosave", true): sauver()
 
+var sonner := Callable()
+func _son(k: String) -> void: if sonner.is_valid(): sonner.call(k)
 func payer(v: float, quoi := "build") -> void:
+	if quoi == "build": _son("build")
+	elif quoi == "buy": _son("cash")
 	g.argent -= v
 	g.an.moins[quoi] = g.an.moins.get(quoi, 0.0) + v
 	change.emit()
@@ -84,8 +88,10 @@ func gagner(v: float, quoi := "other") -> void:
 	g.argent += v
 	g.an.plus[quoi] = g.an.plus.get(quoi, 0.0) + v
 	g.xp += v
+	if quoi == "mis": _son("win")
 	while int(g.niveau) < NIVEAUX.size() and g.xp >= NIVEAUX[int(g.niveau)][1]:
 		g.niveau = int(g.niveau) + 1
+		_son("level")
 		notifier("Niveau %d : %s" % [g.niveau, NIVEAUX[int(g.niveau) - 1][0]], "bon")
 	change.emit()
 

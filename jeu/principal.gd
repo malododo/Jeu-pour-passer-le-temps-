@@ -1,4 +1,5 @@
 extends Node3D
+const P_SON := preload("res://pieces.gd")
 const NICE := Vector3(24050, 0, 18620)
 var monde: Node3D
 var cam: Camera3D
@@ -12,6 +13,7 @@ var panneaux: Node
 var accueil: Control
 var li: Node3D
 var outils: Node
+var sons: Node
 const P := preload("res://pieces.gd")
 var mode := "carte"
 var cible := Vector3(16400, 0, 11200)
@@ -134,6 +136,12 @@ func _ready() -> void:
 	li.pa = partie
 	add_child(li)
 	partie.avant_sauver.connect(li.garder)
+	sons = Node.new()
+	sons.set_script(load("res://sons.gd"))
+	sons.jeu = self
+	add_child(sons)
+	P_SON.son = func(): sons.jouer("click")
+	partie.sonner = sons.jouer
 	outils = Node.new()
 	outils.set_script(load("res://outils.gd"))
 	outils.jeu = self
@@ -222,6 +230,7 @@ func nord() -> void:
 
 ## petit message en bas de l'ecran
 func dire(t: String, genre := "") -> void:
+	if genre == "mal": sons.jouer("event")
 	barre.message(t, genre)
 func annonce(t: String) -> void: dire(t)
 

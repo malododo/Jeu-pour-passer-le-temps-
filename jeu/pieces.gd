@@ -21,6 +21,7 @@ static var images := {}
 ## vibration courte et son au toucher
 static var au_toucher := Callable()
 
+static var son := Callable()
 static func preparer() -> void:
 	if F4: return
 	F4 = load("res://polices/fira400.woff")
@@ -86,6 +87,7 @@ static func nu(f: Callable, st: StyleBox, sa: StyleBox = null) -> Button:
 	b.add_theme_stylebox_override("pressed", sa if sa else st)
 	b.add_theme_stylebox_override("hover_pressed", sa if sa else st)
 	if f.is_valid(): b.pressed.connect(func():
+		if son.is_valid(): son.call()
 		if au_toucher.is_valid(): au_toucher.call()
 		f.call())
 	return b
