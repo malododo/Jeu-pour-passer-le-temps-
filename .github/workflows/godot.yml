@@ -1,7 +1,7 @@
 name: Essai Godot
 on:
   push:
-    branches: [godot, godot-lot]
+    branches: [godot, godot-lot, godot-lot2]
 permissions:
   contents: write
 env:
@@ -78,7 +78,9 @@ jobs:
           fi
           pip install -q numpy; python3 atelier/couper.py villes jeu/donnees donnees/modeles/deco.idx
           cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,croix.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4
-          cp donnees/modeles/deco.mp4 jeu/donnees/deco-0.mp4
+          # decor d'origine de toutes les villes, repris par le travail « Decor »
+          mkdir -p decor; cd decor; U=https://github.com/${{ github.repository }}/releases/download/essai-godot; curl -sfLO $U/decor-index.tar; tar xf decor-index.tar; N=$(python3 -c "import numpy as np;print(np.fromfile('deco.idx','<i4').reshape(-1,11)[:,10].max())")
+          for i in $(seq 0 $N); do curl -sfL $U/decor-brut-$i.mp4 -o ../jeu/donnees/deco-$i.mp4; done; cp deco.idx formes.mp4 formes.json ../jeu/donnees/; cd ..; ls -la jeu/donnees/deco*
           echo ${{ github.run_number }} > jeu/numero.txt
           (cd jeu/donnees; python3 -c "
           import hashlib,json
@@ -98,16 +100,17 @@ jobs:
         continue-on-error: true
         run: |
           for k in 0 1 2; do (timeout 1300 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --villes --part=$k/3 > /tmp/v$k.txt 2>&1 || true) & done
-          timeout 1200 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos --villes 2>&1 | head -c 1000000 > /tmp/photos/portraits.txt || true
+          timeout 1200 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos --villes --decor 2>&1 | head -c 1000000 > /tmp/photos/portraits.txt || true
           wait; cat /tmp/v?.txt | grep -v "Leaked instance\|~Dependency" | head -c 300000 > /tmp/photos/villes.txt; tail -5 /tmp/photos/villes.txt; tail -40 /tmp/photos/portraits.txt
       - name: Renvoyer photos et journaux
         if: always()
         run: |
-          cp -r /tmp/photos /tmp/ph && cd /tmp/ph && git init -q -b godot-photos
+          B=godot-photos; if [ "$GITHUB_REF_NAME" = godot-lot2 ]; then B=godot-photos2; fi
+          cp -r /tmp/photos /tmp/ph && cd /tmp/ph && git init -q -b $B
           git config user.name ci && git config user.email ci@users.noreply.github.com
           echo "${{ github.run_number }} ${{ github.sha }}" > numero.txt
           git add -A && git commit -qm "photos essai ${{ github.run_number }}"
-          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} godot-photos
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} $B
       - name: Rien en ligne sans photos ni robot
         run: |
           ls /tmp/photos/08-auto.jpg && grep 'TAILLE 0' /tmp/photos/journal.txt && grep -qE 'TAILLE 0 .*volant 1[678]' /tmp/photos/journal.txt && grep -q 'tonneaux 0' /tmp/photos/robot.txt && grep -q "route 3" /tmp/photos/robot.txt && ! grep -q "SCRIPT ERROR" /tmp/photos/journal.txt /tmp/photos/robot.txt

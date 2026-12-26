@@ -75,7 +75,31 @@ func _ready() -> void:
 	print("FIN DES ESSAIS")
 	get_tree().quit()
 
+func _decor() -> void:
+	for q in [["Versailles", 300, 0.6], ["Rambouillet", 220, 0.2], ["Paris", 330, 0.5], ["Lyon", 260, 0.3], ["Marseille", 260, -0.4], ["Strasbourg", 230, 0.5], ["Bordeaux", 230, 0.2], ["Lille", 200, 0.7], ["Nice", 200, 0.5]]:
+		for v in jeu.monde.infos.villes:
+			if v[0] == q[0]: await vue("d-" + String(q[0]).to_lower(), v[1], v[2], q[1], q[2])
+	await vue("20-promenade", 24235, 18800, 190, 0.35)
+	for t in ["louvre", "versailles", "luxpalais", "tour_fer"]:
+		var i: int = jeu.monde.infos.noms.find(t)
+		for c in jeu.monde.monu:
+			for m in jeu.monde.monu[c]:
+				if m.m == i + int(jeu.monde.infos.nmod): await vue("dm-" + t, m.t.origin.x, m.t.origin.z, 300, 0.4)
+	for n in ["Versailles", "Rambouillet", "Nice", "Strasbourg", "Paris"]:
+		for v in jeu.monde.infos.villes:
+			if v[0] != n: continue
+			jeu.cible = Vector3(v[1], 0, v[2])
+			await jeu.conduire()
+			for i in 30: await get_tree().physics_frame
+			await attendre()
+			await photo("da-" + n.to_lower())
+			jeu.carte()
+	print("FIN DU DECOR")
+
 func _portraits() -> void:
+	if "--decor" in OS.get_cmdline_user_args():
+		await _decor()
+		return
 	# les grandes villes vues d'en haut, puis au volant
 	var n := 0
 	for v in jeu.monde.infos.villes:
