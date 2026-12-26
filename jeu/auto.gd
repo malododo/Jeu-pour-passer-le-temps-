@@ -8,6 +8,9 @@ var chocs := 0
 var braque := 0.0
 var couche := 0.0
 var redresse := 0
+var v_avant := Vector3.ZERO
+var v_avant_ok := false
+var catapultes := 0
 var vmax := 185.0 / 3.6
 
 func preparer(corps: MeshInstance3D) -> void:
@@ -69,7 +72,20 @@ func _physics_process(dt: float) -> void:
 		linear_velocity = Vector3.ZERO
 		angular_velocity = Vector3.ZERO
 		global_transform = Transform3D(Basis(Vector3.UP, atan2(av.x, av.z)), global_position + Vector3(0, 0.9, 0))
+	# un choc freine l'auto, il ne la catapulte jamais
+	var saut := (linear_velocity - v_avant).length()
+	if saut > 9.0 and linear_velocity.length() > v_avant.length() + 3.0 and v_avant_ok:
+		linear_velocity = v_avant * 0.35
+		angular_velocity *= 0.2
+		catapultes += 1
+	v_avant = linear_velocity
+	v_avant_ok = true
 	# jamais projetee en l'air, quoi qu'elle touche
 	if linear_velocity.y > 6.0: linear_velocity.y = 6.0
 	if angular_velocity.length() > 3.5: angular_velocity = angular_velocity.normalized() * 3.5
 	brake = frein * 42.0 + (0.6 if gaz < 0.05 else 0.0)
+
+## vitesse donnee de l'exterieur (depart, remise en place) : ce n'est pas un choc
+func relancer(v: Vector3) -> void:
+	linear_velocity = v
+	v_avant = v

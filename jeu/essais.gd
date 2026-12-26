@@ -35,6 +35,8 @@ func _ready() -> void:
 	await vue("05-nice-pres", 24050, 18620, 230, 0.6)
 	await vue("06-nice-rue", 24050, 18620, 95, 0.6)
 	await vue("07-montagne", 25500, 14000, 2600, 0.4)
+	await vue("20-promenade", 24235, 18800, 190, 0.35)
+	await vue("21-quai", 24260, 18830, 110, -0.5)
 	jeu.mode = "attente"
 	jeu.cam.position = Vector3(23700, 16, 18450)
 	jeu.cam.look_at(Vector3(23450, 40, 17800))
@@ -85,7 +87,7 @@ func _violent() -> void:
 		for pas in 60 * 25:
 			await get_tree().physics_frame
 			# relancee a 110 km/h toutes les quatre secondes, puis volant a fond
-			if pas % 240 == 60: au.linear_velocity = au.global_basis.z * 30.5
+			if pas % 240 == 60: au.relancer(au.global_basis.z * 30.5)
 			au.gaz = 1.0
 			au.frein = 1.0 if n > 1 and pas % 240 > 150 else 0.0
 			au.volant = (1.0 if (pas / 240 + n) % 2 else -1.0) if pas % 240 > 70 else 0.0
@@ -169,6 +171,7 @@ func _robot() -> void:
 			der = p
 		var im = maxf(1.0, jeu.cout[3])
 		print("  route %d : %.0f m au total%s ; fin %s repere %d/%d ; par image %.1f ms en tout, carte %.2f, details %.2f, circulation %.2f" % [n, tot, ", COINCE" if coince else "", au.global_position.round(), k, a.size(), (Time.get_ticks_msec() - tw) / float(np), jeu.cout[0] / im / 1000.0, jeu.cout[1] / im / 1000.0, jeu.cout[2] / im / 1000.0])
+		if au.catapultes: print("  choc absorbe %d fois sur la route %d, pres de %s" % [au.catapultes, n, der.round()])
 		if coince:
 			bl += 1
 			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
