@@ -1,0 +1,340 @@
+extends RefCounted
+## Pieces de l'interface verte : memes tailles et memes couleurs que le jeu d'origine.
+const V := Color("1f3b34")
+const N := Color("14251f")
+const C := Color("fbf7ec")
+const G := Color("e2b04a")
+const R := Color("c4431f")
+const T := Color("23302b")
+const S := Color("5c655f")
+const F := Color("ddd5c1")
+const VE := Color("3f8f5b")
+const JA := Color("d99a26")
+const OR := Color("e8703a")
+static var F4: Font
+static var F6: Font
+static var F7: Font
+static var M8: Font
+static var ombre_arrondi: Shader
+static var icones := {}
+static var images := {}
+## vibration courte et son au toucher
+static var au_toucher := Callable()
+
+static func preparer() -> void:
+	if F4: return
+	F4 = load("res://polices/fira400.woff")
+	F6 = load("res://polices/fira600.woff")
+	F7 = load("res://polices/fira700.woff")
+	M8 = load("res://polices/mont800.woff")
+	ombre_arrondi = load("res://arrondi.gdshader")
+
+static func boite(bg: Color, ray := 8, bord := Color.TRANSPARENT, ep := 0, ombre := 0, m := [0, 0, 0, 0]) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.set_corner_radius_all(ray)
+	s.corner_detail = 10
+	s.anti_aliasing_size = 0.7
+	if ep:
+		s.border_color = bord
+		s.set_border_width_all(ep)
+	if ombre:
+		s.shadow_color = Color(0.06, 0.1, 0.08, 0.32)
+		s.shadow_size = ombre
+		s.shadow_offset = Vector2(0, ombre * 0.4)
+	s.content_margin_left = m[0]; s.content_margin_top = m[1]; s.content_margin_right = m[2]; s.content_margin_bottom = m[3]
+	return s
+
+static func texte(t: String, n := 12.5, gras := 0, c := T, plier := false) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_override("font", [F4, F6, F7, M8][gras])
+	l.add_theme_font_size_override("font_size", roundi(n))
+	l.add_theme_color_override("font_color", c)
+	l.add_theme_constant_override("line_spacing", 1)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if plier:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+static func rangee(L: Array, e := 7) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", e)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in L: if c: h.add_child(c)
+	return h
+
+static func colonne(L: Array, e := 9) -> VBoxContainer:
+	var h := VBoxContainer.new()
+	h.add_theme_constant_override("separation", e)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in L: if c: h.add_child(c)
+	return h
+
+static func large(c: Control, p := 1.0) -> Control:
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.size_flags_stretch_ratio = p
+	return c
+
+## bouton nu : le style est donne pour chaque etat, le doigt peut faire defiler la liste a travers lui
+static func nu(f: Callable, st: StyleBox, sa: StyleBox = null) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	for e in ["normal", "hover", "disabled", "focus"]: b.add_theme_stylebox_override(e, st)
+	b.add_theme_stylebox_override("pressed", sa if sa else st)
+	b.add_theme_stylebox_override("hover_pressed", sa if sa else st)
+	if f.is_valid(): b.pressed.connect(func():
+		if au_toucher.is_valid(): au_toucher.call()
+		f.call())
+	return b
+
+static func _police(b: Button, n: float, gras: int, c: Color) -> void:
+	b.add_theme_font_override("font", [F4, F6, F7, M8][gras])
+	b.add_theme_font_size_override("font_size", roundi(n))
+	for e in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]: b.add_theme_color_override(e, c)
+
+## k : 1 rouge, 2 clair, 3 vert
+static func bouton(t: String, f: Callable, k := 1, inactif := false, h := 34) -> Button:
+	var bg: Color = [R, Color("efe8d6"), V][k - 1]
+	var b := nu(f, boite(bg, 8, F, 1 if k == 2 else 0, 0, [11, 0, 11, 0]), boite(bg.darkened(0.1), 8, F, 1 if k == 2 else 0, 0, [11, 0, 11, 0]))
+	_police(b, 13, 1, T if k == 2 else C)
+	b.text = t
+	b.custom_minimum_size.y = h
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_text = false
+	b.disabled = inactif
+	if inactif: b.modulate.a = 0.42
+	return b
+
+## rangee de choix : une seule case verte
+static func choix(Q: Array, cur, f: Callable, plein := false) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", boite(Color("ebe4d2"), 8, F, 0, 0, [3, 3, 3, 3]))
+	var h := rangee([], 0)
+	for q in Q:
+		var on: bool = str(q[0]) == str(cur)
+		var b := nu(f.bind(q[0]), boite(V if on else Color(V, 0), 6, F, 0, 0, [9, 0, 9, 0]))
+		_police(b, 12.5, 1, C if on else T)
+		b.text = q[1]
+		b.custom_minimum_size.y = 26
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(b)
+	p.add_child(h)
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if plein: p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return p
+
+static func ligne() -> ColorRect:
+	var r := ColorRect.new()
+	r.color = F
+	r.custom_minimum_size.y = 1
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+static func op(t: String, c: Control) -> HBoxContainer:
+	var l := texte(t, 13)
+	large(l)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return rangee([l, c], 6)
+
+static func reglage(t: String, d: String, c: Control) -> HBoxContainer:
+	return rangee([large(colonne([texte(t, 13.5, 1), texte(d, 12, 0, S, true)], 1)), c], 10)
+
+static func titre(t: String) -> Label:
+	return texte(t, 12.5, 2)
+
+static func note(t: String) -> Label:
+	return texte(t, 12, 0, S, true)
+
+static func kv(L: Array) -> VBoxContainer:
+	var v := colonne([], 5)
+	for q in L:
+		var co: Color = {"po": Color("2c7345"), "ne": R, "ja": Color("a8690a")}.get(q[2] if q.size() > 2 else "", T)
+		v.add_child(rangee([large(texte(q[0], 12.5, 0, S)), texte(q[1], 12.5, 1, co)], 8))
+	return v
+
+static func chiffres(L: Array) -> HBoxContainer:
+	var h := rangee([], 8)
+	for q in L:
+		var co: Color = {"po": Color("2c7345"), "ne": R}.get(q[2] if q.size() > 2 else "", T)
+		h.add_child(large(colonne([texte(q[0], 14, 2, co), texte(q[1], 12, 0, S)], 1)))
+	return h
+
+static func image(chemin: String) -> Texture2D:
+	if not images.has(chemin): images[chemin] = load(chemin) if ResourceLoader.exists(chemin) else null
+	return images[chemin]
+
+## un gros fichier : celui de la derniere mise a jour, ou celui de l'appli
+static func gros(nom: String) -> String:
+	var e = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/empreintes.json")) if FileAccess.file_exists("res://donnees/empreintes.json") else {}
+	var c := "user://maj/%s.bin" % str(e.get(nom, "-"))
+	return c if FileAccess.file_exists(c) else "res://donnees/" + nom
+
+static var vig_ix := {}
+static var vig_f: FileAccess
+static func a_vignette(k: String) -> bool:
+	if vig_ix.is_empty(): vig_ix = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/vig.json"))
+	return vig_ix.has(k)
+
+static func vignette(k: String) -> Texture2D:
+	if not a_vignette(k): k = {"m": "m_mairie", "g": "l_gare", "b": "b_bus1", "v": "v_v230", "i": "i_usine", "a": "l_tour"}.get(k.left(1), "l_tour")
+	var q := "vig:" + k
+	if not images.has(q):
+		if vig_f == null: vig_f = FileAccess.open(gros("vig.mp4"), FileAccess.READ)
+		vig_f.seek(int(vig_ix[k][0]))
+		var im := Image.new()
+		im.load_jpg_from_buffer(vig_f.get_buffer(int(vig_ix[k][1])))
+		im.generate_mipmaps()
+		images[q] = ImageTexture.create_from_image(im)
+	return images[q]
+
+## image aux coins arrondis ; ray : un nombre ou [haut gauche, haut droite, bas droite, bas gauche]
+static func photo(tex: Texture2D, l: float, h: float, ray = 7.0, gris := false) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = tex
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.custom_minimum_size = Vector2(l, h)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = ombre_arrondi
+	m.set_shader_parameter("rayons", Vector4(ray[0], ray[1], ray[2], ray[3]) if ray is Array else Vector4(ray, ray, ray, ray))
+	m.set_shader_parameter("gris", 1.0 if gris else 0.0)
+	if tex: m.set_shader_parameter("ratio", float(tex.get_width()) / tex.get_height())
+	r.material = m
+	r.resized.connect(func(): m.set_shader_parameter("taille", r.size))
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return r
+
+## dessin au trait, 24 sur 24
+static func icone(p: String, t := 20.0, c := C, ep := 1.7) -> TextureRect:
+	var k := "%s|%s|%s|%s" % [p, t, c.to_html(), ep]
+	if not icones.has(k):
+		var im := Image.new()
+		im.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#%s" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round">%s</svg>' % [c.to_html(false), ep, p], t / 24.0 * 4.0)
+		im.generate_mipmaps()
+		icones[k] = ImageTexture.create_from_image(im)
+	var r := TextureRect.new()
+	r.texture = icones[k]
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.custom_minimum_size = Vector2(t, t)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+const CROIX := '<path d="M6 6l12 12M18 6L6 18"/>'
+const DROITE := '<path d="M9 6l6 6-6 6"/>'
+const CRAYON := '<path d="M4 20h4L19 9l-4-4L4 16z"/>'
+
+## remplit un bouton avec un contenu libre
+static func garnir(b: Button, c: Control, m := [0, 0, 0, 0]) -> Button:
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.offset_left = m[0]; c.offset_top = m[1]; c.offset_right = -m[2]; c.offset_bottom = -m[3]
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(c)
+	var aj := func(): b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, c.get_combined_minimum_size().y + m[1] + m[3])
+	aj.call()
+	c.minimum_size_changed.connect(aj)
+	return b
+
+## carte a image et a titre
+static func tuile(tex: Texture2D, t: String, d: String, f: Callable, gris := false, h := 46.0, on := false) -> Button:
+	var bg := Color("fbeecb") if on else Color("f2ecdc")
+	var b := nu(f, boite(bg, 9, G if on else F, 2 if on else 1), boite(bg.darkened(0.07), 9, G if on else F, 2 if on else 1))
+	var i := photo(tex, 0, h, [8.0, 8.0, 0.0, 0.0], gris)
+	i.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var a := texte(t, 12, 1)
+	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var L := [i, a]
+	if d:
+		var e := texte(d, 11.5, 0, S)
+		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		L.append(e)
+	garnir(b, colonne(L, 1), [1, 1, 1, 4])
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
+
+static func grille(n: int, L: Array, e := 7) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = n
+	g.add_theme_constant_override("h_separation", e)
+	g.add_theme_constant_override("v_separation", e)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in L: g.add_child(large(c))
+	return g
+
+## ligne de liste : image, titre, detail, et une fleche ou un chiffre a droite
+static func rang(tex: Texture2D, t: String, d: String, droite, f: Callable, h := 40.0, suite := "") -> Control:
+	var tt: Control = texte(t, 13, 1, T, true)
+	if suite: tt = rangee([texte(t, 13, 1), texte(suite, 12, 0, S)], 7)
+	var L := [photo(tex, roundf(h * 1.4), h) if tex else null, large(colonne([tt, texte(d, 12, 0, S, true) if d else null], 1))]
+	if droite is String: L.append(texte(droite, 12.5, 1))
+	elif droite is Control: L.append(droite)
+	elif droite: L.append(icone(DROITE, 16, T))
+	var h_ := rangee(L, 9)
+	h_.get_child(1 if tex else 0).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if not f.is_valid(): return h_
+	var b := nu(f, boite(Color(1, 1, 1, 0), 9), boite(Color("efe6cf"), 9))
+	b.custom_minimum_size.y = 44
+	return garnir(b, h_)
+
+static func jauge(n: String, v: float, c = null) -> HBoxContainer:
+	v = clampf(v, 0, 1)
+	var fo := Panel.new()
+	fo.add_theme_stylebox_override("panel", boite(Color("e4dcc8"), 3))
+	fo.custom_minimum_size = Vector2(0, 6)
+	fo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var u := Panel.new()
+	u.add_theme_stylebox_override("panel", boite(c if c else VE if v > 0.62 else JA if v > 0.4 else R, 3))
+	u.anchor_right = v
+	u.anchor_bottom = 1
+	fo.add_child(u)
+	var a := texte(n, 12.5)
+	a.custom_minimum_size.x = 76
+	var e := texte("%d %%" % roundi(v * 100), 12, 0, S)
+	e.custom_minimum_size.x = 32
+	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return rangee([a, large(fo), e], 7)
+
+static func coche(ok: bool, t: String, d := "") -> HBoxContainer:
+	var i := icone('<circle cx="12" cy="12" r="10" fill="#3f8f5b" stroke="none"/><path d="M7 12.4l3.4 3.4L17 9" stroke="#fff" stroke-width="2.4"/>' if ok else '<circle cx="12" cy="12" r="10" stroke="#8b9089" stroke-width="1.8"/>', 17)
+	return rangee([i, texte(t, 12.5, 0, T, true), texte(d, 12, 1, Color("2c7345") if ok else S) if d else null], 8)
+
+static func palette(L: Array, cur: String, f: Callable, t := 26.0) -> HFlowContainer:
+	var h := HFlowContainer.new()
+	h.add_theme_constant_override("h_separation", 6)
+	h.add_theme_constant_override("v_separation", 6)
+	for k in L:
+		var on: bool = Color(k).to_html(false) == Color(cur).to_html(false)
+		var b := nu(f.bind(k), boite(Color(k), 7, G if on else C, 3 if on else 2))
+		b.custom_minimum_size = Vector2(t, t)
+		h.add_child(b)
+	return h
+
+static func avis(c: Control) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", boite(Color("fbeecb"), 8, F, 0, 0, [10, 8, 10, 8]))
+	p.add_child(c)
+	return p
+
+static func vider(n: Node) -> void:
+	for c in n.get_children():
+		n.remove_child(c)
+		c.queue_free()
+
+## 120 000
+static func nb(n) -> String:
+	var s := str(absi(roundi(n)))
+	var o := ""
+	while s.length() > 3:
+		o = " " + s.right(3) + o
+		s = s.left(-3)
+	return ("− " if n < -0.5 else "") + s + o
+
+static func eur(n) -> String:
+	return nb(n) + " €"

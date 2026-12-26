@@ -1,0 +1,159 @@
+extends Control
+## Un cadre : en-tete vert, contenu qui defile, pied. Petit a droite, ou grand au milieu avec des onglets.
+const P := preload("res://pieces.gd")
+signal ferme
+var o := {}
+var boite: PanelContainer
+var defil: ScrollContainer
+var dedans: VBoxContainer
+var ident := ""
+
+func _init() -> void:
+	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	visible = false
+
+func grand() -> bool: return visible and o.has("grand")
+
+func fermer() -> void:
+	if not visible: return
+	visible = false
+	ident = ""
+	P.vider(self)
+	ferme.emit()
+
+func montrer(id: String, titre: String, sous: String, L: Array, opt := {}) -> void:
+	var garde := defil.scroll_vertical if visible and ident == id and is_instance_valid(defil) else 0
+	P.preparer()
+	P.vider(self)
+	ident = id
+	o = opt
+	visible = true
+	var gr: bool = o.has("grand")
+	mouse_filter = MOUSE_FILTER_STOP if gr else MOUSE_FILTER_IGNORE
+	if gr:
+		var v := ColorRect.new()
+		v.color = Color(0.078, 0.145, 0.122, 0.42)
+		v.set_anchors_preset(PRESET_FULL_RECT)
+		v.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and not o.get("fixe", false): fermer())
+		add_child(v)
+	boite = PanelContainer.new()
+	var st := P.boite(P.C, 13 if gr else 12, P.N, 2, 9, [2, 2, 2, 2])
+	boite.add_theme_stylebox_override("panel", st)
+	boite.mouse_filter = MOUSE_FILTER_STOP
+	boite.clip_contents = false
+	add_child(boite)
+	# en-tete
+	var tete := PanelContainer.new()
+	var ts := P.boite(P.V, 0, P.N, 0, 0, [15 if gr else 11, 0, 0, 0])
+	ts.corner_radius_top_left = 11 if gr else 10
+	ts.corner_radius_top_right = ts.corner_radius_top_left
+	tete.add_theme_stylebox_override("panel", ts)
+	tete.custom_minimum_size.y = 44
+	var nom: Control
+	if gr:
+		nom = P.rangee([P.texte(titre, 16, 2, P.C), P.texte(sous, 12.5, 0, Color("ccd6cc")) if sous else null], 10)
+		for c in nom.get_children(): c.size_flags_vertical = SIZE_SHRINK_CENTER
+	else:
+		var tl := P.texte(titre, 14, 2, P.C)
+		tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nom = P.colonne([tl, P.texte(sous, 11.5, 0, Color("ccd6cc")) if sous else null], 0)
+		nom.alignment = BoxContainer.ALIGNMENT_CENTER
+	P.large(nom)
+	var h := P.rangee([o.get("devant"), nom], 8)
+	for b in o.get("boutons", []): h.add_child(b)
+	if not o.get("fixe", false):
+		var x := P.nu(fermer, P.boite(Color(1, 1, 1, 0), 9), P.boite(Color(1, 1, 1, 0.12), 9))
+		x.custom_minimum_size = Vector2(44, 44)
+		P.garnir(x, P.icone(P.CROIX, 15))
+		h.add_child(x)
+	tete.add_child(h)
+	# contenu
+	defil = ScrollContainer.new()
+	defil.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	defil.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	defil.scroll_deadzone = 8
+	defil.size_flags_vertical = SIZE_EXPAND_FILL
+	defil.size_flags_horizontal = SIZE_EXPAND_FILL
+	var mg := MarginContainer.new()
+	mg.size_flags_horizontal = SIZE_EXPAND_FILL
+	mg.mouse_filter = MOUSE_FILTER_PASS
+	var bord := 16 if gr else 11
+	mg.add_theme_constant_override("margin_left", bord)
+	mg.add_theme_constant_override("margin_right", bord)
+	mg.add_theme_constant_override("margin_top", 13 if gr else 10)
+	mg.add_theme_constant_override("margin_bottom", 13 if gr else 11)
+	dedans = P.colonne(L, o.get("ecart", 9))
+	mg.add_child(dedans)
+	var tout: Control = mg
+	if o.has("im"):
+		var im := P.photo(o.im, 0, o.get("h", 74), 0.0)
+		im.size_flags_horizontal = SIZE_EXPAND_FILL
+		tout = P.colonne([im, mg], 0)
+		tout.size_flags_horizontal = SIZE_EXPAND_FILL
+	defil.add_child(tout)
+	var corps: Control = defil
+	if o.has("onglets"):
+		var on := PanelContainer.new()
+		var os := P.boite(Color("f0e9d7"), 0, P.F, 0, 0, [0, 8, 0, 8])
+		os.corner_radius_bottom_left = 11
+		os.border_width_right = 1
+		os.border_color = P.F
+		on.add_theme_stylebox_override("panel", os)
+		on.custom_minimum_size.x = 124
+		var col := P.colonne([], 0)
+		for q in o.onglets:
+			var ac: bool = q[0] == o.onglet
+			var bs := P.boite(P.C if ac else Color(P.C, 0), 0, P.R, 0, 0, [13, 0, 0, 0])
+			if ac:
+				bs.border_width_left = 3
+				bs.border_color = P.R
+			var b := P.nu(o.choisir.bind(q[0]), bs)
+			P._police(b, 13, 1, P.T if ac else P.S)
+			b.text = q[1]
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.custom_minimum_size.y = 44
+			col.add_child(b)
+		on.add_child(col)
+		corps = P.rangee([on, defil], 0)
+		corps.size_flags_vertical = SIZE_EXPAND_FILL
+	var v2 := P.colonne([tete, corps], 0)
+	if o.has("pied"):
+		var pi := PanelContainer.new()
+		var ps := P.boite(P.C, 0, P.F, 0, 0, [bord, 8, bord, 10])
+		ps.border_width_top = 1
+		ps.border_color = P.F
+		ps.corner_radius_bottom_left = 11
+		ps.corner_radius_bottom_right = 11
+		pi.add_theme_stylebox_override("panel", ps)
+		pi.add_child(o.pied)
+		v2.add_child(pi)
+	boite.add_child(v2)
+	_placer()
+	if not tout.minimum_size_changed.is_connected(_placer): tout.minimum_size_changed.connect(_placer)
+	if garde: _remonter.call_deferred(garde)
+
+func _remonter(v: int) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(defil): defil.scroll_vertical = v
+
+func _placer() -> void:
+	if not visible or not is_instance_valid(boite): return
+	var L := size.x if size.x > 0 else get_viewport_rect().size.x
+	var H := size.y if size.y > 0 else get_viewport_rect().size.y
+	if o.has("grand"):
+		var w := minf(o.grand[0], L - 24)
+		var h := minf(o.grand[1], H - 28)
+		defil.custom_minimum_size = Vector2.ZERO
+		boite.position = Vector2((L - w) / 2, clampf((H - h) / 2 - 10, 8, H - h - 8))
+		boite.size = Vector2(w, h)
+	else:
+		var w: float = o.get("large", 240.0)
+		var haut: float = o.get("haut", 52.0)
+		var lib := H - haut - 8.0 - 48.0 - (52.0 if o.has("pied") else 0.0)
+		defil.custom_minimum_size = Vector2(0, minf(defil.get_child(0).get_combined_minimum_size().y, lib))
+		boite.size = Vector2(w, 0)
+		boite.position = Vector2(L - w - 8, haut)
+
+func _notification(n: int) -> void:
+	if n == NOTIFICATION_RESIZED: _placer()
