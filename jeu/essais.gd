@@ -48,6 +48,7 @@ func _interface() -> void:
 		for i in 5: await get_tree().process_frame
 		await photo("ui-" + ("reglages2" if k == "reglages" else k))
 		jeu.cadre.fermer()
+	await _transports()
 	# la partie se garde et se retrouve
 	var g0: Dictionary = jeu.partie.g
 	for i in 14: jeu.partie._mois()
@@ -64,6 +65,111 @@ func _interface() -> void:
 	DisplayServer.window_set_size(Vector2i(1200, 540))
 	for i in 4: await get_tree().process_frame
 
+func _iv(n: String) -> int: return jeu.outils._ville(n)
+func _couler(mois: int) -> void:
+	# le temps passe vite, sans dessin
+	for i in int(mois * jeu.partie.DUREE_MOIS / 0.25):
+		for v in jeu.partie.g.vehicules:
+			for k in 5: jeu.li._avancer(v, 0.05)
+		jeu.partie.g.frac = fmod(i * 0.25 / jeu.partie.DUREE_MOIS, 1.0)
+		if i and i % int(jeu.partie.DUREE_MOIS / 0.25) == 0: jeu.partie._mois()
+
+func _bilan(l: Dictionary) -> String:
+	var g: Dictionary = jeu.partie.g
+	var r: Dictionary = jeu.li.rythme(l)
+	var att := 0.0
+	for i in l.arrets: att += jeu.li.arret(i).pax
+	return "%s : %d arrets, %.0f m, passage %.0f min, voyageurs %d, attendent %.0f, bilan %.0f, argent %.0f" % [l.nom, l.arrets.size(), r.len, r.att, g.voyageurs, att, l.gain, g.argent]
+
+func _transports() -> void:
+	var g: Dictionary = jeu.partie.g
+	var t0 := Time.get_ticks_msec()
+	while not jeu.li.re.pret: await get_tree().process_frame
+	print("RESEAU pret : %d carrefours, %d rues, attente %d ms" % [jeu.li.re.nn, jeu.li.re.ne, Time.get_ticks_msec() - t0])
+	jeu.outils.prendre("link")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-express1")
+	var p := _iv("Paris")
+	jeu.outils.ex_a = p
+	jeu.outils.planifier(p, p)
+	await attendre()
+	await photo("ui-express2")
+	print("EXPRESS Paris : ", jeu.outils.plan.get("ok"), " ", jeu.outils.plan.get("pourquoi"), " ", jeu.outils.plan.get("neufs"), " arrets, ", jeu.outils.plan.get("cout"))
+	if not jeu.outils.plan.get("ok", false): return
+	var pa_ := g.argent as float
+	jeu.outils.confirmer()
+	for i in 5: await get_tree().process_frame
+	var l: Dictionary = g.lignes[0]
+	print("ARGENT avant %.0f apres %.0f" % [pa_, g.argent])
+	await photo("ui-ligne-b")
+	for k in 2: jeu.li.acheter(l, jeu.li.meilleur_bus(true))
+	_couler(2)
+	print("BILAN 2 mois ", _bilan(l))
+	for k in ["b", "a", "c", "v"]:
+		jeu.panneaux.vue_l = k
+		jeu.panneaux.ouvrir("fiche_ligne")
+		for i in 5: await get_tree().process_frame
+		await photo("ui-ligne-" + k)
+	jeu.panneaux.boutique_l = l
+	jeu.panneaux.ouvrir("boutique")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-boutique")
+	jeu.panneaux.vehicule = g.vehicules[0]
+	jeu.panneaux.ouvrir("fiche_vehicule")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-vehicule")
+	jeu.panneaux.arret = g.arrets[0]
+	jeu.panneaux.ouvrir("fiche_arret")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-arret")
+	jeu.cadre.fermer()
+	# les bus de pres, sur leur rue
+	for q in [["bus-1", 60.0, 0.4], ["bus-2", 190.0, 0.4], ["bus-3", 900.0, 0.0]]:
+		var o: Array = jeu.li.position_de(g.vehicules[0])
+		jeu.cible = o[0]
+		jeu.dist = q[1]
+		jeu.lacet = q[2]
+		await attendre()
+		await photo(q[0])
+	jeu.panneaux.ouvrir("lignes")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-lignes2")
+	jeu.panneaux.ouvrir("vehicules")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-vehicules2")
+	jeu.cadre.fermer()
+
+## toutes les villes : une ligne se construit, et deux villes voisines se relient
+func _reseau() -> void:
+	while not jeu.li.re.pret: await get_tree().process_frame
+	var n := 0; var ko := []; var ko2 := []; var tms := 0; var pire := 0
+	jeu.partie.g.argent = 1e9
+	for i in jeu.li.villes.size():
+		var t := Time.get_ticks_msec()
+		var p: Dictionary = jeu.li.plan_express(i, i)
+		var bv := -1; var bd := 1e9
+		for j in jeu.li.villes.size():
+			var d := Vector2(jeu.li.villes[i].x - jeu.li.villes[j].x, jeu.li.villes[i].z - jeu.li.villes[j].z).length()
+			if j != i and d < bd: bd = d; bv = j
+		var q: Dictionary = jeu.li.plan_express(i, bv)
+		t = Time.get_ticks_msec() - t
+		tms += t; pire = maxi(pire, t)
+		if not p.ok: ko.append(jeu.li.villes[i].nom)
+		if not q.ok: ko2.append("%s-%s" % [jeu.li.villes[i].nom, jeu.li.villes[bv].nom])
+		n += 1
+	print("LIGNES %d villes : %d sans ligne %s ; %d sans liaison %s ; %d ms en moyenne, pire %d" % [n, ko.size(), ko.slice(0, 20), ko2.size(), ko2.slice(0, 20), tms / n, pire])
+	# rentable ? deux ans de quelques lignes
+	for v in ["Paris", "Nice", "Lyon", "Rambouillet"]:
+		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
+		jeu.li.reprendre()
+		var k := _iv(v)
+		var p: Dictionary = jeu.li.plan_express(k, k)
+		if not p.ok: continue
+		var l: Dictionary = jeu.li.construire_express(p)
+		if v != "Rambouillet": jeu.li.acheter(l, p.v)
+		_couler(12)
+		print("RENTABLE ", v, " ", _bilan(l))
+
 func _ready() -> void:
 	await get_tree().process_frame
 	if DisplayServer.get_name() != "headless" and not "--villes" in OS.get_cmdline_user_args(): await _interface()
@@ -78,6 +184,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if DisplayServer.get_name() == "headless":
+		await _reseau()
 		await _controles()
 		get_tree().quit()
 		return

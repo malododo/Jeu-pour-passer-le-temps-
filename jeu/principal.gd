@@ -10,6 +10,8 @@ var barre: Control
 var cadre: Control
 var panneaux: Node
 var accueil: Control
+var li: Node3D
+var outils: Node
 const P := preload("res://pieces.gd")
 var mode := "carte"
 var cible := Vector3(16400, 0, 11200)
@@ -126,6 +128,18 @@ func _ready() -> void:
 	panneaux.jeu = self
 	panneaux.cadre = cadre
 	barre.jeu = self
+	li = Node3D.new()
+	li.set_script(load("res://lignes.gd"))
+	li.jeu = self
+	li.pa = partie
+	add_child(li)
+	partie.avant_sauver.connect(li.garder)
+	outils = Node.new()
+	outils.set_script(load("res://outils.gd"))
+	outils.jeu = self
+	outils.li = li
+	outils.pa = partie
+	add_child(outils)
 	add_child(panneaux)
 	accueil = Control.new()
 	accueil.set_script(load("res://accueil.gd"))
@@ -181,6 +195,7 @@ func _entrer() -> void:
 
 func commencer(o: Dictionary) -> void:
 	partie.nouvelle(o)
+	li.reprendre()
 	_entrer()
 	for v in monde.infos.villes: if v[0] == "Paris": voir(v[1], v[2], 650.0)
 	lacet = 0.5
@@ -189,6 +204,7 @@ func commencer(o: Dictionary) -> void:
 
 func continuer() -> void:
 	if not partie.reprendre(): return
+	li.reprendre()
 	_entrer()
 	var c: Array = partie.g.camera
 	if c.size() == 4:
@@ -204,8 +220,10 @@ func nord() -> void:
 	lacet = 0.0
 	bouge = 1.0
 
-func annonce(t: String) -> void:
-	print("ANNONCE ", t)
+## petit message en bas de l'ecran
+func dire(t: String, genre := "") -> void:
+	barre.message(t, genre)
+func annonce(t: String) -> void: dire(t)
 
 func appliquer(k: String, v) -> void:
 	match k:
@@ -452,7 +470,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			touche = [e.position, Time.get_ticks_msec()] if doigts.size() == 1 else []
 		else:
 			doigts.erase(e.index)
-			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400: ui.toucher(e.position)
+			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not outils.toucher(e.position): ui.toucher(e.position)
 			touche = []
 		bouge = 2.0
 	elif e is InputEventScreenDrag and doigts.has(e.index):

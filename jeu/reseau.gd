@@ -1,0 +1,168 @@
+extends RefCounted
+## Le reseau des rues : accrocher un point a la rue la plus proche, trouver le chemin entre deux arrets.
+var nn := 0
+var ne := 0
+var gx := 0
+var gz := 0
+var noeuds: PackedVector3Array
+var rues: PackedInt32Array      # a, b, debut, nombre, rang, (largeur), (longueur), id
+var ruesf: PackedFloat32Array
+var pts: PackedVector3Array
+var vd: PackedInt32Array
+var vl: PackedInt32Array
+var cd: PackedInt32Array
+var cl: PackedInt32Array
+var etoile := AStar3D.new()
+var arete := {}
+var pret := false
+
+## a lancer dans un fil a part
+func charger() -> void:
+	var b := FileAccess.get_file_as_bytes("res://donnees/reseau.bin")
+	nn = b.decode_s32(0); ne = b.decode_s32(4)
+	var np := b.decode_s32(8)
+	gx = b.decode_s32(12); gz = b.decode_s32(16)
+	var p := 20
+	noeuds = b.slice(p, p + nn * 12).to_vector3_array(); p += nn * 12
+	rues = b.slice(p, p + ne * 32).to_int32_array()
+	ruesf = b.slice(p, p + ne * 32).to_float32_array(); p += ne * 32
+	pts = b.slice(p, p + np * 12).to_vector3_array(); p += np * 12
+	vd = b.slice(p, p + (nn + 1) * 4).to_int32_array(); p += (nn + 1) * 4
+	vl = b.slice(p, p + ne * 8).to_int32_array(); p += ne * 8
+	var nc := gx * gz
+	cd = b.slice(p, p + (nc + 1) * 4).to_int32_array(); p += (nc + 1) * 4
+	cl = b.slice(p).to_int32_array()
+	etoile.reserve_space(nn)
+	for i in nn: etoile.add_point(i, noeuds[i])
+	for i in ne:
+		var x := rues[i * 8]; var y := rues[i * 8 + 1]
+		if x == y: continue
+		etoile.connect_points(x, y)
+		var k := mini(x, y) * 65536 + maxi(x, y)
+		if not arete.has(k) or ruesf[arete[k] * 8 + 6] > ruesf[i * 8 + 6]: arete[k] = i
+	pret = true
+
+func longueur(e: int) -> float: return ruesf[e * 8 + 6]
+func largeur(e: int) -> float: return ruesf[e * 8 + 5]
+func rang(e: int) -> int: return rues[e * 8 + 4] & 255
+func ligne(e: int) -> PackedVector3Array: return pts.slice(rues[e * 8 + 2], rues[e * 8 + 2] + rues[e * 8 + 3])
+
+## la rue la plus proche : {e, s, p, dir, d}
+func accrocher(x: float, z: float, r: float) -> Dictionary:
+	var best := {}
+	var bd := r
+	var vus := {}
+	for i in range(maxi(0, int((x - r) / 128.0)), mini(gx - 1, int((x + r) / 128.0)) + 1):
+		for j in range(maxi(0, int((z - r) / 128.0)), mini(gz - 1, int((z + r) / 128.0)) + 1):
+			var g := j * gx + i
+			for k in range(cd[g], cd[g + 1]):
+				var e := cl[k]
+				if vus.has(e): continue
+				vus[e] = true
+				var d0 := rues[e * 8 + 2]
+				var s := 0.0
+				for q in rues[e * 8 + 3] - 1:
+					var a := pts[d0 + q]; var c := pts[d0 + q + 1]
+					var dx := c.x - a.x; var dz := c.z - a.z
+					var l2 := dx * dx + dz * dz
+					var t := clampf(((x - a.x) * dx + (z - a.z) * dz) / l2, 0.0, 1.0) if l2 > 0.0 else 0.0
+					var d := Vector2(a.x + dx * t - x, a.z + dz * t - z).length()
+					var l := sqrt(l2)
+					if d < bd:
+						bd = d
+						best = {"e": e, "s": s + l * t, "p": a.lerp(c, t), "dir": Vector3(dx, 0, dz) / maxf(l, 0.001), "d": d}
+					s += l
+	return best
+
+## un point de la rue, a la distance s de son debut
+func place(e: int, s: float) -> Dictionary:
+	var d0 := rues[e * 8 + 2]
+	var n := rues[e * 8 + 3]
+	for q in n - 1:
+		var a := pts[d0 + q]; var c := pts[d0 + q + 1]
+		var l := Vector2(c.x - a.x, c.z - a.z).length()
+		if s <= l or q == n - 2:
+			var di := Vector3(c.x - a.x, 0, c.z - a.z).normalized()
+			return {"e": e, "s": s, "p": a.lerp(c, clampf(s / maxf(l, 0.001), 0, 1)), "dir": di}
+		s -= l
+	return {}
+
+func _bout(e: int, s: float, fin: bool) -> PackedVector3Array:
+	# de l'arret jusqu'a un bout de la rue
+	var L := ligne(e)
+	var o := PackedVector3Array([place(e, s).p])
+	var c := 0.0
+	var av := []
+	for q in L.size():
+		if q: c += Vector2(L[q].x - L[q - 1].x, L[q].z - L[q - 1].z).length()
+		if fin and c > s + 0.5: o.append(L[q])
+		elif not fin and c < s - 0.5: av.append(L[q])
+	if not fin:
+		av.reverse()
+		o.append_array(PackedVector3Array(av))
+	return o
+
+## chemin d'un arret a l'autre, par les rues ; vide s'il n'y en a pas
+func chemin(a: Dictionary, b: Dictionary) -> PackedVector3Array:
+	if a.e == b.e:
+		var L := ligne(a.e)
+		var o := PackedVector3Array([place(a.e, a.s).p])
+		var c := 0.0
+		var m := []
+		for q in L.size():
+			if q: c += Vector2(L[q].x - L[q - 1].x, L[q].z - L[q - 1].z).length()
+			if c > minf(a.s, b.s) + 0.5 and c < maxf(a.s, b.s) - 0.5: m.append(L[q])
+		if a.s > b.s: m.reverse()
+		o.append_array(PackedVector3Array(m))
+		o.append(place(b.e, b.s).p)
+		return o
+	var best := 1e18
+	var bi: PackedInt64Array
+	var bk := 0
+	for k in 4:
+		var na := rues[a.e * 8 + (k & 1)]
+		var nb := rues[b.e * 8 + (k >> 1)]
+		var l: float = (a.s if (k & 1) == 0 else longueur(a.e) - a.s) + (b.s if (k >> 1) == 0 else longueur(b.e) - b.s)
+		var ids := etoile.get_id_path(na, nb)
+		if ids.is_empty(): continue
+		for q in ids.size() - 1: l += noeuds[ids[q]].distance_to(noeuds[ids[q + 1]])
+		# pas de demi-tour sur la rue de depart
+		if ids.size() > 1 and ids[1] == rues[a.e * 8 + 1 - (k & 1)]: l += 400.0
+		if ids.size() > 1 and ids[ids.size() - 2] == rues[b.e * 8 + 1 - (k >> 1)]: l += 400.0
+		if l < best:
+			best = l; bi = ids; bk = k
+	if best > 1e17: return PackedVector3Array()
+	var o := _bout(a.e, a.s, (bk & 1) == 1)
+	for q in bi.size() - 1:
+		var e: int = arete[mini(bi[q], bi[q + 1]) * 65536 + maxi(bi[q], bi[q + 1])]
+		var L := ligne(e)
+		if rues[e * 8] != bi[q]: L.reverse()
+		o.append_array(L.slice(1))
+	var f := _bout(b.e, b.s, (bk >> 1) == 1)
+	f.reverse()
+	o.append_array(f.slice(1))
+	return o
+
+## decale le chemin sur la voie de droite, et prepare distances et virages
+static func voie(c: PackedVector3Array, dec: float) -> Dictionary:
+	var P_ := PackedVector3Array()
+	for i in c.size():
+		if i and c[i].distance_to(c[i - 1]) < 0.4: continue
+		P_.append(c[i])
+	var o := PackedVector3Array()
+	var n := P_.size()
+	for i in n:
+		var a := P_[maxi(0, i - 1)]; var b := P_[mini(n - 1, i + 1)]
+		var d := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		o.append(P_[i] + Vector3(-d.z, 0, d.x) * dec)
+	var cum := PackedFloat32Array([0.0])
+	var tour := PackedFloat32Array([0.0])
+	for i in range(1, n):
+		cum.append(cum[i - 1] + o[i].distance_to(o[i - 1]))
+		var t := 0.0
+		if i < n - 1:
+			var u := Vector2(o[i].x - o[i - 1].x, o[i].z - o[i - 1].z)
+			var v := Vector2(o[i + 1].x - o[i].x, o[i + 1].z - o[i].z)
+			t = absf(u.angle_to(v))
+		tour.append(t)
+	return {"p": o, "cum": cum, "tour": tour}

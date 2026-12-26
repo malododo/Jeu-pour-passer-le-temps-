@@ -38,9 +38,7 @@ func vide() -> Dictionary:
 func nouvelle(o: Dictionary) -> void:
 	g = vide()
 	for k in o: g[k] = o[k]
-	if g.comp == "libre": g.argent += 20000.0
-	if g.diff == 0: g.argent += 60000.0
-	elif g.diff == 2: g.argent -= 30000.0
+	g.argent = [250000.0, 120000.0, 70000.0][int(g.diff)] + (20000.0 if g.comp == "libre" else 0.0)
 	en_jeu = true
 	vitesse = 1
 	notifier("Bienvenue chez %s ! Commence par poser des arrêts et une ligne d’omnibus." % g.nom, "bon")
@@ -107,8 +105,10 @@ func non_lues() -> int:
 	return n
 
 ## --- sauvegarde : le fichier d'avant reste tant que le nouveau n'est pas ecrit en entier ---
+signal avant_sauver
 func sauver() -> bool:
 	if not en_jeu: return false
+	avant_sauver.emit()
 	DirAccess.make_dir_recursive_absolute(DOS)
 	var f := FileAccess.open(DOS + "partie.tmp", FileAccess.WRITE)
 	if f == null: return false
@@ -134,6 +134,12 @@ func reprendre() -> bool:
 	g = vide()
 	for k in j: g[k] = j[k]
 	for k in ["mois", "niveau", "voyageurs", "chapitre", "diff", "suivant"]: g[k] = int(g[k])
+	# les nombres relus dans le fichier redeviennent des numeros
+	for a in g.arrets: for k in ["id", "e", "niv"]: a[k] = int(a[k])
+	for l in g.lignes:
+		l.id = int(l.id)
+		l.arrets = l.arrets.map(func(x): return int(x))
+	for v in g.vehicules: for k in ["id", "ligne", "k", "cur", "de", "an"]: v[k] = int(v[k])
 	en_jeu = true
 	vitesse = 1
 	change.emit()

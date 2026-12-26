@@ -153,6 +153,31 @@ func dire(t: String, duree := 0.0) -> void:
 	aide_fin = Time.get_ticks_msec() / 1000.0 + duree if duree > 0 else 0.0
 	_caler.call_deferred()
 
+var mots: VBoxContainer
+func message(t: String, genre := "") -> void:
+	if mots == null:
+		mots = P.colonne([], 5)
+		mots.set_anchors_preset(PRESET_BOTTOM_WIDE)
+		mots.grow_vertical = GROW_DIRECTION_BEGIN
+		mots.alignment = BoxContainer.ALIGNMENT_END
+		add_child(mots)
+	mots.offset_left = 74
+	mots.offset_right = -248 if jeu.panneaux.petit() else -8
+	mots.offset_bottom = -52
+	mots.offset_top = -52
+	var p := PanelContainer.new()
+	var c: Color = {"bon": Color("2c6e46"), "mal": Color("8e2f16")}.get(genre, P.V)
+	p.add_theme_stylebox_override("panel", P.boite(c, 10, c.darkened(0.5), 2, 5, [14, 7, 14, 7]))
+	p.add_child(P.texte(t, 13, 0, Color.WHITE))
+	p.size_flags_horizontal = SIZE_SHRINK_CENTER
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	mots.add_child(p)
+	while mots.get_child_count() > 3: mots.remove_child(mots.get_child(0))
+	var tw := p.create_tween()
+	tw.tween_interval(2.4)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
+
 func _caler() -> void:
 	aide.size = Vector2.ZERO
 	var z := 66.0

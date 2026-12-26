@@ -12,6 +12,8 @@ func _ready() -> void:
 	hab = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/habitants.json"))
 	cadre.ferme.connect(func():
 		actuel = ""
+		sup = -1
+		if jeu.outils.outil != "": jeu.outils.lacher()
 		jeu.partie.retenue = false
 		jeu.partie.change.emit())
 
@@ -38,20 +40,273 @@ func construire() -> void:
 	var L := []
 	for q in OUTILS:
 		var f: bool = int(jeu.partie.g.niveau) < q[3]
-		L.append(P.tuile(P.vignette(q[2]), q[1], "Niveau %d" % q[3] if f else "", outil.bind(q[0], q[3]), f))
+		L.append(P.tuile(P.vignette(q[2]), q[1], "Niveau %d" % q[3] if f else "", outil_pris.bind(q[0], q[3]), f))
 	cadre.montrer("construire", "Construire", "", [P.grille(3, L)])
 
-func outil(k: String, niv: int) -> void:
+func outil_pris(k: String, niv: int) -> void:
 	if int(jeu.partie.g.niveau) < niv:
-		jeu.barre.dire("Débloqué au niveau <b>%d</b> : %s" % [niv, jeu.partie.NIVEAUX[niv - 1][0]], 3.0)
+		jeu.dire("Débloqué au niveau %d : %s" % [niv, jeu.partie.NIVEAUX[niv - 1][0]], "mal")
 		return
-	if jeu.has_method("outil"): jeu.outil(k)
+	if k in ["stop", "link", "demolish"]: jeu.outils.prendre(k)
+	else: jeu.dire("Pas encore refait dans cette version", "mal")
+
+## --- lignes, arrets et vehicules ---
+var ligne := {}
+var arret := {}
+var vehicule := {}
+var vue_l := "b"
+var sup := -1
+func rafraichir() -> void: _refaire()
+
+func _coul(v: float) -> String: return "po" if v > 0.5 else "ne" if v < -0.5 else ""
+func _pastille(l: Dictionary) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", P.boite(Color(l.couleur), 7, P.C, 2))
+	p.custom_minimum_size = Vector2(24, 24)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var n: String = l.nom.get_slice(" ", 1) if l.nom.begins_with("Ligne ") else l.nom.left(1)
+	var t := P.texte(n, 13, 2, Color.WHITE)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(t)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+func _bouts(l: Dictionary) -> String:
+	var a: String = jeu.li.arret(l.arrets[0]).get("nom", "?")
+	var b: String = jeu.li.arret(l.arrets[-1]).get("nom", "?")
+	var va := a.get_slice(" · ", 0); var vb := b.get_slice(" · ", 0)
+	return "%s, %s" % [va, vb] if va != vb else "%s : %s, %s" % [va, a.get_slice(" · ", 1), b.get_slice(" · ", 1)]
 
 func lignes() -> void:
-	cadre.montrer("lignes", "Lignes", "Aucune pour l’instant", [P.note("Le plus simple : la liaison express. Touche deux villes, le jeu fait le reste."), P.ligne(), P.rangee([P.bouton("Nouvelle ligne", Callable(), 1, true), P.bouton("Express", outil.bind("link", 1), 2)])])
+	var g: Dictionary = jeu.partie.g
+	var L := []
+	for l in g.lignes:
+		var n: int = jeu.li.vehicules_de(l.id).size()
+		var t: Array = jeu.li.TYPES[jeu.li.genre(l)]
+		var m := P.texte(_signe(l.gain), 12.5, 1, {"po": Color("2c7345"), "ne": P.R}.get(_coul(l.gain), P.T))
+		var b := P.nu(func(): ligne = l; ouvrir("fiche_ligne"), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color("efe6cf"), 9))
+		b.custom_minimum_size.y = 44
+		var r := P.rangee([_pastille(l), P.large(P.colonne([P.texte(_bouts(l) if l.nom.begins_with("Ligne ") else l.nom, 13, 1, P.T, true), P.texte("Bus, %d arrêts%s" % [l.arrets.size(), "" if n else ", sans véhicule"], 12, 0, P.S)], 1)), m], 9)
+		for c in r.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		L.append(P.garnir(b, r))
+	if L.is_empty(): L.append(P.note("Touche les arrêts un par un, ou laisse la liaison express tout faire." if g.arrets.size() >= 2 else "Le plus simple : la liaison express. Touche deux villes, le jeu fait le reste."))
+	L.append(P.ligne())
+	L.append(P.rangee([P.bouton("Nouvelle ligne", jeu.outils.prendre.bind("ligne"), 1, g.arrets.size() < 2), P.bouton("Express", outil_pris.bind("link", 1), 2)]))
+	var n: int = g.lignes.size(); var v: int = g.vehicules.size()
+	cadre.montrer("lignes", "Lignes", "%d ligne%s, %d véhicule%s" % [n, "s" if n > 1 else "", v, "s" if v > 1 else ""] if n else "Aucune pour l’instant", L)
+
+func fiche_ligne() -> void:
+	var li: Node3D = jeu.li
+	var g: Dictionary = jeu.partie.g
+	if not ligne in g.lignes:
+		ouvrir("lignes")
+		return
+	var l := ligne
+	var vs: Array = li.vehicules_de(l.id)
+	var r: Dictionary = li.rythme(l)
+	li.habitants()
+	var L := [P.choix([["b", "Bilan"], ["a", "Arrêts"], ["c", "Conseils"], ["v", "Flotte"]], vue_l, func(k): vue_l = k; fiche_ligne(), true)]
+	var o := {"devant": _pastille(l)}
+	match vue_l:
+		"b":
+			var q := 0.0; var cap := 0.0
+			for v in vs:
+				q += v.q
+				cap += li.fiches[v.v].cap
+			L.append(P.chiffres([[_signe(l.gain), "cette année", _coul(l.gain)], ["%d %%" % roundi(100 * q / cap) if cap > 0 else "—", "remplissage"], [("< 1" if r.att < 1 else str(roundi(r.att))) + " min" if r.n else "—", "d’attente"]]))
+			L.append(P.ligne())
+			if vs.is_empty(): L.append(P.note("Aucun véhicule : la ligne ne transporte personne."))
+			else: L.append(P.op("Billet", P.choix([[0.8, "Bas"], [1.0, "Normal"], [1.25, "Élevé"]], float(l.prix), func(k): l.prix = k; fiche_ligne())))
+			L.append(P.rangee([P.bouton("Ajouter un véhicule" if vs.size() else "Acheter un véhicule", func(): boutique_l = l; ouvrir("boutique"))]))
+			o.im = P.vignette("b_" + (vs[0].v if vs.size() else "omni"))
+			o.h = 44
+		"a":
+			for i in l.arrets.size():
+				var a: Dictionary = li.arret(l.arrets[i])
+				if a.is_empty(): continue
+				var d := Control.new()
+				d.custom_minimum_size = Vector2(14, 30)
+				d.draw.connect(func():
+					d.draw_line(Vector2(7, 15 if i == 0 else -5), Vector2(7, 15 if i == l.arrets.size() - 1 else 38), Color(l.couleur), 4)
+					d.draw_circle(Vector2(7, 15), 5.4, P.T, true, -1, true)
+					d.draw_circle(Vector2(7, 15), 3.6, P.C, true, -1, true))
+				var b := P.nu(func(): jeu.voir(a.x, a.z, minf(jeu.dist, 420.0)), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color("efe6cf"), 9))
+				b.custom_minimum_size.y = 34
+				var h := P.rangee([d, P.large(P.texte(a.nom.get_slice(" · ", 1), 12.5, 0, P.T, true)), P.texte("%d attendent" % int(a.pax), 12, 0, P.S)], 9)
+				for c in h.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				L.append(P.garnir(b, h))
+			L.append(P.ligne())
+			L.append(P.op("Parcours", P.choix([[false, "Aller-retour"], [true, "Boucle"]], l.boucle, func(k): l.boucle = k; li._tracer(l); li.ver += 1; fiche_ligne())))
+			L.append(P.bouton("Modifier les arrêts", func():
+				jeu.outils.prendre("ligne")
+				jeu.outils.modifie = l
+				jeu.outils.choix = l.arrets.duplicate()
+				rafraichir(), 2))
+			o.ecart = 3
+		"c":
+			var hb := 0.0; var A := 0.0; var att := 0.0
+			for i in l.arrets:
+				var m: Dictionary = li.mob.get(int(i), {})
+				if m.is_empty(): continue
+				hb += m.pop; A += m.A
+				att += li.arret(i).pax
+			A /= maxf(1, l.arrets.size())
+			L.append(P.coche(hb > 400, "Habitants à pied", P.nb(hb)))
+			L.append(P.coche(A > 0.6, "Des lieux utiles", "%d %%" % roundi(A * 100)))
+			L.append(P.coche(r.att < 20, "Un passage toutes les", "%d min" % roundi(r.att) if r.n else "—"))
+			L.append(P.coche(true, "D’un bout à l’autre", "%d min" % roundi(r.aller) if r.n else "—"))
+			L.append(P.coche(att < 400, "Voyageurs en attente", P.nb(att)))
+			var t := "La ligne tourne bien."
+			if vs.is_empty(): t = "Achète un premier véhicule : il partira tout seul."
+			elif att > 60 * maxi(1, vs.size()): t = "Beaucoup de monde attend : ajoute un véhicule."
+			elif hb < 300: t = "Rapproche les arrêts des quartiers habités : chacun dessert environ 100 m autour de lui."
+			elif A < 0.3: t = "Relie un centre-ville ou une autre ville : la ligne ne mène nulle part d’intéressant."
+			elif r.att > 45: t = "Trop peu de passages : ajoute des véhicules pour attirer plus de monde."
+			L.append(P.ligne())
+			L.append(P.avis(P.texte("Conseil : " + t, 12.5, 0, P.T, true)))
+		"v":
+			for v in vs: L.append(_rang_vehicule(v))
+			if vs.is_empty(): L.append(P.note("Aucun véhicule sur cette ligne."))
+			L.append(P.bouton("Acheter un véhicule", func(): boutique_l = l; ouvrir("boutique")))
+			L.append(P.ligne())
+			L.append(P.titre("Couleur"))
+			L.append(P.palette(li.COULEURS, l.couleur, func(k): l.couleur = k; li._tracer(l); fiche_ligne(), 24.0))
+			if sup == int(l.id):
+				L.append(P.note("Supprimer cette ligne ? Ses véhicules seront vendus."))
+				L.append(P.rangee([P.bouton("Garder", func(): sup = -1; fiche_ligne(), 2), P.bouton("Supprimer", func(): sup = -1; li.supprimer_ligne(l); ouvrir("lignes"))]))
+			else: L.append(P.bouton("Supprimer la ligne", func(): sup = int(l.id); fiche_ligne(), 2))
+	var ed := P.nu(func(): demander_texte("Nom de la ligne", l.nom, func(t): l.nom = t; ouvrir("fiche_ligne")), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color(1, 1, 1, 0.12), 9))
+	ed.custom_minimum_size = Vector2(34, 44)
+	P.garnir(ed, P.icone(P.CRAYON, 14))
+	o.boutons = [ed]
+	cadre.montrer("ligne%d%s" % [l.id, vue_l], l.nom, _bouts(l), L, o)
+
+func _etat(v: Dictionary) -> String:
+	var w: Dictionary = jeu.li.vif.get(v.id, {})
+	if w.get("etat", "") == "bloque": return w.get("msg", "Bloqué")
+	if w.get("etat", "") == "route": return "Vers " + String(jeu.li.arret(w.vers).get("nom", "?")).get_slice(" · ", 1)
+	return "À l’arrêt"
+
+func _rang_vehicule(v: Dictionary) -> Control:
+	return P.rang(P.vignette("b_" + v.v), v.nom, _etat(v), _signe(v.gain), func(): vehicule = v; ouvrir("fiche_vehicule"), 34)
 
 func vehicules() -> void:
-	cadre.montrer("vehicules", "Véhicules", "Aucun pour l’instant", [P.note("Crée d’abord une ligne : la liaison express la crée avec son véhicule."), P.ligne(), P.bouton("Liaison express", outil.bind("link", 1))])
+	var g: Dictionary = jeu.partie.g
+	var L := []
+	for v in g.vehicules: L.append(_rang_vehicule(v))
+	if L.is_empty(): L.append(P.note("Choisis ton premier véhicule : il partira tout seul sur sa ligne." if g.lignes.size() else "Crée d’abord une ligne : la liaison express la crée avec son véhicule."))
+	L.append(P.ligne())
+	L.append(P.bouton("Acheter un véhicule", func(): boutique_l = g.lignes[0]; ouvrir("boutique")) if g.lignes.size() else P.bouton("Liaison express", outil_pris.bind("link", 1)))
+	var n: int = g.vehicules.size()
+	cadre.montrer("vehicules", "Véhicules", "%d en service" % n if n else "Aucun pour l’instant", L)
+
+func fiche_vehicule() -> void:
+	var v := vehicule
+	if not v in jeu.partie.g.vehicules:
+		ouvrir("vehicules")
+		return
+	var f: Dictionary = jeu.li.fiches[v.v]
+	var w: Dictionary = jeu.li.vif.get(v.id, {})
+	var age: int = jeu.partie.an() - int(v.an)
+	var us := clampf(age / 25.0, 0, 1)
+	var L := [P.kv([["Modèle", f.n], ["À bord", "%d sur %d" % [int(v.q), int(f.cap)]], ["Vitesse", "%d km/h" % roundi(w.get("sp", 0.0) * 3.6)], ["Cette année", _signe(v.gain), _coul(v.gain)], ["Âge", "%d an%s sur 25" % [age, "s" if age > 1 else ""], "ne" if age > 22 else ""]]), P.jauge("Usure", us, P.VE if us < 0.6 else P.JA if us < 0.9 else P.R)]
+	L.append(P.rangee([P.bouton("Lâcher" if jeu.outils.suivi == int(v.id) else "Suivre", func():
+		jeu.outils.suivi = -1 if jeu.outils.suivi == int(v.id) else int(v.id)
+		if jeu.outils.suivi >= 0: jeu.dist = minf(jeu.dist, 160.0)
+		fiche_vehicule(), 3), P.bouton("Sa ligne", func(): ligne = jeu.li.ligne(v.ligne); ouvrir("fiche_ligne"), 2)]))
+	if sup == int(v.id):
+		L.append(P.note("Vendre ce véhicule ?"))
+		L.append(P.rangee([P.bouton("Garder", func(): sup = -1; fiche_vehicule(), 2), P.bouton("Vendre", func(): sup = -1; jeu.li.vendre(v); ouvrir("vehicules"))]))
+	else: L.append(P.bouton("Vendre", func(): sup = int(v.id); fiche_vehicule(), 2))
+	cadre.montrer("vehicule%d" % v.id, v.nom, _etat(v), L, {"im": P.vignette("b_" + v.v), "h": 58})
+
+func fiche_arret() -> void:
+	var a := arret
+	if not a in jeu.partie.g.arrets:
+		cadre.fermer()
+		return
+	jeu.li.habitants()
+	var m: Dictionary = jeu.li.mob.get(int(a.id), {})
+	var L := [P.kv([["Voyageurs en attente", P.nb(a.pax)], ["Habitants à pied", P.nb(m.get("pop", 0.0))], ["Lieux utiles", "%d %%" % roundi(m.get("A", 0.0) * 100)]])]
+	for l in jeu.partie.g.lignes:
+		if a.id in l.arrets: L.append(P.garnir(P.nu(func(): ligne = l; ouvrir("fiche_ligne"), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color("efe6cf"), 9)), P.rangee([_pastille(l), P.large(P.texte(_bouts(l), 12.5, 1, P.T, true))], 9)))
+	if L.size() == 1: L.append(P.note("Aucune ligne ne passe ici."))
+	L.append(P.bouton("Enlever l’arrêt", func(): jeu.li.supprimer_arret(a); cadre.fermer(), 2))
+	cadre.montrer("arret%d" % a.id, a.nom.get_slice(" · ", 1), a.nom.get_slice(" · ", 0), L, {"im": P.vignette("l_arret"), "h": 50})
+
+## --- boutique ---
+var boutique_l := {}
+var fam := "Bus"
+const FAM := [["Bus", "Bus"], ["Cars", "Cars"], ["Trams", "Trams"], ["Trolleys", "Trolleys"]]
+const CARS := ["diligence", "torpedo", "saurer", "bus2", "chausson", "s45", "dcar", "inter"]
+func _famille(v: Dictionary) -> String:
+	var i := String(v.id)
+	if v.mod in ["tram1", "tram2", "tram3", "tram11"] or i.begins_with("tram") or i in ["translohr", "pcc", "eurotram", "tfs", "balad", "tmars", "mongy"]: return "Trams"
+	if i in ["vetra35", "vetra60", "er100", "cristalis"]: return "Trolleys"
+	return "Cars" if i in CARS else "Bus"
+
+func boutique() -> void:
+	var li: Node3D = jeu.li
+	var an: int = jeu.partie.an()
+	if not boutique_l in jeu.partie.g.lignes:
+		ouvrir("vehicules")
+		return
+	var T := []
+	for v in li.sim.rveh:
+		if v.has("m") or v.has("cg") or v.has("reg") or v.y > an or (v.has("fin") and an > v.fin) or _famille(v) != fam: continue
+		T.append(v)
+	T.reverse()
+	var L := []
+	for v in T:
+		var cher: bool = v.p > jeu.partie.g.argent
+		var b := P.bouton("Acheter", func():
+			li.acheter(boutique_l, v.id)
+			jeu.dire("%s acheté" % v.n, "bon")
+			ligne = boutique_l
+			vue_l = "v"
+			ouvrir("fiche_ligne"), 1, cher, 30)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_END
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		L.append(P.rangee([P.photo(P.vignette("x_b_" + v.id if P.a_vignette("x_b_" + v.id) else "b_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte("%d places, %d km/h, depuis %d" % [int(v.cap), int(v.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)], 1)), P.colonne([P.texte(P.eur(v.p), 13, 2, P.R if cher else P.T), b], 3)], 12))
+		L.append(P.ligne())
+	if L.is_empty(): L.append(P.note("Aucun modèle de cette famille en %d. Ils arriveront avec les années." % an))
+	cadre.montrer("boutique" + fam, "Acheter un véhicule", "pour " + boutique_l.nom, L, {"grand": [620.0, 342.0], "onglets": FAM, "onglet": fam, "choisir": func(k): fam = k; boutique()})
+
+## --- le cadre de l'outil en main ---
+func outil() -> void:
+	var u: Node = jeu.outils
+	var li: Node3D = jeu.li
+	var g: Dictionary = jeu.partie.g
+	match u.outil:
+		"stop":
+			cadre.montrer("o-stop", "Arrêt", "", [P.kv([["Prix", P.eur(li.PRIX_ARRET), "ne" if g.argent < li.PRIX_ARRET else ""], ["Arrêts posés", str(g.arrets.size())]]), P.note("Chaque arrêt dessert les maisons à moins de 100 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("l_arret"), "h": 70})
+		"demolish": cadre.montrer("o-dem", "Démolir", "", [P.note("Touche l’arrêt que tu veux enlever."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("t_demolir"), "h": 70})
+		"ligne":
+			var L := []
+			var co: String = u.modifie.couleur if u.modifie.size() else li.COULEURS[g.lignes.size() % li.COULEURS.size()]
+			for i in u.choix.size():
+				var a: Dictionary = li.arret(u.choix[i])
+				var b := P.bouton("Retirer", func(): u.choix.erase(a.id); outil(), 2, false, 28)
+				b.size_flags_horizontal = Control.SIZE_SHRINK_END
+				L.append(P.rangee([_pastille({"couleur": co, "nom": "Ligne %d" % (i + 1)}), P.large(P.texte(String(a.nom).get_slice(" · ", 1), 12.5, 0, P.T, true)), b], 9))
+			if L.is_empty(): L.append(P.note("Rien de choisi pour l’instant."))
+			L.append(P.rangee([P.bouton("Annuler", cadre.fermer, 2), P.bouton("Valider", u.valider_ligne, 1, u.choix.size() < 2)]))
+			cadre.montrer("o-ligne", u.modifie.nom if u.modifie.size() else "Nouvelle ligne", "Touche les arrêts dans l’ordre", L)
+		"link":
+			var L := []
+			if u.plan.size():
+				var p: Dictionary = u.plan
+				if p.has("S"):
+					L.append(P.kv([["Arrêts", "%d, dont %d nouveaux" % [p.S.size(), p.neufs]], ["Véhicule", li.fiches[p.v].n], ["Prix", P.eur(p.cout), "ne" if p.cout > g.argent else ""]]))
+				if not p.ok: L.append(P.texte(p.pourquoi, 12.5, 1, P.R, true))
+				L.append(P.rangee([P.bouton("Annuler", func(): u.prendre("link"), 2), P.bouton("Tout construire", u.confirmer, 1, not p.ok)]))
+				cadre.montrer("o-link2", "Liaison express", li.villes[u.ex_a].nom if p.get("a", 0) == p.get("b", 1) else "%s, %s" % [li.villes[p.get("a", u.ex_a)].nom, li.villes[p.get("b", u.ex_a)].nom], L, {"im": P.vignette("b_" + p.get("v", "omni")), "h": 66})
+			else:
+				L.append(P.note("Le jeu pose les arrêts, trace la ligne et achète le premier véhicule. Tu vois le prix avant."))
+				if u.ex_a >= 0: L.append(P.bouton("Ligne dans " + li.villes[u.ex_a].nom, func(): u.planifier(u.ex_a, u.ex_a)))
+				L.append(P.bouton("Annuler", cadre.fermer, 2))
+				cadre.montrer("o-link", "Liaison express", "Départ : " + li.villes[u.ex_a].nom if u.ex_a >= 0 else "", L, {"im": P.vignette("b_omni"), "h": 66})
+		_: cadre.fermer()
 
 func _image_chapitre(k: String) -> Texture2D:
 	return load("res://images/fond.jpg") if k == "fond" else P.vignette(k)

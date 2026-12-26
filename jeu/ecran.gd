@@ -106,6 +106,7 @@ func _draw() -> void:
 	var L := size.x
 	var H := size.y
 	if jeu.mode == "carte" and jeu.partie.reglage("noms", true): _villes()
+	if jeu.mode == "carte" and jeu.partie.en_jeu: _reseau()
 	if not jeu.partie.reglage("cpt", true) and jeu.mode == "carte": return
 	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
 	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
@@ -203,6 +204,38 @@ func _boite2(r: Rect2, c: Color) -> void:
 		s.set_corner_radius_all(3)
 		styles[c] = s
 	draw_style_box(styles[c], r)
+
+func _reseau() -> void:
+	# arrets et argent gagne, par-dessus la carte
+	var c: Camera3D = jeu.cam
+	var u: Node = jeu.outils
+	var g: Dictionary = jeu.partie.g
+	var tous: bool = u.outil in ["ligne", "demolish", "stop"]
+	if jeu.papier < 0.5 and (jeu.dist < 2600.0 or tous and jeu.dist < 6000.0):
+		for a in g.arrets:
+			var p := Vector3(a.x, a.y + 1.5, a.z)
+			if c.is_position_behind(p): continue
+			var e := c.unproject_position(p)
+			if not Rect2(-20, -20, size.x + 40, size.y + 40).has_point(e): continue
+			var i: int = u.choix.find(a.id)
+			var r := 9.0 if i >= 0 else 6.5 if tous or jeu.dist < 700.0 else 4.5
+			draw_circle(e, r + 2.0, ENCRE, true, -1, true)
+			draw_circle(e, r, OR if i >= 0 else CREME, true, -1, true)
+			if i >= 0: _txt(e, str(i + 1), 11, ENCRE, true)
+			elif jeu.dist < 330.0: _txt(e + Vector2(0, -16), String(a.nom).get_slice(" · ", 1), 11, CREME, true, true)
+		if u.plan.has("S"):
+			for s in u.plan.S:
+				var p: Vector3 = s.p if s.has("p") else Vector3(s.x, s.y, s.z)
+				if c.is_position_behind(p): continue
+				var e := c.unproject_position(p)
+				draw_circle(e, 8.0, ENCRE, true, -1, true)
+				draw_circle(e, 6.0, GAZ, true, -1, true)
+	for b in jeu.li.bulles:
+		if c.is_position_behind(b[0]) or jeu.dist > 2600.0: continue
+		var e := c.unproject_position(b[0]) - Vector2(0, b[2] * 22.0)
+		var o := clampf(2.2 - b[2], 0, 1)
+		draw_string_outline(police, e - Vector2(police.get_string_size(b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x / 2, 0), b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color(ENCRE, o * 0.8))
+		draw_string(police, e - Vector2(police.get_string_size(b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x / 2, 0), b[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Color("ffe27a"), o))
 
 func _villes() -> void:
 	var c: Camera3D = jeu.cam
