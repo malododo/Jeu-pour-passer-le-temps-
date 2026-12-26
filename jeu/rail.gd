@@ -454,7 +454,7 @@ func plan_fret(i: Dictionary, B: Dictionary) -> Dictionary:
 	var G := []
 	for q in [[i, B], [B, i]]:
 		var e: Dictionary = q[0]
-		var g := {}; var bd := 240.0 if e.has("type") else e.Rs * 1.6 + 200.0
+		var g := {}; var bd: float = 240.0 if e.has("type") else e.Rs * 1.6 + 200.0
 		for o in pa.g.gares:
 			var d := Vector2(o.x - e.x, o.z - e.z).length()
 			if d < bd and (e.has("type") or li.ind.villes_de(o)): bd = d; g = o

@@ -299,6 +299,7 @@ func boutique_train() -> void:
 		if v.k == "wag" and v.get("cg", "") == wag_c and not String(v.id).begins_with("x"): wag = v.id
 		if v.k == "loco" and _famille_t(v) == fam_t: T.append(v)
 	T.reverse()
+	if wag == "": wag_c = "pax"; wag = "v1"
 	var L := []
 	var plein: bool = not li.rail.place_pour(boutique_l)
 	if C.size() > 1: L.append(P.op("Transport", P.choix(C.map(func(c): return [c, li.sim.cargo[c].n]), wag_c, func(k): wag_c = k; boutique_train())))
