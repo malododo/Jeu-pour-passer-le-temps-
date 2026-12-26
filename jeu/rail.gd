@@ -42,7 +42,7 @@ func charger() -> void:
 	grille.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	grille.update()
 	for j in CH:
-		for i in CW: grille.set_point_weight_scale(Vector2i(i, j), c[j * CW + i] * 0.25)
+		for i in CW: grille.set_point_weight_scale(Vector2i(i, j), c[j * CW + i] * 0.25 if c[j * CW + i] < 238 else 400.0)
 	pret = true
 
 ## --- terrain ---
@@ -59,7 +59,7 @@ func drap(x: float, z: float) -> int:
 func bloquer(x: float, z: float) -> void:
 	var k := (clampi(roundi(z / 8.0), 0, TH - 1) * TV + clampi(roundi(x / 8.0), 0, TV - 1)) * 2 + 1
 	terr[k] = terr[k] | 1
-	grille.set_point_weight_scale(Vector2i(clampi(int(x / 24.0), 0, CW - 1), clampi(int(z / 24.0), 0, CH - 1)), 60.0)
+	grille.set_point_weight_scale(Vector2i(clampi(int(x / 24.0), 0, CW - 1), clampi(int(z / 24.0), 0, CH - 1)), 400.0)
 func _occuper(g: Dictionary) -> void:
 	# le terrain d'une gare n'est plus libre
 	var d := axe(g); var c := Vector2(-d.y, d.x)
@@ -89,7 +89,7 @@ func _note(x: float, z: float, a: float, dm: float) -> Array:
 			lo = minf(lo, h); hi = maxf(hi, h)
 			v += 7.0
 	if lo < 0.8 or hi - lo > 9.0: return [1e9, 0.0]
-	var n := (hi - lo) * 12.0
+	var n := (hi - lo) * 6.0
 	# au moins un cote doit pouvoir sortir
 	var libres := 0
 	for s: int in [-1, 1]:
@@ -102,17 +102,23 @@ func _note(x: float, z: float, a: float, dm: float) -> Array:
 func _gare(x: float, z: float, a: float, y: float, n: int) -> Dictionary:
 	return {"x": snappedf(x, 0.1), "z": snappedf(z, 0.1), "y": snappedf(y + 0.35, 0.05), "ang": snappedf(a, 0.0001), "n": n, "style": 2 if pa.an() >= 1950 else 1, "pax": 0.0, "servi": false, "niv": 0, "gare": true}
 
-## cherche une place au bord de la ville t, quais tournes vers o
-func chercher_gare(t: Dictionary, o: Dictionary, n: int) -> Dictionary:
+## places possibles au bord de la ville t, quais tournes vers o, de la meilleure a la moins bonne
+func chercher_gares(t: Dictionary, o: Dictionary, n: int) -> Array:
 	var by := atan2(o.z - t.z, o.x - t.x)
-	var best := {}; var bs := 1e8
+	var L := []
 	var dm: float = quais[n].demi
-	for rf in [0.35, 0.5, 0.65, 0.8, 0.95, 1.1, 1.3, 1.5, 1.8, 2.2]:
-		for dp in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.14]:
+	var loin := Vector2(o.x - t.x, o.z - t.z).length()
+	for rf: float in [0.35, 0.5, 0.65, 0.8, 0.95, 1.1, 1.3, 1.5, 1.8, 2.2]:
+		if L.size() >= 6 and rf > 1.2: break
+		for dp: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.14]:
 			var x: float = t.x + cos(by + dp) * t.Rs * rf; var z: float = t.z + sin(by + dp) * t.Rs * rf
 			if drap(x, z): continue
-			for da in [0.0, 0.26, -0.26, 0.52, -0.52, 0.8, -0.8, 1.2, -1.2]:
-				var a: float = by + da
+			# jamais plus pres de l'autre ville que de la sienne
+			var q2 := Vector2(o.x - x, o.z - z).length()
+			if q2 < 0.55 * loin or q2 < o.Rs * 0.9: continue
+			var best := {}; var bs := 1e8
+			for da: float in [0.0, 0.26, -0.26, 0.52, -0.52, 0.8, -0.8, 1.2, -1.2, 1.57]:
+				var a: float = atan2(o.z - z, o.x - x) + da
 				# la facade regarde la ville
 				var vx: float = t.x - x; var vz: float = t.z - z
 				if -sin(a) * vx + cos(a) * vz < 0: a += PI
@@ -120,23 +126,27 @@ func chercher_gare(t: Dictionary, o: Dictionary, n: int) -> Dictionary:
 				if q[0] > 1e8: continue
 				var s: float = q[0] + rf * 55.0 + absf(da) * 14.0 + absf(dp) * 6.0
 				if s < bs: bs = s; best = _gare(x, z, a, q[1], n)
-		if bs < rf * 55.0 + 30.0: break
-	return best
+			if best.size(): L.append([bs, best])
+	L.sort_custom(func(u, v): return u[0] < v[0])
+	return L.slice(0, 5).map(func(q): return q[1])
 
 ## pres d'une industrie, tournee vers son client
-func gare_pres(i: Dictionary, o: Dictionary) -> Dictionary:
+func gares_pres(i: Dictionary, o: Dictionary) -> Array:
+	var LL := []
 	var by := atan2(o.z - i.z, o.x - i.x)
-	var best := {}; var bs := 1e8
 	for rr: float in [100.0, 125.0, 150.0, 180.0, 210.0]:
 		for dp: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4, 3.1]:
-			for da: float in [0.0, 0.3, -0.3, 0.7, -0.7, 1.2, -1.2]:
+			var best := {}; var bs := 1e8
+			for da: float in [0.0, 0.3, -0.3, 0.7, -0.7, 1.2, -1.2, 1.57]:
 				var x: float = i.x + cos(by + dp) * rr; var z: float = i.z + sin(by + dp) * rr
 				var a: float = by + da
 				if -sin(a) * (i.x - x) + cos(a) * (i.z - z) < 0: a += PI
 				var q := _note(x, z, a, quais[2].demi)
 				var s: float = q[0] + rr * 0.1 + absf(da) * 14.0 + absf(dp) * 8.0
 				if s < bs: bs = s; best = _gare(x, z, a, q[1], 2)
-	return best
+			if best.size(): LL.append([bs, best])
+	LL.sort_custom(func(u, v): return u[0] < v[0])
+	return LL.slice(0, 5).map(func(q): return q[1])
 
 ## a la main : la meilleure orientation la ou le doigt a touche
 func gare_ici(x: float, z: float, n: int) -> Dictionary:
@@ -157,11 +167,13 @@ func prix_gare(g: Dictionary) -> float: return roundf((30000.0 + g.n * 20000.0 +
 
 func poser_gare(g: Dictionary) -> Dictionary:
 	g.id = li.nouvel_id()
-	g.nom = li._nom(g.x, g.z).get_slice(" · ", 0)
+	g.nom = g.get("pour", li._nom(g.x, g.z).get_slice(" · ", 0))
+	g.erase("pour")
 	var pris := {}
 	for a in pa.g.gares: pris[a.nom] = true
 	var base: String = "Gare de " + g.nom
 	if g.nom.left(1) in ["A", "E", "I", "O", "U", "É", "Î"]: base = "Gare d’" + g.nom
+	elif g.nom.begins_with("Mine") or g.nom.begins_with("Forêt") or g.nom.begins_with("Scierie") or g.nom.begins_with("Centrale") or g.nom.begins_with("Raffinerie") or g.nom.begins_with("Ferme"): base = "Gare, " + g.nom
 	elif g.nom.begins_with("Le "): base = "Gare du " + g.nom.substr(3)
 	g.nom = base
 	var k := 2
@@ -396,36 +408,62 @@ func meilleur_train() -> Array:
 		if v.k == "wag" and v.get("cg", "") == "pax": w = v
 	return [l.id, w.id, w.id, w.id] if l.size() and w.size() else []
 
+## essaie les emplacements deux a deux : le premier trace sain, sinon le moins mauvais
+func _meilleur_couple(U: Array, V: Array) -> Dictionary:
+	var r := {"ok": false, "pourquoi": "Aucun tracé possible entre ces gares"}
+	var bs := 1e18
+	var n := 0
+	for som in U.size() + V.size() - 1:
+		for i in U.size():
+			var j: int = som - i
+			if j < 0 or j >= V.size(): continue
+			var a: Dictionary = U[i]; var b: Dictionary = V[j]
+			if a.has("id") and b.has("id") and itineraire(a.id, b.id).size(): return {"ok": true, "gares": [a, b]}
+			if Vector2(a.x - b.x, a.z - b.z).length() < 650.0:
+				r.pourquoi = "Ces deux lieux sont trop proches pour le train"
+				continue
+			n += 1
+			if n > 14: return r
+			var v := tracer(a, b, 1 if pa.an() >= 1920 else 0)
+			if not v.ok:
+				if not r.ok: r.pourquoi = v.pourquoi
+				continue
+			var s: float = v.prix * (1.0 if v.rayon > 90.0 else 1.6 if v.rayon > 55.0 else 4.0)
+			if s < bs:
+				bs = s
+				r = {"ok": true, "gares": [a, b], "voie": v}
+			if r.ok and r.voie.rayon > 90.0: return r
+	return r
+
 func plan_express(ia: int, ib: int) -> Dictionary:
 	if ia == ib: return {"ok": false, "pourquoi": "Choisis une autre ville", "rail": true, "a": ia, "b": ib}
 	var A: Dictionary = li.villes[ia]; var B: Dictionary = li.villes[ib]
 	var p := {"ok": false, "pourquoi": "", "rail": true, "a": ia, "b": ib, "prix": 0.0, "items": []}
-	var G := []
+	var C := []
 	for q in [[A, B], [B, A]]:
 		var t: Dictionary = q[0]
-		var g := {}; var bd: float = t.Rs * 1.6 + 200.0
+		var g := {}; var bd: float = t.Rs * 1.5 + 150.0
 		for o in pa.g.gares:
 			var d := Vector2(o.x - t.x, o.z - t.z).length()
 			if d < bd: bd = d; g = o
-		if g.is_empty():
-			g = chercher_gare(t, q[1], 4 if t.rang <= 1 and pa.g.argent > 1.5e6 else 2)
-			if g.is_empty():
-				p.pourquoi = "Pas de place pour une gare à " + t.nom
-				return p
-			p.items.append(["Gare de " + t.nom, prix_gare(g)])
-			p.prix += prix_gare(g)
-		G.append(g)
-	p.gares = G
-	if G[0].has("id") and G[1].has("id") and itineraire(G[0].id, G[1].id).size(): p.deja = true
-	else:
-		var ty := 1 if pa.an() >= 1920 else 0
-		var v := tracer(G[0], G[1], ty)
-		if not v.ok:
-			p.pourquoi = v.pourquoi
+		C.append([g] if g.size() else chercher_gares(t, q[1], 4 if t.rang <= 1 and pa.g.argent > 1.5e6 else 2))
+		if C[-1].is_empty():
+			p.pourquoi = "Pas de place pour une gare à " + t.nom
 			return p
-		p.voie = v
-		p.items.append(["Voie de %s km" % String.num(v.long / 1000.0, 1).replace(".", ","), v.prix])
-		p.prix += v.prix
+	var r := _meilleur_couple(C[0], C[1])
+	if not r.ok:
+		p.pourquoi = r.pourquoi
+		return p
+	p.gares = r.gares
+	for i in 2:
+		if not r.gares[i].has("id"):
+			r.gares[i].pour = [A.nom, B.nom][i]
+			p.items.append(["Gare de " + [A.nom, B.nom][i], prix_gare(r.gares[i])])
+			p.prix += prix_gare(r.gares[i])
+	if r.has("voie"):
+		p.voie = r.voie
+		p.items.append(["Voie de %s km" % String.num(r.voie.long / 1000.0, 1).replace(".", ","), r.voie.prix])
+		p.prix += r.voie.prix
 	p.cons = meilleur_train()
 	if p.cons.is_empty():
 		p.pourquoi = "Aucun train disponible"
@@ -451,30 +489,32 @@ func plan_fret(i: Dictionary, B: Dictionary) -> Dictionary:
 		p.pourquoi = "Aucun wagon pour cette marchandise cette année"
 		return p
 	p.cons = [lo.id, w.id, w.id, w.id, w.id]
-	var G := []
+	var C := []
 	for q in [[i, B], [B, i]]:
 		var e: Dictionary = q[0]
-		var g := {}; var bd: float = 240.0 if e.has("type") else e.Rs * 1.6 + 200.0
+		var g := {}; var bd: float = 240.0 if e.has("type") else e.Rs * 1.5 + 150.0
 		for o in pa.g.gares:
 			var d := Vector2(o.x - e.x, o.z - e.z).length()
 			if d < bd and (e.has("type") or li.ind.villes_de(o)): bd = d; g = o
-		if g.is_empty():
-			g = gare_pres(e, q[1]) if e.has("type") else chercher_gare(e, q[1], 2)
-			if g.is_empty() or not (e.has("type") or li.ind.villes_de(g)):
-				p.pourquoi = "Pas de place pour une gare près de " + (e.nom if e.has("nom") else li.ind.nom(e))
-				return p
-			p.items.append(["Gare : " + (e.nom if e.has("nom") else li.ind.nom(e)), prix_gare(g)])
-			p.prix += prix_gare(g)
-		G.append(g)
-	p.gares = G
-	if not (G[0].has("id") and G[1].has("id") and itineraire(G[0].id, G[1].id).size()):
-		var v := tracer(G[0], G[1], 1 if y >= 1920 else 0)
-		if not v.ok:
-			p.pourquoi = v.pourquoi
+		var L := [g] if g.size() else gares_pres(e, q[1]) if e.has("type") else chercher_gares(e, q[1], 2).filter(func(o): return li.ind.villes_de(o))
+		C.append(L)
+		if L.is_empty():
+			p.pourquoi = "Pas de place pour une gare près de " + (e.nom if e.has("nom") else li.ind.nom(e))
 			return p
-		p.voie = v
-		p.items.append(["Voie de %s km" % String.num(v.long / 1000.0, 1).replace(".", ","), v.prix])
-		p.prix += v.prix
+	var r := _meilleur_couple(C[0], C[1])
+	if not r.ok:
+		p.pourquoi = r.pourquoi
+		return p
+	p.gares = r.gares
+	for k in 2:
+		if not r.gares[k].has("id"):
+			r.gares[k].pour = B.nom if k == 1 and B.has("nom") else li.ind.nom([i, B][k])
+			p.items.append(["Gare : " + r.gares[k].pour, prix_gare(r.gares[k])])
+			p.prix += prix_gare(r.gares[k])
+	if r.has("voie"):
+		p.voie = r.voie
+		p.items.append(["Voie de %s km" % String.num(r.voie.long / 1000.0, 1).replace(".", ","), r.voie.prix])
+		p.prix += r.voie.prix
 	var n := infos(p.cons)
 	p.items.append(["%s et 4 wagons" % lo.n, n.prix])
 	p.prix += n.prix

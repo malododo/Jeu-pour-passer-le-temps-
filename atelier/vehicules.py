@@ -21,5 +21,4 @@ for k,*_ in M:
     T[k]=e
 open(O+'/vehicules.mp4','wb').write(b''.join(B))
 json.dump({'formes':T,**{k:j[k] for k in('rveh','veh','cargo','diff','indt','industries','marques')},'villes':j['villes'],'quais':J[-1].get('quais',[]),'ind':J[-1].get('ind',[])},open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'))
-open(O+'/batiments.bin','wb').write(open(S+'/batiments.bin','rb').read())
 print('vehicules',len(M),'tri',np.mean(tt[0]),'->',np.mean(tt[1]),'max',max(tt[0]),max(tt[1]),o/1e6,'Mo')

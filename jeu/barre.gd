@@ -26,7 +26,7 @@ func _chip() -> StyleBoxFlat: return P.boite(P.V, 10, P.N, 2, 5, [12, 0, 12, 0])
 
 func _ready() -> void:
 	P.preparer()
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	# a gauche : argent, date, voyageurs
 	var g := PanelContainer.new()
@@ -48,7 +48,7 @@ func _ready() -> void:
 	# a droite : 224 de large, comme demande
 	droite = PanelContainer.new()
 	droite.add_theme_stylebox_override("panel", P.boite(P.V, 10, P.N, 2, 5, [3, 0, 3, 0]))
-	droite.set_anchors_preset(PRESET_TOP_RIGHT)
+	droite.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
 	droite.offset_left = -232; droite.offset_right = -8; droite.offset_top = 8; droite.offset_bottom = 44
 	var hd := P.rangee([], 0)
 	for v in 5:
@@ -109,13 +109,13 @@ func _ready() -> void:
 	add_child(dock_b)
 	# boutons ronds : nord, carte
 	ronds = Control.new()
-	ronds.set_anchors_preset(PRESET_FULL_RECT)
+	ronds.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	ronds.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(ronds)
 	var y := -46.0
 	for q in [['<path d="M3.500 6.500l5.500-2 6 2 5.500-2v13l-5.500 2-6-2-5.500 2z"/><path d="M9 4.500v13M15 6.500v13"/>', func(): jeu.panneaux.basculer("carte")], ['<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.200" fill="#fbf7ec"/><path d="M4 11h6M14 11h6M12 14.500v6"/>', func(): jeu.conduire()], ['<path d="M12 3l3.500 9h-7z" fill="#e8703a" stroke="none"/><path d="M12 21l-3.500-9h7z" fill="#fbf7ec" stroke="none"/>', func(): jeu.nord()]]:
 		var b := P.nu(q[1], P.boite(P.V, 18, P.N, 2, 5), P.boite(Color("35574c"), 18, P.N, 2, 5))
-		b.set_anchors_preset(PRESET_BOTTOM_RIGHT)
+		b.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 		b.offset_left = -44; b.offset_right = -8; b.offset_top = y; b.offset_bottom = y + 36
 		var ce := CenterContainer.new()
 		ce.add_child(P.icone(q[0], 19))
@@ -157,7 +157,7 @@ var mots: VBoxContainer
 func message(t: String, genre := "") -> void:
 	if mots == null:
 		mots = P.colonne([], 5)
-		mots.set_anchors_preset(PRESET_BOTTOM_WIDE)
+		mots.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 		mots.grow_vertical = GROW_DIRECTION_BEGIN
 		mots.alignment = BoxContainer.ALIGNMENT_END
 		add_child(mots)

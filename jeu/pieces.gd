@@ -117,8 +117,8 @@ static func choix(Q: Array, cur, f: Callable, plein := false) -> PanelContainer:
 	var h := rangee([], 0)
 	for q in Q:
 		var on: bool = str(q[0]) == str(cur)
-		var b := nu(f.bind(q[0]), boite(V if on else Color(V, 0), 6, F, 0, 0, [9, 0, 9, 0]))
-		_police(b, 12.5, 1, C if on else T)
+		var b := nu(f.bind(q[0]), boite(V if on else Color(V, 0), 6, F, 0, 0, [4, 0, 4, 0] if plein and Q.size() > 3 else [9, 0, 9, 0]))
+		_police(b, 12.0 if plein and Q.size() > 3 else 12.5, 1, C if on else T)
 		b.text = q[1]
 		b.custom_minimum_size.y = 26
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -239,7 +239,9 @@ static func garnir(b: Button, c: Control, m := [0, 0, 0, 0]) -> Button:
 	c.offset_left = m[0]; c.offset_top = m[1]; c.offset_right = -m[2]; c.offset_bottom = -m[3]
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(c)
-	var aj := func(): b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, c.get_combined_minimum_size().y + m[1] + m[3])
+	# la hauteur suit le contenu dans les deux sens : un texte plie se replie quand la largeur est connue
+	var mini_ := b.custom_minimum_size.y
+	var aj := func(): b.custom_minimum_size.y = maxf(mini_, c.get_combined_minimum_size().y + m[1] + m[3])
 	aj.call()
 	c.minimum_size_changed.connect(aj)
 	return b
@@ -309,6 +311,7 @@ static func coche(ok: bool, t: String, d := "") -> HBoxContainer:
 
 static func palette(L: Array, cur: String, f: Callable, t := 26.0) -> HFlowContainer:
 	var h := HFlowContainer.new()
+	h.custom_minimum_size.x = minf(L.size() * (t + 6.0), 7.0 * (t + 6.0))
 	h.add_theme_constant_override("h_separation", 6)
 	h.add_theme_constant_override("v_separation", 6)
 	for k in L:

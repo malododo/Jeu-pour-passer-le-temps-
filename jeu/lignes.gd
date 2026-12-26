@@ -118,6 +118,8 @@ func _nom(x: float, z: float) -> String:
 		if d < bd: bd = d; t = o
 	var suf := ""
 	for m in sim.marques:
+		# pas de nom d'un monument qui n'existe pas encore
+		if m[5] and m[5] > pa.an(): continue
 		if absf(m[1] - x) < 90 and absf(m[2] - z) < 90 and NOMS.has(String(m[0]).get_slice("~", 0)):
 			suf = NOMS[String(m[0]).get_slice("~", 0)]
 			break
@@ -303,6 +305,7 @@ func garder() -> void:
 	pa.g.pop = p
 
 ## --- le mouvement ---
+var reste_a := 0.0
 var allure_r := 1.0
 var allure_f := 1.0
 func _process(dt: float) -> void:
@@ -311,6 +314,10 @@ func _process(dt: float) -> void:
 	allure_f = vie.allure(true)
 	if pa.vitesse > 0 and not pa.retenue:
 		var t: float = dt * pa.vitesse
+		reste_a += t / pa.DUREE_MOIS
+		if reste_a >= 0.05:
+			affluer(reste_a)
+			reste_a = 0.0
 		var n := ceili(t / 0.05)
 		for v in pa.g.vehicules:
 			for i in n:
@@ -571,18 +578,22 @@ func _croise(a: Dictionary, b: Dictionary) -> bool:
 			if Vector2(x.x - y.x, x.z - y.z).length() < 250.0: return true
 	return false
 
+## les voyageurs arrivent au fil du mois, pas tous le premier jour
+func affluer(part: float) -> void:
+	habitants()
+	for a in tous():
+		if not a.servi: continue
+		var m: Dictionary = mob.get(int(a.id), {})
+		if m.is_empty() or m.pop <= 0: continue
+		var q: float = m.pop / 12.0 + m.tou * 0.012
+		a.pax = minf(1500.0, a.pax + q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (1.0 if a.has("gare") else riv.part(a)))
+
 func mois() -> void:
 	habitants()
 	ind.mois()
 	for t in villes.size():
 		var c := couv[t]
 		pop[t] = minf(_plein(t) * 0.98, pop[t] * (1.0015 + 0.0065 * c) + 2.0) if c > 0.02 else minf(_plein(t) * 0.98, pop[t] * 1.001)
-	for a in tous():
-		if not a.servi: continue
-		var m: Dictionary = mob.get(int(a.id), {})
-		if m.is_empty() or m.pop <= 0: continue
-		var q: float = m.pop / 12.0 + m.tou * 0.012
-		a.pax = minf(1500.0, a.pax + q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * vie.affluence(ville_en(a.x, a.z)) * (1.0 if a.has("gare") else riv.part(a)))
 	var c := 0.0
 	var d: Dictionary = sim.diff[int(pa.g.diff)]
 	for v in pa.g.vehicules:
@@ -709,9 +720,9 @@ func _forme(id: String, d: int) -> RID:
 
 func _cacher(id) -> void:
 	var w: Dictionary = vif.get(id, {})
-	if w.has("i"):
-		RenderingServer.free_rid(w.i)
-		w.erase("i")
+	if w.has("ins"):
+		RenderingServer.free_rid(w.ins)
+		w.erase("ins")
 	for r in w.get("wagons", []): RenderingServer.free_rid(r[0])
 	w.erase("wagons")
 func _oter_vif(id) -> void:
@@ -757,28 +768,28 @@ func _dessiner(dt: float) -> void:
 		var d := c.distance_to(q[0])
 		var on := vu and d < maxf(1500.0, h * 2.2)
 		if not on:
-			if w.has("i"):
-				RenderingServer.free_rid(w.i)
-				w.erase("i")
+			if w.has("ins"):
+				RenderingServer.free_rid(w.ins)
+				w.erase("ins")
 			continue
 		var niv := 0 if d < 130.0 * ech else 1
 		var id := "b_" + String(v.v)
-		if not w.has("i"):
-			w.i = RenderingServer.instance_create2(_forme(id, niv), get_world_3d().scenario)
+		if not w.has("ins"):
+			w.ins = RenderingServer.instance_create2(_forme(id, niv), get_world_3d().scenario)
 			w.niv = niv
-			RenderingServer.instance_geometry_set_material_override(w.i, jeu.monde.mat_modele.get_rid())
+			RenderingServer.instance_geometry_set_material_override(w.ins, jeu.monde.mat_modele.get_rid())
 			var k := Color(v.couleur)
-			RenderingServer.instance_geometry_set_shader_parameter(w.i, "teinte", Vector4(k.r, k.g, k.b, 1))
-			RenderingServer.instance_geometry_set_shader_parameter(w.i, "fuseau", Vector4(0, 0, 1, 1))
+			RenderingServer.instance_geometry_set_shader_parameter(w.ins, "teinte", Vector4(k.r, k.g, k.b, 1))
+			RenderingServer.instance_geometry_set_shader_parameter(w.ins, "fuseau", Vector4(0, 0, 1, 1))
 		elif w.niv != niv:
 			w.niv = niv
-			RenderingServer.instance_set_base(w.i, _forme(id, niv))
-			RenderingServer.instance_geometry_set_material_override(w.i, jeu.monde.mat_modele.get_rid())
+			RenderingServer.instance_set_base(w.ins, _forme(id, niv))
+			RenderingServer.instance_geometry_set_material_override(w.ins, jeu.monde.mat_modele.get_rid())
 		var av: Vector3 = q[1]
 		w.av = av if not w.has("av") or w.av.dot(av) < -0.5 else w.av.lerp(av, minf(1.0, dt * 7.0 * maxf(1.0, pa.vitesse))).normalized()
 		var co: Vector3 = w.av.cross(Vector3.UP).normalized()
 		var up := co.cross(w.av)
-		RenderingServer.instance_set_transform(w.i, Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0]))
+		RenderingServer.instance_set_transform(w.ins, Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0]))
 	for b in bulles.duplicate():
 		b[2] += dt
 		if b[2] > 2.2: bulles.erase(b)

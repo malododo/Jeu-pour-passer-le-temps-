@@ -9,13 +9,13 @@ var bas: VBoxContainer
 
 func _ready() -> void:
 	P.preparer()
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	affiche = TextureRect.new()
 	affiche.texture = load("res://images/accueil.jpg")
 	affiche.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	affiche.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	affiche.set_anchors_preset(PRESET_FULL_RECT)
+	affiche.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	affiche.offset_left = 252
 	affiche.clip_contents = true
 	affiche.mouse_filter = MOUSE_FILTER_IGNORE
@@ -25,7 +25,7 @@ func _ready() -> void:
 	s.border_width_right = 1
 	s.border_color = P.N
 	gauche.add_theme_stylebox_override("panel", s)
-	gauche.set_anchors_preset(PRESET_LEFT_WIDE)
+	gauche.set_anchors_and_offsets_preset(PRESET_LEFT_WIDE)
 	gauche.offset_right = 252
 	add_child(gauche)
 	menu()

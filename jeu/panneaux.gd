@@ -622,7 +622,7 @@ func carte() -> void:
 	im.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	im.mouse_filter = Control.MOUSE_FILTER_STOP
 	var des := Control.new()
-	des.set_anchors_preset(Control.PRESET_FULL_RECT)
+	des.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	des.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	im.add_child(des)
 	des.draw.connect(_dessiner_carte.bind(des, lz, ha))

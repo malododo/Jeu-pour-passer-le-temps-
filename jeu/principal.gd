@@ -114,7 +114,7 @@ func _ready() -> void:
 	ui = Control.new()
 	ui.set_script(load("res://ecran.gd"))
 	ui.jeu = self
-	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cl.add_child(ui)
 	# l'interface d'origine : partie, barres, cadres, accueil
 	partie = Node.new()

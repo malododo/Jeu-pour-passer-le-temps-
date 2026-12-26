@@ -9,7 +9,7 @@ var dedans: VBoxContainer
 var ident := ""
 
 func _init() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	visible = false
 
@@ -34,7 +34,7 @@ func montrer(id: String, titre: String, sous: String, L: Array, opt := {}) -> vo
 	if gr:
 		var v := ColorRect.new()
 		v.color = Color(0.078, 0.145, 0.122, 0.42)
-		v.set_anchors_preset(PRESET_FULL_RECT)
+		v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		v.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and not o.get("fixe", false): fermer())
 		add_child(v)
 	boite = PanelContainer.new()

@@ -90,6 +90,7 @@ func _couler(mois: int) -> void:
 				else: jeu.li._avancer(v, 0.05)
 		for k in 5: jeu.li.riv.avancer(0.05)
 		jeu.partie.g.frac = fmod(i * 0.25 / jeu.partie.DUREE_MOIS, 1.0)
+		if i % 15 == 0: jeu.li.affluer(3.75 / jeu.partie.DUREE_MOIS)
 		if i and i % int(jeu.partie.DUREE_MOIS / 0.25) == 0: jeu.partie._mois()
 
 func _bilan(l: Dictionary) -> String:
@@ -173,7 +174,7 @@ func _trains() -> void:
 	while not jeu.li.rail.pret: await get_tree().process_frame
 	g.niveau = 3
 	g.argent = 9e7
-	for q in [["Paris", "Versailles"], ["Nice", "Cannes"], ["Lyon", "Vienne"]]:
+	for q in [["Paris", "Versailles"], ["Nice", "Cannes"], ["Lyon", "Vienne"], ["Grenoble", "Chambéry"]]:
 		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("VILLE absente ", q); continue
 		jeu.outils.mode = "rail"
 		jeu.outils.prendre("link")
