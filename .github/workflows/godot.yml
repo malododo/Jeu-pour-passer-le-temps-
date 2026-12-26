@@ -95,13 +95,17 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          timeout 500 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/journal.txt | tail -80
+          timeout 1100 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/journal.txt | tail -80
       - name: Robot et hitbox
         continue-on-error: true
-        run: timeout 600 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos > /tmp/r.txt 2>&1; grep -v "Leaked instance\|~Dependency" /tmp/r.txt | head -c 300000 > /tmp/photos/robot.txt; tail -30 /tmp/photos/robot.txt
+        run: timeout 1100 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos > /tmp/r.txt 2>&1; grep -v "Leaked instance\|~Dependency" /tmp/r.txt | head -c 300000 > /tmp/photos/robot.txt; tail -30 /tmp/photos/robot.txt
+      - name: Premieres photos
+        if: always()
+        run: |
+          bash atelier/renvoi.sh "$GITHUB_REF_NAME" ${{ github.run_number }} ${{ github.sha }} ${{ github.token }} ${{ github.repository }}
       - name: Toutes les villes, photos et robot
         # deja passe sur la branche d'essai avant toute mise en ligne
-        if: github.ref != 'refs/heads/godot'
+        if: github.ref != 'refs/heads/godot' && contains(github.event.head_commit.message, 'villes')
         continue-on-error: true
         run: |
           for k in 0 1 2; do (timeout 1300 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --villes --part=$k/3 > /tmp/v$k.txt 2>&1 || true) & done
@@ -110,12 +114,7 @@ jobs:
       - name: Renvoyer photos et journaux
         if: always()
         run: |
-          B=godot-photos; case "$GITHUB_REF_NAME" in godot-lot2) B=godot-photos2;; godot-lot3) B=godot-photos3;; esac
-          cp -r /tmp/photos /tmp/ph && cd /tmp/ph && git init -q -b $B
-          git config user.name ci && git config user.email ci@users.noreply.github.com
-          echo "${{ github.run_number }} ${{ github.sha }}" > numero.txt
-          git add -A && git commit -qm "photos essai ${{ github.run_number }}"
-          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} $B
+          bash atelier/renvoi.sh "$GITHUB_REF_NAME" ${{ github.run_number }} ${{ github.sha }} ${{ github.token }} ${{ github.repository }}
       - name: Rien en ligne sans photos ni robot
         run: |
           ls /tmp/photos/08-auto.jpg && grep 'TAILLE 0' /tmp/photos/journal.txt && grep -qE 'TAILLE 0 .*volant 1[678]' /tmp/photos/journal.txt && grep -q 'tonneaux 0' /tmp/photos/robot.txt && grep -q "route 3" /tmp/photos/robot.txt && ! grep -q "SCRIPT ERROR" /tmp/photos/journal.txt /tmp/photos/robot.txt
