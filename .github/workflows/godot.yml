@@ -77,8 +77,10 @@ jobs:
             /tmp/villes src villes 16384 12288 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
           fi
           pip install -q numpy; python3 atelier/couper.py villes jeu/donnees donnees/modeles/deco.idx
-          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,croix.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4
           cp donnees/modeles/deco.mp4 jeu/donnees/deco-0.mp4
+          # circulation et carrefours calcules sur les memes rues
+          cp villes/ignore.bin jeu/donnees/trafic.bin; python3 atelier/croix.py villes/ignore.bin jeu/donnees/croix.bin | tee -a /tmp/photos/atelier.txt
           echo ${{ github.run_number }} > jeu/numero.txt
           (cd jeu/donnees; python3 -c "
           import hashlib,json

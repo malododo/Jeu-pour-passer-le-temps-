@@ -286,7 +286,8 @@ func suivre(cam: Vector3) -> void:
 		etat[q[1]] = 0
 		fil_n += 1
 		WorkerThreadPool.add_task(_lire.bind(q[1]), false, "carte")
-	for tour in (4 if pret == 0 else 1):
+	# on ne range que lorsque tout ce qu'il faut est la : sinon un morceau utile partait et revenait sans fin
+	for tour in (3 if manque.is_empty() and pret == 0 else 1 if vis.size() > 300 else 0):
 		if vis.size() <= 130: break
 		var pire := -1; var pd := 0.0
 		for k in vis:
@@ -632,7 +633,7 @@ func decor(cam: Vector3) -> void:
 	for a in range(ci - ra, ci + ra + 1):
 		for b in range(cj - ra, cj + ra + 1):
 			var k := cle(0, a, b)
-			if deco.has(k): proches[k] = true
+			if deco.has(k) and tuiles.has(k): proches[k] = true
 	for q in deco_pret.keys():
 		var k: int = q / 4
 		if proches.has(k) or not deco_pret[q] is Array: continue
@@ -669,6 +670,12 @@ func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 	var om := RenderingServer.SHADOW_CASTING_SETTING_OFF
 	if n == 1: om = RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON if d < 150.0 else RenderingServer.SHADOW_CASTING_SETTING_OFF
 	RenderingServer.instance_geometry_set_cast_shadows_setting(a[0], om)
+
+## le sol sous le joueur est-il solide ?
+func porte(p: Vector3) -> bool:
+	var k := cle(0, floori(p.x / 256.0), floori(p.z / 256.0))
+	if not tuiles.has(k): k = cle(1, floori(p.x / 512.0), floori(p.z / 512.0))
+	return not tuiles.has(k) or (vis.has(k) and vis[k].corps.is_valid())
 
 ## --- hitbox : sol, maisons, arbres, monuments, autour du joueur ---
 var formes := {}
