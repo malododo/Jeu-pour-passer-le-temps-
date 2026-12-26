@@ -12,16 +12,24 @@ var depart := 0
 var android
 var pouce := {}
 var zones := {}
-const CREME := Color("fff8ea")
-const ENCRE := Color("27364a")
-const ROUGE := Color("e0552b")
+const CREME := Color("fbf7ec")
+const ENCRE := Color("14251f")
+const VERT := Color("1f3b34")
+const OR := Color("e2b04a")
+const ROUGE := Color("c4431f")
+const GAZ := Color("3f8f5b")
+const FREIN := Color("a83a2c")
 var police: Font
+var fine: Font
+var aide := 1.0
+var conduit := 0.0
 var styles := {}
 var im := 0
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
-	police = ThemeDB.fallback_font
+	police = load("res://polices/fira600.woff")
+	fine = load("res://polices/fira400.woff")
 	depart = Time.get_ticks_msec()
 	if Engine.has_singleton("AndroidRuntime"): android = Engine.get_singleton("AndroidRuntime")
 
@@ -74,59 +82,125 @@ func _boite(r: Rect2, c: Color, ray: float, bord := Color.TRANSPARENT, e := 0) -
 	s.shadow_offset = Vector2(0, 2)
 	draw_style_box(s, r)
 
-func _txt(p: Vector2, t: String, n: int, c: Color, centre := false) -> void:
+func _txt(p: Vector2, t: String, n: int, c: Color, centre := false, leger := false) -> void:
+	var police := fine if leger else self.police
+	if leger: draw_string_outline(police, p - Vector2(police.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x / 2 if centre else 0.0, -n * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, n, 4, Color(ENCRE, 0.7))
 	var l := police.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
 	draw_string(police, p - Vector2(l / 2 if centre else 0.0, -n * 0.36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, n, c)
 
 func _bouton(id: String, r: Rect2, t: String, plein := false) -> void:
 	zones[id] = r
-	_boite(r, ROUGE if plein else CREME, r.size.y / 2, ENCRE, 0 if plein else 2)
-	_txt(r.get_center(), t, 17, CREME if plein else ENCRE, true)
+	_boite(r, ROUGE if plein else VERT, 10, ENCRE, 2)
+	_txt(r.get_center(), t, 15, CREME, true)
+
+func _rond(id: String, c: Vector2, ra := 21.0) -> void:
+	zones[id] = Rect2(c - Vector2(ra + 5, ra + 5), Vector2(ra + 5, ra + 5) * 2)
+	_boite(Rect2(c - Vector2(ra, ra), Vector2(ra, ra) * 2), Color(VERT, 0.88), ra, ENCRE, 2)
 
 func _draw() -> void:
 	zones.clear()
 	var L := size.x
 	var H := size.y
 	if jeu.mode == "carte": _villes()
-	_boite(Rect2(L / 2 - 112, 10, 224, 34), CREME, 17, ENCRE, 2)
-	_txt(Vector2(L / 2, 27), "%d fps" % roundi(fps) + ("   " + chaleur if chaleur else ""), 17, ENCRE, true)
-	_boite(Rect2(L / 2 - 112, 49, 224, 26), Color(ENCRE, 0.78), 13)
-	_txt(Vector2(L / 2, 62), "mini %s   blocages %d%s" % [str(roundi(mini)) if mini < 900 else "-", gels, "   (%d ms)" % roundi(pire * 1000) if gels else ""], 13, CREME, true)
+	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
+	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
+	_txt(Vector2(L / 2, 48), "mini %s   blocages %d%s" % [str(roundi(mini)) if mini < 900 else "-", gels, "  (%d ms)" % roundi(pire * 1000) if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
 	if jeu.mode == "carte":
-		_bouton("traits", Rect2(L - 154, 12, 130, 40), "Traits : " + ("oui" if jeu.traits.visible else "non"))
-		_bouton("nice", Rect2(L - 214, H - 62, 190, 44), "Conduire à Nice", true)
-		_bouton("france", Rect2(24, H - 62, 130, 44), "France")
-		_bouton("paris", Rect2(164, H - 62, 100, 44), "Paris")
-		_bouton("vnice", Rect2(274, H - 62, 100, 44), "Nice")
+		_bouton("france", Rect2(16, H - 50, 88, 36), "France")
+		_bouton("paris", Rect2(112, H - 50, 74, 36), "Paris")
+		_bouton("vnice", Rect2(194, H - 50, 70, 36), "Nice")
+		_bouton("nice", Rect2(L - 176, H - 52, 160, 40), "Conduire à Nice", true)
+		_bouton("traits", Rect2(L - 116, 8, 100, 30), "Traits : " + ("oui" if jeu.traits.visible else "non"))
 	elif jeu.mode == "attente":
-		_boite(Rect2(L / 2 - 130, H / 2 - 30, 260, 60), CREME, 30, ENCRE, 2)
-		_txt(Vector2(L / 2, H / 2), "Préparation du quartier…", 18, ENCRE, true)
+		_boite(Rect2(L / 2 - 120, H / 2 - 24, 240, 48), VERT, 12, ENCRE, 2)
+		_txt(Vector2(L / 2, H / 2), "Préparation du quartier…", 16, CREME, true)
 	elif jeu.auto:
-		_bouton("carte", Rect2(24, 12, 100, 40), "Carte")
-		_bouton("vue", Rect2(134, 12, 90, 40), "Vue")
-		_bouton("traits", Rect2(L - 290, 12, 130, 40), "Traits : " + ("oui" if jeu.traits.visible else "non"))
-		_bouton("relever", Rect2(L - 150, 12, 126, 40), "Remettre")
-		var a = jeu.auto
-		var c := Vector2(130, H - 125)
-		zones.volant = Rect2(c - Vector2(120, 120), Vector2(240, 240))
-		draw_arc(c, 82, 0, TAU, 64, ENCRE, 23, true)
-		draw_arc(c, 82, 0, TAU, 64, Color("e9dcc0"), 16, true)
-		var ang: float = a.volant * 2.0
-		for k in 3:
-			var d := Vector2.UP.rotated(ang + PI + (k - 1) * 1.9)
-			draw_line(c, c + d * 76, ENCRE, 15, true)
-		draw_circle(c, 25, ENCRE, true, -1, true)
-		draw_circle(c, 17, ROUGE, true, -1, true)
-		_boite(Rect2(L - 112, H - 190, 84, 160), CREME if a.gaz < 0.1 else Color("bfe3a6"), 26, ENCRE, 3)
-		_txt(Vector2(L - 70, H - 110), "GAZ", 18, ENCRE, true)
-		zones.gaz = Rect2(L - 125, H - 205, 125, 205)
-		_boite(Rect2(L - 220, H - 130, 92, 100), CREME if a.frein < 0.1 else Color("f3a58c"), 26, ENCRE, 3)
-		_txt(Vector2(L - 174, H - 80), "FREIN", 18, ENCRE, true)
-		zones.frein = Rect2(L - 235, H - 150, 110, 150)
-		_bouton("marche", Rect2(L - 220, H - 190, 92, 44), "Avant" if a.marche > 0 else "Arrière")
-		_boite(Rect2(L / 2 - 62, H - 78, 124, 60), Color(ENCRE, 0.85), 24)
-		_txt(Vector2(L / 2, H - 56), str(roundi(absf(a.vitesse()) * 3.6)), 30, CREME, true)
-		_txt(Vector2(L / 2, H - 31), "km/h", 12, CREME, true)
+		_auto(L, H)
+
+func _auto(L: float, H: float) -> void:
+	var a = jeu.auto
+	# en haut : retour a la carte, vue, remettre sur la route
+	_bouton("carte", Rect2(16, 8, 76, 34), "Carte")
+	_bouton("traits", Rect2(100, 8, 100, 34), "Traits : " + ("oui" if jeu.traits.visible else "non"))
+	_bouton("relever", Rect2(L - 176, 8, 104, 34), "Remettre")
+	_rond("vue", Vector2(L - 38, 27), 20)
+	draw_arc(Vector2(L - 38, 34), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
+	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
+	draw_circle(Vector2(L - 38, 27), 4, CREME, true, -1, true)
+	# volant : il se place sous le pouce
+	var c := Vector2(104, H - 98)
+	for k in pouce: if pouce[k].z == "volant": c = pouce[k].o
+	zones.volant = Rect2(0, 60, L * 0.42, H - 60)
+	var ra := 70.0
+	draw_circle(c, ra + 6, Color(VERT, 0.25), true, -1, true)
+	draw_arc(c, ra, 0, TAU, 72, ENCRE, 15, true)
+	draw_arc(c, ra, 0, TAU, 72, CREME, 10, true)
+	var g: float = a.volant * 1.9
+	var ux := Vector2.RIGHT.rotated(g)
+	var uy := Vector2.DOWN.rotated(g)
+	var br := PackedVector2Array()
+	for q in [[-64, -5], [-20, -9], [20, -9], [64, -5], [64, 4], [20, 12], [-20, 12], [-64, 4]]: br.append(c + ux * q[0] + uy * q[1])
+	draw_colored_polygon(br, Color("c9d3d6"))
+	br.append(br[0])
+	draw_polyline(br, ENCRE, 2, true)
+	draw_circle(c, 23, ENCRE, true, -1, true)
+	draw_circle(c, 20, VERT, true, -1, true)
+	draw_line(c - uy * (ra + 5), c - uy * (ra - 5), ROUGE, 7, true)
+	# levier D N R
+	var lv := Rect2(L - 206, H - 146, 48, 122)
+	_boite(lv, VERT, 24, ENCRE, 2)
+	for i in 3:
+		var p := Vector2(lv.get_center().x, lv.position.y + 24 + i * 37)
+		var on: bool = a.marche == [1, 0, -1][i]
+		if on: draw_circle(p, 18, OR, true, -1, true)
+		_txt(p, ["D", "N", "R"][i], 17, ENCRE if on else CREME, true)
+		zones[["mD", "mN", "mR"][i]] = Rect2(p - Vector2(30, 18), Vector2(60, 37))
+	_pedale("frein", Rect2(L - 148, H - 112, 58, 90), FREIN, "Frein", a.frein)
+	_pedale("gaz", Rect2(L - 80, H - 164, 66, 142), GAZ, "Gaz", a.gaz)
+	zones.gaz = Rect2(L - 84, H - 190, 84, 190)
+	zones.frein = Rect2(L - 154, H - 130, 68, 130)
+	# compteur rond
+	var k := Vector2(L / 2, H - 4)
+	draw_circle(k, 70, ENCRE, true, -1, true)
+	draw_circle(k, 67, VERT, true, -1, true)
+	for i in 21:
+		var d := Vector2.LEFT.rotated(PI * i / 20.0)
+		draw_line(k + d * 63, k + d * (54.0 if i % 5 == 0 else 58.0), CREME, 2.0 if i % 5 == 0 else 1.2, true)
+	var v: float = absf(a.vitesse()) * 3.6
+	var ai := Vector2.LEFT.rotated(PI * clampf(v / 200.0, 0, 1))
+	draw_line(k + ai * 26, k + ai * 56, Color("f0703a"), 3, true)
+	draw_circle(k, 27, ENCRE, true, -1, true)
+	_txt(k - Vector2(0, 32), str(roundi(v)), 24, CREME, true)
+	_txt(k - Vector2(0, 14), "km/h", 11, CREME, true, true)
+	# aide : disparait des que l'auto a roule un peu
+	if conduit > 3.0: aide = maxf(0.0, aide - 0.04)
+	if aide > 0.0:
+		_bulle(Vector2(118, H - 208), "Glisse le pouce pour tourner", aide)
+		_bulle(Vector2(L - 118, H - 208), "Reste appuyé sur Gaz pour avancer", aide)
+		_bulle(Vector2(L - 250, H - 172), "D avance, R recule", aide)
+
+func _bulle(c: Vector2, t: String, o: float) -> void:
+	var l := police.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 22
+	var x := clampf(c.x - l / 2, 8, size.x - l - 8)
+	_boite(Rect2(x, c.y - 14, l, 28), Color(CREME, snappedf(o, 0.1)), 14, Color(ENCRE, snappedf(o, 0.1)), 2)
+	_txt(Vector2(x + l / 2, c.y), t, 13, Color(ENCRE, o), true)
+
+func _pedale(_id: String, r: Rect2, c: Color, t: String, f: float) -> void:
+	_boite(Rect2(r.position + Vector2(0, 4), r.size), ENCRE, 13)
+	r.position.y += f * 5.0
+	_boite(r, c.darkened(snappedf(f, 0.25) * 0.22), 13, ENCRE, 2)
+	var n := int((r.size.y - 36) / 15)
+	for i in n:
+		_boite2(Rect2(r.position.x + 11, r.position.y + 11 + i * 15, r.size.x - 22, 6), Color(1, 1, 1, 0.32))
+	_txt(Vector2(r.get_center().x, r.end.y - 14), t, 13, CREME, true)
+
+func _boite2(r: Rect2, c: Color) -> void:
+	if not styles.has(c):
+		var s := StyleBoxFlat.new()
+		s.bg_color = c
+		s.set_corner_radius_all(3)
+		styles[c] = s
+	draw_style_box(styles[c], r)
 
 func _villes() -> void:
 	var c: Camera3D = jeu.cam
@@ -139,8 +213,8 @@ func _villes() -> void:
 		var p := Vector3(q[1], 20 + jeu.dist * 0.012, q[2])
 		if c.is_position_behind(p): continue
 		var e := c.unproject_position(p)
-		if not Rect2(0, 80, size.x, size.y - 150).has_point(e): continue
-		var t := 17 if ti == 0 else 15 if ti == 1 else 13
+		if not Rect2(0, 60, size.x, size.y - 120).has_point(e): continue
+		var t := 15 if ti == 0 else 13 if ti == 1 else 11
 		var l := police.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, t).x + 18
 		var r := Rect2(e - Vector2(l / 2, t * 0.8), Vector2(l, t * 1.6))
 		var gene := false
@@ -149,7 +223,7 @@ func _villes() -> void:
 		if gene: continue
 		pris.append(r.grow(3))
 		n += 1
-		_boite(r, CREME, r.size.y / 2)
+		_boite(r, CREME, 8, ENCRE, 1)
 		_txt(e, q[0], t, ENCRE, true)
 
 func _conduite() -> void:
@@ -161,9 +235,10 @@ func _conduite() -> void:
 		elif q.z == "frein": f = 1.0
 		elif q.z == "volant":
 			tenu = true
-			vo = clampf((q.p.x - q.o.x) / 85.0, -1.0, 1.0)
+			vo = clampf((q.p.x - q.o.x) / 72.0, -1.0, 1.0)
 	if Input.is_key_pressed(KEY_UP): g = 1.0
 	if Input.is_key_pressed(KEY_DOWN): f = 1.0
+	if absf(a.vitesse()) > 1.0: conduit += get_process_delta_time()
 	a.gaz = move_toward(a.gaz, g, get_process_delta_time() * 3.0)
 	a.frein = f
 	a.volant = lerpf(a.volant, signf(vo) * pow(absf(vo), 1.3), 1.0 - exp((-14.0 if tenu else -9.0) * get_process_delta_time()))
@@ -171,7 +246,7 @@ func _conduite() -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["nice", "france", "paris", "vnice", "carte", "vue", "relever", "marche", "traits"]:
+			for id in ["nice", "france", "paris", "vnice", "carte", "vue", "relever", "traits", "mD", "mN", "mR"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
@@ -194,8 +269,9 @@ func _action(id: String) -> void:
 		"carte": jeu.carte()
 		"traits": jeu.regler_traits(not jeu.traits.visible)
 		"vue": jeu.vue_int = not jeu.vue_int
-		"marche":
-			if absf(jeu.auto.vitesse()) < 2.0: jeu.auto.marche = -jeu.auto.marche
+		"mD": if jeu.auto.vitesse() > -2.0: jeu.auto.marche = 1
+		"mN": jeu.auto.marche = 0
+		"mR": if jeu.auto.vitesse() < 2.0: jeu.auto.marche = -1
 		"relever":
 			var q: Array = jeu.trafic.depart(jeu.auto.global_position)
 			jeu.trafic.degager(q[0])

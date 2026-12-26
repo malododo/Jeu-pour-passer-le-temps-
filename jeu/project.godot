@@ -6,8 +6,8 @@ config/features=PackedStringArray("4.5", "Mobile")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.75, 0.88, 0.95, 1)
 [display]
-window/size/viewport_width=1200
-window/size/viewport_height=540
+window/size/viewport_width=956
+window/size/viewport_height=430
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4

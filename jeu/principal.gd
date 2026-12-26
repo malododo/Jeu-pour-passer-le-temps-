@@ -24,7 +24,7 @@ var cout := [0.0, 0.0, 0.0, 0.0]
 
 func _ready() -> void:
 	Engine.max_fps = 90
-	get_tree().root.content_scale_size = Vector2i(0, 540)
+	get_tree().root.content_scale_size = Vector2i(0, 430)
 	monde = Node3D.new()
 	monde.set_script(load("res://monde.gd"))
 	add_child(monde)
@@ -52,7 +52,8 @@ func _ready() -> void:
 	soleil.shadow_enabled = true
 	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	soleil.directional_shadow_max_distance = 170
-	soleil.shadow_normal_bias = 1.5
+	soleil.shadow_normal_bias = 2.2
+	soleil.shadow_bias = 0.35
 	soleil.shadow_blur = 1.2
 	add_child(soleil)
 	env = Environment.new()

@@ -84,6 +84,12 @@ jobs:
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/;s/^version\/name=.*/version\/name=\"essai ${{ github.run_number }}\"/" jeu/export_presets.cfg
           timeout 900 /tmp/godot --headless --path jeu --export-release Android /tmp/GrandDepart-Essai.apk 2>&1 | tee /tmp/photos/export.txt | tail -40
           ls -la /tmp/GrandDepart-Essai.apk | tee -a /tmp/photos/export.txt
+      - name: Contrôler le fichier d'installation
+        run: |
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $B/apksigner verify --verbose --print-certs /tmp/GrandDepart-Essai.apk
+          $B/zipalign -c -P 16 4 /tmp/GrandDepart-Essai.apk && echo "alignement bon"
+          $B/aapt2 dump badging /tmp/GrandDepart-Essai.apk | head -20
       - name: Nommer
         run: mv /tmp/GrandDepart-Essai.apk /tmp/GrandDepart-Essai-${{ github.run_number }}.apk
       - name: Mettre l'appli à disposition
