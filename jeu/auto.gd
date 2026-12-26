@@ -55,9 +55,9 @@ func _physics_process(dt: float) -> void:
 	# l'auto se tient : elle resiste au basculement et se redresse seule
 	var haut := global_basis.y
 	var axe := haut.cross(Vector3.UP)
-	if haut.y < 0.93:
+	if haut.y < 0.97:
 		var roulis := angular_velocity - haut * angular_velocity.dot(haut)
-		apply_torque(axe * 9000.0 - roulis * 1500.0)
+		apply_torque(axe * 17000.0 - roulis * 2600.0)
 	if haut.y < 0.35: couche += dt
 	else: couche = 0.0
 	if couche > 1.2:

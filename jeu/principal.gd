@@ -18,6 +18,11 @@ var robot := false
 var trafic: Node3D
 var cam_p := Vector3.ZERO
 var tic := 0
+var papier := 0.0
+var mer: MeshInstance3D
+var ciel_m: ShaderMaterial
+var traits_v := true
+var attente_n := 0
 var traits: MeshInstance3D
 var der_cam := Vector3(1e9, 0, 0)
 var cout := [0.0, 0.0, 0.0, 0.0]
@@ -59,7 +64,8 @@ func _ready() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var ciel := Sky.new()
-	var cm := ShaderMaterial.new()
+	ciel_m = ShaderMaterial.new()
+	var cm := ciel_m
 	cm.shader = load("res://ciel.gdshader")
 	ciel.sky_material = cm
 	ciel.radiance_size = Sky.RADIANCE_SIZE_32
@@ -78,7 +84,7 @@ func _ready() -> void:
 	we.environment = env
 	add_child(we)
 	# la mer continue autour de la France
-	var mer := MeshInstance3D.new()
+	mer = MeshInstance3D.new()
 	var pl := PlaneMesh.new()
 	pl.size = Vector2(300000, 300000)
 	mer.mesh = pl
@@ -114,6 +120,7 @@ func sol_y(x: float, z: float) -> float:
 
 func regler_traits(v: bool) -> void:
 	# la lecture de la profondeur demande un rendu sans lissage multiple
+	traits_v = v
 	traits.visible = v
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if v else Viewport.MSAA_2X
 
@@ -131,7 +138,7 @@ func garder() -> void:
 	var c := ConfigFile.new()
 	c.set_value("ecran", "taille", taille)
 	c.set_value("ecran", "rapide", rapide)
-	c.set_value("ecran", "traits", traits.visible)
+	c.set_value("ecran", "traits", traits_v)
 	c.save("user://reglages.cfg")
 
 func regler_taille(t: int) -> void:
@@ -182,10 +189,20 @@ func _process(dt: float) -> void:
 		cam.near = clampf(dist * 0.02, 0.5, 200.0)
 		cam.look_at(cible, Vector3(-sin(lacet), 0.001, -cos(lacet)) if p > 1.5 else Vector3.UP)
 		cam.fov = 45
-		env.fog_density = 0.000006
+		env.fog_density = 0.0
+		papier = smoothstep(7500.0, 10500.0, dist)
+		RenderingServer.global_shader_parameter_set("papier", papier)
+		mer.visible = papier < 0.5
+		ciel_m.set_shader_parameter("papier", papier)
+		traits.visible = traits_v and papier < 0.5
 		soleil.directional_shadow_max_distance = clampf(dist * 1.9, 170, 520)
 		soleil.shadow_enabled = dist < 330
 	elif auto:
+		if papier > 0.0:
+			papier = 0.0
+			RenderingServer.global_shader_parameter_set("papier", 0.0)
+			ciel_m.set_shader_parameter("papier", 0.0)
+		traits.visible = traits_v
 		_cam_auto(dt)
 	# le choix des morceaux de carte ne se refait que si la camera a vraiment bouge
 	var t0 := Time.get_ticks_usec()
@@ -195,10 +212,10 @@ func _process(dt: float) -> void:
 		der_cam = cp
 		monde.suivre(cp)
 	var t1 := Time.get_ticks_usec()
-	if tic % 4 == 2: monde.details(cp, 150.0)
+	if tic % 2 == 0 and mode != "attente": monde.details(cp, 150.0)
 	monde.loin_deco = 520.0 if mode == "carte" else 330.0
 	cam.far = 60000.0 if mode == "carte" else 7000.0
-	if tic % 4 == 1: monde.decor(cp)
+	if tic % 4 == 1 and mode != "attente": monde.decor(cp)
 	var t2 := Time.get_ticks_usec()
 	trafic.suivre(auto.global_position if mode == "auto" and auto else cible, dist if mode == "carte" else 60.0, dt)
 	var t3 := Time.get_ticks_usec()
@@ -240,6 +257,18 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	while not monde.charge() or not monde.collisions(p, 0.0):
 		monde.suivre(p + Vector3(0, 30, 0))
 		await get_tree().process_frame
+	# les vrais immeubles et le decor d'abord, le volant ensuite
+	var n := 0
+	var o := p + Vector3(0, 2.5, 0) - dir * 6.0
+	var calmes := 0
+	while calmes < 3 and n < 900:
+		n += 1
+		monde.details(o, 150.0)
+		monde.loin_deco = 330.0
+		monde.decor(o)
+		calmes = 0 if monde.det_reste > 0 or monde.deco_n > 0 or monde.occupe() else calmes + 1
+		await get_tree().process_frame
+	attente_n = n
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	trafic.degager(p)

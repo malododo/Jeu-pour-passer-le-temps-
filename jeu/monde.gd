@@ -39,7 +39,7 @@ func cle(l: int, i: int, j: int) -> int:
 var gros := {}
 func _chemins() -> void:
 	var e = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/empreintes.json")) if FileAccess.file_exists("res://donnees/empreintes.json") else {}
-	for n in ["france.mp4", "deco.mp4", "modeles.mp4"]:
+	for n in ["france.mp4", "loin.mp4", "deco.mp4", "modeles.mp4"]:
 		var c := "user://maj/%s.bin" % str(e.get(n, "-"))
 		gros[n] = c if FileAccess.file_exists(c) else "res://donnees/" + n
 
@@ -50,6 +50,11 @@ func _ready() -> void:
 	var ix := FileAccess.get_file_as_bytes("res://donnees/index.bin")
 	for k in range(0, ix.size(), 60):
 		tuiles[cle(ix.decode_s32(k), ix.decode_s32(k + 4), ix.decode_s32(k + 8))] = [ix.decode_float(k + 12), ix.decode_float(k + 16), ix.decode_u32(k + 20), ix.decode_u32(k + 24), ix.decode_u32(k + 28)]
+	# vue de loin : un petit fichier a part, pour ne pas retelecharger toute la France quand il change
+	var il := FileAccess.get_file_as_bytes("res://donnees/loin.bin")
+	for k in range(0, il.size(), 60):
+		tuiles[cle(il.decode_s32(k), il.decode_s32(k + 4), il.decode_s32(k + 8))] = [il.decode_float(k + 12), il.decode_float(k + 16), il.decode_u32(k + 20), il.decode_u32(k + 24), il.decode_u32(k + 28)]
+	RenderingServer.global_shader_parameter_add("papier", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
 	mat_sol = _mat("res://sol.gdshader")
@@ -148,7 +153,7 @@ func _arbre(e: int, p: bool) -> ArrayMesh:
 ## --- lecture d'une tuile : dans un fil a part ---
 func _lire(k: int) -> void:
 	var t: Array = tuiles[k]
-	var f := FileAccess.open(gros["france.mp4"], FileAccess.READ)
+	var f := FileAccess.open(gros["loin.mp4" if k >= 3000000 else "france.mp4"], FileAccess.READ)
 	f.seek(t[2])
 	var b := f.get_buffer(t[3]).decompress(t[4], FileAccess.COMPRESSION_DEFLATE)
 	f.close()
@@ -327,23 +332,58 @@ func triangles() -> int:
 	return n
 
 ## --- maisons detaillees et monuments autour de la camera ---
+var mod_file := []
+var mod_dem := {}
+func _lire_modele(i: int) -> void:
+	var s := _surface(i)
+	verrou.lock()
+	mod_file.append([i, s])
+	verrou.unlock()
+
+## demande un modele sans faire attendre l'image ; vrai s'il est pret
+func demander(i: int) -> bool:
+	if modeles.has(i): return true
+	if not mod_dem.has(i) and mod_dem.size() < 6:
+		mod_dem[i] = true
+		WorkerThreadPool.add_task(_lire_modele.bind(i), false, "modele")
+	return false
+
+func _modeles_prets() -> void:
+	verrou.lock()
+	var l := mod_file.duplicate()
+	mod_file.clear()
+	verrou.unlock()
+	for q in l:
+		mod_dem.erase(q[0])
+		if modeles.has(q[0]): continue
+		var me := RenderingServer.mesh_create()
+		RenderingServer.mesh_add_surface(me, q[1])
+		modeles[q[0]] = [me, q[1]]
+
 func maille(i: int) -> RID:
 	if modeles.has(i): return modeles[i][0]
+	var s := _surface(i)
+	var me := RenderingServer.mesh_create()
+	RenderingServer.mesh_add_surface(me, s)
+	modeles[i] = [me, s]
+	return me
+
+func _surface(i: int) -> Dictionary:
 	var t: Array = tab[i]
 	var f := FileAccess.open(gros["modeles.mp4"], FileAccess.READ)
 	f.seek(int(t[0]))
 	var b := f.get_buffer(int(t[1])).decompress(int(t[2]), FileAccess.COMPRESSION_DEFLATE)
 	var nv := int(t[3]); var ni := int(t[4])
 	var a := Vector3(t[5], t[6], t[7])
-	var s := {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20), "index_count": ni, "aabb": AABB(a, Vector3(t[8], t[9], t[10]) - a)}
-	var me := RenderingServer.mesh_create()
-	RenderingServer.mesh_add_surface(me, s)
-	modeles[i] = [me, s]
-	return me
+	return {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20), "index_count": ni, "aabb": AABB(a, Vector3(t[8], t[9], t[10]) - a)}
 
 var det_n := 0
 var detail_plein := {}
+var det_reste := 0
 func details(cam: Vector3, rayon: float) -> void:
+	_modeles_prets()
+	det_reste = 0
+	var poses := 0
 	var c0 := Vector2i(floori(cam.x / 64.0), floori(cam.z / 64.0))
 	var n := ceili(rayon / 64.0)
 	var garde := {}
@@ -363,13 +403,15 @@ func details(cam: Vector3, rayon: float) -> void:
 			var db := sqrt(bx * bx + bz * bz) + cam.y * 0.4
 			var pl: bool = db < (64.0 if detail_plein.get(c, false) else 54.0)
 			if not detail.has(c) or detail_plein.get(c, false) != pl:
-				if fait:
+				det_reste += 1
+				if poses >= 2:
 					if detail.has(c): garde[c] = true
 					continue
-				fait = true
 				if not _faire(c, pl):
 					if detail.has(c): garde[c] = true
 					continue
+				poses += 1
+				fait = true
 			garde[c] = true
 	for c in detail.keys():
 		if garde.has(c): continue
@@ -381,21 +423,20 @@ func details(cam: Vector3, rayon: float) -> void:
 	for m in monu:
 		var o: Vector3 = m.t.origin
 		var v := Vector2(o.x - cam.x, o.z - cam.z).length() < maxf(700.0, cam.y * 1.2) and cam.y < 1500
-		if v and not m.i.is_valid() and not fait:
-			fait = true
+		if v and not m.i.is_valid() and demander(int(infos.leger[m.m])):
 			m.plein = false
 			m.i = RenderingServer.instance_create2(maille(int(infos.leger[m.m])), scen)
 			RenderingServer.instance_set_transform(m.i, m.t)
 			RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
-		elif v and m.i.is_valid() and not fait and m.plein != ((o - cam).length() < (125.0 if m.plein else 105.0)):
-			fait = true
+		elif v and m.i.is_valid() and m.plein != ((o - cam).length() < (125.0 if m.plein else 105.0)):
+			if not demander(m.m if not m.plein else int(infos.leger[m.m])): continue
 			m.plein = not m.plein
 			RenderingServer.instance_set_base(m.i, maille(m.m if m.plein else int(infos.leger[m.m])))
 			RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
 		elif not v and m.i.is_valid():
 			RenderingServer.free_rid(m.i)
 			m.i = RID()
-	det_n = 1 if fait else 0
+	det_n = 1 if fait or det_reste > 0 else 0
 
 func _groupe(c: Vector2i, v: bool) -> void:
 	var kt := cle(0, floori(c.x / 4.0), floori(c.y / 4.0))
@@ -406,11 +447,10 @@ func _groupe(c: Vector2i, v: bool) -> void:
 
 func _faire(c: Vector2i, plein: bool) -> bool:
 	# un modele nouveau par image au plus : pas d'a-coup
+	var tous := true
 	for h in pres[c]:
-		var im: int = int(h[0]) if plein else int(infos.leger[int(h[0])])
-		if not modeles.has(im):
-			maille(im)
-			return false
+		if not demander(int(h[0]) if plein else int(infos.leger[int(h[0])])): tous = false
+	if not tous: return false
 	var L := []
 	for h in pres[c]:
 		var t: Array = tab[int(h[0])]

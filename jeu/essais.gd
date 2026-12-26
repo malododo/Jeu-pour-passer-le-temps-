@@ -42,6 +42,10 @@ func _ready() -> void:
 	await attendre()
 	await photo("07b-colline")
 	await jeu.conduire()
+	print("DEPART pret apres %d images, immeubles detailles %d carres" % [jeu.attente_n, jeu.monde.detail.size()])
+	# photo tout de suite : c'est ce que le joueur voit en arrivant
+	for i in 2: await get_tree().process_frame
+	await photo("08-arrivee")
 	for i in 40: await get_tree().physics_frame
 	await attendre()
 	await photo("08-auto")

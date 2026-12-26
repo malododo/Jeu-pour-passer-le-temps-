@@ -113,7 +113,7 @@ func _draw() -> void:
 		_bouton("nice", Rect2(L - 176, H - 52, 160, 40), "Conduire à Nice", true)
 		_bouton("taille", Rect2(16, 8, 138, 30), "Taille : " + ["normale", "grande", "très grande"][jeu.taille])
 		_bouton("images", Rect2(L - 226, 8, 102, 30), "Images : " + ("max" if jeu.rapide else "60"))
-		_bouton("traits", Rect2(L - 116, 8, 100, 30), "Traits : " + ("oui" if jeu.traits.visible else "non"))
+		_bouton("traits", Rect2(L - 116, 8, 100, 30), "Traits : " + ("oui" if jeu.traits_v else "non"))
 	elif jeu.mode == "attente":
 		_boite(Rect2(L / 2 - 120, H / 2 - 24, 240, 48), VERT, 12, ENCRE, 2)
 		_txt(Vector2(L / 2, H / 2), "Préparation du quartier…", 16, CREME, true)
@@ -124,7 +124,7 @@ func _auto(L: float, H: float) -> void:
 	var a = jeu.auto
 	# en haut : retour a la carte, vue, remettre sur la route
 	_bouton("carte", Rect2(16, 8, 76, 34), "Carte")
-	_bouton("traits", Rect2(100, 8, 100, 34), "Traits : " + ("oui" if jeu.traits.visible else "non"))
+	_bouton("traits", Rect2(100, 8, 100, 34), "Traits : " + ("oui" if jeu.traits_v else "non"))
 	_bouton("relever", Rect2(L - 176, 8, 104, 34), "Remettre")
 	_rond("vue", Vector2(L - 38, 27), 20)
 	draw_arc(Vector2(L - 38, 34), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
@@ -212,7 +212,7 @@ func _villes() -> void:
 	var tmax := 0 if jeu.dist > 15000 else 1 if jeu.dist > 6500 else 2 if jeu.dist > 2500 else 3
 	for q in jeu.monde.infos.villes:
 		var ti := int(q[3])
-		if ti > maxi(1, tmax) or n > 34 or jeu.dist < 500: continue
+		if ti > (2 if jeu.papier < 0.5 and jeu.dist < 6500 else maxi(1, tmax)) or n > 30 or jeu.dist < 500: continue
 		var p := Vector3(q[1], 20 + jeu.dist * 0.012, q[2])
 		if c.is_position_behind(p): continue
 		var e := c.unproject_position(p)
@@ -226,8 +226,15 @@ func _villes() -> void:
 		if gene: continue
 		pris.append(r.grow(3))
 		n += 1
-		_boite(r, CREME, 8, ENCRE, 1)
-		_txt(e, q[0], t, ENCRE, true)
+		if jeu.papier > 0.5:
+			# carte de papier : un point et le nom, comme dans le jeu
+			draw_circle(e + Vector2(0, 11), 4.5, Color("b3a78e"), true, -1, true)
+			var pp := e - Vector2(police.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2, -4)
+			draw_string_outline(police, pp, q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 5, Color("f2ebd5"))
+			draw_string(police, pp, q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("6b5a49"))
+		else:
+			_boite(r, Color("1f4f8c"), 5, CREME, 2)
+			_txt(e, q[0], t, CREME, true)
 
 func _conduite() -> void:
 	var a = jeu.auto
@@ -281,7 +288,7 @@ func _action(id: String) -> void:
 			jeu.regler_taille((jeu.taille + 1) % 3)
 			jeu.garder()
 		"traits":
-			jeu.regler_traits(not jeu.traits.visible)
+			jeu.regler_traits(not jeu.traits_v)
 			jeu.garder()
 		"vue": jeu.vue_int = not jeu.vue_int
 		"mD": if jeu.auto.vitesse() > -2.0: jeu.auto.marche = 1

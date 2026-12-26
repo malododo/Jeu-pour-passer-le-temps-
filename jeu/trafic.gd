@@ -94,7 +94,7 @@ func degager(p: Vector3) -> void:
 	for o in ombres: o.position = Vector3(0, -500, 0)
 
 func suivre(c: Vector3, dist: float, dt: float) -> void:
-	visible = dist < 5200
+	visible = dist < 4200
 	if not visible: return
 	var ray := clampf(dist * 1.3, 260.0, 4600.0)
 	var ech := clampf(dist / 420.0, 1.0, 6.5)
