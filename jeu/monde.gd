@@ -71,13 +71,14 @@ func _ready() -> void:
 	for e in 4:
 		arbres_pres.append(_arbre(e, true))
 		arbres_loin.append(_arbre(e, false))
+	if FileAccess.file_exists("res://donnees/objets.idx"): objets_ix = FileAccess.get_file_as_bytes("res://donnees/objets.idx")
 	pa = FileAccess.get_file_as_bytes("res://donnees/pres.bin").to_float32_array()
 	var px := FileAccess.get_file_as_bytes("res://donnees/pres.idx").to_int32_array()
 	for k in range(0, px.size(), 4): pres[Vector2i(px[k], px[k + 1])] = Vector2i(px[k + 2], px[k + 3])
 	var dx := FileAccess.get_file_as_bytes("res://donnees/deco.idx")
 	for k in range(0, dx.size(), 44):
 		var kt := cle(0, dx.decode_s32(k), dx.decode_s32(k + 4))
-		if not deco.has(kt): deco[kt] = [null, null, null, null]
+		if not deco.has(kt): deco[kt] = [null, null, null, null, null]
 		deco[kt][dx.decode_s32(k + 8)] = [dx.decode_s32(k + 12), dx.decode_s32(k + 16), dx.decode_s32(k + 20), dx.decode_s32(k + 24), dx.decode_s32(k + 28), dx.decode_float(k + 32), dx.decode_float(k + 36), "deco-%d.mp4" % dx.decode_s32(k + 40)]
 	var m := FileAccess.get_file_as_bytes("res://donnees/monuments.bin").to_float32_array()
 	for k in range(0, m.size(), 17):
@@ -545,7 +546,7 @@ func _oter_maisons(c: Vector2i) -> void:
 
 ## --- decor du jeu : cours, parcs, clotures, mobilier, arbres d'origine ---
 func _lire_deco(k: int, n: int) -> void:
-	var t: Array = deco[k][n]
+	var t: Array = deco[k][mini(n, 4)]
 	var f := FileAccess.open(gros[t[7]], FileAccess.READ)
 	f.seek(t[0])
 	var b := f.get_buffer(t[1]).decompress(t[2], FileAccess.COMPRESSION_DEFLATE)
@@ -554,7 +555,8 @@ func _lire_deco(k: int, n: int) -> void:
 	var ni: int = t[4]
 	var bo := AABB(Vector3(-60, t[5] - 1, -60), Vector3(376, t[6] - t[5] + 2, 376))
 	var s = null
-	if n < 2:
+	if n >= 4: s = _assembler(b, n == 5)
+	elif n < 2:
 		s = {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20, nv * 20 + (ni * 2 if nv <= 65536 else ni * 4)), "index_count": ni, "aabb": bo}
 	else:
 		# pieces repetees : [forme, nombre, places et teintes]
@@ -581,6 +583,58 @@ func _forme(i: int, d: int) -> RID:
 	formes_m[q] = r
 	return r
 
+## les petits objets d'une tuile, poses un par un a partir de leurs formes : fait dans un fil a part
+var objets_ix := PackedByteArray()
+var objets_f := {}
+var verrou_o := Mutex.new()
+func _objet(i: int) -> Array:
+	verrou_o.lock()
+	var r = objets_f.get(i)
+	verrou_o.unlock()
+	if r != null: return r
+	var p := i * 20
+	var f := FileAccess.open(gros["objets.mp4"], FileAccess.READ)
+	f.seek(objets_ix.decode_u32(p))
+	var b := f.get_buffer(objets_ix.decode_u32(p + 4)).decompress(objets_ix.decode_u32(p + 8), FileAccess.COMPRESSION_DEFLATE)
+	f.close()
+	r = []
+	var o := 0
+	for d in 2:
+		var n := objets_ix.decode_u32(p + 12 + d * 4)
+		r.append([b.slice(o, o + n * 12).to_vector3_array(), b.slice(o + n * 12, o + n * 24).to_vector3_array(), b.slice(o + n * 24, o + n * 40).to_color_array()] if n else [])
+		o += n * 40
+	verrou_o.lock()
+	if objets_f.size() > 12000: objets_f.clear()
+	objets_f[i] = r
+	verrou_o.unlock()
+	return r
+
+func _assembler(b: PackedByteArray, pres_: bool) -> RID:
+	var v := PackedVector3Array()
+	var no := PackedVector3Array()
+	var c := PackedColorArray()
+	var der := -1
+	var fo := []
+	for p in range(0, b.size(), 20):
+		var t := b.decode_s32(p)
+		if t != der:
+			der = t
+			fo = _objet(t)[0 if pres_ else 1]
+		if fo.is_empty(): continue
+		var ba := Basis(Vector3.UP, -b.decode_float(p + 16))
+		v.append_array(Transform3D(ba, Vector3(b.decode_float(p + 4), b.decode_float(p + 8), b.decode_float(p + 12))) * (fo[0] as PackedVector3Array))
+		no.append_array(Transform3D(ba, Vector3.ZERO) * (fo[1] as PackedVector3Array))
+		c.append_array(fo[2])
+	if v.is_empty(): return RID()
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = no
+	a[Mesh.ARRAY_COLOR] = c
+	var me := RenderingServer.mesh_create()
+	RenderingServer.mesh_add_surface_from_arrays(me, RenderingServer.PRIMITIVE_TRIANGLES, a)
+	return me
+
 func _instance_deco(k: int, base: RID) -> RID:
 	var ins := RenderingServer.instance_create2(base, scen)
 	RenderingServer.instance_set_transform(ins, Transform3D(Basis(), Vector3(((k / 1000) % 1000) * 256.0, 0, (k % 1000) * 256.0)))
@@ -589,7 +643,10 @@ func _instance_deco(k: int, base: RID) -> RID:
 	return ins
 
 func _poser_deco(r: Array) -> void:
-	var q: int = r[0] * 4 + r[1]
+	var q: int = r[0] * 8 + r[1]
+	if r[1] >= 4:
+		deco_pret[q] = [_instance_deco(r[0], r[2]), r[2]] if (r[2] as RID).is_valid() else [RID(), RID()]
+		return
 	if r[1] < 2:
 		var me := RenderingServer.mesh_create()
 		RenderingServer.mesh_add_surface(me, r[2])
@@ -610,11 +667,11 @@ func _poser_deco(r: Array) -> void:
 
 func _oter_deco(q: int) -> void:
 	var a = deco_pret[q]
-	if q % 4 == 2:
+	if q % 8 == 2:
 		for e in a[0]:
 			RenderingServer.free_rid(e[0])
 			RenderingServer.free_rid(e[1])
-	else:
+	elif a[0].is_valid():
 		RenderingServer.free_rid(a[0])
 		RenderingServer.free_rid(a[1])
 	deco_pret.erase(q)
@@ -635,19 +692,19 @@ func decor(cam: Vector3) -> void:
 			var k := cle(0, a, b)
 			if deco.has(k) and tuiles.has(k): proches[k] = true
 	for q in deco_pret.keys():
-		var k: int = q / 4
+		var k: int = q / 8
 		if proches.has(k) or not deco_pret[q] is Array: continue
 		if _dist(0, (k / 1000) % 1000, k % 1000, cam) > 900.0: _oter_deco(q)
 		else: _voir_deco(q, false, false, 1000.0)
 	for k in proches:
 		var d := _dist(0, (k / 1000) % 1000, k % 1000, cam)
 		var vu: bool = vis.has(k) and vis[k].vu
-		for n in 3:
-			var q: int = k * 4 + n
-			var veut: bool = deco[k][n] != null and vu and (d < 45.0 if n == 0 else d < loin_deco)
+		for n in [0, 1, 2, 4, 5]:
+			var q: int = k * 8 + n
+			var veut: bool = deco[k][mini(n, 4)] != null and vu and (d < 45.0 if n == 0 or n == 5 else d < loin_deco)
 			if deco_pret.has(q):
 				# de loin la version legere ; de pres la version complete, l'autre ne fait plus que l'ombre
-				if deco_pret[q] is Array: _voir_deco(q, veut, d < 45.0 and (n == 2 or deco_pret.get(k * 4) is Array), d)
+				if deco_pret[q] is Array: _voir_deco(q, veut, d < 45.0 and (n == 2 or deco_pret.get(k * 8 + (5 if n == 4 else 0)) is Array), d)
 			elif veut and deco_n < 2:
 				deco_n += 1
 				deco_pret[q] = 0
@@ -655,7 +712,8 @@ func decor(cam: Vector3) -> void:
 
 func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 	var a: Array = deco_pret[q]
-	var n := q % 4
+	var n := q % 8
+	if n != 2 and not a[0].is_valid(): return
 	if n == 2:
 		var et := (2 if pres_ok else 1 if d < 150.0 else 0) if veut else -1
 		if a[1] == et: return
@@ -668,7 +726,7 @@ func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 		return
 	RenderingServer.instance_set_visible(a[0], veut)
 	var om := RenderingServer.SHADOW_CASTING_SETTING_OFF
-	if n == 1: om = RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON if d < 150.0 else RenderingServer.SHADOW_CASTING_SETTING_OFF
+	if n == 1 or n == 4: om = RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON if d < 150.0 else RenderingServer.SHADOW_CASTING_SETTING_OFF
 	RenderingServer.instance_geometry_set_cast_shadows_setting(a[0], om)
 
 ## y a-t-il de l'eau sous ce point ? (couleur du niveau le plus fin charge, sinon relief)

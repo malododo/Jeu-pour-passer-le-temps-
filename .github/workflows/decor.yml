@@ -32,7 +32,7 @@ jobs:
         with: {path: parts}
       - run: |
           pip install -q numpy; python3 atelier/reunir.py parts deco; ls -la deco
-          cd deco && sha256sum * > ../sommes.txt; tar cf ../decor-index.tar deco.idx formes.mp4 formes.json; for f in deco-*.mp4; do mv $f ../decor-brut-${f#deco-}; done; cat ../sommes.txt
+          cd deco && sha256sum * > ../sommes.txt; tar cf ../decor-index.tar deco.idx formes.mp4 formes.json objets.idx objets.mp4; for f in deco-*.mp4; do mv $f ../decor-brut-${f#deco-}; done; cat ../sommes.txt
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: essai-godot
