@@ -192,7 +192,7 @@ func _action(id: String) -> void:
 		"paris": jeu.cible = Vector3(14000, 0, 5200); jeu.dist = 1500; jeu.lacet = 0
 		"vnice": jeu.cible = jeu.NICE; jeu.dist = 900; jeu.lacet = 0
 		"carte": jeu.carte()
-		"traits": jeu.traits.visible = not jeu.traits.visible
+		"traits": jeu.regler_traits(not jeu.traits.visible)
 		"vue": jeu.vue_int = not jeu.vue_int
 		"marche":
 			if absf(jeu.auto.vitesse()) < 2.0: jeu.auto.marche = -jeu.auto.marche

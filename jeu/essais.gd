@@ -39,6 +39,12 @@ func _ready() -> void:
 	for i in 40: await get_tree().physics_frame
 	await attendre()
 	await photo("08-auto")
+	# image de controle : la profondeur elle-meme
+	var tm: ShaderMaterial = jeu.traits.material_override
+	tm.set_shader_parameter("controle", 1.0)
+	for i in 2: await get_tree().process_frame
+	await photo("13-profondeur")
+	tm.set_shader_parameter("controle", 0.0)
 	jeu.vue_int = true
 	for i in 3: await get_tree().process_frame
 	await photo("09-interieur")

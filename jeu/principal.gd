@@ -98,6 +98,7 @@ func _ready() -> void:
 	ui.jeu = self
 	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cl.add_child(ui)
+	regler_traits(true)
 	print("PILOTE ", RenderingServer.get_video_adapter_name())
 	if "--photos" in OS.get_cmdline_user_args():
 		var e := Node.new()
@@ -109,6 +110,11 @@ func sol_y(x: float, z: float) -> float:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 900, z), Vector3(x, -60, z))
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
 	return r.position.y if r else 0.0
+
+func regler_traits(v: bool) -> void:
+	# la lecture de la profondeur demande un rendu sans lissage multiple
+	traits.visible = v
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if v else Viewport.MSAA_2X
 
 func hauteur(x: float, z: float) -> float:
 	# hauteur approchee pour la camera de carte
