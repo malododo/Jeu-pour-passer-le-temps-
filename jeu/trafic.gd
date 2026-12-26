@@ -32,16 +32,16 @@ func _ready() -> void:
 			if not grille.has(c): grille[c] = PackedInt32Array()
 			grille[c].append(i * 4096 + k if k < 4096 else i * 4096)
 	# carrefours : [centre, etendue] puis, pour chaque rue, [entree, sortie, carrefour]
-	var c := FileAccess.get_file_as_bytes("res://donnees/croix.bin")
-	var nn := c.decode_s32(0)
-	noeuds = c.slice(4, 4 + nn * 16).to_float32_array()
+	var oc := FileAccess.get_file_as_bytes("res://donnees/croix.bin")
+	var nn := oc.decode_s32(0)
+	noeuds = oc.slice(4, 4 + nn * 16).to_float32_array()
 	rues_du.resize(nn)
 	for i in nn: rues_du[i] = PackedInt32Array()
 	p = 4 + nn * 16
 	for i in n:
-		var m := c.decode_s32(p)
-		rangs.append(c.decode_s32(p + 4))
-		var a := c.slice(p + 8, p + 8 + m * 12).to_int32_array()
+		var m := oc.decode_s32(p)
+		rangs.append(oc.decode_s32(p + 4))
+		var a := oc.slice(p + 8, p + 8 + m * 12).to_int32_array()
 		p += 8 + m * 12
 		croix.append(a)
 		for k in range(0, a.size(), 3): rues_du[a[k + 2]].append_array(PackedInt32Array([i, a[k], a[k + 1]]))
@@ -332,8 +332,8 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 			vm = minf(vm, 4.0 + 10.0 * clampf(u1.dot(q.a), 0.0, 1.0))
 		else: vm = minf(vm, 6.0)
 		# acceleration et freinage progressifs, distance selon la vitesse
-		var vou := 2.2 * ech + q.v * 1.1 + maxf(0.0, q.v * (q.v - vd) / 6.5)
-		var acc := 2.6 * (1.0 - pow(q.v / maxf(vm, 0.5), 4.0) - pow(vou / maxf(libre, 0.4), 2.0))
+		var vou: float = 2.2 * ech + q.v * 1.1 + maxf(0.0, q.v * (q.v - vd) / 6.5)
+		var acc: float = 2.6 * (1.0 - pow(q.v / maxf(vm, 0.5), 4.0) - pow(vou / maxf(libre, 0.4), 2.0))
 		q.v = clampf(q.v + clampf(acc, -9.0, 2.6) * dt, 0.0, 16.0)
 		if libre < 0.6 * ech: q.v = 0.0
 		if q.att > 14.0 or (q.v < 0.05 and libre > 8.0): q.att += dt
