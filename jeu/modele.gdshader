@@ -3,6 +3,8 @@ render_mode specular_disabled, diffuse_lambert_wrap, cull_back;
 instance uniform vec4 teinte = vec4(1.0);
 instance uniform vec4 fuseau = vec4(0.0, 0.0, 1.0, 1.0);
 void vertex() {
+	// l'ombre est calculee un peu a l'interieur des murs : plus de dents de scie
+	if (IN_SHADOW_PASS) VERTEX -= NORMAL * 0.22;
 	// parcelles en biais : les cotes de la maison suivent la rue voisine
 	float t = clamp((fuseau.w * 0.5 - VERTEX.z) / fuseau.w, 0.0, 1.2);
 	VERTEX.x += (VERTEX.x < 0.0 ? fuseau.x : fuseau.y) * t * min(1.0, abs(VERTEX.x) / fuseau.z);

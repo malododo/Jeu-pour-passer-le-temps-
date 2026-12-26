@@ -3,6 +3,8 @@ render_mode specular_disabled, diffuse_lambert_wrap, cull_back;
 varying vec2 uvv;
 varying flat vec4 coul;
 void vertex() {
+	// l'ombre est calculee un peu a l'interieur des murs : plus de dents de scie
+	if (IN_SHADOW_PASS) VERTEX -= NORMAL * 0.22;
 	uvv = UV;
 	coul = COLOR;
 }

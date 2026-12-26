@@ -130,9 +130,8 @@ func _auto(L: float, H: float) -> void:
 	draw_arc(Vector2(L - 38, 34), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
 	draw_circle(Vector2(L - 38, 27), 4, CREME, true, -1, true)
-	# volant : il se place sous le pouce
-	var c := Vector2(104, H - 98)
-	for k in pouce: if pouce[k].z == "volant": c = pouce[k].o
+	# volant : toujours au meme endroit, il tourne sur place
+	var c := Vector2(112, H - 104)
 	zones.volant = Rect2(0, 60, L * 0.42, H - 60)
 	var ra := 70.0
 	draw_circle(c, ra + 6, Color(VERT, 0.25), true, -1, true)
@@ -150,18 +149,19 @@ func _auto(L: float, H: float) -> void:
 	draw_circle(c, 20, VERT, true, -1, true)
 	draw_line(c - uy * (ra + 5), c - uy * (ra - 5), ROUGE, 7, true)
 	# levier D N R
-	var lv := Rect2(L - 206, H - 146, 48, 122)
-	_boite(lv, VERT, 24, ENCRE, 2)
+	var lv := Rect2(L - 178, H - 226, 144, 42)
+	_boite(lv, VERT, 21, ENCRE, 2)
 	for i in 3:
-		var p := Vector2(lv.get_center().x, lv.position.y + 24 + i * 37)
+		var p := Vector2(lv.position.x + 24 + i * 48, lv.get_center().y)
 		var on: bool = a.marche == [1, 0, -1][i]
 		if on: draw_circle(p, 18, OR, true, -1, true)
 		_txt(p, ["D", "N", "R"][i], 17, ENCRE if on else CREME, true)
-		zones[["mD", "mN", "mR"][i]] = Rect2(p - Vector2(30, 18), Vector2(60, 37))
-	_pedale("frein", Rect2(L - 148, H - 112, 58, 90), FREIN, "Frein", a.frein)
-	_pedale("gaz", Rect2(L - 80, H - 164, 66, 142), GAZ, "Gaz", a.gaz)
-	zones.gaz = Rect2(L - 84, H - 190, 84, 190)
-	zones.frein = Rect2(L - 154, H - 130, 68, 130)
+		zones[["mD", "mN", "mR"][i]] = Rect2(p - Vector2(24, 24), Vector2(48, 48))
+	_pedale("frein", Rect2(L - 212, H - 122, 82, 100), FREIN, "Frein", a.frein)
+	_pedale("gaz", Rect2(L - 94, H - 164, 80, 142), GAZ, "Gaz", a.gaz)
+	# un vrai vide entre les deux : le doigt ne peut pas se tromper
+	zones.gaz = Rect2(L - 102, H - 176, 102, 176)
+	zones.frein = Rect2(L - 224, H - 134, 104, 134)
 	# compteur rond
 	var k := Vector2(L / 2, H - 4)
 	draw_circle(k, 70, ENCRE, true, -1, true)
@@ -178,9 +178,9 @@ func _auto(L: float, H: float) -> void:
 	# aide : disparait des que l'auto a roule un peu
 	if conduit > 3.0: aide = maxf(0.0, aide - 0.04)
 	if aide > 0.0:
-		_bulle(Vector2(118, H - 208), "Glisse le pouce pour tourner", aide)
-		_bulle(Vector2(L - 118, H - 208), "Reste appuyé sur Gaz pour avancer", aide)
-		_bulle(Vector2(L - 250, H - 172), "D avance, R recule", aide)
+		_bulle(Vector2(118, H - 212), "Glisse le pouce pour tourner", aide)
+		_bulle(Vector2(L - 118, H - 276), "Reste appuyé sur Gaz pour avancer", aide)
+		_bulle(Vector2(L - 300, H - 205), "D avance, R recule", aide)
 
 func _bulle(c: Vector2, t: String, o: float) -> void:
 	var l := police.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 22
