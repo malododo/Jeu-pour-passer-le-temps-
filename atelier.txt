@@ -1,0 +1,66 @@
+traits 12272 (morceaux 40852), tabliers 528, noeuds 32395
+maisons gardees 165044, retirees : 2 sur une route, 0 dans l'eau
+niveau 5 : 12 tuiles, sol 107725 tri, maisons 0 tri, max 23084, 1.0 Mo
+   inspecteur : 138296 bords bien cousus, 269 bords ouverts (269 normaux au bord de la zone), 0 en trop
+niveau 4 : 48 tuiles, sol 251113 tri, maisons 0 tri, max 15609, 2.6 Mo
+   inspecteur : 327771 bords bien cousus, 493 bords ouverts (493 normaux au bord de la zone), 0 en trop
+niveau 3 : 192 tuiles, sol 840436 tri, maisons 481792 tri, max 39753, 16.5 Mo
+   inspecteur : 1086258 bords bien cousus, 944 bords ouverts (944 normaux au bord de la zone), 4 en trop
+niveau 2 : 768 tuiles, sol 5321224 tri, maisons 2410128 tri, max 66420, 84.5 Mo
+   inspecteur : 6630529 bords bien cousus, 1842 bords ouverts (1842 normaux au bord de la zone), 7 en trop
+niveau 1 : 3072 tuiles, sol 18264891 tri, maisons 2885900 tri, max 57589, 219.8 Mo
+   inspecteur : 18553459 bords bien cousus, 3632 bords ouverts (3635 normaux au bord de la zone), 65 en trop
+niveau 0 : 361 tuiles, sol 2355184 tri, maisons 147244 tri, max 25582, 23.8 Mo
+   inspecteur : 2740661 bords bien cousus, 2112 bords ouverts (2112 normaux au bord de la zone), 4 en trop
+traits 12272 (morceaux 40852), tabliers 528, noeuds 32395
+maisons gardees 165044, retirees : 2 sur une route, 0 dans l'eau
+niveau 5 : 12 tuiles, sol 206386 tri, maisons 0 tri, max 30122, 1.9 Mo
+   inspecteur : 258502 bords bien cousus, 272 bords ouverts (272 normaux au bord de la zone), 0 en trop
+niveau 4 : 48 tuiles, sol 445813 tri, maisons 0 tri, max 19507, 4.3 Mo
+   inspecteur : 567676 bords bien cousus, 493 bords ouverts (493 normaux au bord de la zone), 0 en trop
+niveau 3 : 192 tuiles, sol 1075570 tri, maisons 481792 tri, max 40092, 18.3 Mo
+   inspecteur : 1378460 bords bien cousus, 944 bords ouverts (944 normaux au bord de la zone), 4 en trop
+traits 12272 (morceaux 40852), tabliers 528, noeuds 32395
+maisons gardees 165044, retirees : 2 sur une route, 0 dans l'eau
+  500 tuiles
+  1000 tuiles
+  1500 tuiles
+  2000 tuiles
+  2500 tuiles
+  3000 tuiles
+  3500 tuiles
+  4000 tuiles
+  4500 tuiles
+niveau 0 : 4968 tuiles, sol 34687001 tri, maisons 4206252 tri, max 31571, 385.1 Mo
+   inspecteur : 34998534 bords bien cousus, 57941 bords ouverts (384 normaux au bord de la zone), 27 en trop
+rues 2426 points 241104 carrefours 2366 etendue mediane 4.999546432070286 max 27.021963494646617 plus de 25 m 2 pas moyen 5.083595227757165
+sans carrefour 241 bouts relies 2546 sur 4852
+total 1722320
+drwxr-xr-x 2 runner runner      4096 Dec 26 22:41 .
+drwxr-xr-x 4 runner runner      4096 Dec 26 22:35 ..
+-rw-r--r-- 1 runner runner    117712 Dec 26 22:41 croix.bin
+-rw-r--r-- 1 runner runner 150399017 Dec 26 22:40 deco-0.mp4
+-rw-r--r-- 1 runner runner 150124577 Dec 26 22:41 deco-1.mp4
+-rw-r--r-- 1 runner runner 150088385 Dec 26 22:41 deco-2.mp4
+-rw-r--r-- 1 runner runner 150107190 Dec 26 22:41 deco-3.mp4
+-rw-r--r-- 1 runner runner 150022449 Dec 26 22:41 deco-4.mp4
+-rw-r--r-- 1 runner runner 116225303 Dec 26 22:41 deco-5.mp4
+-rw-r--r-- 1 runner runner    463276 Dec 26 22:41 deco.idx
+-rw-r--r-- 1 runner runner      1156 Dec 26 22:41 empreintes.json
+-rw-r--r-- 1 runner runner     21101 Dec 26 22:41 formes.json
+-rw-r--r-- 1 runner runner    651715 Dec 26 22:41 formes.mp4
+-rw-r--r-- 1 runner runner 348195902 Dec 26 22:38 france.mp4
+-rw-r--r-- 1 runner runner    267180 Dec 26 22:38 index.bin
+-rw-r--r-- 1 runner runner     15120 Dec 26 22:38 loin.bin
+-rw-r--r-- 1 runner runner  24473512 Dec 26 22:38 loin.mp4
+-rw-r--r-- 1 runner runner    593291 Dec 26 22:41 modeles.json
+-rw-r--r-- 1 runner runner 119887860 Dec 26 22:41 modeles.mp4
+-rw-r--r-- 1 runner runner    162656 Dec 26 22:41 monuments.bin
+-rw-r--r-- 1 runner runner  13203680 Dec 26 22:41 pres.bin
+-rw-r--r-- 1 runner runner    385424 Dec 26 22:41 pres.idx
+-rw-r--r-- 1 runner runner   2912660 Dec 26 22:41 trafic.bin
+-rw-r--r-- 1 runner runner 111972737 Dec 26 22:40 villes-0.mp4
+-rw-r--r-- 1 runner runner 111905765 Dec 26 22:40 villes-1.mp4
+-rw-r--r-- 1 runner runner 111967477 Dec 26 22:40 villes-2.mp4
+-rw-r--r-- 1 runner runner  49269672 Dec 26 22:40 villes-3.mp4
+-rw-r--r-- 1 runner runner    158976 Dec 26 22:40 villes.bin

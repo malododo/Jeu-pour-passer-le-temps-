@@ -1,0 +1,35 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+HITBOX maisons solides 789, traversables 0 ; coins controles 3156, coins qui flottent 0 ; { "maisons": 789, "arbres": 187, "monuments": 9 }
+  route 0 : 364 m au total ; fin (24195.0, 2.0, 18642.0) repere 76/138 ; par image 2.3 ms en tout, carte 0.03, details 0.10, circulation 1.77
+  route 1 : 622 m au total ; fin (24073.0, 1.0, 18587.0) repere 59/63 ; par image 2.3 ms en tout, carte 0.03, details 0.11, circulation 1.76
+  route 2 : 990 m au total ; fin (24027.0, 1.0, 18442.0) repere 75/125 ; par image 2.3 ms en tout, carte 0.03, details 0.11, circulation 1.76
+  route 3 : 1291 m au total ; fin (23951.0, 1.0, 18495.0) repere 63/67 ; par image 2.3 ms en tout, carte 0.03, details 0.11, circulation 1.75
+  route 4 : 1627 m au total ; fin (23735.0, 1.0, 18563.0) repere 70/106 ; par image 2.3 ms en tout, carte 0.03, details 0.11, circulation 1.76
+  route 5 : 1965 m au total ; fin (23050.0, 82.0, 18258.0) repere 72/166 ; par image 2.4 ms en tout, carte 0.04, details 0.09, circulation 1.87
+  route 6 : 2242 m au total ; fin (24964.0, 83.0, 17732.0) repere 63/188 ; par image 2.3 ms en tout, carte 0.04, details 0.08, circulation 1.81
+PAUSES pour laisser charger le sol : 0
+ROBOT 7 routes, 2242 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 3.1 m/s
+VIRAGES VIOLENTS 4 fois 25 s, vitesse max 110 km/h, tonneaux 0, redressee seule 0, inclinaison max 13 degres
+  saut de 57.0 m : (23779.0, 1.0, 18440.0) -> (23781.0, 1.0, 18383.0), rue 172 repere 26.0/106 sens -1, virage false, avant [172, 36.5, -1, false, []]
+  saut de 42.6 m : (23573.0, 6.0, 18573.0) -> (23615.0, 3.0, 18573.0), rue 172 repere 90.0/106 sens -1, virage false, avant [172, 98.0, 1, false, []]
+CIRCULATION Nice : 44 autos en moyenne, 8.6 m/s, a l'arret 4 %, qui tournent 5 %, traversees 0, sauts 2, bloquees 0 ; []
+  saut de 39.5 m : (14237.0, 7.0, 4716.0) -> (14222.0, 7.0, 4753.0), rue 35 repere 74.0/173 sens 1, virage false, avant [35, 66.0, 1, false, []]
+  saut de 3.6 m : (14234.0, 1.0, 5431.0) -> (14233.0, 1.0, 5434.0), rue 17 repere 34.0/48 sens -1, virage false, avant [17, 34.0, 1, false, []]
+  saut de 58.1 m : (13939.0, 6.0, 5519.0) -> (13935.0, 6.0, 5461.0), rue 56 repere 66.0/163 sens -1, virage false, avant [57, 144.1, -1, false, []]
+  saut de 3.6 m : (13923.0, 6.0, 5587.0) -> (13926.0, 6.0, 5588.0), rue 57 repere 130.0/197 sens 1, virage false, avant [57, 130.0, -1, false, []]
+  saut de 36.0 m : (13973.0, 6.0, 5525.0) -> (13941.0, 6.0, 5510.0), rue 57 repere 146.0/197 sens -1, virage false, avant [66, 10.0, 1, false, []]
+CIRCULATION Paris : 44 autos en moyenne, 9.4 m/s, a l'arret 2 %, qui tournent 5 %, traversees 1, sauts 10, bloquees 0 ; [[(13950.0, 6.0, 5477.0), -0.8, true, false, 733, 733]]
+  saut de 37.2 m : (14156.0, 3.0, 13515.0) -> (14151.0, 3.0, 13478.0), rue 123 repere 10.0/33 sens -1, virage false, avant [123, 3.0, 1, false, []]
+  saut de 40.4 m : (14162.0, 5.0, 13036.0) -> (14168.0, 4.0, 13076.0), rue 112 repere 218.0/224 sens -1, virage false, avant [112, 210.0, -1, false, []]
+  saut de 42.8 m : (14821.0, 3.0, 13070.0) -> (14778.0, 3.0, 13071.0), rue 126 repere 10.0/124 sens 1, virage false, avant [126, 18.0, 1, false, []]
+CIRCULATION Lyon : 44 autos en moyenne, 10.2 m/s, a l'arret 0 %, qui tournent 3 %, traversees 0, sauts 3, bloquees 0 ; []
+FIN DES CONTROLES
+ERROR: 972 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 18 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 312 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 688 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 710 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
