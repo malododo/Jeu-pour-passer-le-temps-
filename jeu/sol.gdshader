@@ -22,8 +22,8 @@ void fragment() {
 		// eau : bords clairs, large profond, reflets doux
 		float p = COLOR.r;
 		float o = sin(mp.x * 0.09 + TIME * 0.7 + 2.0 * sin(mp.z * 0.043 + TIME * 0.3)) * sin(mp.z * 0.11 - TIME * 0.55);
-		c = mix(vec3(0.16, 0.56, 0.62), vec3(0.03, 0.20, 0.42), smoothstep(0.02, 0.75, p));
-		c = mix(vec3(0.62, 0.86, 0.84), c, smoothstep(0.0, 0.035, p + 0.008 * o));
+		c = mix(vec3(0.055, 0.40, 0.38), vec3(0.012, 0.13, 0.215), smoothstep(0.02, 0.75, p));
+		c = mix(vec3(0.55, 0.80, 0.74), c, smoothstep(0.0, 0.035, p + 0.008 * o));
 		float d = length(VERTEX);
 		c += 0.035 * smoothstep(0.55, 0.75, o) * (1.0 - smoothstep(300.0, 1400.0, d));
 	} else {

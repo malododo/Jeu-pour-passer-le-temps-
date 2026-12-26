@@ -63,7 +63,7 @@ jobs:
           timeout 500 xvfb-run -a -s "-screen 0 1200x540x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/journal.txt | tail -80
       - name: Robot et hitbox
         continue-on-error: true
-        run: timeout 500 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/robot.txt | tail -30
+        run: timeout 420 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/robot.txt | tail -30
       - name: Renvoyer photos et journaux
         if: always()
         run: |

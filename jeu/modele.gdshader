@@ -8,7 +8,11 @@ void vertex() {
 	VERTEX.x += (VERTEX.x < 0.0 ? fuseau.x : fuseau.y) * t * min(1.0, abs(VERTEX.x) / fuseau.z);
 	COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * teinte.rgb, COLOR.a);
 }
+vec3 chaud(vec3 c) {
+	float l = dot(c, vec3(0.3, 0.55, 0.15));
+	return clamp(mix(vec3(l), c, 1.28) * vec3(1.10, 1.0, 0.86), 0.0, 1.0);
+}
 void fragment() {
-	ALBEDO = pow(COLOR.rgb, vec3(2.2));
+	ALBEDO = chaud(pow(COLOR.rgb, vec3(2.2)));
 	ROUGHNESS = 1.0;
 }

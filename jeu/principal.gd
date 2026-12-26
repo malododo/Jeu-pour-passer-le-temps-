@@ -31,8 +31,8 @@ func _ready() -> void:
 	add_child(cam)
 	soleil = DirectionalLight3D.new()
 	soleil.rotation_degrees = Vector3(-48, 38, 0)
-	soleil.light_color = Color(1.0, 0.95, 0.85)
-	soleil.light_energy = 1.25
+	soleil.light_color = Color(1.0, 0.90, 0.72)
+	soleil.light_energy = 1.35
 	soleil.shadow_enabled = true
 	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	soleil.directional_shadow_max_distance = 170
@@ -49,8 +49,8 @@ func _ready() -> void:
 	ciel.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.sky = ciel
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.70, 0.80, 0.95)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color(0.90, 0.86, 0.84)
+	env.ambient_light_energy = 0.60
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.74, 0.86, 0.95)
@@ -68,7 +68,7 @@ func _ready() -> void:
 	mer.position = Vector3(16000, -6, 11000)
 	var mm := StandardMaterial3D.new()
 	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mm.albedo_color = Color(0.03, 0.20, 0.42).linear_to_srgb()
+	mm.albedo_color = Color(0.012, 0.13, 0.215).linear_to_srgb()
 	mer.material_override = mm
 	mer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mer)
@@ -124,7 +124,7 @@ func _process(dt: float) -> void:
 		_cam_auto(dt)
 	monde.suivre(cam.global_position)
 	monde.details(cam.global_position, 150.0)
-	trafic.suivre(cible if mode == "carte" else auto.global_position, dist if mode == "carte" else 60.0, dt)
+	trafic.suivre(auto.global_position if mode == "auto" and auto else cible, dist if mode == "carte" else 60.0, dt)
 
 func _cam_auto(dt: float) -> void:
 	var v: float = auto.vitesse()

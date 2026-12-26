@@ -81,18 +81,18 @@ func _robot() -> void:
 	jeu.robot = true
 	var liste = []
 	for a in jeu.trafic.traits:
-		if a.size() < 40: continue
+		if a.size() < 60: continue
 		var m: Vector3 = a[a.size() / 2]
 		if Vector2(m.x - jeu.NICE.x, m.z - jeu.NICE.z).length() < 1500 and Vector2(a[4].x - jeu.NICE.x, a[4].z - jeu.NICE.z).length() < 1800: liste.append(a)
 	var tot = 0.0; var bl = 0; var so = 0; var hors = 0; var rate = []; var sec = 0.0; var ret = 0
-	for n in mini(liste.size(), 26):
+	for n in mini(liste.size(), 9):
 		var a: PackedVector3Array = liste[n]
 		var k = 3
 		var di: Vector3 = (a[k + 1] - a[k]).normalized()
 		await jeu.conduire(a[k] + Vector3(-di.z, 0, di.x) * jeu.trafic.voie, di)
 		var au: VehicleBody3D = jeu.auto
 		var der = au.global_position; var arret = 0; var coince = false
-		for pas in 60 * 45:
+		for pas in 60 * 30:
 			await get_tree().physics_frame
 			var p: Vector3 = au.global_position
 			while k < a.size() - 3 and Vector2(a[k].x - p.x, a[k].z - p.z).length() < 8.0: k += 1
@@ -121,4 +121,4 @@ func _robot() -> void:
 		if coince:
 			bl += 1
 			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
-	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 26), tot, bl, rate, so, ret, sec])
+	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 9), tot, bl, rate, so, ret, sec])

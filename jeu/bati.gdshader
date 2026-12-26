@@ -10,6 +10,10 @@ float boite(vec2 p, vec2 b, float r) {
 	vec2 q = abs(p) - b + r;
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
+vec3 chaud(vec3 c) {
+	float l = dot(c, vec3(0.3, 0.55, 0.15));
+	return clamp(mix(vec3(l), c, 1.28) * vec3(1.10, 1.0, 0.86), 0.0, 1.0);
+}
 void fragment() {
 	vec3 c = pow(coul.rgb, vec3(2.2));
 	ROUGHNESS = 1.0;
@@ -27,5 +31,5 @@ void fragment() {
 			c = mix(c, vec3(0.10, 0.17, 0.24), v * (1.0 - smoothstep(-e, e, f)));
 		}
 	}
-	ALBEDO = c;
+	ALBEDO = chaud(c);
 }
