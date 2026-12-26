@@ -23,7 +23,7 @@ var der_cam := Vector3(1e9, 0, 0)
 var cout := [0.0, 0.0, 0.0, 0.0]
 
 func _ready() -> void:
-	Engine.max_fps = 90
+	Engine.max_fps = 60
 	get_tree().root.content_scale_size = Vector2i(0, 430)
 	monde = Node3D.new()
 	monde.set_script(load("res://monde.gd"))
@@ -117,6 +117,18 @@ func regler_traits(v: bool) -> void:
 	traits.visible = v
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if v else Viewport.MSAA_2X
 
+var rapide := false
+func regler_images(v: bool) -> void:
+	# 60 images fixes, plus frais ; ou plus vite, si l'ecran l'accepte
+	rapide = v
+	Engine.max_fps = 90 if v else 60
+	if Engine.has_singleton("AndroidRuntime"):
+		var a = Engine.get_singleton("AndroidRuntime")
+		var act = a.getActivity()
+		if act:
+			var f := 120.0 if v else 60.0
+			act.runOnUiThread(a.createRunnableFromGodotCallable(func(): act.getWindow().getDecorView().setRequestedFrameRate(f)))
+
 func hauteur(x: float, z: float) -> float:
 	# hauteur approchee pour la camera de carte
 	var k = monde.tuiles.get(monde.cle(2, floori(clampf(x, 0, 32767) / 1024), floori(clampf(z, 0, 24575) / 1024)))
@@ -125,7 +137,12 @@ func hauteur(x: float, z: float) -> float:
 func pente() -> float:
 	return deg_to_rad(lerpf(38.0, 82.0, clampf(log(dist / 90.0) / log(200.0), 0.0, 1.0)))
 
+var vie := 0.0
 func _process(dt: float) -> void:
+	# dix secondes sans plantage : la mise a jour est bonne
+	if vie < 10.0:
+		vie += dt
+		if vie >= 10.0 and FileAccess.file_exists("user://maj/essai"): DirAccess.remove_absolute("user://maj/essai")
 	bouge = maxf(0.0, bouge - dt)
 	if mode == "carte":
 		if doigts.is_empty() and elan.length() > 2.0:
@@ -154,6 +171,8 @@ func _process(dt: float) -> void:
 		monde.suivre(cp)
 	var t1 := Time.get_ticks_usec()
 	if tic % 4 == 2: monde.details(cp, 150.0)
+	monde.loin_deco = 520.0 if mode == "carte" else 330.0
+	cam.far = 60000.0 if mode == "carte" else 7000.0
 	if tic % 4 == 1: monde.decor(cp)
 	var t2 := Time.get_ticks_usec()
 	trafic.suivre(auto.global_position if mode == "auto" and auto else cible, dist if mode == "carte" else 60.0, dt)

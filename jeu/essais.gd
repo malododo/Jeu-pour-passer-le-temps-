@@ -35,16 +35,16 @@ func _ready() -> void:
 	await vue("05-nice-pres", 24050, 18620, 230, 0.6)
 	await vue("06-nice-rue", 24050, 18620, 95, 0.6)
 	await vue("07-montagne", 25500, 14000, 2600, 0.4)
+	jeu.mode = "attente"
+	jeu.cam.position = Vector3(23700, 16, 18450)
+	jeu.cam.look_at(Vector3(23450, 40, 17800))
+	jeu.cam.near = 0.2
+	await attendre()
+	await photo("07b-colline")
 	await jeu.conduire()
 	for i in 40: await get_tree().physics_frame
 	await attendre()
 	await photo("08-auto")
-	# image de controle : la profondeur elle-meme
-	var tm: ShaderMaterial = jeu.traits.material_override
-	tm.set_shader_parameter("controle", 1.0)
-	for i in 2: await get_tree().process_frame
-	await photo("13-profondeur")
-	tm.set_shader_parameter("controle", 0.0)
 	jeu.vue_int = true
 	for i in 3: await get_tree().process_frame
 	await photo("09-interieur")
@@ -57,7 +57,28 @@ func _controles() -> void:
 	for i in 40: await get_tree().physics_frame
 	await _hitbox()
 	await _robot()
+	await _violent()
 	print("FIN DES CONTROLES")
+
+func _violent() -> void:
+	# pleine vitesse et coups de volant : l'auto ne doit pas se retourner
+	var pire = 1.0; var tonneaux = 0; var vm = 0.0; var red = 0
+	for n in 4:
+		await jeu.conduire()
+		var au: VehicleBody3D = jeu.auto
+		var bas = false
+		for pas in 60 * 25:
+			await get_tree().physics_frame
+			au.gaz = 1.0
+			au.frein = 1.0 if pas % 400 > 370 else 0.0
+			au.volant = signf(sin(pas * (0.02 + n * 0.012))) * (1.0 if pas > 180 else 0.0)
+			vm = maxf(vm, au.vitesse())
+			var h: float = au.global_basis.y.y
+			pire = minf(pire, h)
+			if h < 0.35 and not bas: tonneaux += 1
+			bas = h < 0.35
+		red += au.redresse
+	print("VIRAGES VIOLENTS 4 fois 25 s, vitesse max %.0f km/h, tonneaux %d, redressee seule %d, inclinaison max %.0f degres" % [vm * 3.6, tonneaux, red, rad_to_deg(acos(clampf(pire, -1, 1)))])
 
 func _hitbox() -> void:
 	# un rayon horizontal vers chaque maison du voisinage : il doit s'arreter dessus

@@ -6,12 +6,14 @@ var volant := 0.0
 var marche := 1
 var chocs := 0
 var braque := 0.0
+var couche := 0.0
+var redresse := 0
 var vmax := 185.0 / 3.6
 
 func preparer(corps: MeshInstance3D) -> void:
 	mass = 1050
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0, 0.35, 0)
+	center_of_mass = Vector3(0, 0.08, 0.05)
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 4
@@ -34,8 +36,8 @@ func preparer(corps: MeshInstance3D) -> void:
 		w.damping_compression = 0.45 * 2.0 * sqrt(48.0)
 		w.damping_relaxation = 0.6 * 2.0 * sqrt(48.0)
 		w.suspension_max_force = 12000
-		w.wheel_friction_slip = 2.6
-		w.wheel_roll_influence = 0.08
+		w.wheel_friction_slip = 1.75 if q.z > 0 else 1.9
+		w.wheel_roll_influence = 0.015
 		w.use_as_steering = q.z > 0
 		w.use_as_traction = q.z > 0
 		add_child(w)
@@ -50,4 +52,21 @@ func _physics_process(dt: float) -> void:
 	steering = braque
 	var pente := 1.0 - pow(clampf(absf(v) / vmax, 0.0, 1.0), 2.0)
 	engine_force = gaz * marche * 4600.0 * pente / (1.0 + absf(v) * 0.035)
+	# l'auto se tient : elle resiste au basculement et se redresse seule
+	var haut := global_basis.y
+	var axe := haut.cross(Vector3.UP)
+	if haut.y < 0.93:
+		var roulis := angular_velocity - haut * angular_velocity.dot(haut)
+		apply_torque(axe * 9000.0 - roulis * 1500.0)
+	if haut.y < 0.35: couche += dt
+	else: couche = 0.0
+	if couche > 1.2:
+		couche = 0.0
+		redresse += 1
+		var av := global_basis.z
+		av.y = 0
+		if av.length() < 0.1: av = Vector3.FORWARD
+		linear_velocity = Vector3.ZERO
+		angular_velocity = Vector3.ZERO
+		global_transform = Transform3D(Basis(Vector3.UP, atan2(av.x, av.z)), global_position + Vector3(0, 0.9, 0))
 	brake = frein * 42.0 + (0.6 if gaz < 0.05 else 0.0)

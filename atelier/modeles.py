@@ -20,12 +20,12 @@ import subprocess
 nu=len(U)+len(V)
 with open('/tmp/ml.bin','wb') as F:
     F.write(np.array([nu],'<i4').tobytes())
-    for k,i in enumerate(U+V):
+    for kk,i in enumerate(U+V):
         q=J[i];a,n,b,m=q[3:7] if (i in V or not q[8]) else q[7:11]
-        F.write(np.array([n,m,900 if k<len(U) else 2600],'<i4').tobytes());F.write(np.array(mp[a:a+n],'<f4').tobytes());F.write((np.array(mn[a:a+n],'<f4')/127).tobytes());F.write((np.array(mc[a:a+n],'<f4')/255).tobytes());F.write(np.array(mi[b:b+m],'<u4').tobytes())
+        F.write(np.array([n,m,900 if kk<len(U) else 2600],'<i4').tobytes());F.write(np.array(mp[a:a+n],'<f4').tobytes());F.write((np.array(mn[a:a+n],'<f4')/127).tobytes());F.write((np.array(mc[a:a+n],'<f4')/255).tobytes());F.write(np.array(mi[b:b+m],'<u4').tobytes())
 subprocess.check_call(['/tmp/leger','/tmp/ml.bin','/tmp/mo.bin'])
 d=open('/tmp/mo.bin','rb').read();p=0;leg=[]
-for k in range(nu):
+for kk in range(nu):
     n,m=np.frombuffer(d,'<i4',2,p);p+=8;P=np.frombuffer(d,'<f4',n*3,p).reshape(-1,3);p+=n*12;N=np.frombuffer(d,'<f4',n*3,p).reshape(-1,3);p+=n*12;C=np.round(np.clip(np.frombuffer(d,'<f4',n*4,p).reshape(-1,4),0,1)*255).astype('u1');p+=n*16;I=np.frombuffer(d,'<u4',m,p).reshape(-1,3).copy();p+=m*4
     g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);s=(g*N[I].sum(1)).sum(1)>0;I[s]=I[s][:,[0,2,1]];P=np.round(P*512)/512
     r=P.astype('<f4').tobytes()+oct(N).tobytes()+C.tobytes()+I.astype('<u2').tobytes();z=zlib.compress(r,7);leg.append(len(tab));tab.append([off,len(z),len(r),int(n),int(m),*[float(v) for v in P.min(0)],*[float(v) for v in P.max(0)]]);out.append(z);off+=len(z)

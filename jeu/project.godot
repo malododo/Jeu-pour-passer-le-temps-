@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="Grand Départ Essai"
-run/main_scene="res://principal.tscn"
+run/main_scene="res://demarrage.tscn"
 config/features=PackedStringArray("4.5", "Mobile")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.75, 0.88, 0.95, 1)

@@ -15,6 +15,9 @@ void fragment() {
 	float d = PROJECTION_MATRIX[3][2] / max(i, 1e-7);
 	ALBEDO = vec3(0.02, 0.012, 0.008);
 	ALPHA = smoothstep(0.03, 0.09, e) * 0.85 * (1.0 - smoothstep(350.0, 1500.0, d)) * step(1e-7, i);
+	// rien sur le pourtour de l'ecran
+	vec2 m = min(SCREEN_UV, 1.0 - SCREEN_UV);
+	ALPHA *= step(p.x * 1.5, m.x) * step(p.y * 1.5, m.y);
 	if (controle > 0.5) {
 		ALBEDO = vec3(fract(i * 40.0), clamp(e * 10.0, 0.0, 1.0), step(1e-7, i));
 		ALPHA = 1.0;

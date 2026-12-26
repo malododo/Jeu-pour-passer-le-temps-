@@ -44,15 +44,29 @@ jobs:
       - name: Vérifier les scripts
         run: |
           mkdir -p jeu/donnees; E=0
-          for s in monde trafic auto ecran essais principal; do timeout 60 /tmp/godot --headless --path jeu --check-only --script res://$s.gd >> /tmp/photos/scripts.txt 2>&1 || E=1; done
+          for s in monde trafic auto ecran essais principal demarrage; do timeout 60 /tmp/godot --headless --path jeu --check-only --script res://$s.gd >> /tmp/photos/scripts.txt 2>&1 || E=1; done
           cat /tmp/photos/scripts.txt; if grep -q "SCRIPT ERROR" /tmp/photos/scripts.txt; then E=1; fi; exit $E
+      - name: France deja fabriquee ?
+        uses: actions/cache@v4
+        id: cf
+        with:
+          path: france
+          key: "france-${{ hashFiles('atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
       - name: Fabriquer la France
         run: |
           set -o pipefail
-          mkdir -p src jeu/donnees && tar xJf donnees/source.tar.xz -C src
-          cp donnees/modeles/* jeu/donnees/
-          gcc -O3 -march=native -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm
-          /tmp/cuire src jeu/donnees 24050 18620 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
+          mkdir -p src france jeu/donnees && tar xJf donnees/source.tar.xz -C src
+          if [ ! -f france/france.mp4 ]; then
+            cp donnees/modeles/{couleur.bin,pres.bin,monuments.bin} france/
+            gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm
+            /tmp/cuire src france 24050 18620 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
+          fi
+          cp france/* jeu/donnees/; rm jeu/donnees/couleur.bin
+          cp donnees/modeles/{deco.mp4,deco.idx,modeles.mp4,modeles.json} jeu/donnees/
+          echo ${{ github.run_number }} > jeu/numero.txt
+          (cd jeu/donnees; python3 -c "
+          import hashlib,json
+          print(json.dumps({n:hashlib.sha256(open(n,'rb').read()).hexdigest() for n in('france.mp4','deco.mp4','modeles.mp4')}))" > /tmp/e.json; cat /tmp/e.json; mv /tmp/e.json empreintes.json)
           ls -la jeu/donnees | tee -a /tmp/photos/atelier.txt
       - name: Préparer
         run: timeout 600 /tmp/godot --headless --path jeu --import 2>&1 | tee /tmp/photos/import.txt | tail -40
@@ -90,6 +104,25 @@ jobs:
           $B/apksigner verify --verbose --print-certs /tmp/GrandDepart-Essai.apk
           $B/zipalign -c -P 16 4 /tmp/GrandDepart-Essai.apk && echo "alignement bon"
           $B/aapt2 dump badging /tmp/GrandDepart-Essai.apk | head -20
+      - name: Paquet de mise à jour, et contrôle qu'il se charge
+        run: |
+          python3 - <<'F'
+          import zipfile,hashlib,json,shutil,os
+          n=${{ github.run_number }};z=zipfile.ZipFile('/tmp/GrandDepart-Essai.apk');o='/tmp/maj-code-%d.zip'%n
+          with zipfile.ZipFile(o,'w',zipfile.ZIP_DEFLATED) as Z:
+              for i in z.namelist():
+                  if i.startswith('assets/') and not i.endswith(('.mp4','sparsepck','_cl_','project.binary')): Z.writestr(i[7:],z.read(i))
+          h=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest()
+          e=json.load(open('jeu/donnees/empreintes.json'));g={}
+          for k,v in e.items():
+              u=k.split('.')[0]+'-'+v[:10]+'.bin';g[k]={'sha':v,'url':u};shutil.copy('jeu/donnees/'+k,'/tmp/gros-'+u);os.rename('/tmp/gros-'+u,'/tmp/'+u)
+          json.dump({'n':n,'apk':int(open('APK_MINI').read()),'code':{'url':os.path.basename(o),'sha':h(o)},'gros':g},open('/tmp/version.json','w'))
+          print(open('/tmp/version.json').read(),os.path.getsize(o))
+          F
+          U=$(echo ~/.local/share/godot/app_userdata/*); mkdir -p "$U/maj"; cp /tmp/maj-code-*.zip "$U/maj/code.zip"; cp /tmp/version.json "$U/maj/etat.json"
+          echo 1 > jeu/numero.txt
+          timeout 300 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos > /tmp/maj.txt 2>&1 || true
+          grep -E "MAJ|ROBOT|SCRIPT ERROR|FIN" /tmp/maj.txt | head; grep -q "MAJ chargee" /tmp/maj.txt && grep -q "FIN DES CONTROLES" /tmp/maj.txt && ! grep -q "SCRIPT ERROR" /tmp/maj.txt
       - name: Nommer
         run: mv /tmp/GrandDepart-Essai.apk /tmp/GrandDepart-Essai-${{ github.run_number }}.apk
       - name: Mettre l'appli à disposition
@@ -98,7 +131,13 @@ jobs:
           tag_name: essai-godot
           name: Grand Départ, appli de test Godot
           body: "Appli de TEST, à installer à côté du jeu actuel. Essai ${{ github.run_number }}."
-          files: /tmp/GrandDepart-Essai-${{ github.run_number }}.apk
+          files: |
+            /tmp/GrandDepart-Essai-${{ github.run_number }}.apk
+            /tmp/france-*.bin
+            /tmp/deco-*.bin
+            /tmp/modeles-*.bin
+            /tmp/maj-code-*.zip
+            /tmp/version.json
           prerelease: true
           make_latest: false
           overwrite_files: true

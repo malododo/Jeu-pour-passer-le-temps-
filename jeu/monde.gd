@@ -24,6 +24,7 @@ var deco_vu := {}
 var deco_pret := {}
 var deco_file := []
 var deco_n := 0
+var loin_deco := 520.0
 var tab: Array
 var infos: Dictionary
 var maille_n := 0
@@ -34,7 +35,16 @@ const FMTB := 1 | 2 | 8 | 16 | 4096 | (1 << 35)
 func cle(l: int, i: int, j: int) -> int:
 	return l * 1000000 + i * 1000 + j
 
+## ou lire les gros fichiers : dans l'appli, ou dans la derniere mise a jour
+var gros := {}
+func _chemins() -> void:
+	var e = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/empreintes.json")) if FileAccess.file_exists("res://donnees/empreintes.json") else {}
+	for n in ["france.mp4", "deco.mp4", "modeles.mp4"]:
+		var c := "user://maj/%s.bin" % str(e.get(n, "-"))
+		gros[n] = c if FileAccess.file_exists(c) else "res://donnees/" + n
+
 func _ready() -> void:
+	_chemins()
 	scen = get_world_3d().scenario
 	espace = get_world_3d().space
 	var ix := FileAccess.get_file_as_bytes("res://donnees/index.bin")
@@ -138,7 +148,7 @@ func _arbre(e: int, p: bool) -> ArrayMesh:
 ## --- lecture d'une tuile : dans un fil a part ---
 func _lire(k: int) -> void:
 	var t: Array = tuiles[k]
-	var f := FileAccess.open("res://donnees/france.mp4", FileAccess.READ)
+	var f := FileAccess.open(gros["france.mp4"], FileAccess.READ)
 	f.seek(t[2])
 	var b := f.get_buffer(t[3]).decompress(t[4], FileAccess.COMPRESSION_DEFLATE)
 	f.close()
@@ -320,7 +330,7 @@ func triangles() -> int:
 func maille(i: int) -> RID:
 	if modeles.has(i): return modeles[i][0]
 	var t: Array = tab[i]
-	var f := FileAccess.open("res://donnees/modeles.mp4", FileAccess.READ)
+	var f := FileAccess.open(gros["modeles.mp4"], FileAccess.READ)
 	f.seek(int(t[0]))
 	var b := f.get_buffer(int(t[1])).decompress(int(t[2]), FileAccess.COMPRESSION_DEFLATE)
 	var nv := int(t[3]); var ni := int(t[4])
@@ -332,6 +342,7 @@ func maille(i: int) -> RID:
 	return me
 
 var det_n := 0
+var detail_plein := {}
 func details(cam: Vector3, rayon: float) -> void:
 	var c0 := Vector2i(floori(cam.x / 64.0), floori(cam.z / 64.0))
 	var n := ceili(rayon / 64.0)
@@ -346,15 +357,22 @@ func details(cam: Vector3, rayon: float) -> void:
 			if d > rayon: continue
 			var kt := cle(0, floori(c.x / 4.0), floori(c.y / 4.0))
 			if not vis.has(kt) or not vis[kt].vu: continue
-			if not detail.has(c):
-				if fait: continue
+			# modele complet tout pres, version legere au-dela
+			var pl: bool = d < (62.0 if detail_plein.get(c, false) else 52.0)
+			if not detail.has(c) or detail_plein.get(c, false) != pl:
+				if fait:
+					if detail.has(c): garde[c] = true
+					continue
 				fait = true
-				if not _faire(c): continue
+				if not _faire(c, pl):
+					if detail.has(c): garde[c] = true
+					continue
 			garde[c] = true
 	for c in detail.keys():
 		if garde.has(c): continue
 		for i in detail[c]: RenderingServer.free_rid(i)
 		detail.erase(c)
+		detail_plein.erase(c)
 		_groupe(c, true)
 	for c in garde: _groupe(c, false)
 	for m in monu:
@@ -362,8 +380,14 @@ func details(cam: Vector3, rayon: float) -> void:
 		var v := Vector2(o.x - cam.x, o.z - cam.z).length() < maxf(700.0, cam.y * 1.2) and cam.y < 1500
 		if v and not m.i.is_valid() and not fait:
 			fait = true
-			m.i = RenderingServer.instance_create2(maille(m.m), scen)
+			m.plein = false
+			m.i = RenderingServer.instance_create2(maille(int(infos.leger[m.m])), scen)
 			RenderingServer.instance_set_transform(m.i, m.t)
+			RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
+		elif v and m.i.is_valid() and not fait and m.plein != ((o - cam).length() < (125.0 if m.plein else 105.0)):
+			fait = true
+			m.plein = not m.plein
+			RenderingServer.instance_set_base(m.i, maille(m.m if m.plein else int(infos.leger[m.m])))
 			RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
 		elif not v and m.i.is_valid():
 			RenderingServer.free_rid(m.i)
@@ -377,16 +401,17 @@ func _groupe(c: Vector2i, v: bool) -> void:
 	var g := posmod(c.y, 4) * 4 + posmod(c.x, 4)
 	if d.grp.has(g) and d.vu: RenderingServer.instance_geometry_set_cast_shadows_setting(d.grp[g], RenderingServer.SHADOW_CASTING_SETTING_ON if v else RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 
-func _faire(c: Vector2i) -> bool:
+func _faire(c: Vector2i, plein: bool) -> bool:
 	# un modele nouveau par image au plus : pas d'a-coup
 	for h in pres[c]:
-		if not modeles.has(int(h[0])):
-			maille(int(h[0]))
+		var im: int = int(h[0]) if plein else int(infos.leger[int(h[0])])
+		if not modeles.has(im):
+			maille(im)
 			return false
 	var L := []
 	for h in pres[c]:
 		var t: Array = tab[int(h[0])]
-		var ins := RenderingServer.instance_create2(maille(int(h[0])), scen)
+		var ins := RenderingServer.instance_create2(maille(int(h[0]) if plein else int(infos.leger[int(h[0])])), scen)
 		var b := Basis(Vector3.UP, h[3]) * Basis.from_scale(Vector3(h[4], 1, h[5]))
 		RenderingServer.instance_set_transform(ins, Transform3D(b, Vector3(h[1], h[18], h[2])))
 		RenderingServer.instance_geometry_set_material_override(ins, mat_modele.get_rid())
@@ -394,13 +419,16 @@ func _faire(c: Vector2i) -> bool:
 		RenderingServer.instance_geometry_set_shader_parameter(ins, "teinte", Vector4(h[11], h[12], h[13], 1))
 		RenderingServer.instance_geometry_set_shader_parameter(ins, "fuseau", Vector4(h[9] / h[4], h[10] / h[4], h[6] / h[4] * 0.5, h[7] / h[5]))
 		L.append(ins)
+	if detail.has(c):
+		for i in detail[c]: RenderingServer.free_rid(i)
 	detail[c] = L
+	detail_plein[c] = plein
 	return true
 
 ## --- decor du jeu : cours, parcs, clotures, mobilier, arbres d'origine ---
 func _lire_deco(k: int, n: int) -> void:
 	var t: Array = deco[k][n]
-	var f := FileAccess.open("res://donnees/deco.mp4", FileAccess.READ)
+	var f := FileAccess.open(gros["deco.mp4"], FileAccess.READ)
 	f.seek(t[0])
 	var b := f.get_buffer(t[1]).decompress(t[2], FileAccess.COMPRESSION_DEFLATE)
 	f.close()
@@ -432,13 +460,13 @@ func decor(cam: Vector3) -> void:
 		var vu: bool = vis.has(k) and vis[k].vu
 		for n in 2:
 			var q: int = k * 2 + n
-			var veut: bool = deco[k][n] != null and vu and (d < 45.0 if n == 0 else d < 520.0)
+			var veut: bool = deco[k][n] != null and vu and (d < 45.0 if n == 0 else d < loin_deco)
 			if deco_pret.has(q):
 				if deco_pret[q] is Array:
 					# de loin la version legere ; de pres la version complete, l'autre ne fait plus que l'ombre
 					var pres_ok: bool = d < 45.0 and deco_pret.get(k * 2) is Array
 					RenderingServer.instance_set_visible(deco_pret[q][0], veut)
-					if n == 1: RenderingServer.instance_geometry_set_cast_shadows_setting(deco_pret[q][0], RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON)
+					if n == 1: RenderingServer.instance_geometry_set_cast_shadows_setting(deco_pret[q][0], RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY if pres_ok else RenderingServer.SHADOW_CASTING_SETTING_ON if d < 150.0 else RenderingServer.SHADOW_CASTING_SETTING_OFF)
 					if d > 900.0:
 						RenderingServer.free_rid(deco_pret[q][0])
 						RenderingServer.free_rid(deco_pret[q][1])
