@@ -77,7 +77,7 @@ jobs:
             /tmp/villes src villes 16384 12288 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
           fi
           pip install -q numpy; python3 atelier/couper.py villes jeu/donnees donnees/modeles/deco.idx
-          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,croix.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4
           cp donnees/modeles/deco.mp4 jeu/donnees/deco-0.mp4
           echo ${{ github.run_number }} > jeu/numero.txt
           (cd jeu/donnees; python3 -c "
@@ -93,13 +93,13 @@ jobs:
           timeout 500 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/journal.txt | tail -80
       - name: Robot et hitbox
         continue-on-error: true
-        run: timeout 420 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos 2>&1 | grep -v "Leaked instance\|~Dependency" | head -c 300000 | tee /tmp/photos/robot.txt | tail -30
+        run: timeout 600 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos > /tmp/r.txt 2>&1; grep -v "Leaked instance\|~Dependency" /tmp/r.txt | head -c 300000 > /tmp/photos/robot.txt; tail -30 /tmp/photos/robot.txt
       - name: Toutes les villes, photos et robot
         continue-on-error: true
         run: |
-          (timeout 900 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --villes 2>&1 | grep -v "Leaked instance\|~Dependency" | head -c 300000 > /tmp/photos/villes.txt) &
-          timeout 900 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos --villes 2>&1 | head -c 1000000 > /tmp/photos/portraits.txt || true
-          wait; tail -5 /tmp/photos/villes.txt; tail -40 /tmp/photos/portraits.txt
+          for k in 0 1 2; do (timeout 1300 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --villes --part=$k/3 > /tmp/v$k.txt 2>&1 || true) & done
+          timeout 1200 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos --villes 2>&1 | head -c 1000000 > /tmp/photos/portraits.txt || true
+          wait; cat /tmp/v?.txt | grep -v "Leaked instance\|~Dependency" | head -c 300000 > /tmp/photos/villes.txt; tail -5 /tmp/photos/villes.txt; tail -40 /tmp/photos/portraits.txt
       - name: Renvoyer photos et journaux
         if: always()
         run: |

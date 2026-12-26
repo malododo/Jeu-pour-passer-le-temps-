@@ -286,7 +286,8 @@ func suivre(cam: Vector3) -> void:
 		etat[q[1]] = 0
 		fil_n += 1
 		WorkerThreadPool.add_task(_lire.bind(q[1]), false, "carte")
-	if pret == 0 and vis.size() > 150:
+	for tour in (4 if pret == 0 else 1):
+		if vis.size() <= 130: break
 		var pire := -1; var pd := 0.0
 		for k in vis:
 			if voulu.has(k) or k >= 4000000: continue
@@ -673,6 +674,7 @@ func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 var formes := {}
 var hit := {"maisons": 0, "arbres": 0, "monuments": 0}
 func collisions(p: Vector3, r: float) -> bool:
+	if mod_file.size(): _modeles_prets()
 	var tout := true
 	var faits := {}
 	for a in range(-1, 2):

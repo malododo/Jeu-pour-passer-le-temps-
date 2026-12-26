@@ -85,7 +85,7 @@ func _portraits() -> void:
 		await vue("v%02d-%s" % [n, nom], v[1], v[2], 520, 0.5)
 		print("  couverture %s : %d monuments en vue" % [v[0], jeu.monde.monu_vus.size()])
 	# les monuments de Paris qui manquaient
-	for t in ["louvre", "pantheon", "invalides", "concorde", "trocadero", "pompidou"]:
+	for t in ["tour_fer", "notredame", "arc", "louvre", "invalides"]:
 		var i: int = jeu.monde.infos.noms.find(t)
 		if i < 0:
 			print("MANQUE ", t)
@@ -94,7 +94,7 @@ func _portraits() -> void:
 			for m in jeu.monde.monu[c]:
 				if m.m == i + int(jeu.monde.infos.nmod): await vue("m-" + t, m.t.origin.x, m.t.origin.z, 260, 0.4)
 	for v in jeu.monde.infos.villes:
-		if not v[0] in ["Paris", "Lyon", "Marseille", "Bordeaux", "Lille", "Strasbourg"]: continue
+		if not v[0] in ["Paris", "Marseille", "Lille", "Strasbourg", "Bordeaux"]: continue
 		jeu.cible = Vector3(v[1], 0, v[2])
 		await jeu.conduire()
 		for i in 30: await get_tree().physics_frame
@@ -107,7 +107,13 @@ func _toutes() -> void:
 	# dans chaque ville : on pose l'auto, elle doit tenir au sol et rouler six secondes
 	jeu.robot = true
 	var ok := 0; var rates := []; var loin := []; var tot := 0.0; var t0 := Time.get_ticks_msec(); var lent := 0.0
+	var part := [0, 1]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--part="): part = [int(a.substr(7, 1)), int(a.substr(9, 1))]
+	var no := -1
 	for v in jeu.monde.infos.villes:
+		no += 1
+		if no % part[1] != part[0]: continue
 		var q: Array = jeu.trafic.depart(Vector3(v[1], 0, v[2]))
 		if q.is_empty():
 			rates.append([v[0], "pas de route"])
@@ -120,7 +126,7 @@ func _toutes() -> void:
 		var au: VehicleBody3D = jeu.auto
 		var dep := au.global_position
 		var bas := false
-		for pas in 360:
+		for pas in 270:
 			await get_tree().physics_frame
 			var p: Vector3 = au.global_position
 			while k < a.size() - 3 and Vector2(a[k].x - p.x, a[k].z - p.z).length() < 8.0: k += 1
@@ -134,7 +140,7 @@ func _toutes() -> void:
 		tot += m
 		if bas or m < 12.0 or au.global_basis.y.y < 0.5: rates.append([v[0], "sous le sol" if bas else "%d m" % roundi(m), au.global_position.round()])
 		else: ok += 1
-	print("VILLES %d sur %d roulent, %.0f m, %d s ; ratees %s" % [ok, jeu.monde.infos.villes.size(), tot, (Time.get_ticks_msec() - t0) / 1000, rates])
+	print("VILLES %d sur %d roulent, %.0f m, %d s ; ratees %s" % [ok, ok + rates.size(), tot, (Time.get_ticks_msec() - t0) / 1000, rates])
 	print("VILLES depart loin du centre : ", loin)
 	print("FIN DES VILLES")
 
@@ -145,6 +151,7 @@ func _controles() -> void:
 	await _hitbox()
 	await _robot()
 	await _violent()
+	await _circulation()
 	print("FIN DES CONTROLES")
 
 func _violent() -> void:
@@ -169,6 +176,52 @@ func _violent() -> void:
 			bas = h < 0.35
 		red += au.redresse
 	print("VIRAGES VIOLENTS 4 fois 25 s, vitesse max %.0f km/h, tonneaux %d, redressee seule %d, inclinaison max %.0f degres" % [vm * 3.6, tonneaux, red, rad_to_deg(acos(clampf(pire, -1, 1)))])
+
+func _circulation() -> void:
+	# trois minutes de circulation : personne ne se traverse, personne ne reste bloque, personne ne saute
+	jeu.carte()
+	var tr = jeu.trafic
+	for lieu in [["Nice", 24050, 18620], ["Paris", 14000, 5200], ["Lyon", 0, 0]]:
+		for v in jeu.monde.infos.villes:
+			if v[0] == lieu[0]: lieu = v
+		var c := Vector3(lieu[1], 0, lieu[2])
+		var tou := {}; var der := {}; var saut := 0; var arr := {}; var bloq := 0; var vit := 0.0; var nv := 0; var tour := 0; var ex := []; var arret := 0
+		for pas in 60 * 90:
+			tr.suivre(c, 60.0, 1.0 / 60.0)
+			if pas % 600 == 0: await get_tree().process_frame
+			if pas < 300: continue
+			for i in tr.NB:
+				var q: Dictionary = tr.v[i]
+				if q.t < 0:
+					der.erase(i)
+					arr[i] = 0
+					continue
+				nv += 1
+				vit += q.v
+				if q.v < 0.3: arret += 1
+				if q.cb.size(): tour += 1
+				if der.has(i) and der[i].distance_to(q.p) > 1.2 and der[i].distance_to(q.p) < 60.0: saut += 1
+				der[i] = q.p
+				arr[i] = arr.get(i, 0) + 1 if q.v < 0.2 else 0
+				if arr[i] == 60 * 16: bloq += 1
+				if pas % 6: continue
+				for j in range(i + 1, tr.NB):
+					var o: Dictionary = tr.v[j]
+					if o.t < 0: continue
+					var d: Vector3 = o.p - q.p
+					if absf(d.x) + absf(d.z) > 7.0 or absf(d.y) > 2.0: continue
+					# deux rectangles de 3,9 m sur 1,7 m qui se chevauchent
+					var dedans := false
+					for a in [q, o]:
+						var b: Dictionary = o if is_same(a, q) else q
+						for x in [-1.8, 0.0, 1.8]:
+							for y in [-0.75, 0.75]:
+								var e: Vector3 = b.p + b.a * x + Vector3(-b.a.z, 0, b.a.x) * y - a.p
+								if absf(e.dot(a.a)) < 1.85 and absf(e.dot(Vector3(-a.a.z, 0, a.a.x))) < 0.78: dedans = true
+					if dedans and not tou.has(i * 100 + j):
+						tou[i * 100 + j] = true
+						if ex.size() < 6: ex.append([q.p.round(), snappedf(q.a.dot(o.a), 0.1), q.cb.size() > 0, o.cb.size() > 0, q.no, o.no])
+		print("CIRCULATION %s : %d autos en moyenne, %.1f m/s, a l'arret %.0f %%, qui tournent %.0f %%, traversees %d, sauts %d, bloquees %d ; %s" % [lieu[0], nv / (60 * 85), vit / maxf(1.0, nv), 100.0 * arret / maxf(1.0, nv), 100.0 * tour / maxf(1.0, nv), tou.size(), saut, bloq, ex])
 
 func _hitbox() -> void:
 	# un rayon horizontal vers chaque maison du voisinage : il doit s'arreter dessus

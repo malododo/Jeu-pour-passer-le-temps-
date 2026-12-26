@@ -30,7 +30,7 @@ def relire(nom,nb):
     for _ in range(nb):
         n,m=map(int,np.frombuffer(d,'<i4',2,p));p+=8;P=np.frombuffer(d,'<f4',n*3,p).reshape(-1,3);p+=n*12;N=np.frombuffer(d,'<f4',n*3,p).reshape(-1,3);p+=n*12;C=np.round(np.clip(np.frombuffer(d,'<f4',n*4,p).reshape(-1,4),0,1)*255).astype('u1');p+=n*16;I=np.frombuffer(d,'<u4',m,p).reshape(-1,3).copy();p+=m*4;yield P,N,C,I
 VS=set(V);gros=[i for i in V if J[i][6]>120000];nu=len(U)+len(V)
-a1=alleger([(i,40000) for i in gros],'gros');a2=alleger([(i,1500) for i in U]+[(i,int(np.clip(J[i][6]/3*.06,3200,12000))) for i in V],'leg');assert a1.wait()==0;print('gros allege',len(gros),flush=True)
+a1=alleger([(i,40000) for i in gros],'gros');a2=alleger([(i,1500) for i in U]+[(i,1<<30 if J[i][0]=='mon|tour_fer' else int(np.clip(J[i][6]/3*.35,3200,14000))) for i in V],'leg');assert a1.wait()==0;print('gros allege',len(gros),flush=True)
 GR=dict(zip(gros,relire('gros',len(gros))))
 def oct(n):
     n=n.astype('f4');n/=np.maximum(1e-6,np.abs(n).sum(1))[:,None];a=n[:,0].copy();b=n[:,1].copy();m=n[:,2]<0;a[m]=(1-np.abs(n[m,1]))*np.where(n[m,0]>=0,1,-1);b[m]=(1-np.abs(n[m,0]))*np.where(n[m,1]>=0,1,-1);return np.stack([np.round((a*.5+.5)*65535),np.round((b*.5+.5)*65535)],1).astype('<u2')

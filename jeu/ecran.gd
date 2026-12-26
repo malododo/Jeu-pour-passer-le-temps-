@@ -115,7 +115,7 @@ func _draw() -> void:
 		_bouton("vnice", Rect2(194, H - 50, 70, 36), "Nice")
 		# la ville la plus proche du centre de l'ecran ; de tres loin, on choisit d'abord une ville
 		if jeu.dist < 9000.0:
-			var tx := "Conduire à " + String(jeu.ville()[0])
+			var tx := "Conduire " + _a(String(jeu.ville()[0]))
 			var lt := maxf(160.0, police.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 28)
 			_bouton("nice", Rect2(L - 16 - lt, H - 52, lt, 40), tx, true)
 		else:
@@ -247,6 +247,12 @@ func _villes() -> void:
 		else:
 			_boite(r, Color("1f4f8c"), 5, CREME, 2)
 			_txt(e, q[0], t, CREME, true)
+
+## « au Havre », « aux Sables », « à Lyon »
+func _a(n: String) -> String:
+	if n.begins_with("Le "): return "au " + n.substr(3)
+	if n.begins_with("Les "): return "aux " + n.substr(4)
+	return "à " + n
 
 var noms := []
 func toucher(p: Vector2) -> void:

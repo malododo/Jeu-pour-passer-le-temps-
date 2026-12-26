@@ -7,6 +7,11 @@ var grille := {}
 var v := []
 var mm: MultiMesh
 var ombres := []
+var noeuds := PackedFloat32Array()
+var rues_du := []
+var croix := []
+var rangs := []
+var pris := {}            # carrefour -> autos qui y passent
 var hasard := RandomNumberGenerator.new()
 var tampon := PackedFloat32Array()
 var voie := 1.8
@@ -26,6 +31,20 @@ func _ready() -> void:
 			var c := Vector2i(int(a[k].x) >> 9, int(a[k].z) >> 9)
 			if not grille.has(c): grille[c] = PackedInt32Array()
 			grille[c].append(i * 4096 + k if k < 4096 else i * 4096)
+	# carrefours : [centre, etendue] puis, pour chaque rue, [entree, sortie, carrefour]
+	var c := FileAccess.get_file_as_bytes("res://donnees/croix.bin")
+	var nn := c.decode_s32(0)
+	noeuds = c.slice(4, 4 + nn * 16).to_float32_array()
+	rues_du.resize(nn)
+	for i in nn: rues_du[i] = PackedInt32Array()
+	p = 4 + nn * 16
+	for i in n:
+		var m := c.decode_s32(p)
+		rangs.append(c.decode_s32(p + 4))
+		var a := c.slice(p + 8, p + 8 + m * 12).to_int32_array()
+		p += 8 + m * 12
+		croix.append(a)
+		for k in range(0, a.size(), 3): rues_du[a[k + 2]].append_array(PackedInt32Array([i, a[k], a[k + 1]]))
 	mm = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -37,7 +56,7 @@ func _ready() -> void:
 	add_child(mi)
 	mail = mi
 	tampon.resize(NB * 16)
-	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "c": COUL[i % COUL.size()].srgb_to_linear()})
+	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "cb": [], "no": -1, "att": 0.0, "suite": [], "voulu": 12.0, "c": COUL[i % COUL.size()].srgb_to_linear()})
 	for i in 10:
 		var c := AnimatableBody3D.new()
 		c.sync_to_physics = false
@@ -106,64 +125,249 @@ func depart(c: Vector3) -> Array:
 ## fait de la place autour du joueur avant de le poser
 func degager(p: Vector3) -> void:
 	for q in v:
-		if q.t >= 0 and q.p.distance_to(p) < 45.0: q.t = -1
+		if q.t >= 0 and q.p.distance_to(p) < 45.0: _retirer(v.find(q))
 	for o in ombres: o.position = Vector3(0, -500, 0)
+
+## place l'auto sur sa voie, a droite de la chaussee
+func _voie(t: int, k: float, d: int, l: float) -> Array:
+	var a: PackedVector3Array = traits[t]
+	var n := clampi(int(k), 0, a.size() - 2)
+	var u := (a[n + 1] - a[n])
+	# la direction tourne doucement d'un point au suivant
+	var u2 := (a[mini(n + 2, a.size() - 1)] - a[mini(n + 1, a.size() - 2)])
+	var f := clampf(k - n, 0.0, 1.0)
+	var di := (u.normalized().lerp(u2.normalized() if u2.length() > 0.01 else u.normalized(), f)).normalized() * d
+	return [a[n] + u * f + Vector3(-di.z, 0, di.x).normalized() * l, di]
+
+## le prochain carrefour devant l'auto : [points a parcourir avant d'y entrer, point de sortie, carrefour]
+func _devant(q: Dictionary) -> Array:
+	var c: PackedInt32Array = croix[q.t]
+	if q.d > 0:
+		for k in range(0, c.size(), 3):
+			if c[k + 1] > q.s: return [c[k] - q.s, c[k + 1], c[k + 2]]
+	else:
+		for k in range(c.size() - 3, -1, -3):
+			if c[k] < q.s: return [q.s - c[k + 1], c[k], c[k + 2]]
+	return []
+
+## ou aller au carrefour : tout droit, ou une autre rue
+func _choix(q: Dictionary, no: int, so: int) -> Array:
+	var L := []
+	var r: PackedInt32Array = rues_du[no]
+	var a: PackedVector3Array = traits[q.t]
+	for k in range(0, r.size(), 3):
+		for d in [1, -1]:
+			var k0: int = r[k + 2] + 2 if d > 0 else r[k + 1] - 2
+			if k0 < 3 or k0 > traits[r[k]].size() - 4: continue
+			# jamais de demi-tour au milieu d'un carrefour
+			var v := _voie(r[k], k0, d, 0.0)
+			if v[1].dot(q.a) < -0.75: continue
+			var droit: bool = r[k] == q.t and d == q.d
+			L.append([r[k], k0, d, 3.0 if droit else 1.0])
+	if L.is_empty(): return []
+	var tot := 0.0
+	for e in L: tot += e[3]
+	var x := hasard.randf() * tot
+	for e in L:
+		x -= e[3]
+		if x <= 0.0: return e
+	return L[-1]
+
+func _courbe(p0: Vector3, d0: Vector3, p1: Vector3, d1: Vector3) -> Array:
+	var l := p0.distance_to(p1)
+	var e := maxf(l * 0.42, 2.2 if d0.dot(d1) > -0.5 else 5.0)
+	return [p0, p0 + d0 * e, p1 - d1 * e, p1, maxf(1.0, l * (1.0 + 0.28 * (1.0 - d0.dot(d1)) * 0.5)), 0.0]
+
+func _liberer(i: int) -> void:
+	var q: Dictionary = v[i]
+	if q.no >= 0 and pris.has(q.no):
+		pris[q.no].erase(i)
+		if pris[q.no].is_empty(): pris.erase(q.no)
+	q.no = -1
+
+func _retirer(i: int) -> void:
+	_liberer(i)
+	v[i].t = -1
+	v[i].cb = []
+	v[i].suite = []
+
+func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
+	var g := Vector2i(int(c.x + hasard.randf_range(-ray, ray)) >> 9, int(c.z + hasard.randf_range(-ray, ray)) >> 9)
+	if not grille.has(g): return
+	var q: Dictionary = v[i]
+	var L: PackedInt32Array = grille[g]
+	var x: int = L[hasard.randi() % L.size()]
+	var t := x >> 12
+	var s := float(clampi(x & 4095, 3, traits[t].size() - 5))
+	var cr: PackedInt32Array = croix[t]
+	for k in range(0, cr.size(), 3):
+		if s > cr[k] - 4 and s < cr[k + 1] + 4: return
+	var d := 1 if hasard.randf() < 0.5 else -1
+	var pl := _voie(t, s, d, voie * minf(ech, 2.0))
+	for o in v:
+		if o.t >= 0 and o.p.distance_to(pl[0]) < 14.0 * ech: return
+	if jo and pl[0].distance_to(jo.global_position) < 90.0: return
+	q.t = t; q.s = s; q.d = d; q.p = pl[0]; q.a = pl[1]
+	q.voulu = hasard.randf_range(9, 14)
+	q.v = q.voulu * 0.7
+	q.cb = []; q.suite = []; q.no = -1; q.att = 0.0
 
 func suivre(c: Vector3, dist: float, dt: float) -> void:
 	visible = dist < 4200
 	if not visible: return
+	dt = minf(dt, 0.05)
 	var ray := clampf(dist * 1.3, 260.0, 4600.0)
 	var ech := clampf(dist / 420.0, 1.0, 6.5)
 	var jo: VehicleBody3D = get_parent().auto
 	mail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dist < 140 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var occ := {}
 	var pres := []
 	var essais := 0
+	# les autos rangees par rue et par sens : chacune connait celle qui la precede
+	var files := {}
 	for i in NB:
 		var q: Dictionary = v[i]
-		if q.t < 0 or Vector2(q.p.x - c.x, q.p.z - c.z).length() > ray * 1.25:
-			if essais > 24:
-				q.t = -1
-			else:
-				essais += 1
-				var g := Vector2i(int(c.x + hasard.randf_range(-ray, ray)) >> 9, int(c.z + hasard.randf_range(-ray, ray)) >> 9)
-				q.t = -1
-				if grille.has(g):
-					var L: PackedInt32Array = grille[g]
-					var x: int = L[hasard.randi() % L.size()]
-					q.t = x >> 12
-					q.s = float(x & 4095)
-					q.d = 1 if hasard.randf() < 0.5 else -1
-					q.v = hasard.randf_range(9, 15)
-					q.p = traits[q.t][int(q.s)]
-					if jo and q.p.distance_to(jo.global_position) < 80: q.t = -1
+		if q.t >= 0 and Vector2(q.p.x - c.x, q.p.z - c.z).length() > ray * 1.25: _retirer(i)
+		if q.t < 0 and essais < 6:
+			essais += 1
+			_placer(i, c, ray, ech, jo)
+		if q.t < 0: continue
+		var cl: int = q.t * 2 + (1 if q.d > 0 else 0)
+		if not files.has(cl): files[cl] = []
+		files[cl].append([q.s * q.d, i])
+	for cl in files: files[cl].sort()
+	for i in NB:
+		var q: Dictionary = v[i]
 		var k := i * 16
 		if q.t < 0:
 			for e in 12: tampon[k + e] = 0.0
 			continue
 		var a: PackedVector3Array = traits[q.t]
-		var vi: float = q.v
+		var pas := maxf(0.5, (a[clampi(int(q.s) + 1, 1, a.size() - 1)] - a[clampi(int(q.s), 0, a.size() - 2)]).length())
+		# place libre devant, en metres, et vitesse de ce qui est devant
+		var libre := 999.0
+		var vd := 0.0
+		if q.cb.is_empty():
+			var L: Array = files.get(q.t * 2 + (1 if q.d > 0 else 0), [])
+			for e in L:
+				if e[0] > q.s * q.d + 0.001 or (e[0] >= q.s * q.d and e[1] > i):
+					var o: Dictionary = v[e[1]]
+					if e[1] == i or not o.cb.is_empty(): continue
+					var g: float = (e[0] - q.s * q.d) * pas - 4.6 * ech
+					if g < libre:
+						libre = g
+						vd = o.v
+					break
+		# celles qui tournent, celles d'en face dans un virage, et le joueur : on regarde droit devant
+		for o in v:
+			if o.t < 0 or is_same(o, q) or (o.t == q.t and o.d == q.d and o.cb.is_empty() and q.cb.is_empty()): continue
+			var r: Vector3 = o.p - q.p
+			if absf(r.x) + absf(r.z) > 26.0 * ech: continue
+			var av: float = r.dot(q.a)
+			if av > 0.5 and absf(r.cross(Vector3.UP).dot(q.a)) < 1.75 * ech and o.a.dot(q.a) > -0.6:
+				var g := av - 4.4 * ech
+				if g < libre:
+					libre = g
+					vd = maxf(0.0, o.v * o.a.dot(q.a))
 		if jo:
 			var r: Vector3 = jo.global_position - q.p
 			var l := r.length()
-			if l < 26 and r.dot(q.a) > 0 and absf(r.cross(Vector3.UP).dot(q.a)) < 2.4: vi = 0.0 if l < 11 else vi * (l - 11) / 15
+			if l < 60.0: pres.append([l, i])
+			var av: float = r.dot(q.a)
+			var co := absf(r.cross(Vector3.UP).dot(q.a))
+			if av > 0.0 and av < 45.0 and co < 2.3:
+				var g := av - 5.6
+				if g < libre:
+					libre = g
+					vd = maxf(0.0, jo.linear_velocity.dot(q.a))
 			# nez a nez ou cote a cote : elle s'arrete avant de toucher
-			if l < 9.0 and absf(r.dot(q.a)) < 6.5 and r.dot(q.a) > -1.0 and absf(r.cross(Vector3.UP).dot(q.a)) < 2.6: vi = 0.0
-			if l < 45: pres.append([l, i])
-		var ca: int = (q.t * 8192 + int(q.s + q.d * 1.6)) * 2 + (1 if q.d > 0 else 0)
-		var ci: int = (q.t * 8192 + int(q.s)) * 2 + (1 if q.d > 0 else 0)
-		if occ.has(ca) or occ.has(ci): vi = 0.0
-		occ[ci] = true
-		q.s += q.d * vi * dt / 6.0
-		if q.s <= 1 or q.s >= a.size() - 2:
-			q.d = -q.d
-			q.s = clampf(q.s, 1.01, a.size() - 2.01)
-		var n := int(q.s)
-		var u := a[n + 1] - a[n]
-		var di: Vector3 = u.normalized() * q.d
-		q.a = q.a.lerp(di, minf(1.0, dt * 6)).normalized() if q.a.dot(di) > -0.5 else di
+			if l < 8.0 and av > -1.0 and co < 2.5: libre = 0.0
+		var vm: float = q.voulu
+		# carrefour : une seule rue passe a la fois, les autres attendent a l'entree
+		if q.cb.is_empty() and ech < 2.0:
+			var f := _devant(q)
+			if f.size():
+				var no: int = f[2]
+				var am: float = f[0] * pas - 3.5
+				if q.no != no and am < maxf(8.0, q.v * q.v / 5.0 + 5.0):
+					if q.no >= 0: _liberer(i)
+					var ok := true
+					var occ: Array = pris.get(no, [])
+					for j in occ:
+						if v[j].t != q.t or not v[j].cb.is_empty() or q.suite.size(): ok = false
+					# la rue la plus grande passe d'abord
+					if ok and am > 3.0:
+						for j in NB:
+							if j == i or v[j].t < 0 or v[j].t == q.t or v[j].no == no: continue
+							if rangs[v[j].t] < rangs[q.t] and v[j].v > 3.0 and Vector2(v[j].p.x - noeuds[no * 4], v[j].p.z - noeuds[no * 4 + 2]).length() < 24.0: ok = false
+					if jo and Vector2(jo.global_position.x - noeuds[no * 4], jo.global_position.z - noeuds[no * 4 + 2]).length() < noeuds[no * 4 + 3] + 5.0: ok = false
+					if q.suite.is_empty():
+						q.suite = _choix(q, no, f[1])
+						if q.suite.is_empty(): q.suite = [-1]
+						if q.suite.size() == 4 and q.suite[0] == q.t and q.suite[2] == q.d: q.suite = [-2]
+						if occ.size() and q.suite != [-2]: ok = false
+					if ok:
+						if not pris.has(no): pris[no] = []
+						pris[no].append(i)
+						q.no = no
+						q.att = 0.0
+					elif am < libre:
+						libre = maxf(0.0, am)
+						vd = 0.0
+						q.att += dt
+				if q.no == no and q.suite.size() == 4:
+					# il ralentit puis tourne en suivant une vraie courbe
+					vm = minf(vm, 5.5 + maxf(0.0, am) * 0.35)
+					if f[0] <= 1.0:
+						var de := _voie(q.suite[0], q.suite[1], q.suite[2], voie)
+						q.cb = _courbe(q.p, q.a, de[0], de[1])
+			elif q.no >= 0: _liberer(i)
+			# sortie du carrefour
+			if q.no >= 0 and Vector2(q.p.x - noeuds[q.no * 4], q.p.z - noeuds[q.no * 4 + 2]).length() > noeuds[q.no * 4 + 3] + 9.0 and (f.is_empty() or f[2] != q.no):
+				_liberer(i)
+				q.suite = []
+		# il ralentit dans les virages
+		if q.cb.is_empty():
+			var n1 := clampi(int(q.s) + q.d * 3, 1, a.size() - 2)
+			var u1: Vector3 = (a[n1 + 1] - a[n1]).normalized() * q.d
+			vm = minf(vm, 4.0 + 10.0 * clampf(u1.dot(q.a), 0.0, 1.0))
+		else: vm = minf(vm, 6.0)
+		# acceleration et freinage progressifs, distance selon la vitesse
+		var vou := 2.2 * ech + q.v * 1.1 + maxf(0.0, q.v * (q.v - vd) / 6.5)
+		var acc := 2.6 * (1.0 - pow(q.v / maxf(vm, 0.5), 4.0) - pow(vou / maxf(libre, 0.4), 2.0))
+		q.v = clampf(q.v + clampf(acc, -9.0, 2.6) * dt, 0.0, 16.0)
+		if libre < 0.6 * ech: q.v = 0.0
+		if q.att > 14.0 or (q.v < 0.05 and libre > 8.0): q.att += dt
+		if q.att > 20.0 and (jo == null or q.p.distance_to(jo.global_position) > 70.0):
+			_retirer(i)
+			continue
+		if q.cb.size():
+			q.cb[5] += q.v * dt / q.cb[4]
+			var f: float = minf(1.0, q.cb[5])
+			q.p = q.cb[0].bezier_interpolate(q.cb[1], q.cb[2], q.cb[3], f)
+			var ta: Vector3 = q.cb[0].bezier_derivative(q.cb[1], q.cb[2], q.cb[3], minf(f, 0.98))
+			if ta.length() > 0.01: q.a = ta.normalized()
+			if f >= 1.0:
+				if q.suite.size() == 4:
+					q.t = q.suite[0]; q.s = float(q.suite[1]); q.d = q.suite[2]
+				q.cb = []
+				q.suite = []
+		else:
+			q.s += q.d * q.v * dt / pas
+			if q.s <= 1.2 or q.s >= a.size() - 2.2:
+				# bout de rue : un vrai demi-tour, pas un saut
+				q.s = clampf(q.s, 1.2, a.size() - 2.2)
+				var de := _voie(q.t, q.s, -q.d, voie)
+				if ech >= 2.0:
+					q.d = -q.d
+				else:
+					_liberer(i)
+					q.cb = _courbe(q.p, q.a, de[0], de[1])
+					q.suite = [q.t, q.s, -q.d, 0.0]
+			else:
+				var de := _voie(q.t, q.s, q.d, voie * minf(ech, 2.0))
+				q.p = de[0]
+				q.a = de[1]
 		var cote: Vector3 = Vector3(-q.a.z, 0, q.a.x).normalized()
-		q.p = a[n] + u * (q.s - n) + cote * voie * minf(ech, 2.0)
 		var up: Vector3 = cote.cross(q.a)
 		if up.y < 0: up = -up
 		var gx: Vector3 = up.cross(q.a) * ech
@@ -182,7 +386,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 				# une auto qui traverserait le joueur disparait au lieu de le bousculer
 				var rl: Vector3 = jo.global_position - q.p
 				if absf(rl.dot(q.a)) < 3.4 and absf(rl.cross(Vector3.UP).dot(q.a)) < 1.35:
-					q.t = -1
+					_retirer(pres[i][1])
 					ombres[i].position = Vector3(0, -500, 0)
 					continue
 				ombres[i].global_transform = Transform3D(Basis.looking_at(-q.a, Vector3.UP), q.p)
