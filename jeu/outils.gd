@@ -8,6 +8,7 @@ var outil := ""
 var choix := []            # arrets choisis pour une nouvelle ligne
 var modifie := {}          # ligne dont on change les arrets
 var ex_a := -1
+var ex_i := {}
 var plan := {}
 var suivi := -1
 var mode := "bus"
@@ -19,9 +20,11 @@ func prendre(k: String) -> void:
 	choix = []
 	modifie = {}
 	ex_a = -1
+	ex_i = {}
 	plan = {}
 	match k:
 		"stop": jeu.barre.dire("Touche une rue pour poser un arrêt.")
+		"link" when mode == "fret": jeu.barre.dire("Fret express : touche une <b>industrie</b> qui produit (mine, forêt, ferme…).")
 		"link": jeu.barre.dire("Liaison express en train : touche la <b>ville de départ</b>." if mode == "rail" else "Liaison express en bus : touche une <b>ville</b>.")
 		"station": jeu.barre.dire("Touche un terrain plat et libre pour poser une gare.")
 		"rail": jeu.barre.dire("Touche la <b>gare de départ</b>.")
@@ -129,6 +132,22 @@ func toucher(e: Vector2) -> bool:
 			return true
 		"link":
 			var p := _sol(e)
+			if mode == "fret":
+				var i: Dictionary = li.ind.en(p.x, p.z)
+				if ex_i.is_empty():
+					if i.is_empty() or li.ind.produit(i) == "": jeu.dire("Touche une industrie qui produit", "mal"); return true
+					ex_i = i
+					jeu.barre.dire("Touche maintenant le <b>client</b> : une usine%s qui accepte %s." % [" ou une ville" if li.ind.produit(i) in li.ind.VILLE else "", li.sim.cargo[li.ind.produit(i)].n.to_lower()])
+				else:
+					var c: String = li.ind.produit(ex_i)
+					var B := {}
+					if i.size() and i.id != ex_i.id and c in li.ind.regle(i).get("acc", []): B = i
+					elif c in li.ind.VILLE and li.ville_en(p.x, p.z) >= 0: B = li.villes[li.ville_en(p.x, p.z)]
+					if B.is_empty(): jeu.dire("Ce lieu n’accepte pas " + li.sim.cargo[c].n.to_lower(), "mal"); return true
+					var A := ex_i
+					_calculer(func(): return li.rail.plan_fret(A, B))
+				jeu.panneaux.rafraichir()
+				return true
 			var t: int = li.ville_en(p.x, p.z)
 			for q in jeu.ui.noms:
 				if q[0].has_point(e): t = _ville(q[1][0])
@@ -138,6 +157,13 @@ func toucher(e: Vector2) -> bool:
 				jeu.barre.dire("Touche une <b>autre ville</b> à relier, ou crée une ligne dans %s." % li.villes[t].nom)
 			else: planifier(ex_a, t)
 			jeu.panneaux.rafraichir()
+			return true
+	var im := _sol(e)
+	if im != Vector3.INF and jeu.dist < 3000.0:
+		var i: Dictionary = li.ind.en(im.x, im.z, 75.0)
+		if i.size():
+			jeu.panneaux.industrie = i
+			jeu.panneaux.ouvrir("fiche_industrie")
 			return true
 	var v := _vehicule_sous(e)
 	if v.size():

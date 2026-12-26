@@ -9,6 +9,7 @@ var ech_mois := 2.5
 var jeu: Node3D
 var pa: Node
 var rail: Node3D
+var ind: Node3D
 var re := Reseau.new()
 var sim := {}
 var fiches := {}
@@ -53,6 +54,12 @@ func _ready() -> void:
 	for q in sim.quais: rail.quais[int(q.n)] = q
 	add_child(rail)
 	WorkerThreadPool.add_task(rail.charger, true, "terrain")
+	ind = Node3D.new()
+	ind.set_script(load("res://industries.gd"))
+	ind.jeu = jeu
+	ind.li = self
+	ind.pa = pa
+	add_child(ind)
 	pa.nouveau_mois.connect(mois)
 	_poteau()
 
@@ -362,6 +369,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		bulles.append([Vector3(B.x, B.y + 9.0, B.z), "+ " + P.eur(gain), 0.0])
 		v.mvt = v.q
 		v.q = 0.0
+	_livrer_fret(v, B, l)
 	w.t = 6.0
 	v.k = (int(v.k) + 1) % l.arrets.size()
 	if not l.boucle and l.arrets.size() > 2:
@@ -372,6 +380,42 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		elif i == 0: s = 1
 		v.sens = s
 		v.k = clampi(i + s, 0, l.arrets.size() - 1)
+
+## marchandises : chaque wagon ne prend que la sienne, et seulement si quelqu'un l'attend plus loin
+func charger_fret(v: Dictionary, A: Dictionary, l: Dictionary, caps: Dictionary) -> void:
+	if not v.has("fret"): v.fret = {}
+	for c in caps:
+		if c == "pax" or v.fret.has(c): continue
+		var q: float = minf(caps[c], floorf(A.get("fret", {}).get(c, 0.0)))
+		if q < 1.0: continue
+		var ok := false
+		for i in l.arrets:
+			var o := arret(i)
+			if o.size() and int(o.id) != int(A.id) and ind.accepte(o, c): ok = true
+		if not ok: continue
+		A.fret[c] -= q
+		v.fret[c] = {"q": q, "de": A.id, "t0": pa.g.mois + pa.g.frac}
+
+func _livrer_fret(v: Dictionary, B: Dictionary, l: Dictionary) -> void:
+	var tot := 0.0
+	for c in v.get("fret", {}).keys():
+		if not ind.accepte(B, c): continue
+		var f: Dictionary = v.fret[c]
+		var A := arret(f.de)
+		var dist := Vector2(A.x - B.x, A.z - B.z).length() / 1000.0 if A.size() else 0.5
+		var secs := maxf(5.0, (pa.g.mois + pa.g.frac - f.t0) * pa.DUREE_MOIS)
+		var k: Dictionary = sim.cargo[c]
+		tot += f.q * (k.b + maxf(0.3, dist) * k.r) * (0.65 + 0.35 * minf(1.0, dist / (secs / 3600.0) / 90.0)) * sim.diff[int(pa.g.diff)].rev * (1.1 if pa.g.comp == "est" and pa.an() < 1938 else 1.0)
+		pa.g.tonnes = pa.g.get("tonnes", 0.0) + f.q
+		ind.livre(B, c, f.q)
+		v.mvt = v.get("mvt", 0.0) + f.q
+		v.fret.erase(c)
+	if tot <= 0.0: return
+	tot = roundf(tot)
+	v.gain += tot
+	l.gain += tot
+	pa.gagner(tot, "fret")
+	bulles.append([Vector3(B.x, B.y + 13.0, B.z), "+ " + P.eur(tot), 0.0])
 
 const REG := {"plm": [["azu", "mon", "pro", "rho"], 1.15], "etat": [["nor"], 1.2], "nord": [["idf"], 1.15], "est": [["cha"], 1.2]}
 func _bonus(a: Dictionary) -> float:
@@ -503,6 +547,7 @@ func _croise(a: Dictionary, b: Dictionary) -> bool:
 
 func mois() -> void:
 	habitants()
+	ind.mois()
 	for t in villes.size():
 		var c := couv[t]
 		pop[t] = minf(_plein(t) * 0.98, pop[t] * (1.0015 + 0.0065 * c) + 2.0) if c > 0.02 else minf(_plein(t) * 0.98, pop[t] * 1.001)

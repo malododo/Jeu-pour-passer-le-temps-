@@ -8,7 +8,8 @@ const r=await pg.evaluate(()=>{const F=window.__F={},oct=(k,a)=>F[k]=new Uint8Ar
  for(reg of['idf','nor','cha','rho','cen','pro','azu','mon','alp'])for(const n of[2,4])for(const st of[1,2]){window.__stObj={x:0,z:0,vp:1,n,len:120,style:st,id:n+st,ang:0,towns:[],inds:[]};pk('g_'+reg+n+st,()=>stationGeo(n,120,st,n+st,st===2?1965:1900))}window.__stObj=null;C7.region=R0;
  o.quais=[2,4].map(n=>{const s={vp:1,n};return{n,v:Array.from({length:n},(_,k)=>VQ.v(s,k)),demi:VQ.demi(s),q:VQ.quais(s)}});
  for(const[k,m]of[['traverse',MOD.sleeper],['poteau',MOD.pole],['pile',MOD.pier],['arret',MOD.stop],...Object.keys(MOD.load||{}).map(q=>['c_'+q,MOD.load[q]]),...Object.keys(MOD.depot||{}).filter(q=>/rail|bus/.test(q)).map(q=>['depot_'+q,MOD.depot[q]])]){const g=m&&(m.__geo||m.geo||m.g);o['cle_'+k]=m?Object.keys(m).join():'non';pk(k,()=>g)}
- o.modeles=M;
+ 
+ o.modeles=M;o.ind=[];const vu=new Set(),mm=G.month;for(const y of[1900,1990]){G.month=(y-1900)*12;INDUS7.an(y<1935?0:1);W.inds.forEach((d,k)=>{const c=INDUS7.cle(d),q=c+(y<1935?'_0':'');(o.ind[k]=o.ind[k]||[]).push(q);if(!vu.has(q)){vu.add(q);pk('i_'+q,()=>(INDUS7.v[c]||INDUS7.v[d.type])())}})}G.month=mm;INDUS7.an(1);
  const p=new Float32Array(nv*3),n=new Int8Array(nv*3),c=new Uint8Array(nv*4),i=new Uint32Array(ni);let a=0,b=0;for(const q of V){p.set(q[0],a*3);n.set(q[1],a*3);c.set(q[2],a*4);i.set(q[3],b);a+=q[0].length/3;b+=q[3].length}oct('vp',p);oct('vn',n);oct('vc',c);oct('vi',i);o.tailles=Object.fromEntries(Object.entries(F).map(([k,v])=>[k,v.length]));
  return o});
 fs.mkdirSync(OUT,{recursive:true});for(const k in r.tailles){const fd=fs.openSync(OUT+'/'+k+'.bin','w');for(let o=0;o<r.tailles[k];o+=6e6)fs.writeSync(fd,Buffer.from(await pg.evaluate(([k,o])=>{const u=window.__F[k].subarray(o,o+6e6);let s='';for(let i=0;i<u.length;i+=30000)s+=String.fromCharCode.apply(null,u.subarray(i,i+30000));return btoa(s)},[k,o]),'base64'));fs.closeSync(fd)}

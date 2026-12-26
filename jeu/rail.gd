@@ -56,15 +56,17 @@ func haut(x: float, z: float) -> float:
 	return lerpf(lerpf(_h(i, j), _h(i + 1, j), u), lerpf(_h(i, j + 1), _h(i + 1, j + 1), u), v)
 func drap(x: float, z: float) -> int:
 	return terr[(clampi(roundi(z / 8.0), 0, TH - 1) * TV + clampi(roundi(x / 8.0), 0, TV - 1)) * 2 + 1] & 3
+func bloquer(x: float, z: float) -> void:
+	var k := (clampi(roundi(z / 8.0), 0, TH - 1) * TV + clampi(roundi(x / 8.0), 0, TV - 1)) * 2 + 1
+	terr[k] = terr[k] | 1
+	grille.set_point_weight_scale(Vector2i(clampi(int(x / 24.0), 0, CW - 1), clampi(int(z / 24.0), 0, CH - 1)), 60.0)
 func _occuper(g: Dictionary) -> void:
 	# le terrain d'une gare n'est plus libre
 	var d := axe(g); var c := Vector2(-d.y, d.x)
 	for u in range(-68, 69, 4):
 		for v in range(-int(demi(g)) - 9, int(demi(g)) + 41, 4):
 			var x: float = g.x + d.x * u + c.x * v; var z: float = g.z + d.y * u + c.y * v
-			var k := (clampi(roundi(z / 8.0), 0, TH - 1) * TV + clampi(roundi(x / 8.0), 0, TV - 1)) * 2 + 1
-			terr[k] = terr[k] | 1
-			grille.set_point_weight_scale(Vector2i(clampi(int(x / 24.0), 0, CW - 1), clampi(int(z / 24.0), 0, CH - 1)), 60.0)
+			bloquer(x, z)
 
 ## --- gares ---
 func axe(g: Dictionary) -> Vector2: return Vector2(cos(g.ang), sin(g.ang))
@@ -119,6 +121,21 @@ func chercher_gare(t: Dictionary, o: Dictionary, n: int) -> Dictionary:
 				var s: float = q[0] + rf * 55.0 + absf(da) * 14.0 + absf(dp) * 6.0
 				if s < bs: bs = s; best = _gare(x, z, a, q[1], n)
 		if bs < rf * 55.0 + 30.0: break
+	return best
+
+## pres d'une industrie, tournee vers son client
+func gare_pres(i: Dictionary, o: Dictionary) -> Dictionary:
+	var by := atan2(o.z - i.z, o.x - i.x)
+	var best := {}; var bs := 1e8
+	for rr: float in [100.0, 125.0, 150.0, 180.0, 210.0]:
+		for dp: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.8, -1.8, 2.4, -2.4, 3.1]:
+			for da: float in [0.0, 0.3, -0.3, 0.7, -0.7, 1.2, -1.2]:
+				var x: float = i.x + cos(by + dp) * rr; var z: float = i.z + sin(by + dp) * rr
+				var a: float = by + da
+				if -sin(a) * (i.x - x) + cos(a) * (i.z - z) < 0: a += PI
+				var q := _note(x, z, a, quais[2].demi)
+				var s: float = q[0] + rr * 0.1 + absf(da) * 14.0 + absf(dp) * 8.0
+				if s < bs: bs = s; best = _gare(x, z, a, q[1], 2)
 	return best
 
 ## a la main : la meilleure orientation la ou le doigt a touche
@@ -420,6 +437,51 @@ func plan_express(ia: int, ib: int) -> Dictionary:
 	if not p.ok: p.pourquoi = "Il manque %s pour cette liaison" % P.eur(p.prix - pa.g.argent)
 	return p
 
+## une industrie et son client : usine ou ville
+func plan_fret(i: Dictionary, B: Dictionary) -> Dictionary:
+	var c: String = li.ind.produit(i)
+	var p := {"ok": false, "pourquoi": "", "rail": true, "fret": c, "prix": 0.0, "items": [], "noms": [li.ind.nom(i), B.get("nom", li.ind.nom(B) if B.has("type") else "")]}
+	var y: int = pa.an()
+	var lo := {}; var w := {}
+	for v in li.sim.veh:
+		if v.has("reg") or v.y > y: continue
+		if v.k == "loco" and not v.get("elec", false) and (lo.is_empty() or v.pw > lo.pw): lo = v
+		if v.k == "wag" and v.get("cg", "") == c and not String(v.id).begins_with("x"): w = v
+	if w.is_empty():
+		p.pourquoi = "Aucun wagon pour cette marchandise cette année"
+		return p
+	p.cons = [lo.id, w.id, w.id, w.id, w.id]
+	var G := []
+	for q in [[i, B], [B, i]]:
+		var e: Dictionary = q[0]
+		var g := {}; var bd := 240.0 if e.has("type") else e.Rs * 1.6 + 200.0
+		for o in pa.g.gares:
+			var d := Vector2(o.x - e.x, o.z - e.z).length()
+			if d < bd and (e.has("type") or li.ind.villes_de(o)): bd = d; g = o
+		if g.is_empty():
+			g = gare_pres(e, q[1]) if e.has("type") else chercher_gare(e, q[1], 2)
+			if g.is_empty() or not (e.has("type") or li.ind.villes_de(g)):
+				p.pourquoi = "Pas de place pour une gare près de " + (e.nom if e.has("nom") else li.ind.nom(e))
+				return p
+			p.items.append(["Gare : " + (e.nom if e.has("nom") else li.ind.nom(e)), prix_gare(g)])
+			p.prix += prix_gare(g)
+		G.append(g)
+	p.gares = G
+	if not (G[0].has("id") and G[1].has("id") and itineraire(G[0].id, G[1].id).size()):
+		var v := tracer(G[0], G[1], 1 if y >= 1920 else 0)
+		if not v.ok:
+			p.pourquoi = v.pourquoi
+			return p
+		p.voie = v
+		p.items.append(["Voie de %s km" % String.num(v.long / 1000.0, 1).replace(".", ","), v.prix])
+		p.prix += v.prix
+	var n := infos(p.cons)
+	p.items.append(["%s et 4 wagons" % lo.n, n.prix])
+	p.prix += n.prix
+	p.ok = p.prix <= pa.g.argent
+	if not p.ok: p.pourquoi = "Il manque %s pour cette liaison" % P.eur(p.prix - pa.g.argent)
+	return p
+
 func construire_express(p: Dictionary) -> Dictionary:
 	var ids := []
 	for g in p.gares: ids.append(int(g.id if g.has("id") else poser_gare(g).id))
@@ -430,7 +492,7 @@ func construire_express(p: Dictionary) -> Dictionary:
 
 ## --- trains ---
 func infos(cons: Array) -> Dictionary:
-	var o := {"long": 0.0, "masse": 0.0, "pw": 0.0, "vmax": 999.0, "cap": 0.0, "prix": 0.0, "run": 0.0, "elec": false}
+	var o := {"long": 0.0, "masse": 0.0, "pw": 0.0, "vmax": 999.0, "cap": 0.0, "caps": {}, "prix": 0.0, "run": 0.0, "elec": false}
 	for i in cons.size():
 		var v: Dictionary = li.fiches[cons[i]]
 		o.long += v.len + (0.6 if i else 0.0)
@@ -439,7 +501,10 @@ func infos(cons: Array) -> Dictionary:
 		if v.k == "loco":
 			o.pw += v.pw
 			if v.get("elec", false): o.elec = true
-		if v.has("cap") and v.get("cg", "pax") == "pax": o.cap += v.cap
+		if v.get("cap", 0) > 0:
+			var c: String = v.get("cg", "pax")
+			o.caps[c] = o.caps.get(c, 0.0) + v.cap
+			if c == "pax": o.cap += v.cap
 	return o
 
 ## combien de trains une ligne peut porter sans se bloquer
@@ -595,6 +660,7 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 		if q > 0:
 			A.pax -= q
 			v.q = q; v.de = A.id; v.t0 = pa.g.mois + pa.g.frac
+	li.charger_fret(v, A, l, w.inf.caps)
 
 func avancer(v: Dictionary, dt: float) -> void:
 	if not li.vif.has(v.id): garer(v)
