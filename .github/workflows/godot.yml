@@ -1,0 +1,77 @@
+name: Essai Godot
+on:
+  push:
+    branches: [godot]
+permissions:
+  contents: write
+env:
+  GV: 4.5.1
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '17'}
+      - name: Godot
+        uses: actions/cache@v4
+        id: cg
+        with: {path: ~/gd, key: "godot-4.5.1"}
+      - name: Télécharger Godot
+        if: steps.cg.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/gd && cd ~/gd
+          U=https://github.com/godotengine/godot/releases/download/$GV-stable
+          curl -sfLO $U/Godot_v$GV-stable_linux.x86_64.zip && unzip -q Godot*.zip && rm Godot*.zip
+          curl -sfLO $U/Godot_v$GV-stable_export_templates.tpz && unzip -q -j *.tpz 'templates/android_*' 'templates/version.txt' -d tpl && rm *.tpz
+      - name: Outils
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot /tmp/photos
+          ln -s ~/gd/tpl ~/.local/share/godot/export_templates/$GV.stable
+          ln -s ~/gd/Godot_v$GV-stable_linux.x86_64 /tmp/godot
+          cat > ~/.config/godot/editor_settings-4.5.tres <<F
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$HOME/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          F
+          keytool -genkeypair -keystore ~/debug.keystore -alias androiddebugkey -storepass android -keypass android -dname CN=essai -keyalg RSA -validity 9999 2>/dev/null
+      - name: Préparer
+        run: timeout 600 /tmp/godot --headless --path jeu --import 2>&1 | tee /tmp/photos/import.txt | tail -40
+      - name: Photos et contrôles
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          timeout 1200 xvfb-run -a -s "-screen 0 1200x540x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos 2>&1 | tee /tmp/photos/journal.txt | tail -80
+      - name: Fabriquer l'appli
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/ligne-horizon.jks
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: jeu
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: lignehorizon
+        run: |
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/;s/^version\/name=.*/version\/name=\"essai ${{ github.run_number }}\"/" jeu/export_presets.cfg
+          timeout 900 /tmp/godot --headless --path jeu --export-release Android /tmp/GrandDepart-Essai.apk 2>&1 | tee /tmp/photos/export.txt | tail -40
+          ls -la /tmp/GrandDepart-Essai.apk | tee -a /tmp/photos/export.txt
+      - name: Renvoyer photos et journaux
+        if: always()
+        run: |
+          cp -r /tmp/photos /tmp/ph && cd /tmp/ph && git init -q -b godot-photos
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          echo "${{ github.run_number }} ${{ github.sha }}" > numero.txt
+          git add -A && git commit -qm "photos essai ${{ github.run_number }}"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} godot-photos
+      - name: Mettre l'appli à disposition
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: essai-godot
+          name: Grand Départ, appli de test Godot
+          body: "Appli de TEST, à installer à côté du jeu actuel. Essai ${{ github.run_number }}."
+          files: /tmp/GrandDepart-Essai.apk
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
