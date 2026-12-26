@@ -389,8 +389,11 @@ func collisions(p: Vector3, r: float) -> bool:
 	for a in range(-1, 2):
 		for b in range(-1, 2):
 			var k := cle(0, floori(p.x / 256.0) + a, floori(p.z / 256.0) + b)
-			if not tuiles.has(k) or _dist(0, (k / 1000) % 1000, k % 1000, Vector3(p.x, 0, p.z)) > r + 600: continue
-			if not vis.has(k): tout = false; continue
+			if not tuiles.has(k): continue
+			var o := Vector2(clampf(p.x, (floori(p.x / 256.0) + a) * 256.0, (floori(p.x / 256.0) + a + 1) * 256.0) - p.x, clampf(p.z, (floori(p.z / 256.0) + b) * 256.0, (floori(p.z / 256.0) + b + 1) * 256.0) - p.z).length()
+			if not vis.has(k):
+				if o < 80.0 + r: tout = false
+				continue
 			if not vis[k].corps.is_valid():
 				_corps(vis[k])
 				return false

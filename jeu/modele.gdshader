@@ -10,7 +10,7 @@ void vertex() {
 }
 vec3 chaud(vec3 c) {
 	float l = dot(c, vec3(0.3, 0.55, 0.15));
-	return clamp(mix(vec3(l), c, 1.28) * vec3(1.10, 1.0, 0.86), 0.0, 1.0);
+	return clamp(mix(vec3(l), c, 1.10) * vec3(1.03, 1.0, 0.95), 0.0, 1.0);
 }
 void fragment() {
 	ALBEDO = chaud(pow(COLOR.rgb, vec3(2.2)));

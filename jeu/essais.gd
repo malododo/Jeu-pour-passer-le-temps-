@@ -118,6 +118,7 @@ func _robot() -> void:
 				break
 			tot += Vector2(p.x - der.x, p.z - der.z).length()
 			der = p
+		print("  route %d : %.0f m au total%s" % [n, tot, ", COINCE" if coince else ""])
 		if coince:
 			bl += 1
 			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
