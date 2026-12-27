@@ -337,6 +337,27 @@ func _rayon(L: PackedVector2Array) -> float:
 		if t > 0.01: r = minf(r, L[i].distance_to(L[i - 2]) / t)
 	return r
 
+## un coin reste quand une maison retient la courbe : les points voisins s'ecartent alors pour l'arrondir
+func _arrondir(L: PackedVector2Array, mini_r := 90.0) -> PackedVector2Array:
+	var n := L.size()
+	for tour in 5:
+		var pire := mini_r; var k := -1
+		for i in range(4, n - 4):
+			var t := absf((L[i] - L[i - 2]).angle_to(L[i + 2] - L[i]))
+			if t < 0.02: continue
+			var r := L[i].distance_to(L[i - 2]) / t
+			if r < pire: pire = r; k = i
+		if k < 0: break
+		var i0 := maxi(4, k - 14); var i1 := mini(n - 4, k + 15)
+		for it in 160:
+			var N := L.duplicate()
+			for i in range(i0, i1):
+				var q := ((L[i - 1] + L[i + 1]) * 4.0 - L[i - 2] - L[i + 2]) / 6.0
+				q = L[i].lerp(q, 0.6)
+				if not drap(q.x, q.y) & 1 or drap(L[i].x, L[i].y) & 1: N[i] = q
+			L = N
+	return L
+
 func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dictionary:
 	var a0 := bout(A, ca); var b0 := bout(B, cb)
 	var U := _arc(Vector2(a0.x, a0.z), axe(A) * ca, Vector2(b0.x, b0.z))
@@ -371,6 +392,11 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		for i in range(1, L3.size() - 1): mur3 += drap(L3[i].x, L3[i].y) & 1
 		for i in range(1, L.size() - 1): mur0 += drap(L[i].x, L[i].y) & 1
 		if mur3 <= maxi(1, mur0) and _rayon(L3) > _rayon(L) * 0.8 and not _sur(A, B, L3): L = L3
+	if L.size() >= 12:
+		var L4 := _arrondir(L)
+		var m0 := 0; var m4 := 0
+		for i in range(1, L.size() - 1): m0 += drap(L[i].x, L[i].y) & 1; m4 += drap(L4[i].x, L4[i].y) & 1
+		if m4 <= m0 and _rayon(L4) > _rayon(L) and (_sur(A, B, L) or not _sur(A, B, L4)): L = L4
 	var n := L.size()
 	if n < 12: return {"ok": false, "pourquoi": "Les deux gares sont trop proches"}
 	var maisons := 0
