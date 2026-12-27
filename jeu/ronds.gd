@@ -136,7 +136,7 @@ func _dessiner(q: Dictionary) -> void:
 	var c: Vector3 = q.c
 	jeu.monde.degager(PackedVector3Array([c, c + Vector3(0.5, 0, 0)]), RE + 2.0)
 	# l'ancien croisement s'efface sous le goudron neuf
-	jeu.monde.couper("r%d_%d" % [int(c.x), int(c.z)], [Vector4(c.x - 8.6, c.z - 9.7, c.x - 8.6, c.z + 9.7), Vector4(c.x, c.z - 14.2, c.x, c.z + 14.2), Vector4(c.x + 8.6, c.z - 9.7, c.x + 8.6, c.z + 9.7), Vector4(c.x - 9.7, c.z - 8.6, c.x + 9.7, c.z - 8.6), Vector4(c.x - 14.2, c.z, c.x + 14.2, c.z), Vector4(c.x - 9.7, c.z + 8.6, c.x + 9.7, c.z + 8.6)])
+	jeu.monde.couper("r%d_%d" % [int(c.x), int(c.z)], [Vector4(c.x, c.z, -1e5, RE + 0.25)])
 	var t := Trait.new(); var m = t.m; var f := Trait.new()
 	var gou := _c("4c4f59"); var bor := _c("e6dfcf"); var blanc := _c("f7f4ea"); var pave := _c("b98a72"); var herbe: Color = li.rail._champ(c, Vector3(0, 0, 1)).lerp(_c("7fb24e"), 0.55)
 	# le goudron, puis un accotement qui descend dans l'herbe

@@ -92,13 +92,22 @@ var place_ := PackedInt32Array()
 const TYPES := 9
 func _choisir(an: int) -> void:
 	var L := []
+	var util_: Array = li.sim.get("garage", []).filter(func(q): return int(q.util) > 0).map(func(q): return q.id)
 	for q in li.sim.autos:
 		if an < q[1] or an > q[2]: continue
 		var w: float = q[4] * minf(1.0, 0.25 + (an - q[1]) * 0.14) * minf(1.0, 0.15 + (q[2] - an) * 0.09)
 		if q[5] and q[4] > 0.5: w *= 3.2 if an < 1912 else 0.9 if an < 1925 else 0.2
+		if q[0] in util_: w *= 0.35
 		if w > 0.02: L.append([w * hasard.randf_range(0.5, 1.5), q[0], w])
 	L.sort_custom(func(a, b): return a[0] > b[0])
-	L = L.slice(0, TYPES)
+	# deux utilitaires au plus sur neuf modeles : dans la rue, on croise surtout des autos
+	var nu := 0; var L2 := []
+	for q in L:
+		if q[1] in util_:
+			if nu >= 2: continue
+			nu += 1
+		L2.append(q)
+	L = L2.slice(0, TYPES)
 	if L.is_empty(): return
 	li.jeu.monde.garer(L.map(func(q): return q[1]).filter(func(q): return li.sim.formes["a_" + q][0][8] < 2.65 and li.sim.formes["a_" + q][0][8] > 1.2))
 	while parc.size() < L.size():

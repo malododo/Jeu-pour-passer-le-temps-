@@ -54,6 +54,8 @@ float couronnes(vec2 p) {
 void fragment() {
 	for (int i = 0; i < coupe_n; i++) {
 		vec2 ab = coupe[i].zw - coupe[i].xy; vec2 q = mp.xz - coupe[i].xy;
+		// un rond-point : un vrai rond, son rayon est dans w
+		if (coupe[i].z < -90000.0) { if (dot(q, q) < coupe[i].w * coupe[i].w) discard; continue; }
 		float l2 = dot(ab, ab);
 		float ll = sqrt(l2);
 		float t = dot(q, ab) / ll;
@@ -110,6 +112,9 @@ void fragment() {
 			c *= 1.0 + gris * (1.0 - smoothstep(35.0, 90.0, d)) * (0.10 * te - 0.17 * jo);
 		}
 		c = clamp(mix(vec3(l0), c, 1.18) * 1.16, 0.0, 1.0);
+		// un champ de colza reste doux, jamais fluo
+		float vif = min(c.r, c.g) - c.b;
+		c = mix(c, vec3(0.86, 0.72, 0.30) * dot(c, vec3(0.42, 0.52, 0.06)) / 0.754, smoothstep(0.42, 0.75, vif) * 0.60);
 		c *= 1.0 + 0.09 * smoothstep(-0.12, 0.12, n) * (1.0 - smoothstep(60.0, 320.0, d)) - 0.03;
 	}
 	if (papier > 0.0) {
