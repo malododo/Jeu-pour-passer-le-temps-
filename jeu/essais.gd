@@ -71,6 +71,8 @@ func _interface() -> void:
 	jeu.appliquer("taille", 0)
 	for i in 6: await get_tree().process_frame
 	print("INTERFACE ", jeu.accueil.size)
+	if est("doigt") or est("ui"): await _doigts()
+	if suite == "doigt": return
 	var vues := [["ui-accueil", func(): pass], ["ui-nouvelle", func(): jeu.panneaux.nouvelle()], ["ui-scenarios", func(): jeu.panneaux.scenarios()], ["ui-reglages", func(): jeu.panneaux.reglages()]]
 	for q in vues:
 		if not est("ui"): break
@@ -750,6 +752,8 @@ func _transports() -> void:
 	jeu.panneaux._au_revoir("fiche_ligne")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-adieu")
+	# les modeles refaits : chaque bus et chaque train, dans le jeu, de pres
+	await _neufs()
 	for l_ in g.lignes: print("COMPTES ligne ", l_.nom, " gain ", roundf(l_.gain), " postes ", l_.get("cpt", {}))
 	for a_ in g.arrets.slice(0, 4):
 		var tr_: Array = jeu.li.mob[int(a_.id)].get("traj", [])
@@ -1715,3 +1719,106 @@ func _joueurs() -> void:
 			for k in g.an_avant.moins: moins += g.an_avant.moins[k]
 			print("JOUEUR %s d%d %s : argent %d, emprunt %d, lignes %d, vehicules %d, voyageurs %d, niveau %d, an passe + %d - %d %s, %d s" % [N, di, jeu.partie.date(), g.argent, g.emprunt, g.lignes.size(), g.vehicules.size(), g.voyageurs, g.niveau, plus, moins, g.an_avant.plus, (Time.get_ticks_msec() - t0) / 1000])
 	print("FIN JOUEUR ", N)
+
+## un vrai doigt : on touche l'ecran, on n'appelle jamais la page directement
+func _doigt(p: Vector2) -> void:
+	var q: Vector2 = get_viewport().get_screen_transform() * p
+	for bas in [true, false]:
+		var e := InputEventScreenTouch.new()
+		e.index = 0; e.position = q; e.pressed = bas
+		Input.parse_input_event(e)
+		for i in 3: await get_tree().process_frame
+func _boutons(n: Node) -> Array:
+	var L := []
+	for c in n.find_children("*", "Button", true, false):
+		if c.is_visible_in_tree() and not c.disabled and Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).has_point(c.get_global_rect().get_center()): L.append(c)
+	return L
+func _nom_b(b: Button) -> String:
+	if b.text != "": return b.text
+	for l in b.find_children("*", "Label", true, false): return l.text
+	return "sans texte"
+func _croix() -> Vector2:
+	# le bouton de fermeture : le plus haut et le plus a droite du cadre
+	var m := Vector2.ZERO; var bs := -1e9
+	for b in _boutons(jeu.cadre):
+		var c: Vector2 = b.get_global_rect().get_center()
+		if c.x - c.y * 3.0 > bs: bs = c.x - c.y * 3.0; m = c
+	return m
+func _doigts() -> void:
+	print("DOIGT emulation ", Input.emulate_mouse_from_touch, " ecran ", get_viewport().get_visible_rect().size)
+	var ok := 0; var ko := []
+	for tour in 2:
+		# au retour d'une partie, l'accueil doit encore repondre
+		if tour:
+			jeu.commencer({"comp": "plm", "nom": "Compagnie du Sud", "couleur": "#2f8a4a", "mode": "libre", "diff": 1})
+			await attendre()
+			jeu.cadre.fermer()
+			await jeu.conduire()
+			for i in 30: await get_tree().process_frame
+			jeu.accueillir()
+			for i in 5: await get_tree().process_frame
+		var n: int = _boutons(jeu.accueil).size()
+		for i in n:
+			var b: Button = _boutons(jeu.accueil)[i]
+			var t := _nom_b(b)
+			if t == "Continuer": continue
+			await _doigt(b.get_global_rect().get_center())
+			if jeu.cadre.visible: ok += 1
+			else: ko.append("accueil %d : %s" % [tour, t])
+			if jeu.cadre.visible:
+				await _doigt(_croix())
+				if jeu.cadre.visible: ko.append("croix de " + t); jeu.cadre.fermer()
+				else: ok += 1
+	# une partie se lance avec le doigt
+	for b in _boutons(jeu.accueil): if _nom_b(b) == "Nouvelle partie": await _doigt(b.get_global_rect().get_center()); break
+	await photo("doigt-nouvelle")
+	for b in _boutons(jeu.cadre): if _nom_b(b) in ["Commencer", "Partir", "C’est parti", "Grand départ", "Ouvrir la compagnie", "Créer la compagnie"]: await _doigt(b.get_global_rect().get_center()); break
+	print("DOIGT boutons du cadre : ", _boutons(jeu.cadre).map(func(b): return _nom_b(b)))
+	print("DOIGT nouvelle partie lancee : ", jeu.mode)
+	jeu.cadre.fermer()
+	if jeu.mode != "carte": jeu.commencer({"comp": "plm", "nom": "Compagnie du Sud", "couleur": "#2f8a4a", "mode": "libre", "diff": 1})
+	await attendre()
+	jeu.cadre.fermer()
+	for i in 5: await get_tree().process_frame
+	var c0: Vector3 = jeu.cible; var d0: float = jeu.dist
+	for i in _boutons(jeu.barre).size():
+		var L := _boutons(jeu.barre)
+		if i >= L.size(): break
+		var t := _nom_b(L[i])
+		var v0: float = jeu.partie.vitesse; var a0: String = jeu.panneaux.actuel; var vu: bool = jeu.cadre.visible; var m0: String = jeu.mode
+		await _doigt(L[i].get_global_rect().get_center())
+		var bon: bool = jeu.partie.vitesse != v0 or jeu.panneaux.actuel != a0 or jeu.cadre.visible != vu or jeu.mode != m0
+		print("DOIGT barre ", i, " ", t, " : ", "change" if bon else "rien", " ", jeu.panneaux.actuel, " vitesse ", jeu.partie.vitesse, " carte bougee ", c0.distance_to(jeu.cible) > 0.5 or absf(d0 - jeu.dist) > 0.5)
+		if jeu.mode != "carte": jeu.carte()
+		jeu.cadre.fermer()
+		jeu.cible = c0; jeu.dist = d0
+		for k in 3: await get_tree().process_frame
+	print("DOIGT ", ok, " bons, rates ", ko)
+	jeu.accueillir()
+	for i in 5: await get_tree().process_frame
+
+func _neufs() -> void:
+	var n := 0
+	for k in jeu.li.sim.formes: if jeu.li.sim.formes[k][0].size() > 11: n += 1
+	print("NEUFS ", n, " modeles ; triangles de pres au plus ", jeu.li.sim.formes.values().filter(func(e): return e[0].size() > 11).map(func(e): return int(e[0][4]) / 3).max())
+	jeu.cadre.fermer()
+	var c: Vector3 = Vector3(24050, 0, 17600)
+	c.y = jeu.hauteur(c.x, c.z)
+	var L := ["b_dedion", "b_kx", "b_tn4", "b_c23", "b_chausson", "b_s45", "b_pcm", "b_o305g", "b_fr1", "b_citaro"]
+	var T := ["v_pacific", "v_r141", "v_bugatti", "v_x3800", "v_cc7107", "v_bb9200", "v_cc6500", "v_rtg", "v_tgv", "v_tgvdx"]
+	var ins := []
+	for r in 2:
+		for i in 10:
+			var id: String = [L, T][r][i]
+			var x := RenderingServer.instance_create2(jeu.li._forme(id, 0), jeu.get_world_3d().scenario)
+			RenderingServer.instance_geometry_set_material_override(x, jeu.monde.mat_modele.get_rid())
+			var k := Color("#2f8a4a")
+			RenderingServer.instance_geometry_set_shader_parameter(x, "teinte", Vector4(k.r, k.g, k.b, 1))
+			RenderingServer.instance_geometry_set_shader_parameter(x, "fuseau", Vector4(0, 0, 1, 1))
+			var p := c + Vector3((i % 5) * 9.0 - 18.0, 0, r * 52.0 + (i / 5) * 26.0)
+			p.y = jeu.hauteur(p.x, p.z) + 0.6
+			RenderingServer.instance_set_transform(x, Transform3D(Basis(Vector3.UP, -PI / 2.0 + 0.5), p))
+			ins.append(x)
+	await vue("neufs-bus", c.x, c.z + 13.0, 62.0, 0.0)
+	await vue("neufs-trains", c.x, c.z + 65.0, 70.0, 0.0)
+	for x in ins: RenderingServer.free_rid(x)

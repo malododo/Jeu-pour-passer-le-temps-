@@ -572,6 +572,10 @@ func _conduite() -> void:
 	a.volant = lerpf(a.volant, signf(vo) * pow(absf(vo), 1.3), 1.0 - exp((-14.0 if tenu else -9.0) * get_process_delta_time()))
 
 func _input(e: InputEvent) -> void:
+	# hors de l'auto, ses commandes n'existent plus : elles prenaient les touchers de l'accueil et du menu
+	if jeu.mode != "auto":
+		pouce.clear()
+		return
 	# un cadre est ouvert : les commandes de l'auto ne repondent plus dessous
 	if jeu.mode == "auto" and jeu.cadre.visible:
 		pouce.clear()

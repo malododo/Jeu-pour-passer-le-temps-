@@ -257,8 +257,8 @@ func fiche_vehicule() -> void:
 	if f.get("m", "") in ["", null] or v.has("cons"): L.append(P.bouton("Conduire", func(): jeu.poste.monter(v)))
 	var vie: Node = jeu.li.vie
 	if vie.age(v) >= vie.duree(v) - 3: L.append(P.bouton("Renouveler, " + P.eur(vie.prix_neuf(v)), func(): if vie.renouveler(v): _au_revoir("fiche_vehicule"), 1, jeu.partie.g.argent < vie.prix_neuf(v)))
-	L.append(P.titre("Couleur"))
-	L.append(P.palette(jeu.partie.COULEURS + jeu.li.mai.d().teintes, v.couleur, func(k): v.couleur = k; jeu.li._cacher(v.id); fiche_vehicule(), 24.0))
+	L.append(P.titre("Couleur, la première est d’origine" if f.has("liv") else "Couleur"))
+	L.append(P.palette(([f.liv] if f.has("liv") else []) + jeu.partie.COULEURS + jeu.li.mai.d().teintes, v.couleur, func(k): v.couleur = k; jeu.li._cacher(v.id); fiche_vehicule(), 24.0))
 	if sup == int(v.id):
 		L.append(P.note("Vendre ce véhicule ?"))
 		L.append(P.rangee([P.bouton("Garder", func(): sup = -1; fiche_vehicule(), 2), P.bouton("Vendre", func(): sup = -1; jeu.li.vendre(v); _au_revoir("vehicules"))]))

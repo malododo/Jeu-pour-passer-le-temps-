@@ -184,6 +184,8 @@ func _ready() -> void:
 	for k in ["images", "traits", "taille", "eco", "txt"]: appliquer(k, partie.reglage(k, {"images": 60, "traits": true, "taille": taille, "eco": false, "txt": 1.0}[k]))
 	P.au_toucher = func(): if partie.reglage("vibre", true): Input.vibrate_handheld(12)
 	regler_traits(true)
+	# un doigt compte aussi comme un appui de bouton. Dit ici : une mise a jour ne relit pas les reglages de l'appli
+	Input.emulate_mouse_from_touch = true
 	accueillir()
 	print("PILOTE ", RenderingServer.get_video_adapter_name())
 	if "--photos" in OS.get_cmdline_user_args():

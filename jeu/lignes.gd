@@ -516,8 +516,13 @@ func supprimer_arret(a: Dictionary) -> void:
 func meilleur_bus(tram := false) -> String:
 	tram = tram and pa.a(5)
 	var r := ""
-	for v in sim.rveh:
-		if v.y <= pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg") and (not v.has("fin") or pa.an() <= v.fin) and (tram or not String(v.id).begins_with("tram")) and v.mod != "tram11": r = v.id
+	# le dernier bus de ville ; les cars, les petits bus et les articules se choisissent a la main
+	for tour in 2:
+		for v in sim.rveh:
+			var n: String = v.n
+			if tour == 0 and not tram and (n.begins_with("Car ") or n.begins_with("Petit") or n.begins_with("Minibus") or n.contains("articulé") or n.contains("étages") or n.contains("bi-") or n.begins_with("Navette")): continue
+			if v.y <= pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg") and (not v.has("fin") or pa.an() <= v.fin) and (tram or not String(v.id).begins_with("tram")) and v.mod != "tram11": r = v.id
+		if r != "": return r
 	return r
 
 ## --- chemins et traces ---
@@ -1185,7 +1190,9 @@ func construire_express(p: Dictionary) -> Dictionary:
 func _forme(id: String, d: int) -> RID:
 	var k := id + str(d)
 	if not formes.has(k):
-		var s: Dictionary = jeu.monde._tirer("vehicules.mp4", sim.formes[id][d])
+		# les modeles refaits a la main ont trois finesses et leur propre fichier
+		var e: Array = sim.formes[id][mini(d, sim.formes[id].size() - 1)]
+		var s: Dictionary = jeu.monde._tirer("neufs.mp4" if e.size() > 11 else "vehicules.mp4", e)
 		var m := RenderingServer.mesh_create()
 		RenderingServer.mesh_add_surface(m, s)
 		formes[k] = m
@@ -1249,7 +1256,7 @@ func _dessiner(dt: float) -> void:
 		if not on:
 			if w.has("ins"): _cacher(v.id)
 			continue
-		var niv := 0 if d < 130.0 * ech else 1
+		var niv := 0 if d < (70.0 if sim.formes["b_" + String(v.v)].size() > 2 else 130.0) * ech else 1 if d < 420.0 * ech else 2
 		var id := "b_" + String(v.v)
 		if not w.has("ins"):
 			w.ins = RenderingServer.instance_create2(_forme(id, niv), get_world_3d().scenario)
@@ -1308,7 +1315,7 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 		var co := av.cross(Vector3.UP).normalized()
 		var m := (A + B) * 0.5 + Vector3(0, 0.34, 0)
 		var r: Array = w.wagons[n]
-		var niv := 0 if c.distance_to(m) < 150.0 else 1
+		var niv := 0 if c.distance_to(m) < (85.0 if sim.formes["v_" + String(v.cons[n])].size() > 2 else 150.0) else 1 if c.distance_to(m) < 520.0 * ech else 2
 		if niv != r[1]:
 			r[1] = niv
 			RenderingServer.instance_set_base(r[0], _forme("v_" + String(v.cons[n]), niv))
