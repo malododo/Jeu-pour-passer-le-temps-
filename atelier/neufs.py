@@ -86,6 +86,14 @@ def lot():
 def oct(n):
     n=n.astype('f4');n=n/np.maximum(1e-6,np.abs(n).sum(1))[:,None];a=n[:,0].copy();b=n[:,1].copy();m=n[:,2]<0;a[m]=(1-np.abs(n[m,1]))*np.where(n[m,0]>=0,1,-1);b[m]=(1-np.abs(n[m,0]))*np.where(n[m,1]>=0,1,-1);return np.stack([np.round((a*.5+.5)*65535),np.round((b*.5+.5)*65535)],1).astype('<u2')
 
+def boucher(P,N,C,I,k,q):
+    # une face vue de dos en premier plan laisse un trou dans le jeu : on lui ajoute son envers (atelier/bouche.c)
+    def voir():
+        open('/tmp/neuf/b.in','wb').write(np.array([len(P),len(I)],'<i4').tobytes()+P.astype('<f4').tobytes()+I.astype('<i4').tobytes());t=float(subprocess.check_output(['/tmp/bouche','/tmp/neuf/b.in','/tmp/neuf/b.out']));return t,np.fromfile('/tmp/neuf/b.out','<i4')
+    t0,v=voir();w=np.flatnonzero(v>=(4 if q==0 else 8));J=I[w][:,[0,2,1]]
+    if len(w):
+        u,j=np.unique(J,return_inverse=True);J=j.reshape(-1,3)+len(P);P,N,C=np.r_[P,P[u]],np.r_[N,-N[u]],np.r_[C,C[u]];I=np.r_[I,J]
+    t1,_=voir();print('  bouche',k,q,'%.2f %% -> %.2f %%, %d faces'%(t0,t1,len(w)));return P.astype('f4'),N.astype('f4'),C.astype('f4'),I.astype('<u4')
 L,CO=lot()
 with open('/tmp/neuf/n.in','wb') as F:
     F.write(np.array([len(L)],'<i4').tobytes())
@@ -99,6 +107,7 @@ for k,*_,LO in L:
         n,m=map(int,np.frombuffer(d,'<i4',2,p));p+=8;P=np.frombuffer(d,'<f4',n*3,p).reshape(-1,3);p+=n*12;N=np.frombuffer(d,'<f4',n*3,p).reshape(-1,3);p+=n*12;C=np.frombuffer(d,'<f4',n*4,p).reshape(-1,4);p+=n*16;I=np.frombuffer(d,'<u4',m,p).reshape(-1,3).copy();p+=m*4
         if q==2:P,N,C,I=LO[0],LO[1],LO[2],LO[3].copy();n,m=len(P),I.size
         g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);s=(g*N[I].sum(1)).sum(1)>0;I[s]=I[s][:,[0,2,1]]
+        if q<2:P,N,C,I=boucher(P,N,C,I,k,q);n,m=len(P),I.size
         r=(np.round(P*512)/512).astype('<f4').tobytes()+oct(N).tobytes()+np.round(np.clip(C,0,1)*255).astype('u1').tobytes()+I.astype('<u2').tobytes();z=zlib.compress(r,9);e.append([o,len(z),len(r),n,m,*[round(float(v),3) for v in P.min(0)],*[round(float(v),3) for v in P.max(0)],1]);B.append(z);o+=len(z);tr.append(m//3)
     T[k]=e;print(k,tr,[round(float(e[0][8+i]-e[0][5+i]),2) for i in range(3)])
 open(O+'/neufs.mp4','wb').write(b''.join(B));json.dump({'formes':T,'couleurs':CO},open(O+'/neufs.json','w'),separators=(',',':'));print(len(L),'formes',o/1e6,'Mo')
