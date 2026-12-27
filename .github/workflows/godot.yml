@@ -85,6 +85,7 @@ jobs:
           # circulation et carrefours calcules sur les memes rues
           cp villes/ignore.bin jeu/donnees/trafic.bin; python3 atelier/croix.py villes/ignore.bin jeu/donnees/croix.bin | tee -a /tmp/photos/atelier.txt
           echo ${{ github.run_number }} > jeu/numero.txt
+          python3 atelier/retouches.py jeu/donnees ${{ github.repository }} | tee -a /tmp/photos/atelier.txt
           (cd jeu/donnees; python3 -c "
           import hashlib,json
           print(json.dumps({n:hashlib.sha256(open(n,'rb').read()).hexdigest() for n in sorted(__import__('glob').glob('*.mp4'))}))" > /tmp/e.json; cat /tmp/e.json; mv /tmp/e.json empreintes.json)
@@ -169,6 +170,7 @@ jobs:
             /tmp/GrandDepart-Essai-${{ github.run_number }}.apk
             /tmp/france-*.bin
             /tmp/loin-*.bin
+            /tmp/retouches-*.bin
             /tmp/deco-*.bin
             /tmp/villes-*.bin
             /tmp/modeles-*.bin

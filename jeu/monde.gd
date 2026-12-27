@@ -66,6 +66,10 @@ func _ready() -> void:
 	var iv := FileAccess.get_file_as_bytes("res://donnees/villes.bin")
 	for k in range(0, iv.size(), 32):
 		tuiles[cle(0, iv.decode_s32(k), iv.decode_s32(k + 4))] = [iv.decode_float(k + 8), iv.decode_float(k + 12), iv.decode_u32(k + 16), iv.decode_u32(k + 20), iv.decode_u32(k + 24), "villes-%d.mp4" % iv.decode_s32(k + 28)]
+	# les morceaux refaits depuis : un petit fichier qui passe devant les gros (atelier/retouches.py)
+	var ir := FileAccess.get_file_as_bytes("res://donnees/retouches.bin")
+	for k in range(0, ir.size(), 32):
+		tuiles[cle(ir.decode_s32(k), ir.decode_s32(k + 4), ir.decode_s32(k + 8))] = [ir.decode_float(k + 12), ir.decode_float(k + 16), ir.decode_u32(k + 20), ir.decode_u32(k + 24), ir.decode_u32(k + 28), "retouches.mp4"]
 	RenderingServer.global_shader_parameter_add("papier", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	RenderingServer.global_shader_parameter_add("nuit", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
