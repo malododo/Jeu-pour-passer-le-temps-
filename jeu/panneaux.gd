@@ -774,8 +774,8 @@ func reglages() -> void:
 	var L := []
 	match onglet_re:
 		"im": L = [re.call("Images par seconde", "60 : plus frais. Plus : selon ton écran, chauffe davantage", "images", [[60, "60"], [90, "90"], [120, "120"]], 60), re.call("Traits du dessin", "Le contour noir autour des formes", "traits", ON, true), re.call("Compteur", "Images par seconde, chaleur et blocages, affichés à l’écran", "cpt", ON, true), re.call("Jour et nuit", "La lumière change au fil de la journée", "jour", ON, true), re.call("Météo", "Pluie, neige, orages et brouillard à l’écran", "meteo", ON, true), re.call("Zones de desserte", "Force de la couleur sur le sol", "zone", [["leg", "Légère"], ["nor", "Normale"], ["for", "Forte"]], "nor"), re.call("Noms sur la carte", "Villes, arrêts et gares", "noms", ON, true)]
-		"cm": L = [re.call("Volant", "Sous le pouce : il vient là où tu touches. Fixe : glisse de côté", "volant", [["pouce", "Sous le pouce"], ["fixe", "Fixe"]], "pouce"), re.call("Sensibilité du volant", "Plus vif, il tourne avec un petit geste", "sens", [[0.75, "Doux"], [1.0, "Normal"], [1.35, "Vif"]], 1.0), re.call("Tête du conducteur", "Elle tourne vers les virages, assis dans l’auto", "tete", ON, true), re.call("Vibrations", "Petit retour quand tu touches un bouton", "vibre", ON, true), re.call("Taille de l’interface", "Barres, boutons et cadres", "taille", [[0, "Normale"], [1, "Grande"], [2, "Très grande"]], 0)]
-		"so": L = [re.call("Sons du jeu", "Boutons, primes et alertes", "son", ON, true), re.call("Ambiance", "Oiseaux, vagues, ville et gares", "amb", ON, true), re.call("Véhicules", "Sifflets, trams et TGV", "sveh", ON, true)]
+		"cm": L = [re.call("Aide à la conduite", "Facile garde la voie et freine avant les virages. Réaliste n’aide pas", "aide", [["facile", "Facile"], ["normal", "Normal"], ["realiste", "Réaliste"]], "normal"), re.call("Rétroviseurs", "Ils montrent la rue derrière, assis dans l’auto", "retro", ON, true), re.call("Volant", "Sous le pouce : il vient là où tu touches. Fixe : glisse de côté", "volant", [["pouce", "Sous le pouce"], ["fixe", "Fixe"]], "pouce"), re.call("Sensibilité du volant", "Plus vif, il tourne avec un petit geste", "sens", [[0.75, "Doux"], [1.0, "Normal"], [1.35, "Vif"]], 1.0), re.call("Tête du conducteur", "Elle tourne vers les virages, assis dans l’auto", "tete", ON, true), re.call("Vibrations", "Petit retour quand tu touches un bouton", "vibre", ON, true), re.call("Taille de l’interface", "Barres, boutons et cadres", "taille", [[0, "Normale"], [1, "Grande"], [2, "Très grande"]], 0)]
+		"so": L = [re.call("Sons du jeu", "Boutons, primes et alertes", "son", ON, true), re.call("Ambiance", "Oiseaux, vagues, ville et gares", "amb", ON, true), re.call("Moteur et vent", "Au volant : moteur, pneus et vent", "moteur", ON, true), re.call("Véhicules", "Sifflets, trams et TGV", "sveh", ON, true)]
 		"cf": L = [re.call("Couleurs pour daltoniens", "Des lignes faciles à distinguer", "dalt", ON, false), re.call("Économie de batterie", "Trente images par seconde", "eco", ON, false)]
 		"pa":
 			L = [re.call("Sauvegarde automatique", "Chaque mois de jeu", "autosave", ON, true)]
@@ -816,6 +816,8 @@ func garage() -> void:
 	cadre.montrer("garage", "Se promener en voiture", "Départ de %s. Choisis ton auto." % jeu.ville()[0], [P.grille(n, T, 8)], {"grand": [664.0, 366.0]})
 
 func carte() -> void:
+	# au volant, toucher un point t'y depose sur la route la plus proche
+	var volant: bool = jeu.mode == "auto"
 	var ha := minf(374.0, cadre.size.y - 28.0) - 44.0 - 30.0
 	var lz := roundf(ha * 32000.0 / 22000.0)
 	var im := P.photo(load("res://images/carte.jpg"), lz, ha, 9.0)
@@ -828,16 +830,20 @@ func carte() -> void:
 	des.draw.connect(_dessiner_carte.bind(des, lz, ha))
 	im.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			jeu.voir(e.position.x / lz * 32000.0, e.position.y / ha * 22000.0, 900.0)
-			cadre.fermer())
+			var x: float = e.position.x / lz * 32000.0
+			var z: float = e.position.y / ha * 22000.0
+			cadre.fermer()
+			if volant: jeu.conduire_a(Vector3(x, 0, z))
+			else: jeu.voir(x, z, 900.0))
 	var v := []
 	for q in jeu.monde.infos.villes:
 		if int(q[3]) < 3: v.append([hab.get(q[0], 0), q])
 	v.sort_custom(func(a, b): return a[0] > b[0])
 	var col := P.colonne([], 9)
 	for q in v.slice(0, 14): col.add_child(P.rang(null, q[1][0], P.nb(q[0]) + " habitants", true, func():
-		jeu.aller(q[1])
-		cadre.fermer()))
+		cadre.fermer()
+		if volant: jeu.conduire_a(Vector3(q[1][1], 0, q[1][2]))
+		else: jeu.aller(q[1])))
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -845,7 +851,7 @@ func carte() -> void:
 	sc.custom_minimum_size.y = ha
 	sc.scroll_deadzone = 8
 	sc.add_child(col)
-	cadre.montrer("carte", "Carte de France", "Touche un endroit pour t’y rendre", [P.rangee([im, P.large(sc)], 14)], {"grand": [664.0, 374.0]})
+	cadre.montrer("carte", "Carte de France", ("Tu es près de %s. Touche un endroit pour y conduire." % jeu.ville()[0]) if volant else "Touche un endroit pour t’y rendre", [P.rangee([im, P.large(sc)], 14)], {"grand": [664.0, 374.0]})
 
 func _dessiner_carte(c: Control, w: float, h: float) -> void:
 	var k := w / 32000.0
@@ -877,7 +883,8 @@ func _dessiner_carte(c: Control, w: float, h: float) -> void:
 		pris.append(r.grow(2))
 		c.draw_string_outline(P.F6, Vector2(r.position.x, r.end.y - 2), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, n, 4, Color("f2ebd5"))
 		c.draw_string(P.F6, Vector2(r.position.x, r.end.y - 2), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, n, P.T)
-	var ou := Vector2(jeu.cible.x * k, jeu.cible.z * k)
+	var oo: Vector3 = jeu.auto.global_position if jeu.mode == "auto" and jeu.auto else jeu.cible
+	var ou := Vector2(oo.x * k, oo.z * k)
 	c.draw_arc(ou, 9, 0, TAU, 32, P.R, 2.4, true)
 
 ## --- depart d'une partie ---

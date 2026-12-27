@@ -133,6 +133,7 @@ func _auto(L: float, H: float) -> void:
 	draw_arc(Vector2(L - 38, 34), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
 	draw_circle(Vector2(L - 38, 27), 4, CREME, true, -1, true)
+	_mini_carte(Vector2(60, 98), 44.0)
 	# volant : il vient sous le pouce ; relache, il reprend sa place
 	var c := Vector2(112, H - 104)
 	var pris := false
@@ -222,6 +223,59 @@ func _auto(L: float, H: float) -> void:
 		_bulle(Vector2(118, H - 212), "Tourne le volant avec le pouce", aide)
 		_bulle(Vector2(L - 118, H - 276), "Appuie haut : plus vite", aide)
 		_bulle(Vector2(L - 300, H - 205), "D avance, R recule", aide)
+
+## petite carte ronde : la fleche pointe toujours vers le haut
+func _mini_carte(c: Vector2, ra: float) -> void:
+	var ai: Node = jeu.ai
+	if ai == null or not is_instance_valid(ai): return
+	var L: Array = ai.rues()
+	if ai.fond == null: return
+	zones["mini"] = Rect2(c - Vector2(ra, ra), Vector2(ra, ra) * 2)
+	draw_circle(c + Vector2(0, 2), ra + 3, Color(0.1, 0.15, 0.2, 0.25), true, -1, true)
+	draw_circle(c, ra + 3, ENCRE, true, -1, true)
+	var o := Vector2(jeu.auto.global_position.x, jeu.auto.global_position.z)
+	var b: Basis = jeu.auto.global_basis
+	var rot := Vector2(b.z.x, b.z.z).angle_to(Vector2.UP)
+	var k: float = ra / ai.RAY
+	var pg := PackedVector2Array(); var uv := PackedVector2Array(); var co := PackedColorArray()
+	for i in 48:
+		var d := Vector2.RIGHT.rotated(i * TAU / 48.0) * ra
+		pg.append(c + d)
+		uv.append(Vector2(0.5, 0.5) + ((d / k).rotated(-rot) + o - ai.fond_o) / ((ai.RAY + 45.0) * 2.0))
+		co.append(Color.WHITE)
+	draw_polygon(pg, co, uv, ai.fond)
+	var r := ra - 1.5
+	for t in 2:
+		for q in L:
+			var w: float = maxf(2.2, q[1] * 2.0 * k) + (2.0 if t == 0 else 0.0)
+			var coul := Color("8d8674") if t == 0 else CREME
+			var m := PackedVector2Array()
+			var av := Vector2.ZERO; var dedans := false
+			for i in q[0].size():
+				var p: Vector2 = ((q[0][i] - o) * k).rotated(rot)
+				var ok := p.length() < r
+				if i > 0 and ok != dedans:
+					# le trait s'arrete juste au bord du rond
+					var a := av if dedans else p
+					var h := p if dedans else av
+					for z in 7:
+						var x := (a + h) * 0.5
+						if x.length() < r: a = x
+						else: h = x
+					m.append(c + a)
+					if dedans:
+						if m.size() > 1: draw_polyline(m, coul, w, true)
+						m = PackedVector2Array()
+				if ok: m.append(c + p)
+				av = p; dedans = ok
+			if m.size() > 1: draw_polyline(m, coul, w, true)
+	for a in jeu.li.tous():
+		var p := ((Vector2(a.x, a.z) - o) * k).rotated(rot)
+		if p.length() > r - 4.0: continue
+		draw_circle(c + p, 3.6, ENCRE, true, -1, true)
+		draw_circle(c + p, 2.4, OR, true, -1, true)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(8, 8), c + Vector2(0, 4), c + Vector2(-8, 8)]), ENCRE)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(5.5, 5.5), c + Vector2(0, 2.4), c + Vector2(-5.5, 5.5)]), ROUGE)
 
 func _bulle(c: Vector2, t: String, o: float) -> void:
 	var l := police.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 22
@@ -388,6 +442,7 @@ var der_touche := 0
 func _conduite() -> void:
 	var a = jeu.auto
 	var g := 0.0; var f := 0.0; var vo := 0.0; var tenu := false
+	if jeu.cadre.visible: f = 1.0
 	for k in pouce:
 		var q: Dictionary = pouce[k]
 		# plus on appuie haut, plus ca pousse
@@ -412,9 +467,13 @@ func _conduite() -> void:
 	a.volant = lerpf(a.volant, signf(vo) * pow(absf(vo), 1.3), 1.0 - exp((-14.0 if tenu else -9.0) * get_process_delta_time()))
 
 func _input(e: InputEvent) -> void:
+	# un cadre est ouvert : les commandes de l'auto ne repondent plus dessous
+	if jeu.mode == "auto" and jeu.cadre.visible:
+		pouce.clear()
+		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["carte", "vue", "relever", "traits", "mD", "mN", "mR", "klaxon", "phares", "cliG", "cliD"]:
+			for id in ["mini", "carte", "vue", "relever", "traits", "mD", "mN", "mR", "klaxon", "phares", "cliG", "cliD"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
@@ -452,6 +511,7 @@ func _action(id: String) -> void:
 			jeu.partie.poser_reglage("traits", not jeu.traits_v)
 			jeu.regler_traits(not jeu.traits_v)
 		"vue": jeu.vue_int = not jeu.vue_int
+		"mini": jeu.panneaux.ouvrir("carte")
 		"klaxon": jeu.sons.jouer("klaxon")
 		"phares": jeu.auto.allumer(not jeu.auto.phares)
 		"cliG": jeu.auto.cligne = 0 if jeu.auto.cligne == 1 else 1

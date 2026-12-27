@@ -31,3 +31,14 @@ B={'click':[ton(880,.06,T,.05,at=.015)],'build':[ton(180,.12,Q,.05,0,90),ton(120
 for k,L in B.items():ecrit(k,mix(L))
 for k,f,q,t in(('n_vent',420,.8,'bp'),('n_mer',620,1,'bas'),('n_ville',240,1,'bas'),('n_foule',760,.45,'bp')):
     n=R*4;m=R//2;x=passe(bruit(n+m),f,q,t);r=np.linspace(0,1,m);x[:m]=x[:m]*np.sqrt(r)+x[n:n+m]*np.sqrt(1-r);ecrit(k,x[:n],.6)
+
+# moteurs : une seconde qui boucle, faite d'explosions regulieres ; le jeu change la hauteur avec le regime
+def moteur(k,cyl,grave,mord,souf,irr):
+    x=np.arange(R)/R;o=np.zeros(R)
+    for i in range(cyl):
+        t0=(i+rg.uniform(-irr,irr))/cyl;am=1-.25*((i%4)==1)-.12*((i%2)==1);u=(x-t0)%1
+        o+=am*np.exp(-u*cyl*1.6)*(np.sin(2*np.pi*grave*u)+mord*np.sin(2*np.pi*grave*2.03*u+.6)+mord*.5*np.sin(2*np.pi*grave*3.9*u))*np.minimum(1,u*900)
+    b=passe(bruit(R*2),900,.7)[:R];m=R//8;r=np.linspace(0,1,m);b2=passe(bruit(R*2),900,.7);b=b2[:R].copy();b[:m]=b2[:m]*r+b2[R:R+m]*(1-r)
+    o=o/np.abs(o).max()+souf*b/np.abs(b).max();o=np.fft.irfft(np.fft.rfft(o)/np.sqrt(1+(np.fft.rfftfreq(R,1/R)/1500)**4),R);ecrit(k,o-o.mean(),.7)
+moteur('m_ancien',11,92,.35,.10,.10);moteur('m_petit',26,104,.5,.10,.03);moteur('m_sport',40,120,.8,.08,.02);moteur('m_lourd',17,62,.7,.18,.05)
+n=R*2;m=R//2;x=passe(bruit(n+m),300,.8);r=np.linspace(0,1,m);x[:m]=x[:m]*np.sqrt(r)+x[n:n+m]*np.sqrt(1-r);ecrit('n_roule',x[:n],.6)

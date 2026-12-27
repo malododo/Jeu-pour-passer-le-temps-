@@ -9,6 +9,7 @@ const EPOQUES := [
 	[1946, "b9c4b4", "5f8f86", "f0e8d2", "a8553f", "e9e2cf", "d3d9e0"],
 	[1970, "4a4440", "33302e", "26241f", "a8763f", "cfc7b4", "8b9196"],
 	[1990, "5a6470", "39424c", "2b3138", "6d7f95", "d9d6cc", "9aa4ad"]]
+var ouverte := false
 var jeu: Node3D
 var auto: VehicleBody3D
 var volant: Node3D
@@ -107,7 +108,7 @@ func preparer(an: int, teinte: Color) -> void:
 	var mat: Material = jeu.monde.mat_arbre
 	var gar := _c(E[1]); var tab := _c(E[2]); var vol := _c(E[3]); var sie := _c(E[4]); var met := _c(E[6])
 	var car := Color(teinte.srgb_to_linear(), 1.0); var noir := _c("1c1f21"); var creme := _c("fbf7ec")
-	var ouverte := ep == 0
+	ouverte = ep == 0
 	var f := Forme.new()
 	# tableau de bord, plus haut devant le conducteur
 	f.boite(Vector3(0, 0.80, 0.74), Vector3(1.44, 0.30, 0.44), 0.09, tab)

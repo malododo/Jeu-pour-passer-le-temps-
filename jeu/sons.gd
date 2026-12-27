@@ -22,6 +22,49 @@ func _ready() -> void:
 		p.volume_linear = 0.0
 		add_child(p)
 		nappes[k] = p
+	_boucle("roule", "n_roule", 22050 * 2)
+	_boucle("air", "n_vent", 22050 * 4)
+
+## --- au volant : moteur, pneus et vent ---
+var mot := ""
+var tour := 0.0
+var rap := 1
+func _conduite(dt: float) -> void:
+	var a = jeu.auto if jeu.mode == "auto" and jeu.auto and is_instance_valid(jeu.auto) else null
+	var on: bool = a != null and jeu.partie.reglage("moteur", true)
+	if not on:
+		for k in ["roule", "air", mot]: if k and nappes.has(k): _nappe(k, 0.0)
+		return
+	var y: int = a.fiche.get("y", 1990)
+	var k := "m_lourd" if a.fiche.get("lourd", false) else "m_ancien" if y < 1930 else "m_sport" if a.fiche.get("v", 150) > 195 else "m_petit"
+	if k != mot:
+		if mot: nappes[mot].stop()
+		mot = k
+		if not nappes.has(k): _boucle(k, k, 22050)
+	var v: float = absf(a.vitesse())
+	# boite de vitesses : le regime monte, retombe au changement
+	var n := 3 if y < 1950 else 4 if y < 1985 else 5
+	var r := v / maxf(a.vmax, 1.0) * n
+	if r > rap and rap < n: rap += 1
+	elif r < rap - 1.25 and rap > 1: rap -= 1
+	var reg := clampf(v / maxf(a.vmax, 1.0) * n / rap, 0.0, 1.0)
+	tour = lerpf(tour, maxf(reg, a.gaz * 0.25 if v < 1.5 else 0.0), 1.0 - exp(-7.0 * dt))
+	nappes[k].pitch_scale = 0.75 + tour * 1.55
+	var dehors := 1.0 if not jeu.vue_int else 0.7
+	_nappe(k, (0.055 + 0.075 * a.gaz + 0.03 * tour) * dehors)
+	_nappe("roule", 0.10 * clampf(v / 32.0, 0.0, 1.0))
+	nappes["roule"].pitch_scale = 0.8 + minf(v / 50.0, 0.6)
+	_nappe("air", 0.09 * pow(clampf(v / 45.0, 0.0, 1.0), 2.0))
+
+func _boucle(nom: String, f: String, n: int) -> void:
+	var p := AudioStreamPlayer.new()
+	var s: AudioStreamWAV = load("res://sons/%s.wav" % f)
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_end = n
+	p.stream = s
+	p.volume_linear = 0.0
+	add_child(p)
+	nappes[nom] = p
 
 func jouer(k: String, genre := "son") -> void:
 	if not jeu.partie.reglage(genre, true): return
@@ -41,6 +84,7 @@ func _nappe(k: String, v: float) -> void:
 	elif not p.playing: p.play()
 
 func _process(dt: float) -> void:
+	_conduite(dt)
 	t_a += dt
 	t_b -= dt
 	if t_a < 0.25: return

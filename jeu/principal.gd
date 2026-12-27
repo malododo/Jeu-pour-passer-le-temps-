@@ -26,6 +26,7 @@ var doigts := {}
 var auto: VehicleBody3D
 var vue_int := false
 var hab: Node3D
+var ai: Node
 var auto_an := 1998
 var teinte_auto := Color("f2ecdc")
 const PEINTURES := ["#c8553f", "#2f5d8c", "#f2ecdc", "#3f7d5a", "#e2b04a", "#7fa8b4", "#8a3b34", "#d9cbb0", "#4a5a66", "#b7643a"]
@@ -405,6 +406,7 @@ func _cam_auto(dt: float) -> void:
 			hab.auto = auto
 			auto.add_child(hab)
 			hab.preparer(auto_an, teinte_auto)
+			ai.miroirs(hab, hab.ouverte)
 		hab.visible = true
 		auto.corps.visible = false
 		hab.avancer(dt)
@@ -484,9 +486,21 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	auto.rotation.y = atan2(dir.x, dir.z)
 	auto.body_entered.connect(func(_b): auto.chocs += 1)
 	add_child(auto)
+	if ai and is_instance_valid(ai): ai.free()
+	ai = Node.new()
+	ai.set_script(load("res://aides.gd"))
+	ai.jeu = self
+	ai.auto = auto
+	auto.add_child(ai)
 	cam_p = Vector3.ZERO
 	mode = "auto"
 	barre.visible = false
+
+## partir de n'importe quel point du pays : la rue la plus proche, dans le bon sens
+func conduire_a(p: Vector3) -> void:
+	var q: Array = trafic.depart(p)
+	if q.is_empty(): dire("Aucune route par ici", "mal"); return
+	conduire(q[0], q[1])
 
 func carte() -> void:
 	barre.visible = partie.en_jeu

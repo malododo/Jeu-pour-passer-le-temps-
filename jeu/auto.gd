@@ -17,9 +17,15 @@ var corps: MeshInstance3D
 var force := 4600.0
 var ech := 1.0             # poids par rapport a une petite auto de 1 050 kg
 var fiche := {}
+var aide_v := 0.0          # l'aide a la conduite tient la voie
+var aide_f := 0.0          # et freine avant les virages
+var tenue := 1.0
+var roues := []
+func adherer(k: float) -> void:
+	for i in roues.size(): roues[i].wheel_friction_slip = (1.75 if i < 2 else 1.9) * k
 func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 	corps = c_
-	fiche = fi
+	fiche = fi.duplicate()
 	mass = clampf(96.0 * ab.size.x * ab.size.y * ab.size.z, 420.0, 6500.0)
 	ech = mass / 1050.0
 	# la vitesse de la fiche est celle qu'on atteint vraiment ; l'acceleration vient de la fiche aussi
@@ -56,6 +62,8 @@ func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 		w.use_as_steering = q.z > 0
 		w.use_as_traction = q.z > 0
 		add_child(w)
+		roues.append(w)
+	fiche["lon"] = ab.size.x * 0.5 + 0.1
 
 ## phares et clignotants
 var phares := false
@@ -107,10 +115,10 @@ func vitesse() -> float:
 func _physics_process(dt: float) -> void:
 	var v := vitesse()
 	var lim := deg_to_rad(lerpf(34.0, 5.0, clampf(absf(v) / 38.0, 0.0, 1.0)))
-	braque = move_toward(braque, -volant * lim, dt * 1.6)
+	braque = move_toward(braque, -clampf(volant + aide_v, -1.0, 1.0) * lim, dt * 1.6)
 	steering = braque
 	var pente := 1.0 - pow(clampf(absf(v) / vmax, 0.0, 1.0), 2.0)
-	engine_force = gaz * marche * force * pente / (1.0 + absf(v) * 0.035)
+	engine_force = gaz * (1.0 - minf(1.0, aide_f * 3.0)) * marche * force * pente / (1.0 + absf(v) * 0.035)
 	if marche < 0 and v < -7.0: engine_force = 0.0
 	# pied leve : l'auto ralentit doucement toute seule
 	if gaz < 0.05 and absf(v) > 0.4: apply_central_force(-global_basis.z * signf(v) * mass * (0.35 + absf(v) * 0.012))
@@ -119,7 +127,7 @@ func _physics_process(dt: float) -> void:
 	var axe := haut.cross(Vector3.UP)
 	if haut.y < 0.97:
 		var roulis := angular_velocity - haut * angular_velocity.dot(haut)
-		apply_torque((axe * 17000.0 - roulis * 2600.0) * ech)
+		apply_torque((axe * 17000.0 - roulis * 2600.0) * ech * tenue)
 	if haut.y < 0.35: couche += dt
 	else: couche = 0.0
 	if couche > 1.2:
@@ -142,7 +150,9 @@ func _physics_process(dt: float) -> void:
 	# jamais projetee en l'air, quoi qu'elle touche
 	if linear_velocity.y > 6.0: linear_velocity.y = 6.0
 	if angular_velocity.length() > 3.5: angular_velocity = angular_velocity.normalized() * 3.5
-	brake = (frein * 42.0) * ech + (0.6 if gaz < 0.05 else 0.0)
+	# les freins d'une auto de 1900 ne sont pas ceux d'une auto de 1990
+	var fr: float = 0.55 if fiche.get("y", 1990) < 1925 else 0.8 if fiche.get("y", 1990) < 1955 else 1.0
+	brake = (maxf(frein, aide_f) * 42.0) * ech * fr + (0.6 if gaz < 0.05 else 0.0)
 
 ## vitesse donnee de l'exterieur (depart, remise en place) : ce n'est pas un choc
 func relancer(v: Vector3) -> void:
