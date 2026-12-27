@@ -138,7 +138,7 @@ for q in LIEUX:
     if co_>8:print('lieu sur une rue ou dans l eau :',q[0],round(float(co_)),'m2')
     cv2.fillPoly(occ,[px(PO)],1,8,4)
 for n_,P_ in PARCS:cv2.fillPoly(occ,[px(P_)],1,8,4)
-cv2.fillPoly(occ,[px(JARDIN)],1,8,4);json.dump(LIEUX,open(O+'/nice_lieux.json','w'))
+cv2.fillPoly(occ,[px(JARDIN)],1,8,4);json.dump(LIEUX,open(O+'/nice_lieux.json','w'));json.dump([(n_,[list(map(float,p_)) for p_ in P_]) for n_,P_ in PARCS],open(O+'/nice_parcs.json','w'))
 # rien entre la Promenade et la mer, ni sur la colline, ni entre les quais et le Paillon, ni devant le port
 for i_ in range(len(T)):
     if T[i_][0]=='Promenade des Anglais':PR=Ligne(T[i_][2])

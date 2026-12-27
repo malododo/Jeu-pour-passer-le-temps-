@@ -2,6 +2,29 @@
 import numpy as np
 TE=1.0     # alpha 1 : la couleur du mur de chaque maison ; 0 : couleur propre
 def hexa(h):return tuple(int(h[i:i+2],16)/255 for i in(1,3,5))
+FIN=[True]       # False : version legere, vue de plus loin
+def contour(a,b,r,n=5,pas=None):
+    """rectangle aux coins ronds, vu de dessus : x, z, normale ; pas : points serres aussi le long des cotes droits"""
+    r=max(.02,min(r,a*.98,b*.98));A=[]
+    for cx,cz,t in((a-r,b-r,0),(-a+r,b-r,1),(-a+r,-b+r,2),(a-r,-b+r,3)):
+        for q in np.linspace(0,np.pi/2,n+1):c,s=np.cos(t*np.pi/2+q),np.sin(t*np.pi/2+q);A.append((cx+r*c,cz+r*s,c,s))
+    A=np.array(A)
+    if pas and FIN[0]:
+        o=[]
+        for i in range(len(A)):
+            p,q=A[i],A[(i+1)%len(A)];k=max(1,int(round(np.hypot(*(q-p)[:2])/pas)));o+=[p+(q-p)*j/k for j in range(k)]
+        A=np.array(o);A[:,2:]/=np.hypot(A[:,2],A[:,3])[:,None]
+    return A
+def balaye(m,a,b,r,prof,co,n=5,fond=None,cx=0,cz=0,A=None):
+    """un profil [ecart, hauteur] tourne autour d'un rectangle aux coins ronds ; fond : couleur du dessus plein"""
+    if A is None:A=contour(a,b,r,n)
+    pr=np.array(prof,'f8');t=np.gradient(pr,axis=0);no=np.c_[t[:,1],-t[:,0]];no/=np.maximum(1e-9,np.linalg.norm(no,axis=1))[:,None];k=len(A);P=[];N=[]
+    for (d,y),(nd,ny) in zip(pr,no):P.append(np.c_[A[:,0]+A[:,2]*d+cx,np.full(k,y),A[:,1]+A[:,3]*d+cz]);N.append(np.c_[A[:,2]*nd,np.full(k,ny),A[:,3]*nd])
+    m.add(np.vstack(P),np.vstack(N),co,[q for e in range(len(pr)-1) for i in range(k) for q in((e*k+i,e*k+(i+1)%k,(e+1)*k+(i+1)%k),(e*k+i,(e+1)*k+(i+1)%k,(e+1)*k+i))])
+    if fond is not None:Q=P[-1];m.add(np.vstack([Q.mean(0)[None],Q]),(0,1,0),fond,[[0,i+1,(i+1)%k+1] for i in range(k)])
+def galet(m,x0,x1,y0,y1,z0,z1,co,r=.3,n=4,dessus=None):
+    """dalle, marche ou bloc : coins ronds et bord du dessus roule"""
+    e=min(.16,(y1-y0)*.4);balaye(m,(x1-x0)/2,(z1-z0)/2,r,[(0,y0),(0,y1-e),(-e*.3,y1-e*.3),(-e,y1)],co,n,dessus or tuple(min(1,c*1.04) for c in co[:3])+(co[3],),(x0+x1)/2,(z0+z1)/2)
 class M:
     """un maillage : quadrilateres et triangles, couleur par piece, normales par face ou adoucies"""
     def __init__(s):s.P=[];s.N=[];s.C=[];s.I=[];s.n=0
@@ -13,7 +36,14 @@ class M:
         s.add(P,n,co,[[0,1,2],[0,2,3]])
     def boite(s,x0,x1,y0,y1,z0,z1,co,r=.05,faces='xXYz Zy'):
         """boite aux aretes adoucies : le devant et le dessus portent un chanfrein"""
+        r0=r;mi,ma=min(x1-x0,y1-y0),max(x1-x0,y1-y0)
+        if r>0:r=max(r,min(.16,mi*.2))
         r=min(r,(x1-x0)*.45,(y1-y0)*.45,abs(z1-z0)*.45)
+        if not FIN[0]:r=0
+        if FIN[0] and r0>0 and mi>.7 and ma>1.6:      # les grandes pieces ont aussi leurs quatre coins ronds
+            c=min(max(r0*1.6,mi*.16),.45,mi*.45);q=contour((x1-x0)/2,(y1-y0)/2,c,2);k=len(q);X,Y=(x0+x1)/2,(y0+y1)/2;L=[(0,z0,1,0),(0,z1-r,1,0),(-r*.3,z1-r*.3,.7,.7),(-r,z1,.1,1)];P=[];N=[]
+            for d,z,u,v in L:P.append(np.c_[X+q[:,0]+q[:,2]*d,Y+q[:,1]+q[:,3]*d,np.full(k,z)]);N.append(np.c_[q[:,2]*u,q[:,3]*u,np.full(k,v)])
+            s.add(np.vstack(P),np.vstack(N),co,[t for e in range(3) for i in range(k) for t in((e*k+i,e*k+(i+1)%k,(e+1)*k+(i+1)%k),(e*k+i,(e+1)*k+(i+1)%k,(e+1)*k+i))]);s.add(P[-1],(0,0,1),co,[[0,i,i+1] for i in range(1,k-1)]);return
         if r<.012:
             q=[(x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1),(x0,y0,z0),(x1,y0,z0),(x1,y1,z0),(x0,y1,z0)]
             for f,n in(((0,1,2,3),(0,0,1)),((1,5,6,2),(1,0,0)),((4,0,3,7),(-1,0,0)),((3,2,6,7),(0,1,0)),((4,5,1,0),(0,-1,0))):s.quad(*[q[i] for i in f],co,n)
@@ -28,6 +58,7 @@ class M:
     def tour(s,cx,cz,prof,co,n=12,a0=0,a1=2*np.pi):
         """profil [rayon, hauteur] tourne autour d'un axe debout"""
         pr=np.array(prof,'f8');A=np.linspace(a0,a1,n+1);t=np.gradient(pr,axis=0);no=np.c_[t[:,1],-t[:,0]];no/=np.maximum(1e-9,np.linalg.norm(no,axis=1))[:,None]
+        if ((pr[1:,0]+pr[:-1,0])**2*np.diff(pr[:,1])).sum()<0:no=-no      # un profil dessine de haut en bas regarde aussi vers l'exterieur
         P=np.array([[(cx+r*np.sin(a),y,cz+r*np.cos(a)) for a in A] for r,y in pr]).reshape(-1,3);N=np.array([[(q[0]*np.sin(a),q[1],q[0]*np.cos(a)) for a in A] for q in no]).reshape(-1,3);m=n+1
         s.add(P,N,co,[t for i in range(len(pr)-1) for k in range(n) for t in((i*m+k,i*m+k+1,(i+1)*m+k+1),(i*m+k,(i+1)*m+k+1,(i+1)*m+k))])
     def barre(s,a,b,r,co,n=4):
@@ -52,7 +83,8 @@ def poly(m,L,z,co):
     m.add([(x,y,z) for x,y in L],(0,0,1),co,[[0,i,i+1] for i in range(1,len(L)-1)])
 def arc(x0,x1,y0,h,f,n=7):
     """contour d'une baie : rectangle, ou cintre de fleche f"""
-    if f<=0:return[(x0,y0),(x1,y0),(x1,y0+h),(x0,y0+h)]
+    if f<=0:
+        r=min(.27*(x1-x0),.2*h,.42);return[(x0,y0),(x1,y0)]+[(x1-r+r*np.cos(a),y0+h-r+r*np.sin(a)) for a in((0,.8,1.571) if FIN[0] else (0,1.571))]+[(x0+r+r*np.cos(a),y0+h-r+r*np.sin(a)) for a in((1.571,2.34,3.1416) if FIN[0] else (1.571,3.1416))]
     cx=(x0+x1)/2;r=(x1-x0)/2;return[(x0,y0),(x1,y0)]+[(cx+r*np.cos(a),y0+h-f+f*np.sin(a)) for a in np.linspace(0,np.pi,n)]
 def cadre(m,L,e,z,ep,co):
     """encadrement qui suit le contour d'une baie, sauf en bas"""
@@ -61,7 +93,9 @@ def cadre(m,L,e,z,ep,co):
     q[0]=no[0];q[-1]=no[-1];E=L+q*e
     for i in range(len(L)-1):
         a,b,c,d_=L[i],L[i+1],E[i+1],E[i]
-        m.quad((*a,z+ep),(*b,z+ep),(*c,z+ep),(*d_,z+ep),co,(0,0,1));n=(*no[i],.15);m.quad((*d_,z),(*c,z),(*c,z+ep),(*d_,z+ep),co,n);m.quad((*a,z),(*b,z),(*b,z+ep),(*a,z+ep),co,(-no[i][0],-no[i][1],.15))
+        m.quad((*a,z+ep),(*b,z+ep),(*c,z+ep),(*d_,z+ep),co,(0,0,1));n=(*no[i],.15)
+        if not FIN[0]:continue
+        m.quad((*d_,z),(*c,z),(*c,z+ep),(*d_,z+ep),co,n);m.quad((*a,z),(*b,z),(*b,z+ep),(*a,z+ep),co,(-no[i][0],-no[i][1],.15))
 def fenetre(l,h,volet=None,cadre_=PIERRE,f=0,ap=1,croise=1,ouvert=1,persienne=1,garde=None,jard=None,niv=0):
     """une fenetre complete, centree en u=0, posee en y=0. volet : couleur ; ap : appui ; garde : fer forge ; jard : bac a fleurs"""
     m=M();a=l/2;L=arc(-a,a,0,h,f)
@@ -74,7 +108,7 @@ def fenetre(l,h,volet=None,cadre_=PIERRE,f=0,ap=1,croise=1,ouvert=1,persienne=1,
         w=l*.5
         for s in(-1,1):
             x0,x1=(s*(a+.05),s*(a+.05+w)) if ouvert else (0,s*a);x0,x1=min(x0,x1),max(x0,x1)
-            m.boite(x0,x1,.03,h-.03,.02 if ouvert else .04,.09 if ouvert else .10,volet,.03)
+            m.boite(x0,x1,.03,h-.03,.02 if ouvert else .04,.09 if ouvert else .10,volet,.07)
             if persienne and niv<1:
                 k=tuple(c*.72 for c in volet[:3])+(0,)
                 for y0,y1 in((.10*h,.46*h),(.54*h,.92*h)):

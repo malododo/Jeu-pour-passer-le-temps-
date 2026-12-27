@@ -11,14 +11,14 @@ def coller(m,g,x=0,y=0,z=0,a=0,e=1):
 def teinte(g,co):
     P,N,C,I=g.fin();C=C.copy();C[C[:,3]>.5]=co;return P,N,C,I
 def faces(m,a,b):return Face(m,(0,0,b),(1,0,0),(0,0,1)),Face(m,(a,0,0),(0,0,-1),(1,0,0)),Face(m,(0,0,-b),(-1,0,0),(0,0,-1)),Face(m,(-a,0,0),(0,0,1),(-1,0,0))
-def corps(w,l,h,mur,ne=2,h0=None,lf=1.15,hf=None,f=.0,toit='tuile',pe=.35,enc=PIERRE,volet=None,tr=3.2,bas=None,trous=(),soc=None,r=.25,co=None,niv=0,f0=None,sans=(),pers=1):
+def corps(w,l,h,mur,ne=2,h0=None,lf=1.15,hf=None,f=.0,toit='tuile',pe=.35,enc=PIERRE,volet=None,tr=3.2,bas=None,trous=(),soc=None,r=None,co=None,niv=0,f0=None,sans=(),pers=1):
     """un corps de batiment : murs, travees de fenetres sur les quatre faces, corniche, toit. trous : (x0,x1) sans fenetre en facade ; sans : faces nues"""
-    g=M();a,b=w/2,l/2;h0=h0 or h/ne;he=(h-h0)/max(1,ne-1) if ne>1 else 0;ni.murs(g,a,b,-1.2,h,r,mur,(soc or .8,sombre(enc,.9)) if bas is None else bas)
+    g=M();a,b=w/2,l/2;r=r or (.65 if volet else 1.0);h0=h0 or h/ne;he=(h-h0)/max(1,ne-1) if ne>1 else 0;ni.murs(g,a,b,-1.2,h,r,mur,(soc or .8,sombre(enc,.9)) if bas is None else bas)
     for k,F in enumerate(faces(g,a,b)):
         if k in sans:continue
         L=w if k%2==0 else l;n=max(1,int(round(L/tr)));o=F.o.copy()
         for e in range(ne):
-            y=0 if e==0 else h0+(e-1)*he;H=h0 if e==0 else he;hh=(hf or .56*H) if e or hf is None else min(hf,.6*H);ff=(f0 if e==0 and f0 is not None else f);G=fenetre(lf,hh,volet,enc,ff*lf/2,1,1,persienne=pers,niv=niv if k==0 else max(niv,1))
+            y=0 if e==0 else h0+(e-1)*he;H=h0 if e==0 else he;hh=(hf or .56*H) if e or hf is None else min(hf,.6*H);ff=(f0 if e==0 and f0 is not None else f);ga=FIN[0];FIN[0]=k==0 and niv<1;G=fenetre(lf,hh,volet,enc,ff*lf/2,1,1,persienne=pers,niv=niv if k==0 else max(niv,1));FIN[0]=ga
             for x in(np.arange(n)+.5)*L/n-L/2:
                 if k==0 and any(p<x<q for p,q in trous):continue
                 F.o=o+F.u*x+np.array([0,y+(H-hh)*.52,0]);F.pose(G)
@@ -31,22 +31,25 @@ def corps(w,l,h,mur,ne=2,h0=None,lf=1.15,hf=None,f=.0,toit='tuile',pe=.35,enc=PI
     elif toit=='mansarde':mansarde(g,a,b,y,3.0,co or ARD,enc,tr)
     return g
 def mansarde(g,a,b,y,H,co,enc,tr=3.2,luc=True):
-    e=1.1;q=[(-a,b),(a,b),(a,-b),(-a,-b)];t=[(-a+e,b-e),(a-e,b-e),(a-e,-b+e),(-a+e,-b+e)]
-    for i in range(4):j=(i+1)%4;g.quad((q[i][0],y,q[i][1]),(q[j][0],y,q[j][1]),(t[j][0],y+H,t[j][1]),(t[i][0],y+H,t[i][1]),co,[(0,.4,1),(1,.4,0),(0,.4,-1),(-1,.4,0)][i])
-    g.quad(*[(x,y+H,z) for x,z in t],tuple(min(1,v*1.15) for v in co[:3])+(0,),(0,1,0));ni.bandeau(g,a-e,b-e,y+H-.08,.2,.12,enc)
+    """comble rond, avec ses lucarnes cintrees"""
+    ni.comble(g,a,b,y,H,co)
     if luc:
         for F in faces(g,a,b)[::2]:
-            n=int(round(2*a/tr));o=F.o.copy()
-            for x in(np.arange(n)+.5)*2*a/n-a:
-                d=M();d.boite(-.65,.65,0,1.9,-1.3,-.1,enc,.05);poly(d,arc(-.42,.42,.25,1.4,.42,7),-.09,VERRE);d.boite(-.8,.8,1.85,2.05,-1.4,.02,enc,.05);F.o=o+F.u*x+[0,y+.1,0];F.pose(d)
+            n=int(round((2*a-1.6)/tr));o=F.o.copy()
+            for x in(np.arange(n)+.5)*(2*a-1.6)/n-a+.8:
+                d=M();L=arc(-.66,.66,0,2.1,.66,9)
+                for (x0,y0),(x1,y1) in zip(L[1:],L[2:]+L[:1]):d.quad((x0,y0,-.05),(x1,y1,-.05),(x1,y1,-1.4),(x0,y0,-1.4),enc,(x0+x1,(y0+y1)/2-1.2,0))
+                poly(d,L,-.05,enc);poly(d,arc(-.42,.42,.25,1.55,.42,7),.0,VERRE);cadre(d,L,.12,-.1,.12,enc);F.o=o+F.u*x+[0,y+.1,0];F.pose(d)
             F.o=o
-def colonne(m,x,z,y0,y1,r,co=PIERRE,n=10):
-    h=y1-y0;m.boite(x-r*1.35,x+r*1.35,y0,y0+r*.6,z-r*1.35,z+r*1.35,co,.03);m.tour(x,z,[(r*1.25,y0+r*.6),(r*1.05,y0+r*1.0),(r,y0+h*.35),(r*.84,y1-r*1.7),(r*1.0,y1-r*1.5),(r*1.45,y1-r*.5)],co,n);m.boite(x-r*1.5,x+r*1.5,y1-r*.5,y1,z-r*1.5,z+r*1.5,co,.03)
+def colonne(m,x,z,y0,y1,r,co=PIERRE,n=14):
+    h=y1-y0;m.tour(x,z,[(r*1.5,y0),(r*1.55,y0+r*.25),(r*1.45,y0+r*.5),(r*1.2,y0+r*.65),(r*1.25,y0+r*.85),(r*1.02,y0+r*1.1),(r*1.03,y0+h*.35),(r*.86,y1-r*1.8),(r*1.02,y1-r*1.65),(r*1.0,y1-r*1.45),(r*1.45,y1-r*.7),(r*1.55,y1-r*.3),(r*1.5,y1)],co,n)
 def fronton(m,x0,x1,y,h,z0,z1,co,toit=None,oculus=None):
-    c=(x0+x1)/2;e=.35;m.add([(x0,y,z1),(x1,y,z1),(c,y+h,z1)],(0,0,1),sombre(co,.93),[[0,1,2]]);m.boite(x0-e,x1+e,y-.3,y,z0,z1+e,co,.06)
-    for s,x in((-1,x0-e),(1,x1+e)):
-        n=np.array([s*h,(x1-x0)/2+e,0]);m.quad((x,y,z1+e),(c,y+h+.35,z1+e),(c,y+h+.35,z0),(x,y,z0),toit or co,n);m.quad((x,y,z1+e),(c,y+h+.35,z1+e),(c,y+h-.15,z1+e),(x+s*-.9,y,z1+e),co,(0,0,1));m.quad((x+s*-.9,y,z1+e),(c,y+h-.15,z1+e),(c,y+h-.15,z1),(x+s*-.9,y,z1),sombre(co),(-n[0],-n[1],0))
-    if oculus:m.tour(c,0,[(0,0)],co) if False else disque(m,c,y+h*.36,z1+.04,h*.2,oculus,co)
+    """fronton au sommet et aux bouts arrondis, corniche au profil rond, toit bombe derriere"""
+    c=(x0+x1)/2;e=.35;W=(x1-x0)/2+e;ep=.17;U=np.linspace(-1,1,17);f=lambda u:(np.sqrt(1+ep*ep)-np.sqrt(u*u+ep*ep))/(np.sqrt(1+ep*ep)-ep);T=[(c+W*u,y+(h+.3)*f(u)) for u in U]
+    m.add([(c,y,z1)]+[(q[0],q[1]-.1,z1) for q in T],(0,0,1),sombre(co,.94),[[0,i+1,i+2] for i in range(16)]);m.boite(x0-e-.05,x1+e+.05,y-.34,y+.02,z0,z1+e+.05,co,.14);d=min(.42,.16*h+.12)
+    for (a,b),(a2,b2) in zip(T[:-1],T[1:]):
+        n=np.array([b-b2,a2-a,0]);n/=np.linalg.norm(n);m.quad((a,b,z1+e*.7),(a2,b2,z1+e*.7),(a2,b2,z0),(a,b,z0),toit or co,n);m.barre((a,b-d*.45,z1+e*.55),(a2,b2-d*.45,z1+e*.55),d*.62,co,7)
+    if oculus:disque(m,c,y+h*.40,z1+.04,h*.2,oculus,co)
 def disque(m,x,y,z,r,co,bord=None,n=16):
     A=np.arange(n)*2*pi/n;m.add([(x,y,z)]+[(x+r*np.cos(a),y+r*np.sin(a),z) for a in A],(0,0,1),co,[[0,i+1,(i+1)%n+1] for i in range(n)])
     if bord:
@@ -62,7 +65,7 @@ def coupole(m,x,z,y,r,h,co,n=20,lant=True,nerv=None,orc=ORO):
             a=k*pi/4;Q=[(x+(r+.05)*np.cos(b)*np.sin(a),y+.12+h*np.sin(b),z+(r+.05)*np.cos(b)*np.cos(a)) for b in np.linspace(0,pi/2*.92,6)]
             for p,q in zip(Q[:-1],Q[1:]):m.barre(p,q,max(.08,r*.035),nerv,4)
     if lant:
-        q=r*.2;m.tour(x,z,[(q,y+h*.97),(q,y+h+q*2.4),(q*1.3,y+h+q*2.5),(q*1.1,y+h+q*3),(q*.4,y+h+q*3.8),(0,y+h+q*5.5)],nerv or PIERRE,10);mo.boule(m,x,y+h+q*5,z,q*.35,q*.8,orc,7)
+        q=r*.2;m.tour(x,z,[(q,y+h*.97),(q,y+h+q*2.4),(q*1.3,y+h+q*2.5),(q*1.1,y+h+q*3),(q*.4,y+h+q*3.8),(0,y+h+q*5.5)],nerv or PIERRE,10);mo.boule(m,x,y+h+q*5,z,q*.35,q*.8,orc,10)
 def croix(m,x,y,z,h,co=ORO):m.barre((x,y,z),(x,y+h,z),h*.045,co,4);m.barre((x-h*.28,y+h*.66,z),(x+h*.28,y+h*.66,z),h*.045,co,4)
 def bulbe(m,x,z,y,r,co,h=None,bande=None,n=16):
     h=h or r*2.4;P=[(.72*r,0),(.95*r,.12),(1.02*r,.27),(.92*r,.44),(.64*r,.60),(.34*r,.74),(.14*r,.87),(.03*r,1)];m.tour(x,z,[(p,y+q*h) for p,q in P],co,n)
@@ -70,9 +73,9 @@ def bulbe(m,x,z,y,r,co,h=None,bande=None,n=16):
         for k in range(8):
             for (p,q),(p2,q2) in zip(P[:-2],P[1:-1]):a=k*pi/4+q*.9;b=k*pi/4+q2*.9;m.barre((x+p*np.sin(a),y+q*h,z+p*np.cos(a)),(x+p2*np.sin(b),y+q2*h,z+p2*np.cos(b)),r*.06,bande,4)
     croix(m,x,y+h*.97,z,r*1.1)
-def tourc(m,x,z,w,y0,y1,co,enc=PIERRE,haut=None,baies=1,r=.12):
+def tourc(m,x,z,w,y0,y1,co,enc=PIERRE,haut=None,baies=1,r=None):
     """tour carree, avec baies cintrees en haut"""
-    g=M();a=w/2;ni.murs(g,a,a,y0,y1,r,co,None);ni.bandeau(g,a,a,y1-.3,.4,.28,enc);H=haut or 3.2
+    g=M();a=w/2;ni.murs(g,a,a,y0,y1,r or w*.17,co,None);ni.bandeau(g,a,a,y1-.3,.4,.28,enc);H=haut or 3.2
     for F in faces(g,a,a):
         o=F.o.copy()
         for x_ in(np.arange(baies)+.5)*w*.8/baies-w*.4:
@@ -80,10 +83,13 @@ def tourc(m,x,z,w,y0,y1,co,enc=PIERRE,haut=None,baies=1,r=.12):
         F.o=o
     ni.bandeau(g,a,a,y1-H-.35,.25,.18,enc);coller(m,g,x,0,z)
 def pyramide(m,x,z,a,y,h,co,n=4,o=.3):
-    A=np.arange(n)*2*pi/n+pi/n;R=(a+o)/np.cos(pi/n);p=[(x+R*np.sin(t),y,z+R*np.cos(t)) for t in A]
-    for i in range(n):t=(A[i]+A[(i+1)%n])/2+(pi if i==n-1 else 0);m.add([p[i],p[(i+1)%n],(x,y+h,z)],(np.sin(t),.5,np.cos(t)),co,[[0,1,2]])
+    """toit de tour : bombe, a coins ronds (4) ou tout rond"""
+    g=M()
+    if n==4:g.r=a*.4;ni.toit4(g,a,a,y,h/a,co,o,0,True)
+    else:R_=a+o;g.tour(0,0,[(R_-.2,y-.12),(R_+.05,y-.1),(R_+.08,y+.08),(R_*.92,y+h*.16),(R_*.62,y+h*.48),(R_*.32,y+h*.76),(R_*.12,y+h*.93),(0,y+h)],co,18)
+    coller(m,g,x,0,z)
 def perron(m,w,n,z,h=.17,g=.38,co=PIERRE):
-    for i in range(n):m.boite(-w/2-(n-1-i)*g*.5,w/2+(n-1-i)*g*.5,-1.0,(i+1)*h,z-.5,z+(n-i)*g,co,.03);m.quad((-w/2-(n-1-i)*g*.5,(i+1)*h,z-.5),(w/2+(n-1-i)*g*.5,(i+1)*h,z-.5),(w/2+(n-1-i)*g*.5,(i+1)*h,z+(n-i)*g),(-w/2-(n-1-i)*g*.5,(i+1)*h,z+(n-i)*g),tuple(min(1,v*1.04) for v in co[:3])+(0,),(0,1,0))
+    for i in range(n):k=w/2+(n-1-i)*g*.5;galet(m,-k,k,-1.0,(i+1)*h,z-.9,z+(n-i)*g,co,.35+(n-i)*g*.3,3)
 def baie(F,x,y,w,h,f,enc=PIERRE,co=VERRE,meneau=2,trav=2,ep=.16):
     g=M();L=arc(-w/2,w/2,0,h,f,13);poly(g,L,.03,co);cadre(g,L,min(.4,w*.09),0,ep,enc)
     for i in range(1,meneau+1):
@@ -96,7 +102,7 @@ def mot(F,s,x,y,h,co,maxi=None,fond=None,d=.1):
     g=M();l=min(maxi or 99,bo.largeur(s,h))
     if fond:g.boite(-l/2-h*.5,l/2+h*.5,-h*.4,h*1.25,0,d,fond,.05)
     bo.texte(g,s,0,0,d+.02,h,co,maxi);o=F.o.copy();F.o=o+F.u*x+[0,y,0];F.pose(g);F.o=o
-def dalle(m,a,b,y=.12,co=h_('#e6dcc6')):m.boite(-a,a,-1.0,y,-b,b,co,.05);m.quad((-a,y,-b),(a,y,-b),(a,y,b),(-a,y,b),co,(0,1,0))
+def dalle(m,a,b,y=.12,co=h_('#e6dcc6')):galet(m,-a,a,-1.0,y,-b,b,co,1.8,6)
 def statue(m,x,y,z,h,co=h_('#5f8f80')):
     k=h/2.0;m.tour(x,z,[(.34*k,y),(.30*k,y+.7*k),(.24*k,y+1.05*k),(.34*k,y+1.35*k),(.30*k,y+1.52*k),(.09*k,y+1.62*k)],co,9);mo.boule(m,x,y+1.60*k,z,.18*k,.38*k,co,8)
     for s in(-1,1):m.barre((x+s*.30*k,y+1.42*k,z),(x+s*.42*k,y+.85*k,z+.12*k),.085*k,co,5)
@@ -104,22 +110,21 @@ def heros(m,x,y,z,h,co,cape=True):
     """un homme debout : bottes, manteau, ceinture, bras, chapeau"""
     k=h/2.1
     for s in(-1,1):m.barre((x+s*.13*k,y,z),(x+s*.12*k,y+.95*k,z),.105*k,co,7);m.boite(x+s*.13*k-.1*k,x+s*.13*k+.1*k,y,y+.1*k,z-.12*k,z+.24*k,co,.04*k)
-    m.tour(x,z,[(.27*k,y+.78*k),(.22*k,y+1.08*k),(.29*k,y+1.42*k),(.24*k,y+1.56*k),(.09*k,y+1.62*k),(.09*k,y+1.70*k)],co,10);mo.boule(m,x,y+1.64*k,z,.145*k,.32*k,co,9);mo.boule(m,x,y+1.60*k,z+.07*k,.11*k,.17*k,co,7)
+    m.tour(x,z,[(.27*k,y+.78*k),(.22*k,y+1.08*k),(.29*k,y+1.42*k),(.24*k,y+1.56*k),(.09*k,y+1.62*k),(.09*k,y+1.70*k)],co,10);mo.boule(m,x,y+1.64*k,z,.145*k,.32*k,co,9);mo.boule(m,x,y+1.60*k,z+.07*k,.11*k,.17*k,co,10)
     m.tour(x,z,[(.17*k,y+1.84*k),(.18*k,y+1.88*k),(.15*k,y+2.02*k),(0,y+2.05*k)],co,10);m.barre((x-.28*k,y+1.48*k,z),(x-.40*k,y+1.12*k,z+.06*k),.075*k,co,6);m.barre((x-.40*k,y+1.12*k,z+.06*k),(x-.22*k,y+.98*k,z+.26*k),.065*k,co,6);m.barre((x+.28*k,y+1.48*k,z),(x+.42*k,y+1.14*k,z+.04*k),.075*k,co,6);m.barre((x+.42*k,y+1.14*k,z+.04*k),(x+.40*k,y+.85*k,z+.24*k),.065*k,co,6);m.barre((x+.40*k,y+.86*k,z+.24*k),(x+.40*k,y+.02*k,z+.34*k),.03*k,co,4)
     if cape:m.tour(x,z-.03*k,[(.42*k,y+.55*k),(.36*k,y+1.0*k),(.33*k,y+1.45*k),(.16*k,y+1.60*k)],sombre(co,.88),9,pi*.55,pi*1.45);m.tour(x,z-.03*k,[(.40*k,y+.55*k),(.34*k,y+1.0*k),(.31*k,y+1.45*k)],sombre(co,.7),9,pi*.55,pi*1.45)
 def navire(w,l,h,mur,enc=PIERRE,pe=.45,tui=None,ft=None,n=4,lf=1.3):
     """nef d'eglise : toit a deux pans dans l'axe z, baies cintrees sur les cotes"""
-    g=M();a,b=w/2,l/2;ni.murs(g,a,b,-1.2,h,.15,mur,(.9,sombre(enc,.9)));t=tui or ni.TUI;yf=h+pe*2*a/1.0*.5
+    g=M();a,b=w/2,l/2;ni.murs(g,a,b,-1.2,h,.9,mur,(.9,sombre(enc,.9)));t=tui or ni.TUI;q=M();yf=ni.toit2(q,b,a,h,pe,t,.45,0,None,mur);coller(g,q,0,0,0,pi/2)
     for s in(-1,1):
-        tuiles(g,(s*(a+.4),h-.1,b*s),(s*(a+.4),h-.1,-b*s),(0,yf,-b*s),(0,yf,b*s),t);g.quad((s*(a+.4),h-.28,b),(s*(a+.4),h-.28,-b),(s*(a+.4),h-.05,-b),(s*(a+.4),h-.05,b),sombre(t),(s,0,0));g.quad((s*(a+.4),h-.28,b),(s*(a+.4),h-.28,-b),(s*a,h-.1,-b),(s*a,h-.1,b),sombre(enc),(0,-1,0));g.add([(-a,h,s*b),(a,h,s*b),(0,yf-.1,s*b)],(0,0,s),mur,[[0,1,2]])
         F=faces(g,a,b)[1 if s>0 else 3]
         for x in(np.arange(n)+.5)*l/n-b:baie(F,x,h*.38,lf,h*.42,lf/2,enc,VERRE2,0,1)
-        for x in np.arange(n+1)*l/n*.98-b*.98:g.boite(*sorted((s*a,s*(a+.5))),-1,h*.8,x-.28,x+.28,enc,.05)
-    g.barre((0,yf+.05,-b),(0,yf+.05,b),.14,t,6);return g,yf
+        for x in np.linspace(-b+1.15,b-1.15,n+1):g.boite(*sorted((s*a,s*(a+.5))),-1,h*.8,x-.28,x+.28,enc,.05)
+    return g,yf
 # ================================================================ les lieux
 def gare_sud():
     m=M();coller(m,corps(8.6,12,8.2,OCR,2,4.4,1.2,None,1,'tuile',.3,CRE,None,2.8),-10.5,0,-1);coller(m,corps(8.6,12,8.2,OCR,2,4.4,1.2,None,1,'tuile',.3,CRE,None,2.8),10.5,0,-1)
-    g=M();ni.murs(g,6.4,7,-1.2,12.6,.2,h_('#f3dcae'),(1.0,sombre(CRE)));F=faces(g,6.4,7)[0];baie(F,0,3.9,8.4,7.2,3.7,CRE,VR,5,3,.3)
+    g=M();ni.murs(g,6.4,7,-1.2,12.6,.8,h_('#f3dcae'),(1.0,sombre(CRE)));F=faces(g,6.4,7)[0];baie(F,0,3.9,8.4,7.2,3.7,CRE,VR,5,3,.3)
     for x in(-3,0,3):porteg(F,x,.1,2.0,3.2,h_('#2f6f86'),CRE,.4)
     for x in(-5.6,5.6):g.boite(x-.7,x+.7,-1,13.4,6.9,7.45,CRE,.1);[g.boite(x-.42,x+.42,y,y+.84,7.4,7.55,h_('#3f8fa8'),.05) for y in(3.2,5.6,8,10.4)];g.tour(x,7.1,[(.55,13.4),(.75,13.7),(.5,14.2),(.62,14.9),(.0,15.8)],CRE,10)
     g.boite(-6.8,6.8,3.45,3.85,6.8,7.9,CRE,.08);fronton(g,-5.3,5.3,12.9,2.5,-7.2,7.3,CRE,ni.TUI);horloge(g,0,13.7,7.45,.72);mot(F,'GARE DU SUD',0,11.72,.55,h_('#2f6f86'),8.5,CRE,.5);coller(m,g);
@@ -144,7 +149,7 @@ def russe():
     for s in(-1,1):       # clochetons d'entree
         m.tour(s*5.3,8.9,[(1.5,-.6),(1.5,8.2),(1.8,8.4),(1.8,8.8)],mur,8);pyramide(m,s*5.3,8.9,1.55,8.8,4.2,h_('#4d9a86'),8);bulbe(m,s*5.3,8.9,12.6,.55,ORO)
         for y in(2.6,5.4):m.tour(s*5.3,8.9,[(1.58,y),(1.58,y+.3)],enc,8)
-    p=M();ni.murs(p,3.0,2.0,-1,5.4,.15,mur);P0=faces(p,3,2)[0];porteg(P0,0,.5,2.4,3.6,h_('#7a3b22'),enc);fronton(p,-3,3,5.5,2.3,-2,2,enc,h_('#4d9a86'),ORO);coller(m,p,0,0,8.2);perron(m,6,4,10.2);return m,1912,0
+    p=M();ni.murs(p,3.0,2.0,-1,5.4,.6,mur);P0=faces(p,3,2)[0];porteg(P0,0,.5,2.4,3.6,h_('#7a3b22'),enc);fronton(p,-3,3,5.5,2.3,-2,2,enc,h_('#4d9a86'),ORO);coller(m,p,0,0,8.2);perron(m,6,4,10.2);return m,1912,0
 def massena():
     m=M();dalle(m,13,9);g=corps(22,13,10.6,CRE,2,5.6,1.35,None,1,'terrasse',.3,BLA,None,3.1,trous=((-4.6,4.6),));F=faces(g,11,6.5)[0]
     for x in(-3,0,3):baie(F,x,.4,1.7,3.9,.85,BLA,VERRE,1,1);baie(F,x,6.0,1.5,3.4,0,BLA,VERRE,1,1)
@@ -174,7 +179,7 @@ def hotel(w,l,h,mur,nom,ne,enc=BLA,co=ZIN,tr=2.9,dome=(),auv=True,bal=True,m0=No
     return m
 def westend():return hotel(27,13,20.5,CRE,'HÔTEL DE LA PLAGE',6,BLA,ZIN,2.7,(-12.2,12.2)),1842,0
 def mediterranee():
-    m=M();w,l,h=49,17,19;g=M();ni.murs(g,w/2,l/2,-1.2,h,.6,BLA,(1.1,sombre(CRE)));F,D,A_,G_=faces(g,w/2,l/2)
+    m=M();w,l,h=49,17,19;g=M();ni.murs(g,w/2,l/2,-1.2,h,1.8,BLA,(1.1,sombre(CRE)));F,D,A_,G_=faces(g,w/2,l/2)
     n=9;xs=np.linspace(-17.6,17.6,7)
     for x in xs:                       # les grandes arcades vitrees, sous des colonnes
         baie(F,x,5.6,4.0,9.6,2.0,CRE,h_('#6f9fb4'),2,4,.35);baie(F,x,.3,3.4,4.2,0,CRE,VERRE,2,1)
@@ -191,7 +196,7 @@ def mediterranee():
             for y in(1.4,5.4,9.4,13.4):baie(K,x,y,1.5,2.0,0,CRE,VERRE,1,0,.08)
     g.boite(-w/2-.3,w/2+.3,4.7,5.3,l/2-.1,l/2+1.7,CRE,.12)
     for d,y in((.15,h-1.5),(.35,h-1.1),(.6,h-.6)):ni.bandeau(g,w/2,l/2,y,.35,d,CRE)
-    ni.terrasse(g,w/2-.3,l/2-.3,h-.1,BLA,np.random.default_rng(1));g.boite(-14,14,h,h+3.2,-5,4.5,BLA,.2);g.quad((-14,h+3.2,-5),(14,h+3.2,-5),(14,h+3.2,4.5),(-14,h+3.2,4.5),CRE,(0,1,0));g.quad((14,h,-5),(-14,h,-5),(-14,h+3.2,-5),(14,h+3.2,-5),BLA,(0,0,-1));mot(Face(g,(0,0,4.5),(1,0,0),(0,0,1)),'PALAIS DE LA MER',0,h+1.0,1.35,h_('#2f6f96'),24);coller(m,g);return m,1929,0
+    ni.terrasse(g,w/2-.3,l/2-.3,h-.1,BLA,np.random.default_rng(1));galet(g,-14,14,h,h+3.2,-5,4.5,BLA,1.6);mot(Face(g,(0,0,4.5),(1,0,0),(0,0,1)),'PALAIS DE LA MER',0,h+1.0,1.35,h_('#2f6f96'),24);coller(m,g);return m,1929,0
 def jetee():
     m=M();po=h_('#6e5a48');fe=h_('#4b7a76');mur=h_('#f3e6c6');Y=4.2
     for x in np.arange(-22,23,5.5):
@@ -216,7 +221,7 @@ def jetee():
     for F,L in zip(faces(g,15.5,13.5),(31,27,31,27)):
         for x in np.arange(-L/2,L/2+.1,L/7):
             o=F.o.copy();F.o=o+F.u*x*.985;q=M();q.boite(-.35,.35,-.5,8.4,0,.4,BLA,.08);q.tour(0,.15,[(.4,8.4),(.5,8.7),(.32,9.1),(.0,10.0)],h_('#4fa0a8'),8);F.pose(q);F.o=o
-    coller(m,g,0,Y,0);g=M();ni.murs(g,10,9,7,11.5,.3,mur);ni.bandeau(g,10,9,11.2,.5,.4,BLA)
+    coller(m,g,0,Y,0);g=M();ni.murs(g,10,9,7,11.5,1.6,mur);ni.bandeau(g,10,9,11.2,.5,.4,BLA)
     for F,L in zip(faces(g,10,9),(20,18,20,18)):
         for x in np.linspace(-L*.38,L*.38,5):baie(F,x,8.4,2.0,2.4,1.0,BLA,VR,1,0)
     ni.terrasse(g,9.8,8.8,11.6,BLA,np.random.default_rng(2));coller(m,g,0,Y,0);m.tour(0,0,[(6.6,Y+11.6),(6.6,Y+14.2),(7.0,Y+14.4),(7.0,Y+14.8)],mur,24)
@@ -224,9 +229,9 @@ def jetee():
     coupole(m,0,0,Y+14.8,6.5,6.6,h_('#4fa0a8'),24,True,ORO)
     for x in(-13.4,13.4):
         for z in(-11.4,11.4):m.tour(x,z,[(1.9,Y),(1.9,Y+10.8),(2.3,Y+11),(2.3,Y+11.5)],mur,14);[baie(Face(m,(x+1.9*np.sin(a),Y+7.6,z+1.9*np.cos(a)),(np.cos(a),0,-np.sin(a)),(np.sin(a),0,np.cos(a))),0,0,.9,2.4,.45,BLA,VR,0,0,.1) for a in np.arange(8)*pi/4];bulbe_or(m,x,z,Y+11.5,2.2,h_('#4fa0a8'))
-    F=Face(m,(0,Y,-13.5),(-1,0,0),(0,0,-1));p=M();ni.murs(p,4.4,1.4,-.5,8.6,.2,mur);q=faces(p,4.4,1.4)[0];baie(q,0,.1,5.0,6.4,2.5,ORO,h_('#6a4632'),1,1,.3);fronton(p,-4.4,4.4,8.8,2.0,-1.4,1.4,BLA,h_('#4fa0a8'));mot(q,'CASINO',0,7.2,.9,h_('#c0432f'),6);coller(m,p,0,Y,-14,pi);return m,1891,1944
+    F=Face(m,(0,Y,-13.5),(-1,0,0),(0,0,-1));p=M();ni.murs(p,4.4,1.4,-.5,8.6,.7,mur);q=faces(p,4.4,1.4)[0];baie(q,0,.1,5.0,6.4,2.5,ORO,h_('#6a4632'),1,1,.3);fronton(p,-4.4,4.4,8.8,2.0,-1.4,1.4,BLA,h_('#4fa0a8'));mot(q,'CASINO',0,7.2,.9,h_('#c0432f'),6);coller(m,p,0,Y,-14,pi);return m,1891,1944
 def bulbe_or(m,x,z,y,r,co):
-    P=[(.8*r,0),(1.0*r,.16),(.98*r,.34),(.74*r,.56),(.38*r,.76),(.12*r,.9),(.03*r,1)];m.tour(x,z,[(p,y+q*r*2) for p,q in P],co,14);m.barre((x,y+r*1.9,z),(x,y+r*2.8,z),.07,ORO,5);mo.boule(m,x,y+r*2.7,z,.22,.42,ORO,7)
+    P=[(.8*r,0),(1.0*r,.16),(.98*r,.34),(.74*r,.56),(.38*r,.76),(.12*r,.9),(.03*r,1)];m.tour(x,z,[(p,y+q*r*2) for p,q in P],co,14);m.barre((x,y+r*1.9,z),(x,y+r*2.8,z),.07,ORO,5);mo.boule(m,x,y+r*2.7,z,.22,.42,ORO,10)
 def prefecture():
     m=M();mur=h_('#f4d9a4');w,l,h=41,14,14.2;g=corps(w,l,h,mur,2,7.2,1.4,3.6,.0,'terrasse',.3,BLA,None,3.7,f0=1);
     n=11
@@ -281,18 +286,18 @@ def justice():
     drapeau(m,0,16.8,2);return m,1885,0
 def morts():
     m=M();roc=h_('#c9b79a');pi_=h_('#efe4cb');rng=np.random.default_rng(4)
-    for i in range(17):x=-15+i*1.9;r=2.4+1.5*rng.random();k=1-abs(x)/26;mo.boule(m,x,-1.5,-4.2-1.2*rng.random(),r,(13+5*rng.random())*k,sombre(roc,.88+.18*rng.random()),7) if abs(x)>6.6 else None
-    for i in range(8):mo.boule(m,-13+i*3.7,10*(1-abs(-13+i*3.7)/28),-3.9,1.4,1.8 if abs(-13+i*3.7)>8 else .01,[h_('#6b9a4c'),h_('#7dab58')][i%2],7)
-    F=Face(m,(0,0,-1.6),(1,0,0),(0,0,1));g=M();L=arc(-5.2,5.2,0,14.5,5.2,17);m.boite(-7.6,7.6,-1,15.8,-3.8,-1.7,pi_,.2);m.quad((7.6,-1,-3.8),(-7.6,-1,-3.8),(-7.6,15.8,-3.8),(7.6,15.8,-3.8),pi_,(0,0,-1));m.quad((-7.6,15.8,-3.8),(7.6,15.8,-3.8),(7.6,15.8,-1.7),(-7.6,15.8,-1.7),pi_,(0,1,0));poly(g,L,.05,h_('#8d7f6c'));cadre(g,L,.9,0,1.0,pi_);F.pose(g)
+    for i in range(17):x=-15+i*1.9;r=2.4+1.5*rng.random();k=1-abs(x)/26;mo.boule(m,x,-1.5,-4.2-1.2*rng.random(),r,(13+5*rng.random())*k,sombre(roc,.88+.18*rng.random()),10) if abs(x)>6.6 else None
+    for i in range(8):mo.boule(m,-13+i*3.7,10*(1-abs(-13+i*3.7)/28),-3.9,1.4,1.8 if abs(-13+i*3.7)>8 else .01,[h_('#6b9a4c'),h_('#7dab58')][i%2],10)
+    F=Face(m,(0,0,-1.6),(1,0,0),(0,0,1));g=M();L=arc(-5.2,5.2,0,14.5,5.2,17);galet(m,-7.6,7.6,-1,15.8,-3.9,-1.65,pi_,1.0,5);balaye(m,7.6,1.1,1.0,[(0,15.0),(.22,15.1),(.26,15.45),(.1,15.7),(-.1,15.8)],pi_,5,cz=-2.77);poly(g,L,.05,h_('#8d7f6c'));cadre(g,L,.9,0,1.0,pi_);F.pose(g)
     # la grande urne et les bas-reliefs
     m.boite(-2.4,2.4,0,3.0,-1.5,.8,pi_,.12);m.quad((-2.4,3,-1.5),(2.4,3,-1.5),(2.4,3,.8),(-2.4,3,.8),pi_,(0,1,0));m.tour(0,-.4,[(.9,3),(1.0,3.3),(.55,3.8),(1.5,5.6),(1.75,7.2),(1.3,8.2),(1.45,8.6),(1.1,8.9),(0,9.0)],pi_,16);mo.boule(m,0,8.8,-.4,.6,1.4,ORO,8);mot(Face(m,(0,0,.8),(1,0,0),(0,0,1)),'1914 1918',0,1.2,.8,h_('#8a6a3c'),4)
     for s in(-1,1):
-        m.boite(s*6.6-1.1,s*6.6+1.1,-1,4.6,-1.8,-.7,pi_,.1)
+        galet(m,s*6.6-1.1,s*6.6+1.1,-1,4.6,-2.2,-.7,pi_,.35)
         for i in range(3):statue(m,s*6.6-.6+i*.6,.9,-.62,2.6,h_('#d9ccb0'))
-    for i in range(6):m.boite(-10+i*.5,10-i*.5,-1,i*.16,-1.6,5-i*.6,PIERRE,.03);y=i*.16;m.quad((-10+i*.5,y,-1.6),(10-i*.5,y,-1.6),(10-i*.5,y,5-i*.6),(-10+i*.5,y,5-i*.6),CRE,(0,1,0))
+    for i in range(6):galet(m,-10+i*.5,10-i*.5,-1,i*.16+.02,-3.6,5-i*.6,CRE,1.6-i*.15)
     return m,1928,0
 def garibaldi():
-    m=M();dalle(m,3.0,3.0,.25);p=h_('#eee6d6');br=h_('#4f7f70');m.boite(-2.1,2.1,0,.9,-2.1,2.1,p,.1);m.quad((-2.1,.9,-2.1),(2.1,.9,-2.1),(2.1,.9,2.1),(-2.1,.9,2.1),p,(0,1,0));m.boite(-1.5,1.5,.9,4.8,-1.5,1.5,p,.12);m.boite(-1.8,1.8,4.6,5.1,-1.8,1.8,p,.08);m.quad((-1.8,5.1,-1.8),(1.8,5.1,-1.8),(1.8,5.1,1.8),(-1.8,5.1,1.8),p,(0,1,0));m.quad((1.5,.9,-1.5),(-1.5,.9,-1.5),(-1.5,4.8,-1.5),(1.5,4.8,-1.5),p,(0,0,-1))
+    m=M();dalle(m,3.0,3.0,.25);p=h_('#eee6d6');br=h_('#4f7f70');galet(m,-2.1,2.1,0,.9,-2.1,2.1,p,.35);m.boite(-1.5,1.5,.9,4.8,-1.5,1.5,p,.12);galet(m,-1.8,1.8,4.6,5.1,-1.8,1.8,p,.35);m.quad((1.5,.9,-1.5),(-1.5,.9,-1.5),(-1.5,4.8,-1.5),(1.5,4.8,-1.5),p,(0,0,-1))
     heros(m,0,5.1,0,3.6,br);m.boite(-.55,.55,.9,1.5,1.5,2.2,p,.05);mo.boule(m,0,1.4,1.85,.5,.9,br,9);mo.boule(m,-.35,1.45,2.0,.28,.6,br,8);mo.boule(m,.38,1.45,2.0,.28,.55,br,8);mot(Face(m,(0,0,1.5),(1,0,0),(0,0,1)),'GARIBALDI',0,3.9,.42,ORO,2.6)
     for s in(-1,1):mo.boule(m,s*2.3,.2,1.6,.6,1.0,br,8);mo.boule(m,s*2.3,.9,2.1,.38,.7,br,8)
     for i in range(12):a=i*pi/6;mo.boule(m,2.75*np.cos(a),.2,2.75*np.sin(a),.22,.4,[h_('#e2574a'),h_('#f5d25a')][i%2],6)
@@ -301,7 +306,7 @@ def lycee():
     m=M();mur=h_('#f5e4c0');co=ni.TUI2;coller(m,corps(42,11,13.5,mur,3,4.8,1.35,None,1,'tuile',.5,h_('#e8a58a'),None,3.2),0,0,-6)
     for s in(-1,1):coller(m,corps(9,22,13.5,mur,3,4.8,1.35,None,1,'tuile',.6,h_('#e8a58a'),None,3.0),s*16.8,0,1.4)
     tourc(m,0,1.2,6.4,-1,20.5,mur,h_('#e8a58a'),4.6,2);F=Face(m,(0,0,4.4),(1,0,0),(0,0,1));porteg(F,0,.2,2.6,4.4,BOI,h_('#e8a58a'));horloge(m,0,13.3,4.45,1.35)
-    for y in np.arange(5.6,11.4,1.2):m.boite(-3.25,3.25,y,y+.35,4.3,4.5,h_('#e8a58a'),.03)
+    for y in np.arange(5.6,11.4,1.2):m.boite(-2.15,2.15,y,y+.35,4.2,4.5,h_('#e8a58a'),.03)
     baie(F,0,6.4,1.8,4,.9,BLA,VERRE,1,1);pyramide(m,0,1.2,3.3,20.7,6.8,h_('#5aa08c'),4,.4);m.barre((0,27.2,1.2),(0,30,1.2),.09,ORO,5);mo.boule(m,0,28.4,1.2,.3,.6,ORO,8)
     for x in(-3.1,3.1):
         for z in(-1.9,4.3):m.tour(x,z,[(.45,20.5),(.45,22),(.6,22.1),(0,24)],h_('#5aa08c'),8)
@@ -314,7 +319,7 @@ def mamac():
     m=M();gr=h_('#d5d6d3');ac=h_('#6d7a86');dalle(m,22,20,.6)
     for x in(-13.5,13.5):
         for z in(-11.5,11.5):
-            ni.murs(m,1,1,0,1,.1,gr) if False else None;g=M();ni.murs(g,7.4,7.4,-1,24,.5,gr);[ni.bandeau(g,7.4,7.4,y,.10,.03,sombre(gr,.86)) for y in np.arange(3,24,3)];ni.terrasse(g,7.4,7.4,24,gr,np.random.default_rng(1))
+            ni.murs(m,1,1,0,1,.1,gr) if False else None;g=M();ni.murs(g,7.4,7.4,-1,24,2.0,gr);[ni.bandeau(g,7.4,7.4,y,.10,.03,sombre(gr,.86)) for y in np.arange(3,24,3)];ni.terrasse(g,7.4,7.4,24,gr,np.random.default_rng(1))
             F=faces(g,7.4,7.4)
             for k in(0,2):baie(F[k],-4.4*np.sign(x)*(1 if k==0 else -1),1,1.8,17.5,0,ac,h_('#5f8ba0'),0,12,.12)
             coller(m,g,x,.5,z)
@@ -339,22 +344,22 @@ def anglais():
         m.tour(x,z,[(r,-1),(r,h)],ro,16);cren(x,z,r,h);[baie(Face(m,(x+r*np.sin(a),y,z+r*np.cos(a)),(np.cos(a),0,-np.sin(a)),(np.sin(a),0,np.cos(a))),0,0,.7,1.8,.35,bl,VERRE,0,0,.1) for a in(-.6,.6,2.5) for y in(1.6,5.6,9 if h>12 else 5.6)]
         if h>12:bulbe_or(m,x,z,h+.6,1.7,bl)
     m.tour(0,-.5,[(3.6,9.5),(3.6,14.5),(4.1,14.8),(4.1,15.3)],ro,20);[baie(Face(m,(3.6*np.sin(a),10.8,-.5+3.6*np.cos(a)),(np.cos(a),0,-np.sin(a)),(np.sin(a),0,np.cos(a))),0,0,1.2,2.8,.6,bl,VERRE,1,1,.1) for a in np.arange(8)*pi/4];cren(0,-.5,3.6,15.0,14);bulbe_or(m,0,-.5,15.5,3.2,bl)
-    F=Face(m,(0,0,5),(1,0,0),(0,0,1));p=M();ni.murs(p,2.6,1,-1,10.8,.2,bl);q=faces(p,2.6,1)[0];baie(q,0,.1,3.4,7.8,1.7,ro,h_('#6a4632'),1,2,.3);coller(m,p,0,0,5.2)
+    F=Face(m,(0,0,5),(1,0,0),(0,0,1));p=M();ni.murs(p,2.6,1,-1,10.8,.6,bl);q=faces(p,2.6,1)[0];baie(q,0,.1,3.4,7.8,1.7,ro,h_('#6a4632'),1,2,.3);coller(m,p,0,0,5.2)
     for x in np.arange(-9,9.1,1.5):
         if abs(x)>2:m.boite(x-.3,x+.3,9.9,10.9,4.7,5.1,bl,.05)
     return m,1857,0
 def cascade():
     m=M();rng=np.random.default_rng(8);roc=h_('#c2ae8e');eau=h_('#a9dcec');ec=h_('#eefaff')
     for i in range(26):
-        x=-7+14*rng.random();k=1-(abs(x)/9)**2;z=-5.5+3.2*rng.random()*k;h=(8.5*k+2)*(.7+.3*rng.random());z=-6.2 if abs(x)<4.4 else z;h=8.2 if abs(x)<4.4 else h;mo.boule(m,x,-1,z,1.7+.9*rng.random(),h,sombre(roc,.84+.26*rng.random()),7)
-    for i in range(9):x=-6.5+i*1.6;mo.boule(m,x,8.0*(1-(abs(x)/9)**2)-.2,-4.2,1.2,1.6,[h_('#6b9a4c'),h_('#7dab58'),h_('#5b8a44')][i%3],7)
+        x=-7+14*rng.random();k=1-(abs(x)/9)**2;z=-5.5+3.2*rng.random()*k;h=(8.5*k+2)*(.7+.3*rng.random());z=-6.2 if abs(x)<4.4 else z;h=8.2 if abs(x)<4.4 else h;mo.boule(m,x,-1,z,1.7+.9*rng.random(),h,sombre(roc,.84+.26*rng.random()),10)
+    for i in range(9):x=-6.5+i*1.6;mo.boule(m,x,8.0*(1-(abs(x)/9)**2)-.2,-4.2,1.2,1.6,[h_('#6b9a4c'),h_('#7dab58'),h_('#5b8a44')][i%3],10)
     mo.arbre(m,-5.6,3.6,-4.6,.9,rng,2);mo.arbre(m,5.8,3.2,-4.8,.8,rng,1)
     X=np.linspace(-2.6,2.6,9)                    # la nappe d'eau en rideaux
     for i in range(8):
         for (y0,z0,y1,z1) in((8.6,-3.4,8.3,-2.3),(8.3,-2.3,4.6,-1.7),(4.6,-1.7,4.4,-1.0),(4.4,-1.0,.5,-.6)):m.quad((X[i],y1,z1+.12*(i%2)),(X[i+1],y1,z1+.12*((i+1)%2)),(X[i+1],y0,z0+.12*((i+1)%2)),(X[i],y0,z0+.12*(i%2)),ec if i%2 else eau,(0,.35,1))
     A=np.linspace(0,2*pi,21)[:-1];P=[(5.4*np.cos(a),.35,2.2+3.2*np.sin(a)) for a in A];m.add([(0,.35,2.2)]+P,(0,1,0),h_('#6fb8cc'),[[0,i+1,(i+1)%20+1] for i in range(20)])
     for i,p in enumerate(P):q=P[(i+1)%20];m.barre((p[0],.35,p[2]),(q[0],.35,q[2]),.32,h_('#e6dac0'),6)
-    for i in range(11):mo.boule(m,-2.6+i*.52,.2,.1+.25*(i%2),.42,.8,ec,7)
+    for i in range(11):mo.boule(m,-2.6+i*.52,.2,.1+.25*(i%2),.42,.8,ec,10)
     return m,1885,0
 def kiosque():
     m=M();fe=h_('#2f6b5c');m.tour(0,0,[(4.3,-1),(4.3,1.1),(4.45,1.15),(4.45,1.3),(0,1.3)],h_('#efe4cb'),8);A=np.arange(8)*pi/4
@@ -367,7 +372,7 @@ def kiosque():
         if k:
             m.barre((p[0],2.2,p[1]),(q[0],2.2,q[1]),.05,fe,4)
             for t in np.linspace(.12,.88,7):x,z=p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t;m.barre((x,1.3,z),(x,2.2,z),.025,fe,3)
-    m.tour(0,0,[(4.7,4.75),(4.6,5.0),(3.3,5.6),(1.7,6.2),(1.1,6.8),(1.15,7.3),(.9,7.8),(.3,8.2),(.05,9.0)],h_('#4f9a86'),8);[m.barre((4.65*np.sin(a),5.0,4.65*np.cos(a)),(1.15*np.sin(a),6.8,1.15*np.cos(a)),.08,ORO,4) for a in A];mo.boule(m,0,8.7,0,.22,.45,ORO,7);m.tour(0,0,[(4.0,4.72),(0,5.4)],h_('#f4ead2'),8)
+    m.tour(0,0,[(4.7,4.75),(4.6,5.0),(3.3,5.6),(1.7,6.2),(1.1,6.8),(1.15,7.3),(.9,7.8),(.3,8.2),(.05,9.0)],h_('#4f9a86'),8);[m.barre((4.65*np.sin(a),5.0,4.65*np.cos(a)),(1.15*np.sin(a),6.8,1.15*np.cos(a)),.08,ORO,4) for a in A];mo.boule(m,0,8.7,0,.22,.45,ORO,10);m.tour(0,0,[(4.0,4.72),(0,5.4)],h_('#f4ead2'),8)
     for i in range(5):m.boite(-.9,.9,-1,1.3-i*.26,3.9+i*.34,4.3+i*.34,PIERRE,.03);y=1.3-i*.26;m.quad((-.9,y,3.9+i*.34),(.9,y,3.9+i*.34),(.9,y,4.3+i*.34),(-.9,y,4.3+i*.34),PIERRE,(0,1,0))
     return m,1868,0
 def hopital():
@@ -401,10 +406,10 @@ def jeanne():
         for k in range(6):a=k*pi/3;baie(Face(m,(x+r*np.sin(a),y0,z+r*np.cos(a)),(np.cos(a),0,-np.sin(a)),(np.sin(a),0,np.cos(a))),0,(y1-y0)*.35,r*.36,(y1-y0)*.5,r*.18,om,h_('#7d97a6'),0,0,.06)
     m.tour(x,z,[(.8,35),(.0,40)],b,10);croix(m,x,39.5,z,2);return m,1934,0
 def cinema():
-    m=M();cr=h_('#f6e7c8');bl=h_('#2f6f96');ro=h_('#c0432f');w,l,h=21,24,14;g=M();ni.murs(g,w/2,l/2,-1,h,1.6,cr,(1,bl));F,D,A_,G_=faces(g,w/2,l/2)
+    m=M();cr=h_('#f6e7c8');bl=h_('#2f6f96');ro=h_('#c0432f');w,l,h=21,24,14;g=M();ni.murs(g,w/2,l/2,-1,h,3.0,cr,(1,bl));F,D,A_,G_=faces(g,w/2,l/2)
     for K in(D,G_):
         for x in np.arange(-8,9,5.3):baie(K,x,8.6,2.2,2.2,0,BLA,VERRE,1,0,.1)
-        for y in(3.5,7,11):K.o[1]=y;q=M();q.boite(-10,10,0,.3,0,.12,bl,.03);K.pose(q);K.o[1]=0
+        for y in(3.5,7,11):K.o[1]=y;q=M();q.boite(-8.7,8.7,0,.3,-.05,.12,bl,.03);K.pose(q);K.o[1]=0
     for i in range(7):
         x=-4.8+i*1.6;t=h+1.6-abs(i-3)*.75;g.boite(x-.62,x+.62,4.6,t,l/2-.3,l/2+.55-.08*abs(i-3),cr if i%2 else BLA,.15);g.boite(x-.18,x+.18,5.4,t-1,l/2+.5-.08*abs(i-3),l/2+.62-.08*abs(i-3),h_('#e8a53f'),.04)
     for s in(-1,1):
@@ -420,7 +425,7 @@ def cinema():
         for i,c in enumerate('PALACE'):o=f.o.copy();q=M();bo.texte(q,c,0,0,.03,1.45,h_('#ffe9a8'));f.o=o+[0,14.6-i*1.75,0];f.pose(q);f.o=o
     ni.terrasse(g,w/2-.2,l/2-.2,h,cr,np.random.default_rng(1));coller(m,g);return m,1930,0
 def magasin():
-    m=M();cr=h_('#f8ecd0');ve=h_('#3f7a68');w,l,h=38,24,19.5;g=M();ni.murs(g,w/2,l/2,-1,h,1.2,cr,(1,ve));fs=faces(g,w/2,l/2)
+    m=M();cr=h_('#f8ecd0');ve=h_('#3f7a68');w,l,h=38,24,19.5;g=M();ni.murs(g,w/2,l/2,-1,h,2.0,cr,(1,ve));fs=faces(g,w/2,l/2)
     for K,L in zip(fs,(w,l,w,l)):
         n=int(round(L/5.2))
         for x in(np.arange(n)+.5)*(L-3)/n-(L-3)/2:
@@ -450,7 +455,7 @@ def gazometre():
     for y in(4.5,10.4):m.tour(0,0,[(10.0 if y<8 else 9.4,y),(10.0 if y<8 else 9.4,y+.25)],sombre(cu),28)
     A=np.arange(12)*pi/6
     for k,a in enumerate(A):
-        p=lambda t,y:(10.9*np.sin(t),y,10.9*np.cos(t));m.barre(p(a,1.8),p(a,16.6),.24,fe,6);mo.boule(m,*p(a,16.4),.42,.8,fe,7);b=A[(k+1)%12]
+        p=lambda t,y:(10.9*np.sin(t),y,10.9*np.cos(t));m.barre(p(a,1.8),p(a,16.6),.24,fe,6);mo.boule(m,*p(a,16.4),.42,.8,fe,10);b=A[(k+1)%12]
         for y in(6.6,11.5,16.3):m.barre(p(a,y),p(b,y),.13,fe,4)
         m.barre(p(a,1.8),p(b,6.6),.07,fe,3);m.barre(p(b,6.6),p(a,11.5),.07,fe,3);m.barre(p(a,11.5),p(b,16.3),.07,fe,3)
     return m,1880,1965
@@ -458,10 +463,11 @@ def depot(w,l,h,mur,enc,nom,n,portes,co=ZIN,verr=True):
     """halle a pignons cote a cote, grandes portes"""
     m=M();t=w/n
     for i in range(n):
-        x=-w/2+t*(i+.5);g=M();a,b=t/2,l/2;ni.murs(g,a,b,-1,h,.08,mur,(1,sombre(enc)));yf=h+t*.32
-        for s in(-1,1):
-            g.quad((s*(a+.1),h,b+.3),(s*(a+.1),h,-b-.3),(0,yf+.1,-b-.3),(0,yf+.1,b+.3),co,(s*.5,1,0));g.add([(-a,h,s*b),(a,h,s*b),(0,yf,s*b)],(0,0,s),mur,[[0,1,2]]);g.barre((s*(a+.05),h,b+.2),(0,yf+.12,b+.2),.2,enc,5)
-            if verr:g.quad((s*a*.62,h+(yf-h)*.40,b-1),(s*a*.62,h+(yf-h)*.40,-b+1),(s*a*.22,h+(yf-h)*.80,-b+1),(s*a*.22,h+(yf-h)*.80,b-1),VR,(s*.5,1,0)) if False else g.add([(s*a*.62,h+(yf-h)*.38+.16,b-1),(s*a*.62,h+(yf-h)*.38+.16,-b+1),(s*a*.22,h+(yf-h)*.78+.16,-b+1),(s*a*.22,h+(yf-h)*.78+.16,b-1)],(s*.5,1,0),VR,[[0,1,2],[0,2,3]])
+        x=-w/2+t*(i+.5);g=M();a,b=t/2,l/2;ni.murs(g,a,b,-1,h,.45,mur,(1,sombre(enc)));q=M();yf=ni.toit2(q,b,a,h,.56,co,.25,0 if not verr else 1,None,mur);coller(g,q,0,0,0,pi/2)
+        if verr:
+            Y=lambda x:h-.56*.25*.6+.10+(yf-h+.56*.25*.6-.10)*ni.BOMBE(1-abs(x)/(a+.25))+.09
+            for s in(-1,1):
+                for x0,x1 in((.26,.44),(.44,.62)):g.quad((s*a*x1,Y(a*x1),b-1),(s*a*x1,Y(a*x1),-b+1),(s*a*x0,Y(a*x0),-b+1),(s*a*x0,Y(a*x0),b-1),VR,(s*.6,1,0))
         F=faces(g,a,b)[0]
         for s in range(portes):
             u=(s-(portes-1)/2)*t*.46;q=M();pw=t*.38 if portes>1 else t*.62;L=arc(-pw/2,pw/2,0,h*.82,pw*.3,11);poly(q,L,.03,h_('#3f6f68'));cadre(q,L,.28,0,.2,enc)
@@ -500,7 +506,7 @@ LIEU={k:globals()[k] for k in 'gare_sud russe massena westend mediterranee jetee
 if __name__=='__main__':
     sys.path.insert(0,'/tmp');import r3,cv2;K=sys.argv[3:] or list(LIEU);R=[];L=[];n=int(sys.argv[2])
     for k in K:
-        g,a,b=LIEU[k]();P,N,C,I=g.fin() if not isinstance(g,tuple) else g;C=C.copy();C[C[:,3]>.5]=(.96,.90,.78,1);i=r3.rendu(P,C[:,:3]*255,I,.45,.30,int(1800/n),int(1290/n)+40);cv2.putText(i,f'{k} {len(I)} h{P[:,1].max():.0f} {np.ptp(P[:,0]):.0f}x{np.ptp(P[:,2]):.0f}',(8,20),0,.5,(0,0,0),1,16);print(k,len(I),flush=True);L.append(i)
+        g,a,b=LIEU[k]();P,N,C,I=g.fin() if not isinstance(g,tuple) else g;C=C.copy();C[C[:,3]>.5]=(.96,.90,.78,1);i=r3.rendu(P,C[:,:3]*255,I,.45,.30,int(1800/n),int(1290/n)+40,N=N);cv2.putText(i,f'{k} {len(I)} h{P[:,1].max():.0f} {np.ptp(P[:,0]):.0f}x{np.ptp(P[:,2]):.0f}',(8,20),0,.5,(0,0,0),1,16);print(k,len(I),flush=True);L.append(i)
         if len(L)==n:R.append(np.hstack(L));L=[]
     if L:L+=[np.full_like(L[0],200)]*(n-len(L));R.append(np.hstack(L))
     cv2.imwrite(sys.argv[1],np.vstack(R))

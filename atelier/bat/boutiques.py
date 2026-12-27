@@ -150,7 +150,7 @@ def vitrine(m,k,v0,v1,rng):
             elif k in('café','restaurant','brasserie') and et:m.barre((x,y+.76,.14),(x,y+.52,.14),.01,FER,3);m.tour(x,.14,[(.03,y+.54),(.11,y+.38),(.09,y+.38)],OR,7)
             elif et==0:m.tour(x,.14,[(.05,y),(.06,y+.22),(.025,y+.30),(.025,y+.38)],[c['vert'],c['rouge'],c['jaune']][q],6)
 def devanture(l,h,k,rng,niv=0):
-    m=M();no,en,co,st=T[k];c=C_[co];fc=tuple(v*.78 for v in c[:3])+(0,);cl=tuple(min(1,v*.55+.42) for v in c[:3])+(0,);a=l/2;nom=no[rng.integers(len(no))];m.boite(-a,a,0,h,0,.10,c,.04)
+    m=M();no,en,co,st=T[k];c=C_[co];fc=tuple(v*.78 for v in c[:3])+(0,);cl=tuple(min(1,v*.55+.42) for v in c[:3])+(0,);a=l/2;nom=no[rng.integers(len(no))];m.boite(-a,a,0,h,-.7,.10,c,.04)
     pw=min(1.15,l*.36);g=rng.random()<.5;x0,x1=-a+.2,a-.2;xd=x1-pw/2 if g else x0+pw/2;v0,v1=(x0,x1-pw-.18) if g else (x0+pw+.18,x1);hv=h-.75;vi=(.46,.62,.68,0)
     m.quad((v0,.5,.104),(v1,.5,.104),(v1,hv,.104),(v0,hv,.104),(.30,.36,.38,0) if niv<1 else vi,(0,0,1));m.quad((xd-pw/2,.10,.115),(xd+pw/2,.10,.115),(xd+pw/2,hv,.115),(xd-pw/2,hv,.115),vi,(0,0,1))
     if niv<1:
