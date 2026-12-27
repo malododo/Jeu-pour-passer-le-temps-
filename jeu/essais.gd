@@ -86,7 +86,9 @@ func _interface() -> void:
 	if est("ui"): await _ecrans()
 	if est("ui"): await _transports()
 	if est("trains"): await _trains()
-	if est("chantier"): await _chantier()
+	if est("chantier"):
+		await _chantier()
+		await _cables()
 	if est("vie"): await _vie()
 	jeu.regler_taille(0)
 	DisplayServer.window_set_size(Vector2i(1200, 540))
@@ -124,6 +126,33 @@ func _ecrans() -> void:
 	for i in 5: await get_tree().process_frame
 	await photo("ui-ville")
 	jeu.cadre.fermer()
+
+## funiculaires et telepheriques a deux epoques
+func _cables() -> void:
+	var li: Node3D = jeu.li
+	g_().argent = 9e6
+	for an in [1912, 1960, 1996]:
+		g_().mois = (an - 1900) * 12 + 6
+		for c in li.cab.L:
+			if not li.cab.ouvert(c) or (an != 1912 and c.k == "funi" and c.id != "montmartre"): continue
+			jeu.cadre.fermer()
+			jeu.cible = Vector3((c.x + c.x2) * 0.5, (c.h + c.h2) * 0.5, (c.z + c.z2) * 0.5)
+			jeu.dist = c.L * 0.75 + 60.0
+			jeu.lacet = atan2(c.x2 - c.x, c.z2 - c.z) + 1.1
+			await attendre()
+			jeu.cadre.fermer()
+			var pire := 0.0
+			for i in c.P.size():
+				var s: float = c.L * i / (c.P.size() - 1)
+				pire = maxf(pire, li.rail.haut(lerpf(c.x, c.x2, s / c.L), lerpf(c.z, c.z2, s / c.L)) - c.P[i])
+			print("CABLE %s %d %s : sol au-dessus de la voie de %.1f m au pire" % [c.id, an, li.cab.nom_voiture(c), pire])
+			await photo("cable-%s-%d" % [c.id, an])
+	jeu.panneaux.cable = li.cab.L[0]
+	jeu.panneaux.ouvrir("fiche_cable")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-cable")
+	jeu.cadre.fermer()
+	g_().mois = 0
 
 ## routes, electrification, gare agrandie, lieux
 func _chantier() -> void:
@@ -732,7 +761,7 @@ func _ready() -> void:
 		for i in 25: await get_tree().process_frame
 		await photo("int-" + q[0])
 	jeu.hab.droit()
-	for q in ["vis", "trefle", "traction", "cv2", "ds19", "r5"]:
+	for q in ["vis", "trefle", "traction", "cv2", "ds", "r5"]:
 		if jeu.li.sim.garage.filter(func(x): return x.id == q).is_empty(): print("GARAGE sans ", q); continue
 		g_().auto15 = q
 		jeu.vue_int = false

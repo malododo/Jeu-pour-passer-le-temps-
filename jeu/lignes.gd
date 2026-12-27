@@ -20,6 +20,7 @@ var his: Node
 var dep: Node3D
 var rou: Node3D
 var vol: Node3D
+var cab: Node3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -100,7 +101,9 @@ func _ready() -> void:
 	car.set_script(load("res://carnets.gd"))
 	vol = Node3D.new()
 	vol.set_script(load("res://vols.gd"))
-	for n in [dep, rou, car, vol]:
+	cab = Node3D.new()
+	cab.set_script(load("res://cables.gd"))
+	for n in [dep, rou, car, vol, cab]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -532,6 +535,7 @@ func reprendre() -> void:
 	jeu.monde.degage.clear()
 	re.oublier()
 	vol.vider()
+	for k in cab.fixe.size(): cab._vider(k)
 	rou.reprendre()
 	rail.reprendre()
 	dep.reprendre()

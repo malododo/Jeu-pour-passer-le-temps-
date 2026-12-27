@@ -292,6 +292,8 @@ func fiche_ville() -> void:
 		if n == "" or int(m[5]) > jeu.partie.an() or vus.has(n): continue
 		vus[n] = true
 		M.append(P.tuile(image_lieu(m), n, "", func(): lieu = m; jeu.voir(m[1], m[2], 160.0); ouvrir("fiche_lieu"), false, 44))
+	for c in li.cab.L:
+		if c.t == v.nom and li.cab.ouvert(c): L.append(P.rang(null, c.n, "à toi" if li.cab.a_moi(c) else "concession à vendre", true, func(): cable = c; jeu.voir((c.x + c.x2) * 0.5, (c.z + c.z2) * 0.5, c.L * 1.2 + 90.0); ouvrir("fiche_cable")))
 	if M.size():
 		L.append(P.ligne())
 		L.append(P.titre("À voir (%d)" % M.size()))
@@ -345,6 +347,19 @@ func fiche_depot() -> void:
 		jeu.li.dep.enlever(depot)
 		cadre.fermer()
 		jeu.dire("Dépôt démoli", "bon"), 2)], {"im": P.vignette("d_" + depot.k), "h": 66})
+
+## --- funiculaires et telepheriques ---
+var cable := {}
+func fiche_cable() -> void:
+	var C: Node3D = jeu.li.cab
+	var c := cable
+	var L := [P.kv([["Longueur", P.nb(c.L) + " m"], ["Montée", P.nb(c.h2 - c.h) + " m"], ["Recette moyenne", P.eur(c.prix * 0.011) + " par mois", "po"]])]
+	if C.a_moi(c): L.append(P.note("Cette ligne t’appartient : sa recette arrive chaque mois, plus forte " + ("l’hiver." if c.id in ["auron", "valberg", "isola"] else "l’été.")))
+	else:
+		L.append(P.note("Le concessionnaire vend. La recette sera pour toi chaque mois."))
+		L.append(P.bouton("Acheter, " + P.eur(c.prix), func(): if C.acheter(c): jeu.dire("La concession est à toi", "bon"); fiche_cable(), 1, jeu.partie.g.argent < c.prix))
+	if int(c.fin) > 0: L.append(P.note("Fermeture prévue en %d." % int(c.fin)))
+	cadre.montrer("cable" + c.id, c.n, C.nom_voiture(c), L)
 
 ## --- industries ---
 var industrie := {}
@@ -691,7 +706,7 @@ func compagnie() -> void:
 				for k in K.slice(0, 4): q.append([noms.get(k, "Divers"), P.eur(d[k])])
 				return P.kv(q) if q.size() else P.note("Rien encore cette année.")
 			L = [P.chiffres([[P.eur(g.argent), "en caisse"], [_signe(r), "cette année", "po" if r > 0.5 else "ne" if r < -0.5 else ""], [_signe(r0), "en %d" % (pa.an() - 1), "po" if r0 > 0.5 else "ne" if r0 < -0.5 else ""], [P.eur(g.emprunt), "emprunt à 5 %"]]), P.ligne(),
-				P.rangee([P.large(P.colonne([P.titre("D’où vient l’argent"), ou.call(g.an.plus, {"pax": "Voyageurs", "fret": "Marchandises", "mis": "Missions", "sub": "Aides de l’État", "event": "Événements"})], 7)), P.large(P.colonne([P.titre("Où part l’argent"), ou.call(g.an.moins, {"staff": "Personnel", "energy": "Énergie", "vmaint": "Entretien, véhicules", "track": "Entretien, voies", "stations": "Gares", "stops": "Arrêts", "loan": "Intérêts", "buy": "Achats", "build": "Constructions"})], 7))], 24), P.ligne(),
+				P.rangee([P.large(P.colonne([P.titre("D’où vient l’argent"), ou.call(g.an.plus, {"pax": "Voyageurs", "fret": "Marchandises", "mis": "Missions", "sub": "Aides de l’État", "event": "Événements", "cables": "Funiculaires"})], 7)), P.large(P.colonne([P.titre("Où part l’argent"), ou.call(g.an.moins, {"staff": "Personnel", "energy": "Énergie", "vmaint": "Entretien, véhicules", "track": "Entretien, voies", "stations": "Gares", "stops": "Arrêts", "loan": "Intérêts", "buy": "Achats", "build": "Constructions"})], 7))], 24), P.ligne(),
 				P.op("Remplacer les véhicules usés chaque année", P.choix([[false, "Non"], [true, "Oui"]], g.renouveler, func(v): g.renouveler = v; compagnie())),
 				P.rangee([P.bouton("Emprunter", func(): g.emprunt += 50000.0; g.argent += 50000.0; pa.change.emit(); compagnie(), 2, g.emprunt + 50000 > niv[2]), P.bouton("Rembourser", func(): var v := minf(minf(50000.0, g.emprunt), g.argent); g.emprunt -= v; g.argent -= v; g.rembourse = g.get("rembourse", false) or g.emprunt <= 0; pa.change.emit(); compagnie(), 2, g.emprunt <= 0 or g.argent <= 0)]),
 				P.op("Couleur", P.palette(pa.COULEURS, g.couleur, func(k): g.couleur = k; compagnie()))]

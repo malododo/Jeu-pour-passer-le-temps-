@@ -219,6 +219,11 @@ func toucher(e: Vector2) -> bool:
 		jeu.panneaux.depot = de
 		jeu.panneaux.ouvrir("fiche_depot")
 		return true
+	var ca: Dictionary = li.cab.en(im.x, im.z) if im != Vector3.INF and jeu.dist < 1500.0 else {}
+	if ca.size():
+		jeu.panneaux.cable = ca
+		jeu.panneaux.ouvrir("fiche_cable")
+		return true
 	var v := _vehicule_sous(e)
 	if v.size():
 		jeu.panneaux.vehicule = v
