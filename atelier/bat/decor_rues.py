@@ -63,7 +63,7 @@ rn=lambda k:np.random.default_rng(k)
 # nom : (dessin, demi-taille du solide ou None, rayon au sol)
 F=[('rond0',lambda m:mo.arbre(m,0,0,0,1,rn(1),0),.25,.9),('rond1',lambda m:mo.arbre(m,0,0,0,1,rn(2),0),.25,.9),('rond2',lambda m:mo.arbre(m,0,0,0,1,rn(5),0),.25,.9),('ville0',lambda m:mo.arbre_ville(m,0,0,0,.8,rn(3),0),.3,.9),('ville1',lambda m:mo.arbre_ville(m,0,0,0,.72,rn(7),0),.3,.9),
 ('pin',lambda m:mo.arbre(m,0,0,0,1,rn(4),2),.25,.9),('cypres',lambda m:mo.arbre(m,0,0,0,1,rn(4),1),.25,.7),('petit',lambda m:mo.arbre_ville(m,0,0,0,1,rn(6),3),.25,.8),('palmier0',lambda m:mo.palmier(m,0,0,0,1,rn(1)),.25,.8),('palmier1',lambda m:mo.palmier(m,0,0,0,1.1,rn(9)),.25,.8),('sapin',lambda m:conif(m,0),.25,.9),('peuplier',lambda m:peuplier(m,0),.25,.7),('fruit0',lambda m:fruitier(m,0),.25,.9),('fruit1',lambda m:fruitier(m,1),.25,.9),
-('lampe',lambda m:mo.lampadaire(m,0,0,0,0),.12,.3),('lampe2',lambda m:mo.lampadaire(m,0,0,0,0,0,True),.12,.3),('banc',lambda m:mo.banc(m,0,0,0,0),None,.8),('morris',lambda m:mo.morris(m,0,0,0),.6,.9),('journaux',lambda m:mo.journaux(m,0,0,0,0),.9,1.5)]
+('lampe',lambda m:mo.lampadaire(m,0,0,0,0),None,.3),('lampe2',lambda m:mo.lampadaire(m,0,0,0,0,0,True),None,.3),('banc',lambda m:mo.banc(m,0,0,0,0),None,.8),('morris',lambda m:mo.morris(m,0,0,0),.6,.9),('journaux',lambda m:mo.journaux(m,0,0,0,0),.9,1.5)]
 F+=[('cafe%d'%k,(lambda k:lambda m:mo.terrasse_cafe(m,0,0,0,k,rn(k)))(k),None,1.25) for k in range(4)]+[('etal%d'%k,(lambda k:lambda m:mo.etal(m,0,0,0,0,k,rn(k)))(k),None,1.7) for k in range(4)]+[('massif%d'%k,(lambda k:lambda m:mo.massif(m,0,0,0,1.2,k))(k),None,1.2) for k in range(3)]
 F+=[('haie%d'%k,(lambda k:lambda m:mo.haie(m,k*1.1,0,0,0))(0) if k==0 else (lambda m:mo.haie(m,0,0,0,0,2.2,1.15)),None,.5) for k in range(2)]
 for n,f,k,s,r in(('jardin',jardiniere,3,None,.6),('pot',pot,2,None,.4),('velo',velo,3,None,.7),('lettres',lettres,1,None,.35),('borne',borne,1,None,.2),('wallace',wallace,1,.4,.7),('corbeille',corbeille,1,None,.35),('tonneaux',tonneaux,1,None,.8),('caisses',caisses,2,None,.8),('potager',potager,2,None,2.3),('linge',linge,2,None,1.9),('puits',puits,1,.7,1.1),('bois',bois,1,.6,.9),('charrette',charrette,1,None,1.6),('niche',niche,1,None,.8),('buisson',lambda m,k:(mo.boule(m,0,-.05,0,.85,1.05,(.40,.58,.32,0),11),mo.boule(m,.5,-.05,.3,.6,.8,(.45,.63,.35,0),10)),1,None,.6),('auto',auto_,8,None,1.7)):
@@ -91,6 +91,7 @@ def prep():
         t=J['tab'][int(q[0])][5:]
         if max(t[3]-t[0],t[5]-t[2])<400:E.append([(q[13]+q[1]*u+q[9]*w,q[15]+q[3]*u+q[11]*w) for u,w in((t[0],t[2]),(t[3],t[2]),(t[3],t[5]),(t[0],t[5]))])
     ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);b=np.array([[*pt[int(q[0]):int(q[0]+q[1]),:2].min(0),*pt[int(q[0]):int(q[0]+q[1]),:2].max(0)] if q[1]>1 else [1e9]*4 for q in ro]);z=np.fromfile(O+'/refaits.bin','<f4')[1:].reshape(-1,2)
+    n_=np.load(S+'/nice_sol.npz');G['nice']=n_['vert']|~n_['urb'];G['nob']=np.fromfile(S+'/nice_objets.bin','<f4').reshape(-1,2)
     G.update(V=s['villes'],ind=s['industries'],E=E,p=p,ro=ro,pt=pt,b=b,ZN=z,h=(np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561)*.02).astype('f4'),U=np.fromfile(S+'/urbain.bin','u1').reshape(3072,4096,2),sq=np.fromfile(S+'/parcs.bin','<f4').reshape(-1,3))
 SUD=('pro','azu','mon')
 def ville(i):
@@ -107,8 +108,12 @@ def ville(i):
     for d in G['ind']:
         dx,dz=(d['x'],d['z']) if isinstance(d,dict) else (d[1],d[2])
         if abs(dx-x0)<w/2+80 and abs(dz-z0)<w/2+80:cv2.circle(occ,tuple(int(k) for k in px((dx,dz))),int(74*16*K),1,-1,8,4)
-    cv2.fillPoly(occ,[px(G['ZN'])],1,8,4)
-    X,Z=np.meshgrid(ox+(np.arange(W)+.5)/K,oz+(np.arange(W)+.5)/K);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);occ[hh<1.1]=1;U=cv2.remap(G['U'][:,:,0],(X/8-.5).astype('f4'),(Z/8-.5).astype('f4'),1)>127;DD=(np.hypot(X-x0,Z-z0)/R).astype('f4');del hh
+    nic=v[0]=='Nice';ZM=np.zeros((W,W),'u1');cv2.fillPoly(ZM,[px(G['ZN'])],1,8,4)
+    if not nic:occ|=ZM
+    else:        # Nice a deja ses parcs et son mobilier : on ne remplit que ses places et ses cours vides
+        N_=G['nice'];gx=np.clip(((ox+(np.arange(W)+.5)/K-23440)*2).astype(int),0,N_.shape[1]-1);gz=np.clip(((oz+(np.arange(W)+.5)/K-18080)*2).astype(int),0,N_.shape[0]-1);occ|=((N_[np.ix_(gz,gx)]>0)&(ZM>0)).astype('u1')
+        for q in G['nob']:cv2.circle(occ,tuple(int(a) for a in px(q)),int(1.5*16*K),1,-1,8,4)
+    X,Z=np.meshgrid(ox+(np.arange(W)+.5)/K,oz+(np.arange(W)+.5)/K);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);occ[hh<1.1]=1;U=cv2.remap(G['U'][:,:,0],(X/8-.5).astype('f4'),(Z/8-.5).astype('f4'),1)>127;U|=(ZM>0)&nic;DD=(np.hypot(X-x0,Z-z0)/R).astype('f4');del hh
     dtB=cv2.distanceTransform(1-occ,cv2.DIST_L2,5)/K;dtR=cv2.distanceTransform(1-rue,cv2.DIST_L2,5)/K;pris=np.zeros((W,W),'u1')
     def met(n,x,z,a=0,s=1.,mb=None,mr=.35,ray=None):
         k=ID[n];r=F[k][3]*s if ray is None else ray;c,l=int((x-ox)*K),int((z-oz)*K)
@@ -119,7 +124,7 @@ def ville(i):
     J=lambda*q:q[g.integers(len(q))]
     grand={'azu':('palmier0','palmier1','ville0'),'mon':('palmier0','palmier1'),'pro':('ville0','ville1','ville0','palmier0')}.get(reg,('ville0','ville1'));libre={'azu':('pin','cypres','rond0','palmier0','petit','rond2'),'mon':('pin','palmier0'),'pro':('cypres','pin','rond1','rond2','petit','cypres'),'alp':('sapin','sapin','rond0','fruit0','sapin'),'nor':('fruit0','fruit1','rond0','rond1'),'cen':('rond0','rond1','peuplier','fruit0'),'rho':('rond0','rond2','peuplier','fruit1','cypres')}.get(reg,('rond0','rond1','rond2','fruit0','peuplier'))
     gv=R>=290
-    for r,s,ville_ in L:
+    for r,s,ville_ in ([] if nic else L):
         d=np.diff(s,axis=0);l=np.hypot(*d.T);cu=np.r_[0,np.cumsum(l)];T=cu[-1]
         if T<8:continue
         def at(u):k=min(len(l)-1,max(0,int(np.searchsorted(cu,u))-1));t=d[k]/max(1e-6,l[k]);return s[k]+t*(u-cu[k]),t
@@ -166,8 +171,10 @@ def ville(i):
                 for q in range(6):met('etal%d'%g.integers(4),x+co*(q%3-1)*3.5+si*(q//3)*4.4,z-si*(q%3-1)*3.5+co*(q//3)*4.4,a+(pi if q>2 else 0),1.,1.2,.8,1.6)
             elif e>2.3:met(J(*grand) if g.random()<.6 else 'petit',x,z,a,.8+.35*g.random(),1.9,1.,2.6)
             elif g.random()<.35:met(J('pot0','pot1','jardin0','jardin1','jardin2','banc','velo0','velo1','caisses0','tonneaux',*(('wallace','massif0','massif1','linge0','bois','corbeille','banc','banc')[g.integers(8):][:2])),x,z,a)
-        else:            # jardin, verger ou pelouse
-            q=g.random()
+        else:            # jardin, verger ou pelouse : tout pres des maisons ; au-dela c'est la campagne, avec un arbre de loin en loin
+            q=g.random();lo=dtB[j,c]
+            if lo>13 and g.random()<(.93 if lo>26 else .72):continue
+            if lo>13:q=max(q,.3)
             if e>3.0 and q<.10 and not gv:met('potager%d'%g.integers(2),x,z,a,1.,2.2,1.5)
             elif e>2.4 and q<.12:met('linge%d'%g.integers(2),x,z,a)
             elif q<.16:met(J('puits','bois','niche','charrette','tonneaux','banc','pot0'),x,z,a)

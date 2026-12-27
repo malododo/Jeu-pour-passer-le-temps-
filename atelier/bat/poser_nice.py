@@ -191,6 +191,7 @@ if __name__=='__main__':
                     else:f(m,x-cx,y,z-cz,*a)
                 o.append(range_(*m.fin()) if m.P else o[0]);tn.append(o[-1][1][2]/3)
             PL.append([ecrit(o),cx,cz,0,1,1,1,1,3,0,0,1,1,1,.8,.6,.5,0,0,0])
+    np.array([(q[1],q[2]) for q in ob],'<f4').tofile(S+'/nice_objets.bin')
     ecrit_l={k:ecrit(o) for k,_,_,o in LI};print('lieux',{k:(o[0][1][2]//3,o[1][1][2]//3) for k,_,_,o in LI})
     F.close();print('mobilier',nb,'objets,',len(cel),'carres, triangles',np.mean(tn[0::2]),np.mean(tn[1::2]),'max',max(tn),'Mo en tout',off/1e6)
     # ------------------------------------------------ fichiers du jeu
