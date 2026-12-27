@@ -1398,7 +1398,6 @@ func _ready() -> void:
 				await _libre()
 				await _limites()
 				await _reserve()
-				await _promenade()
 			"retours2":
 				await _cabines()
 				await _tunnels()

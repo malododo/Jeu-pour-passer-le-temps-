@@ -22,6 +22,9 @@ func haut(x: float, z: float) -> float:
 	var cx := clampf(x, 0.0, MW); var cz := clampf(z, 0.0, MD)
 	var d := Vector2(x - cx, z - cz).length()
 	var h: float = R.haut(clampf(_mi(x, MW), 1.0, MW - 1.0), clampf(_mi(z, MD), 1.0, MD - 1.0))
+	# le dernier rang du relief est vide : en mer, la profondeur est lue un peu plus loin du bord
+	var hm: float = R.haut(clampf(_mi(x, MW), 60.0, MW - 60.0), clampf(_mi(z, MD), 60.0, MD - 60.0))
+	if hm < -1.0: h = minf(h, hm)
 	if d < 0.01: return h
 	var s := 0.0
 	for q in [[0, 0], [-260, 0], [260, 0], [0, -260], [0, 260], [-600, 0], [600, 0], [0, -600], [0, 600]]:
