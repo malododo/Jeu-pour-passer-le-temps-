@@ -2176,6 +2176,24 @@ func _tunnels() -> void:
 		print("TUNNEL ", q, " : ", n2, " pas en tunnel, ", n1, " en tranchee, ", P.size(), " entrees, coupes ", jeu.monde.coupes.values().map(func(c): return c.size()))
 		if P.is_empty(): continue
 		faits += 1
+		if faits == 1:
+			# les signaux au bout des quais, en 1900 puis en 1970
+			for y in [1900, 1970]:
+				pa.aller_an(y)
+				jeu.set_process(false)
+				for z in jeu.li.sig.S.slice(-2):
+					var b0: Transform3D = z[0]
+					jeu.voir(b0.origin.x, b0.origin.z, 160.0)
+					jeu.cam.position = b0 * Vector3(4.5, 3.6, -13.0)
+					jeu.cam.look_at(b0 * Vector3(0.6, 3.9, 0))
+					jeu.cam.near = 0.1
+					for k in 60:
+						jeu.monde.suivre(jeu.cam.position)
+						await get_tree().process_frame
+					await photo("signal-%d" % y)
+					print("SIGNAL ", y, " ferme ", jeu.li.sig.ferme(z))
+				jeu.set_process(true)
+				await get_tree().process_frame
 		var i: int = P[0]
 		var av: Vector3 = (L[i + 1] - L[i]).normalized() * (1.0 if E[i + 1] == 2 else -1.0)
 		var o: Vector3 = R._seuil(L[i], L[i + 1], E[i] == 2)
