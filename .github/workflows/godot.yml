@@ -172,6 +172,10 @@ jobs:
             /tmp/deco-*.bin
             /tmp/villes-*.bin
             /tmp/modeles-*.bin
+            /tmp/vehicules-*.bin
+            /tmp/objets-*.bin
+            /tmp/formes-*.bin
+            /tmp/vig-*.bin
             /tmp/maj-code-*.zip
             /tmp/version.json
           prerelease: true

@@ -1,0 +1,31 @@
+name: Reparer la mise a jour
+on: { push: { branches: [godot-reparer] } }
+permissions: { contents: write }
+jobs:
+  reparer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Refaire les fichiers oublies
+        run: |
+          pip install --break-system-packages numpy pillow opencv-python-headless >/dev/null
+          U=https://github.com/${{ github.repository }}/releases/download/essai-godot
+          mkdir -p d /tmp/s; cd d; curl -sfLO $U/decor-index.tar; tar xf decor-index.tar; cp formes.mp4 objets.mp4 /tmp/s/; cd ..
+          cp donnees/tout/vehicules.mp4 /tmp/s/; mkdir -p jeu/donnees; python3 atelier/vignettes.py donnees/vig /tmp/s
+          curl -sfL $U/version.json -o /tmp/v.json
+          python3 - <<'F'
+          import json,hashlib,shutil
+          v=json.load(open('/tmp/v.json'))['gros']
+          for k in ['formes.mp4','objets.mp4','vehicules.mp4','vig.mp4']:
+              h=hashlib.sha256(open('/tmp/s/'+k,'rb').read()).hexdigest();print(k,h==v[k]['sha'])
+              assert h==v[k]['sha'],k
+              shutil.copy('/tmp/s/'+k,'/tmp/'+v[k]['url'])
+          F
+          ls -la /tmp/*.bin
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: essai-godot
+          files: /tmp/*.bin
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
