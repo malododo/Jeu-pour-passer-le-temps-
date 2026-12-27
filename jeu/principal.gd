@@ -122,7 +122,10 @@ func _ready() -> void:
 	mer.mesh = pl
 	mer.position = Vector3(16000, -6, 11000)
 	var mm := StandardMaterial3D.new()
-	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# eclairee comme la mer du dedans : aucune ligne entre les deux
+	mm.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	mm.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mm.roughness = 1.0
 	mm.albedo_color = Color(0.012, 0.13, 0.215).linear_to_srgb()
 	mer.material_override = mm
 	mer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

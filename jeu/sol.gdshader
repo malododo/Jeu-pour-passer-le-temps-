@@ -4,6 +4,13 @@ uniform sampler2D couleurs : source_color, filter_linear_mipmap, repeat_disable;
 // vu de haut : la France entiere, peinte avec ses routes et ses toits
 uniform sampler2D peinture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float haut = 0.0;
+// le pays d'a cote : la meme peinture, refletee a partir du bord ; COLOR y ajoute roche, neige et sable
+uniform float dehors = 0.0;
+vec2 miroir(vec2 p) {
+	vec2 m = vec2(32000.0, 22000.0);
+	p = mod(p, 2.0 * m);
+	return clamp(mix(p, 2.0 * m - p, step(m, p)), vec2(24.0), m - 24.0);
+}
 global uniform float papier;
 uniform vec3 coin = vec3(0.0, 0.0, 256.0);
 // tranchees des voies ferrees : la terre y est ouverte
@@ -63,7 +70,8 @@ void fragment() {
 		float d = length(VERTEX);
 		c += 0.035 * smoothstep(0.55, 0.75, o) * (1.0 - smoothstep(300.0, 1400.0, d));
 	} else {
-		if (haut > 0.5) c = texture(peinture, mp.xz / vec2(32768.0, 24576.0)).rgb;
+		if (dehors > 0.5) c = mix(textureGrad(peinture, miroir(mp.xz) / vec2(32768.0, 24576.0), dFdx(mp.xz) / vec2(32768.0, 24576.0), dFdy(mp.xz) / vec2(32768.0, 24576.0)).rgb, COLOR.rgb, clamp(COLOR.a / 0.28, 0.0, 1.0));
+		else if (haut > 0.5) c = texture(peinture, mp.xz / vec2(32768.0, 24576.0)).rgb;
 		else c = texture(couleurs, ((mp.xz - coin.xy) / coin.z * 127.0 + 0.5) / 128.0).rgb;
 		float d = length(VERTEX);
 		float n = bruit(mp.xz * 0.35) - 0.5;
