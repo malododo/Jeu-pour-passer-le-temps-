@@ -57,6 +57,7 @@ func _plan(a: Dictionary, b: Dictionary) -> Dictionary:
 	var r := {"ok": false, "pourquoi": "", "a": a, "b": b, "prix": 0.0, "long": 0.0, "pont": 0.0}
 	var A := Vector2(a.x, a.z); var B := Vector2(b.x, b.z)
 	if A.distance_to(B) < 24.0: r.pourquoi = "Trop court"; return r
+	for q in [a, b]: if int(q.e) >= 0 and R.haut(q.x, q.z) < 0.3: r.pourquoi = "Une route ne part pas du milieu d’un pont"; return r
 	if A.distance_to(B) > 6000.0: r.pourquoi = "Trop long : fais-la en plusieurs fois"; return r
 	# tout droit si rien ne gene, sinon le meilleur detour
 	var L := PackedVector2Array([A, B])
