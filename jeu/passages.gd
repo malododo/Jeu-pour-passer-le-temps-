@@ -157,6 +157,7 @@ func _arrive(g: Dictionary) -> bool:
 
 ## la distance libre devant quelqu'un qui roule vers une barriere fermee ; 1e9 s'il n'y en a pas
 var fermes := []
+var force = null           # pour les essais
 func libre(p: Vector3, d: Vector3) -> float:
 	var m := 1e9
 	for g in fermes:
@@ -188,7 +189,7 @@ func _process(dt: float) -> void:
 		clic = 0.25
 		fermes.clear()
 		for g in pres:
-			g.ferme = _arrive(g)
+			g.ferme = _arrive(g) if force == null else force
 			if g.ferme: fermes.append(g)
 	if not visible: return
 	var T := {"bras": [], "pied": [], "poids": [], "croix": [], "feu": [], "maison": [], "planches": []}

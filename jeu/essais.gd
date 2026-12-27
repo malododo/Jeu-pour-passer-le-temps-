@@ -1394,6 +1394,9 @@ func _ready() -> void:
 			for i in 20: await get_tree().process_frame
 			jeu.partie.sauver()
 		match suite:
+			"retoursv8":
+				await _rails8()
+				await _ponts8()
 			"retours":
 				await _libre()
 				await _limites()
@@ -2635,3 +2638,122 @@ func _nice() -> void:
 	await attendre()
 	await photo("n12-auto")
 	jeu.carte()
+
+func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
+	jeu.voir(v.x, v.z, 160.0)
+	jeu.set_process(false)
+	jeu.barre.visible = false
+	jeu.cam.position = o
+	jeu.cam.look_at(v)
+	jeu.cam.near = 0.1
+	for k in n:
+		jeu.monde.suivre(o)
+		await get_tree().process_frame
+	await photo(nom)
+	jeu.barre.visible = true
+	jeu.set_process(true)
+
+## V8 : une entree par voie, croisements, passages a niveau, trains qui ne se touchent pas
+func _rails8() -> void:
+	jeu.continuer(4)
+	var pa: Node = jeu.partie
+	var R: Node = jeu.li.rail
+	while not R.pret or not jeu.li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0
+	pa.g.meteo = "clair"
+	jeu.temps.heure = 0.42
+	pa.aller_an(1935)
+	var fait := []
+	for q in [["Nice", "Cannes"], ["Nice", "Menton"], ["Nice", "Grasse"], ["Cannes", "Grasse"], ["Dijon", "Beaune"], ["Dijon", "Besançon"], ["Lyon", "Vienne"], ["Lyon", "Villefranche-sur-Saône"], ["Orléans", "Chartres"], ["Orléans", "Blois"]]:
+		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("RAILS8 inconnu ", q); continue
+		var t0 := Time.get_ticks_msec()
+		var p: Dictionary = R.plan_express(_iv(q[0]), _iv(q[1]), false)
+		if not p.get("ok", false) or not p.has("voie"): print("RAILS8 ", q, " refuse : ", p.get("pourquoi", "")); continue
+		R.construire_express(p)
+		await get_tree().process_frame
+		var V: Dictionary = pa.g.voies[-1]
+		fait.append(q)
+		print("RAILS8 ", q, " entrees ", V.get("ea", -1), " ", V.get("eb", -1), " croise ", p.voie.get("croise", {}), " en ", Time.get_ticks_msec() - t0, " ms")
+	for i in 3: await get_tree().process_frame
+	# deux voies ne se recouvrent jamais : meme sens, moins de trois metres, meme hauteur
+	var mal := 0; var ou := Vector3.ZERO
+	var pts := pa.g.voies.map(func(v): return R.points(v))
+	for i in pts.size(): for j in range(i + 1, pts.size()):
+		var g := {}
+		for q in pts[j]:
+			var c := Vector2i(int(q.x / 12.0), int(q.z / 12.0))
+			if not g.has(c): g[c] = []
+			g[c].append(q)
+		for k in pts[i].size() - 1:
+			var a: Vector3 = pts[i][k]
+			for u in [-1, 0, 1]: for w in [-1, 0, 1]:
+				for b in g.get(Vector2i(int(a.x / 12.0) + u, int(a.z / 12.0) + w), []):
+					if Vector2(a.x - b.x, a.z - b.z).length() < 3.0 and absf(a.y - b.y) < 4.0: mal += 1; ou = a
+	print("RAILS8 recouvrements ", mal, " vers ", ou.round())
+	if mal > 6: print("ECHEC voies empilees ", mal)
+	var X: Node = jeu.li.passages
+	for i in 5: await get_tree().process_frame
+	var hh := []
+	for g in X.P: for r in g.v:
+		var v: Dictionary = pa.g.voies.filter(func(z): return int(z.id) == r[0])[0]
+		hh.append(snappedf(R.point_a({"p": R.points(v), "cum": _cumul(R.points(v))}, r[1]).y - g.p.y, 0.01))
+	print("RAILS8 passages ", X.P.size(), " ecarts de hauteur ", hh)
+	# les entrees de la gare de Nice
+	for g in pa.g.gares.slice(0, 2):
+		var d: Vector2 = R.axe(g)
+		for c in [1, -1]:
+			if R.entrees_prises(g, c).is_empty(): continue
+			var b: Vector3 = R.bout(g, c, 110.0)
+			await _cadrer("v8-gare-%d-%d" % [int(g.id), c], b + Vector3(d.x * c * 70.0, 34.0, d.y * c * 70.0), b)
+	# les passages : ouvert en 1935, puis ferme en 1935, 1950 et 1980
+	var S: Array = X.P.duplicate()
+	S.sort_custom(func(a, b): return a.l > b.l)
+	var no := 0
+	for g in S.slice(0, 3):
+		no += 1
+		for y in [1935, 1980]:
+			pa.aller_an(y)
+			for f in ([false, true] if y == 1935 else [true]):
+				g.bras = 0.0 if f else 1.0
+				X.force = f
+				var o: Vector3 = g.p + g.u * 24.0 + Vector3(-g.u.z, 0, g.u.x) * 5.0 + Vector3(0, 5.0, 0)
+				await _cadrer("v8-pn%d-%d-%s" % [no, y, "ferme" if f else "ouvert"], o, g.p + Vector3(0, 0.8, 0))
+			if y == 1935: await _cadrer("v8-pn%d-haut" % no, g.p + g.u * 26.0 + g.t * 22.0 + Vector3(0, 26, 0), g.p)
+	X.force = null
+
+static func _cumul(p: PackedVector3Array) -> PackedFloat32Array:
+	var c := PackedFloat32Array([0.0])
+	for i in range(1, p.size()): c.append(c[i - 1] + p[i].distance_to(p[i - 1]))
+	return c
+
+## V8 : les autos passent sur les ponts
+func _ponts8() -> void:
+	var T: Node = jeu.trafic
+	for q in [["paris", Vector3(13782, 4.1, 4960), Vector3(13771, 1, 5005)], ["nice", Vector3(23850, 8.2, 18986), Vector3(24006, 9, 18966)], ["ligne", Vector3(21004, 3.8, 8616), Vector3(20888, 1, 8639)], ["mont", Vector3(24324, 49.5, 15954), Vector3(24336, 29, 15786)]]:
+		var c: Vector3 = q[1]; var d: Vector3 = q[2] - q[1]; d.y = 0; d = d.normalized()
+		jeu.voir(c.x, c.z, 150.0)
+		jeu.set_process(false)
+		jeu.barre.visible = false
+		var vus := {}; var ecart := 0.0; var n := 0
+		var o := c - d * 60.0 + Vector3(-d.z, 0, d.x) * 22.0 + Vector3(0, 16, 0)
+		jeu.cam.position = o; jeu.cam.look_at(c); jeu.cam.near = 0.1
+		var photo_ := false
+		for k in 900:
+			if k % 4 == 0: jeu.monde.suivre(o)
+			T.suivre(c, 120.0, 1.0 / 20.0)
+			var ici := 0
+			for i in T.v.size():
+				var a: Dictionary = T.v[i]
+				if a.t < 0: continue
+				if Vector2(a.p.x - c.x, a.p.z - c.z).length() < 22.0:
+					ici += 1
+					vus[i] = true
+			if ici >= 2 and k > 200 and not photo_:
+				photo_ = true
+				await photo("v8-pont-%s" % q[0])
+			if k % 12 == 0: await get_tree().process_frame
+		if not photo_: await photo("v8-pont-%s-vide" % q[0])
+		print("PONTS8 ", q[0], " autos passees au milieu : ", vus.size())
+		jeu.barre.visible = true
+		jeu.set_process(true)
+		await get_tree().process_frame
