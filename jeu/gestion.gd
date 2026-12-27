@@ -154,7 +154,7 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 		gain += minf(vient, float(f.cap) * passages) * billet
 	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
 	if "--photos" in OS.get_cmdline_user_args(): print("  PREV L %d seg %d v %.1f tour %d s passages %.2f cap %d habitants %s billet %.1f cout %d" % [L, seg, sp, tour, passages, f.cap, H.map(func(h): return roundi(h)), billet, cout])
-	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0}
+	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0 * 0.88}
 
 ## --- la reputation, ville par ville : retards, arrets pleins, prix des billets, promesses ---
 func rep(v: int) -> float: return d().get("rep", {}).get(li.villes[v].nom, 50.0) if v >= 0 else 50.0

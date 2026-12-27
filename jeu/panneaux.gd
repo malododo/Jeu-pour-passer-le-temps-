@@ -375,6 +375,7 @@ func fiche_voie() -> void:
 	var ar: float = jeu.partie.g.argent
 	var r: float = R.rayon_de(voie)
 	var L := [P.kv([["Longueur", P.nb(voie.long) + " m"], ["Vitesse limite", "%d km/h" % int(R.VOIES[t][1])], ["Virage le plus serré", "ligne droite" if r > 5000.0 else P.nb(r) + " m"], ["Électrique", "oui" if voie.elec else "non"]])]
+	if voie.get("dort", false): L.append(P.note("Aucun train ne passe : la voie rouille et coûte peu. La rouvrir coûtera %s, dès qu’un train y roulera." % P.eur(R.prix_reveil(voie))))
 	if not voie.elec and jeu.partie.an() >= R.ELEC_AN and not jeu.partie.a(12): L.append(P.note("Voies électriques au niveau 12."))
 	elif not voie.elec and jeu.partie.an() >= R.ELEC_AN: L.append(P.bouton("Électrifier, " + P.eur(R.prix_elec(voie)), func(): R.electrifier(voie); jeu.dire("Voie électrifiée", "bon"); fiche_voie(), 1, ar < R.prix_elec(voie)))
 	for i in range(t + 1, R.VOIES.size()):

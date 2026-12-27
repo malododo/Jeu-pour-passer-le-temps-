@@ -419,6 +419,19 @@ func _chantier() -> void:
 		jeu.cadre.fermer()
 		await get_tree().process_frame
 		await photo("voie-electrique")
+		# la meme voie, sans train depuis deux ans, puis rouverte
+		var vd: Dictionary = li.rail.voies_de(l)[0]
+		var ga: Array = g_().vehicules.duplicate()
+		g_().vehicules = g_().vehicules.filter(func(q): return int(q.ligne) != int(l.id))
+		for i in 24: li.rail.sommeil()
+		await attendre()
+		jeu.cadre.fermer()
+		await get_tree().process_frame
+		await photo("voie-rouille")
+		var dv: bool = vd.get("dort", false)
+		g_().vehicules = ga
+		li.rail.sommeil()
+		print("VOIE dort %s puis %s, remise en etat %.0f" % [dv, vd.dort, li.rail.prix_reveil(vd)])
 		jeu.panneaux.voie = li.rail.voies_de(l)[0]
 		jeu.panneaux.ouvrir("fiche_voie")
 		for i in 5: await get_tree().process_frame

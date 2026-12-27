@@ -181,6 +181,7 @@ func mois() -> void:
 		if l.has("essai") and mo == int(l.essai.fin):
 			var e: float = l.gm - l.essai.g
 			pa.notifier("%s, essai fini : %s%s par mois. Garde ou reviens en arrière dans sa fiche." % [l.nom, "+" if e >= 0.0 else "− ", P.eur(absf(e))], "bon" if e >= 0.0 else "mal")
+	li.rail.sommeil()
 	if SAISONS.has(mo % 12) and mo > 12: pa.notifier(SAISONS[mo % 12])
 	if mo % 12 == 0:
 		noter()

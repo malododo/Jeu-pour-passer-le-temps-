@@ -971,7 +971,9 @@ func _dessiner_voie(v: Dictionary) -> void:
 	trav_ou = Vector3(1e9, 0, 0)
 
 func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary) -> void:
-	var gravier := _c("b29b7c"); var fer := _c("d3d9e0"); var herbe := _c("8fae5d"); var pierre := _c("c9bfa8"); var ombre := _c("a89c86"); var noir := _c("17191b"); var bois := _c("a87452")
+	# une voie sans train depuis deux ans : rails rouilles, herbe dans le ballast
+	var do_: bool = v.get("dort", false)
+	var gravier := _c("98a268" if do_ else "b29b7c"); var fer := _c("a5623c" if do_ else "d3d9e0"); var herbe := _c("8fae5d"); var pierre := _c("c9bfa8"); var ombre := _c("a89c86"); var noir := _c("17191b"); var bois := _c("a87452")
 	var n := p.size()
 	var cum := 0.0
 	for i in range(1, i0 + 1): cum += p[i].distance_to(p[i - 1])
@@ -1173,6 +1175,27 @@ func voies_de(l: Dictionary) -> Array:
 	for i in l.arrets.size() - 1:
 		for q in itineraire(l.arrets[i], l.arrets[i + 1]): if not q[0] in L: L.append(q[0])
 	return L
+## une ligne fermee laisse une trace : la voie s'endort apres deux ans, et se rouvre pour bien moins cher qu'une neuve
+func prix_reveil(v: Dictionary) -> float: return roundf(v.long * float(VOIES[int(v.type)][2]) * 0.15 / 100.0) * 100.0
+func sommeil() -> void:
+	var U := {}
+	for l in pa.g.lignes:
+		if l.get("mode", "route") == "rail" and li.vehicules_de(l.id).size(): for v in voies_de(l): U[int(v.id)] = true
+	for v in pa.g.voies:
+		if U.has(int(v.id)):
+			v.vide = 0
+			if v.get("dort", false):
+				var p := prix_reveil(v)
+				v.dort = false
+				pa.payer(p, "track")
+				pa.notifier("La voie de %s à %s revit : %s de remise en état." % [li.villes[li.ville_en(li.arret(v.a).x, li.arret(v.a).z, 1e9)].nom, li.villes[li.ville_en(li.arret(v.b).x, li.arret(v.b).z, 1e9)].nom, P.eur(p)], "bon")
+				_dessiner_voie(v)
+		elif not v.get("dort", false):
+			v.vide = int(v.get("vide", 0)) + 1
+			if int(v.vide) >= 24:
+				v.dort = true
+				pa.notifier("Aucun train depuis deux ans : la voie de %s rouille. La rouvrir coûtera %s." % [li.villes[li.ville_en(li.arret(v.a).x, li.arret(v.a).z, 1e9)].nom, P.eur(prix_reveil(v))], "mal")
+				_dessiner_voie(v)
 func prix_type(v: Dictionary, t: int) -> float: return roundf(v.long * (VOIES[t][2] - VOIES[int(v.type)][2]) / 100.0) * 100.0
 func renforcer(v: Dictionary, t: int) -> void:
 	pa.payer(prix_type(v, t), "build")
@@ -1237,7 +1260,7 @@ func supprimer_voie(v: Dictionary) -> void:
 func entretien() -> void:
 	# voies, gares, par mois
 	var l := 0.0; var c := 0.0
-	for v in pa.g.voies: l += v.long * (1.6 if v.elec else 1.0) * (1.0 + 0.5 * v.type)
+	for v in pa.g.voies: l += v.long * (0.15 if v.get("dort", false) else 1.0) * (1.6 if v.elec else 1.0) * (1.0 + 0.5 * v.type)
 	for g in pa.g.gares: c += prix_gare(g) * 0.012 / 12.0
 	if l > 0: pa.payer(l * 3.2 / 12.0 * li.ech_mois, "track")
 	if c > 0: pa.payer(c * li.ech_mois, "stations")
