@@ -315,6 +315,23 @@ func photo_libre() -> void:
 	libre.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	libre.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
+## le plan de ton reseau, en image dans la galerie : de la, on le partage comme une photo
+func photo_plan() -> void:
+	cadre.fermer()
+	partie.poser_reglage("plan", true)
+	voir(16000.0, 11000.0, 21000.0)
+	for k in 90: await get_tree().process_frame
+	var ui_: Array = [barre, cadre].filter(func(c): return c.visible)
+	for c in ui_: c.visible = false
+	for k in 3: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	li.car.derniere = get_viewport().get_texture().get_image()
+	li.car.derniere.convert(Image.FORMAT_RGB8)
+	for c in ui_: c.visible = true
+	barre.maj()
+	var h := Time.get_datetime_dict_from_system()
+	li.car._garder("Plan du reseau %02d-%02d %02dh%02dm%02d.jpg" % [h.day, h.month, h.hour, h.minute, h.second], "Plan rangé dans tes photos")
+
 ## tout ce qui recouvre la 3D, cache le temps d'une photo
 func interface_visible() -> Array: return [ui, barre, cadre].filter(func(c): return c.visible)
 func nord() -> void:

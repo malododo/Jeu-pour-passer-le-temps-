@@ -33,6 +33,21 @@ func _process(dt: float) -> void:
 	elif jeu.mode == "poste" and jeu.poste.vitesse() < 0.5: p = jeu.cam.global_position
 	else: return
 	arret(p)
+	if jeu.mode == "auto": _essence(p)
+
+## le plein se fait a l'arret devant une station ; avant les stations, ou loin de tout, un bidon depanne
+var dit := 0
+func _essence(p: Vector3) -> void:
+	var a: Node = jeu.auto
+	if a.plein > 0.9: return
+	for m in li.sim.marques:
+		if not String(m[0]).ends_with("station_service") or int(m[5]) > pa.an() or Vector2(m[1] - p.x, m[2] - p.z).length() > 60.0: continue
+		a.plein = 1.0
+		jeu.dire("Le plein est fait", "bon")
+		return
+	if a.plein < 0.05:
+		a.plein = 0.35
+		jeu.dire("Tu verses ton bidon de secours", "bon")
 ## on est arrete ici : y a-t-il un lieu tout pres ?
 func arret(p: Vector3) -> String:
 	for r in R.size():

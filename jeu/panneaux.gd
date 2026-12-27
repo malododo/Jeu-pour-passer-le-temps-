@@ -94,6 +94,7 @@ func lignes() -> void:
 	L.append(P.ligne())
 	L.append(P.rangee([P.bouton("Nouvelle ligne", jeu.outils.prendre.bind("ligne"), 1, g.arrets.size() < 2), P.bouton("Express", outil_pris.bind("link", 1), 2)]))
 	L.append(P.bouton("Qui veut aller où ?", func(): jeu.voir(jeu.cible.x, jeu.cible.z, maxf(6500.0, jeu.dist)); ouvrir("deplacements"), 2))
+	L.append(P.bouton("Image de mon plan", func(): jeu.photo_plan(), 2, g.lignes.is_empty()))
 	var n: int = g.lignes.size(); var v: int = g.vehicules.size()
 	cadre.montrer("lignes", "Lignes", "%d ligne%s, %d véhicule%s" % [n, "s" if n > 1 else "", v, "s" if v > 1 else ""] if n else "Aucune pour l’instant", L)
 
