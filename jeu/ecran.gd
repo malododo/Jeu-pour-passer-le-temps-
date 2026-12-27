@@ -164,6 +164,27 @@ func _auto(L: float, H: float) -> void:
 		draw_circle(c, 23, ENCRE, true, -1, true)
 		draw_circle(c, 20, VERT, true, -1, true)
 		draw_line(c - uy * (ra + 5), c - uy * (ra - 5), ROUGE, 7, true)
+	# klaxon, phares et clignotants, a portee du pouce
+	var bat: bool = fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.45
+	for q in [["klaxon", 0], ["phares", 1], ["cliD", 2], ["cliG", 3]]:
+		var p := Vector2(218 + (48 if q[1] % 2 else 0), H - 34 - 46 * (q[1] / 2))
+		if q[0] == "cliG": p = Vector2(218, H - 80)
+		if q[0] == "cliD": p = Vector2(266, H - 80)
+		var on: bool = q[0] == "phares" and a.phares or q[0] == "cliG" and a.cligne == 1 and bat or q[0] == "cliD" and a.cligne == -1 and bat
+		_rond(q[0], p, 19)
+		if on: draw_circle(p, 16, OR, true, -1, true)
+		var k := ENCRE if on else CREME
+		match q[0]:
+			"klaxon":
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-9, -3), p + Vector2(-3, -3), p + Vector2(5, -8), p + Vector2(5, 8), p + Vector2(-3, 3), p + Vector2(-9, 3)]), k)
+				draw_arc(p + Vector2(4, 0), 7, -0.8, 0.8, 8, k, 1.8, true)
+			"phares":
+				draw_arc(p + Vector2(1, 0), 7, -PI / 2, PI / 2, 14, k, 2.2, true)
+				draw_line(p + Vector2(1, -7), p + Vector2(1, 7), k, 2.2, true)
+				for y in [-5, 0, 5]: draw_line(p + Vector2(-9, y + 1.5), p + Vector2(-3, y), k, 1.8, true)
+			_:
+				var s := 1.0 if q[0] == "cliD" else -1.0
+				draw_colored_polygon(PackedVector2Array([p + Vector2(10 * s, 0), p + Vector2(0, -8), p + Vector2(0, -3), p + Vector2(-9 * s, -3), p + Vector2(-9 * s, 3), p + Vector2(0, 3), p + Vector2(0, 8)]), k)
 	# levier D N R
 	var lv := Rect2(L - 178, H - 226, 144, 42)
 	_boite(lv, VERT, 21, ENCRE, 2)
@@ -393,7 +414,7 @@ func _conduite() -> void:
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["carte", "vue", "relever", "traits", "mD", "mN", "mR"]:
+			for id in ["carte", "vue", "relever", "traits", "mD", "mN", "mR", "klaxon", "phares", "cliG", "cliD"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
@@ -431,6 +452,10 @@ func _action(id: String) -> void:
 			jeu.partie.poser_reglage("traits", not jeu.traits_v)
 			jeu.regler_traits(not jeu.traits_v)
 		"vue": jeu.vue_int = not jeu.vue_int
+		"klaxon": jeu.sons.jouer("klaxon")
+		"phares": jeu.auto.allumer(not jeu.auto.phares)
+		"cliG": jeu.auto.cligne = 0 if jeu.auto.cligne == 1 else 1
+		"cliD": jeu.auto.cligne = 0 if jeu.auto.cligne == -1 else -1
 		"mD": if jeu.auto.vitesse() > -2.0: jeu.auto.marche = 1
 		"mN": jeu.auto.marche = 0
 		"mR": if jeu.auto.vitesse() < 2.0: jeu.auto.marche = -1

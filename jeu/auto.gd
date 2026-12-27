@@ -34,6 +34,7 @@ func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 	max_contacts_reported = 4
 	corps.rotation.y = -PI / 2
 	add_child(corps)
+	_feux(ab)
 	var f := BoxShape3D.new()
 	f.size = Vector3(ab.size.z * 0.96, ab.size.y * 0.55, ab.size.x * 0.97)
 	var c := CollisionShape3D.new()
@@ -55,6 +56,50 @@ func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 		w.use_as_steering = q.z > 0
 		w.use_as_traction = q.z > 0
 		add_child(w)
+
+## phares et clignotants
+var phares := false
+var cligne := 0            # 1 a gauche, -1 a droite
+var tourne := false
+var feux := []
+var lampe: SpotLight3D
+func _feux(ab: AABB) -> void:
+	for q in [[1, 1], [-1, 1], [1, -1], [-1, -1]]:
+		var m := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = 0.075; s.height = 0.15; s.radial_segments = 10; s.rings = 5
+		m.mesh = s
+		var ma := StandardMaterial3D.new()
+		ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ma.albedo_color = Color("ff9a2e")
+		m.material_override = ma
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.position = Vector3(q[0] * (ab.size.z * 0.5 - 0.10), 0.68, q[1] * (ab.size.x * 0.5 - 0.02))
+		m.visible = false
+		add_child(m)
+		feux.append([m, q[0]])
+	lampe = SpotLight3D.new()
+	lampe.position = Vector3(0, 0.75, ab.size.x * 0.5)
+	lampe.rotation = Vector3(-0.10, PI, 0)
+	lampe.spot_range = 46.0
+	lampe.spot_angle = 34.0
+	lampe.spot_attenuation = 0.8
+	lampe.light_color = Color("ffe9b8")
+	lampe.light_energy = 5.0
+	lampe.shadow_enabled = false
+	lampe.visible = false
+	add_child(lampe)
+func allumer(v: bool) -> void:
+	phares = v
+	lampe.visible = v
+func _process(_dt: float) -> void:
+	if lampe == null: return
+	var bat := fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.45
+	for f in feux: f[0].visible = cligne == f[1] and bat
+	# le clignotant s'arrete tout seul apres le virage
+	if cligne:
+		if absf(volant) > 0.35 and signf(volant) == -float(cligne): tourne = true
+		elif tourne and absf(volant) < 0.08: tourne = false; cligne = 0
 
 func vitesse() -> float:
 	return linear_velocity.dot(global_basis.z)

@@ -922,7 +922,7 @@ func _circulation() -> void:
 				vit += q.v
 				if q.v < 0.3: arret += 1
 				if q.cb.size(): tour += 1
-				if der.has(i) and der[i].distance_to(q.p) > 1.2 and der[i].distance_to(q.p) < 60.0:
+				if der.has(i) and der[i].distance_to(q.p) > 1.2 and der[i].distance_to(q.p) < 60.0 and (tr._vue(q.p, jeu.auto) or tr._vue(der[i], jeu.auto) or not jeu.auto):
 					saut += 1
 					if saut < 6: print("  saut de %.1f m : %s -> %s, rue %d repere %.1f/%d sens %d, virage %s, avant %s" % [der[i].distance_to(q.p), der[i].round(), q.p.round(), q.t, q.s, tr.traits[q.t].size(), q.d, q.cb.size() > 0, av.get(i)])
 				av[i] = [q.t, snappedf(q.s, 0.1), q.d, q.cb.size() > 0, q.suite]
