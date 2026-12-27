@@ -1,0 +1,48 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 136 images, 15562 ms : carte true, maisons 0, decor 0, tuiles 358, manque 0
+ROUTES 32 construites sur 58, 21792 m, pire calcul 1373 ms, reliees au reseau 32 ; refus { "Trop court": 1, "Des maisons ou un monument bloquent la route": 15, "Pente trop forte pour une route": 8, "Une route passe déjà par là": 2 }
+CHANTIER train true 
+QUATRE VOIES possible false
+ELECTRIQUE Ligne 1 : 2 arrets, 9517 m, passage 10 min, voyageurs 16, attendent 3392, bilan -34055, argent 85139502 etats [""]
+VOIE dort true puis false, remise en etat 241700
+AVION dc3 : 14861 m, calcul 5 ms, au plus bas a 72 m du sol
+AVION caravelle : 14861 m, calcul 5 ms, au plus bas a 72 m du sol
+AVION a300 : 14861 m, calcul 5 ms, au plus bas a 72 m du sol
+AVION concorde : 23324 m, calcul 8 ms, au plus bas a 72 m du sol
+AVION biplan : 14861 m, calcul 5 ms, au plus bas a 72 m du sol
+CABLE montmartre 1912 Funiculaire à eau de Montmartre : sol au-dessus de la voie de 0.3 m au pire
+CABLE cote 1912 Funiculaire électrique de la Côte : sol au-dessus de la voie de 0.0 m au pire
+CABLE grasse 1912 Funiculaire de Grasse : sol au-dessus de la voie de 0.0 m au pire
+CABLE turbie 1912 Crémaillère de La Turbie : sol au-dessus de la voie de 0.0 m au pire
+CABLE montmartre 1960 Funiculaire électrique de 1935 : sol au-dessus de la voie de 0.3 m au pire
+CABLE faron 1960 Téléphérique du mont Faron : sol au-dessus de la voie de 0.0 m au pire
+CABLE auron 1960 Téléphérique de Las Donnas : sol au-dessus de la voie de 0.0 m au pire
+CABLE valberg 1960 Télésiège à une place : sol au-dessus de la voie de 0.0 m au pire
+CABLE montmartre 1996 Cabine panoramique de 1991 : sol au-dessus de la voie de 0.3 m au pire
+CABLE faron 1996 Téléphérique du Faron, cabine de 1987 : sol au-dessus de la voie de 0.0 m au pire
+CABLE auron 1996 Grande cabine d’Auron : sol au-dessus de la voie de 0.0 m au pire
+CABLE valberg 1996 Télésiège à quatre places : sol au-dessus de la voie de 0.0 m au pire
+CABLE isola 1996 Télécabine à huit places : sol au-dessus de la voie de 0.0 m au pire
+FIN DES ESSAIS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 1826 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 2193 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 3235 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 1826 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 2193 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 2193 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 824 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 4386 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+corrupted size vs. prev_size while consolidating
+Aborted (core dumped)
+SORTIE 134
