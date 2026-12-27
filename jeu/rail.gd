@@ -211,29 +211,101 @@ func tracer(A: Dictionary, B: Dictionary, type := 0) -> Dictionary:
 			if meilleur.ok: return meilleur
 	return meilleur
 
+## sort de la gare tout droit, puis tourne jusqu'a regarder l'arrivee
+func _arc(p: Vector2, h: Vector2, b: Vector2) -> PackedVector2Array:
+	var best := PackedVector2Array()
+	for r: float in [170.0, 120.0, 85.0, 60.0]:
+		for s: float in [-1.0, 1.0]:
+			var c := p; var u := h; var tot := 0.0
+			var o := PackedVector2Array()
+			var ok := true
+			while o.size() < 150:
+				if o.size() >= 2 and u.dot((b - c).normalized()) > 0.94: break
+				if o.size():
+					u = u.rotated(PAS / r * s)
+					tot += PAS / r
+				if tot > 4.2: ok = false; break
+				c += u * PAS
+				var n := Vector2(-u.y, u.x) * 5.0
+				if (drap(c.x, c.y) | drap(c.x + n.x, c.y + n.y) | drap(c.x - n.x, c.y - n.y)) & 1: ok = false; break
+				o.append(c)
+			if ok and o.size() < 150 and (best.is_empty() or o.size() < best.size()): best = o
+		if best.size(): break
+	return best
+
+## le trace ne traverse pas les deux gares, meme pas encore posees
+func _alourdir(g: Dictionary, L: Array) -> void:
+	var d := axe(g); var c := Vector2(-d.y, d.x); var dm := demi(g)
+	var vu := {}
+	for u in range(-140, 141, 8):
+		var w := -14.0 if absi(u) > 64 else -dm - 14.0
+		while w <= (14.0 if absi(u) > 64 else dm + 44.0):
+			var q := Vector2i(clampi(int((g.x + d.x * u + c.x * w) / 24.0), 0, CW - 1), clampi(int((g.z + d.y * u + c.y * w) / 24.0), 0, CH - 1))
+			w += 8.0
+			if vu.has(q): continue
+			vu[q] = true
+			L.append([q, grille.get_point_weight_scale(q)])
+			grille.set_point_weight_scale(q, 400.0)
+
+## courbe souple comme une regle d'acier, du plus grossier au plus fin, sans entrer dans une maison
+func _assouplir(L: PackedVector2Array, debut: int) -> PackedVector2Array:
+	const PS := [96.0, 48.0, 24.0, 12.0]
+	for e in range(debut, 4):
+		L = _regulier(L, PS[e])
+		var pin := 4 if e == 3 else 2
+		var n := L.size()
+		for it in 60:
+			var te := 0.5 if e == debut and it < 15 else 0.0
+			var N := L.duplicate()
+			for i in range(pin, n - pin):
+				var m := (L[i - 1] + L[i + 1]) * 0.5
+				var q := ((L[i - 1] + L[i + 1]) * 4.0 - L[i - 2] - L[i + 2]) / 6.0
+				q = L[i] * 0.4 + q.lerp(m, te) * 0.6
+				var o := drap(q.x, q.y) & 1
+				var k: float = 12.0 / PS[e]
+				while k < 1.0 and not o:
+					var x := q.lerp(L[i - 1], k); var y := q.lerp(L[i + 1], k)
+					o |= (drap(x.x, x.y) | drap(y.x, y.y)) & 1
+					k += 12.0 / PS[e]
+				if not o or drap(L[i].x, L[i].y) & 1: N[i] = q
+			L = N
+	return L
+
+func _rayon(L: PackedVector2Array) -> float:
+	var r := 1e9
+	for i in range(2, L.size() - 2):
+		var t := absf((L[i] - L[i - 2]).angle_to(L[i + 2] - L[i]))
+		if t > 0.01: r = minf(r, L[i].distance_to(L[i - 2]) / t)
+	return r
+
 func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dictionary:
 	var a0 := bout(A, ca); var b0 := bout(B, cb)
-	var a1 := bout(A, ca, LONG / 2.0 + GORGE + 48.0); var b1 := bout(B, cb, LONG / 2.0 + GORGE + 48.0)
+	var U := _arc(Vector2(a0.x, a0.z), axe(A) * ca, Vector2(b0.x, b0.z))
+	var V := _arc(Vector2(b0.x, b0.z), axe(B) * cb, Vector2(a0.x, a0.z))
+	if U.is_empty() or V.is_empty(): return {"ok": false, "pourquoi": "Pas de place pour sortir de la gare"}
 	verrou.lock()
-	var ids := grille.get_id_path(Vector2i(int(a1.x / 24.0), int(a1.z / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)), Vector2i(int(b1.x / 24.0), int(b1.z / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)))
+	var P0 := []
+	_alourdir(A, P0); _alourdir(B, P0)
+	var ids := grille.get_id_path(Vector2i(int(U[-1].x / 24.0), int(U[-1].y / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)), Vector2i(int(V[-1].x / 24.0), int(V[-1].y / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)))
+	P0.reverse()
+	for q in P0: grille.set_point_weight_scale(q[0], q[1])
 	verrou.unlock()
 	if ids.is_empty(): return {"ok": false, "pourquoi": "Aucun passage trouvé entre ces gares"}
-	var L := PackedVector2Array([Vector2(a0.x, a0.z), Vector2(a1.x, a1.z)])
-	for k in range(2, ids.size() - 2): L.append(Vector2(ids[k].x * 24.0 + 12.0, ids[k].y * 24.0 + 12.0))
-	L.append(Vector2(b1.x, b1.z)); L.append(Vector2(b0.x, b0.z))
-	L = _regulier(L)
-	# la ligne s'assouplit, sans entrer dans une maison
-	for tour in 3:
-		for it in 70:
-			var N := L.duplicate()
-			for i in range(4, L.size() - 4):
-				# lissage sans retrait : la courbe s'ouvre au lieu de se froisser
-				var m := (L[i - 1] + L[i + 1]) * 0.5
-				var g := (L[i - 2] + L[i + 2]) * 0.5
-				var q := L[i].lerp(m.lerp(g, 0.5), 0.8)
-				if not drap(q.x, q.y) & 1 or drap(L[i].x, L[i].y) & 1: N[i] = q
-			L = N
-		L = _regulier(L)
+	var L := PackedVector2Array([Vector2(a0.x, a0.z)])
+	L.append_array(U)
+	for k in range(3, ids.size() - 3): L.append(Vector2(ids[k].x * 24.0 + 12.0, ids[k].y * 24.0 + 12.0))
+	V.reverse()
+	L.append_array(V)
+	L.append(Vector2(b0.x, b0.z))
+	var brut := L
+	L = _assouplir(brut, 0)
+	var mur := 0
+	for i in range(1, L.size() - 1): mur += drap(L[i].x, L[i].y) & 1
+	if mur > 1 or _rayon(L) < 40.0:
+		var L2 := _assouplir(brut, 1)
+		var mur2 := 0
+		for i in range(1, L2.size() - 1): mur2 += drap(L2[i].x, L2[i].y) & 1
+		if mur2 < mur or mur2 == mur and _rayon(L2) > _rayon(L): L = L2
 	var n := L.size()
 	if n < 12: return {"ok": false, "pourquoi": "Les deux gares sont trop proches"}
 	var maisons := 0
@@ -252,16 +324,14 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		prix += l * tab[2]
 		if e > 5.0: prix += l * PONT; pont += l
 		elif e < -3.0: prix += l * TUNNEL; tun += l
-	for i in range(2, n - 2):
-		var t := absf((L[i] - L[i - 2]).angle_to(L[i + 2] - L[i]))
-		if t > 0.01: rm = minf(rm, L[i].distance_to(L[i - 2]) / t)
+	rm = _rayon(L)
 	return {"ok": true, "pourquoi": "", "pts": o, "prix": roundf(prix / 100.0) * 100.0, "pont": pont, "tunnel": tun, "rayon": rm, "ca": ca, "cb": cb, "type": type, "long": n * PAS}
 
-func _regulier(L: PackedVector2Array) -> PackedVector2Array:
-	# un point tous les 12 m environ
+func _regulier(L: PackedVector2Array, ecart := PAS) -> PackedVector2Array:
+	# des points a ecart regulier
 	var t := 0.0
 	for i in range(1, L.size()): t += L[i].distance_to(L[i - 1])
-	var n := maxi(2, roundi(t / PAS))
+	var n := maxi(2, roundi(t / ecart))
 	var pas := t / n
 	var o := PackedVector2Array([L[0]])
 	var reste := pas
@@ -423,7 +493,7 @@ func _meilleur_couple(U: Array, V: Array) -> Dictionary:
 				r.pourquoi = "Ces deux lieux sont trop proches pour le train"
 				continue
 			n += 1
-			if n > 14: return r
+			if n > 6: return r
 			var v := tracer(a, b, 1 if pa.an() >= 1920 else 0)
 			if not v.ok:
 				if not r.ok: r.pourquoi = v.pourquoi
@@ -432,7 +502,7 @@ func _meilleur_couple(U: Array, V: Array) -> Dictionary:
 			if s < bs:
 				bs = s
 				r = {"ok": true, "gares": [a, b], "voie": v}
-			if r.ok and r.voie.rayon > 90.0: return r
+			if r.ok and r.voie.rayon > 75.0: return r
 	return r
 
 func plan_express(ia: int, ib: int) -> Dictionary:

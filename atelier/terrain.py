@@ -2,6 +2,12 @@
 import numpy as np,json,cv2,sys
 from PIL import Image
 R,O=sys.argv[1:3];a=np.fromfile(R,'<u2').reshape(3072,4096);h=(a>>3).astype('u2');f=(a&3).astype('u2')
+# grands lieux du jeu d'origine : aeroports, triages, lotissements... rien ne se construit dessus
+G={'aero':240,'triage':140,'corons':60,'citejardin':80,'versailles':130,'hortillonnages':80,'maraicher':60,'lac':90,'chantier_naval':90,'commercial':70,'entrepots':60,'ateliers':60,'usine_camions':90,'falaises':60,'stade':60,'chateau_royal':70,'citadelle':70,'chateau_caen':80,'cimetiere':42}
+for m in json.load(open(O+'/sim.json'))['marques']:
+    r=G.get(m[0].split('~')[0].split('_')[0] if m[0].startswith('aero') else m[0].split('~')[0])
+    if r:
+        i0,i1,j0,j1=[int(q) for q in((m[1]-r)/8,(m[1]+r)/8+2,(m[2]-r)/8,(m[2]+r)/8+2)];Z,X=np.mgrid[max(0,j0):j1,max(0,i0):i1]*8;f[max(0,j0):j1,max(0,i0):i1][np.hypot(X-m[1],Z-m[2])<r]|=1
 v=h<<2|f;Image.fromarray(np.stack([(v>>8).astype('u1'),(v&255).astype('u1')],-1),'LA').save('/tmp/t.png');open(O+'/terrain.bin','wb').write(open('/tmp/t.png','rb').read())
 H=h.astype('f4')/8-16;c=3;n,m=1024,1365;H3=H[:n*c,:m*c].reshape(n,c,m,c);mo=H3.mean((1,3));gz,gx=np.gradient(cv2.GaussianBlur(mo,(0,0),1.2),24);pe=np.hypot(gx,gz)
 bat=(f&1)[:n*c,:m*c].reshape(n,c,m,c).mean((1,3));rue=((f>>1)&1)[:n*c,:m*c].reshape(n,c,m,c).mean((1,3));eau=(H3<.4).mean((1,3))

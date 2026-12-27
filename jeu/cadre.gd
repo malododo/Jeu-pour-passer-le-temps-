@@ -57,7 +57,10 @@ func montrer(id: String, titre: String, sous: String, L: Array, opt := {}) -> vo
 	else:
 		var tl := P.texte(titre, 14, 2, P.C)
 		tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nom = P.colonne([tl, P.texte(sous, 11.5, 0, Color("ccd6cc")) if sous else null], 0)
+		var ts_: Label = P.texte(sous, 11.5, 0, Color("ccd6cc")) if sous else null
+		# un nom trop long se coupe : il n'elargit jamais le cadre
+		if ts_: ts_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nom = P.colonne([tl, ts_], 0)
 		nom.alignment = BoxContainer.ALIGNMENT_CENTER
 	P.large(nom)
 	var h := P.rangee([o.get("devant"), nom], 8)

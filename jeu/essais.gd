@@ -13,6 +13,9 @@ func attendre() -> void:
 	for i in 4: await get_tree().process_frame
 
 func photo(nom: String) -> void:
+	if nom.begins_with("ui-") and jeu.cadre.visible and is_instance_valid(jeu.cadre.boite):
+		var r: Rect2 = jeu.cadre.boite.get_global_rect()
+		if not jeu.cadre.grand() and r.size.x > 246.0 or r.end.x > jeu.ui.size.x + 1.0 or r.end.y > jeu.ui.size.y + 1.0: print("CADRE DEBORDE ", nom, " ", r, " ecran ", jeu.ui.size)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("/tmp/photos/%s.jpg" % nom, 0.9)
 	print("PHOTO %s : %d triangles de sol et maisons, dessins %d, primitives %d, memoire video %.0f Mo" % [nom, jeu.monde.triangles(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0])
@@ -165,8 +168,13 @@ func _transports() -> void:
 	await photo("ui-arret")
 	jeu.cadre.fermer()
 	# les bus de pres, sur leur rue
-	for q in [["bus-1", 60.0, 0.4], ["bus-2", 190.0, 0.4], ["bus-3", 900.0, 0.0]]:
+	for q in [["bus-1", 45.0, 0.0], ["bus-2", 120.0, 0.6], ["bus-3", 900.0, 0.0]]:
+		for i in 600:
+			jeu.li._avancer(g.vehicules[0], 0.05)
+			if i > 150 and jeu.li.vif[g.vehicules[0].id].etat == "route": break
 		var o: Array = jeu.li.position_de(g.vehicules[0])
+		q[2] = PI / 2 - atan2(o[1].x, o[1].z) + q[2]
+		print("BUS ", o, " ", jeu.li.vif[g.vehicules[0].id].etat)
 		jeu.cible = o[0]
 		jeu.dist = q[1]
 		jeu.lacet = q[2]
@@ -187,7 +195,7 @@ func _meilleur_fret() -> Array:
 		for o in jeu.li.ind.L:
 			if not jeu.li.ind.regle(i).get("prod", "-") in jeu.li.ind.regle(o).get("acc", []): continue
 			var d := Vector2(i.x - o.x, i.z - o.z).length()
-			if d < bd: bd = d; b = [i, o]
+			if d < bd and d > 1500.0: bd = d; b = [i, o]
 	return b
 
 func _trains() -> void:
@@ -373,7 +381,8 @@ func _reseau() -> void:
 	jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
 	jeu.partie.g.argent = 5e7
 	jeu.li.reprendre()
-	var pf: Dictionary = jeu.li.rail.plan_fret(F[0], F[1])
+	var pf: Dictionary = jeu.li.rail.plan_fret(F[0], F[1]) if F.size() else {"ok": false, "pourquoi": "aucun client"}
+	if F.is_empty(): print("FRET aucun client")
 	print("FRET ", pf.get("noms"), " ", pf.ok, " ", pf.pourquoi)
 	if pf.ok:
 		var l: Dictionary = jeu.li.rail.construire_express(pf)

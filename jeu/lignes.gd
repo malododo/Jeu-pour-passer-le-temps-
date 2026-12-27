@@ -823,6 +823,8 @@ func servie(nom: String) -> bool:
 ## --- liaison express : une ville, ou deux villes ---
 func _arrets_pour(t: Dictionary, cibles: Array, pris: Array) -> Array:
 	var o := []
+	# dans un village, les arrets sont plus proches et plus pres du bout des rues
+	var ec := 115.0 if t.Rs > 260.0 else 80.0
 	for c in cibles:
 		var ex := {}
 		var bd := 150.0
@@ -838,8 +840,8 @@ func _arrets_pour(t: Dictionary, cibles: Array, pris: Array) -> Array:
 			var loin := true
 			for a in pris + pa.g.arrets:
 				var p: Vector3 = a.p if a.has("p") else Vector3(a.x, 0, a.z)
-				if Vector2(p.x - q.p.x, p.z - q.p.z).length() < 115.0: loin = false
-			if loin and Vector2(q.p.x - t.x, q.p.z - t.z).length() < t.Rs * 1.25:
+				if Vector2(p.x - q.p.x, p.z - q.p.z).length() < ec: loin = false
+			if loin and Vector2(q.p.x - t.x, q.p.z - t.z).length() < maxf(t.Rs * 1.25, 160.0):
 				o.append(q); pris.append(q)
 				break
 	return o
@@ -850,7 +852,7 @@ func plan_express(ia: int, ib: int) -> Dictionary:
 	var S := []
 	if ia == ib:
 		var n := 8 if A.rang <= 1 else 5 if A.rang == 2 else 3
-		var rr := minf(A.Rs * 0.45, n * 200.0 / TAU)
+		var rr := maxf(minf(A.Rs * 0.45, n * 200.0 / TAU), 75.0)
 		var C := [Vector2(A.x, A.z)]
 		for k in n: C.append(Vector2(A.x + cos(TAU * k / n) * rr, A.z + sin(TAU * k / n) * rr))
 		S = _arrets_pour(A, C, pr)
