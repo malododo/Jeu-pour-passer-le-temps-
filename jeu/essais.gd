@@ -232,6 +232,60 @@ func _lecons() -> void:
 	print("LECONS etape ", le.n(), " visible ", le.visible)
 	g_().lecon = 99
 
+## le plan de reseau vu de tres loin, le chef de ligne et le grand texte
+func _plan_chef() -> void:
+	var li: Node3D = jeu.li
+	var L0: Array = g_().lignes.duplicate(); var ar: float = g_().argent
+	var ids := {}
+	for n in ["Paris", "Rouen", "Reims", "Lyon", "Marseille", "Nice", "Orléans", "Tours", "Grenoble", "Dijon", "Toulon", "Le Havre", "Avignon"]:
+		var i := _iv(n)
+		if i < 0: continue
+		var q: Dictionary = li.re.accrocher(li.villes[i].x, li.villes[i].z, 200.0)
+		if q.size(): ids[n] = int(li.poser_arret(q, true).id)
+	for c in [["Le Havre", "Rouen", "Paris"], ["Paris", "Lyon", "Marseille"], ["Paris", "Lyon", "Grenoble"], ["Tours", "Orléans", "Paris", "Reims"], ["Marseille", "Toulon", "Nice"]]:
+		var S: Array = c.filter(func(n): return ids.has(n)).map(func(n): return ids[n])
+		if S.size() > 1: li.nouvelle_ligne(S)
+	jeu.cadre.fermer()
+	jeu.cible = Vector3(15500, 0, 9500); jeu.dist = 17000.0; jeu.lacet = 0.0
+	await attendre()
+	for i in 12: await get_tree().process_frame
+	await photo("ui-plan")
+	print("PLAN lignes ", jeu.ui.plan.traits_.size(), " villes ", jeu.ui.plan.villes.size(), " visible ", jeu.ui.plan_vu)
+	# le chef : une ligne debordee gagne un vehicule, une ligne vide en perd un
+	var l: Dictionary = L0[0]
+	g_().argent = 9e6
+	l.chef = true
+	for v in li.vehicules_de(l.id): v.an = li.pa.an()
+	for i in l.arrets: li.arret(i).pax = 400.0
+	var n0: int = li.vehicules_de(l.id).size()
+	li._chef(l)
+	var n1: int = li.vehicules_de(l.id).size()
+	for i in l.arrets: li.arret(i).pax = 0.0
+	for v in li.vehicules_de(l.id): v.q = 0.0; v.gain = -500.0
+	l.gain = -900.0; l.chef_q = 0.0; l.chef_m = 0
+	li._chef(l)
+	print("CHEF vehicules %d puis %d puis %d" % [n0, n1, li.vehicules_de(l.id).size()])
+	jeu.panneaux.ligne = l; jeu.panneaux.vue_l = "v"
+	jeu.panneaux.ouvrir("fiche_ligne")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-chef")
+	jeu.appliquer("txt", 1.2)
+	jeu.panneaux.vue_l = "b"
+	jeu.panneaux.ouvrir("fiche_ligne")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-texte-grand")
+	jeu.panneaux.onglet_re = "cf"
+	jeu.panneaux.ouvrir("reglages")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-texte-reglages")
+	jeu.panneaux.ouvrir("compagnie")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-texte-compagnie")
+	jeu.appliquer("txt", 1.0)
+	jeu.cadre.fermer()
+	for x in g_().lignes.duplicate(): if not x in L0: li.supprimer_ligne(x)
+	g_().argent = ar
+
 ## les vingt histoires de villes : chaque lieu existe, chaque etape se calcule
 func _maires() -> void:
 	var ma: Node = jeu.li.mai
@@ -692,6 +746,7 @@ func _transports() -> void:
 	await _sponsors()
 	await _maires()
 	await _lecons()
+	await _plan_chef()
 	jeu.partie.sauver()
 	jeu.panneaux.parties()
 	for i in 5: await get_tree().process_frame

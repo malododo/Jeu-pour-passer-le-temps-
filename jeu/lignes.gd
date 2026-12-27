@@ -919,6 +919,7 @@ func mois() -> void:
 		var c := couv[t]
 		pop[t] = minf(_plein(t) * 0.98, pop[t] * (1.0015 + 0.0065 * c) + 2.0) if c > 0.02 else minf(_plein(t) * 0.98, pop[t] * 1.001)
 	if pa.g.get("directeurs", false): _directeur()
+	for l in pa.g.lignes.duplicate(): if l.get("chef", false): _chef(l)
 	var c := 0.0
 	var d: Dictionary = sim.diff[int(pa.g.diff)]
 	var remise := {}
@@ -945,6 +946,38 @@ func mois() -> void:
 			o.gain = 0.0
 		for v in sim.rveh:
 			if int(v.y) == pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg"): pa.notifier("Nouveau véhicule : " + v.n, "bon")
+
+## le chef de ligne : il renouvelle, ajoute ou retire un vehicule, un geste par mois au plus, et garde toujours une reserve
+func _chef(l: Dictionary) -> void:
+	var vs := vehicules_de(l.id)
+	if vs.is_empty(): return
+	var nom := String(l.nom).trim_prefix("Ligne ")
+	for v in vs:
+		if vie.age(v) >= vie.duree(v) and pa.g.argent > vie.prix_neuf(v) * 2.0 and vie.renouveler(v):
+			pa.notifier("Le chef de la ligne %s remplace %s" % [nom, v.nom], "bon")
+			return
+	var att := 0.0; var pl := 0.0; var q := 0.0; var cap := 0.0
+	for i in l.arrets:
+		var a := arret(i)
+		if a.size(): att += a.pax; pl += places(a)
+	for v in vs: q += v.q; cap += cap_de(v)
+	l.chef_q = lerpf(l.get("chef_q", 0.5), q / maxf(1.0, cap), 0.3)      # le remplissage se juge sur plusieurs mois
+	if int(pa.g.mois) < int(l.get("chef_m", 0)): return
+	var fer: bool = l.get("mode", "route") == "rail"
+	if att / maxf(1.0, pl) > 0.6 and vs.size() < l.arrets.size() * 2 and (not fer or rail.place_pour(l)):
+		var v: Dictionary = vs[-1]
+		var id: String = "" if fer else vie.modele_neuf(v)
+		var prix: float = rail.infos(v.cons).prix if fer else fiches[id].p if id != "" else 1e12
+		if pa.g.argent < prix * 2.5: return
+		if fer: rail.acheter(l, v.cons)
+		else: acheter(l, id)
+		l.chef_m = int(pa.g.mois) + 2
+		pa.notifier("Le chef de la ligne %s ajoute un véhicule" % nom, "bon")
+	elif vs.size() > 1 and l.chef_q < 0.1 and l.gain < 0.0 and att / maxf(1.0, pl) < 0.15:
+		vs.sort_custom(func(a, b): return a.gain < b.gain)
+		vendre(vs[0])
+		l.chef_m = int(pa.g.mois) + 6
+		pa.notifier("Le chef de la ligne %s retire un véhicule vide" % nom, "bon")
 
 ## le directeur de region : une decision prudente par mois
 func _directeur() -> void:

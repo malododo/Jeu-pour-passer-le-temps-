@@ -181,7 +181,7 @@ func _ready() -> void:
 	lecons.set_script(load("res://lecons.gd"))
 	lecons.jeu = self
 	cl.add_child(lecons)
-	for k in ["images", "traits", "taille", "eco"]: appliquer(k, partie.reglage(k, {"images": 60, "traits": true, "taille": taille, "eco": false}[k]))
+	for k in ["images", "traits", "taille", "eco", "txt"]: appliquer(k, partie.reglage(k, {"images": 60, "traits": true, "taille": taille, "eco": false, "txt": 1.0}[k]))
 	P.au_toucher = func(): if partie.reglage("vibre", true): Input.vibrate_handheld(12)
 	regler_traits(true)
 	accueillir()
@@ -314,6 +314,7 @@ func appliquer(k: String, v) -> void:
 			regler_images(n)
 		"traits": regler_traits(v)
 		"taille": regler_taille(int(v))
+		"txt": cadre.gros_texte = float(v)
 
 var taille := 0
 ## reglages gardes sur le telephone d'une partie a l'autre

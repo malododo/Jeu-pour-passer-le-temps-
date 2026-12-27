@@ -132,9 +132,19 @@ func montrer(id: String, titre: String, sous: String, L: Array, opt := {}) -> vo
 		pi.add_child(o.pied)
 		v2.add_child(pi)
 	boite.add_child(v2)
+	if gros_texte > 1.0: _grossir(v2)
 	_placer()
 	if not tout.minimum_size_changed.is_connected(_placer): tout.minimum_size_changed.connect(_placer)
 	if garde: _remonter.call_deferred(garde)
+
+## la taille du texte choisie dans les reglages : le cadre garde sa largeur, le texte se coupe ou passe a la ligne
+var gros_texte := 1.0
+func _grossir(n: Node) -> void:
+	if n is Label or n is Button:
+		n.add_theme_font_size_override("font_size", roundi(n.get_theme_font_size("font_size") * gros_texte))
+		if n is Label and n.autowrap_mode == TextServer.AUTOWRAP_OFF and n.text.length() > 14 and n.size_flags_horizontal & SIZE_EXPAND: n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	elif n is RichTextLabel: n.add_theme_font_size_override("normal_font_size", roundi(n.get_theme_font_size("normal_font_size") * gros_texte))
+	for c in n.get_children(): _grossir(c)
 
 func _remonter(v: int) -> void:
 	await get_tree().process_frame

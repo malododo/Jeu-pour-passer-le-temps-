@@ -107,9 +107,20 @@ func _draw() -> void:
 	var H := size.y
 	# de loin, les plaques des villes passent par-dessus les arrets
 	var tard: bool = jeu.dist > 1800.0
+	if plan == null:
+		plan = load("res://plan.gd").new()
+		plan.jeu = jeu
+		plan.ui = self
+	var sur: bool = plan.actif()
+	if sur != plan_vu:
+		plan_vu = sur
+		for k in jeu.li.traces: jeu.li.traces[k].visible = not sur
+	if sur:
+		noms.clear()
+		plan.dessiner()
 	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and not tard: _villes()
-	if jeu.mode == "carte" and jeu.partie.en_jeu: _reseau()
-	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and tard: _villes()
+	if jeu.mode == "carte" and jeu.partie.en_jeu and not sur: _reseau()
+	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and tard and not sur: _villes()
 	if not jeu.partie.reglage("cpt", true) and jeu.mode == "carte": return
 	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
 	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
@@ -472,8 +483,11 @@ func _a(n: String) -> String:
 	if n.begins_with("Les "): return "aux " + n.substr(4)
 	return "à " + n
 
+var plan: RefCounted = null
+var plan_vu := false
 var noms := []
 func toucher(p: Vector2) -> void:
+	if plan_vu and plan.toucher(p): return
 	for q in noms:
 		if q[0].has_point(p):
 			jeu.aller(q[1])
