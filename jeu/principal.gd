@@ -9,6 +9,7 @@ var ui: Control
 var partie: Node
 var barre: Control
 var poste: Control
+var lecons: Control
 var cadre: Control
 var panneaux: Node
 var accueil: Control
@@ -176,6 +177,10 @@ func _ready() -> void:
 	cl.add_child(barre)
 	cl.add_child(accueil)
 	cl.add_child(cadre)
+	lecons = Control.new()
+	lecons.set_script(load("res://lecons.gd"))
+	lecons.jeu = self
+	cl.add_child(lecons)
 	for k in ["images", "traits", "taille", "eco"]: appliquer(k, partie.reglage(k, {"images": 60, "traits": true, "taille": taille, "eco": false}[k]))
 	P.au_toucher = func(): if partie.reglage("vibre", true): Input.vibrate_handheld(12)
 	regler_traits(true)
@@ -231,8 +236,10 @@ func commencer(o: Dictionary) -> void:
 	if not partie.reglage("tuto", false) and not "--photos" in OS.get_cmdline_user_args():
 		panneaux.tuto()
 		await cadre.ferme
+	var essai: bool = "--photos" in OS.get_cmdline_user_args()
+	if not partie.reglage("lecons", false) and not essai: partie.g.lecon = 0
 	if o.mode == "histoire": panneaux.chapitre(0)
-	else: barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
+	elif partie.g.get("lecon", 99) > 7: barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
 
 func continuer(p := 0) -> void:
 	if not partie.reprendre(p): return

@@ -199,6 +199,39 @@ func _guide() -> void:
 	jeu.panneaux.guide = false
 	jeu.ai.lacher()
 
+## les lecons : la fleche suit chaque geste jusqu'a la premiere ligne
+func _lecons() -> void:
+	var le: Control = jeu.lecons
+	jeu.cadre.fermer()
+	var L0: Array = g_().lignes
+	g_().lignes = []
+	g_().lecon = 1
+	jeu.dist = 900.0
+	var v: Dictionary = jeu.li.villes[_iv("Paris")]
+	jeu.cible = Vector3(v.x, 0, v.z)
+	await attendre()
+	for i in 12: await get_tree().process_frame
+	await photo("lecon-1")
+	jeu.panneaux.ouvrir("construire")
+	for i in 12: await get_tree().process_frame
+	await photo("lecon-2")
+	jeu.panneaux.outil_pris("link", 1)
+	jeu.outils.mode = "bus"
+	for i in 12: await get_tree().process_frame
+	await photo("lecon-3")
+	jeu.outils.ex_a = _iv("Paris")
+	jeu.panneaux.rafraichir()
+	for i in 12: await get_tree().process_frame
+	await photo("lecon-4")
+	jeu.cadre.fermer()
+	g_().lignes = L0
+	for i in 12: await get_tree().process_frame
+	g_().mois = maxi(1, int(g_().mois)); g_().lecon = 3
+	for i in 12: await get_tree().process_frame
+	await photo("lecon-5")
+	print("LECONS etape ", le.n(), " visible ", le.visible)
+	g_().lecon = 99
+
 ## les vingt histoires de villes : chaque lieu existe, chaque etape se calcule
 func _maires() -> void:
 	var ma: Node = jeu.li.mai
@@ -658,6 +691,7 @@ func _transports() -> void:
 	jeu.li.chx.d().suites = []; jeu.li.chx.d().malus = []
 	await _sponsors()
 	await _maires()
+	await _lecons()
 	jeu.partie.sauver()
 	jeu.panneaux.parties()
 	for i in 5: await get_tree().process_frame
