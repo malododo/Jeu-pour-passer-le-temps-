@@ -1382,16 +1382,25 @@ func _ready() -> void:
 		print("FIN DES ESSAIS")
 		get_tree().quit()
 		return
-	if suite == "retours":
-		await _libre()
-		await _limites()
-		await _promenade()
-		await _reserve()
-		await _tunnels()
-		await _cabines()
-		await _epoques()
-		await _manuelle()
-		await _retours()
+	if suite.begins_with("retours"):
+		# chaque part prepare sa propre partie en monde libre
+		if suite != "retours":
+			await jeu.admin.nouveau()
+			for i in 20: await get_tree().process_frame
+			jeu.partie.sauver()
+		match suite:
+			"retours":
+				await _libre()
+				await _limites()
+				await _reserve()
+				await _promenade()
+			"retours2":
+				await _cabines()
+				await _tunnels()
+			"retours3":
+				await _epoques()
+				await _manuelle()
+				await _retours()
 		print("FIN DES ESSAIS")
 		get_tree().quit()
 		return
