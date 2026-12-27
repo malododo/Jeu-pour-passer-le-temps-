@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -127,6 +127,10 @@ jobs:
           MSG: ${{ github.event.head_commit.message }}
         run: |
           S=${{ matrix.suite }}; A="--photos --suite=$S"
+          if [[ $S = joueurs* ]]; then
+            for j in 0 1 2; do timeout 2700 /tmp/godot --headless --path jeu --audio-driver Dummy -- --suite=joueurs --diff=${S: -1} --joueur=$j 2>&1 | head -c 400000 > /tmp/photos/joueur$j.txt & done; wait
+            cat /tmp/photos/joueur?.txt > /tmp/photos/$S.txt; exit 0
+          fi
           case $S in villes?) A="--photos --villes --part=${S#villes}/3";; decor) A="--photos --villes --decor";; esac
           case "$MSG" in *SEULV*) LIM=260
             (sudo apt-get install -y -qq gdb >/dev/null 2>&1; for i in 1 2 3; do sleep 45; P=$(pgrep -f "tmp/godot --headless --fixed" | tail -1); top -H -b -n1 -p $P | head -16; free -m | head -2; sudo gdb -p $P -batch -ex "bt 18" 2>/dev/null | grep "^#" ; wc -c /tmp/j.txt; done > /tmp/photos/sonde.txt 2>&1) & ;; esac

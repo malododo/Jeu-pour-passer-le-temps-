@@ -1202,6 +1202,10 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if DisplayServer.get_name() == "headless":
+		if suite == "joueurs":
+			await _joueurs()
+			get_tree().quit()
+			return
 		if est("lignes"): await _reseau()
 		if est("robot"): await _controles()
 		get_tree().quit()
@@ -1651,3 +1655,61 @@ func _poids() -> void:
 	jeu.soleil.shadow_enabled = true
 	jeu.set_process(true)
 	for i in 3: await get_tree().process_frame
+
+## trois joueurs automatiques jouent chacun un siecle : prudent, moyen, expert
+func _joueurs() -> void:
+	var jo := 1; var di := 1; var ans := 100
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--joueur="): jo = int(a.substr(9))
+		if a.begins_with("--diff="): di = int(a.substr(7))
+	while jeu.li.ind.L.is_empty() or not jeu.li.re.pret or not jeu.li.rail.pret: await get_tree().process_frame
+	jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": di})
+	jeu.li.reprendre()
+	jeu.partie.regl["autosave"] = false
+	var g: Dictionary = jeu.partie.g
+	var li = jeu.li
+	var fait := {}; var refus := {}
+	var t0 := Time.get_ticks_msec()
+	var N: String = ["prudent", "moyen", "expert"][jo]
+	print("JOUEUR ", N, " difficulte ", di, " depart ", roundi(g.argent))
+	# les villes, de la plus grande a la plus petite
+	var V := range(li.villes.size())
+	V.sort_custom(func(a, b): return li.pop[a] > li.pop[b])
+	for m in ans * 12:
+		if m % 6 == 0:
+			var neuves := 0
+			var cap: int = [1 if g.lignes.size() < 4 else 0, 1, 2][jo]
+			if jo == 1 and m % 12: cap = 0
+			var essais_ := 0
+			for k in V:
+				if neuves >= cap or essais_ >= 6: break
+				if fait.has(k) or int(refus.get(k, -99)) > m - 60: continue
+				essais_ += 1
+				var p: Dictionary = li.plan_express(k, k)
+				if not p.has("cout"): refus[k] = m; continue
+				if p.cout > g.argent * [0.6, 0.55, 0.7][jo]: continue
+				var pr: Dictionary = li.ges.prevoir(p, 1)
+				if pr.net <= 0.0 or p.cout / pr.net > [9.0, 7.0, 5.0][jo]: refus[k] = m; continue
+				var l: Dictionary = li.construire_express(p)
+				if l.is_empty(): refus[k] = m; continue
+				fait[k] = true; neuves += 1
+				if jo > 0 and jeu.partie.a(16): l.chef = true
+			# un joueur attentif ajoute un vehicule la ou l'on attend, et renouvelle les vieux
+			if jo > 0:
+				for l in g.lignes:
+					var att := 0.0
+					for i in l.arrets: att += li.arret(i).pax
+					var vs: Array = li.vehicules_de(l.id)
+					if l.get("mode", "route") == "route" and vs.size() < 6 and att > 30.0 * vs.size() and l.gain >= 0.0:
+						var mb: String = li.meilleur_bus(false)
+						if li.fiches[mb].p < g.argent * 0.35: li.acheter(l, mb)
+					for v in vs: if li.vie.age(v) >= li.vie.duree(v) and li.vie.prix_neuf(v) < g.argent * 0.5: li.vie.renouveler(v)
+				if g.emprunt > 0.0 and g.argent > g.emprunt * 2.0: g.argent -= g.emprunt; g.emprunt = 0.0
+			await get_tree().process_frame
+		_couler(1)
+		if m % 60 == 59 or m == 95:
+			var plus := 0.0; var moins := 0.0
+			for k in g.an_avant.plus: plus += g.an_avant.plus[k]
+			for k in g.an_avant.moins: moins += g.an_avant.moins[k]
+			print("JOUEUR %s d%d %s : argent %d, emprunt %d, lignes %d, vehicules %d, voyageurs %d, niveau %d, an passe + %d - %d %s, %d s" % [N, di, jeu.partie.date(), g.argent, g.emprunt, g.lignes.size(), g.vehicules.size(), g.voyageurs, g.niveau, plus, moins, g.an_avant.plus, (Time.get_ticks_msec() - t0) / 1000])
+	print("FIN JOUEUR ", N)
