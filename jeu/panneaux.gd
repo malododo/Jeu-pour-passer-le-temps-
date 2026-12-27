@@ -767,6 +767,11 @@ func outil() -> void:
 				if p.has("items"):
 					for q in p["items"]: L.append(P.kv([[q[0], P.eur(q[1])]]))
 					if p["items"].size(): L.append(P.kv([["Total", P.eur(p.prix), "ne" if p.prix > g.argent else ""]]))
+				if p.get("lgv", false) and p.has("voie"):
+					# ce que la grande vitesse change
+					var A_: Dictionary = li.villes[p.a]; var B_: Dictionary = li.villes[p.b]
+					var dk: float = Vector2(A_.x - B_.x, A_.z - B_.z).length()
+					L.push_front(P.kv([["Vitesse", "300 km/h"], ["Viaducs", P.nb(p.voie.pont) + " m"], ["Virage le plus serré", P.nb(p.voie.rayon) + " m, bon"], ["Temps, avant et après", "%s, puis %s" % [jeu.li.pro.duree(dk * 1.25 / (120.0 / 3.6 * 0.6)), jeu.li.pro.duree(p.voie.long / (300.0 / 3.6 * 0.6))]]]))
 				if p.has("S"):
 					L.append(P.kv([["Arrêts", "%d, dont %d nouveaux" % [p.S.size(), p.neufs]], ["Véhicule", li.fiches[p.v].n], ["Prix", P.eur(p.cout), "ne" if p.cout > g.argent else ""]]))
 					# la prevision, dite avec sa marge
@@ -779,7 +784,7 @@ func outil() -> void:
 				cadre.montrer("o-link2", "Liaison express", ", ".join(p.noms) if p.has("noms") else li.villes[u.ex_a].nom if p.get("a", 0) == p.get("b", 1) else "%s, %s" % [li.villes[p.get("a", u.ex_a)].nom, li.villes[p.get("b", u.ex_a)].nom], L, {"im": P.vignette("v_" + p.cons[0] if p.get("cons", []).size() else "b_" + p.get("v", "omni")), "h": 66})
 			else:
 				if u.calcul: L.append(P.note("Calcul du tracé…"))
-				if int(g.niveau) >= 2: L.append(P.choix([["bus", "Bus"], ["rail", "Train"]] + ([["fret", "Fret"]] if int(g.niveau) >= 4 else []), u.mode, func(k): u.mode = k; u.prendre("link"), true))
+				if int(g.niveau) >= 2: L.append(P.choix([["bus", "Bus"], ["rail", "Train"]] + ([["fret", "Fret"]] if int(g.niveau) >= 4 else []) + ([["tgv", "TGV"]] if int(g.niveau) >= 18 and jeu.partie.an() >= 1976 else []), u.mode, func(k): u.mode = k; u.prendre("link"), true))
 				L.append(P.note("Le jeu pose les arrêts, trace la ligne et achète le premier véhicule. Tu vois le prix avant."))
 				if u.ex_a >= 0 and u.mode == "bus": L.append(P.bouton("Ligne dans " + li.villes[u.ex_a].nom, func(): u.planifier(u.ex_a, u.ex_a)))
 				L.append(P.bouton("Annuler", cadre.fermer, 2))

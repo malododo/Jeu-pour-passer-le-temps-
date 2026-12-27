@@ -1198,6 +1198,13 @@ func _reseau() -> void:
 		else: rk.append("%s-%s : %s" % [jeu.li.villes[i].nom, jeu.li.villes[bv].nom, p.pourquoi])
 	ray.sort()
 	print("RAIL %d liaisons sur %d ; %.0f km, ponts %.1f %%, tunnels %.1f %% ; rayons %s ; %d ms en moyenne, pire %d ; refus %s" % [bon, V.size(), lon / 1000.0, 100.0 * po / maxf(1, lon), 100.0 * tu / maxf(1, lon), ray.slice(0, 12), tt / maxi(1, V.size()), pt, rk.slice(0, 25)])
+	# les lignes a grande vitesse : les grandes villes deux a deux
+	jeu.partie.g.mois = 1200 - 144
+	for q in [["Paris", "Lyon"], ["Lyon", "Valence"], ["Valence", "Marseille"], ["Paris", "Le Mans"], ["Paris", "Reims"], ["Marseille", "Nice"], ["Paris", "Tours"], ["Lyon", "Marseille"]]:
+		var t_ := Time.get_ticks_msec()
+		var p: Dictionary = jeu.li.rail.plan_express(_iv(q[0]), _iv(q[1]), true)
+		print("LGV ", q, " ", p.has("voie"), " ", p.get("pourquoi", ""), " rayon ", int(p.voie.rayon) if p.has("voie") else 0, " long ", int(p.voie.long) if p.has("voie") else 0, " prix ", int(p.get("prix", 0)), " ", Time.get_ticks_msec() - t_, " ms")
+	jeu.partie.g.mois = 0
 	# trois trains sur une voie simple : personne ne reste bloque
 	for q in [["Paris", "Versailles"], ["Nice", "Cannes"]]:
 		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})

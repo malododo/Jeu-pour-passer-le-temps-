@@ -495,6 +495,10 @@ func itineraire(a: int, b: int) -> Array:
 	return []
 
 ## --- liaison express en train ---
+## la rame a grande vitesse de l'annee : une motrice a chaque bout ne tient pas toujours a quai, une seule suffit
+func rame_tgv() -> Array:
+	var y: int = pa.an()
+	return ["tgvdx", "vdd", "vdd", "vdd", "vdd"] if y >= 1996 else ["tgva", "vta", "vta", "vta", "vta"] if y >= 1989 else ["tgv", "vt", "vt", "vt", "vt"] if y >= 1981 else ["tgv001", "v3", "v3", "v3"]
 func meilleur_train() -> Array:
 	var y: int = pa.an()
 	var l := {}; var w := {}
@@ -505,7 +509,7 @@ func meilleur_train() -> Array:
 	return [l.id, w.id, w.id, w.id] if l.size() and w.size() else []
 
 ## essaie les emplacements deux a deux : le premier trace sain, sinon le moins mauvais
-func _meilleur_couple(U: Array, V: Array) -> Dictionary:
+func _meilleur_couple(U: Array, V: Array, lgv := false) -> Dictionary:
 	var r := {"ok": false, "pourquoi": "Aucun tracé possible entre ces gares"}
 	var bs := 1e18
 	var n := 0
@@ -521,7 +525,8 @@ func _meilleur_couple(U: Array, V: Array) -> Dictionary:
 				continue
 			n += 1
 			if n > (6 if r.ok else 12) or Time.get_ticks_msec() - t0 > (1500 if r.ok else 5000): return r
-			var v := tracer(a, b, 1 if pa.an() >= 1920 else 0)
+			var v := tracer(a, b, 2 if lgv else 1 if pa.an() >= 1920 else 0)
+			if lgv and v.ok and v.rayon < 60.0: v = {"ok": false, "pourquoi": "Virage trop serré pour un TGV : %d m au lieu de 60. Éloigne la ligne des collines et des maisons" % roundi(v.rayon)}
 			if not v.ok:
 				if not r.ok: r.pourquoi = v.pourquoi
 				continue
@@ -532,7 +537,7 @@ func _meilleur_couple(U: Array, V: Array) -> Dictionary:
 			if r.ok and r.voie.rayon > 75.0: return r
 	return r
 
-func plan_express(ia: int, ib: int) -> Dictionary:
+func plan_express(ia: int, ib: int, lgv := false) -> Dictionary:
 	if ia == ib: return {"ok": false, "pourquoi": "Choisis une autre ville", "rail": true, "a": ia, "b": ib}
 	var A: Dictionary = li.villes[ia]; var B: Dictionary = li.villes[ib]
 	var p := {"ok": false, "pourquoi": "", "rail": true, "a": ia, "b": ib, "prix": 0.0, "items": []}
@@ -547,11 +552,12 @@ func plan_express(ia: int, ib: int) -> Dictionary:
 		if C[-1].is_empty():
 			p.pourquoi = "Pas de place pour une gare à " + t.nom
 			return p
-	var r := _meilleur_couple(C[0], C[1])
+	var r := _meilleur_couple(C[0], C[1], lgv)
 	if not r.ok:
 		p.pourquoi = r.pourquoi
 		return p
 	p.gares = r.gares
+	p.lgv = lgv
 	for i in 2:
 		if not r.gares[i].has("id"):
 			r.gares[i].pour = [A.nom, B.nom][i]
@@ -562,12 +568,15 @@ func plan_express(ia: int, ib: int) -> Dictionary:
 		p.voie = r.voie
 		p.items.append(["Voie de %s km" % String.num(r.voie.long / 1000.0, 1).replace(".", ","), r.voie.prix])
 		p.prix += r.voie.prix
-	p.cons = meilleur_train()
+	if lgv and r.has("voie"):
+		var el := roundf((r.voie.long + LONG * 2.0) * ELEC_PRIX / 100.0) * 100.0
+		p["items"].append(["Fils électriques", el]); p.prix += el
+	p.cons = rame_tgv() if lgv else meilleur_train()
 	if p.cons.is_empty():
 		p.pourquoi = "Aucun train disponible"
 		return p
 	var i := infos(p.cons)
-	p.items.append(["%s et 3 voitures" % li.fiches[p.cons[0]].n, i.prix])
+	p.items.append(["%s et %d voitures" % [li.fiches[p.cons[0]].n, p.cons.size() - 1], i.prix])
 	p.prix += i.prix
 	p.ok = p.prix <= pa.g.argent
 	if not p.ok: p.pourquoi = "Il manque %s pour cette liaison" % P.eur(p.prix - pa.g.argent)
@@ -627,7 +636,9 @@ func plan_fret(i: Dictionary, B: Dictionary) -> Dictionary:
 func construire_express(p: Dictionary) -> Dictionary:
 	var ids := []
 	for g in p.gares: ids.append(int(g.id if g.has("id") else poser_gare(g).id))
-	if p.has("voie"): poser_voie(p.voie, p.gares[0], p.gares[1])
+	if p.has("voie"):
+		var nv := poser_voie(p.voie, p.gares[0], p.gares[1])
+		if p.get("lgv", false): electrifier(nv)
 	var l: Dictionary = li.nouvelle_ligne(ids, false, "rail")
 	acheter(l, p.cons)
 	return l
