@@ -175,7 +175,7 @@ func place_speciale(m: String, x: float, z: float) -> Dictionary:
 	var h: float = rail.haut(x, z)
 	if h < 0.6: return {"non": "Place le port sur la rive, pas dans l’eau"}
 	if h > 12.0: return {"non": "Trop haut au-dessus de l’eau"}
-	if rail.drap(x, z): return {"non": "La place est prise"}
+	if rail.drap(x, z) & 1: return {"non": "La place est prise"}
 	var bd := 1e9; var ba := 0.0
 	for k in 32:
 		for d in range(15, 95, 5):
@@ -184,8 +184,29 @@ func place_speciale(m: String, x: float, z: float) -> Dictionary:
 				if d < bd: bd = d; ba = k * TAU / 32.0
 				break
 	if bd > 1e8: return {"non": "Pas d’eau navigable à proximité"}
-	var r := {"x": x, "y": h + 0.1, "z": z, "dx": cos(ba), "dz": sin(ba)}
-	return r if _mer(r).x >= 0 else {"non": "Pas d’eau navigable à proximité"}
+	# le quai s'avance vers l'eau jusqu'a laisser la rue et les maisons libres
+	for t in range(-16, 72, 4):
+		for tour: float in [0.0, 0.2, -0.2, 0.4, -0.4]:
+			var u := Vector2.from_angle(ba + tour)
+			var o := Vector2(x, z) + Vector2.from_angle(ba) * t
+			if _quai_libre(o, u):
+				var dos := o - u * 14.0
+				var r := {"x": o.x, "y": clampf(rail.haut(dos.x, dos.y), 0.5, 3.0) + 0.1, "z": o.y, "dx": u.x, "dz": u.y}
+				if _mer(r).x >= 0: return r
+	return {"non": "Pas assez de place entre la rue et l’eau"}
+
+func _quai_libre(o: Vector2, u: Vector2) -> bool:
+	var v := Vector2(-u.y, u.x)
+	# le dos touche la terre, l'avant est dans l'eau
+	var dos := o - u * 14.0; var av := o + u * 34.0
+	if rail.haut(dos.x, dos.y) < -0.3 or rail.haut(av.x, av.y) > -0.4: return false
+	for a: float in [-16.5, -6.0, 5.0, 15.0, 26.0]:
+		for b: float in [-24.0, -12.0, 0.0, 12.0, 24.0]:
+			var p := o + u * a + v * b
+			if rail.drap(p.x, p.y) & 1 and rail.haut(p.x, p.y) > 0.2: return false
+			var q := re.accrocher(p.x, p.y, 16.0)
+			if q.size() and q.d < re.largeur(q.e) + 2.0: return false
+	return true
 
 func poser_special(m: String, q: Dictionary, gratuit := false) -> Dictionary:
 	var a := {"id": nouvel_id(), "nom": "", "e": -1, "s": 0.0, "x": q.x, "y": q.y, "z": q.z, "dx": q.dx, "dz": q.dz, "pax": 0.0, "servi": false, "niv": 0, "m": m}

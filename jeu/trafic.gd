@@ -278,6 +278,12 @@ func _retirer(i: int) -> void:
 	v[i].cb = []
 	v[i].suite = []
 
+## au volant, une auto n'apparait et ne disparait jamais sous les yeux du joueur
+func _vue(p: Vector3, jo) -> bool:
+	if jo == null: return false
+	var cam := get_viewport().get_camera_3d()
+	return cam != null and p.distance_to(cam.global_position) < 175.0 and cam.is_position_in_frustum(p)
+
 func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
 	var g := Vector2i(int(c.x + hasard.randf_range(-ray, ray)) >> 9, int(c.z + hasard.randf_range(-ray, ray)) >> 9)
 	if not grille.has(g): return
@@ -293,7 +299,7 @@ func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
 	var pl := _voie(t, s, d, voie * minf(ech, 2.0))
 	for o in v:
 		if o.t >= 0 and o.p.distance_to(pl[0]) < 14.0 * ech: return
-	if jo and pl[0].distance_to(jo.global_position) < 90.0: return
+	if jo and (pl[0].distance_to(jo.global_position) < 60.0 or _vue(pl[0], jo)): return
 	q.t = t; q.s = s; q.d = d; q.p = pl[0]; q.a = pl[1]
 	q.voulu = hasard.randf_range(9, 14)
 	q.v = q.voulu * 0.7
@@ -382,7 +388,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 					for j in occ:
 						if v[j].t != q.t or not v[j].cb.is_empty() or v[j].suite.size() == 4 or q.suite.size(): ok = false
 					# la rue la plus grande passe d'abord
-					if ok and am > 3.0:
+					if ok and am > 3.0 and q.att < 8.0:
 						for j in NB:
 							if j == i or v[j].t < 0 or v[j].t == q.t or v[j].no == no: continue
 							if rangs[v[j].t] < rangs[q.t] and v[j].v > 3.0 and Vector2(v[j].p.x - noeuds[no * 4], v[j].p.z - noeuds[no * 4 + 2]).length() < 24.0: ok = false
@@ -424,7 +430,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 		q.v = clampf(q.v + clampf(acc, -9.0, 2.6) * dt, 0.0, 16.0)
 		if libre < 0.6 * ech: q.v = 0.0
 		if q.att > 14.0 or (q.v < 0.05 and libre > 8.0): q.att += dt
-		if q.att > 20.0 and (jo == null or q.p.distance_to(jo.global_position) > 70.0):
+		if q.att > 20.0 and (jo == null or q.p.distance_to(jo.global_position) > 70.0 and not _vue(q.p, jo)):
 			_retirer(i)
 			continue
 		if q.cb.size():
