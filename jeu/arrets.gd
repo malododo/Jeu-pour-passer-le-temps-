@@ -33,8 +33,11 @@ static func _banc(f: H.Forme, x: float, l: float, z: float, c: Color) -> void:
 static func _signe(f: H.Forme, x: float, y: float, z: float, r := 0.24) -> void:
 	for s: float in [1.0, -1.0]:
 		f.disque(Vector3(x, y, z + 0.022 * s), r, H._c("fbf7ec"), Basis(Vector3.UP, 0.0 if s < 0 else PI))
-		f.disque(Vector3(x, y, z + 0.027 * s), r * 0.82, H._c("c4431f"), Basis(Vector3.UP, 0.0 if s < 0 else PI))
-		f.boite(Vector3(x, y, z + 0.030 * s), Vector3(r * 1.1, r * 0.34, 0.008), 0.003, H._c("fbf7ec"))
+		f.disque(Vector3(x, y, z + 0.027 * s), r * 0.84, H._c("2f5d8c"), Basis(Vector3.UP, 0.0 if s < 0 else PI))
+		# un petit bus blanc : rien a voir avec un sens interdit
+		f.boite(Vector3(x, y + r * 0.06, z + 0.030 * s), Vector3(r * 1.02, r * 0.56, 0.008), 0.0035, H._c("fbf7ec"))
+		f.boite(Vector3(x, y + r * 0.14, z + 0.034 * s), Vector3(r * 0.82, r * 0.20, 0.008), 0.003, H._c("2f5d8c"))
+		for q: float in [-0.3, 0.3]: f.disque(Vector3(x + q * r, y - r * 0.28, z + 0.036 * s), r * 0.12, H._c("fbf7ec"), Basis(Vector3.UP, 0.0 if s < 0 else PI))
 	f.boite(Vector3(x, y, z), Vector3(r * 1.3, r * 1.3, 0.036), 0.016, H._c("fbf7ec"))
 
 static func forme(k: String) -> ArrayMesh:
