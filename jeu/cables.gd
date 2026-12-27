@@ -7,6 +7,7 @@ var pa: Node
 var L := []
 var fixe := []         # par ligne : [epoque, instances de la ligne, instances des voitures, nom de la voiture]
 var T := []
+var derniere := {}     # ou se trouve une voiture de chaque ligne
 
 func _ready() -> void:
 	pa.nouveau_mois.connect(mois)
@@ -88,6 +89,7 @@ func _process(dt: float) -> void:
 			T[k] = fmod(T[k] + dt * go * (2.4 if vo == "perche" else 3.0), pas * n)
 			for j in n:
 				var s: float = fmod(T[k] + j * pas, pas * n) / (pas * n) * c.L
+				if j == n / 2: derniere[k] = _place(c, s, 1.9, 1.0, 0.0, false).origin
 				var bout: bool = s < 2.5 or s > c.L - 2.5
 				RenderingServer.instance_set_visible(I[j], not bout)
 				RenderingServer.instance_set_visible(I[n + j], not bout)
@@ -102,6 +104,7 @@ func _process(dt: float) -> void:
 		T[k] = fmod(T[k] + dt * go, 2.0 * D)
 		var f := clampf(((T[k] if T[k] < D else 2.0 * D - T[k]) - 4.0) / (D - 8.0), 0.0, 1.0)
 		var s2: float = m0 + (c.L - 2.0 * m0) * f * f * (3.0 - 2.0 * f)
+		derniere[k] = _place(c, s2, 0.0, 1.0, 0.0, false).origin
 		if c.k == "crem": RenderingServer.instance_set_transform(I[0], _place(c, s2, 0.0, 1.0, 0.265, true))
 		else:
 			var ec := 2.6 if tele else 1.75

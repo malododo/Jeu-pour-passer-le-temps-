@@ -19,7 +19,40 @@ func bout(x: float, z: float) -> Dictionary:
 	if q.size(): return {"x": q.p.x, "y": q.p.y, "z": q.p.z, "e": q.e, "s": q.s}
 	return {"x": x, "y": li.rail.haut(x, z) + 0.2, "z": z, "e": -1, "s": 0.0}
 
+## si les maisons bloquent, la route part de la rue voisine qui a la place, et finit de meme
 func plan(a: Dictionary, b: Dictionary) -> Dictionary:
+	var r := _plan(a, b)
+	if r.has("pts") or a.has("fixe") or r.pourquoi.begins_with("Trop"): return r
+	var S := [[], []]
+	for k in 2:
+		var o: Dictionary = [a, b][k]
+		if int(o.e) < 0: S[k].append(o); continue
+		var vus := {}
+		for ra: float in [0.0, 70.0, 150.0, 260.0, 380.0]:
+			for i in (1 if ra == 0.0 else 10):
+				var q := bout(o.x + cos(i * TAU / 10.0 + ra) * ra, o.z + sin(i * TAU / 10.0 + ra) * ra)
+				if q.e < 0: continue
+				var c := Vector2i(int(q.x / 30.0), int(q.z / 30.0))
+				if vus.has(c): continue
+				vus[c] = true
+				S[k].append(q)
+	var C := []
+	for p in S[0]:
+		for q in S[1]:
+			var l := Vector2(p.x - q.x, p.z - q.z).length()
+			if l < 40.0 or int(p.e) == int(q.e): continue
+			C.append([l + 0.35 * (Vector2(p.x - a.x, p.z - a.z).length() + Vector2(q.x - b.x, q.z - b.z).length()), p, q])
+	C.sort_custom(func(x, y): return x[0] < y[0])
+	var essais := 0
+	for c in C.slice(0, 260):
+		if _murs(li.rail._regulier(PackedVector2Array([Vector2(c[1].x, c[1].z), Vector2(c[2].x, c[2].z)]), 8.0)) > 0: continue
+		essais += 1
+		var r2 := _plan(c[1], c[2])
+		if r2.has("pts"): return r2
+		if essais >= 10: break
+	return r
+
+func _plan(a: Dictionary, b: Dictionary) -> Dictionary:
 	var R: Node3D = li.rail
 	var r := {"ok": false, "pourquoi": "", "a": a, "b": b, "prix": 0.0, "long": 0.0, "pont": 0.0}
 	var A := Vector2(a.x, a.z); var B := Vector2(b.x, b.z)

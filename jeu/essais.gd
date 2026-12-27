@@ -159,6 +159,16 @@ func _cables() -> void:
 				pire = maxf(pire, li.rail.haut(lerpf(c.x, c.x2, s / c.L), lerpf(c.z, c.z2, s / c.L)) - c.P[i])
 			print("CABLE %s %d %s : sol au-dessus de la voie de %.1f m au pire" % [c.id, an, li.cab.nom_voiture(c), pire])
 			await photo("cable-%s-%d" % [c.id, an])
+			# de tout pres, sur une voiture
+			li.cab.T[li.cab.L.find(c)] = c.L * 0.12 + 4.0
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var k0: int = li.cab.L.find(c)
+			if li.cab.fixe[k0][2].size():
+				jeu.cible = li.cab.derniere[k0] if li.cab.derniere.has(k0) else jeu.cible
+				jeu.dist = 34.0
+				await attendre()
+				await photo("cabpres-%s-%d" % [c.id, an])
 	jeu.panneaux.cable = li.cab.L[0]
 	jeu.panneaux.ouvrir("fiche_cable")
 	for i in 5: await get_tree().process_frame
@@ -195,7 +205,7 @@ func _chantier() -> void:
 		ok += 1; km += p.long
 		var r: Dictionary = li.rou.construire(p)
 		if A.e >= 0 and B.e >= 0:
-			var c: PackedVector3Array = li.re.chemin({"e": A.e, "s": A.s}, {"e": B.e, "s": B.s})
+			var c: PackedVector3Array = li.re.chemin({"e": p.a.e, "s": p.a.s}, {"e": p.b.e, "s": p.b.s})
 			if c.size() and li.rou._long(c) < p.long + 60.0: relie += 1
 		if ok in [1, 3, 5, 7]:
 			var m: Vector3 = li.rou.points(r)[p.pts.size() / 6]
