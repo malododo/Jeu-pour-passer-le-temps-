@@ -120,7 +120,7 @@ func fiche_ligne() -> void:
 			for v in vs:
 				q += v.q
 				cap += li.cap_de(v)
-			L.append(P.chiffres([[_signe(l.gain), "cette année", _coul(l.gain), func(): return Raisons.gain(l)], ["%d %%" % roundi(100 * q / cap) if cap > 0 else "—", "remplissage", "", func(): return Raisons.rempli(li, vs)], [("< 1" if r.att < 1 else str(roundi(r.att))) + " min" if r.n else "—", "d’attente", "", func(): return Raisons.passage(li, l, r)]]))
+			L.append(P.chiffres([[_signe(l.gain), "cette année", _coul(l.gain), func(): return Raisons.gain(l)], ["%d %%" % roundi(100 * q / cap) if cap > 0 else "—", "remplie", "", func(): return Raisons.rempli(li, vs)], [("< 1" if r.att < 1 else str(roundi(r.att))) + " min" if r.n else "—", "d’attente", "", func(): return Raisons.passage(li, l, r)]]))
 			var et: Array = li.ges.etoiles(l)
 			if vs.size(): L.append(P.rangee([P.pastille(et[0], "Remplie"), P.pastille(et[1], "À l’heure"), P.pastille(et[2], "Satisfaite")], 2))
 			L.append(P.ligne())

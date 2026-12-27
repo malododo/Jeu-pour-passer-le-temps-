@@ -218,20 +218,24 @@ static func kv(L: Array) -> VBoxContainer:
 	return v
 
 static func chiffres(L: Array) -> Control:
-	var h := rangee([], 8)
+	var h := rangee([], 6)
 	var tout := colonne([h], 6)
+	var serre: bool = L.size() > 2 and L.any(func(q): return q.size() > 3)
 	tout.add_to_group("raisons")
 	for q in L:
 		var co: Color = {"po": Color("2c7345"), "ne": R}.get(q[2] if q.size() > 2 else "", T)
-		var c := colonne([texte(q[0], 14, 2, co), texte(q[1], 12, 0, S)], 1)
+		var c := colonne([texte(q[0], 13 if serre else 14, 2, co), texte(q[1], 11.5 if serre else 12, 0, S)], 1)
+		var la: float = maxf(c.get_child(0).get_minimum_size().x + (18.0 if q.size() > 3 else 0.0), c.get_child(1).get_minimum_size().x)
 		if q.size() < 4: h.add_child(large(c)); continue
-		var bas := rangee([], 5)
+		var bas := rangee([], 3)
 		var t: Node = c.get_child(0)
 		c.remove_child(t); bas.add_child(t); bas.add_child(_point()); c.add_child(bas); c.move_child(bas, 0)
 		var f: Callable = q[3]; var cle: String = q[1]
 		var bt := garnir(nu(func(): _basculer(tout, cle, f), boite(Color(1, 1, 1, 0), 7), boite(Color("efe6cf"), 7)), c)
 		bt.custom_minimum_size.y = 40
 		h.add_child(large(bt))
+		# chaque chiffre prend la place qu'il lui faut : ils ne se touchent jamais
+		bt.size_flags_stretch_ratio = maxf(1.0, la)
 		_raison(tout, cle, f)
 	return tout
 

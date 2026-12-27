@@ -17,10 +17,12 @@ uniform vec3 coin = vec3(0.0, 0.0, 256.0);
 uniform int coupe_n = 0;
 uniform vec4 coupe[24];
 varying vec3 mp;
+varying float plat;
 varying flat float genre;
 void vertex() {
 	mp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	genre = COLOR.a;
+	plat = NORMAL.y;
 }
 float bruit(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -82,7 +84,8 @@ void fragment() {
 			if (fo > 0.01) c *= mix(1.0, couronnes(mp.xz / 19.0), fo);
 		}
 		// ville : des dalles de pierre aux coins ronds, posees en quinconce, visibles de pres
-		float gris = smoothstep(0.24, 0.34, l0) * (1.0 - smoothstep(0.30, 0.42, (c.r - c.b) / (c.r + 0.001)));
+		// jamais sur la neige ni sur une pente de rocher
+		float gris = (1.0 - smoothstep(0.62, 0.72, l0)) * smoothstep(0.965, 0.985, plat) * smoothstep(0.24, 0.34, l0) * (1.0 - smoothstep(0.30, 0.42, (c.r - c.b) / (c.r + 0.001)));
 		if (haut < 0.5 && gris > 0.01 && d < 90.0) {
 			vec2 q = mp.xz / vec2(1.5, 1.0);
 			q.x += 0.5 * mod(floor(q.y), 2.0);
