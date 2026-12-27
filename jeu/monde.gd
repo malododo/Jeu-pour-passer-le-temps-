@@ -498,7 +498,10 @@ func _tirer(nom: String, t: Array) -> Dictionary:
 	f.close()
 	var nv := int(t[3]); var ni := int(t[4])
 	var a := Vector3(t[5], t[6], t[7])
-	return {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20), "index_count": ni, "aabb": AABB(a, Vector3(t[8], t[9], t[10]) - a)}
+	# de pres, les modeles refaits disent aussi autour de quoi tournent roues et bielles
+	var mob: bool = t.size() > 11 and int(t[11]) == 2
+	var fin := nv * (36 if mob else 20)
+	return {"primitive": 3, "format": FMT | 48 if mob else FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, fin), "vertex_count": nv, "index_data": b.slice(fin), "index_count": ni, "aabb": AABB(a, Vector3(t[8], t[9], t[10]) - a)}
 
 var det_n := 0
 var detail_plein := {}

@@ -1919,5 +1919,9 @@ func _neufs() -> void:
 	jeu.ui.visible = false
 	await vue("neufs-bus", c.x, c.z + 13.0, 52.0, 0.0)
 	await vue("neufs-trains", c.x, c.z + 65.0, 66.0, 0.0)
+	# les roues et les bielles, de tout pres, a trois moments
+	for t_ in 3:
+		for x in ins: RenderingServer.instance_geometry_set_shader_parameter(x, "tour", 0.001 + t_ * 0.7)
+		await vue("neufs-roues%d" % t_, c.x - 18.0, c.z + 60.0, 24.0, 0.3)
 	jeu.ui.visible = true
 	for x in ins: RenderingServer.free_rid(x)

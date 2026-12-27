@@ -1,5 +1,8 @@
 # neufs.py entree sortie : les 10 trains et les 27 bus refaits a la main (atelier/trains), en trois finesses, dans un seul petit fichier
 import numpy as np,json,zlib,sys,subprocess,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from mobiles import mobiles
+from scipy.spatial import cKDTree
 E,O=sys.argv[1:3]
 # forme du jeu : (fichier, trains ou bus)
 BUS={'dedion':'b-dedion','schh':'b-schneider','kx':'b-kx','pn':'b-pn','tn4':'b-tn4','tn4h':'b-tn4h','c23':'b-c23','r4190':'b-r4190','s8':'b-s8','chausson':'b-ap52','aph':'b-aph','s45':'b-s45','pcm':'b-pcm','o305':'b-o305','o305g':'b-o305g','s215':'b-s215','sg220':'b-sg220','fr1':'b-fr1','o405':'b-o405','gx77':'b-gx77','tracer':'b-tracer','a300':'b-a300','o405n':'b-o405n','gx317':'b-gx317','gx217':'b-gx217','citaro':'b-citaro','gx317g':'b-gx317g'}
@@ -81,7 +84,9 @@ def lot():
                 if k[:2]=='gp':
                     q=(P[I].mean(1)[:,2]>1.05)==(k[3]=='b');I=I[q];u,v=np.unique(I,return_inverse=True);P,C=P[u],C[u];I=v.reshape(-1,3);al=al[u];P=P-np.array([(P[:,0].min()+P[:,0].max())/2,0,(P[:,2].min()+P[:,2].max())/2])
                 lim=(2600,900,280) if k[:2]=='gp' or k=='paille' else (6900,1800,280)
-            I,nb,ouv,np_=orienter(P,I,p!="x_");print(p+k,'pieces',np_,'retournees',nb,'jamais vues',ouv);co,N=normales(P,I);AL=al;L.append((p+k,P[co],N,np.c_[C[co]/255,al[co]],lim,lointain(P,C,I)))
+            # roues et bielles : marquees par une transparence a part (0,25), pour rester entieres quand on allege
+            MO,nr,nbi=mobiles(P,I,k,ix==1) if k not in('geants','paille','tribune') else (np.zeros((len(P),4)),0,0);mo=MO[:,0]!=0;TA=al.copy();al=np.where(mo,.25,al);print('  roues',nr,'bielles',nbi)
+            I,nb,ouv,np_=orienter(P,I,p!="x_");print(p+k,'pieces',np_,'retournees',nb,'jamais vues',ouv);co,N=normales(P,I);AL=al;L.append((p+k,P[co],N,np.c_[C[co]/255,al[co]],lim,lointain(P,C,I),(P[mo].astype('f4'),MO[mo],TA[mo])))
     return L,CO
 def oct(n):
     n=n.astype('f4');n=n/np.maximum(1e-6,np.abs(n).sum(1))[:,None];a=n[:,0].copy();b=n[:,1].copy();m=n[:,2]<0;a[m]=(1-np.abs(n[m,1]))*np.where(n[m,0]>=0,1,-1);b[m]=(1-np.abs(n[m,0]))*np.where(n[m,1]>=0,1,-1);return np.stack([np.round((a*.5+.5)*65535),np.round((b*.5+.5)*65535)],1).astype('<u2')
@@ -97,18 +102,24 @@ def boucher(P,N,C,I,k,q):
 L,CO=lot()
 with open('/tmp/neuf/n.in','wb') as F:
     F.write(np.array([len(L)],'<i4').tobytes())
-    for k,P,N,C,lim,_ in L:
+    for k,P,N,C,lim,*_ in L:
         F.write(np.array([len(P),len(P),*lim],'<i4').tobytes());F.write(P.astype('<f4').tobytes());F.write(N.astype('<f4').tobytes());F.write(C.astype('<f4').tobytes());F.write(np.arange(len(P)).astype('<u4').tobytes())
 subprocess.check_call(['/tmp/neufsc','/tmp/neuf/n.in','/tmp/neuf/n.out'])
 d=open('/tmp/neuf/n.out','rb').read();p=0;T={};B=[];o=0
-for k,*_,LO in L:
+for k,*_,LO,MB in L:
     e=[];tr=[]
     for q in range(3):
         n,m=map(int,np.frombuffer(d,'<i4',2,p));p+=8;P=np.frombuffer(d,'<f4',n*3,p).reshape(-1,3);p+=n*12;N=np.frombuffer(d,'<f4',n*3,p).reshape(-1,3);p+=n*12;C=np.frombuffer(d,'<f4',n*4,p).reshape(-1,4);p+=n*16;I=np.frombuffer(d,'<u4',m,p).reshape(-1,3).copy();p+=m*4
         if q==2:P,N,C,I=LO[0],LO[1],LO[2],LO[3].copy();n,m=len(P),I.size
         g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);s=(g*N[I].sum(1)).sum(1)>0;I[s]=I[s][:,[0,2,1]]
         if q<2:P,N,C,I=boucher(P,N,C,I,k,q);n,m=len(P),I.size
-        r=(np.round(P*512)/512).astype('<f4').tobytes()+oct(N).tobytes()+np.round(np.clip(C,0,1)*255).astype('u1').tobytes()+I.astype('<u2').tobytes();z=zlib.compress(r,9);e.append([o,len(z),len(r),n,m,*[round(float(v),3) for v in P.min(0)],*[round(float(v),3) for v in P.max(0)],1]);B.append(z);o+=len(z);tr.append(m//3)
+        # de pres, chaque point de roue ou de bielle sait autour de quoi il tourne ; ailleurs il redevient ordinaire
+        X=b'';fl=np.abs(C[:,3]-.25)<.01
+        if fl.any():
+            C=C.copy();_,j=cKDTree(MB[0]).query(P[fl]);C[fl,3]=MB[2][j]
+            if q==0:Z=np.zeros((n,4),'<f4');Z[fl]=MB[1][j];X=Z
+        cu=np.round(np.clip(C,0,1)*255).astype('u1');cu=cu.tobytes() if q or not len(X) else np.c_[cu,np.frombuffer(X.tobytes(),'u1').reshape(n,16)].tobytes()
+        r=(np.round(P*512)/512).astype('<f4').tobytes()+oct(N).tobytes()+cu+I.astype('<u2').tobytes();z=zlib.compress(r,9);e.append([o,len(z),len(r),n,m,*[round(float(v),3) for v in P.min(0)],*[round(float(v),3) for v in P.max(0)],2 if len(X) else 1]);B.append(z);o+=len(z);tr.append(m//3)
     T[k]=e;print(k,tr,[round(float(e[0][8+i]-e[0][5+i]),2) for i in range(3)])
 open(O+'/neufs.mp4','wb').write(b''.join(B));json.dump({'formes':T,'couleurs':CO},open(O+'/neufs.json','w'),separators=(',',':'));print(len(L),'formes',o/1e6,'Mo')
 
