@@ -1,0 +1,42 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+CADRE DEBORDE ui-tgv [P: (609.0, 52.0), S: (248.0, 326.0)] ecran (857.0, 386.0)
+TGV true  [["Gare de Paris", 201000.0], ["Gare de Lyon", 201000.0], ["Voie de 10,2 km", 3839300.0], ["Fils électriques", 996400.0], ["Motrice TGV et 4 voitures", 1840000.0]]
+SON tgv tgv t_tgv volume 0.185
+POSTE tgv : 10503 m en 289 s (prevu 348), 131 km/h de moyenne, arret a 1.6 m, notes [3], gagne 83850, bonus 1021
+FUMEE 14 boules
+SON vapeur vapeur t_galop volume 0.300
+POSTE vapeur : 1715 m en 135 s (prevu 159), 46 km/h de moyenne, arret a 1.6 m, notes [3], gagne 21275, bonus 1
+SON moderne turbine t_turbine volume 0.148
+POSTE moderne : 9731 m en 332 s (prevu 430), 106 km/h de moyenne, arret a 1.6 m, notes [3], gagne 51029, bonus 1021
+SON omnibus diesel t_turbine volume 0.000
+POSTE omnibus : 324 m en 66 s (prevu 95), 18 km/h de moyenne, arret a 1.6 m, notes [2], gagne 1471, bonus 1
+SCRIPT ERROR: Invalid access to property or key 'etat' on a base object of type 'Dictionary'.
+          at: _poste (res://essais.gd:1060)
+          GDScript backtrace (most recent call first):
+              [0] _poste (res://essais.gd:1060)
+              [1] photo (res://essais.gd:21)
+FIN DES ESSAIS
+ERROR: 3112 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 8 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 1005 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1476 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 2165 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 1005 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1476 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1476 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 990 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 2952 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134
