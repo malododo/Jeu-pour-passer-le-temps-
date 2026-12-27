@@ -608,7 +608,7 @@ func _vie() -> void:
 	jeu.cadre.fermer()
 	# un siecle d'histoire : chaque chapitre s'ouvre a sa date
 	var vus := []
-	for i in 12 * 91:
+	for i in 12 * 101:
 		jeu.partie._mois()
 		if jeu.partie.retenue:
 			vus.append([jeu.partie.date(), jeu.panneaux.actuel, g_().chapitre])
@@ -616,6 +616,9 @@ func _vie() -> void:
 			if g_().chapitre == 5 and jeu.panneaux.actuel == "chapitre":
 				for k in 5: await get_tree().process_frame
 				await photo("ui-chapitre6")
+			if jeu.panneaux.actuel == "siecle":
+				for k in 5: await get_tree().process_frame
+				await photo("ui-siecle")
 			if jeu.panneaux.actuel == "evenement":
 				var ev: Dictionary = jeu.li.chx.en_cours
 				if String(ev.id).begins_with("chap"):

@@ -32,7 +32,8 @@ func _ready() -> void:
 func garnir() -> void:
 	for q in [["missions", []], ["evenements", []], ["trophees", {}], ["aides", {}], ["obj", 0], ["reussies", 0], ["renouveles", 0], ["meteo", "clair"], ["tonnes", 0.0]]:
 		if not pa.g.has(q[0]): pa.g[q[0]] = q[1]
-	for m in pa.g.missions: for k in ["id", "fin", "ville", "a", "b", "ind", "mois", "exp"]: if m.has(k): m[k] = int(m[k])
+	for m in pa.g.missions: for k in ["id", "fin", "ville", "a", "b", "ind", "mois", "exp", "k", "duel"]: if m.has(k): m[k] = int(m[k])
+	for m in pa.g.missions: for q in m.get("S", []): for k in ["ville", "a", "b"]: if q.has(k): q[k] = int(q[k])
 	for e in pa.g.evenements: for k in ["fin", "ville", "ind"]: if e.has(k): e[k] = int(e[k])
 
 func nv(k: int) -> String: return li.villes[k].nom
@@ -74,6 +75,8 @@ func allure(fer: bool) -> float:
 ## --- missions ---
 func texte(m: Dictionary) -> String:
 	match m.t:
+		"etapes": return "%s, étape %d sur %d : %s" % [nv(m.ville), mini(int(m.k) + 1, m.S.size()), m.S.size(), _bas(texte(m.S[mini(int(m.k), m.S.size() - 1)]))]
+		"ville": return "Desservir " + nv(m.ville)
 		"relier": return "Relier %s et %s%s" % [nv(m.a), nv(m.b), " par le train" if m.fer else ""]
 		"livrer": return "Livrer %s t %s %s" % [P.nb(m.n), P.de(li.sim.cargo[m.c].n.to_lower()), li.ind.phrase(li.ind.L[m.ind], true)]
 		"voyageurs": return "Transporter %s voyageurs depuis %s" % [P.nb(m.n), nv(m.ville)]
@@ -81,6 +84,7 @@ func texte(m: Dictionary) -> String:
 		"desservir": return "Desservir " + li.ind.phrase(li.ind.L[m.ind])
 	return "Construire une gare de 4 voies " + P.a_(nv(m.ville))
 
+static func _bas(t: String) -> String: return t.left(1).to_lower() + t.substr(1)
 func _dans(a: Dictionary, v: int) -> bool: return a.size() and Vector2(a.x - li.villes[v].x, a.z - li.villes[v].z).length() < li.villes[v].Rs * 1.6 + 200.0
 func couvre(a: int, b: int, fer: bool) -> bool:
 	for l in pa.g.lignes:
@@ -91,6 +95,8 @@ func couvre(a: int, b: int, fer: bool) -> bool:
 	return false
 func avancee(m: Dictionary) -> float:
 	match m.t:
+		"etapes": return minf(1.0, (int(m.k) + (avancee(m.S[int(m.k)]) if int(m.k) < m.S.size() else 0.0)) / float(m.S.size()))
+		"ville": return 1.0 if servies().has(int(m.ville)) else 0.0
 		"livrer", "voyageurs": return minf(1.0, m.fait / m.n)
 		"contrat": return minf(1.0, m.get("tenu", 0) / float(m.duree))
 		"relier": return 1.0 if couvre(m.a, m.b, m.fer) else 0.0
@@ -99,7 +105,10 @@ func avancee(m: Dictionary) -> float:
 
 func transporte(de: Dictionary, q: float) -> void:
 	li.cha.transporte(de, q)
-	for m in pa.g.missions: if m.e == "on" and m.t == "voyageurs" and _dans(de, m.ville): m.fait += q
+	for m in pa.g.missions:
+		if m.e != "on": continue
+		var x: Dictionary = m.S[int(m.k)] if m.t == "etapes" and int(m.k) < m.S.size() else m
+		if x.t == "voyageurs" and _dans(de, x.ville): x.fait += q
 func livre(a: Dictionary, c: String, q: float) -> void:
 	for m in pa.g.missions:
 		if m.e == "on" and m.t == "livrer" and m.c == c and Vector2(a.x - li.ind.L[m.ind].x, a.z - li.ind.L[m.ind].z).length() < 270.0: m.fait += q
@@ -107,7 +116,7 @@ func livre(a: Dictionary, c: String, q: float) -> void:
 func _nouvelle() -> Dictionary:
 	var lv: int = pa.g.niveau
 	var n: int = li.villes.size()
-	var t: String = (["relier", "voyageurs", "relier"] if lv < 2 else ["relier", "contrat", "voyageurs"] if lv < 4 else ["relier", "livrer", "livrer", "voyageurs", "desservir", "gare", "contrat"]).pick_random()
+	var t: String = (["relier", "voyageurs", "relier"] if lv < 2 else ["relier", "contrat", "voyageurs", "etapes"] if lv < 4 else ["relier", "livrer", "livrer", "voyageurs", "desservir", "gare", "contrat", "etapes"]).pick_random()
 	var m := {"t": t, "e": "offre", "fait": 0.0}
 	match t:
 		"relier":
@@ -123,6 +132,20 @@ func _nouvelle() -> Dictionary:
 			var q: Array = C.slice(0, 5).pick_random()
 			var fer: bool = lv >= 2 and q[0] > 2500.0
 			m.merge({"a": a, "b": q[1], "fer": fer, "prime": roundf((60.0 if fer else 15.0) * q[0] / 1000.0) * 1000.0 + 20000.0, "mois": 48 if fer else 30})
+		"etapes":
+			# une ville pas encore servie, pres du reseau : la rejoindre, la relier, puis la remplir
+			var S := servies()
+			if S.is_empty(): return {}
+			var b: int = S.keys().pick_random()
+			var C := []
+			for k in n:
+				var dd := Vector2(li.villes[k].x - li.villes[b].x, li.villes[k].z - li.villes[b].z).length()
+				if not S.has(k) and dd > 200.0 and dd < 5000.0: C.append([dd, k])
+			if C.is_empty(): return {}
+			C.sort()
+			var v: int = C.slice(0, 5).pick_random()[1]
+			var q := roundf(li.pop[v] * 0.2 / 50.0) * 50.0 + 150.0
+			m.merge({"ville": v, "k": 0, "S": [{"t": "ville", "ville": v}, {"t": "relier", "a": v, "b": b, "fer": false}, {"t": "voyageurs", "ville": v, "n": q, "fait": 0.0}], "prime": 40000.0 + q * 22.0, "mois": 54})
 		"contrat":
 			# une ville deja servie demande un service regulier
 			var C := servies().keys()
@@ -152,8 +175,23 @@ func _nouvelle() -> Dictionary:
 	m.prime = roundf(m.prime / 1000.0) * 1000.0
 	return m
 
+## la ville qui attend quelque chose de la mission, pour qu'elle s'en souvienne
+func _qui(m: Dictionary) -> int:
+	if m.has("ville"): return int(m.ville)
+	if m.has("a"): return int(m.b) if m.has("duel") else int(m.a)
+	return li.ville_en(li.ind.L[m.ind].x, li.ind.L[m.ind].z, 1500.0)
+func refuser(m: Dictionary, contre := false) -> void:
+	pa.g.missions.erase(m)
+	var v := _qui(m)
+	li.ges.bouger_rep(v, -8.0 if contre else -4.0)
+	if v >= 0: jeu.dire("%s s’en souviendra" % nv(v), "mal")
+func rivale(m: Dictionary) -> Dictionary:
+	if m.has("duel"): for o in pa.g.missions: if o != m and o.e == "offre" and int(o.get("duel", -1)) == int(m.duel): return o
+	return {}
 func accepter(m: Dictionary) -> void:
 	if pa.g.missions.filter(func(x): return x.e == "on").size() >= 3: jeu.dire("Trois missions en cours au maximum", "mal"); return
+	var ri := rivale(m)
+	if ri.size(): refuser(ri, true)
 	m.e = "on"
 	m.fin = int(pa.g.mois) + m.mois
 	jeu.dire("Mission acceptée", "bon")
@@ -173,6 +211,12 @@ func _missions() -> void:
 				li.ges.bouger_rep(m.ville, -18.0)
 				pa.notifier("Contrat rompu %s : pénalité de %s" % [P.a_(nv(m.ville)), P.eur(pe)], "mal")
 				continue
+		if m.e == "on" and m.t == "etapes" and int(m.k) < m.S.size() and avancee(m.S[int(m.k)]) >= 1.0:
+			m.k = int(m.k) + 1
+			if int(m.k) < m.S.size():
+				var pe := roundf(m.prime * 0.15 / 1000.0) * 1000.0
+				pa.gagner(pe, "mis")
+				pa.notifier("%s : étape %d réussie, + %s. Ensuite : %s" % [nv(m.ville), m.k, P.eur(pe), _bas(texte(m.S[int(m.k)]))], "bon")
 		if m.e == "on":
 			if avancee(m) >= 1.0:
 				m.e = "ok"
@@ -193,6 +237,22 @@ func _missions() -> void:
 		m.exp = int(g.mois) + 12
 		m.fin = m.exp
 		g.missions.append(m)
+		# deux villes veulent la meme ligne : une seule l'aura
+		if m.t == "relier" and of < 2 and r.randf() < 0.5:
+			var C := []
+			for k in li.villes.size():
+				var dd := Vector2(li.villes[k].x - li.villes[m.a].x, li.villes[k].z - li.villes[m.a].z).length()
+				if k != m.a and k != m.b and dd > 200.0 and dd < 9000.0: C.append([dd, k])
+			C.sort()
+			if C.size():
+				var o: Dictionary = m.duplicate()
+				o.id = li.nouvel_id()
+				o.b = C.slice(0, 4).pick_random()[1]
+				o.prime = roundf(m.prime * r.randf_range(0.8, 1.25) / 1000.0) * 1000.0
+				m.duel = m.id; o.duel = m.id
+				g.missions.append(o)
+				pa.notifier("%s et %s veulent la même ligne : à toi de choisir" % [nv(m.b), nv(o.b)])
+				return
 		pa.notifier("Nouvelle mission : " + texte(m))
 
 ## --- evenements ---

@@ -15,6 +15,16 @@ const CH := [
 	[1960, "La voiture arrive", "c_1960", "Chacun veut sa voiture. De petites lignes ferment, et le pétrole flambe en 1973.", ["Sauve une petite ligne : un village desservi, sans perte", "Ouvre un métro", "Traverse le choc de 1973 sans année à perte", "Bats la voiture : une ligne de plus de 1 km plus rapide", "Modernise une gare : quatre voies à quai"]],
 	[1981, "La grande vitesse", "fond", "260 km/h entre Paris et Lyon. Le TGV change la carte de France.", ["Construis une ligne à grande vitesse", "Relie Paris et Lyon par le train", "Adapte deux gares : quatre voies à quai", "Garde trois trains du quotidien", "Tiens l’heure pendant un an sur une ligne de train"]],
 	[1990, "Le siècle s’achève", "c_1990", "L’air des villes est gris, le tramway revient, et le monde entier arrive en 1998 pour la Coupe du monde.", ["Ouvre un tramway moderne", "Réduis la pollution : la moitié de tes véhicules à l’électricité", "Réussis la Coupe du monde : 3 000 voyageurs en deux mois", "Relie un aéroport", "Choisis ton dernier grand projet"]]]
+## pourquoi chaque transport arrive : affiche avec le niveau
+const RAISON := {
+	2: "Une diligence met une journée entre deux villes. Le rail, une heure.",
+	5: "Les rues sont bouchées par les fiacres. Des rails dans la chaussée, et l’on passe.",
+	8: "Des villages n’auront jamais de gare. Un autocar y monte tous les matins.",
+	9: "Des ports et des îles attendent. L’eau aussi est une route.",
+	12: "Le charbon coûte cher et noircit les gares. Un fil au-dessus des voies suffit.",
+	13: "Paris est pleine : il n’y a plus de place dans la rue. Reste le sous-sol.",
+	15: "Des côtes trop raides pour un tram : un bus, deux perches, et plus de fumée.",
+	18: "La voiture et l’avion prennent tes voyageurs. Il faut aller trois fois plus vite."}
 ## ce que la gazette raconte de chaque mission reussie
 const RECIT := [
 	["une première ligne", "le marché desservi", "un bus à moteur", "une voie ferrée posée", "les visiteurs de l’Exposition bien menés"],
@@ -245,6 +255,9 @@ func mois() -> void:
 		pa.notifier("Armand Delmas réclame sa part : %s" % P.eur(p), "mal")
 		li.car.une("Affaires", "Delmas présente la note", "L’associé de 1902 a repris sa part : %s. Les deux patrons se sont serré la main, sans sourire." % P.eur(p))
 	_proposer()
+
+const PROJETS := ["des tramways dans toutes les villes", "des trains de nuit d’un bout à l’autre du pays", "des gares fleuries où l’on aime rester"]
+func projet() -> String: return "Ton dernier grand projet : %s." % PROJETS[int(d().choix["7"])] if pa.g.get("mode", "") == "histoire" and d().choix.has("7") else ""
 
 ## le chapitre change : une page de gazette raconte ce que le joueur a fait
 func tourner(de: int, vers: int) -> void:

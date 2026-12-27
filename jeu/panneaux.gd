@@ -790,7 +790,11 @@ func histoire() -> void:
 	var t := "Partie libre"
 	var d: String = jeu.partie.date()
 	var im := P.vignette("l_tour")
-	if g.mode == "histoire":
+	if g.mode == "histoire" and g.get("siecle", false):
+		t = "Après l’an 2000"
+		L.append(P.note("L’histoire est écrite. La partie continue librement jusqu’en 2070."))
+		L.append(P.bouton("Revoir le siècle", fin_siecle, 2))
+	elif g.mode == "histoire":
 		var c: Array = jeu.partie.CHAPITRES[g.chapitre]
 		t = c[1]
 		d = "Chapitre %d sur 8, en %d" % [g.chapitre + 1, c[0]]
@@ -867,9 +871,14 @@ func missions() -> void:
 	for m in g.missions:
 		if m.e != "offre": continue
 		L.append(P.texte(vie.texte(m), 13, 1, P.T, true))
+		var ri: Dictionary = vie.rivale(m)
+		if ri.size(): L.append(P.texte("Ou bien %s : une seule des deux." % vie.nv(ri.b), 12, 0, P.S, true))
 		var b := P.bouton("Accepter", func(): vie.accepter(m); missions(), 1, on.size() >= 3, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
-		L.append(P.rangee([P.large(P.texte("%s, %d mois" % [P.eur(m.prime), m.mois], 12, 0, P.S)), b]))
+		var n := P.bouton("Refuser", func(): vie.refuser(m); missions(), 2, false, 30)
+		n.size_flags_horizontal = Control.SIZE_SHRINK_END
+		L.append(P.texte("%s, %d mois" % [P.eur(m.prime), m.mois], 12, 0, P.S))
+		L.append(P.rangee([P.large(n), P.large(b)]))
 		L.append(P.ligne())
 	if L.is_empty(): L.append(P.note("De nouvelles missions arrivent régulièrement."))
 	else: L.pop_back()
@@ -1431,10 +1440,28 @@ func faillite() -> void:
 func niveau() -> void:
 	var i := int(jeu.partie.g.niveau)
 	var n: Array = jeu.partie.NIVEAUX[i - 1]
-	var ch := P.colonne([P.texte("Niveau %d" % i, 12.5, 0, P.S), P.texte(n[0], 21, 2, P.T, true), P.texte("Tu gagnes : %s." % (String(n[3]).left(1).to_lower() + String(n[3]).substr(1)), 14, 0, P.T, true), P.bouton("Continuer", cadre.fermer)], 11)
+	var ch := P.colonne([P.texte("Niveau %d" % i, 12.5, 0, P.S), P.texte(n[0], 21, 2, P.T, true), P.texte("Tu gagnes : %s." % (String(n[3]).left(1).to_lower() + String(n[3]).substr(1)), 14, 0, P.T, true)] + ([P.texte(jeu.li.cha.RAISON[i], 12.5, 0, P.S, true)] if jeu.li.cha.RAISON.has(i) else []) + [P.bouton("Continuer", cadre.fermer)], 9)
 	ch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cadre.montrer("niveau", "Niveau gagné", "", [P.rangee([P.photo(P.vignette(n[4]), 230, 170, 10.0), P.large(ch)], 18)], {"grand": [560.0, 246.0]})
 	actuel = "niveau"
+
+## l'an 2000 : le siecle en huit images, avec ce que le joueur a fait de chaque chapitre
+func fin_siecle() -> void:
+	var g: Dictionary = jeu.partie.g
+	var T := []
+	for i in 8:
+		var c: Array = jeu.partie.CHAPITRES[i]
+		var f: Dictionary = g.objectifs.get(str(i), {})
+		var n: int = range(5).filter(func(k): return f.has(str(k))).size()
+		T.append(P.tuile(_image_chapitre(c[2]), c[1], "%d sur 5" % n, func(): pass, n == 0, 52))
+	var L := [P.chiffres([[P.nb(g.voyageurs), "voyageurs", P.T], [str(jeu.li.his.nb_villes()), "villes desservies", P.T], [str(g.lignes.size()), "lignes", P.T], [P.eur(g.argent), "en caisse", P.T]]), P.grille(4, T, 7)]
+	var pj: String = jeu.li.cha.projet()
+	if pj: L.append(P.texte(pj, 13, 0, P.T, true))
+	L.append(P.rangee([P.large(P.bouton("Voir le film du siècle", func(): cadre.fermer(); jeu.li.car.film(); actuel = "film", 2)), P.large(P.bouton("Continuer jusqu’en 2070", cadre.fermer))], 9))
+	cadre.montrer("siecle", "Un siècle de voyages", g.nom, L, {"grand": [640.0, 372.0]})
+	actuel = "siecle"
+	jeu.partie.retenue = true
+	jeu.partie.change.emit()
 
 func fin_scenario(ok: bool, s: Array) -> void:
 	var L := [P.texte("Scénario réussi" if ok else "Le temps est écoulé", 21, 2), P.texte("%s, en %s." % [s[1], jeu.partie.date()], 14, 0, P.T, true), P.kv([["Voyageurs", P.nb(jeu.partie.g.voyageurs)], ["En caisse", P.eur(jeu.partie.g.argent)]]), P.rangee([P.bouton("Retour à l’accueil", func(): cadre.fermer(); jeu.accueillir(), 2), P.bouton("Continuer ma partie", cadre.fermer)])]

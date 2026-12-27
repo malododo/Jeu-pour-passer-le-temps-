@@ -79,7 +79,7 @@ func fait(c: int, i: int) -> bool: return li.cha.fait(c, i)
 func but_proche() -> Array:
 	var g: Dictionary = pa.g
 	var B := []
-	if g.mode == "histoire" and int(g.chapitre) < pa.CHAPITRES.size():
+	if g.mode == "histoire" and not g.get("siecle", false) and int(g.chapitre) < pa.CHAPITRES.size():
 		var f: Dictionary = g.objectifs.get(str(g.chapitre), {})
 		for i in 5:
 			if f.has(str(i)): continue
@@ -177,7 +177,13 @@ func mois() -> void:
 		if e[0] == 1944:
 			for n in e[5]:
 				for i in li.villes.size(): if li.villes[i].nom == n: li.pop[i] *= 0.55
-	if g.mode == "histoire":
+	if m == 1200 and g.mode == "histoire" and not g.get("siecle", false):
+		juger()
+		li.cha.tourner(7, 7)
+		g.siecle = true
+		if va.size(): pa.vitesse = 1
+		jeu.panneaux.fin_siecle()
+	if g.mode == "histoire" and not g.get("siecle", false):
 		var c := chapitre_de(pa.an())
 		if c != int(g.chapitre):
 			li.cha.tourner(int(g.chapitre), c)
