@@ -379,6 +379,10 @@ func _process(dt: float) -> void:
 		cible.y = lerpf(cible.y, h, 1.0 - exp(-3.0 * dt))
 		var d := Vector3(sin(lacet) * cos(p), sin(p), cos(lacet) * cos(p))
 		cam.position = cible + d * dist
+		# en montagne, la camera passe par-dessus la pente, jamais dessous
+		if dist < 3000.0:
+			var hc := hauteur(cam.position.x, cam.position.z) + 3.0 + dist * 0.06
+			if cam.position.y < hc: cam.position.y = hc
 		cam.near = clampf(dist * 0.02, 0.5, 200.0)
 		cam.look_at(cible, Vector3(-sin(lacet), 0.001, -cos(lacet)) if p > 1.5 else Vector3.UP)
 		cam.fov = 45
