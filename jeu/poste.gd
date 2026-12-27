@@ -227,23 +227,25 @@ func _portions(W: Dictionary) -> Array:
 		for z in PALIERS: if z <= k: p = z
 		q[j] = p if p < vm * 3.6 else floorf(vm * 3.6 / 5.0 + 0.01) * 5.0
 	# une pointe trop courte ne s'affiche pas : on garde le palier du bas
-	for passe in 6:
+	# et un creux trop court s'allonge vers l'avant, au lieu de faire remonter puis redescendre le signal
+	for passe in 400:
 		var S := []
 		for j in n:
 			if S.is_empty() or S[-1][1] != q[j]: S.append([j, q[j]])
+		if S.size() < 2: break
 		var fait := true
 		for s in S.size():
 			var j1: int = S[s + 1][0] if s < S.size() - 1 else n
-			var mini_ := 1500.0 if S[s][1] >= 200.0 else 900.0 if S[s][1] >= 120.0 else 600.0
-			if (j1 - S[s][0]) * PAS_Z >= mini_ or S.size() == 1: continue
+			var mini_ := minf(1500.0 if S[s][1] >= 200.0 else 900.0 if S[s][1] >= 120.0 else 600.0, fin * 0.4)
+			if (j1 - S[s][0]) * PAS_Z >= mini_: continue
 			var g: float = S[s - 1][1] if s > 0 else -1.0; var d: float = S[s + 1][1] if s < S.size() - 1 else -1.0
 			var bas := maxf(g if g < S[s][1] else -1.0, d if d < S[s][1] else -1.0)
-			if bas < 0.0: continue
-			for j in range(S[s][0], j1): q[j] = bas
+			if bas > 0.0: for j in range(S[s][0], j1): q[j] = bas
+			elif j1 < n: q[j1] = S[s][1]
+			else: q[S[s][0] - 1] = S[s][1]
 			fait = false
 			break
 		if fait: break
-		if passe == 5: pass
 	# un creux isole se prolonge un peu, pour ne pas remonter puis redescendre aussitot
 	var Z := []
 	for j in n: if Z.is_empty() or absf(Z[-1][1] - q[j] / 3.6) > 0.1: Z.append([j * PAS_Z, q[j] / 3.6])
@@ -362,6 +364,11 @@ func camera(dt: float) -> void:
 		cam.position = p + Vector3(0, h, 0) - cote * (0.0 if _vapeur() or not fer() else 0.45)
 		var r := av_l.rotated(Vector3.UP, tete.x)
 		cam.look_at(cam.position + r * 20.0 + Vector3(0, -1.5 + tete.y * 16.0, 0))
+	elif fer() and W.has("p") and jeu.hauteur(p.x, p.z) - p.y > 5.0:
+		# sous la montagne : on roule juste devant le train, dans le tunnel
+		var dv: Vector3 = _pos(minf(W.F + 17.0, W.cum[W.cum.size() - 1] - 1.0))
+		cam.position = dv + Vector3(0, 3.0, 0) + cote * 0.9
+		cam.look_at(p + Vector3(0, 2.0, 0))
 	else:
 		var m := p - av_l * minf(tot, 40.0) * 0.4 + Vector3(0, 2.2, 0)
 		# un train se regarde de cote ; en ville on reste dans l'axe de la rue, loin des facades

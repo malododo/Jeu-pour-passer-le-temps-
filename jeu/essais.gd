@@ -1412,7 +1412,7 @@ func _ready() -> void:
 				await _cabines()
 				await _tunnels()
 			"boutons":
-				await _boutons()
+				await _bou_conduite()
 			"retours3":
 				await _articules()
 				await _epoques()
@@ -2391,7 +2391,7 @@ func _epoques() -> void:
 		for i in 20: await get_tree().process_frame
 
 ## les boutons a icones : train a quai puis en route, bus a l'arret puis en route, auto
-func _boutons() -> void:
+func _bou_conduite() -> void:
 	jeu.continuer(4)
 	jeu.admin.aller("Nice")
 	for i in 30: await get_tree().process_frame
