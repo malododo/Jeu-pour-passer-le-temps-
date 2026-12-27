@@ -530,6 +530,22 @@ func _reseau() -> void:
 			draw_circle(e, r, OR if i >= 0 else CREME, true, -1, true)
 			if i >= 0: _txt(e, str(i + 1), 11, ENCRE, true)
 			elif jeu.dist < 330.0: _txt(e + Vector2(0, -16), P.court(String(a.nom)), 11, CREME, true, true)
+		# les poignees de la ligne ouverte
+		for q in u.poignees():
+			if u.tire.size() and int(u.tire.i) == int(q.i) or c.is_position_behind(q.p): continue
+			var e := c.unproject_position(q.p)
+			draw_circle(e, 12.0, ENCRE, true, -1, true)
+			draw_circle(e, 10.0, CREME, true, -1, true)
+			draw_line(e + Vector2(-5, 0), e + Vector2(5, 0), VERT, 3.0, true); draw_line(e + Vector2(0, -5), e + Vector2(0, 5), VERT, 3.0, true)
+		if u.tire.size():
+			var l: Dictionary = u.tire.l; var co := Color(l.couleur) if u.tire.ok else ROUGE
+			var e: Vector2 = c.unproject_position(u.tire.p) if u.tire.ok else u.tire.e
+			for k in [int(u.tire.i), (int(u.tire.i) + 1) % l.arrets.size()]:
+				var a: Dictionary = jeu.li.arret(l.arrets[k])
+				if a.is_empty() or c.is_position_behind(Vector3(a.x, a.y, a.z)): continue
+				var b := c.unproject_position(Vector3(a.x, a.y, a.z))
+				draw_line(b, e, ENCRE, 8.0, true); draw_line(b, e, co, 5.0, true)
+			draw_circle(e, 17.0, ENCRE, true, -1, true); draw_circle(e, 14.5, co, true, -1, true); draw_circle(e, 6.0, CREME, true, -1, true)
 		if u.plan.has("S"):
 			for s in u.plan.S:
 				var p: Vector3 = s.p if s.has("p") else Vector3(s.x, s.y, s.z)

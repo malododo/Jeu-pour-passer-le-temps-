@@ -810,6 +810,12 @@ func _glisser(d: Vector2) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if mode != "carte": return
 	if e is InputEventScreenTouch:
+		if e.pressed and doigts.is_empty() and outils.saisir(e.position):
+			touche = []; elan = Vector2.ZERO
+			return
+		if outils.tire.size():
+			if not e.pressed: outils.poser_tire()
+			return
 		if e.pressed:
 			doigts[e.index] = e.position
 			# un nouveau geste dans le meme sens s'ajoute a la lancee d'avant
@@ -839,6 +845,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			geste = {}
 			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not _depart_ici(e.position) and not outils.toucher(e.position): ui.toucher(e.position)
 			touche = []
+		bouge = 2.0
+	elif e is InputEventScreenDrag and outils.tire.size():
+		outils.tirer(e.position)
 		bouge = 2.0
 	elif e is InputEventScreenDrag and doigts.has(e.index):
 		bouge = 2.0

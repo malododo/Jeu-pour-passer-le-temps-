@@ -19,6 +19,70 @@ var gare := {"n": 2, "lq": 120, "sous": false, "mod": ""}   # la gare que l'on v
 var gare_p := Vector3.INF
 var gare_t := 0            # quarts de tour donnes par le joueur
 var gare_c := 1            # quel cote de la rue
+## --- tirer le trait d'une ligne : une poignee au milieu de chaque troncon ; on la glisse sur une rue, l'arret s'ajoute la ---
+var tire := {}             # {l, i (apres quel arret), e (doigt), p (rue touchee), a (arret voisin)}
+var poi := []
+var poi_cle := ""
+func poignees() -> Array:
+	var l: Dictionary = jeu.panneaux.ligne if jeu.panneaux.actuel == "fiche_ligne" else {}
+	if outil != "" or l.is_empty() or l.get("mode", "route") != "route" or not l in pa.g.lignes or jeu.dist > 3800.0: return []
+	var cle := "%d %d %s" % [int(l.id), li.ver, l.arrets]
+	if cle == poi_cle: return poi
+	poi_cle = cle; poi = []
+	var n: int = l.arrets.size()
+	for i in (n if l.boucle else n - 1):
+		var a: Dictionary = li.arret(l.arrets[i]); var b: Dictionary = li.arret(l.arrets[(i + 1) % n])
+		if a.is_empty() or b.is_empty(): continue
+		var c: PackedVector3Array = li.chemin(a, b)
+		if c.size() < 2: continue
+		var t := 0.0
+		for k in c.size() - 1: t += c[k].distance_to(c[k + 1])
+		if t < 120.0: continue
+		var s := 0.0
+		for k in c.size() - 1:
+			var d := c[k].distance_to(c[k + 1])
+			if s + d >= t * 0.5: poi.append({"i": i, "p": c[k].lerp(c[k + 1], (t * 0.5 - s) / maxf(0.01, d))}); break
+			s += d
+	return poi
+func saisir(e: Vector2) -> bool:
+	for q in poignees():
+		if jeu.cam.is_position_behind(q.p) or jeu.cam.unproject_position(q.p).distance_to(e) > 24.0: continue
+		tire = {"l": jeu.panneaux.ligne, "i": q.i, "e": e, "p": q.p, "a": {}, "ok": false}
+		if pa.reglage("vibre", true): Input.vibrate_handheld(12)
+		return true
+	return false
+func tirer(e: Vector2) -> void:
+	tire.e = e; tire.ok = false; tire.a = {}
+	var p := _sol(e)
+	if p == Vector3.INF: return
+	for a in pa.g.arrets:
+		if not a.has("m") and not a.id in tire.l.arrets and Vector2(a.x - p.x, a.z - p.z).length() < maxf(34.0, jeu.dist * 0.05): tire.a = a; tire.p = Vector3(a.x, a.y, a.z); tire.ok = true; return
+	var q: Dictionary = li.re.accrocher(p.x, p.z, maxf(24.0, jeu.dist * 0.05))
+	if q.size(): tire.p = q.p; tire.q = q; tire.ok = true
+	else: tire.p = p
+func poser_tire() -> void:
+	var t := tire; tire = {}
+	if not t.ok: jeu.dire("Lâche la poignée sur une rue", "mal"); return
+	var m: Dictionary = pa.photo_avant()
+	var a: Dictionary = t.a
+	if a.is_empty():
+		for b in pa.g.arrets: if Vector2(b.x - t.p.x, b.z - t.p.z).length() < 40.0: jeu.dire("Il y a déjà un arrêt ici", "mal"); return
+		if pa.g.argent < li.PRIX_ARRET: jeu.dire("Pas assez d’argent", "mal"); return
+		a = li.poser_arret(t.q)
+	var l: Dictionary = t.l; var L: Array = l.arrets.duplicate()
+	L.insert(int(t.i) + 1, a.id)
+	var n := L.size()
+	if li.chemin(li.arret(L[t.i]), a).size() < 2 or li.chemin(a, li.arret(L[(int(t.i) + 2) % n])).size() < 2:
+		jeu.dire("Aucune route jusque-là", "mal")
+		if t.a.is_empty(): li.supprimer_arret(a)
+		return
+	l.arrets = L; a.servi = true
+	for v in li.vehicules_de(l.id): li._oter_vif(v.id)
+	li._tracer(l); li.ver += 1
+	pa.garder_memo(m)
+	jeu.dire("%s ajouté à la ligne" % a.nom, "bon")
+	jeu.panneaux.rafraichir()
+
 func gare_essai() -> void:
 	if gare_p == Vector3.INF: plan = {}; li.rail.apercu({}); jeu.panneaux.rafraichir(); return
 	var o := gare.duplicate(); o.tour = gare_t
