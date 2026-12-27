@@ -114,6 +114,7 @@ func tirer() -> Dictionary:
 	return {}
 
 func mois() -> void:
+	if pa.admin(): return
 	var o := d()
 	var mo := int(pa.g.mois)
 	o.malus = o.malus.filter(func(q): return int(q.fin) > mo)

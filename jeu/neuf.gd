@@ -1,7 +1,7 @@
 extends RefCounted
 ## « Quoi de neuf » : une petite fenetre apres chaque mise a jour, une seule fois, et toujours disponible dans les reglages.
 const P := preload("res://pieces.gd")
-const VERSION := "6"
+const VERSION := "7"
 const L := [
 	["lieux", "Toute la France redessinée", "Des milliers d’immeubles et de maisons à la mode de chaque région, tout en rondeurs. Les grandes villes ont un vrai centre."],
 	["nice", "Paris, Lyon, Marseille et Nice", "75 vrais lieux dessinés un par un : gares, palais, opéras, Fourvière, la Bastille, la Promenade."],

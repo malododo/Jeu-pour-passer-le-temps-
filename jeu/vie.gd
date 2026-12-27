@@ -284,7 +284,7 @@ func _evenements() -> void:
 	elif q < 0.53: t = "orage" if ete else "pluie"
 	elif q < 0.6 and not ete: t = "brouillard"
 	if actif("hiver"): t = "neige" if q < 0.6 else "nuages"
-	g.meteo = t
+	g.meteo = g.get("meteo_fixe", t) if pa.admin() else t
 	if mo < 6 or g.evenements.size() >= 2 or r.randf() > 0.07: return
 	var trains: int = g.vehicules.filter(func(v): return v.has("cons")).size()
 	var C := EV.keys().filter(func(k): return (k != "hiver" or moi in [11, 0]) and (k != "bain" or moi in [5, 6]) and (k != "jo" or pa.an() in [1924]) and (k != "record" or trains >= 3) and (k != "greve" or trains > 0))

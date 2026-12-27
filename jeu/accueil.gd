@@ -46,12 +46,13 @@ func menu() -> void:
 		L.append(["Continuer", jeu.continuer])
 		L.append(["Mes parties", jeu.panneaux.parties])
 	L.append(["Nouvelle partie", jeu.panneaux.nouvelle])
+	L.append(["Monde libre", jeu.admin.ouvrir])
 	L.append(["Scénarios et défi du jour", jeu.panneaux.scenarios])
 	L.append(["Réglages", jeu.panneaux.reglages])
 	for i in L.size():
 		if i: bas.add_child(P.ligne())
 		var b := P.nu(L[i][1], P.boite(Color(1, 1, 1, 0), 8), P.boite(Color("efe6cf"), 8))
-		b.custom_minimum_size.y = 44
+		b.custom_minimum_size.y = 44 if L.size() < 6 else 38
 		var tx := P.texte(L[i][0], 15, 1)
 		tx.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		P.garnir(b, P.rangee([P.large(tx), P.icone(P.DROITE, 16, P.S)], 6), [14 if i or ap.is_empty() else 14, 0, 12, 0])

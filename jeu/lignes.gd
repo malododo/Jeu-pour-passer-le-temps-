@@ -234,7 +234,7 @@ func place_speciale(m: String, x: float, z: float) -> Dictionary:
 		var t := ville_en(x, z)
 		if t < 0: return {"non": "Le métro se construit dans une ville"}
 		var v: Dictionary = villes[t]
-		if not (v.rang == 0 or v.rang <= 1 and pa.an() >= 1975): return {"non": "Métro possible à %s à partir de 1975" % v.nom if v.rang <= 1 else "Il faut une grande ville pour un métro"}
+		if not (v.rang == 0 or v.rang <= 1 and (pa.an() >= 1975 or pa.admin())): return {"non": "Métro possible à %s à partir de 1975" % v.nom if v.rang <= 1 else "Il faut une grande ville pour un métro"}
 		var q := re.accrocher(x, z, 90.0)
 		if q.is_empty(): return {"non": "Place l’entrée au bord d’une rue"}
 		var c := Vector3(-q.dir.z, 0, q.dir.x)
@@ -318,7 +318,7 @@ const COUL_M := ["#f2c12e", "#2a6fd6", "#9a5bb5", "#e0762b", "#3aa56a", "#d6457a
 func plan_metro(t: int) -> Dictionary:
 	var v: Dictionary = villes[t]
 	var r := {"ok": false, "pourquoi": "", "S": [], "prix": 0.0}
-	if not (v.rang == 0 or v.rang <= 1 and pa.an() >= 1975):
+	if not (v.rang == 0 or v.rang <= 1 and (pa.an() >= 1975 or pa.admin())):
 		r.pourquoi = "Métro possible dans les grandes villes à partir de 1975"
 		return r
 	var k := 0

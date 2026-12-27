@@ -18,6 +18,7 @@ var li: Node3D
 var outils: Node
 var sons: Node
 var temps: Control
+var admin: Node
 const P := preload("res://pieces.gd")
 var mode := "carte"
 var cible := Vector3(16400, 0, 11200)
@@ -158,6 +159,10 @@ func _ready() -> void:
 	add_child(li)
 	trafic.li = li
 	partie.avant_sauver.connect(li.garder)
+	admin = Node.new()
+	admin.set_script(load("res://admin.gd"))
+	admin.jeu = self
+	add_child(admin)
 	sons = Node.new()
 	sons.set_script(load("res://sons.gd"))
 	sons.jeu = self

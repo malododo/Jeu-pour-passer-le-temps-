@@ -1383,6 +1383,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if suite == "retours":
+		await _libre()
 		await _retours()
 		print("FIN DES ESSAIS")
 		get_tree().quit()
@@ -2045,6 +2046,47 @@ func _doigts2(a: Vector2, b: Vector2, va: Vector2, vb: Vector2, n: int) -> void:
 		var e := InputEventScreenTouch.new()
 		e.index = k; e.pressed = false
 		jeu._unhandled_input(e)
+func _libre() -> void:
+	var pa: Node = jeu.partie
+	var A: Node = jeu.admin
+	jeu.accueillir()
+	pa.effacer(4)
+	for i in 6: await get_tree().process_frame
+	await photo("ui-accueil6")
+	A.ans = 1935
+	A.ouvrir()
+	for i in 6: await get_tree().process_frame
+	await photo("ui-libre")
+	await A.nouveau()
+	for i in 30: await get_tree().process_frame
+	await photo("ui-libre-jeu")
+	print("LIBRE an ", pa.an(), " argent ", pa.g.argent, " place ", pa.place, " niveau 18 ", pa.a(18))
+	for q in [["essai", "Vapeur"], ["essai", "Électrique"], ["essai", "route"], ["essai", "autos"], ["monde", ""], ["villes", ""]]:
+		A.onglet = q[0]
+		if q[1]: A.famille = q[1]
+		jeu.panneaux.ouvrir("admin")
+		for i in 6: await get_tree().process_frame
+		await photo("ui-admin-" + q[0] + q[1].left(3).replace("É", "E"))
+	jeu.cadre.fermer()
+	A.changer_an(1981)
+	jeu.cadre.fermer()
+	print("LIBRE an ", pa.an(), " habitants a Nice ", roundi(jeu.li.pop[A._pres()]))
+	for q in [["pacific", true], ["tgv", true], ["micheline", true], ["cristalis", false], ["tnl1", false]]:
+		var t := Time.get_ticks_msec()
+		await A.essayer(q[0], q[1])
+		for i in 90: await get_tree().process_frame
+		print("LIBRE essai ", q[0], " mode ", jeu.mode, " en ", Time.get_ticks_msec() - t, " ms ", jeu.poste.v.get("nom", "-"), " ", jeu.poste.v.get("cons", []))
+		await photo("libre-" + String(q[0]))
+		if jeu.mode == "poste": jeu.poste.quitter()
+		for i in 5: await get_tree().process_frame
+	var n: int = pa.g.vehicules.size()
+	jeu.accueillir()
+	print("LIBRE vehicules ", n, " garde ", FileAccess.file_exists(pa.DOS + pa.nom_f(4)), " derniere partie normale ", pa.recente())
+	jeu.continuer(4)
+	for i in 20: await get_tree().process_frame
+	print("LIBRE relue ", pa.admin(), " ", pa.an(), " ", pa.g.vehicules.size())
+	jeu.accueillir()
+
 func _retours() -> void:
 	jeu.barre.visible = true
 	jeu.regler_taille(0)

@@ -590,7 +590,7 @@ func composer() -> void:
 	var G := []
 	for i in range(li.sim.veh.size() - 1, -1, -1):
 		var v: Dictionary = li.sim.veh[i]
-		if v.has("reg") or v.y > an or v.has("fin") and an > v.fin: continue
+		if v.has("reg") or not jeu.partie.dispo(v): continue
 		if (compo_f == "loco") != (v.k == "loco"): continue
 		if compo_f != "loco" and (v.get("cg", "") == "pax") != (compo_f == "pax"): continue
 		if v.k == "loco":
@@ -616,7 +616,7 @@ func boutique_train() -> void:
 	for i in boutique_l.arrets: for c in li.ind.fournit(li.arret(i)): if not c in C: C.append(c)
 	if not wag_c in C: wag_c = C[-1]
 	for v in li.sim.veh:
-		if v.has("reg") or v.y > an or v.has("fin") and an > v.fin: continue
+		if v.has("reg") or not jeu.partie.dispo(v): continue
 		if v.k == "wag" and v.get("cg", "") == wag_c and not String(v.id).begins_with("x") and (wag == "" or v.vmax * 1000 + v.cap >= li.fiches[wag].vmax * 1000 + li.fiches[wag].cap): wag = v.id
 		if v.k == "loco" and _famille_t(v) == fam_t: T.append(v)
 	T.reverse()
@@ -662,7 +662,7 @@ func boutique() -> void:
 		return
 	var T := []
 	for v in li.sim.rveh:
-		if v.get("m", "route") != mo or v.has("reg") or v.y > an or (v.has("fin") and an > v.fin): continue
+		if v.get("m", "route") != mo or v.has("reg") or not jeu.partie.dispo(v): continue
 		if mo == "route" and (v.has("cg") or _famille(v) != fam) or mo == "eau" and v.has("cg") != (fam_e == "Cargos"): continue
 		T.append(v)
 	T.reverse()
@@ -691,6 +691,7 @@ func boutique() -> void:
 
 ## --- le cadre de l'outil en main ---
 func g_cher(v: float) -> bool: return v > jeu.partie.g.argent
+func admin() -> void: jeu.admin.panneau()
 func outil() -> void:
 	var u: Node = jeu.outils
 	var li: Node3D = jeu.li
@@ -1143,7 +1144,7 @@ func reglages() -> void:
 func garage() -> void:
 	var g: Dictionary = jeu.partie.g
 	var an: int = jeu.partie.an() if jeu.partie.en_jeu else 2000
-	var G: Array = jeu.li.sim.get("garage", []).filter(func(q): return int(q.y) <= an and int(q.fin) >= an)
+	var G: Array = jeu.li.sim.get("garage", []).filter(func(q): return int(q.y) <= an and int(q.fin) >= an or jeu.partie.en_jeu and jeu.partie.admin())
 	G.sort_custom(func(a, b): return a.y > b.y if a.util == b.util else a.util < b.util)
 	if G.is_empty(): jeu.dire("Aucune automobile avant 1899", "mal"); return
 	var T := []
