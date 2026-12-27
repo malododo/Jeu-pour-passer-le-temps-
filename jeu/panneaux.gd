@@ -127,11 +127,16 @@ func fiche_ligne() -> void:
 			L.append(P.ligne())
 			if vs.is_empty(): L.append(P.note("Aucun véhicule : la ligne ne transporte personne."))
 			elif jeu.partie.a(6):
-				L.append(P.op("Billet", P.choix([[0.8, "Bas"], [1.0, "Normal"], [1.25, "Élevé"]], float(l.prix), func(k): jeu.li.pro.essayer(l); l.prix = k; fiche_ligne())))
-				if vs.size() >= 2: L.append(P.op("Heures creuses", P.choix([[0, "Plein"], [1, "Normal"], [2, "Réduit"]], li_creux(l), func(k): jeu.li.pro.essayer(l); l.creux = k; fiche_ligne())))
-				if jeu.partie.a(11): L.append(P.op("Abonnements", P.choix([[false, "Non"], [true, "Oui"]], l.get("abo", false), func(k): jeu.li.pro.essayer(l); l.abo = k; fiche_ligne())))
-				if jeu.partie.a(8): L.append(P.op("Billet réduit", P.choix([[false, "Non"], [true, "Oui"]], l.get("red", false), func(k): jeu.li.pro.essayer(l); l.red = k; fiche_ligne())))
-				if jeu.partie.a(9): L.append(P.op("Billet d’été", P.choix([[false, "Non"], [true, "Oui"]], l.get("ete", false), func(k): jeu.li.pro.essayer(l); l.ete = k; fiche_ligne())))
+				# chaque choix annonce avant ce qu'il changerait
+				var regl := func(nom_: String, k_: String, C_: Array, ici_) -> void:
+					L.append(P.op(nom_, P.choix(C_, ici_, func(k): jeu.li.pro.essayer(l); l[k_] = k; fiche_ligne())))
+					var ph: String = jeu.li.pro.phrase(l, k_, C_, ici_)
+					if ph != "": L.append(P.texte(ph, 11.5, 0, P.S, true))
+				regl.call("Billet", "prix", [[0.8, "Bas"], [1.0, "Normal"], [1.25, "Élevé"]], float(l.prix))
+				if vs.size() >= 2: regl.call("Heures creuses", "creux", [[0, "Plein"], [1, "Normal"], [2, "Réduit"]], li_creux(l))
+				if jeu.partie.a(11): regl.call("Abonnements", "abo", [[false, "Non"], [true, "Oui"]], l.get("abo", false))
+				if jeu.partie.a(8): regl.call("Billet réduit", "red", [[false, "Non"], [true, "Oui"]], l.get("red", false))
+				if jeu.partie.a(9): regl.call("Billet d’été", "ete", [[false, "Non"], [true, "Oui"]], l.get("ete", false))
 			if l.has("essai"):
 				var pr: Node = jeu.li.pro
 				var fini: bool = int(g.mois) >= int(l.essai.fin)
