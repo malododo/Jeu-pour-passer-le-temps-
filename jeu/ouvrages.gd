@@ -21,7 +21,7 @@ func region(x: float, z: float) -> String:
 func _region(x: float, z: float) -> String:
 	var b := "idf"; var bd := 1e18
 	for t in rail.li.villes:
-		var d := (t.x - x) * (t.x - x) + (t.z - z) * (t.z - z)
+		var d: float = (t.x - x) * (t.x - x) + (t.z - z) * (t.z - z)
 		if d < bd: bd = d; b = t.reg
 	return "azu" if b == "mon" else b
 func pierre(x: float, z: float) -> Array: return PIERRES.get(region(x, z), PIERRES.idf).map(func(h): return _c(h))
@@ -269,7 +269,7 @@ func _haubans(m, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, u0: float, u1
 			var c := a.lerp(b, q); var t := ta.lerp(tb, q); var e: Vector2 = m.ea.lerp(m.eb, q)
 			var bas := _sol(c)
 			for s: float in [-1.0, 1.0]:
-				var p := t * m.large(3.7 * s, e)
+				var p: Vector3 = t * m.large(3.7 * s, e)
 				barre(m, Vector3(c.x, bas, c.z) + p * 1.25, c + p, 0.85, k, 12)
 				if R["var"] == 2: barre(m, c + p, c + Vector3(0, H, 0) + p, 0.62, k, 12)
 				else: barre(m, c + p, c + Vector3(0, H, 0) + p * 0.10, 0.62, k, 12)
