@@ -434,6 +434,9 @@ func ville() -> Array:
 ## la camera glisse jusqu'a la ville touchee sur la carte
 var vol := []
 var elan_z := 0.0
+var piste := []            # les derniers endroits du doigt : [quand, ou]
+var elan_av := Vector2.ZERO
+var deux := false          # ce geste a eu deux doigts : pas de lancee
 var elan_l := 0.0
 var der_glisse := 0
 func aller(v: Array) -> void:
@@ -472,9 +475,12 @@ func _process(dt: float) -> void:
 		bords.preparer()
 	if mode == "carte":
 		if doigts.is_empty() and vol.is_empty(): bords.freiner(dt)
-		if doigts.is_empty() and elan.length() > 2.0:
+		if doigts.is_empty() and elan.length() > 3.0:
+			# la carte file sur sa lancee, puis ralentit longuement : un grand geste traverse la France
+			var c0 := cible
 			_glisser(elan * dt)
-			elan *= exp(-2.8 * dt)
+			elan *= exp(-(1.35 + 260.0 / (elan.length() + 120.0)) * dt)
+			if cible.distance_to(c0) < 0.001: elan = Vector2.ZERO
 			bouge = 1.0
 		# le zoom et la rotation continuent un peu, puis se posent en douceur
 		if doigts.size() < 2 and absf(elan_z) + absf(elan_l) > 0.02:
@@ -761,6 +767,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			doigts[e.index] = e.position
+			# un nouveau geste dans le meme sens s'ajoute a la lancee d'avant
+			elan_av = elan if doigts.size() == 1 else Vector2.ZERO
+			piste = [[Time.get_ticks_msec(), e.position]]
 			elan = Vector2.ZERO
 			elan_z = 0.0
 			elan_l = 0.0
@@ -770,7 +779,18 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			doigts.erase(e.index)
 			# le doigt s'est arrete avant de se lever : rien ne glisse
-			if Time.get_ticks_msec() - der_glisse > 90: elan = Vector2.ZERO; elan_z = 0.0; elan_l = 0.0
+			var tard: bool = Time.get_ticks_msec() - der_glisse > 90
+			if tard: elan_z = 0.0; elan_l = 0.0
+			# la vitesse du doigt, mesuree sur ses cent dernieres millisecondes : celle du systeme retombe a zero au moment ou il se leve
+			elan = Vector2.ZERO
+			if doigts.is_empty() and not tard and absf(elan_z) < 0.4 and not deux:
+				piste = piste.filter(func(q): return Time.get_ticks_msec() - q[0] < 130)
+				if piste.size() > 1 and piste[-1][0] > piste[0][0]:
+					elan = (piste[-1][1] - piste[0][1]) / (piste[-1][0] - piste[0][0]) * 1000.0
+					if elan.length() < 60.0: elan = Vector2.ZERO
+					elif elan_av.length() > 100.0 and elan.normalized().dot(elan_av.normalized()) > 0.7: elan += elan.normalized() * elan_av.length() * 0.75
+					elan = elan.limit_length(9000.0)
+			if doigts.is_empty(): deux = false
 			geste = {}
 			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not _depart_ici(e.position) and not outils.toucher(e.position): ui.toucher(e.position)
 			touche = []
@@ -781,8 +801,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		der_glisse = Time.get_ticks_msec()
 		if doigts.size() == 1:
 			_glisser(e.relative)
-			elan = e.velocity.limit_length(3200.0)
-			if absf(elan_z) > 0.1: elan = Vector2.ZERO       # fin d'un zoom a deux doigts
+			piste.append([Time.get_ticks_msec(), e.position])
+			if piste.size() > 24: piste.pop_front()
 		elif doigts.size() == 2:
 			var o: Vector2 = Vector2.ZERO
 			for k in doigts: if k != e.index: o = doigts[k]
@@ -809,6 +829,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				lacet += a.angle_to(b)
 				elan_z = clampf(lerpf(elan_z, log(a.length() / b.length()) / dt_, 0.35), -5.0, 5.0)
 				elan_l = clampf(lerpf(elan_l, a.angle_to(b) / dt_, 0.3), -3.0, 3.0)
+			deux = true
 			_glisser(e.relative * 0.5)
 			elan = Vector2.ZERO
 		doigts[e.index] = e.position
