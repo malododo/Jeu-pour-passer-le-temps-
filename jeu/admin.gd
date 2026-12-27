@@ -26,7 +26,7 @@ func ouvrir() -> void:
 	var V := []
 	for n in DEPARTS:
 		if jeu.monde.infos.villes.any(func(v): return v[0] == n): V.append(P.bouton(n, func(): depart = n; ouvrir(), 1 if depart == n else 2, false, 32))
-	L.append(P.grille(5, V, 6))
+	L.append(P.grille(4 if V.size() in [7, 8] else 5, V, 6))
 	L.append(P.note("Argent illimité, tous les véhicules et tous les outils. Tes autres parties ne changent pas."))
 	jeu.cadre.montrer("monde_libre", "Monde libre", "", L, {"grand": [600.0, 330.0], "ecart": 8, "pied": P.rangee([P.bouton("Retour", jeu.cadre.fermer, 2), P.bouton("Recommencer un monde" if existe() else "Commencer", nouveau)])})
 
@@ -70,7 +70,7 @@ func _essai() -> Array:
 			if v.k != "loco" or jeu.panneaux._famille_t(v) != famille: continue
 			T.append(P.tuile(jeu.panneaux._vig_v(v.id), v.n, "%d, %d km/h" % [int(v.y), int(v.vmax)], essayer.bind(v.id, true), false, 46.0))
 	L.append(P.note("Touche un véhicule : tu es tout de suite aux commandes." if famille != "autos" else "Touche une auto : puis la rue où tu veux partir."))
-	L.append(P.grille(5, T, 7))
+	L.append(P.grille(4, T, 7))
 	return L
 
 func _monde() -> Array:
@@ -102,8 +102,13 @@ func _villes() -> Array:
 	var V: Array = jeu.li.villes.duplicate()
 	V.sort_custom(func(a, b): return a.rang < b.rang if a.rang != b.rang else a.nom.naturalnocasecmp_to(b.nom) < 0)
 	var T := []
-	for v in V: T.append(P.bouton(v.nom, func(): jeu.cadre.fermer(); aller(v.nom), 2, false, 32))
-	return [P.grille(4, T, 6)]
+	for v in V:
+		var b := P.bouton(v.nom, func(): jeu.cadre.fermer(); aller(v.nom), 2, false, 32)
+		b.clip_text = true
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.custom_minimum_size.x = 0
+		T.append(b)
+	return [P.grille(3, T, 6)]
 
 func changer_an(y: int) -> void:
 	pa().aller_an(y)

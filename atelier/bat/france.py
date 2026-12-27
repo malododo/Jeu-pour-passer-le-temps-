@@ -53,6 +53,26 @@ ib=np.argmin(np.abs(p[:,6:7]-LB),1);h=p[:,8].copy();h[h<5]=3.4;ih=np.argmin(np.a
 cour=np.zeros(len(p),bool);cour[len(p)-len(AJ):]=AJ[:,6]>.5;pat=np.zeros(len(p),bool);pat[len(p)-len(AJ):]=True
 rv=X[iv,2];big=rv>330;co_=np.where(rv>900,.74,np.where(rv>600,.6,np.where(big,.42,0.)));mi=np.where(rv>900,4,3)-(dv>co_*.62)-(p[:,6]<6.2)
 m=big&(dv<co_)&~cour&(ih<mi)&(u[:,0]<.93);ih[m]=mi[m]+((u[m,0]<.25)&(rv[m]>600)&(dv[m]<co_[m]*.5));print('coeurs de ville rehausses',int(m.sum()))
+# deux batiments qui se touchent n'ont jamais leurs toits emmeles : le plus petit est plus bas que l'autre ; tout entier dans l'autre, il disparait
+from scipy.spatial import cKDTree as KD
+CH=np.zeros(len(p),bool)
+def quad(a):c,s=np.cos(a[3]),np.sin(a[3]);w,l=a[6]/2,a[7]/2;return np.float32([(a[1]+u_*c+v_*s,a[2]-u_*s+v_*c) for u_,v_ in((-w,-l),(w,-l),(w,l),(-w,l))])
+def emmeles():
+    j=np.where(ok&(iv!=NI))[0];r=np.hypot(p[j,6],p[j,7])/2;Z=KD(p[j,1:3]).query_pairs(17.,output_type='ndarray');d=np.hypot(*(p[j[Z[:,0]],1:3]-p[j[Z[:,1]],1:3]).T);Z=Z[d<(r[Z[:,0]]+r[Z[:,1]])*.85];o=[]
+    for a,b in j[Z]:
+        s_=cv2.intersectConvexConvex(quad(p[a]),quad(p[b]))[0]/min(p[a,6]*p[a,7],p[b,6]*p[b,7])
+        if s_>.12:o.append((s_,a,b) if p[a,6]*p[a,7]<p[b,6]*p[b,7] else(s_,b,a))
+    return sorted(o,key=lambda q:-p[q[2],6]*p[q[2],7])
+EM=emmeles();nb0=0
+for s_,a,b in EM:
+    if s_>.80 and not CH[a] and not CH[b]:CH[a]=True
+for _ in range(3):
+    for s_,a,b in EM:
+        if CH[a] or CH[b] or ih[a]!=ih[b]:continue
+        if ih[a]>0:ih[a]-=1
+        else:ih[b]+=1
+        nb0+=1
+ok&=~CH;print('batiments emmeles',len(EM),'dont avales',int(CH.sum()),'hauteurs changees',nb0,'encore egaux',sum(ih[a]==ih[b] and not CH[a] and not CH[b] for _,a,b in EM))
 com=np.where((ih>=2)&(ih<=5)&(dv<.62)&(u[:,1]<np.where(dv<.3,.72,.42)),1,0)
 # les faubourgs se batissent peu a peu : plus on s'eloigne du centre, plus la maison arrive tard (0 : deja la en 1900)
 rv_=X[iv,2];seuil=np.where(rv_>330,.60,np.where(rv_>200,.55,.62));tard=(dv>seuil)&ok&(u[:,1]<np.where(rv_>330,.72,.45))&(iv!=NI)&(np.hypot(p[:,1]-24060,p[:,2]-18640)>950);AN=np.where(tard,np.clip(6+48*(dv-seuil)/(1.02-seuil)+22*u[:,2]-6,4,72),0).astype(int)
@@ -112,7 +132,7 @@ if __name__=='__main__':
         if a[0] in('station_service','cinema','chateau_eau'):J.setdefault('ans',{})[str(i)]=[{'station_service':1922,'cinema':1912,'chateau_eau':1926}[a[0]],0]
     for i,a in KC.items():      # meme place, meme sens, une taille qui tient dans l'ancien terrain
         q=mn[i];e=t[int(q[0])][5:];n=t[MC[a]][5:];s=float(np.hypot(q[1],q[3]));c=[(e[0]+e[3])/2,(e[2]+e[5])/2];x=q[13]+q[1]*c[0]+q[9]*c[1];z=q[15]+q[3]*c[0]+q[11]*c[1];k=float(np.clip(min((e[3]-e[0])*s/(n[3]-n[0]),(e[5]-e[2])*s/(n[5]-n[2])),.72,1.0));d=[(n[0]+n[3])/2*k,(n[2]+n[5])/2*k];R=[q[1]/s,q[3]/s,q[9]/s,q[11]/s];q[0]=MC[a];q[1:13]=[R[0]*k,0,R[1]*k,0,0,k,0,0,R[2]*k,0,R[3]*k,0];q[13]=x-R[0]*d[0]-R[2]*d[1];q[15]=z-R[1]*d[0]-R[3]*d[1]
-    MG={};NB_=[];fini=np.zeros(len(p),bool)
+    MG={};NB_=[];fini=CH.copy()
     for a,o in QG:
         MG[a]=len(t);i=len(t)
         for z,q in o:F.write(z);t.append([off,len(z),*q,NF[-1]]);off+=len(z)

@@ -3,11 +3,11 @@ extends RefCounted
 const P := preload("res://pieces.gd")
 const VERSION := "7"
 const L := [
-	["lieux", "Toute la France redessinée", "Des milliers d’immeubles et de maisons à la mode de chaque région, tout en rondeurs. Les grandes villes ont un vrai centre."],
-	["nice", "Paris, Lyon, Marseille et Nice", "75 vrais lieux dessinés un par un : gares, palais, opéras, Fourvière, la Bastille, la Promenade."],
-	["boutiques", "Un décor de rue tout neuf", "Arbres, lampadaires, terrasses, étals, jardins, potagers et vélos. Le jeu prend aussi moins de place."],
-	["parcs", "Chaque chose à son époque", "Les grands immeubles n’arrivent qu’après 1954. Des squares avec bassins et jeux d’enfants partout."],
-	["marche", "De nouveaux réglages", "Trois qualités d’image, conduite en penchant le téléphone, jauge d’essence, billets réduit et d’été, nouvelles triées."],
+	["lieux", "De vraies villes", "Des pâtés de maisons fermés, avec des cours, des jardins et des portes cochères. Des maisons en pierre en montagne."],
+	["parcs", "Chaque rue a ses maisons", "Bien plus de modèles différents, avec perrons, treilles, marquises et cadrans solaires."],
+	["nice", "Le monde libre", "Sur l’accueil : argent illimité, tous les véhicules, l’année de ton choix. Touche Admin pour tout essayer."],
+	["marche", "Au volant", "Choisis ta rue de départ, bouge le plan avec les doigts, suis les flèches vertes. Les paramètres sont sous l’œil."],
+	["boutiques", "Plus doux et plus simple", "La carte glisse et zoome avec de l’élan. L’histoire d’abord, les leçons ensuite, pour la première partie seulement."],
 ]
 
 static func montrer(jeu: Node3D, force: bool) -> void:
