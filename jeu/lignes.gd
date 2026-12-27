@@ -552,15 +552,16 @@ func reprendre() -> void:
 	for id in traces.keys(): _effacer_trace(id)
 	chemins.clear()
 	mob_cle = ""
+	# les routes du joueur d'abord : les lignes passent dessus
+	jeu.monde.degage.clear()
+	re.oublier()
+	rou.reprendre()
 	for i in villes.size(): pop[i] = pa.g.get("pop", {}).get(villes[i].nom, villes[i].pop0)
 	_maj_arrets()
 	for l in pa.g.lignes: _tracer(l)
 	for v in pa.g.vehicules: if not v.has("cons"): vif[v.id] = {"etat": "quai", "t": 1.0 + hasard.randf() * 6.0, "sp": 0.0, "F": 0.0}
-	jeu.monde.degage.clear()
-	re.oublier()
 	vol.vider()
 	for k in cab.fixe.size(): cab._vider(k)
-	rou.reprendre()
 	rail.reprendre()
 	dep.reprendre()
 	for g in pa.g.gares: rou.acces(g)

@@ -321,9 +321,17 @@ func _effacer(id: int) -> void:
 	objets.erase(id)
 func reprendre() -> void:
 	for k in objets.keys(): _effacer(k)
+	var base: int = li.re.rues.size() / 8
 	for r in liste():
 		_brancher(r)
 		_dessiner(r)
+	# la carte a gagne des rues depuis la derniere fois : chaque arret retrouve la sienne
+	if int(pa.g.get("rues", 40704)) != base:
+		for a in pa.g.arrets:
+			if a.has("m") or a.has("gare"): continue
+			var q: Dictionary = li.re.accrocher(a.x, a.z, 25.0)
+			if q.size(): a.e = q.e; a.s = q.s
+	pa.g.rues = base
 
 func _long(c: PackedVector3Array) -> float:
 	var l := 0.0
