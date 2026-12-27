@@ -3035,6 +3035,11 @@ func _rails8() -> void:
 		jeu.outils.retracer(); await jeu.outils.calcule
 		jeu.voir((Z[0].x + Z[i].x) * 0.5, (Z[0].z + Z[i].z) * 0.5, d * 1.1)
 		for k in 40: await get_tree().process_frame
+		if not jeu.outils.plan.ok:
+			print("TRACE refuse ", Z[i].nom, " ", jeu.outils.plan.pourquoi)
+			jeu.outils.lacher(); jeu.cadre.fermer()
+			if i < Z.size() - 1: continue
+			break
 		print("TRACE direct ok ", jeu.outils.plan.ok, " ", jeu.outils.plan.pourquoi, " ", jeu.outils.plan.get("prix", 0))
 		await photo("ui-v8-trace1")
 		var u := Vector2(Z[i].x - Z[0].x, Z[i].z - Z[0].z)
