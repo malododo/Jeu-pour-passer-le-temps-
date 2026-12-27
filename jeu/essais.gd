@@ -1408,6 +1408,7 @@ func _ready() -> void:
 			"retoursg8": await _gares8()
 			"retoursf8": await _funis8()
 			"retoursc8": await _cabines8()
+			"retoursp9": await _ponts9()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2855,6 +2856,38 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	jeu.set_process(true)
 
 ## V8 : une entree par voie, croisements, passages a niveau, trains qui ne se touchent pas
+## les ponts des routes de la V9 : les plus longs, les plus hauts, puis au hasard
+func _ponts9() -> void:
+	jeu.continuer(4)
+	var li: Node3D = jeu.li
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	var L := []
+	for e in li.re.ne:
+		var p: PackedVector3Array = li.re.ligne(e)
+		var d := -1; var lg := 0.0; var h := 0.0
+		for i in p.size():
+			var v: float = p[i].y - maxf(0.0, li.rail.haut(p[i].x, p[i].z))
+			if v > 1.6:
+				if d < 0: d = i; lg = 0.0; h = 0.0
+				else: lg += p[i].distance_to(p[i - 1])
+				h = maxf(h, v)
+			if d >= 0 and (v <= 1.6 or i == p.size() - 1):
+				if lg > 8.0: L.append([lg, h, p[(d + i) / 2], (p[i] - p[d]).normalized(), p[d], p[i]])
+				d = -1
+	print("PONTS9 ", L.size(), " ponts, longs de ", L.map(func(q): return q[0]).min(), " a ", L.map(func(q): return q[0]).max())
+	L.sort_custom(func(a, b): return a[0] > b[0])
+	var choix := []
+	for i in [0, 1, 2, 3, 5, 8, 12]: choix.append(L[mini(i, L.size() - 1)])
+	for i in 17: choix.append(L[(i * 37 + 11) % L.size()])
+	for i in choix.size():
+		var q: Array = choix[i]
+		var u: Vector3 = Vector3(q[3].x, 0, q[3].z).normalized(); var w := Vector3(-u.z, 0, u.x)
+		var o: Vector3 = q[2] + w * (q[0] * 0.55 + 12.0) - u * q[0] * 0.35
+		o.y = maxf(q[2].y + 3.0 + q[0] * 0.08, li.rail.haut(o.x, o.z) + 3.0)
+		print("PONTS9 ", i, " long ", roundi(q[0]), " haut ", snappedf(q[1], 0.1), " en ", q[2].round())
+		await _cadrer("p9-%02d" % i, o, q[2] - Vector3(0, q[1] * 0.4, 0), 40)
+
 ## les huit cabines de train, de face puis la tete tournee
 func _cabines8() -> void:
 	jeu.continuer(4)
