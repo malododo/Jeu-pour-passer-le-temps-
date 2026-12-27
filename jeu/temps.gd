@@ -2,6 +2,7 @@ extends Control
 ## Jour et nuit, saisons et meteo : lumiere, ciel, pluie, neige, brouillard.
 var jeu: Node3D
 var noir := false
+var nuit := 0.0
 var heure := 0.42          # 0 minuit, 0,5 midi
 var pluie := 0.0
 var neige := 0.0
@@ -31,7 +32,7 @@ func _process(dt: float) -> void:
 	var h := heure if pa.en_jeu and pa.reglage("jour", true) else 0.5
 	# hauteur du soleil, puis nuit douce : on voit toujours la carte
 	var s := sin((h - 0.25) * TAU)
-	var nuit := smoothstep(0.08, -0.28, s)
+	nuit = smoothstep(0.08, -0.28, s)
 	var rose := clampf(1.0 - absf(s - 0.06) / 0.34, 0.0, 1.0) * (1.0 - nuit * 0.7)
 	var so: DirectionalLight3D = jeu.soleil
 	so.rotation_degrees = Vector3(-lerpf(22.0, 52.0, clampf(absf(s), 0.0, 1.0)), lerpf(75.0, -5.0, h) if s > 0 else 38.0, 0)

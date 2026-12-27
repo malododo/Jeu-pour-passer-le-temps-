@@ -62,6 +62,7 @@ func _ready() -> void:
 	tm.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 	tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(tm)
+	lueur_mm = preload("res://trafic.gd").lueur(self, -1.0)
 	sim = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/sim.json"))
 	for v in sim.rveh: fiches[v.id] = v
 	for v in sim.veh: fiches[v.id] = v
@@ -1253,6 +1254,7 @@ func position_de(v: Dictionary) -> Array:
 
 var taches := []
 var tache_mm := MultiMesh.new()
+var lueur_mm: MultiMesh
 func _dessiner(dt: float) -> void:
 	dt_vue = dt
 	var c: Vector3 = jeu.cam.global_position
@@ -1304,6 +1306,10 @@ func _dessiner(dt: float) -> void:
 	if tache_mm.instance_count < taches.size(): tache_mm.instance_count = taches.size() + 16
 	tache_mm.visible_instance_count = taches.size()
 	for i in taches.size(): tache_mm.set_instance_transform(i, taches[i])
+	var nuit: bool = jeu.temps != null and jeu.temps.nuit > 0.15
+	if nuit and lueur_mm.instance_count != tache_mm.instance_count: lueur_mm.instance_count = tache_mm.instance_count
+	lueur_mm.visible_instance_count = taches.size() if nuit else 0
+	if nuit: for i in taches.size(): lueur_mm.set_instance_transform(i, taches[i])
 	for b in bulles.duplicate():
 		b[2] += dt
 		if b[2] > 2.2: bulles.erase(b)

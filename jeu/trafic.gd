@@ -66,6 +66,8 @@ func _ready() -> void:
 	mo.custom_aabb = mi.custom_aabb
 	mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mo)
+	lueur_m = lueur(self, 1.0)
+	lueur_m.instance_count = NB
 	tampon.resize(NB * 16)
 	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "cb": [], "no": -1, "att": 0.0, "suite": [], "voulu": 12.0, "ap": 1.0, "part": false, "c": COUL[i % COUL.size()].srgb_to_linear()})
 	for i in 10:
@@ -147,6 +149,26 @@ static func tache(l: float, lo: float) -> Mesh:
 	m.material = tache_mat
 	return m
 
+## la lumiere des phares, posee devant le vehicule ; sens dit ou est l'avant de la forme
+static func lueur(parent: Node3D, sens: float) -> MultiMesh:
+	var m := PlaneMesh.new()
+	m.size = Vector2(4.4, 11.0)
+	m.center_offset = Vector3(0, 0.09, sens * 7.2)
+	var ma := ShaderMaterial.new()
+	ma.shader = load("res://lueur.gdshader")
+	ma.set_shader_parameter("sens", sens)
+	m.material = ma
+	var mm_ := MultiMesh.new()
+	mm_.transform_format = MultiMesh.TRANSFORM_3D
+	mm_.use_colors = sens > 0.0
+	mm_.mesh = m
+	var i := MultiMeshInstance3D.new()
+	i.multimesh = mm_
+	i.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(i)
+	return mm_
+var lueur_m: MultiMesh
 func _dessiner_autos(c: Vector3, dist: float) -> void:
 	if li == null or not li.sim.has("autos"):
 		mm.buffer = tampon
@@ -516,6 +538,10 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 		tampon[k + 8] = gx.z; tampon[k + 9] = gy.z; tampon[k + 10] = gz.z; tampon[k + 11] = q.p.z
 		tampon[k + 12] = q.c.r; tampon[k + 13] = q.c.g; tampon[k + 14] = q.c.b; tampon[k + 15] = 1.0
 	ombre_m.buffer = tampon
+	# de jour, rien n'est dessine
+	var noir: bool = li != null and li.jeu.temps != null and li.jeu.temps.nuit > 0.15
+	lueur_m.visible_instance_count = -1 if noir else 0
+	if noir: lueur_m.buffer = tampon
 	_dessiner_autos(c, dist)
 	if jo:
 		pres.sort_custom(func(x, y): return x[0] < y[0])

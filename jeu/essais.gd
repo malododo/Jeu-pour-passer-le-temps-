@@ -135,6 +135,16 @@ func _ecrans() -> void:
 			jeu.temps._process(0.2)
 			jeu.temps.heure = q[1]
 		await photo("temps-" + q[0])
+		if q[0] == "nuit":
+			# les phares sur la route, vus de pres
+			for e in [["temps-phares", 95.0], ["temps-phares2", 45.0]]:
+				jeu.voir(24050, 18620, e[1])
+				await attendre()
+				for i in 40:
+					jeu.temps._process(0.2)
+					jeu.temps.heure = 0.0
+					await get_tree().process_frame
+				await photo(e[0])
 	jeu.temps.heure = 0.42
 	g0_()["meteo"] = "clair"
 	jeu.panneaux.ville = _iv("Paris")
