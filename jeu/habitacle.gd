@@ -299,4 +299,4 @@ func avancer(dt: float) -> void:
 	p_doux = p_doux.lerp(penche, 1.0 - exp(-8.0 * dt))
 
 func camera() -> Transform3D:
-	return auto.global_transform * Transform3D(Basis(Vector3.UP, PI + l_doux) * Basis(Vector3.RIGHT, -0.07 + t_doux), OEIL + tete + Vector3(p_doux.x, p_doux.y, absf(p_doux.x) * 0.25))
+	return auto.vu * Transform3D(Basis(Vector3.UP, PI + l_doux) * Basis(Vector3.RIGHT, -0.07 + t_doux), OEIL + tete + Vector3(p_doux.x, p_doux.y, absf(p_doux.x) * 0.25))

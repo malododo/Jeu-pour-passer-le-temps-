@@ -553,9 +553,13 @@ func _process(dt: float) -> void:
 	var t3 := Time.get_ticks_usec()
 	cout[0] += t1 - t0; cout[1] += t2 - t1; cout[2] += t3 - t2; cout[3] += 1.0
 
+var cam_cap := 0.0
+var cam_h := 0.0
+var cam_r := 0.0
 func _cam_auto(dt: float) -> void:
 	var v: float = auto.vitesse()
-	var b := auto.global_basis
+	var ici: Transform3D = auto.voir()
+	var b := ici.basis
 	soleil.shadow_enabled = true
 	# au volant : une seule carte d'ombres, serree autour de l'auto. Le reste du decor n'est plus dessine trois fois.
 	soleil.directional_shadow_max_distance = 95.0 * omb
@@ -570,7 +574,7 @@ func _cam_auto(dt: float) -> void:
 			hab.set_script(load("res://cabine.gd" if gb else "res://habitacle.gd"))
 			hab.jeu = self
 			hab.auto = auto
-			auto.add_child(hab)
+			auto.porte.add_child(hab)
 			if gb:
 				hab.position = Vector3(0, 0.62, auto.fiche.lon - 1.62)
 				hab.preparer(gb, teinte_auto)
@@ -590,15 +594,20 @@ func _cam_auto(dt: float) -> void:
 	av.y = 0
 	av = av.normalized()
 	var lo: float = maxf(0.0, auto.fiche.get("lon", 2.0) - 2.6)
-	var vou := auto.global_position - av * (6.0 + absf(v) * 0.05 + lo * 1.5) + Vector3(0, 2.7 + lo * 0.55, 0)
-	if cam_p == Vector3.ZERO: cam_p = vou
-	cam_p = cam_p.lerp(vou, 1.0 - exp(-7.0 * dt))
-	var de := auto.global_position + Vector3(0, 1.4, 0)
+	# la camera est attachee a l'auto : elle recule un peu quand tu accelere, se rapproche au freinage et tourne avec un leger retard
+	if cam_p == Vector3.ZERO: cam_cap = atan2(av.x, av.z); cam_h = ici.origin.y; cam_r = 0.0
+	cam_cap = lerp_angle(cam_cap, atan2(av.x, av.z), 1.0 - exp(-(4.2 + absf(v) * 0.06) * dt))
+	cam_h = lerpf(cam_h, ici.origin.y, 1.0 - exp(-9.0 * dt))
+	cam_r = lerpf(cam_r, clampf(auto.acc.y * 0.10, -0.7, 0.8), 1.0 - exp(-2.6 * dt))
+	var ax := Vector3(sin(cam_cap), 0, cos(cam_cap))
+	cam_p = Vector3(ici.origin.x, cam_h, ici.origin.z) - ax * (5.7 + clampf(absf(v) * 0.022, 0.0, 1.0) + cam_r + lo * 1.5) + Vector3(0, 2.45 + lo * 0.55, 0)
+	var de := ici.origin + Vector3(0, 1.4, 0)
 	var q := PhysicsRayQueryParameters3D.create(de, cam_p)
 	q.exclude = [auto.get_rid()]
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
 	cam.position = r.position + (de - cam_p).normalized() * 0.3 if r else cam_p
-	cam.look_at(auto.global_position + Vector3(0, 1.25, 0) + av * 3.0)
+	# on regarde dans le virage avant d'y etre
+	cam.look_at(Vector3(ici.origin.x, cam_h + 1.2, ici.origin.z) + av * (3.0 + absf(v) * 0.09))
 
 func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	vol = []

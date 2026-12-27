@@ -1382,6 +1382,11 @@ func _ready() -> void:
 		print("FIN DES ESSAIS")
 		get_tree().quit()
 		return
+	if suite == "fluide":
+		await _fluide()
+		print("FIN DES ESSAIS")
+		get_tree().quit()
+		return
 	if suite == "fantomes":
 		await _fantomes()
 		print("FIN DES ESSAIS")
@@ -2843,3 +2848,30 @@ func _ouvrages8() -> void:
 	for v in pa.g.vehicules: if v.has("cons"): arr += int(v.get("km", 0.0) * 10.0)
 	print("TRAINS8 touches ", pres, " plus pres ", snappedf(pire, 0.1), " m, chemin fait ", arr / 10.0, " km, etats ", pa.g.vehicules.filter(func(v): return v.has("cons")).map(func(v): return jeu.li.vif[v.id].etat + " " + jeu.li.vif[v.id].get("msg", "")))
 	if pres > 0: print("ECHEC deux trains au meme endroit ", pres)
+## l'auto avance-t-elle d'autant a chaque image ? la route est calculee 60 fois par seconde, l'ecran en montre 83
+func _fluide() -> void:
+	jeu.cible = jeu.NICE
+	await jeu.conduire()
+	var a: Node = jeu.auto
+	for etape in [["tout droit", 0.0], ["virage", 0.35], ["virage serre", -1.0]]:
+		a.gaz = 1.0; a.volant = 0.0
+		for i in 160: await get_tree().process_frame
+		a.volant = etape[1]
+		for i in 25: await get_tree().process_frame
+		var A := []; var B := []; var C := []; var roule := 0.0; var lat := 0.0
+		var p0: Vector3 = a.global_position; var q0: Vector3 = a.vu.origin; var c0: Vector3 = jeu.cam.position
+		for i in 60:
+			await get_tree().process_frame
+			A.append(p0.distance_to(a.global_position)); B.append(q0.distance_to(a.vu.origin)); C.append((jeu.cam.position - a.vu.origin).length())
+			p0 = a.global_position; q0 = a.vu.origin
+			roule = maxf(roule, absf(a.pen.x)); lat = maxf(lat, absf(a.acc.x))
+		var e := func(L: Array) -> float:
+			var s := 0.0
+			for i in range(1, L.size()): s += absf(L[i] - L[i - 1])
+			return s / (L.size() - 1) * 1000.0
+		print("FLUIDE ", etape[0], " a ", roundi(a.vitesse() * 3.6), " km/h : tremblement avant ", snappedf(e.call(A), 0.1), " mm, maintenant ", snappedf(e.call(B), 0.1), " mm, camera ", snappedf(e.call(C), 0.1), " mm, roulis ", snappedf(rad_to_deg(roule), 0.1), " degres, cote ", snappedf(lat, 0.1), " m/s2, redresse ", a.redresse)
+		a.volant = 0.0; a.gaz = 0.0; a.frein = 1.0
+		for i in 160: await get_tree().process_frame
+		a.frein = 0.0
+		jeu.trafic.degager(a.global_position)
+	jeu.carte()

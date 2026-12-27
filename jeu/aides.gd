@@ -276,6 +276,6 @@ func _process(_dt: float) -> void:
 		if not on or not jeu.vue_int or jeu.mode != "auto" or n % (retro.size() * 2) != i * 2: continue
 		var ar: float = -auto.fiche.get("lon", 2.0)
 		# la camera regarde vers l'arriere, depuis le coffre ou le cote
-		r[1].global_transform = auto.global_transform * Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.RIGHT, -0.05), Vector3(r[2].x * (1.15 if r[3] > 0 else 0.0), 1.15, ar if r[3] == 0.0 else 0.2))
+		r[1].global_transform = auto.vu * Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.RIGHT, -0.05), Vector3(r[2].x * (1.15 if r[3] > 0 else 0.0), 1.15, ar if r[3] == 0.0 else 0.2))
 		r[5] += 1
 		r[0].render_target_update_mode = SubViewport.UPDATE_ONCE
