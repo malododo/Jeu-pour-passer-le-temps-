@@ -219,8 +219,8 @@ func depart(c: Vector3) -> Array:
 				if maxi(absi(a), absi(b)) != an: continue
 				for x in grille.get(g + Vector2i(a, b), PackedInt32Array()):
 					var t: PackedVector3Array = traits[x >> 12]
-					if t.size() < 40: continue
-					var k := clampi(x & 4095, 10, t.size() - 21)
+					if t.size() < 26: continue      # une petite rue de village suffit pour partir
+					var k := clampi(x & 4095, 7, t.size() - 15)
 					var d: float = Vector2(t[k].x - c.x, t[k].z - c.z).length()
 					if d < best:
 						best = d
@@ -228,7 +228,7 @@ func depart(c: Vector3) -> Array:
 	if r.is_empty(): return r
 	var a: PackedVector3Array = r[0]
 	var m: int = r[1]
-	for k in range(maxi(10, m - 8), mini(a.size() - 20, m + 9)):
+	for k in range(maxi(7, m - 8), mini(a.size() - 14, m + 9)):
 		var d: float = Vector2(a[k].x - c.x, a[k].z - c.z).length()
 		if d < best:
 			best = d

@@ -454,10 +454,33 @@ func vendre(v: Dictionary) -> void:
 		rail.liberer(v)
 	else: pa.g.argent += f.p * maxf(0.15, 0.5 - (pa.an() - v.an) * 0.03)
 	_oter_vif(v.id)
+	adieu(v)
 	pa.g.vehicules.erase(v)
 	mob_cle = ""
 	ver += 1
 	pa.change.emit()
+
+## l'adieu d'un vehicule : ses kilometres, ses voyageurs, son plus beau trajet
+func adieu(v: Dictionary) -> Dictionary:
+	if int(v.get("vo", 0)) < 1: return {}
+	var e := {"nom": v.nom, "v": v.v, "cons": v.has("cons"), "an": int(v.an), "fin": pa.an(), "km": v.get("km", 0.0), "vo": int(v.vo), "me": v.get("me", []), "couleur": v.couleur}
+	if not pa.g.has("adieux"): pa.g.adieux = []
+	pa.g.adieux.push_front(e)
+	pa.g.adieux = pa.g.adieux.slice(0, 24)
+	for k in ["vo", "km", "me"]: v.erase(k)
+	pa.notifier("Adieu %s : %s voyageurs et %s km" % [e.nom, P.nb(e.vo), P.nb(e.km)], "")
+	return e
+## le vehicule se salit en roulant ; un depot de sa ville le rend propre
+func _salir() -> void:
+	var boue := 0.035 if pa.g.get("meteo", "") in ["pluie", "orage", "neige"] else 0.018
+	for v in pa.g.vehicules:
+		var max_ := clampf(0.35 + vie.age(v) * 0.045, 0.35, 1.0)
+		v.sale = minf(max_, v.get("sale", 0.0) + boue) if dep.part(ligne(v.ligne)) >= 1.0 else maxf(vie.age(v) * 0.012, v.get("sale", 0.0) - 0.3)
+func _crasse(v: Dictionary, w: Dictionary, L: Array) -> void:
+	var s: float = snappedf(v.get("sale", 0.0), 0.02)
+	if w.get("cr", -1.0) == s and w.get("crn", -1) == L[0].get_id(): return
+	w.cr = s; w.crn = L[0].get_id()
+	for i in L: RenderingServer.instance_geometry_set_shader_parameter(i, "crasse", s)
 
 func supprimer_ligne(l: Dictionary) -> void:
 	for v in vehicules_de(l.id): vendre(v)
@@ -695,6 +718,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 	w.sp = 0.0
 	if B.is_empty() or l.is_empty(): return
 	pro.retard(l, "n", 1.0)
+	if w.has("cum") and w.cum.size(): v.km = v.get("km", 0.0) + w.cum[w.cum.size() - 1] / 1000.0
 	if w.get("rt", 0.0) > 0.0: pro.retard(l, "trafic", w.rt); w.rt = 0.0
 	if w.get("rm", 0.0) > 0.0: pro.retard(l, "meteo", w.rm); w.rm = 0.0
 	if au_sol(B) and B.pax > places(B) * 0.8: pro.retard(l, "foule", 5.0)
@@ -707,6 +731,8 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		var d: Dictionary = sim.diff[int(pa.g.diff)]
 		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * (0.92 if l.get("abo", false) else 1.0) * _bonus(B) * vie.recette(B, v.has("cons")) * chx.part(l) * (1.1 if int(l.get("ponct", -1)) >= int(pa.g.mois) else 1.0) * ges.service() * (0.6 if ges.greve() else 1.0))
 		pa.g.voyageurs = int(pa.g.voyageurs) + int(v.q)
+		v.vo = int(v.get("vo", 0)) + int(v.q)
+		if v.q > v.get("me", [0.0, 0])[0]: v.me = [v.q, int(pa.g.mois), B.nom]
 		# un voyageur traine a moins de 8 km/h n'est pas content
 		pa.exper(v.q * 0.1 * clampf(kmh / 16.0, 0.0, 1.0), "Voyageurs satisfaits")
 		if A.size(): vie.transporte(A, v.q)
@@ -989,6 +1015,7 @@ func affluer(part: float) -> void:
 
 func mois() -> void:
 	habitants()
+	_salir()
 	for a in pa.g.arrets:
 		a.perdus = lerpf(a.get("perdus", 0.0), a.get("perd", 0.0), 0.5)
 		a.perd = 0.0
@@ -1244,6 +1271,7 @@ func _dessiner(dt: float) -> void:
 		var lb: float = maxf(3.0, fiches[v.v].get("len", 8.0)) if fiches[v.v].get("m", "") != "eau" else 0.0
 		if lb > 0.0: taches.append(Transform3D(Basis(co * ech, up * ech, -w.av * ech * lb / 5.2), q[0]))
 		pub.poser(v, w, tr)
+		_crasse(v, w, [w.ins])
 	if tache_mm.instance_count < taches.size(): tache_mm.instance_count = taches.size() + 16
 	tache_mm.visible_instance_count = taches.size()
 	for i in taches.size(): tache_mm.set_instance_transform(i, taches[i])
@@ -1266,6 +1294,7 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 			RenderingServer.instance_geometry_set_shader_parameter(i, "teinte", Vector4(k.r, k.g, k.b, 1))
 			RenderingServer.instance_geometry_set_shader_parameter(i, "fuseau", Vector4(0, 0, 1, 1))
 			w.wagons.append([i, 1])
+	_crasse(v, w, w.wagons.map(func(x): return x[0]))
 	var o := 0.0
 	var L: float = w.inf.long
 	for n in v.cons.size():

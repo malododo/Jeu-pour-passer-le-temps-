@@ -403,6 +403,8 @@ func renouveler(v: Dictionary) -> bool:
 	var p := prix_neuf(v)
 	if pa.g.argent < p: return false
 	pa.payer(p, "buy")
+	li.adieu(v)
+	v.sale = 0.0
 	if not v.has("cons"):
 		v.v = modele_neuf(v)
 		li._cacher(v.id)

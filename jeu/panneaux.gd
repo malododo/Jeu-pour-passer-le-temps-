@@ -256,14 +256,26 @@ func fiche_vehicule() -> void:
 		fiche_vehicule(), 3), P.bouton("Sa ligne", func(): ligne = jeu.li.ligne(v.ligne); ouvrir("fiche_ligne"), 2)]))
 	if f.get("m", "") in ["", null] or v.has("cons"): L.append(P.bouton("Conduire", func(): jeu.poste.monter(v)))
 	var vie: Node = jeu.li.vie
-	if vie.age(v) >= vie.duree(v) - 3: L.append(P.bouton("Renouveler, " + P.eur(vie.prix_neuf(v)), func(): if vie.renouveler(v): fiche_vehicule(), 1, jeu.partie.g.argent < vie.prix_neuf(v)))
+	if vie.age(v) >= vie.duree(v) - 3: L.append(P.bouton("Renouveler, " + P.eur(vie.prix_neuf(v)), func(): if vie.renouveler(v): _au_revoir("fiche_vehicule"), 1, jeu.partie.g.argent < vie.prix_neuf(v)))
 	L.append(P.titre("Couleur"))
 	L.append(P.palette(jeu.partie.COULEURS + jeu.li.mai.d().teintes, v.couleur, func(k): v.couleur = k; jeu.li._cacher(v.id); fiche_vehicule(), 24.0))
 	if sup == int(v.id):
 		L.append(P.note("Vendre ce véhicule ?"))
-		L.append(P.rangee([P.bouton("Garder", func(): sup = -1; fiche_vehicule(), 2), P.bouton("Vendre", func(): sup = -1; jeu.li.vendre(v); ouvrir("vehicules"))]))
+		L.append(P.rangee([P.bouton("Garder", func(): sup = -1; fiche_vehicule(), 2), P.bouton("Vendre", func(): sup = -1; jeu.li.vendre(v); _au_revoir("vehicules"))]))
 	else: L.append(P.bouton("Vendre", func(): sup = int(v.id); fiche_vehicule(), 2))
 	cadre.montrer("vehicule%d" % v.id, v.nom, _etat(v), L, {"im": _im(v), "h": 58})
+
+## la derniere page d'un vehicule
+func _au_revoir(suite: String) -> void:
+	var A: Array = jeu.partie.g.get("adieux", [])
+	if A.is_empty() or A[0].has("lu"): ouvrir(suite); return
+	var e: Dictionary = A[0]
+	e.lu = true
+	var ans: int = maxi(1, int(e.fin) - int(e.an))
+	var K := [["En service", "%d an%s, depuis %d" % [ans, "s" if ans > 1 else "", int(e.an)]], ["Voyageurs", P.nb(e.vo)], ["Kilomètres", P.nb(e.km)]]
+	if e.me.size() > 2: K.append(["Son plus beau trajet", "%d voyageurs vers %s" % [int(e.me[0]), P.court(e.me[2])]])
+	cadre.montrer("adieu", "Adieu, " + String(e.nom), "", [P.photo(_im(e if not e.cons else {"v": e.v, "cons": true}), 200, 96), P.kv(K), P.bouton("Merci pour tout", func(): ouvrir(suite))])
+	actuel = "adieu"
 
 func fiche_arret() -> void:
 	var a := arret
@@ -276,6 +288,15 @@ func fiche_arret() -> void:
 	for l in jeu.partie.g.lignes:
 		if a.id in l.arrets: L.append(P.garnir(P.nu(func(): ligne = l; ouvrir("fiche_ligne"), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color("efe6cf"), 9)), P.rangee([_pastille(l), P.large(P.texte(_bouts(l), 12.5, 1, P.T, true))], 9)))
 	if L.size() == 1: L.append(P.note("Aucune ligne ne passe ici."))
+	var dp: Array = Raisons.departs(jeu.li, a)
+	if dp.size():
+		var td := P.colonne([P.texte("Prochains départs", 11.5, 1, Color("ccd6cc"))], 4)
+		for q in dp: td.add_child(P.rangee([_pastille(q[3]), P.large(P.texte(q[1], 12.5, 1, P.C)), P.texte(q[2], 12.5, 1, Color("ffb49a") if q[4] else P.OR if q[0] < 0.1 else P.C)], 8))
+		var pt := PanelContainer.new()
+		pt.add_theme_stylebox_override("panel", P.boite(Color("16302a"), 10, P.N, 0, 0, [10, 7, 10, 9]))
+		pt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pt.add_child(td)
+		L.insert(1, pt)
 	for c in a.get("fret", {}): if a.fret[c] >= 1: L.append(P.kv([[jeu.li.sim.cargo[c].n, "%d t" % int(a.fret[c])]]))
 	var arg: float = jeu.partie.g.argent
 	var li: Node3D = jeu.li

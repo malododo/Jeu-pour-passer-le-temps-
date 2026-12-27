@@ -84,3 +84,38 @@ static func ville(li: Node3D, i: int, h: float) -> Array:
 static func usure(li: Node3D, v: Dictionary) -> Array:
 	var f: float = li._age(v)
 	return [["Prévu pour durer", "%d ans" % li.vie.duree(v)], ["Dépenses en plus à cause de l’âge", "%d %%" % roundi((f - 1.0) * 100.0), "ne" if f > 1.0 else "po"]]
+
+## le tableau des departs : les vrais vehicules, ou ils sont vraiment
+static func departs(li: Node3D, a: Dictionary) -> Array:
+	var L := []
+	for l in li.pa.g.lignes:
+		if not a.id in l.arrets: continue
+		var R: Dictionary = li.rythme(l)
+		var n: int = l.arrets.size()
+		var ici: int = l.arrets.find(a.id)
+		for v in li.vehicules_de(l.id):
+			var w: Dictionary = li.vif.get(v.id, {})
+			if w.is_empty(): continue
+			var vit := maxf(3.0, (li.rail.infos(v.cons).vmax if v.has("cons") else li.fiches[v.v].vmax) / 3.6 * 0.6)
+			var t := 0.0
+			var k: int = int(v.k) % n
+			var sens: int = v.get("sens", 1)
+			if w.get("etat", "") == "route" and w.has("cum"): t = (w.cum[w.cum.size() - 1] - w.F) / vit / 60.0
+			elif int(v.cur) == int(a.id): k = ici; t = 0.0
+			else: t = 0.3
+			# il passe encore par tous les arrets d'avant
+			var pas: float = R.aller / maxf(1.0, n - (0.0 if l.boucle else 1.0)) + 0.4
+			var g := 0
+			while k != ici and g < n * 2:
+				if l.boucle: k = (k + 1) % n
+				else:
+					if k + sens < 0 or k + sens >= n: sens = -sens
+					k += sens
+				t += pas; g += 1
+			if not l.boucle and (ici == n - 1 or ici == 0): sens = 1 if ici == 0 else -1
+			var bout: Dictionary = li.arret(l.arrets[(ici + n / 2) % n] if l.boucle else l.arrets[n - 1 if sens > 0 else 0])
+			if bout.is_empty() or int(bout.id) == int(a.id): continue
+			var msg := String(w.get("msg", ""))
+			L.append([t, P.court(bout.nom), "En panne" if msg.begins_with("En panne") else "Bloqué" if msg != "" else "À quai" if t < 0.1 else _mn(t), l, msg != ""])
+	L.sort_custom(func(x, y): return x[0] < y[0])
+	return L.slice(0, 4)
