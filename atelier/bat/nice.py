@@ -60,7 +60,9 @@ def linge(m,f,x0,x1,y,rng):
         c=[(.98,.97,.94,0),(.55,.70,.85,0),(.93,.60,.55,0),(.97,.85,.50,0),(.98,.97,.94,0)][rng.integers(5)];h=.4+.35*rng.random()
         for s in(1,-1):g.quad((x,y-h,.42+s*.004),(x+.34,y-h,.42+s*.004),(x+.34,y,.42+s*.004),(x,y,.42+s*.004),c,(0,.2,s))
     f.pose(g)
+TOIT={}
 def batir(st,w,l,h,gr,niv=0,isole=False,angle=False):
+    TOIT.update(k=0,pe=.3,c=(.80,.62,.50))
     rng=np.random.default_rng(gr);m=M();a,b=w/2,l/2;R=lambda *q:q[rng.integers(len(q))];tu=R(TUI,TUI,TUI2,TUI3)
     av=Face(m,(0,0,b),(1,0,0),(0,0,1));ar=Face(m,(0,0,-b),(-1,0,0),(0,0,-1));cd=Face(m,(a,0,0),(0,0,-1),(1,0,0));cg=Face(m,(-a,0,0),(0,0,1),(-1,0,0))
     vo=VOL[rng.integers(len(VOL))];enc=R(PIERRE,BLANC,(.95,.90,.74,0),(.90,.93,.90,0))
@@ -129,7 +131,7 @@ def batir(st,w,l,h,gr,niv=0,isole=False,angle=False):
         # --- couronnement
         if st in('vieux','turin'):
             if st=='turin':bandeau(m,a,b,h-.5,.28,.22,enc)
-            pe=.28+.12*rng.random();yf=toit2(m,a,b,h,pe,tu,.5,niv) if not isole and not angle else toit4(m,a,b,h,pe,tu,.5,niv)
+            pe=.28+.12*rng.random();TOIT.update(k=2 if isole or angle else 1,pe=pe,c=tu[:3]);yf=toit2(m,a,b,h,pe,tu,.5,niv) if not isole and not angle else toit4(m,a,b,h,pe,tu,.5,niv)
             if niv<2:
                 for i in range(R(1,2)):
                     z=(rng.random()-.5)*b;cheminee(m,(rng.random()-.5)*a*1.3,h+pe*(b-abs(z)),z,1.0+.4*rng.random(),rng)
@@ -138,7 +140,7 @@ def batir(st,w,l,h,gr,niv=0,isole=False,angle=False):
             if niv<1:
                 for x in np.arange(-a+.3,a,.9):m.boite(x-.09,x+.09,h-.40,h-.14,b,b+.3,enc,.03)
             if rng.random()<.45:       # comble brise, ardoise ou zinc
-                c=R((.44,.50,.56,0),(.40,.44,.50,0),(.52,.56,.58,0));a1,b1=a-.05,b-.05;a2,b2=a-1.0,b-1.1;mh=2.7;q=[(-a1,b1),(a1,b1),(a1,-b1),(-a1,-b1)];t=[(-a2,b2),(a2,b2),(a2,-b2),(-a2,-b2)]
+                c=R((.44,.50,.56,0),(.40,.44,.50,0),(.52,.56,.58,0));TOIT.update(k=3,pe=.3,c=c[:3]);a1,b1=a-.05,b-.05;a2,b2=a-1.0,b-1.1;mh=2.7;q=[(-a1,b1),(a1,b1),(a1,-b1),(-a1,-b1)];t=[(-a2,b2),(a2,b2),(a2,-b2),(-a2,-b2)]
                 for i in range(4):j=(i+1)%4;n=[(0,.35,1),(1,.35,0),(0,.35,-1),(-1,.35,0)][i];m.quad((q[i][0],h+.2,q[i][1]),(q[j][0],h+.2,q[j][1]),(t[j][0],h+mh,t[j][1]),(t[i][0],h+mh,t[i][1]),c,n)
                 m.quad(*[(x,h+mh,z) for x,z in t],tuple(k*1.12 for k in c[:3])+(0,),(0,1,0));bandeau(m,a2,b2,h+mh-.05,.16,.10,enc)
                 for x in xs:
@@ -173,7 +175,7 @@ def batir(st,w,l,h,gr,niv=0,isole=False,angle=False):
             if e:bandeau(m,a,b,e*he-.08,.16,.07,enc)
         s=rng.random()
         if s<.72:
-            yf=toit4(m,a,b,h,.36+.12*rng.random(),tu,.65,niv);cheminee(m,a*.4*R(-1,1),h+.9,-b*.2,1.3,rng)
+            TOIT.update(k=2,pe=.4,c=tu[:3]);yf=toit4(m,a,b,h,.36+.12*rng.random(),tu,.65,niv);cheminee(m,a*.4*R(-1,1),h+.9,-b*.2,1.3,rng)
         else:terrasse(m,a,b,h,enc,rng,niv,True)
         if rng.random()<.42 and w>8:       # petite tour carree
             t=1.75;sx=R(-1,1);x=sx*(a-t+.35);z=b-t+.35;ht=h+2.7;tm=M();murs(tm,t,t,-.6,ht,.15,MUR,(.7,(.82,.75,.65,0)));toit4(tm,t,t,ht,.55,tu,.55,niv);bandeau(tm,t,t,ht-.35,.22,.14,enc)
