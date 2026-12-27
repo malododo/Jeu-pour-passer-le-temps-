@@ -636,7 +636,13 @@ func _lire_deco(k: int, n: int) -> void:
 	var ni: int = t[4]
 	var bo := AABB(Vector3(-60, t[5] - 1, -60), Vector3(376, t[6] - t[5] + 2, 376))
 	var s = null
+	var te := _pres_terrain(k)
+	var tx := ((k / 1000) % 1000) * 256.0; var tz := (k % 1000) * 256.0
 	if n >= 4:
+		if te.size():
+			var o := PackedByteArray()
+			for p in range(0, b.size(), 20): if not _dedans(te, b.decode_float(p + 4) + tx, b.decode_float(p + 12) + tz): o.append_array(b.slice(p, p + 20))
+			b = o
 		if degage.size():
 			var o := PackedByteArray()
 			var ox := ((k / 1000) % 1000) * 256.0; var oz := (k % 1000) * 256.0
@@ -645,6 +651,20 @@ func _lire_deco(k: int, n: int) -> void:
 		s = _assembler(b, n == 5)
 	elif n < 2:
 		s = {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20, nv * 20 + (ni * 2 if nv <= 65536 else ni * 4)), "index_count": ni, "aabb": bo}
+		if te.size():
+			var ib: PackedByteArray = s.index_data
+			var o := PackedByteArray()
+			var g := 2 if nv <= 65536 else 4
+			for p in range(0, ni * g, 3 * g):
+				var hors := true
+				var i0 := ib.decode_u16(p) if g == 2 else ib.decode_u32(p)
+				var i1 := ib.decode_u16(p + g) if g == 2 else ib.decode_u32(p + g)
+				var i2 := ib.decode_u16(p + 2 * g) if g == 2 else ib.decode_u32(p + 2 * g)
+				hors = not _dedans(te, (b.decode_float(i0 * 12) + b.decode_float(i1 * 12) + b.decode_float(i2 * 12)) / 3.0 + tx, (b.decode_float(i0 * 12 + 8) + b.decode_float(i1 * 12 + 8) + b.decode_float(i2 * 12 + 8)) / 3.0 + tz)
+				if hors: o.append_array(ib.slice(p, p + 3 * g))
+			if o.is_empty(): o = ib.slice(0, 3 * g)
+			s.index_data = o
+			s.index_count = o.size() / g
 	else:
 		# pieces repetees : [forme, nombre, places et teintes]
 		s = [bo.grow(16)]
@@ -654,6 +674,11 @@ func _lire_deco(k: int, n: int) -> void:
 			var fl := b.slice(p + 8, p + 8 + c * 64).to_float32_array()
 			if degage.size():
 				fl = _sans_arbres(fl, k)
+				c = fl.size() / 16
+			if te.size():
+				var o := PackedFloat32Array()
+				for i in range(0, fl.size(), 16): if not _dedans(te, fl[i + 3] + tx, fl[i + 11] + tz): o.append_array(fl.slice(i, i + 16))
+				fl = o
 				c = fl.size() / 16
 			if GAREES.has(b.decode_s32(p)):
 				# les rues sont lues au demarrage dans un autre fil
@@ -668,8 +693,22 @@ func _lire_deco(k: int, n: int) -> void:
 	deco_file.append([k, n, s])
 	verrou.unlock()
 
+## le decor d'origine montrait deja les usines et les fermes : rien d'autre ne reste sur leur terrain, sinon on voit double
+var terrains := []          # [x, z, cos, sin] de chaque industrie
+func liberer_terrains(L: Array) -> void:
+	for d in L: terrains.append([float(d.x), float(d.z), cos(float(d.ry)), sin(float(d.ry))])
+	for c in monu: monu[c] = monu[c].filter(func(m): return not _dedans(terrains, m.t.origin.x, m.t.origin.z, 8.0))
+func _pres_terrain(k: int) -> Array:
+	var x := ((k / 1000) % 1000) * 256.0 + 128.0; var z := (k % 1000) * 256.0 + 128.0
+	return terrains.filter(func(t): return absf(t[0] - x) < 215.0 and absf(t[1] - z) < 215.0)
+func _dedans(T: Array, x: float, z: float, m := 1.5) -> bool:
+	for t in T:
+		var dx: float = x - t[0]; var dz: float = z - t[1]
+		if absf(dx * t[2] - dz * t[3]) < 55.0 + m and absf(dx * t[3] + dz * t[2]) < 47.0 + m: return true
+	return false
+
 ## les autos garees du decor : jamais dans la voie ou roule la circulation, toujours de leur epoque, et solides
-const GAREES := {3: 0, 4: 1, 5: 2, 6: 3, 7: 4, 8: 5, 9: 6, 10: 7, 11: 8, 12: 9, 16: 10, 17: 11, 18: 12}
+const GAREES := {3: 0, 4: 1, 5: 2, 6: 3, 7: 4, 8: 5, 9: 6, 10: 7, 11: 8, 12: 9, 16: 10, 17: 11, 18: 12, 20: 13}
 var rues_fixes = null       # les rues d'origine, lisibles depuis les fils
 var garage := []            # modeles de l'annee
 func _garees(fl: PackedFloat32Array, k: int) -> PackedFloat32Array:

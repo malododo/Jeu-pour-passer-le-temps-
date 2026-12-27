@@ -64,6 +64,7 @@ func _ready() -> void:
 	for i in villes.size(): pop[i] = villes[i].pop0
 	ech_mois = pa.DUREE_MOIS / 30.0
 	jeu.monde.rues_fixes = re
+	jeu.monde.liberer_terrains(sim.industries)
 	WorkerThreadPool.add_task(re.charger, true, "reseau")
 	rail = Node3D.new()
 	rail.set_script(load("res://rail.gd"))
