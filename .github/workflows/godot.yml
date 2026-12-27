@@ -95,10 +95,10 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          timeout 1100 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos 2>&1 | head -c 3000000 | tee /tmp/photos/journal.txt | tail -80
+          timeout 1100 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos --suite=vues 2>&1 | head -c 3000000 | tee /tmp/photos/journal.txt | tail -80
       - name: Robot et hitbox
         continue-on-error: true
-        run: timeout 1100 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos > /tmp/r.txt 2>&1 || echo "SORTIE ANORMALE" >> /tmp/r.txt; grep -v "Leaked instance\|~Dependency" /tmp/r.txt | head -c 300000 > /tmp/photos/robot.txt; tail -30 /tmp/photos/robot.txt
+        run: timeout 1100 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --suite=robot > /tmp/r.txt 2>&1 || echo "SORTIE ANORMALE" >> /tmp/r.txt; grep -v "Leaked instance\|~Dependency" /tmp/r.txt | head -c 300000 > /tmp/photos/robot.txt; tail -30 /tmp/photos/robot.txt
       - name: Premieres photos
         if: always()
         run: |
