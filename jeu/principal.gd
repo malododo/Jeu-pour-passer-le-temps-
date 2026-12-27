@@ -391,7 +391,7 @@ func _process(dt: float) -> void:
 		soleil.directional_shadow_max_distance = clampf(dist * 1.9, 170, 520)
 		soleil.shadow_enabled = dist < 330
 		if soleil.directional_shadow_mode != DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS: soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	elif auto:
+	elif auto and mode == "auto":
 		if papier > 0.0:
 			papier = 0.0
 			RenderingServer.global_shader_parameter_set("papier", 0.0)
@@ -486,7 +486,7 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 		chr.call("collisions", t0)
 		if ok_: break
 		t0 = Time.get_ticks_msec()
-		# exactement le meme point de vue que la boucle principale : deux points differents se volaient leurs morceaux sans fin
+		# un seul point de vue : avant, la camera revenait sans cesse a l'ancienne auto et les deux endroits se volaient leurs morceaux
 		monde.portee = 1.0
 		monde.suivre(cam.global_position)
 		chr.call("suivre", t0)
