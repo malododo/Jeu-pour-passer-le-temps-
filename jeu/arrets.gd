@@ -253,7 +253,7 @@ func maj() -> void:
 		var d := Vector3(a.dx, 0, a.dz)
 		var c := Vector3(-d.z, 0, d.x)
 		if not L.has(k): L[k] = []
-		var ici := Vector3(a.x, a.y + 0.14, a.z) + c * (li.re.largeur(int(a.e)) + 1.45)
+		var ici: Vector3 = Vector3(a.x, a.y + 0.14, a.z) + c * (li.re.largeur(int(a.e)) + 1.45)
 		L[k].append(Transform3D(Basis(-d, Vector3.UP, -c), ici))
 		var et := etape(a)
 		if et:
@@ -261,7 +261,7 @@ func maj() -> void:
 			var kv := "vie%d" % et
 			if not L.has(kv): L[kv] = []
 			var rec: float = [2.6, 3.2, 3.2, 7.0, 10.0][clampi(int(a.niv), 0, 4)] + [0.0, 1.6, 3.1, 3.7][et]
-			var pos := ici - d * rec
+			var pos: Vector3 = ici - d * rec
 			if _dans_rue(pos): pos = ici + d * rec
 			if _dans_rue(pos): continue
 			pos.y = jeu.hauteur(pos.x, pos.z) if absf(jeu.hauteur(pos.x, pos.z) - ici.y) < 1.2 else ici.y
