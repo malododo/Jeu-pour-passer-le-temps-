@@ -6,14 +6,14 @@ var voix: Array[AudioStreamPlayer] = []
 var nappes := {}
 var t_a := 0.0
 var t_b := 3.0
-const VOL := {"click": 0.05, "build": 0.09, "cash": 0.06, "win": 0.08, "event": 0.08, "level": 0.1, "fanfare": 0.09, "cloche": 0.03, "vapeur": 0.05, "tgv": 0.07}
+const VOL := {"click": 0.05, "build": 0.09, "cash": 0.06, "win": 0.08, "event": 0.08, "level": 0.1, "fanfare": 0.09, "cloche": 0.03, "vapeur": 0.05, "tgv": 0.07, "tonnerre": 0.12, "bourdon": 0.05}
 
 func _ready() -> void:
 	for i in 6:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		voix.append(p)
-	for k in ["vent", "mer", "ville", "foule"]:
+	for k in ["vent", "mer", "ville", "foule", "pluie", "cigale"]:
 		var p := AudioStreamPlayer.new()
 		var s: AudioStreamWAV = load("res://sons/n_%s.wav" % k)
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -66,13 +66,14 @@ func _boucle(nom: String, f: String, n: int) -> void:
 	add_child(p)
 	nappes[nom] = p
 
-func jouer(k: String, genre := "son") -> void:
+func _vers(q: Array) -> void: jouer(q[0], "sveh", q[1])
+func jouer(k: String, genre := "son", fort := 1.0) -> void:
 	if not jeu.partie.reglage(genre, true): return
 	if not pris.has(k): pris[k] = load("res://sons/%s.wav" % k)
 	for p in voix:
 		if p.playing: continue
 		p.stream = pris[k]
-		p.volume_linear = VOL.get(k, 0.025) * 2.5
+		p.volume_linear = VOL.get(k, 0.025) * 2.5 * fort
 		p.play()
 		return
 
@@ -115,6 +116,12 @@ func _process(dt: float) -> void:
 	_nappe("mer", 0.16 * minf(1.0, mer * 2.0) * A)
 	_nappe("ville", 0.09 * ville * (0.6 if an < 1930 else 1.0) * A)
 	_nappe("foule", ((0.028 if gare else 0.0) + 0.014 * ville) * A)
+	# la pluie s'entend, et les cigales chantent l'ete en Provence
+	var me: String = jeu.partie.g.get("meteo", "clair") if jeu.partie.en_jeu and jeu.partie.reglage("meteo", true) else "clair"
+	_nappe("pluie", (0.10 if me == "orage" else 0.07 if me == "pluie" else 0.0) * maxf(0.35, pr) * A)
+	var mo: int = int(jeu.partie.g.get("mois", 0)) % 12
+	var sud: bool = c.z > 15500.0 and c.x < 22500.0 or c.z > 18000.0
+	_nappe("cigale", 0.035 * camp * (1.0 - mont) * A if sud and mo in [5, 6, 7, 8] and me in ["clair", "nuages"] else 0.0)
 	if t_b > 0.0 or not jeu.partie.en_jeu: return
 	t_b = 2.2 + randf() * 4.0
 	var Q := []
@@ -123,6 +130,8 @@ func _process(dt: float) -> void:
 		if camp > 0.15 and randf() < 0.35: Q.append("cloche")
 		if mer > 0.25: Q.append_array(["mouette", "mouette"])
 		if mont > 0.45: Q.append("sonnaille")
+		if me == "orage": Q.append_array(["tonnerre", "tonnerre"])
+		if bd < 0.5 and pr > 0.5 and String(t.nom) in ["Le Puy-en-Velay", "Reims", "Chartres", "Rouen", "Paris", "Lyon"]: Q.append("bourdon")
 		if gare: Q.append("annonce")
 		if ville > 0.25:
 			Q.append_array(["sabots", "sabots", "trompe"] if an < 1925 else ["klaxon", "klaxon"])
@@ -133,9 +142,12 @@ func _process(dt: float) -> void:
 			var w: Dictionary = li.vif.get(v.id, {})
 			if w.get("sp", 0.0) < 2.0: continue
 			var p: Array = li.position_de(v)
-			if p.is_empty() or Vector2(p[0].x - c.x, p[0].z - c.z).length() > 380.0: continue
+			if p.is_empty(): continue
+			var ec: float = Vector2(p[0].x - c.x, p[0].z - c.z).length()
+			if ec > 380.0: continue
+			var fo := pow(1.0 - ec / 420.0, 1.5) * clampf(1.15 - d / 900.0, 0.25, 1.0)
 			var m: String = li.fiches[v.v].get("mod", "")
-			if v.has("cons"): V.append("tgv" if m.begins_with("tgv") else "vapeur" if m.begins_with("steam") else "diesel")
-			elif String(v.v).begins_with("tram") or m.begins_with("tram"): V.append("tram")
-	if V.size() and (Q.is_empty() or randf() < 0.45): jouer(V.pick_random(), "sveh")
+			if v.has("cons"): V.append(["tgv" if m.begins_with("tgv") else "vapeur" if m.begins_with("steam") else "diesel", fo])
+			elif String(v.v).begins_with("tram") or m.begins_with("tram"): V.append(["tram", fo])
+	if V.size() and (Q.is_empty() or randf() < 0.45): _vers(V.pick_random())
 	elif Q.size(): jouer(Q.pick_random(), "amb")

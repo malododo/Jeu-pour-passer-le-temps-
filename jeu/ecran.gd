@@ -152,12 +152,14 @@ func _auto(L: float, H: float) -> void:
 		_boite(Rect2(112, 84, lg, 28), Color("e0552b"), 14, ENCRE, 2)
 		_txt(Vector2(112 + lg * 0.5, 98), tg, 13, CREME, true)
 	# volant : il vient sous le pouce ; relache, il reprend sa place
-	var c := Vector2(112, H - 104)
+	var gau: bool = jeu.partie.reglage("main", "d") == "g"
+	var mx := func(x: float) -> float: return L - x if gau else x
+	var c := Vector2(mx.call(112.0), H - 104)
 	var pris := false
 	for k in pouce: if pouce[k].z == "volant": pris = true; if pouce[k].has("c") and jeu.partie.reglage("volant", "pouce") != "fixe": c = pouce[k].c
 	c_vol = c if c_vol == Vector2.ZERO else c_vol.lerp(c, 0.35)
 	c = c_vol
-	zones.volant = Rect2(0, 60, L * 0.42, H - 60)
+	zones.volant = Rect2(L * 0.58 if gau else 0.0, 60, L * 0.42, H - 60)
 	var ra := 70.0
 	# assis dans l'auto, le vrai volant est devant toi : a l'ecran il ne reste qu'un cercle leger
 	draw_set_transform(Vector2.ZERO)
@@ -185,9 +187,9 @@ func _auto(L: float, H: float) -> void:
 	# klaxon, phares et clignotants, a portee du pouce
 	var bat: bool = fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.45
 	for q in [["klaxon", 0], ["phares", 1], ["cliD", 2], ["cliG", 3]]:
-		var p := Vector2(218 + (48 if q[1] % 2 else 0), H - 34 - 46 * (q[1] / 2))
-		if q[0] == "cliG": p = Vector2(218, H - 80)
-		if q[0] == "cliD": p = Vector2(266, H - 80)
+		var p := Vector2(mx.call(218.0 + (48 if q[1] % 2 else 0)), H - 34 - 46 * (q[1] / 2))
+		if q[0] == "cliG": p = Vector2(L - 266 if gau else 218.0, H - 80)
+		if q[0] == "cliD": p = Vector2(L - 218 if gau else 266.0, H - 80)
 		var on: bool = q[0] == "phares" and a.phares or q[0] == "cliG" and a.cligne == 1 and bat or q[0] == "cliD" and a.cligne == -1 and bat
 		_rond(q[0], p, 19)
 		if on: draw_circle(p, 16, OR, true, -1, true)
@@ -204,7 +206,7 @@ func _auto(L: float, H: float) -> void:
 				var s := 1.0 if q[0] == "cliD" else -1.0
 				draw_colored_polygon(PackedVector2Array([p + Vector2(10 * s, 0), p + Vector2(0, -8), p + Vector2(0, -3), p + Vector2(-9 * s, -3), p + Vector2(-9 * s, 3), p + Vector2(0, 3), p + Vector2(0, 8)]), k)
 	# levier D N R
-	var lv := Rect2(L - 178, H - 226, 144, 42)
+	var lv := Rect2(34.0 if gau else L - 178, H - 226, 144, 42)
 	_boite(lv, VERT, 21, ENCRE, 2)
 	for i in 3:
 		var p := Vector2(lv.position.x + 24 + i * 48, lv.get_center().y)
@@ -212,11 +214,11 @@ func _auto(L: float, H: float) -> void:
 		if on: draw_circle(p, 18, OR, true, -1, true)
 		_txt(p, ["D", "N", "R"][i], 17, ENCRE if on else CREME, true)
 		zones[["mD", "mN", "mR"][i]] = Rect2(p - Vector2(24, 24), Vector2(48, 48))
-	_pedale("frein", Rect2(L - 212, H - 122, 82, 100), FREIN, "Frein", a.frein)
-	_pedale("gaz", Rect2(L - 94, H - 164, 80, 142), GAZ, "Gaz", a.gaz)
+	_pedale("frein", Rect2(130.0 if gau else L - 212, H - 122, 82, 100), FREIN, "Frein", a.frein)
+	_pedale("gaz", Rect2(14.0 if gau else L - 94, H - 164, 80, 142), GAZ, "Gaz", a.gaz)
 	# un vrai vide entre les deux : le doigt ne peut pas se tromper
-	zones.gaz = Rect2(L - 102, H - 176, 102, 176)
-	zones.frein = Rect2(L - 224, H - 134, 104, 134)
+	zones.gaz = Rect2(0.0 if gau else L - 102, H - 176, 102, 176)
+	zones.frein = Rect2(120.0 if gau else L - 224, H - 134, 104, 134)
 	if not leger:
 		# compteur rond
 		var k := Vector2(L / 2, H - 4)
@@ -237,9 +239,9 @@ func _auto(L: float, H: float) -> void:
 	# aide : disparait des que l'auto a roule un peu
 	if conduit > 3.0: aide = maxf(0.0, aide - 0.04)
 	if aide > 0.0:
-		_bulle(Vector2(118, H - 212), "Tourne le volant avec le pouce", aide)
-		_bulle(Vector2(L - 118, H - 276), "Appuie haut : plus vite", aide)
-		_bulle(Vector2(L - 300, H - 205), "D avance, R recule", aide)
+		_bulle(Vector2(mx.call(118.0), H - 212), "Tourne le volant avec le pouce", aide)
+		_bulle(Vector2(mx.call(L - 118), H - 276), "Appuie haut : plus vite", aide)
+		_bulle(Vector2(mx.call(L - 300), H - 205), "D avance, R recule", aide)
 
 ## petite carte ronde : la fleche pointe toujours vers le haut
 func _mini_carte(c: Vector2, ra: float) -> void:
@@ -523,6 +525,7 @@ func _conduite() -> void:
 	if absf(a.vitesse()) > 1.0: conduit += get_process_delta_time()
 	a.gaz = move_toward(a.gaz, g, get_process_delta_time() * 3.0)
 	a.frein = f
+	a.sol = {"pluie": 0.72, "orage": 0.65, "neige": 0.55}.get(jeu.partie.g.get("meteo", "clair"), 1.0) if jeu.partie.en_jeu and jeu.partie.reglage("meteo", true) else 1.0
 	a.volant = lerpf(a.volant, signf(vo) * pow(absf(vo), 1.3), 1.0 - exp((-14.0 if tenu else -9.0) * get_process_delta_time()))
 
 func _input(e: InputEvent) -> void:
@@ -542,10 +545,11 @@ func _input(e: InputEvent) -> void:
 					pouce[e.index] = {"z": id, "o": e.position, "p": e.position}
 					if id == "volant":
 						# le pouce prend la jante la ou il se pose
-						var c := Vector2(112, size.y - 104)
+						var gau: bool = jeu.partie.reglage("main", "d") == "g"
+						var c := Vector2(size.x - 112 if gau else 112.0, size.y - 104)
 						var d: Vector2 = e.position - c
 						if d.length() < 34.0 or d.length() > 104.0:
-							c = (e.position + Vector2(0, 70)).clamp(Vector2(80, 130), Vector2(size.x * 0.42 - 30, size.y - 80))
+							c = (e.position + Vector2(0, 70)).clamp(Vector2(size.x * 0.58 + 30 if gau else 80.0, 130), Vector2(size.x - 80 if gau else size.x * 0.42 - 30, size.y - 80))
 							d = e.position - c
 						pouce[e.index].merge({"c": c, "a0": Vector2.UP.angle_to(d)})
 					get_viewport().set_input_as_handled()

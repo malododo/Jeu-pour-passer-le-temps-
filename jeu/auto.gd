@@ -5,6 +5,7 @@ var frein := 0.0
 var volant := 0.0
 var marche := 1
 var chocs := 0
+var sol := 1.0             # adherence du moment : 1 sec, moins sous la pluie et la neige
 var braque := 0.0
 var couche := 0.0
 var redresse := 0
@@ -155,7 +156,8 @@ func _physics_process(dt: float) -> void:
 	if angular_velocity.length() > 3.5: angular_velocity = angular_velocity.normalized() * 3.5
 	# les freins d'une auto de 1900 ne sont pas ceux d'une auto de 1990
 	var fr: float = 0.55 if fiche.get("y", 1990) < 1925 else 0.8 if fiche.get("y", 1990) < 1955 else 1.0
-	brake = (maxf(frein, aide_f) * 42.0) * ech * fr + (0.6 if gaz < 0.05 else 0.0)
+	# route mouillee ou enneigee : il faut freiner plus tot
+	brake = (maxf(frein * sol, aide_f) * 42.0) * ech * fr + (0.6 if gaz < 0.05 else 0.0)
 
 ## vitesse donnee de l'exterieur (depart, remise en place) : ce n'est pas un choc
 func relancer(v: Vector3) -> void:

@@ -53,12 +53,22 @@ func recette(a: Dictionary, fer: bool) -> float:
 		elif e.t == "jo" and v == 0: m *= 1.4
 	return m
 func affluence(v: int) -> float:
-	var m: float = li.his.affluence(v) * li.cha.affluence(v)
+	var m: float = li.his.affluence(v) * li.cha.affluence(v) * temps_qui_pousse(v)
 	for e in pa.g.get("evenements", []):
 		if e.get("ville", -2) == v: m *= {"expo": 2.0, "fete": 1.5, "pelerinage": 1.8}.get(e.t, 1.0)
 		if e.t == "bain" and v >= 0 and li.villes[v].reg == "azu": m *= 1.6
 		if e.t == "jo" and v == 0: m *= 2.5
 	return m
+## la pluie pousse les gens dans les bus, la neige remplit les villes de montagne
+var _alt := {}
+func temps_qui_pousse(v: int) -> float:
+	match String(pa.g.get("meteo", "clair")):
+		"pluie", "orage": return 1.12
+		"neige":
+			if v < 0 or not li.rail.pret: return 1.0
+			if not _alt.has(v): _alt[v] = li.rail.haut(li.villes[v].x, li.villes[v].z)
+			return 1.5 if _alt[v] > 150.0 else 0.95
+	return 1.0
 func production(k: int) -> float:
 	var m := 1.0
 	for e in pa.g.get("evenements", []):
