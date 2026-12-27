@@ -125,13 +125,21 @@ func _chantier() -> void:
 	g_().argent = 9e7
 	g_().niveau = 5
 	# des routes entre villages voisins, au hasard
-	var ok := 0; var non := {}; var km := 0.0; var pire := 0; var relie := 0
+	var ok := 0; var non := {}; var km := 0.0; var pire := 0; var relie := 0; var faits := 0
 	seed(7)
 	for k in 60:
+		# comme un joueur : d'une rue au bord d'une ville a une rue de la ville voisine
 		var a: Dictionary = li.villes[randi() % li.villes.size()]
-		var d := randf() * TAU; var l := randf_range(200.0, 1500.0)
-		var A: Dictionary = li.rou.bout(a.x + cos(d) * a.Rs, a.z + sin(d) * a.Rs)
-		var B: Dictionary = li.rou.bout(clampf(A.x + cos(d + 0.5) * l, 200, 31800), clampf(A.z + sin(d + 0.5) * l, 200, 21800))
+		var V: Array = li.villes.filter(func(v): return v.nom != a.nom and Vector2(v.x - a.x, v.z - a.z).length() < a.Rs + v.Rs + 1400.0)
+		if V.is_empty(): continue
+		var b: Dictionary = V.pick_random()
+		var di := Vector2(b.x - a.x, b.z - a.z).normalized()
+		var qa: Dictionary = li.re.accrocher(a.x + di.x * a.Rs * 0.95, a.z + di.y * a.Rs * 0.95, 160.0)
+		var qb: Dictionary = li.re.accrocher(b.x - di.x * b.Rs * 0.95, b.z - di.y * b.Rs * 0.95, 160.0)
+		if qa.is_empty() or qb.is_empty(): continue
+		faits += 1
+		var A: Dictionary = li.rou.bout(qa.p.x, qa.p.z)
+		var B: Dictionary = li.rou.bout(qb.p.x, qb.p.z)
 		var t0 := Time.get_ticks_msec()
 		var p: Dictionary = li.rou.plan(A, B)
 		pire = maxi(pire, Time.get_ticks_msec() - t0)
@@ -139,14 +147,15 @@ func _chantier() -> void:
 		ok += 1; km += p.long
 		var r: Dictionary = li.rou.construire(p)
 		if A.e >= 0 and B.e >= 0:
-			var c: PackedVector3Array = li.re.chemin({"e": A.e, "s": A.s}, {"e": r.e, "s": p.long * 0.5})
-			if c.size() and li.rou._long(c) < p.long * 0.5 + 60.0: relie += 1
+			var c: PackedVector3Array = li.re.chemin({"e": A.e, "s": A.s}, {"e": B.e, "s": B.s})
+			if c.size() and li.rou._long(c) < p.long + 60.0: relie += 1
 		if ok in [1, 3, 5, 7]:
 			var m: Vector3 = li.rou.points(r)[p.pts.size() / 6]
 			jeu.cible = m; jeu.dist = 170.0; jeu.lacet = 0.4
 			await attendre()
 			await photo("route-%d" % ok)
-	print("ROUTES %d construites sur 60, %d m, pire calcul %d ms, reliees au reseau %d ; refus %s" % [ok, km, pire, relie, non])
+	print("ROUTES %d construites sur %d, %d m, pire calcul %d ms, reliees au reseau %d ; refus %s" % [ok, faits, km, pire, relie, non])
+	jeu.cadre.fermer()
 	jeu.outils.prendre("road")
 	jeu.outils.route_a = li.rou.bout(14000, 5200)
 	for i in 5: await get_tree().process_frame
@@ -166,6 +175,7 @@ func _chantier() -> void:
 		for v in li.rail.voies_de(l): li.rail.electrifier(v); li.rail.renforcer(v, 1)
 		_couler(6)
 		print("ELECTRIQUE ", _bilan(l), " etats ", g_().vehicules.map(func(v): return li.vif.get(v.id, {}).get("msg", "")))
+		jeu.cadre.fermer()
 		jeu.cible = Vector3(G.x, G.y, G.z); jeu.dist = 170.0; jeu.lacet = 0.3
 		await attendre()
 		await photo("gare-quatre")

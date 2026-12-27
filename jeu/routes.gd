@@ -34,7 +34,12 @@ func plan(a: Dictionary, b: Dictionary) -> Dictionary:
 		L = PackedVector2Array([A])
 		for k in range(1, ids.size() - 1): L.append(Vector2(ids[k].x * 24.0 + 12.0, ids[k].y * 24.0 + 12.0))
 		L.append(B)
-		if L.size() > 6: L = R._assouplir(L, 1)
+		if L.size() > 6:
+			# la courbe la plus douce qui evite les maisons
+			var brut := L
+			for depart in [1, 2, 3]:
+				L = R._assouplir(brut, depart)
+				if _murs(R._regulier(L, 8.0)) == 0: break
 	L = R._regulier(L, 8.0)
 	if _murs(L) > 0: r.pourquoi = "Des maisons ou un monument bloquent la route"; return r
 	for i in range(2, L.size() - 2):
@@ -74,11 +79,12 @@ func plan(a: Dictionary, b: Dictionary) -> Dictionary:
 	return r
 
 func _murs(L: PackedVector2Array) -> int:
+	# les premiers metres sont dans la rue de depart, entre ses maisons
 	var m := 0
-	for i in range(1, L.size() - 1):
+	for i in range(2, L.size() - 2):
 		var t := (L[i + 1] - L[i - 1]).normalized()
 		var c := Vector2(-t.y, t.x) * 4.0
-		for q in [L[i], L[i] + c, L[i] - c]: m += li.rail.drap(q.x, q.y) & 1
+		for q in ([L[i], L[i] + c, L[i] - c] if i > 4 and i < L.size() - 5 else [L[i]]): m += li.rail.drap(q.x, q.y) & 1
 	return m
 
 func construire(p: Dictionary) -> Dictionary:
