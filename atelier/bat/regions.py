@@ -87,6 +87,7 @@ def balcon_bois(F,L,y,p,co,niv,fleurs):
     else:g.quad((-L/2,.18,p-.06),(L/2,.18,p-.06),(L/2,.86,p-.06),(-L/2,.86,p-.06),sb(co,1.05),(0,0,1))
     o=F.o.copy();F.o=o+[0,y,0];F.pose(g);F.o=o
 TOIT=ni.TOIT
+VU=[0]       # un cote se voit de la rue : il a toujours ses fenetres
 def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     """une maison ou un immeuble de la region ; h : hauteur de l'egout. rend le maillage ; TOIT garde la couverture pour la vue de loin"""
     FIN[0]=niv<1;rng=np.random.default_rng(gr);R=lambda *q:q[rng.integers(len(q))];S=ST[reg];k=list(S['m']);pr=np.array([S['m'][q] for q in k]);mat=mode or k[int(np.searchsorted(np.cumsum(pr)/pr.sum(),rng.random()))]
@@ -152,7 +153,7 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     for e in range(ne):
         for x in(np.arange(lb)+.5)*w/lb-a:o_=ar.o.copy();ar.o=o_+ar.u*x+ar.n*(dec if e else 0)+[0,e*he+.95,0];ar.pose(g2);ar.o=o_
         for F in(cd,cg):
-            if rng.random()<.75 or coin:
+            if h<11 or coin or VU[0] or rng.random()<.5:
                 for z in(np.arange(ls)+.5)*l/ls-b:o_=F.o.copy();F.o=o_+F.u*z+F.n*(dec if e else 0)+[0,e*he+.95,0];F.pose(g2);F.o=o_
     # --- toit
     if pignon:           # faitage vers la rue
@@ -194,8 +195,8 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     ni.COUV['k']='canal';return m.fin()
 def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
     """le bon batiment selon la region et la taille"""
-    rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);ni.OPT.clear();TOIT['zz']=0;TOIT['mu']=None
-    if h<11 and reg!='azu':return maison(reg,w,l,h,gr,niv,com,None,coin)
+    rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);VU[0]=int(coin);co4=int(coin)==7 and k<.45;ni.OPT.clear();TOIT['zz']=0;TOIT['mu']=None
+    if h<11 and reg!='azu':return maison(reg,w,l,h,gr,niv,com,None,co4)
     if reg=='azu':
         st=('villa' if w>9.5 and h<8 and not com else 'cour' if h<8 and not com else 'vieux' if w<8.5 else 'turin' if k<.35 else 'belle' if k<.7 else 'deco' if k<.88 else 'moderne');return ni.batir(st,w,l,h,gr,niv,False,coin,com)
     pa=reg=='idf'   # Paris et ses environs : pierre blonde et zinc, presque partout
@@ -204,7 +205,7 @@ def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
         ni.OPT.update(comble=True,nu=reg=='idf' or k<.3);q=ni.batir('belle',w,l,h,gr,niv,False,coin,com);ni.OPT.clear();return q
     if reg in('rho','pro') and w>8.5 and k<.7:return ni.batir('turin' if k<.35 else 'belle',w,l,h,gr,niv,False,coin,com)
     if k>(.97 if pa else .93):return ni.batir('deco',w,l,h,gr,niv,False,coin,com)
-    return maison(reg,w,l,h,gr,niv,com,{'nor':['brique','colombage','pierre','pierre'][gr%4],'cha':'pierre','idf':'crepi','cen':'tuffeau','alp':'pierre'}.get(reg,'crepi') if k>.4 else None,coin)
+    return maison(reg,w,l,h,gr,niv,com,{'nor':['brique','colombage','pierre','pierre'][gr%4],'cha':'pierre','idf':'crepi','cen':'tuffeau','alp':'pierre'}.get(reg,'crepi') if k>.4 else None,co4)
 if __name__=='__main__':
     sys.path.insert(0,'/tmp');import r3,cv2;from PIL import Image,ImageDraw,ImageFont
     f=ImageFont.truetype(__file__.rsplit('/',3)[0]+'/jeu/polices/fira700.woff',20);NO={'nor':'Normandie','cha':'Champagne et Bourgogne','idf':'Île-de-France','cen':'Val de Loire','rho':'Vallée du Rhône','alp':'Alpes','pro':'Provence'};G=[]

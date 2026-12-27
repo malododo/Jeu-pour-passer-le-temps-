@@ -198,7 +198,7 @@ func _ready() -> void:
 	lecons.set_script(load("res://lecons.gd"))
 	lecons.jeu = self
 	cl.add_child(lecons)
-	for k in ["images", "traits", "taille", "eco", "txt"]: appliquer(k, partie.reglage(k, {"images": 60, "traits": true, "taille": taille, "eco": false, "txt": 1.0}[k]))
+	for k in ["images", "traits", "qual", "taille", "eco", "txt"]: appliquer(k, partie.reglage(k, {"qual": "flu", "images": 60, "traits": true, "taille": taille, "eco": false, "txt": 1.0}[k]))
 	P.au_toucher = func(): if partie.reglage("vibre", true): Input.vibrate_handheld(12)
 	regler_traits(true)
 	# un doigt compte aussi comme un appui de bouton. Dit ici : une mise a jour ne relit pas les reglages de l'appli
@@ -221,7 +221,7 @@ func regler_traits(v: bool) -> void:
 	# la lecture de la profondeur demande un rendu sans lissage multiple
 	traits_v = v
 	traits.visible = v
-	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if v else Viewport.MSAA_2X
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if v and not qual_b else Viewport.MSAA_2X
 
 ## --- passages entre l'accueil et le jeu ---
 func accueillir() -> void:
@@ -315,6 +315,23 @@ func photo_libre() -> void:
 	libre.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	libre.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
+## le plan de ton reseau, en image dans la galerie : de la, on le partage comme une photo
+func photo_plan() -> void:
+	cadre.fermer()
+	partie.poser_reglage("plan", true)
+	voir(16000.0, 11000.0, 21000.0)
+	for k in 90: await get_tree().process_frame
+	var ui_: Array = [barre, cadre].filter(func(c): return c.visible)
+	for c in ui_: c.visible = false
+	for k in 3: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	li.car.derniere = get_viewport().get_texture().get_image()
+	li.car.derniere.convert(Image.FORMAT_RGB8)
+	for c in ui_: c.visible = true
+	barre.maj()
+	var h := Time.get_datetime_dict_from_system()
+	li.car._garder("Plan du reseau %02d-%02d %02dh%02dm%02d.jpg" % [h.day, h.month, h.hour, h.minute, h.second], "Plan rangé dans tes photos")
+
 ## tout ce qui recouvre la 3D, cache le temps d'une photo
 func interface_visible() -> Array: return [ui, barre, cadre].filter(func(c): return c.visible)
 func nord() -> void:
@@ -334,8 +351,19 @@ func appliquer(k: String, v) -> void:
 			var n := 30 if partie.reglage("eco", false) else int(partie.reglage("images", 60))
 			regler_images(n)
 		"traits": regler_traits(v)
+		"qual": regler_qualite(String(v))
 		"taille": regler_taille(int(v))
 		"txt": cadre.gros_texte = float(v)
+
+## trois niveaux : le choix du joueur, jamais change tout seul
+var omb := 1.0             # portee des ombres et des details
+func regler_qualite(q: String) -> void:
+	omb = {"flu": 1.0, "equ": 1.35, "beau": 1.8}.get(q, 1.0)
+	RenderingServer.directional_shadow_atlas_set_size({"flu": 2048, "equ": 3072, "beau": 4096}.get(q, 2048), true)
+	soleil.shadow_blur = {"flu": 1.2, "equ": 1.4, "beau": 1.7}.get(q, 1.2)
+	qual_b = q == "beau"
+	regler_traits(traits_v)
+var qual_b := false
 
 var taille := 0
 ## reglages gardes sur le telephone d'une partie a l'autre
@@ -440,8 +468,8 @@ func _process(dt: float) -> void:
 		mer.visible = papier < 0.5
 		ciel_m.set_shader_parameter("papier", papier)
 		traits.visible = traits_v and papier < 0.5
-		soleil.directional_shadow_max_distance = clampf(dist * 1.9, 170, 520)
-		soleil.shadow_enabled = dist < 330
+		soleil.directional_shadow_max_distance = clampf(dist * 1.9, 170, 520) * omb
+		soleil.shadow_enabled = dist < 330.0 * omb
 		if soleil.directional_shadow_mode != DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS: soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	elif auto and mode == "auto":
 		if papier > 0.0:
@@ -472,9 +500,9 @@ func _process(dt: float) -> void:
 	if tic % 2 == 0 and mode != "attente": monde.details(cp, 150.0 if mode == "carte" else 105.0)
 	monde.noter("immeubles", t1)
 	var t9 := Time.get_ticks_usec()
-	monde.loin_deco = 520.0 if mode == "carte" else 270.0
-	monde.pres_deco = 45.0 if mode == "carte" else 18.0
-	monde.ombre_deco = 150.0 if mode == "carte" else 40.0
+	monde.loin_deco = (520.0 if mode == "carte" else 270.0) * omb
+	monde.pres_deco = (45.0 if mode == "carte" else 18.0) * omb
+	monde.ombre_deco = (150.0 if mode == "carte" else 40.0) * omb
 	cam.far = 60000.0 if mode == "carte" else 7000.0
 	if tic % 4 == 1 and mode != "attente": monde.decor(cp)
 	monde.monter(dt)
@@ -489,7 +517,7 @@ func _cam_auto(dt: float) -> void:
 	var b := auto.global_basis
 	soleil.shadow_enabled = true
 	# au volant : une seule carte d'ombres, serree autour de l'auto. Le reste du decor n'est plus dessine trois fois.
-	soleil.directional_shadow_max_distance = 95
+	soleil.directional_shadow_max_distance = 95.0 * omb
 	if soleil.directional_shadow_mode != DirectionalLight3D.SHADOW_ORTHOGONAL: soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	cam.near = 0.12
 	env.fog_density = 0.00022

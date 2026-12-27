@@ -2147,8 +2147,33 @@ func _nice() -> void:
 		await photo(q[0])
 		print("NICE %s primitives %d" % [q[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		jeu.set_process(true)
+	# les grands lieux de Paris, Marseille et Lyon, vus de face, depuis la rue ou un balcon
+	jeu.partie.g.mois = 95 * 12
+	for q in ["gare_lyon", "hdv_paris", "conciergerie", "ste_chapelle", "bastille", "orsay", "cabaret", "arche", "st_charles", "longchamp", "radieuse", "fourviere", "opera_verriere", "cavalier", "brotteaux"]:
+		for m_ in jeu.li.sim.marques:
+			if m_[0] != "gv_" + q: continue
+			var c := Vector2(m_[1], m_[2]); var f := Vector2(sin(m_[3]), cos(m_[3]))
+			var o := c + f * (30.0 if q in ["bastille", "cavalier", "cabaret", "ste_chapelle"] else 46.0) + f.orthogonal() * 5.0
+			await vue("x", c.x, c.y, 70.0, 0.0)
+			for i in 40: await get_tree().process_frame
+			jeu.set_process(false)
+			var h: float = maxf(0.0, jeu.hauteur(c.x, c.y))
+			jeu.cam.position = Vector3(o.x, maxf(h, jeu.hauteur(o.x, o.y)) + 7.0, o.y)
+			jeu.cam.look_at(Vector3(c.x, h + 9.0, c.y))
+			for i in 4: await get_tree().process_frame
+			await photo("g-" + q)
+			print("LIEU %s primitives %d" % [q, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+			jeu.set_process(true)
+	# la meme ville a quatre epoques
+	for q in ["Dijon", "Honfleur"]:
+		for v in jeu.li.villes:
+			if v.nom != q: continue
+			for an in [0, 30, 60, 95]:
+				jeu.partie.g.mois = an * 12
+				await vue("s-%s-%d" % [q, 1900 + an], v.x + v.Rs * 0.6, v.z + v.Rs * 0.4, 520.0 if v.Rs > 300 else 330.0, 0.5)
+	jeu.partie.g.mois = 34 * 12
 	# les autres regions
-	for q in ["Paris", "Rouen", "Dijon", "Tours", "Lyon", "Briançon", "Arles", "Honfleur", "Colmar", "Gordes", "Marseille"]:
+	for q in ["Paris", "Lyon", "Marseille"] if "--lieux" in OS.get_cmdline_user_args() else ["Paris", "Rouen", "Dijon", "Tours", "Lyon", "Briançon", "Arles", "Honfleur", "Colmar", "Gordes", "Marseille"]:
 		for v in jeu.li.villes:
 			if v.nom != q: continue
 			await vue("v-" + q, v.x, v.z, 330.0 if v.Rs > 300 else 230.0, 0.5)

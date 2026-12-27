@@ -11,12 +11,15 @@ def prepare(S,O,p,V):
     b=np.array([[*pt[int(q[0]):int(q[0]+q[1]),:2].min(0),*pt[int(q[0]):int(q[0]+q[1]),:2].max(0)] if q[1]>1 else [1e9]*4 for q in ro]);I=[(d['x'],d['z']) if isinstance(d,dict) else (d[1],d[2]) for d in []]
     JR={'jardin':45,'jardin2':28,'jardins':30,'louvre':75,'invalides':75,'tour_fer':95,'versailles':150,'trocadero':75,'peyrou':45,'stanislas':10,'hortillonnages':70,'lac':80,'cimetiere':24,'chateau':50,'chateau_royal':80,'citejardin':60,'stade':45,'choeur_beauvais':20}
     G['jar']=[(JR[q[0].split('~')[0]],q[1],q[2]) for q in json.load(open(O+'/sim.json'))['marques'] if q[0].split('~')[0] in JR]
+    import os
+    G['plc']=np.fromfile(S+'/places.bin','<f4').reshape(-1,5) if os.path.exists(S+'/places.bin') else []
     G.update(ro=ro,pt=pt,h=h.astype('f4'),F=np.array(F),b=b,p=p,V=V,A=cKDTree(p[:,1:3]),ind=json.load(open(O+'/sim.json'))['industries'])
 def rect(x,z,a,w,l,m=0):
     c,s=np.cos(a),np.sin(a);u=np.array([c,-s]);v=np.array([s,c]);o=np.array([x,z]);return np.array([o+u*(w/2+m)*i+v*(l/2+m)*j for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
 def ville(i):
     """comble la ville i"""
-    v=G['V'][i];x0,z0,R=v[1],v[2],min(v[4],1400);rng=np.random.default_rng(i*31+7);W=int(2*R)+80;ox,oz=x0-W/2,z0-W/2;px=lambda P:np.round((np.asarray(P,'f8')-[ox,oz])*16).astype('i4')
+    v=G['V'][i];x0,z0,R=v[1],v[2],min(v[4]*1.05,1420)      # un dixieme de surface en plus a remplir tout autour
+    rng=np.random.default_rng(i*31+7);W=int(2*R)+80;ox,oz=x0-W/2,z0-W/2;px=lambda P:np.round((np.asarray(P,'f8')-[ox,oz])*16).astype('i4')
     occ=np.zeros((W,W),'u1');b=G['b'];q=np.where((b[:,0]<ox+W)&(b[:,2]>ox)&(b[:,1]<oz+W)&(b[:,3]>oz))[0];L=[]
     for k in q:
         r=G['ro'][k];s=G['pt'][int(r[0]):int(r[0]+r[1])];cv2.polylines(occ,[px(s[:,:2])],0,1,int(np.ceil(2*r[3]+.6)),8,4)
@@ -31,6 +34,8 @@ def ville(i):
     X,Z=np.meshgrid(ox+np.arange(W)+.5,oz+np.arange(W)+.5);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);gx,gz=np.gradient(cv2.blur(hh,(9,9)));occ[(hh<1.0)|(np.hypot(gx,gz)>.30)]=1;D=np.hypot(X-x0,Z-z0)/R
     if len(m)<8:return [],[],None
     bat=np.zeros_like(occ);[cv2.fillPoly(bat,[px(rect(a[1],a[2],a[3],a[6],a[7]))],1,8,4) for a in m];dens=cv2.blur(bat.astype('f4'),(91,91))
+    for c in G['plc']:
+        if abs(c[0]-x0)<W/2+60 and abs(c[1]-z0)<W/2+60:cv2.fillPoly(occ,[px(rect(*c))],1,8,4)      # les places devant les grands lieux restent libres
     # --- squares : au milieu des plus grands vides, dans la ville
     PA=[];free=((occ==0)&(D<.86)&(dens>.045)).astype('u1');nmax=1+int(R/(120 if R>300 else 190))
     for _ in range(nmax*3):
@@ -82,8 +87,8 @@ def ville(i):
         rue=np.zeros_like(occ)
         for r,s in L:cv2.polylines(rue,[px(s)],0,1,int(np.ceil(2*r[3])),8,4)
         for q in AJ:cv2.fillPoly(bat,[px(rect(q[0],q[1],q[2],q[3],q[4]))],1,8,4)
-        e=cv2.getStructuringElement(2,(61,61));k=cv2.morphologyEx(((bat>0)|(rue>0)).astype('u1'),cv2.MORPH_CLOSE,e);k=cv2.morphologyEx(k,cv2.MORPH_OPEN,cv2.getStructuringElement(2,(41,41)));k[(hh<1.0)|(D>.98)]=0
+        e=cv2.getStructuringElement(2,(61,61));k=cv2.morphologyEx(((bat>0)|(rue>0)).astype('u1'),cv2.MORPH_CLOSE,e);k=cv2.morphologyEx(k,cv2.MORPH_OPEN,cv2.getStructuringElement(2,(41,41)));k[(hh<1.0)|(D>.80)]=0
         for n,jx,jz in G['jar']:
             if abs(jx-x0)<W/2+80 and abs(jz-z0)<W/2+80:cv2.circle(k,tuple(int(c) for c in px((jx,jz))),int(n*16),0,-1,8,4)
-        k=cv2.GaussianBlur(k*255,(0,0),4);a0,b0=int(np.ceil(ox/8)),int(np.ceil(oz/8));n=int((W-9)//8);j=np.clip(np.round((np.arange(n)+a0)*8+4-ox).astype(int),0,W-1);i=np.clip(np.round((np.arange(n)+b0)*8+4-oz).astype(int),0,W-1);pe=cv2.GaussianBlur(((D<.93)&(hh>.5)).astype('u1')*255,(0,0),6);U=(a0,b0,k[np.ix_(i,j)],pe[np.ix_(i,j)])
+        k=cv2.GaussianBlur(k*255,(0,0),4);a0,b0=int(np.ceil(ox/8)),int(np.ceil(oz/8));n=int((W-9)//8);j=np.clip(np.round((np.arange(n)+a0)*8+4-ox).astype(int),0,W-1);i=np.clip(np.round((np.arange(n)+b0)*8+4-oz).astype(int),0,W-1);pe=cv2.GaussianBlur(((D<.98)&(hh>.5)).astype('u1')*255,(0,0),6);U=(a0,b0,k[np.ix_(i,j)],pe[np.ix_(i,j)])
     return AJ,PA,U

@@ -29,6 +29,10 @@ func _ready() -> void:
 	P6 = load("res://polices/fira600.woff")
 	P4 = load("res://polices/fira400.woff")
 	fond = load("res://images/accueil.jpg")
+	# la derniere image de ta partie, si elle existe
+	if FileAccess.file_exists("user://derniere.jpg") and not "--photos" in OS.get_cmdline_user_args():
+		var im := Image.load_from_file("user://derniere.jpg")
+		if im and not im.is_empty(): fond = ImageTexture.create_from_image(im)
 	logo = load("res://images/logo.webp")
 	if demo:
 		await _demo()

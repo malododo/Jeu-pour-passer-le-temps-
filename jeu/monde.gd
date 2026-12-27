@@ -72,6 +72,7 @@ func _ready() -> void:
 		tuiles[cle(ir.decode_s32(k), ir.decode_s32(k + 4), ir.decode_s32(k + 8))] = [ir.decode_float(k + 12), ir.decode_float(k + 16), ir.decode_u32(k + 20), ir.decode_u32(k + 24), ir.decode_u32(k + 28), "retouches.mp4"]
 	RenderingServer.global_shader_parameter_add("papier", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	RenderingServer.global_shader_parameter_add("nuit", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	RenderingServer.global_shader_parameter_add("annee", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1900.0)
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
 	# villes refaites a neuf : la ou elles ont bati, l'ancien decor disparait
@@ -512,8 +513,33 @@ func _tirer(nom: String, t: Array) -> Dictionary:
 var det_n := 0
 var detail_plein := {}
 var det_reste := 0
+## --- les villes s'etendent : chaque maison des faubourgs arrive a son annee ---
+var annee := 1900
+func _annee() -> void:
+	var pp: Node = get_parent().get("partie")
+	var n: int = pp.an() if pp and pp.g.size() else 1900
+	if n == annee: return
+	var a0 := mini(n, annee) - 1900; var a1 := maxi(n, annee) - 1900
+	annee = n
+	RenderingServer.global_shader_parameter_set("annee", float(n))
+	for c in detail.keys():
+		var z: Vector2i = pres[c]
+		for i in z.y:
+			var y := int(pa[(z.x + i) * 20 + 19]) / 2
+			if y > a0 and y <= a1:
+				_oter_maisons(c)
+				detail.erase(c)
+				detail_plein.erase(c)
+				_groupe(c, true)
+				break
+	for k in vis:
+		var d: Dictionary = vis[k]
+		if not d.corps.is_valid(): continue
+		for q in d.get("dates", []): PhysicsServer3D.body_set_shape_disabled(d.corps, q[0], q[1] > n - 1900)
+
 func details(cam: Vector3, rayon: float) -> void:
 	_modeles_prets()
+	_annee()
 	det_reste = 0
 	var poses := 0
 	var c0 := Vector2i(floori(cam.x / 64.0), floori(cam.z / 64.0))
@@ -629,12 +655,16 @@ func _faire(c: Vector2i, plein: bool) -> bool:
 	var tous := true
 	var z: Vector2i = pres[c]
 	for n in z.y:
+		if int(pa[(z.x + n) * 20 + 19]) / 2 > annee - 1900: continue
 		var mo := int(pa[(z.x + n) * 20])
 		if not demander(mo if plein else int(infos.leger[mo])): tous = false
 	if not tous: return false
 	var L := []
 	for n in z.y:
 		var h := (z.x + n) * 20
+		if int(pa[h + 19]) / 2 > annee - 1900:
+			L.append(RID())
+			continue
 		var mo := int(pa[h])
 		if not plein: mo = int(infos.leger[mo])
 		var ins := RenderingServer.instance_create2(maille(mo), scen)
@@ -655,6 +685,7 @@ func _oter_maisons(c: Vector2i) -> void:
 	var z: Vector2i = pres[c]
 	var pl: bool = detail_plein.get(c, false)
 	for n in detail[c].size():
+		if not (detail[c][n] as RID).is_valid(): continue
 		RenderingServer.free_rid(detail[c][n])
 		var mo := int(pa[(z.x + n) * 20])
 		_tenir(mo if pl else int(infos.leger[mo]), -1)
@@ -1094,6 +1125,7 @@ func _corps(d: Dictionary) -> void:
 	PhysicsServer3D.shape_set_data(fo, {"faces": _faces(d.sol, d.sol.vertex_count), "backface_collision": true})
 	PhysicsServer3D.body_add_shape(c, fo)
 	d.fo = [fo]
+	d.dates = []
 	var o: Vector3 = d.o.origin
 	var h: PackedFloat32Array = d.h
 	for k in range(0, h.size(), 8):
@@ -1101,6 +1133,9 @@ func _corps(d: Dictionary) -> void:
 		PhysicsServer3D.shape_set_data(b, Vector3(h[k + 4], h[k + 5], h[k + 6]) * 0.5)
 		PhysicsServer3D.body_add_shape(c, b, Transform3D(Basis(Vector3.UP, h[k + 3]), Vector3(h[k], h[k + 1], h[k + 2]) - o))
 		d.fo.append(b)
+		if h[k + 7] > 0.5:
+			d.dates.append([PhysicsServer3D.body_get_shape_count(c) - 1, int(h[k + 7])])
+			if int(h[k + 7]) > annee - 1900: PhysicsServer3D.body_set_shape_disabled(c, PhysicsServer3D.body_get_shape_count(c) - 1, true)
 		hit.maisons += 1
 	var cy := PhysicsServer3D.cylinder_shape_create()
 	PhysicsServer3D.shape_set_data(cy, {"radius": 0.4, "height": 5.0})

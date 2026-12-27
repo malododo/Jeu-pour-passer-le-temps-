@@ -29,7 +29,7 @@ def ruban(m,cx,cz,X0_,Y0_,X1_,Y1_,co):
     bo=tuple(c*.86 for c in co)
     for k,s in((0,-1),(3,1)):a,b=p(X0_,Y0_,k),p(X1_,Y1_,k);m.quad(a,b,(b[0],b[1]-.3,b[2]),(a[0],a[1]-.3,a[2]),(*bo,0))
 if __name__=='__main__':
-    with Pool(2) as p:R=p.map(un,list(zip(BAT,A)),chunksize=16);LI=p.map(lieu,list(ln.LIEU),chunksize=1)
+    with Pool(os.cpu_count()) as p:R=p.map(un,list(zip(BAT,A)),chunksize=16);LI=p.map(lieu,list(ln.LIEU),chunksize=1)
     J=json.load(open(B+'/modeles.json'));tab=J['tab'];leg=J['leger'];leg+=[0]*(len(tab)-len(leg));off=0;F=open(O+'/immeubles.mp4','wb');ids=[]
     def ecrit(o):
         global off
@@ -191,6 +191,7 @@ if __name__=='__main__':
                     else:f(m,x-cx,y,z-cz,*a)
                 o.append(range_(*m.fin()) if m.P else o[0]);tn.append(o[-1][1][2]/3)
             PL.append([ecrit(o),cx,cz,0,1,1,1,1,3,0,0,1,1,1,.8,.6,.5,0,0,0])
+    np.array([(q[1],q[2]) for q in ob],'<f4').tofile(S+'/nice_objets.bin')
     ecrit_l={k:ecrit(o) for k,_,_,o in LI};print('lieux',{k:(o[0][1][2]//3,o[1][1][2]//3) for k,_,_,o in LI})
     F.close();print('mobilier',nb,'objets,',len(cel),'carres, triangles',np.mean(tn[0::2]),np.mean(tn[1::2]),'max',max(tn),'Mo en tout',off/1e6)
     # ------------------------------------------------ fichiers du jeu

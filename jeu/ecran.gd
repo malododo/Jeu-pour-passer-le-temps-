@@ -198,9 +198,11 @@ func _auto(L: float, H: float) -> void:
 	c = c_vol
 	gau_av = gau
 	var ech: float = float(jeu.partie.reglage("cmd", 1.0))
-	var bou: bool = jeu.partie.reglage("volant", "pouce") == "boutons"
+	var pen: bool = jeu.partie.reglage("volant", "pouce") == "incl"
+	var bou: bool = jeu.partie.reglage("volant", "pouce") == "boutons" or pen
 	zones.erase("volant"); zones.erase("volG"); zones.erase("volD")
-	if bou: _fleches(a, gau, ech)
+	if pen: pass
+	elif bou: _fleches(a, gau, ech)
 	else: zones.volant = Rect2(L * 0.58 if gau else 0.0, 60, L * 0.42, H - 60)
 	var coin := Vector2(L if gau else 0.0, H)          # le coin du volant, et celui des pedales
 	var coin2 := Vector2(0.0 if gau else L, H)
@@ -286,13 +288,23 @@ func _auto(L: float, H: float) -> void:
 		draw_circle(k - Vector2(0, 14), 32, ENCRE, true, -1, true)
 		_txt(k - Vector2(0, 26), str(roundi(v)), 24, CREME, true)
 		_txt(k - Vector2(0, 8), "km/h", 11, CREME, true, true)
+		# reservoir : l'aiguille va de R, reserve, a P, plein
+		var e := Vector2(L / 2 + (-98 if gau else 98), H - 27)
+		var bas_: bool = a.plein < 0.15
+		draw_circle(e, 25, ENCRE, true, -1, true)
+		draw_circle(e, 22.5, VERT, true, -1, true)
+		draw_arc(e + Vector2(0, 5), 17, PI * 1.12, PI * 1.36, 8, ROUGE, 3.0, true)
+		draw_arc(e + Vector2(0, 5), 17, PI * 1.36, PI * 1.88, 16, CREME, 3.0, true)
+		draw_line(e + Vector2(0, 6), e + Vector2(0, 6) + Vector2.RIGHT.rotated(PI * lerpf(1.12, 1.88, a.plein)) * 15.0, Color("f0703a"), 2.6, true)
+		draw_circle(e + Vector2(0, 6), 3, CREME, true, -1, true)
+		_txt(e + Vector2(0, 15), "essence", 8, OR if bas_ and bat else CREME, true, true)
 	else:
 		_boite(Rect2(L / 2 - 44, H - 34, 88, 26), Color(VERT, 0.8), 13)
 		_txt(Vector2(L / 2, H - 21), "%d km/h" % roundi(absf(a.vitesse()) * 3.6), 14, CREME, true)
 	# aide : disparait des que l'auto a roule un peu
 	if conduit > 3.0: aide = maxf(0.0, aide - 0.04)
 	if aide > 0.0:
-		_bulle(Vector2(mx.call(118.0), H - 212), "Flèches : gauche et droite" if jeu.partie.reglage("volant", "pouce") == "boutons" else "Tourne le volant avec le pouce", aide)
+		_bulle(Vector2(mx.call(118.0), H - 212), "Penche le téléphone pour tourner" if pen else "Flèches : gauche et droite" if jeu.partie.reglage("volant", "pouce") == "boutons" else "Tourne le volant avec le pouce", aide)
 		_bulle(Vector2(250.0 if gau else L - 118, H - 276), "Appuie haut : plus vite", aide)
 		_bulle(Vector2(mx.call(L - 300), H - 205), "D avance, R recule", aide)
 
@@ -603,7 +615,15 @@ func _conduite() -> void:
 	a.gaz = move_toward(a.gaz, g, get_process_delta_time() * 3.0)
 	a.frein = f
 	a.sol = {"pluie": 0.72, "orage": 0.65, "neige": 0.55}.get(jeu.partie.g.get("meteo", "clair"), 1.0) if jeu.partie.en_jeu and jeu.partie.reglage("meteo", true) else 1.0
-	if jeu.partie.reglage("volant", "pouce") == "boutons":
+	if jeu.partie.reglage("volant", "pouce") == "incl":
+		# le telephone penche comme un volant : 25 degres suffisent pour braquer a fond
+		var ac := Input.get_accelerometer()
+		if ac.length() > 2.0:
+			var an := asin(clampf(ac.x / ac.length(), -1.0, 1.0))
+			an = signf(an) * maxf(0.0, absf(an) - 0.03)
+			vo = clampf(an / deg_to_rad(25.0 / float(jeu.partie.reglage("sens", 1.0))), -1.0, 1.0)
+		a.volant = lerpf(a.volant, vo, 1.0 - exp(-10.0 * get_process_delta_time()))
+	elif jeu.partie.reglage("volant", "pouce") == "boutons":
 		# une pression courte corrige un peu, une pression longue braque a fond
 		a.volant = move_toward(a.volant, vo, get_process_delta_time() * (2.4 if vo else 4.5))
 	else: a.volant = lerpf(a.volant, signf(vo) * pow(absf(vo), 1.3), 1.0 - exp((-14.0 if tenu else -9.0) * get_process_delta_time()))

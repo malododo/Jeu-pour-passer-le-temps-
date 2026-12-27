@@ -421,7 +421,7 @@ func ville_en(x: float, z: float, marge := 220.0) -> int:
 		if d < bd: bd = d; b = i
 	return b
 
-const NOMS := {"notredame": "Notre-Dame", "cathedrale": "Cathédrale", "eglise": "Église", "chapelle": "Chapelle", "mairie": "Mairie", "beffroi": "Beffroi", "halle": "Halle", "chateau_eau": "Château d’eau", "moulin": "Moulin", "chateau": "Château", "phare": "Phare", "tour_fer": "Tour Eiffel", "arc": "Étoile", "kiosque": "Kiosque", "fontaine": "Fontaine", "statue": "Statue", "theatre": "Théâtre", "marche": "Marché", "grande_roue": "Grande roue", "arenes": "Arènes", "abbaye": "Abbaye", "ecole": "École", "poste": "Poste", "cinema": "Cinéma", "jardin": "Jardin", "jardin2": "Square", "basilique": "Sacré-Cœur", "opera": "Opéra", "louvre": "Louvre", "pantheon": "Panthéon", "invalides": "Invalides", "concorde": "Concorde", "trocadero": "Trocadéro", "madeleine": "Madeleine", "pompidou": "Beaubourg", "gare": "Gare", "nice_gare_sud": "Gare du Sud", "nice_russe": "Cathédrale russe", "nice_massena": "Villa Masséna", "nice_westend": "Grand hôtel", "nice_mediterranee": "Palais de la mer", "nice_jetee": "Casino de la Jetée", "nice_prefecture": "Préfecture", "nice_gesu": "Le Gesù", "nice_justice": "Palais de justice", "nice_port_eglise": "Église du Port", "nice_morts": "Monument aux morts", "nice_garibaldi": "Garibaldi", "nice_lycee": "Lycée", "nice_mamac": "Musée d’art", "nice_anglais": "Château de l’Anglais", "nice_cascade": "Cascade du Château", "nice_kiosque": "Kiosque", "nice_misericorde": "Miséricorde", "nice_augustin": "Saint-Augustin", "nice_hopital": "Hôpital", "nice_jeanne": "Sainte-Jeanne-d’Arc", "nice_cinema": "Cinéma", "nice_magasin": "Grand magasin", "nice_pompiers": "Pompiers", "nice_gazometre": "Usine à gaz", "nice_tram": "Dépôt des trams", "nice_entrepot": "Docks du port", "nice_synagogue": "Synagogue", "nice_ecole2": "École du port"}
+const NOMS := {"notredame": "Notre-Dame", "cathedrale": "Cathédrale", "eglise": "Église", "chapelle": "Chapelle", "mairie": "Mairie", "beffroi": "Beffroi", "halle": "Halle", "chateau_eau": "Château d’eau", "moulin": "Moulin", "chateau": "Château", "phare": "Phare", "tour_fer": "Tour Eiffel", "arc": "Étoile", "kiosque": "Kiosque", "fontaine": "Fontaine", "statue": "Statue", "theatre": "Théâtre", "marche": "Marché", "grande_roue": "Grande roue", "arenes": "Arènes", "abbaye": "Abbaye", "ecole": "École", "poste": "Poste", "cinema": "Cinéma", "jardin": "Jardin", "jardin2": "Square", "basilique": "Sacré-Cœur", "opera": "Opéra", "louvre": "Louvre", "pantheon": "Panthéon", "invalides": "Invalides", "concorde": "Concorde", "trocadero": "Trocadéro", "madeleine": "Madeleine", "pompidou": "Beaubourg", "gare": "Gare", "nice_gare_sud": "Gare du Sud", "nice_russe": "Cathédrale russe", "nice_massena": "Villa Masséna", "nice_westend": "Grand hôtel", "nice_mediterranee": "Palais de la mer", "nice_jetee": "Casino de la Jetée", "nice_prefecture": "Préfecture", "nice_gesu": "Le Gesù", "nice_justice": "Palais de justice", "nice_port_eglise": "Église du Port", "nice_morts": "Monument aux morts", "nice_garibaldi": "Garibaldi", "nice_lycee": "Lycée", "nice_mamac": "Musée d’art", "nice_anglais": "Château de l’Anglais", "nice_cascade": "Cascade du Château", "nice_kiosque": "Kiosque", "nice_misericorde": "Miséricorde", "nice_augustin": "Saint-Augustin", "nice_hopital": "Hôpital", "nice_jeanne": "Sainte-Jeanne-d’Arc", "nice_cinema": "Cinéma", "nice_magasin": "Grand magasin", "nice_pompiers": "Pompiers", "nice_gazometre": "Usine à gaz", "nice_tram": "Dépôt des trams", "nice_entrepot": "Docks du port", "nice_synagogue": "Synagogue", "nice_ecole2": "École du port", "gv_gare_lyon": "Gare de Lyon", "gv_gare_nord": "Gare du Nord", "gv_hdv_paris": "Hôtel de Ville", "gv_conciergerie": "Conciergerie", "gv_ste_chapelle": "Sainte-Chapelle", "gv_vendome": "Colonne Vendôme", "gv_bastille": "Bastille", "gv_st_jacques": "Tour Saint-Jacques", "gv_porte_denis": "Porte Saint-Denis", "gv_st_sulpice": "Saint-Sulpice", "gv_st_germain": "Saint-Germain-des-Prés", "gv_val_grace": "Val-de-Grâce", "gv_orsay": "Gare d’Orsay", "gv_institut": "Institut", "gv_cabaret": "Cabaret du Moulin", "gv_bazar": "Grand Bazar", "gv_bourse_paris": "Bourse", "gv_cirque": "Cirque", "gv_vosges": "Place des Vosges", "gv_opera_bastille": "Opéra Bastille", "gv_arche": "Grande Arche", "gv_bibliotheque": "Bibliothèque", "gv_st_charles": "Gare Saint-Charles", "gv_longchamp": "Palais Longchamp", "gv_reformes": "Les Réformés", "gv_porte_aix": "Porte d’Aix", "gv_charite": "Vieille Charité", "gv_bourse_marseille": "Bourse", "gv_radieuse": "Cité radieuse", "gv_pharo": "Palais du Pharo", "gv_savonnerie": "Savonnerie", "gv_fourviere": "Fourvière", "gv_tour_metal": "Tour de Fourvière", "gv_opera_lyon": "Opéra", "gv_opera_verriere": "Opéra", "gv_hotel_dieu": "Hôtel-Dieu", "gv_brotteaux": "Gare des Brotteaux", "gv_perrache": "Gare de Perrache", "gv_colonnes24": "Palais de justice", "gv_crayon": "Le Crayon", "gv_bourse_lyon": "Palais de la Bourse", "gv_hdv_lyon": "Hôtel de Ville", "gv_antique": "Théâtre antique", "gv_halle_lyon": "Grande Halle", "gv_cavalier": "Place Bellecour", "gv_fontaine_lyon": "Fontaine des Terreaux"}
 func _nom(x: float, z: float) -> String:
 	var t: Dictionary = villes[0]; var bd := 1e9
 	for o in villes:
@@ -799,7 +799,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		var secs := maxf(5.0, (pa.g.mois + pa.g.frac - v.t0) * pa.DUREE_MOIS)
 		var kmh := dist / (secs / 3600.0)
 		var d: Dictionary = sim.diff[int(pa.g.diff)]
-		var gain := roundf(tarif(v.has("cons")) * v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * (0.92 if l.get("abo", false) else 1.0) * _bonus(B) * vie.recette(B, v.has("cons")) * chx.part(l) * (1.1 if int(l.get("ponct", -1)) >= int(pa.g.mois) else 1.0) * ges.service() * (0.6 if ges.greve() else 1.0))
+		var gain := roundf(tarif(v.has("cons")) * v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * (0.92 if l.get("abo", false) else 1.0) * (0.93 if l.get("red", false) else 1.0) * (0.90 if l.get("ete", false) and int(pa.g.mois) % 12 in [5, 6, 7, 8] else 1.0) * _bonus(B) * vie.recette(B, v.has("cons")) * chx.part(l) * (1.1 if int(l.get("ponct", -1)) >= int(pa.g.mois) else 1.0) * ges.service() * (0.6 if ges.greve() else 1.0))
 		pa.g.voyageurs = int(pa.g.voyageurs) + int(v.q)
 		v.vo = int(v.get("vo", 0)) + int(v.q)
 		if v.q > v.get("me", [0.0, 0])[0]: v.me = [v.q, int(pa.g.mois), B.nom]
@@ -1058,6 +1058,16 @@ func abonne(a: Dictionary) -> bool:
 	for l in pa.g.lignes: if l.get("abo", false) and a.id in l.arrets: return true
 	return false
 
+## les enfants, les anciens et les familles nombreuses paient moins : ils viennent plus
+func reduit(a: Dictionary) -> bool:
+	for l in pa.g.lignes: if l.get("red", false) and a.id in l.arrets: return true
+	return false
+## le billet d'ete, de juin a septembre : il plait surtout la ou l'on vient en visite
+func billet_ete(a: Dictionary, m: Dictionary) -> float:
+	if not int(pa.g.mois) % 12 in [5, 6, 7, 8]: return 1.0
+	for l in pa.g.lignes: if l.get("ete", false) and a.id in l.arrets: return 1.10 + 0.20 * clampf(float(m.tou) / 2500.0, 0.0, 1.0)
+	return 1.0
+
 ## tout ce qui remplit ou vide un arret : le meme calcul sert au jeu et au « Pourquoi ? »
 func facteurs(a: Dictionary, m: Dictionary) -> Array:
 	var v := ville_en(a.x, a.z)
@@ -1067,7 +1077,7 @@ func facteurs(a: Dictionary, m: Dictionary) -> Array:
 		["L’heure de la journée", ges.foule()], ["La saison", pro.saison(v)], ["Le temps qu’il fait", h],
 		["Les fêtes et les événements", vie.affluence(v) / h], ["Ta réputation ici", ges.attrait(v)],
 		["Un arrêt de bus devant la gare", pole(a)] if a.has("gare") else ["Les compagnies rivales", riv.part(a)],
-		["Les études de confort", pro.attrait()], ["Les abonnements", 1.15 if abonne(a) else 1.0], ["Ta renommée", 1.1 if pa.a(20) else 1.0],
+		["Les études de confort", pro.attrait()], ["Les abonnements", 1.15 if abonne(a) else 1.0], ["Le billet réduit", 1.12 if reduit(a) else 1.0], ["Le billet d’été", billet_ete(a, m)], ["Ta renommée", 1.1 if pa.a(20) else 1.0],
 		["Les vacances", nou.foule(v)], ["Carnaval ou Grand Prix", fet.foule(v)], ["Un train de légende", nou.elan(a)]]
 
 ## les voyageurs arrivent au fil du mois, pas tous le premier jour

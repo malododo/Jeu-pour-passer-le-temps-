@@ -1,0 +1,216 @@
+# decor_rues.py source sortie programme_hauteurs : tout le decor des villes et des villages, refait a neuf et arrondi. Arbres d'alignement, lampadaires, bancs, terrasses, etals,
+# jardins, potagers, haies, velos, charrettes, autos garees. Meme format que l'ancien decor : formes repetees (formes.mp4), une liste par tuile de 256 m (deco-0.mp4), solides pour l'auto.
+import numpy as np,cv2,json,sys,os,zlib,subprocess
+from multiprocessing import get_context
+D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);import mobilier as mo
+from pieces import *
+from cuisson import range_,leger
+from remplir import rect
+S,O=sys.argv[1:3];pi=np.pi;K=2
+BO=mo.BO;FE=mo.FE;TR=mo.TR;PI2=mo.PI2;TER=(.88,.55,.38,0);ROU=(.80,.27,.22,0);JAU=(.95,.76,.28,0);BLE=(.24,.43,.60,0);BLC=(.97,.95,.90,0);VEF=(.20,.42,.32,0)
+FL=[(.90,.28,.32,0),(.97,.80,.32,0),(.95,.58,.68,0),(.98,.96,.92,0),(.62,.42,.72,0)]
+def jardiniere(m,k):
+    galet(m,-.62,.62,0,.46,-.26,.26,[TER,PI2,VEF][k%3],.16,3);[mo.boule(m,-.42+i*.21,.40,.05*(-1)**i,.17,.30,(.38,.58,.30,0) if i%2 else FL[(i//2+k)%5],7) for i in range(5)]
+def pot(m,k):m.tour(0,0,[(.20,0),(.32,.42),(.36,.44),(.36,.52),(.28,.52),(.26,.46)],TER,12);mo.boule(m,0,.42,0,.42,.85,(.36,.56,.28,0),10);[mo.boule(m,.3*np.cos(a),.72+.16*np.sin(a*2),.3*np.sin(a),.09,.17,FL[k%5],6) for a in np.arange(5)*1.256]
+def velo(m,k):
+    co=[ROU,BLE,VEF,(.25,.26,.28,0)][k%4]
+    for z in(-.52,.52):
+        A=np.linspace(0,2*pi,13);[m.barre((0,.34+.33*np.sin(a),z+.33*np.cos(a)),(0,.34+.33*np.sin(b),z+.33*np.cos(b)),.035,(.18,.18,.2,0),5) for a,b in zip(A[:-1],A[1:])];[m.barre((0,.34,z),(0,.34+.3*np.sin(a),z+.3*np.cos(a)),.01,(.8,.8,.8,0),3) for a in np.arange(6)*pi/3]
+    for a,b in(((0,.34,-.52),(0,.78,-.18)),((0,.78,-.18),(0,.80,.36)),((0,.34,.0),(0,.80,.36)),((0,.34,0),(0,.78,-.18)),((0,.34,-.52),(0,.34,0)),((0,.95,.40),(0,.34,.52))):m.barre(a,b,.035,co,6)
+    m.barre((-.24,.98,.36),(.24,.98,.36),.03,FE,6);galet(m,-.09,.09,.84,.93,-.34,-.06,TR,.08,3)
+def lettres(m,k):m.boite(-.05,.05,0,.7,-.05,.05,FE,.02);galet(m,-.27,.27,.66,1.42,-.19,.19,JAU,.12,4);m.boite(-.17,.17,1.16,1.22,.18,.2,BLE,0)
+def borne(m,k):m.tour(0,0,[(.12,0),(.12,.62),(.15,.66),(.13,.74),(0,.84)],PI2,12);m.tour(0,0,[(.125,.5),(.125,.57)],ROU,12)
+def wallace(m,k):
+    m.tour(0,0,[(.55,0),(.55,.14),(.38,.2),(.34,.95),(.48,1.0),(.48,1.08),(.2,1.12)],VEF,12);[m.tour(.34*np.cos(a),.34*np.sin(a),[(.07,1.05),(.08,1.5),(.06,1.95)],VEF,7) for a in np.arange(4)*pi/2+.78];m.tour(0,0,[(.50,1.92),(.5,2.02),(.40,2.2),(.18,2.4),(.12,2.55),(0,2.75)],VEF,12)
+def corbeille(m,k):m.tour(0,0,[(.20,0),(.27,.7),(.29,.72),(.29,.78),(.22,.78),(.2,.6)],VEF,12)
+def tonneaux(m,k):
+    for x,z in((-.4,0),(.36,.12)):m.tour(x,z,[(.27,0),(.36,.28),(.38,.45),(.36,.62),(.27,.9),(0,.9)],(.63,.42,.26,0),12);[m.tour(x,z,[(r,y),(r,y+.06)],FE,12) for r,y in((.345,.2),(.345,.66))]
+def caisses(m,k):
+    for i,(x,y,z,a) in enumerate(((-.42,0,0,.1),(.40,0,.06,-.15),(-.02,.42,0,.05))):b=M();b.boite(-.36,.36,.0,.38,-.26,.26,(.74,.54,.34,0),.05);[b.boite(-.37,.37,q,q+.05,-.27,.275,(.60,.42,.26,0),0) for q in(.08,.24)];[mo.boule(b,-.22+j*.22,.32,0,.13,.2,[(.86,.30,.24,0),(.95,.62,.22,0),(.55,.72,.34,0)][(i+k)%3],7) for j in range(3)];mo.pose(m,b,x,y,z,a)
+def potager(m,k):
+    galet(m,-2.1,2.1,-.3,.10,-1.6,1.6,(.52,.38,.27,0),.4,4)
+    for j in range(4):
+        z=-1.2+j*.8;c=[(.45,.66,.32,0),(.34,.54,.27,0),(.62,.75,.36,0),(.40,.60,.42,0)][(j+k)%4]
+        for i in range(7):x=-1.7+i*.57;mo.boule(m,x,.06,z,.2 if j!=1 else .13,.3 if j!=1 else .8,c,5);(mo.boule(m,x+.08,.34,z+.08,.09,.16,(.88,.28,.2,0),4) if j==1 else None)
+def linge(m,k):
+    for s in(-1,1):m.barre((s*1.7,0,0),(s*1.7,1.95,0),.05,BO,7);m.barre((s*1.7,1.85,-.4),(s*1.7,1.85,.4),.035,BO,6)
+    for z in(-.3,.3):m.barre((-1.7,1.86,z),(1.7,1.86,z),.012,BLC,3)
+    for i in range(6):
+        x=-1.35+i*.5;z=-.3 if i%2 else .3;h=.55+.3*((i*7+k)%3)/2;c=[BLC,ROU,BLE,(.96,.85,.6,0),(.94,.66,.70,0)][(i+k)%5];L=arc(x-.19,x+.19,1.86-h,h,.0,7);[m.add([(a,b,z) for a,b in L],(0,0,s),c,[[0,j,j+1] for j in range(1,len(L)-1)]) for s in(1,-1)]
+def puits(m,k):
+    m.tour(0,0,[(.82,-.2),(.82,.75),(.90,.8),(.90,.92),(.62,.92),(.62,.4)],PI2,16);[m.barre((s*.74,.8,0),(s*.74,2.1,0),.07,BO,7) for s in(-1,1)];m.barre((-.8,1.72,0),(.8,1.72,0),.09,BO,8)
+    for s in(-1,1):m.quad((-1.05,2.72,0),(1.05,2.72,0),(1.05,2.02,s*.85),(-1.05,2.02,s*.85),(.76,.40,.28,0),(0,.7,s*.7));m.quad((-1.05,2.70,0),(1.05,2.70,0),(1.05,2.0,s*.85),(-1.05,2.0,s*.85),(.5,.3,.22,0),(0,-.7,-s*.7))
+    m.barre((0,1.7,0),(0,1.15,0),.015,BLC,3);m.tour(0,0,[(.12,.88),(.17,1.16),(.14,1.16)],FE,10)
+def bois(m,k):
+    for j in range(4):
+        for i in range(6-j):x=-.68+i*.27+j*.135;m.barre((x,.13+j*.23,-.42),(x,.13+j*.23,.42),.13,(.62,.44,.30,0),9);[m.add([(x,.13+j*.23,s*.425)]+[(x+.115*np.cos(a),.13+j*.23+.115*np.sin(a),s*.425) for a in np.arange(9)*2*pi/9],(0,0,s),(.88,.74,.52,0),[[0,q+1,(q+1)%9+1] for q in range(9)]) for s in(1,-1)]
+def charrette(m,k):
+    m.boite(-.75,.75,.72,.84,-1.2,1.0,BO,.05);[m.boite(*sorted((s*.78,s*.70)),.8,1.22,-1.2,1.0,(.70,.50,.32,0),.05) for s in(-1,1)];[m.boite(-.75,.75,.8,1.22,z-.04,z+.04,(.70,.50,.32,0),.04) for z in(-1.18,.98)];[m.barre((s*.5,.72,1.0),(s*.42,.55,2.5),.055,BO,7) for s in(-1,1)]
+    for s in(-1,1):A=np.linspace(0,2*pi,17);[m.barre((s*.92,.62+.6*np.sin(a),-.1+.6*np.cos(a)),(s*.92,.62+.6*np.sin(b),-.1+.6*np.cos(b)),.06,BO,6) for a,b in zip(A[:-1],A[1:])];[m.barre((s*.92,.62,-.1),(s*.92,.62+.58*np.sin(a),-.1+.58*np.cos(a)),.035,ROU,5) for a in np.arange(8)*pi/4]
+    [mo.boule(m,-.4+.4*(i%3),1.0,-.75+.55*(i//3),.33,.5,(.93,.80,.42,0),8) for i in range(9)]
+def niche(m,k):b=.5;galet(m,-.45,.45,0,.62,-.6,.6,(.80,.62,.42,0),.08,2);[m.quad((-.02*s,1.05,-.72),(-.02*s,1.05,.72),(s*.62,.56,.72),(s*.62,.56,-.72),ROU,(s*.6,.8,0)) for s in(-1,1)];m.add([(-.45,.6,.61),(.45,.6,.61),(0,1.03,.61)],(0,0,1),(.80,.62,.42,0),[[0,1,2]]);poly(m,arc(-.2,.2,0,.5,.2,8),.615,(.2,.16,.14,0))
+def auto_(m,k):      # la forme garde la place ; le jeu y met une vraie auto de l'annee
+    co=[ROU,BLE,JAU,VEF,BLC,(.55,.60,.66,0),(.72,.44,.28,0),(.40,.52,.62,0)][k%8];L=3.7+.05*k;galet(m,-L/2,L/2,.28,.85,-.82,.82,co,.45,4);galet(m,-L*.28,L*.22,.8,1.45,-.70,.70,(.5,.66,.74,0),.4,4,co)
+    for x in(-L*.31,L*.31):
+        for z in(-.8,.8):A=np.arange(11)*2*pi/11;m.add([(x,.31,z*1.03)]+[(x+.31*np.cos(a),.31+.31*np.sin(a),z*1.03) for a in A],(0,0,np.sign(z)),(.2,.2,.22,0),[[0,q+1,(q+1)%11+1] for q in range(11)])
+    m.boite(-.02,.02,0,.01,-.02,.02,co,0)
+def conif(m,k):m.barre((0,-.2,0),(0,1.2,0),.17,TR,7);[m.tour(0,0,[(r,y),(r*.93,y+.18),(r*.4,y+h*.62),(0,y+h)],[(.24,.44,.28,0),(.28,.49,.31,0),(.33,.54,.34,0)][i],11) for i,(r,y,h) in enumerate(((1.75,.9,2.7),(1.35,2.4,2.4),(.95,3.9,2.3)))]
+def peuplier(m,k):m.barre((0,-.2,0),(0,1.4,0),.15,TR,7);m.tour(0,0,[(0,.7),(.55,1.3),(.92,2.9),(.95,4.4),(.70,6.4),(.34,7.7),(0,8.3)],(.42,.60,.30,0),11)
+def fruitier(m,k):
+    mo.arbre(m,0,0,0,1.15,np.random.default_rng(k),0)
+    for q in range(16):a=q*2.4;s=-.75+1.35*q/15;c=np.sqrt(1-s*s)*1.98;mo.boule(m,c*np.cos(a),4.35+1.72*s,c*np.sin(a),.14,.27,[ROU,(.98,.80,.84,0)][k%2],6)
+rn=lambda k:np.random.default_rng(k)
+# nom : (dessin, demi-taille du solide ou None, rayon au sol)
+F=[('rond0',lambda m:mo.arbre(m,0,0,0,1,rn(1),0),.25,.9),('rond1',lambda m:mo.arbre(m,0,0,0,1,rn(2),0),.25,.9),('rond2',lambda m:mo.arbre(m,0,0,0,1,rn(5),0),.25,.9),('ville0',lambda m:mo.arbre_ville(m,0,0,0,.8,rn(3),0),.3,.9),('ville1',lambda m:mo.arbre_ville(m,0,0,0,.72,rn(7),0),.3,.9),
+('pin',lambda m:mo.arbre(m,0,0,0,1,rn(4),2),.25,.9),('cypres',lambda m:mo.arbre(m,0,0,0,1,rn(4),1),.25,.7),('petit',lambda m:mo.arbre_ville(m,0,0,0,1,rn(6),3),.25,.8),('palmier0',lambda m:mo.palmier(m,0,0,0,1,rn(1)),.25,.8),('palmier1',lambda m:mo.palmier(m,0,0,0,1.1,rn(9)),.25,.8),('sapin',lambda m:conif(m,0),.25,.9),('peuplier',lambda m:peuplier(m,0),.25,.7),('fruit0',lambda m:fruitier(m,0),.25,.9),('fruit1',lambda m:fruitier(m,1),.25,.9),
+('lampe',lambda m:mo.lampadaire(m,0,0,0,0),None,.3),('lampe2',lambda m:mo.lampadaire(m,0,0,0,0,0,True),None,.3),('banc',lambda m:mo.banc(m,0,0,0,0),None,.8),('morris',lambda m:mo.morris(m,0,0,0),.6,.9),('journaux',lambda m:mo.journaux(m,0,0,0,0),.9,1.5)]
+F+=[('cafe%d'%k,(lambda k:lambda m:mo.terrasse_cafe(m,0,0,0,k,rn(k)))(k),None,1.25) for k in range(4)]+[('etal%d'%k,(lambda k:lambda m:mo.etal(m,0,0,0,0,k,rn(k)))(k),None,1.7) for k in range(4)]+[('massif%d'%k,(lambda k:lambda m:mo.massif(m,0,0,0,1.2,k))(k),None,1.2) for k in range(3)]
+F+=[('haie%d'%k,(lambda k:lambda m:mo.haie(m,k*1.1,0,0,0))(0) if k==0 else (lambda m:mo.haie(m,0,0,0,0,2.2,1.15)),None,.5) for k in range(2)]
+for n,f,k,s,r in(('jardin',jardiniere,3,None,.6),('pot',pot,2,None,.4),('velo',velo,3,None,.7),('lettres',lettres,1,None,.35),('borne',borne,1,None,.2),('wallace',wallace,1,.4,.7),('corbeille',corbeille,1,None,.35),('tonneaux',tonneaux,1,None,.8),('caisses',caisses,2,None,.8),('potager',potager,2,None,2.3),('linge',linge,2,None,1.9),('puits',puits,1,.7,1.1),('bois',bois,1,.6,.9),('charrette',charrette,1,None,1.6),('niche',niche,1,None,.8),('buisson',lambda m,k:(mo.boule(m,0,-.05,0,.85,1.05,(.40,.58,.32,0),11),mo.boule(m,.5,-.05,.3,.6,.8,(.45,.63,.35,0),10)),1,None,.6),('auto',auto_,8,None,1.7)):
+    F+=[(n+(str(q) if k>1 else ''),(lambda f,q:lambda m:f(m,q))(f,q),s,r) for q in range(k)]
+ID={q[0]:i for i,q in enumerate(F)}
+def forme(i):
+    FIN[0]=True;m=M();F[i][1](m);P,N,C,I=m.fin();C=C.copy();C[:,3]=0;o=[range_(P,N,C,I)]
+    q=leger((P,N,C,I)) if i>13 else (P,N,C,I)
+    if i<=13:       # les arbres, de loin : les memes boules, moins fines
+        b=M();n=F[i][0];r_=rn(1)
+        if n[:4] in('rond','frui','vill'):mo.arbre(b,0,0,0,1.15 if n[:4]=='frui' else .8 if n=='ville0' else .72 if n=='ville1' else 1,rn({'rond0':1,'rond1':2,'rond2':5,'ville0':3,'ville1':7,'fruit0':0,'fruit1':1}[n]),0,1)
+        elif n=='pin':mo.arbre(b,0,0,0,1,r_,2,1)
+        elif n=='cypres':mo.arbre(b,0,0,0,1,r_,1,1)
+        elif n=='petit':mo.arbre(b,0,0,0,1,rn(6),3,1)
+        elif n[:4]=='palm':mo.palmier(b,0,0,0,1 if n[-1]=='0' else 1.1,rn(1 if n[-1]=='0' else 9),1)
+        elif n=='sapin':[b.tour(0,0,[(r,y),(0,y+h)],(.28,.49,.31,0),6) for r,y,h in((1.7,.9,2.8),(1.1,2.9,3.3))]
+        else:b.tour(0,0,[(0,.6),(.9,3),(.8,5.6),(0,8.3)],(.42,.60,.30,0),6)
+        q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
+    o.append(range_(*q) if len(q[3]) else None);return o
+# ---------------------------------------------------------------------------------------------------------------- pose, ville par ville
+G={}
+def prep():
+    J=json.load(open(O+'/modeles.json'));s=json.load(open(O+'/sim.json'));m=np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17);p=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);E=[]
+    for q in m:
+        t=J['tab'][int(q[0])][5:]
+        if max(t[3]-t[0],t[5]-t[2])<400:E.append([(q[13]+q[1]*u+q[9]*w,q[15]+q[3]*u+q[11]*w) for u,w in((t[0],t[2]),(t[3],t[2]),(t[3],t[5]),(t[0],t[5]))])
+    ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);b=np.array([[*pt[int(q[0]):int(q[0]+q[1]),:2].min(0),*pt[int(q[0]):int(q[0]+q[1]),:2].max(0)] if q[1]>1 else [1e9]*4 for q in ro]);z=np.fromfile(O+'/refaits.bin','<f4')[1:].reshape(-1,2)
+    n_=np.load(S+'/nice_sol.npz');G['nice']=n_['vert']|~n_['urb'];G['nob']=np.fromfile(S+'/nice_objets.bin','<f4').reshape(-1,2)
+    G.update(V=s['villes'],ind=s['industries'],E=E,p=p,ro=ro,pt=pt,b=b,ZN=z,h=(np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561)*.02).astype('f4'),U=np.fromfile(S+'/urbain.bin','u1').reshape(3072,4096,2),sq=np.fromfile(S+'/parcs.bin','<f4').reshape(-1,3))
+SUD=('pro','azu','mon')
+def ville(i):
+    v=G['V'][i];x0,z0,R=v[1],v[2],min(v[4],1400);reg=v[9];sud=reg in SUD;g=np.random.default_rng(i*77+5);W=int((2*R+90)*K);ox,oz=x0-W/2/K,z0-W/2/K;px=lambda P:np.round((np.asarray(P,'f8')-[ox,oz])*16*K-8).astype('i4');A=[]
+    occ=np.zeros((W,W),'u1');rue=np.zeros((W,W),'u1');b=G['b'];L=[];w=W/K
+    for k in np.where((b[:,0]<ox+w+10)&(b[:,2]>ox-10)&(b[:,1]<oz+w+10)&(b[:,3]>oz-10))[0]:
+        r=G['ro'][k];s=G['pt'][int(r[0]):int(r[0]+r[1])];c=1<=r[4]<=3;cv2.polylines(rue,[px(s[:,:2])],0,1,int(np.ceil(2*(r[3]-(1.45 if c else 0))*K)),8,4)
+        if c and r[5]<.5:L.append((r,s[:,:2].astype('f8'),(s[:,2]<-900).mean()>.9))
+    m=G['p'];m=m[(np.abs(m[:,1]-x0)<w/2+20)&(np.abs(m[:,2]-z0)<w/2+20)&(m[:,6]>1.5)]
+    for a in m:cv2.fillPoly(occ,[px(rect(a[1],a[2],a[3],a[6],a[7]))],1,8,4)
+    for a in G['sq'][np.hypot(G['sq'][:,0]-x0,G['sq'][:,1]-z0)<w]:cv2.circle(occ,tuple(int(q) for q in px(a[:2])),int((a[2]+.6)*16*K),1,-1,8,4)
+    for c in G['E']:
+        if abs(c[0][0]-x0)<w/2+90 and abs(c[0][1]-z0)<w/2+90:cv2.fillPoly(occ,[px(c)],1,8,4)
+    for d in G['ind']:
+        dx,dz=(d['x'],d['z']) if isinstance(d,dict) else (d[1],d[2])
+        if abs(dx-x0)<w/2+80 and abs(dz-z0)<w/2+80:cv2.circle(occ,tuple(int(k) for k in px((dx,dz))),int(74*16*K),1,-1,8,4)
+    nic=v[0]=='Nice';ZM=np.zeros((W,W),'u1');cv2.fillPoly(ZM,[px(G['ZN'])],1,8,4)
+    if not nic:occ|=ZM
+    else:        # Nice a deja ses parcs et son mobilier : on ne remplit que ses places et ses cours vides
+        N_=G['nice'];gx=np.clip(((ox+(np.arange(W)+.5)/K-23440)*2).astype(int),0,N_.shape[1]-1);gz=np.clip(((oz+(np.arange(W)+.5)/K-18080)*2).astype(int),0,N_.shape[0]-1);occ|=((N_[np.ix_(gz,gx)]>0)&(ZM>0)).astype('u1')
+        for q in G['nob']:cv2.circle(occ,tuple(int(a) for a in px(q)),int(1.5*16*K),1,-1,8,4)
+    X,Z=np.meshgrid(ox+(np.arange(W)+.5)/K,oz+(np.arange(W)+.5)/K);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);occ[hh<1.1]=1;U=cv2.remap(G['U'][:,:,0],(X/8-.5).astype('f4'),(Z/8-.5).astype('f4'),1)>127;U|=(ZM>0)&nic;DD=(np.hypot(X-x0,Z-z0)/R).astype('f4');del hh
+    dtB=cv2.distanceTransform(1-occ,cv2.DIST_L2,5)/K;dtR=cv2.distanceTransform(1-rue,cv2.DIST_L2,5)/K;pris=np.zeros((W,W),'u1')
+    def met(n,x,z,a=0,s=1.,mb=None,mr=.35,ray=None):
+        k=ID[n];r=F[k][3]*s if ray is None else ray;c,l=int((x-ox)*K),int((z-oz)*K)
+        if not(8<c<W-8 and 8<l<W-8) or dtB[l,c]<(r*.8 if mb is None else mb) or dtR[l,c]<max(mr,min(r*.7,1.2)):return False
+        q=int(r*K)+1
+        if pris[max(0,l-q):l+q+1,max(0,c-q):c+q+1].any():return False
+        cv2.circle(pris,(c,l),max(1,int(r*K*.8)),1,-1);A.append((k,x,z,a,s));return True
+    J=lambda*q:q[g.integers(len(q))]
+    grand={'azu':('palmier0','palmier1','ville0'),'mon':('palmier0','palmier1'),'pro':('ville0','ville1','ville0','palmier0')}.get(reg,('ville0','ville1'));libre={'azu':('pin','cypres','rond0','palmier0','petit','rond2'),'mon':('pin','palmier0'),'pro':('cypres','pin','rond1','rond2','petit','cypres'),'alp':('sapin','sapin','rond0','fruit0','sapin'),'nor':('fruit0','fruit1','rond0','rond1'),'cen':('rond0','rond1','peuplier','fruit0'),'rho':('rond0','rond2','peuplier','fruit1','cypres')}.get(reg,('rond0','rond1','rond2','fruit0','peuplier'))
+    gv=R>=290
+    for r,s,ville_ in ([] if nic else L):
+        d=np.diff(s,axis=0);l=np.hypot(*d.T);cu=np.r_[0,np.cumsum(l)];T=cu[-1]
+        if T<8:continue
+        def at(u):k=min(len(l)-1,max(0,int(np.searchsorted(cu,u))-1));t=d[k]/max(1e-6,l[k]);return s[k]+t*(u-cu[k]),t
+        large=r[3]>6.4;pas=26. if gv else 34.;sg=1
+        for u in np.arange(6,T-3,pas/2):       # lampadaires en quinconce
+            c,t=at(u);dd=np.hypot(c[0]-x0,c[1]-z0)/R
+            if dd>1.03 or not ville_:continue
+            n=np.array([-t[1],t[0]])*sg;q=c+n*(r[3]-.95);met('lampe2' if large and g.random()<.35 else 'lampe',*q,float(np.arctan2(n[1],-n[0])),1.,.3,.12,.3);sg=-sg
+        for sg in(1,-1):
+            u=4+3*g.random()
+            while u<T-3:
+                c,t=at(u);dd=np.hypot(c[0]-x0,c[1]-z0)/R;n=np.array([-t[1],t[0]])*sg;a=float(np.arctan2(n[0],n[1]))
+                if dd>1.08:u+=20;continue
+                I=lambda o:(int((c[1]+n[1]*o-oz)*K),int((c[0]+n[0]*o-ox)*K));b0=I(r[3]+.4)
+                esp=dtB[b0] if 0<=b0[0]<W and 0<=b0[1]<W else 0;q=c+n*(r[3]-.38)
+                if large and ville_:met(J(*grand),*(c+n*(r[3]-.75)),g.random()*6.28,.9+.2*g.random(),.55,.45,.8);u+=11.5+g.random();continue
+                if ville_ and esp>1.7 and g.random()<.55 and dd<.95:met(J('petit',*grand) if esp>2.6 else 'petit',*(c+n*(r[3]+.15)),g.random()*6.28,.85+.25*g.random(),.9,.5,.8);u+=7+3*g.random();continue
+                if esp>3.0 and dd>.45 and not gv or esp>3.0 and dd>.7:       # une haie, un muret de verdure devant le jardin
+                    hx=J('haie0','haie1');ln=g.integers(3,9);u1=u
+                    for _ in range(ln):
+                        if u1>T-3:break
+                        c,t=at(u1);n=np.array([-t[1],t[0]])*sg;met(hx,*(c+n*(r[3]+.45)),float(np.arctan2(-t[1],t[0])),1.,.4,.4,.55);u1+=2.3
+                    u=u1+3+5*g.random();continue
+                if ville_ and g.random()<(.62 if dd<.6 else .3):
+                    k=g.random();o='jardin%d'%g.integers(3) if k<.30 else 'pot%d'%g.integers(2) if k<.48 else 'velo%d'%g.integers(3) if k<.60 else 'borne' if k<.66 else 'caisses%d'%g.integers(2) if k<.74 else 'banc' if k<.82 else 'corbeille' if k<.88 else 'lettres' if k<.92 else 'tonneaux'
+                    met(o,*(c+n*(r[3]-.42)),a+(pi if o=='banc' else pi/2 if o[:4]=='velo' else 0),1.,.18,.5,.4)
+                u+=5.5+6*g.random()
+        # autos rangees au bord, la ou le trottoir s'elargit
+        if ville_:
+            for u in np.arange(8,T-5,7.5):
+                if g.random()<.72:continue
+                c,t=at(u);sg=1 if g.random()<.5 else -1;n=np.array([-t[1],t[0]])*sg;q=c+n*(r[3]+1.25)
+                if np.hypot(c[0]-x0,c[1]-z0)/R<1:met('auto%d'%g.integers(8),*q,float(np.arctan2(-t[1],t[0])),1.,1.0,1.2,2.0)
+    # --- les espaces libres
+    lib=np.minimum(dtB,dtR);jj,ii=np.where((lib>1.3)&(DD<1.0));o=g.permutation(len(jj))[:int(R*R*.075)];nc=ne=0
+    for k in o:
+        j,c=jj[k],ii[k];e=lib[j,c];x,z=ox+(c+g.random())/K,oz+(j+g.random())/K;dd=DD[j,c];a=g.random()*6.28
+        if U[j,c]:       # place ou cour pavee
+            if e>3.4 and dd<.6 and nc<R/9 and g.random()<.35:
+                nc+=1;kk=g.integers(4)
+                for q in range(g.integers(2,6)):met('cafe%d'%kk,x+(q%3)*2.7-2.7,z+(q//3)*2.7,a,1.,1.2)
+            elif e>4.2 and dd<.5 and ne<R/60:
+                ne+=1;co,si=np.cos(a),np.sin(a)
+                for q in range(6):met('etal%d'%g.integers(4),x+co*(q%3-1)*3.5+si*(q//3)*4.4,z-si*(q%3-1)*3.5+co*(q//3)*4.4,a+(pi if q>2 else 0),1.,1.2,.8,1.6)
+            elif e>2.3:met(J(*grand) if g.random()<.6 else 'petit',x,z,a,.8+.35*g.random(),1.9,1.,2.6)
+            elif g.random()<.35:met(J('pot0','pot1','jardin0','jardin1','jardin2','banc','velo0','velo1','caisses0','tonneaux',*(('wallace','massif0','massif1','linge0','bois','corbeille','banc','banc')[g.integers(8):][:2])),x,z,a)
+        else:            # jardin, verger ou pelouse : tout pres des maisons ; au-dela c'est la campagne, avec un arbre de loin en loin
+            q=g.random();lo=dtB[j,c]
+            if lo>13 and g.random()<(.93 if lo>26 else .72):continue
+            if lo>13:q=max(q,.3)
+            if e>3.0 and q<.10 and not gv:met('potager%d'%g.integers(2),x,z,a,1.,2.2,1.5)
+            elif e>2.4 and q<.12:met('linge%d'%g.integers(2),x,z,a)
+            elif q<.16:met(J('puits','bois','niche','charrette','tonneaux','banc','pot0'),x,z,a)
+            elif q<.24:met('massif%d'%g.integers(3),x,z,a,.8+.5*g.random())
+            elif e>2.0 and q<.85:met(J(*libre),x,z,a,.72+.5*g.random(),1.9,1.4,2.5)
+    print(v[0],len(A),flush=True) if R>900 else None
+    return np.array(A,'f8').reshape(-1,5)
+if __name__=='__main__':
+    prep();nc=int(os.environ.get('COEURS',os.cpu_count()))
+    with get_context('fork').Pool(nc) as P:FO=P.map(forme,range(len(F)));Q=P.map(ville,sorted(range(len(G['V'])),key=lambda i:-G['V'][i][4]),chunksize=1)
+    A=np.vstack(Q)
+    # deux villes qui se touchent : un seul objet au meme endroit
+    k=np.floor(A[:,1:3]/1.6).astype('i8');_,u=np.unique(k[:,0]*1000003+k[:,1],return_index=True);A=A[np.sort(u)]
+    tu=np.unique(np.floor(A[:,1:3]/256).astype(int),axis=0);T={tuple(q) for q in tu};ar=np.fromfile(S+'/arbres.bin','<f4').reshape(-1,5)
+    # dans ces tuiles, les arbres du terrain se dessinent ici : memes places, plus ronds
+    OC=np.unpackbits(np.frombuffer(zlib.decompress(open(O+'/occupe.bin','rb').read()),'u1'),bitorder='little').reshape(6144,8192);ii=np.array([(int(q[0]//256),int(q[1]//256)) in T for q in ar]);ba=ar[ii]
+    from scipy.spatial import cKDTree
+    d,_=cKDTree(A[:,1:3]).query(ba[:,:2]);p=G['p'];pm=p[p[:,6]>1.5];tr=cKDTree(pm[:,1:3]);bad=np.zeros(len(ba),bool);_,n=tr.query(ba[:,:2],6)
+    for c in range(6):q=pm[n[:,c]];dx,dz=ba[:,0]-q[:,1],ba[:,1]-q[:,2];bad|=(np.abs(dx*np.cos(q[:,3])-dz*np.sin(q[:,3]))<q[:,6]/2+1.6)&(np.abs(dx*np.sin(q[:,3])+dz*np.cos(q[:,3]))<q[:,7]/2+1.6)
+    zn=cv2.pointPolygonTest;ZN=G['ZN'].astype('f4').reshape(-1,1,2);nz=np.array([(23300<q[0]<24800 and 18000<q[1]<19200 and zn(ZN,(float(q[0]),float(q[1])),False)>0) for q in ba]);bad|=(d<2.6)|(OC[(ba[:,1]//4).astype(int),(ba[:,0]//4).astype(int)]>0)&~nz
+    ba=ba[~bad&~nz];es=np.array([{12:ID['buisson'],13:ID['buisson'],8:2,5:2}.get(int(q),-1) for q in ba[:,3]]);R4=json.load(open(D+'/essences.json'));mp={0:[0,1,2],1:[10],2:[2,1],3:[11]}
+    kf=np.array([e if e>=0 else mp[R4[int(q[3])]][int(q[4]*97)%len(mp[R4[int(q[3])]])] for e,q in zip(es,ba)]);A=np.vstack([A,np.c_[kf,ba[:,0],ba[:,1],ba[:,4]*40,np.where(kf==ID['buisson'],.8,np.clip(ba[:,2],.5,1.6)*np.where(np.isin(ba[:,3],(5,8)),.75,1.05))]]);nb=len(A)-len(ba)
+    A[:,1:3].astype('<f4').tofile('/tmp/dr.bin');subprocess.run([sys.argv[3],S,'/tmp/dr.bin','/tmp/dh.bin'],check=True);H=np.fromfile('/tmp/dh.bin','<f4').reshape(-1,3);rayon=np.array([F[int(q)][3] for q in A[:,0]]);ok=(H[:,1]>.12)&(H[:,0]>.3);A,H=A[ok],H[ok];print('objets',len(A),'dont arbres du terrain',int(ok[nb:].sum()),'sur la chaussee, retires',int((~ok).sum()))
+    # vus de plus loin, les arbres neufs entrent aussi dans la liste du terrain
+    t=np.arange(len(A));at=(A[:,0]<14)&(np.cumsum(ok)[ok]<=ok[:nb].sum());inv={0:0,1:0,2:0,3:0,4:0,5:3,6:2,7:5,8:5,9:5,10:1,11:6,12:0,13:0};q=A[at];np.vstack([ar[~ii],ba,np.c_[q[:,1],q[:,2],q[:,4]*.7,[inv[int(k)] for k in q[:,0]],(q[:,3]*.159)%1]]).astype('<f4').tofile(S+'/arbres.bin')
+    B=[];off=0;tab=[]
+    for o in FO:
+        e=[]
+        for c in o:
+            if c is None:e.append(0);continue
+            e.append([off,len(c[0]),*c[1]]);B.append(c[0]);off+=len(c[0])
+        tab.append(e)
+    open(O+'/formes.mp4','wb').write(b''.join(B));json.dump(tab,open(O+'/formes.json','w'))
+    co,si=np.cos(A[:,3])*A[:,4],np.sin(A[:,3])*A[:,4];o=np.zeros_like(co);X,Z=A[:,1]%256,A[:,2]%256;M_=np.c_[co,o,si,X,o,A[:,4],o,H[:,0],-si,o,co,Z,o+1,o+1,o+1,o].astype('<f4');M_=np.round(M_*512)/512
+    ti,tj=(A[:,1]//256).astype(int),(A[:,2]//256).astype(int);k=np.lexsort((A[:,0],tj,ti));A,H,M_,ti,tj,X,Z=A[k],H[k],M_[k],ti[k],tj[k],X[k],Z[k];cle=ti*1000+tj;_,de=np.unique(cle,return_index=True);fi=np.r_[de[1:],len(A)];f=open(O+'/deco-0.mp4','wb');off=0;ix=[];mx=0
+    for a,b in zip(de,fi):
+        fo=A[a:b,0].astype(int);u,s0,n=np.unique(fo,return_index=True,return_counts=True);r=b''.join(np.array([g_,c],'<i4').tobytes()+M_[a+s:a+s+c].tobytes() for g_,s,c in zip(u,s0,n));z=zlib.compress(r,9);y0,y1=float(H[a:b,0].min()),float(H[a:b,0].max())+9;f.write(z);ix.append(np.array([ti[a],tj[a],2,off,len(z),len(r),len(u),0],'<i4').tobytes()+np.array([y0,y1],'<f4').tobytes()+np.array([0],'<i4').tobytes());off+=len(z);mx=max(mx,b-a)
+        so=[(X[q],H[q,0]+1.4,Z[q],0,2*F[int(A[q,0])][2],2.8,2*F[int(A[q,0])][2]) for q in range(a,b) if F[int(A[q,0])][2]];r=np.array(so,'<f4').tobytes();z=zlib.compress(r,9);f.write(z);ix.append(np.array([ti[a],tj[a],3,off,len(z),len(r),len(so),0],'<i4').tobytes()+np.array([y0,y1],'<f4').tobytes()+np.array([0],'<i4').tobytes());off+=len(z)
+    f.close();open(O+'/deco.idx','wb').write(b''.join(ix));print('decor neuf :',len(de),'tuiles',len(F),'formes',round(off/1e6,1),'Mo, au plus',mx,'objets par tuile');print({F[k][0]:int(c) for k,c in zip(*np.unique(A[:,0].astype(int),return_counts=True))})

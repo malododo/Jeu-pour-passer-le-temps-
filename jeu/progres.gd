@@ -74,7 +74,7 @@ func causes(l: Dictionary) -> Array:
 static func duree(s: float) -> String: return "%d s" % roundi(s) if s < 60.0 else "%d min" % roundi(s / 60.0) if s >= 600.0 or fmod(roundf(s), 60.0) < 1.0 else "%d min %02d" % [int(roundf(s)) / 60, int(roundf(s)) % 60]
 
 ## --- un mois d'essai : on change une ligne, on compare, on garde ou on revient ---
-const REGL := ["prix", "creux", "abo", "boucle"]
+const REGL := ["prix", "creux", "abo", "red", "ete", "boucle"]
 func essayer(l: Dictionary) -> void:
 	if l.has("essai"): return
 	var a := {}

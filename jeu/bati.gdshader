@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode specular_disabled, diffuse_lambert_wrap, cull_back;
 global uniform float nuit;
+global uniform float annee;
 varying vec2 uvv;
 varying flat vec4 coul;
 varying vec3 monde;
@@ -11,6 +12,10 @@ void vertex() {
 	// l'ombre est calculee un peu a l'interieur des murs : plus de dents de scie
 	if (IN_SHADOW_PASS) VERTEX -= NORMAL * 0.22;
 	uvv = UV;
+	// une maison qui n'est pas encore construite n'existe pas : tous ses points se rejoignent
+	float arrive = floor((UV.x + 200.0) / 1000.0);
+	uvv.x -= 1000.0 * arrive;
+	if (annee < 1900.0 + arrive - 0.5) VERTEX = vec3(0.0, -400.0, 0.0);
 	coul = COLOR;
 }
 float boite(vec2 p, vec2 b, float r) {
