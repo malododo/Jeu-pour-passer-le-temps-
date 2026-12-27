@@ -482,7 +482,9 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 		chr.call("collisions", t0)
 		if ok_: break
 		t0 = Time.get_ticks_msec()
-		monde.suivre(p + Vector3(0, 30, 0))
+		# exactement le meme point de vue que la boucle principale : deux points differents se volaient leurs morceaux sans fin
+		monde.portee = 1.0
+		monde.suivre(cam.global_position)
 		chr.call("suivre", t0)
 		t0 = Time.get_ticks_msec()
 		await get_tree().process_frame

@@ -266,7 +266,7 @@ func _poser(r: Dictionary) -> void:
 	var j := k % 1000
 	var tt := float(256 << l)
 	var o := Transform3D(Basis(), Vector3(i * tt, 0, j * tt))
-	var d := {"l": l, "o": o, "inst": [], "mail": [], "grp": {}, "h": r.h, "tri": r.tri, "vu": true, "mm": [], "corps": RID(), "sol": r.sol if l <= 1 else null, "ar": r.arbres if l <= 1 else null}
+	var d := {"ne": Time.get_ticks_msec(), "l": l, "o": o, "inst": [], "mail": [], "grp": {}, "h": r.h, "tri": r.tri, "vu": true, "mm": [], "corps": RID(), "sol": r.sol if l <= 1 else null, "ar": r.arbres if l <= 1 else null}
 	var ms: ShaderMaterial = mat_sol.duplicate()
 	ms.set_shader_parameter("couleurs", ImageTexture.create_from_image(r.im))
 	ms.set_shader_parameter("coin", Vector3(i * tt, j * tt, tt))
@@ -359,7 +359,8 @@ func suivre(cam: Vector3) -> void:
 		if vis.size() <= 130: break
 		var pire := -1; var pd := 0.0
 		for k in vis:
-			if voulu.has(k) or k >= 4000000: continue
+			# un morceau tout juste arrive ne repart jamais aussitot
+			if voulu.has(k) or k >= 4000000 or Time.get_ticks_msec() - vis[k].ne < 5000: continue
 			var e := _dist(k / 1000000, (k / 1000) % 1000, k % 1000, cam) / float(256 << (k / 1000000))
 			if e > pd: pd = e; pire = k
 		if pire >= 0: _oter(pire)
