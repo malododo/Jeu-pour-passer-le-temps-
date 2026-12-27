@@ -13,9 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULN') && '["nice"]' || contains(github.event.head_commit.message, 'SEULR') && '["retours"]' || contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULT') && '["trains"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULN') && '["nice"]' || contains(github.event.head_commit.message, 'SEULR') && '["retours","retours2","retours3","fantomes"]' || contains(github.event.head_commit.message, 'SEULF') && '["fantomes"]' || contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULT') && '["trains"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
     env:
-      MODELES: ${{ contains(github.event.head_commit.message, 'SEULR') && '60' || '27900' }}
+      MODELES: ${{ (contains(github.event.head_commit.message, 'SEULR') || contains(github.event.head_commit.message, 'SEULF')) && '60' || '27900' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -72,7 +72,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: nice
-          key: "nice-${{ contains(github.event.head_commit.message, 'SEULR') && 'leger-' || '' }}${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
+          key: "nice-${{ (contains(github.event.head_commit.message, 'SEULR') || contains(github.event.head_commit.message, 'SEULF')) && 'leger-' || '' }}${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
       - name: Fabriquer la France
         run: |
           set -o pipefail
@@ -146,6 +146,12 @@ jobs:
           case "$MSG" in *SEULV*) LIM=260
             (sudo apt-get install -y -qq gdb >/dev/null 2>&1; for i in 1 2 3; do sleep 45; P=$(pgrep -f "tmp/godot --headless --fixed" | tail -1); top -H -b -n1 -p $P | head -16; free -m | head -2; sudo gdb -p $P -batch -ex "bt 18" 2>/dev/null | grep "^#" ; wc -c /tmp/j.txt; done > /tmp/photos/sonde.txt 2>&1) & ;; esac
           if [ $S = retours ]; then timeout 60 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 res://recherche.tscn -- --maj-demo 2>&1 | tail -5; cp ~/.local/share/godot/app_userdata/*/maj-demo.jpg /tmp/photos/ || true; fi
+          if [ $S = memoire ]; then
+            # la memoire est controlee a chaque liberation : l'arret montre le vrai endroit, en jeu ou a la fermeture
+            sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
+            timeout 2400 gdb -batch -ex "set env LD_PRELOAD libc_malloc_debug.so.0" -ex "set env MALLOC_CHECK_ 3" -ex "handle SIGPIPE nostop noprint" -ex run -ex "bt 40" -ex "info threads" -ex "thread apply all bt 12" --args /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --suite=lignes > /tmp/j.txt 2>&1 || echo "SORTIE $?" >> /tmp/j.txt
+            grep -v "Leaked instance\|New Thread\|Thread.*exited" /tmp/j.txt | tail -c 400000 > /tmp/photos/memoire.txt; tail -120 /tmp/photos/memoire.txt; exit 0
+          fi
           case $S in
             robot|lignes|villes?) timeout $([ "$LIM" ] && echo $LIM || echo 1500) /tmp/godot --headless --fixed-fps 60 --path jeu -- $A > /tmp/j.txt 2>&1 || echo "SORTIE $?" >> /tmp/j.txt;;
             *) timeout 1500 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- $A > /tmp/j.txt 2>&1 || echo "SORTIE $?" >> /tmp/j.txt;;
@@ -157,3 +163,12 @@ jobs:
           rm -rf /tmp/ph; cp -r /tmp/photos /tmp/ph; cd /tmp/ph; git init -q -b x; git config user.name ci; git config user.email ci@users.noreply.github.com
           echo "${{ github.run_number }} ${{ github.sha }}" > numero.txt; git add -A; git commit -qm "essai ${{ github.run_number }}"
           git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} x:godot-ph-${{ matrix.suite }}
+      - name: Aucun essai coupe en route
+        if: ${{ !startsWith(matrix.suite, 'joueurs') }}
+        run: |
+          f=/tmp/photos/${{ matrix.suite }}.txt
+          if grep -E "^SORTIE (124|137)" $f; then echo "Essai coupe avant la fin"; exit 1; fi
+          if grep -E "^SORTIE" $f; then echo "::warning::arret anormal a la fermeture"; fi
+          case ${{ matrix.suite }} in retours*|fantomes) grep -q "FIN DES ESSAIS" $f || exit 1;; esac
+          if grep -A3 "SCRIPT ERROR" $f; then exit 1; fi
+          if grep "^ECHEC" $f; then exit 1; fi

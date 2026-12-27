@@ -10,6 +10,7 @@ var R: Node
 var n1 := FastNoiseLite.new()
 var lance := false
 var pret := false
+var mat: ShaderMaterial
 
 static func _mi(v: float, m: float) -> float:
 	v = fposmod(v, 2.0 * m)
@@ -36,14 +37,24 @@ func haut(x: float, z: float) -> float:
 		h += a * terre * smoothstep(150.0, 2600.0, d) * (pow(m, 1.3) * 620.0 + m2 * 170.0)
 	return h
 
+## la couleur a ajouter par-dessus la peinture refletee, et sa force (0 a 0,28 : au-dela, c'est de l'eau)
 func _couleur(x: float, z: float, h: float, pente: float) -> Color:
-	var c: Color = jeu.monde.teinte(clampf(_mi(x, MW), 60.0, MW - 60.0), clampf(_mi(z, MD), 60.0, MD - 60.0))
-	c.a = 1.0
-	if h < 1.2: c = c.lerp(Color("e8d8ae").srgb_to_linear(), smoothstep(1.2, 0.2, h))
+	var c := Color("8fae5d").srgb_to_linear()
+	var f := 0.0
+	# une mer ou une riviere refletee la ou il y a de la terre : de l'herbe
+	if h > 0.6: f = 1.0 - smoothstep(0.2, 1.2, R.haut(clampf(_mi(x, MW), 1.0, MW - 1.0), clampf(_mi(z, MD), 1.0, MD - 1.0)))
+	if h < 1.2:
+		c = c.lerp(Color("e8d8ae").srgb_to_linear(), smoothstep(1.2, 0.2, h))
+		f = maxf(f, smoothstep(1.2, 0.2, h))
 	# plus haut : alpages, roche, neige, comme les sommets du dedans
 	if h > 150.0:
-		c = c.lerp(Color("a9a08e").srgb_to_linear(), smoothstep(150.0, 320.0, h) * (0.45 + 0.55 * smoothstep(0.2, 0.6, pente)))
-		c = c.lerp(Color("f6f8fb").srgb_to_linear(), smoothstep(330.0, 470.0, h))
+		var k := smoothstep(150.0, 320.0, h) * (0.45 + 0.55 * smoothstep(0.2, 0.6, pente))
+		c = c.lerp(Color("a9a08e").srgb_to_linear(), k)
+		f = maxf(f, k)
+		k = smoothstep(330.0, 470.0, h)
+		c = c.lerp(Color("f6f8fb").srgb_to_linear(), k)
+		f = maxf(f, k)
+	c.a = f * 0.28
 	return c
 
 func preparer() -> void:
@@ -88,12 +99,9 @@ func _tout() -> void:
 func _pave(xs: Array, zs: Array) -> void:
 	var nx := xs.size(); var nz := zs.size()
 	var H := PackedFloat32Array(); H.resize(nx * nz)
-	var haute := -99.0
 	for j in nz: for i in nx:
 		var h := haut(xs[i], zs[j])
 		H[j * nx + i] = h
-		haute = maxf(haute, h)
-	if haute < -2.0: return
 	var P := PackedVector3Array(); var N := PackedVector3Array(); var C := PackedColorArray(); var I := PackedInt32Array()
 	for j in nz: for i in nx:
 		var i0 := maxi(0, i - 1); var i1 := mini(nx - 1, i + 1); var j0 := maxi(0, j - 1); var j1 := mini(nz - 1, j + 1)
@@ -106,15 +114,34 @@ func _pave(xs: Array, zs: Array) -> void:
 		var p := j * nx + i
 		if H[p] < -5.0 and H[p + 1] < -5.0 and H[p + nx] < -5.0 and H[p + nx + 1] < -5.0: continue
 		I.append_array(PackedInt32Array([p, p + 1, p + nx, p + 1, p + nx + 1, p + nx]))
+	_envoyer(P, N, C, I)
+	# l'eau, avec la meme regle que dedans : la couleur suit la profondeur
+	I = PackedInt32Array()
+	for j in nz - 1: for i in nx - 1:
+		var p := j * nx + i
+		if minf(minf(H[p], H[p + 1]), minf(H[p + nx], H[p + nx + 1])) < 0.0: I.append_array(PackedInt32Array([p, p + 1, p + nx, p + 1, p + nx + 1, p + nx]))
+	for k in P.size():
+		P[k].y = 0.0
+		N[k] = Vector3.UP
+		C[k] = Color(clampf(-H[k] * 9.0 / 255.0, 0.0, 1.0), 0, 0, 0.5)
+	_envoyer(P, N, C, I)
+
+func _envoyer(P: PackedVector3Array, N: PackedVector3Array, C: PackedColorArray, I: PackedInt32Array) -> void:
 	if I.is_empty(): return
 	var a := []; a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = P; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_INDEX] = I
+	a[Mesh.ARRAY_VERTEX] = P.duplicate(); a[Mesh.ARRAY_NORMAL] = N.duplicate(); a[Mesh.ARRAY_COLOR] = C.duplicate(); a[Mesh.ARRAY_INDEX] = I
 	_poser.call_deferred(a)
 
 func _poser(a: Array) -> void:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	m.surface_set_material(0, jeu.monde.mat_arbre)
+	if mat == null:
+		mat = ShaderMaterial.new()
+		mat.shader = load("res://sol.gdshader")
+		mat.set_shader_parameter("haut", 1.0)
+		mat.set_shader_parameter("dehors", 1.0)
+		mat.set_shader_parameter("peinture", jeu.monde.peinture)
+	m.surface_set_material(0, mat)
 	var i := MeshInstance3D.new()
 	i.mesh = m
 	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -190,7 +217,7 @@ func _nuee(mesh, T: Array, mat: Material, arbre: bool) -> void:
 	i.material_override = mat
 	i.custom_aabb = bo.grow(20.0)
 	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if not arbre: i.visibility_range_end = 6500.0
+	i.visibility_range_end = 6500.0
 	add_child(i)
 
 ## la vue ralentit avant la limite : on ne bute jamais dans un mur

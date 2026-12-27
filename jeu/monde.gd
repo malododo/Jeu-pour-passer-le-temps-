@@ -697,7 +697,7 @@ func _groupe(c: Vector2i, v: bool) -> void:
 	if not vis.has(kt): return
 	var d: Dictionary = vis[kt]
 	var g := posmod(c.y, 4) * 4 + posmod(c.x, 4)
-	if d.grp.has(g) and d.vu: RenderingServer.instance_geometry_set_cast_shadows_setting(d.grp[g], RenderingServer.SHADOW_CASTING_SETTING_ON if v else RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	if d.grp.has(g): RenderingServer.instance_geometry_set_cast_shadows_setting(d.grp[g], RenderingServer.SHADOW_CASTING_SETTING_ON if v else RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 
 func _faire(c: Vector2i, plein: bool) -> bool:
 	# un modele nouveau par image au plus : pas d'a-coup

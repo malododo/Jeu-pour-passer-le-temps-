@@ -1310,59 +1310,63 @@ func _voute(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, jour: f
 			m.quad(w - e - h, w + e - h, w + e + h, w - e + h, Color(1.0, 0.82, 0.45, 1.0))
 
 ## l'entree : un grand mur de pierre, une arche a claveaux avec sa clef, deux piliers et une corniche arrondie. d entre dans la colline
-func _entree(m: Maille, a: Vector3, t: Vector3, d: Vector3) -> void:
+func _entree(m: Maille, a: Vector3, _t: Vector3, d: Vector3) -> void:
 	d.y = 0
 	d = d.normalized()
-	t = Vector3(-d.z, 0, d.x)
-	var p1 := _c("dccfb2"); var p2 := _c("c9ba9a"); var cl := _c("efe5cd"); var cl2 := _c("d8c9a8"); var noir := _c("2a2724")
+	var t := Vector3(-d.z, 0, d.x)          # la droite de celui qui entre
+	var h := Vector3.UP
+	var p1 := _c("dccfb2"); var p2 := _c("c9ba9a"); var cl := _c("efe5cd"); var cl2 := _c("d8c9a8")
 	var o := a - d * 0.5
-	var L := 6.4
+	var L := 6.4; var EP := 1.7
 	var ht := 8.9
 	for x: float in [-6.4, -4.2, 0.0, 4.2, 6.4]: ht = maxf(ht, haut(a.x + t.x * x + d.x * 1.0, a.z + t.z * x + d.z * 1.0) - a.y + 0.8)
 	var V := func(x: float, y: float, z: float) -> Vector3: return o + t * x + Vector3(0, y, 0) + d * z
-	# le mur, vu de face depuis la voie : t est a droite de celui qui entre
-	var face := func(x0: float, y0: float, x1: float, y1: float, z: float, k: Color) -> void: m.quad(V.call(x0, y0, z), V.call(x1, y0, z), V.call(x1, y1, z), V.call(x0, y1, z), k)
+	# chaque face dit de quel cote elle regarde : plus aucune ne peut etre posee a l'envers
+	var Q := func(e: Vector3, f: Vector3, g: Vector3, i: Vector3, k: Color, vers: Vector3) -> void:
+		if (g - e).cross(f - e).dot(vers) >= 0.0: m.quad(e, f, g, i, k)
+		else: m.quad(e, i, g, f, k)
+	var mur := func(x0: float, y0: float, x1: float, y1: float, z: float, k: Color, vers: Vector3) -> void: Q.call(V.call(x0, y0, z), V.call(x1, y0, z), V.call(x1, y1, z), V.call(x0, y1, z), k, vers)
+	# les deux cotes de l'arche, devant et derriere, en rangs de pierre
+	for c in [[0.0, -d], [EP, d]]:
+		var y := -0.8; var q := 0
+		while y < VY - 0.01:
+			var z := minf(VY, y + 1.0)
+			var k := p1 if q % 2 else p2
+			mur.call(-L, y, -VR, z, c[0], k, c[1])
+			mur.call(VR, y, L, z, c[0], k, c[1])
+			y = z; q += 1
+		mur.call(-L, VY, -VR, ht, c[0], p1, c[1])
+		mur.call(VR, VY, L, ht, c[0], p1, c[1])
 	var N := 14
-	var y := -0.8; var q := 0
-	while y < VY - 0.01:
-		var z := minf(VY, y + 1.0)
-		face.call(-L, y, -VR, z, 0.0, p1 if q % 2 else p2)
-		face.call(VR, y, L, z, 0.0, p1 if q % 2 else p2)
-		y = z; q += 1
 	for i in N:
 		var u := PI - i * PI / N; var w := PI - (i + 1) * PI / N
+		var ra := t * cos((u + w) * 0.5) + h * sin((u + w) * 0.5)
 		var x0 := VR * cos(u); var x1 := VR * cos(w); var y0 := VY + VR * sin(u); var y1 := VY + VR * sin(w)
-		m.quad(V.call(x0, y0, 0.0), V.call(x1, y1, 0.0), V.call(x1, ht, 0.0), V.call(x0, ht, 0.0), p1 if i % 4 < 2 else p2)
+		for c in [[0.0, -d], [EP, d]]: Q.call(V.call(x0, y0, c[0]), V.call(x1, y1, c[0]), V.call(x1, ht, c[0]), V.call(x0, ht, c[0]), p1 if i % 4 < 2 else p2, c[1])
 		# claveaux en saillie, l'un clair, l'autre plus chaud ; la clef depasse
 		var clef: bool = i in [N / 2 - 1, N / 2]
 		var r1 := VR + (1.05 if clef else 0.75); var s := -0.34 if clef else -0.22
 		var X0 := r1 * cos(u); var X1 := r1 * cos(w); var Y0 := VY + r1 * sin(u); var Y1 := VY + r1 * sin(w)
-		var k := cl if i % 2 == 0 or clef else cl2
-		m.quad(V.call(x0, y0, s), V.call(x1, y1, s), V.call(X1, Y1, s), V.call(X0, Y0, s), k)
-		m.quad(V.call(X0, Y0, s), V.call(X1, Y1, s), V.call(X1, Y1, 0.05), V.call(X0, Y0, 0.05), cl2)
-		m.quad(V.call(x1, y1, s), V.call(x0, y0, s), V.call(x0, y0, 1.6), V.call(x1, y1, 1.6), cl2)
+		Q.call(V.call(x0, y0, s), V.call(x1, y1, s), V.call(X1, Y1, s), V.call(X0, Y0, s), cl if i % 2 == 0 or clef else cl2, -d)
+		Q.call(V.call(X0, Y0, s), V.call(X1, Y1, s), V.call(X1, Y1, 0.05), V.call(X0, Y0, 0.05), cl2, ra)
+		# le dessous de l'arche, jusqu'a la galerie
+		Q.call(V.call(x0, y0, s), V.call(x1, y1, s), V.call(x1, y1, EP), V.call(x0, y0, EP), cl2, -ra)
 		if clef:
-			var e := X0 if i == N / 2 - 1 else X1; var g := Y0 if i == N / 2 - 1 else Y1
-			var e2 := x0 if i == N / 2 - 1 else x1; var g2 := y0 if i == N / 2 - 1 else y1
-			if i == N / 2 - 1: m.quad(V.call(e, g, s), V.call(e, g, 0.0), V.call(e2, g2, 0.0), V.call(e2, g2, s), cl2)
-			else: m.quad(V.call(e2, g2, s), V.call(e2, g2, 0.0), V.call(e, g, 0.0), V.call(e, g, s), cl2)
-	face.call(-L, VY, -VR, ht, 0.0, p1)
-	face.call(VR, VY, L, ht, 0.0, p1)
+			var g := i == N / 2 - 1
+			var e0: float = X0 if g else X1; var f0: float = Y0 if g else Y1; var e1: float = x0 if g else x1; var f1: float = y0 if g else y1
+			Q.call(V.call(e0, f0, s), V.call(e0, f0, 0.0), V.call(e1, f1, 0.0), V.call(e1, f1, s), cl2, -t if g else t)
 	for s: float in [-1.0, 1.0]:
-		# jambages de l'arche
-		var j0 := VR if s > 0 else -VR - 0.75; var j1 := VR + 0.75 if s > 0 else -VR
-		for i in 4: face.call(j0, -0.8 + i, j1, 0.2 + i, -0.22, cl if i % 2 else cl2)
-		m.quad(V.call(VR * s, -0.8, -0.22), V.call(VR * s, -0.8, 1.6), V.call(VR * s, VY, 1.6), V.call(VR * s, VY, -0.22), cl2) if s > 0 else m.quad(V.call(VR * s, -0.8, 1.6), V.call(VR * s, -0.8, -0.22), V.call(VR * s, VY, -0.22), V.call(VR * s, VY, 1.6), cl2)
-		var w := (VR + 0.75) * s
-		if s > 0: m.quad(V.call(w, -0.8, 0.0), V.call(w, -0.8, -0.22), V.call(w, VY, -0.22), V.call(w, VY, 0.0), cl2)
-		else: m.quad(V.call(w, -0.8, -0.22), V.call(w, -0.8, 0.0), V.call(w, VY, 0.0), V.call(w, VY, -0.22), cl2)
-	# corniche arrondie sur toute la largeur, puis le dessus et le dos
-	var co := [[0.05, -0.55], [-0.28, -0.42], [-0.42, -0.15], [-0.42, 0.10], [-0.28, 0.34], [0.05, 0.42], [1.70, 0.42]]
+		# les jambages de l'arche
+		for i in 4: mur.call(minf(VR * s, (VR + 0.75) * s), -0.8 + i, maxf(VR * s, (VR + 0.75) * s), 0.2 + i, -0.22, cl if i % 2 else cl2, -d)
+		Q.call(V.call(VR * s, -0.8, -0.22), V.call(VR * s, -0.8, EP), V.call(VR * s, VY, EP), V.call(VR * s, VY, -0.22), cl2, -t * s)
+		Q.call(V.call((VR + 0.75) * s, -0.8, -0.22), V.call((VR + 0.75) * s, -0.8, 0.0), V.call((VR + 0.75) * s, VY, 0.0), V.call((VR + 0.75) * s, VY, -0.22), cl2, t * s)
+		# les bouts du mur
+		Q.call(V.call(L * s, -2.0, 0.0), V.call(L * s, -2.0, EP), V.call(L * s, ht, EP), V.call(L * s, ht, 0.0), p2, t * s)
+	# corniche arrondie sur toute la largeur, puis le dessus
+	var co := [[0.05, -0.55], [-0.28, -0.42], [-0.42, -0.15], [-0.42, 0.10], [-0.28, 0.34], [0.05, 0.42], [EP, 0.42], [EP, -0.55]]
 	for i in co.size() - 1:
-		m.quad(V.call(-L - 0.3, ht + co[i][1], co[i][0]), V.call(L + 0.3, ht + co[i][1], co[i][0]), V.call(L + 0.3, ht + co[i + 1][1], co[i + 1][0]), V.call(-L - 0.3, ht + co[i + 1][1], co[i + 1][0]), cl)
-	m.quad(V.call(L + 0.3, -2.0, 1.7), V.call(-L - 0.3, -2.0, 1.7), V.call(-L - 0.3, ht + 0.42, 1.7), V.call(L + 0.3, ht + 0.42, 1.7), p2)
-	m.quad(V.call(L, -2.0, 0.0), V.call(L, -2.0, 1.7), V.call(L, ht, 1.7), V.call(L, ht, 0.0), p2)
-	m.quad(V.call(-L, -2.0, 1.7), V.call(-L, -2.0, 0.0), V.call(-L, ht, 0.0), V.call(-L, ht, 1.7), p2)
+		var z0: float = co[i][0]; var y0: float = co[i][1]; var z1: float = co[i + 1][0]; var y1: float = co[i + 1][1]
+		Q.call(V.call(-L - 0.3, ht + y0, z0), V.call(L + 0.3, ht + y0, z0), V.call(L + 0.3, ht + y1, z1), V.call(-L - 0.3, ht + y1, z1), cl, d * -(y1 - y0) + h * (z1 - z0))
 
 ## traverses : seulement autour du regard
 func traverser(c: Vector3, dist: float) -> void:
