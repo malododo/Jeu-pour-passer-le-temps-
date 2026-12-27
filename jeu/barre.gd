@@ -15,6 +15,12 @@ var aide: PanelContainer
 var aide_t: RichTextLabel
 var aide_fin := 0.0
 var droite: PanelContainer
+var rond_niv: Control
+var but: PanelContainer
+var recul: Button
+var recul_t: Label
+var but_t: Label
+var but_f := 0.0
 const IC := {
 	"construire": ["Construire", '<path d="M12.5 10.5l2.5-2.5 6 8.5-2.5 2.5z" fill="#e2b04a"/><path d="M4 10.5L10.5 4l6 2.5-4.5 5-2-1-2.5 2.5z" fill="#8fa6a0"/>'],
 	"lignes": ["Lignes", '<path d="M5 18C7 6 16 18 19 6"/><circle cx="5" cy="18" r="2.5" fill="#e8703a"/><circle cx="12" cy="12" r="2.2" fill="#fbf7ec"/><circle cx="19" cy="6" r="2.5" fill="#e8703a"/>'],
@@ -41,10 +47,35 @@ func _ready() -> void:
 	sep.color = Color("51695f")
 	sep.custom_minimum_size = Vector2(1, 18)
 	sep.size_flags_vertical = SIZE_SHRINK_CENTER
-	var h := P.rangee([argent, date, sep, P.rangee([P.icone('<circle cx="12" cy="8" r="4" fill="#fbf7ec" stroke="none"/><path d="M4.500 20q0-7 7.500-7t7.500 7z" fill="#fbf7ec" stroke="none"/>', 14), voyag], 5)], 10)
+	rond_niv = Control.new()
+	rond_niv.custom_minimum_size = Vector2(26, 26)
+	rond_niv.mouse_filter = MOUSE_FILTER_STOP
+	rond_niv.draw.connect(_dessiner_niv)
+	rond_niv.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: jeu.panneaux.onglet_co = "obj"; jeu.panneaux.ouvrir("compagnie"))
+	var h := P.rangee([rond_niv, argent, date, sep, P.rangee([P.icone('<circle cx="12" cy="8" r="4" fill="#fbf7ec" stroke="none"/><path d="M4.500 20q0-7 7.500-7t7.500 7z" fill="#fbf7ec" stroke="none"/>', 14), voyag], 5)], 10)
 	for c in h.get_children(): c.size_flags_vertical = SIZE_SHRINK_CENTER
 	g.add_child(h)
 	add_child(g)
+	# le but le plus proche, en petit dessous
+	but = PanelContainer.new()
+	but.add_theme_stylebox_override("panel", P.boite(Color(P.V, 0.82), 9, P.N, 1, 3, [9, 0, 9, 0]))
+	but.position = Vector2(8, 48)
+	but.custom_minimum_size.y = 24
+	but.mouse_filter = MOUSE_FILTER_STOP
+	but.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: jeu.panneaux.basculer("histoire"))
+	but_t = P.texte("", 11.5, 0, P.C)
+	but_t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	but.add_child(but_t)
+	but.draw.connect(func(): if but_f > 0.01: but.draw_rect(Rect2(9, but.size.y - 4, (but.size.x - 18) * but_f, 2), P.G))
+	add_child(but)
+	# revenir en arriere, trente secondes
+	recul = P.nu(func(): jeu.annuler(), P.boite(P.V, 12, P.N, 2, 5), P.boite(Color("2c5147"), 12, P.N, 2, 5))
+	recul.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+	recul.offset_left = 76; recul.offset_right = 196; recul.offset_top = -44; recul.offset_bottom = -10
+	recul_t = P.texte("Annuler", 13, 1, P.C)
+	P.garnir(recul, P.rangee([P.icone('<path d="M8 5L3.500 9.500 8 14" /><path d="M4 9.500h9a6 6 0 0 1 0 12h-3"/>', 16), recul_t], 7), [11, 0, 11, 0])
+	recul.visible = false
+	add_child(recul)
 	# a droite : 224 de large, comme demande
 	droite = PanelContainer.new()
 	droite.add_theme_stylebox_override("panel", P.boite(P.V, 10, P.N, 2, 5, [3, 0, 3, 0]))
@@ -185,7 +216,22 @@ func _caler() -> void:
 	aide.position = Vector2((z + d - aide.size.x) / 2.0, size.y - aide.size.y - 10)
 
 func _process(_dt: float) -> void:
+	var re: int = jeu.partie.memo_reste()
+	if recul.visible != (re > 0): recul.visible = re > 0
+	if re > 0: recul_t.text = "Annuler, %d s" % re
 	if aide.visible and aide_fin > 0 and Time.get_ticks_msec() / 1000.0 > aide_fin: aide.visible = false
+
+## le niveau dans un rond, et l'anneau qui se remplit
+func _dessiner_niv() -> void:
+	var g: Dictionary = jeu.partie.g
+	var N: Array = jeu.partie.NIVEAUX
+	var i := clampi(int(g.get("niveau", 1)), 1, N.size())
+	var f := 1.0 if i == N.size() else clampf((g.get("xp", 0.0) - N[i - 1][1]) / float(N[i][1] - N[i - 1][1]), 0.0, 1.0)
+	var c := Vector2(13, 13)
+	rond_niv.draw_arc(c, 11, 0, TAU, 40, Color("51695f"), 3.0, true)
+	if f > 0.01: rond_niv.draw_arc(c, 11, -PI / 2, -PI / 2 + TAU * f, 40, P.G, 3.0, true)
+	var t := str(i)
+	rond_niv.draw_string(P.F7, c + Vector2(-P.F7.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2, 4.3), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.C)
 
 func maj() -> void:
 	if not jeu.partie.en_jeu: return
@@ -194,6 +240,14 @@ func maj() -> void:
 	argent.add_theme_color_override("font_color", Color("ffb49c") if g.argent < 0 else P.C)
 	date.text = jeu.partie.date()
 	voyag.text = P.nb(g.voyageurs)
+	rond_niv.queue_redraw()
+	var bu: Array = jeu.li.his.but_proche() if jeu.li and jeu.li.his else []
+	but.visible = bu.size() > 0 and jeu.panneaux.ouvert() == ""
+	if but.visible:
+		but_t.text = P.court(String(bu[0])) if String(bu[0]).length() > 200 else String(bu[0]).left(46) + ("…" if String(bu[0]).length() > 46 else "")
+		but_f = bu[1]
+		but.reset_size()
+		but.queue_redraw()
 	for i in vit.size():
 		var on: bool = jeu.partie.vitesse == i
 		vit[i][0].add_theme_stylebox_override("panel", P.boite(P.G if on else Color(P.G, 0), 7))

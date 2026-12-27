@@ -22,6 +22,9 @@ static var images := {}
 static var au_toucher := Callable()
 
 static var son := Callable()
+static func toucher() -> void:
+	if au_toucher.is_valid(): au_toucher.call()
+	if son.is_valid(): son.call()
 static func preparer() -> void:
 	if F4: return
 	F4 = load("res://polices/fira400.woff")
@@ -116,7 +119,7 @@ static func choix(Q: Array, cur, f: Callable, plein := false) -> PanelContainer:
 	p.add_theme_stylebox_override("panel", boite(Color("ebe4d2"), 8, F, 0, 0, [3, 3, 3, 3]))
 	var h := rangee([], 0)
 	for q in Q:
-		var on: bool = str(q[0]) == str(cur)
+		var on: bool = is_equal_approx(float(q[0]), float(cur)) if typeof(q[0]) in [TYPE_INT, TYPE_FLOAT] and typeof(cur) in [TYPE_INT, TYPE_FLOAT] else str(q[0]) == str(cur)
 		var b := nu(f.bind(q[0]), boite(V if on else Color(V, 0), 6, F, 0, 0, [4, 0, 4, 0] if plein and Q.size() > 3 else [9, 0, 9, 0]))
 		_police(b, 12.0 if plein and Q.size() > 3 else 12.5, 1, C if on else T)
 		b.text = q[1]
@@ -181,7 +184,24 @@ static func a_vignette(k: String) -> bool:
 	if vig_ix.is_empty(): vig_ix = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/vig.json"))
 	return vig_ix.has(k)
 
+## les affiches : pub0 a pub7 en entier, pi0 a pi7 le dessin seul
+static func planche_pub() -> Texture2D:
+	if not images.has("planche"):
+		var im: Image = load("res://images/marques.jpg").get_image()
+		if im.is_compressed(): im.decompress()
+		im.generate_mipmaps()
+		images["planche"] = ImageTexture.create_from_image(im)
+	return images["planche"]
 static func vignette(k: String) -> Texture2D:
+	if k.begins_with("pub") or k.begins_with("pi"):
+		if not images.has(k):
+			var n := int(k.right(1))
+			var im: Image = planche_pub().get_image()
+			im.clear_mipmaps()
+			im = im.get_region(Rect2i((n % 2) * 1024, (n / 2) * 256, 1024, 256) if k.begins_with("pub") else Rect2i((n % 2) * 1024 + 22, (n / 2) * 256 + 24, 286, 208))
+			im.generate_mipmaps()
+			images[k] = ImageTexture.create_from_image(im)
+		return images[k]
 	if not a_vignette(k): k = {"m": "m_mairie", "g": "l_gare", "b": "b_bus1", "v": "v_v230", "i": "i_usine", "a": "l_tour"}.get(k.left(1), "l_tour")
 	var q := "vig:" + k
 	if not images.has(q):
@@ -315,9 +335,18 @@ static func coche(ok: bool, t: String, d := "") -> HBoxContainer:
 	var i := icone('<circle cx="12" cy="12" r="10" fill="#3f8f5b" stroke="none"/><path d="M7 12.4l3.4 3.4L17 9" stroke="#fff" stroke-width="2.4"/>' if ok else '<circle cx="12" cy="12" r="10" stroke="#8b9089" stroke-width="1.8"/>', 17)
 	return rangee([i, texte(t, 12.5, 0, T, true), texte(d, 12, 1, Color("2c7345") if ok else S) if d else null], 8)
 
+## une etoile de ligne : le rond au-dessus, le mot en dessous, jamais coupe
+static func pastille(ok: bool, t: String) -> Control:
+	var i := icone('<circle cx="12" cy="12" r="10" fill="#3f8f5b" stroke="none"/><path d="M7 12.4l3.4 3.4L17 9" stroke="#fff" stroke-width="2.4"/>' if ok else '<circle cx="12" cy="12" r="10" stroke="#8b9089" stroke-width="1.8"/>', 17)
+	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var l := texte(t, 11.5, 1 if ok else 0, Color("2c7345") if ok else S)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return large(colonne([i, l], 2))
+
 static func palette(L: Array, cur: String, f: Callable, t := 26.0) -> HFlowContainer:
 	var h := HFlowContainer.new()
-	h.custom_minimum_size.x = minf(L.size() * (t + 6.0), 7.0 * (t + 6.0))
+	# des rangees pleines : 6 et 6 plutot que 7 et 5
+	h.custom_minimum_size.x = (L.size() if L.size() <= 7 else ceili(L.size() / 2.0) if L.size() <= 14 else 7) * (t + 6.0) - 5.0
 	h.add_theme_constant_override("h_separation", 6)
 	h.add_theme_constant_override("v_separation", 6)
 	for k in L:

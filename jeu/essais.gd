@@ -88,8 +88,10 @@ func _interface() -> void:
 	if est("trains"): await _trains()
 	if est("chantier"):
 		await _chantier()
+		await _dix_arrets()
 		await _cables()
 	if est("vie"): await _vie()
+	if est("poste"): await _poste()
 	jeu.regler_taille(0)
 	DisplayServer.window_set_size(Vector2i(1200, 540))
 	for i in 4: await get_tree().process_frame
@@ -176,12 +178,293 @@ func _cables() -> void:
 	jeu.cadre.fermer()
 	g_().mois = 0
 
+## un trajet guide de Nice vers Villefranche : fleches sur la route, trait sur la petite carte
+func _guide() -> void:
+	if jeu.mode != "auto" or jeu.ai == null: print("GUIDE pas d'auto"); return
+	var v: Dictionary = jeu.li.villes[_iv("Villefranche-sur-Mer")]
+	var t := Time.get_ticks_msec()
+	jeu.guider(Vector3(v.x, 0, v.z), "Villefranche-sur-Mer")
+	print("GUIDE %d points, %.0f m, %d ms" % [jeu.ai.guide.size(), jeu.ai.g_reste, Time.get_ticks_msec() - t])
+	jeu.vue_int = false
+	await attendre()
+	await photo("guide-dehors")
+	jeu.vue_int = true
+	await attendre()
+	await photo("guide-dedans")
+	jeu.panneaux.guide = true
+	jeu.panneaux.ouvrir("carte")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-carte-guide")
+	jeu.cadre.fermer()
+	jeu.panneaux.guide = false
+	jeu.ai.lacher()
+
+## les lecons : la fleche suit chaque geste jusqu'a la premiere ligne
+func _lecons() -> void:
+	var le: Control = jeu.lecons
+	jeu.cadre.fermer()
+	var L0: Array = g_().lignes
+	g_().lignes = []
+	g_().lecon = 1
+	jeu.dist = 900.0
+	var v: Dictionary = jeu.li.villes[_iv("Paris")]
+	jeu.cible = Vector3(v.x, 0, v.z)
+	await attendre()
+	for i in 12: await get_tree().process_frame
+	await photo("lecon-1")
+	jeu.panneaux.ouvrir("construire")
+	for i in 12: await get_tree().process_frame
+	await photo("lecon-2")
+	jeu.panneaux.outil_pris("link", 1)
+	jeu.outils.mode = "bus"
+	for i in 12: await get_tree().process_frame
+	await photo("lecon-3")
+	jeu.outils.ex_a = _iv("Paris")
+	jeu.panneaux.rafraichir()
+	for i in 12: await get_tree().process_frame
+	await photo("lecon-4")
+	jeu.cadre.fermer()
+	g_().lignes = L0
+	for i in 12: await get_tree().process_frame
+	g_().mois = maxi(1, int(g_().mois)); g_().lecon = 3
+	for i in 12: await get_tree().process_frame
+	await photo("lecon-5")
+	print("LECONS etape ", le.n(), " visible ", le.visible)
+	g_().lecon = 99
+
+## le plan de reseau vu de tres loin, le chef de ligne et le grand texte
+func _plan_chef() -> void:
+	var li: Node3D = jeu.li
+	var L0: Array = g_().lignes.duplicate(); var ar: float = g_().argent
+	var ids := {}
+	for n in ["Paris", "Rouen", "Reims", "Lyon", "Marseille", "Nice", "Orléans", "Tours", "Grenoble", "Dijon", "Toulon", "Le Havre", "Avignon"]:
+		var i := _iv(n)
+		if i < 0: continue
+		var q: Dictionary = li.re.accrocher(li.villes[i].x, li.villes[i].z, 200.0)
+		if q.size(): ids[n] = int(li.poser_arret(q, true).id)
+	for c in [["Le Havre", "Rouen", "Paris"], ["Paris", "Lyon", "Marseille"], ["Paris", "Lyon", "Grenoble"], ["Tours", "Orléans", "Paris", "Reims"], ["Marseille", "Toulon", "Nice"]]:
+		var S: Array = c.filter(func(n): return ids.has(n)).map(func(n): return ids[n])
+		if S.size() > 1: li.nouvelle_ligne(S)
+	jeu.cadre.fermer()
+	jeu.cible = Vector3(15500, 0, 9500); jeu.dist = 17000.0; jeu.lacet = 0.0
+	await attendre()
+	for i in 12: await get_tree().process_frame
+	await photo("ui-plan")
+	print("PLAN lignes ", jeu.ui.plan.traits_.size(), " villes ", jeu.ui.plan.villes.size(), " visible ", jeu.ui.plan_vu)
+	# le chef : une ligne debordee gagne un vehicule, une ligne vide en perd un
+	var l: Dictionary = L0[0]
+	g_().argent = 9e6
+	l.chef = true
+	for v in li.vehicules_de(l.id): v.an = li.pa.an()
+	for i in l.arrets: li.arret(i).pax = 400.0
+	var n0: int = li.vehicules_de(l.id).size()
+	li._chef(l)
+	var n1: int = li.vehicules_de(l.id).size()
+	for i in l.arrets: li.arret(i).pax = 0.0
+	for v in li.vehicules_de(l.id): v.q = 0.0; v.gain = -500.0
+	l.gain = -900.0; l.chef_q = 0.0; l.chef_m = 0
+	li._chef(l)
+	print("CHEF vehicules %d puis %d puis %d" % [n0, n1, li.vehicules_de(l.id).size()])
+	jeu.panneaux.ligne = l; jeu.panneaux.vue_l = "v"
+	jeu.panneaux.ouvrir("fiche_ligne")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-chef")
+	jeu.appliquer("txt", 1.2)
+	jeu.panneaux.vue_l = "b"
+	jeu.panneaux.ouvrir("fiche_ligne")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-texte-grand")
+	jeu.panneaux.onglet_re = "cf"
+	jeu.panneaux.ouvrir("reglages")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-texte-reglages")
+	jeu.panneaux.ouvrir("compagnie")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-texte-compagnie")
+	jeu.appliquer("txt", 1.0)
+	jeu.cadre.fermer()
+	for x in g_().lignes.duplicate(): if not x in L0: li.supprimer_ligne(x)
+	g_().argent = ar
+
+## les vingt histoires de villes : chaque lieu existe, chaque etape se calcule
+func _maires() -> void:
+	var ma: Node = jeu.li.mai
+	var mal := []
+	for n in ma.H:
+		if jeu.li.his.ville(n).is_empty(): mal.append(n + " absente"); continue
+		for k in 5:
+			var e: Array = ma.H[n][1][k]
+			if e[0] in ["lieu", "deux"]:
+				for q in range(0, e[1].size(), 2): if ma._lieu(n, e[1][q]).x < 0.0: mal.append("%s : %s introuvable" % [n, e[1][q]])
+			if e[0] in ["vers", "fer"] and jeu.li.his.ville(e[1][0]).is_empty(): mal.append("%s : %s absente" % [n, e[1][0]])
+			var a: Array = ma.avance(n, k)
+			if a.size() != 2: mal.append("%s etape %d" % [n, k])
+	print("MAIRES %d villes, problemes %s" % [ma.H.size(), mal])
+	ma.d().et = {"Paris": 1, "Nice": 4}; ma.d().choix = ["Rouen", "Amiens"]; ma.d().fait = ["Reims"]
+	jeu.panneaux.ouvrir("villes")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-villes")
+	jeu.panneaux.ville = _iv("Paris")
+	jeu.panneaux.ouvrir("fiche_ville")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-ville-maire")
+	ma.d().et = {}; ma.d().choix = []; ma.d().fait = []
+	# un voyageur, le bureau d'etudes, l'essai d'un mois et les retards
+	var li: Node3D = jeu.li
+	var l: Dictionary = li.pub.lignes_ok()[0]
+	jeu.panneaux.suivi = li.pro.voyageur(li.arret(l.arrets[0]))
+	jeu.panneaux.ouvrir("trajet")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-trajet")
+	jeu.panneaux.evenement(li.pro.etude(2))
+	for i in 5: await get_tree().process_frame
+	await photo("ui-etudes")
+	l.ret_a = {"n": 10.0, "trafic": 640.0, "foule": 310.0, "meteo": 120.0}
+	jeu.panneaux.ligne = l
+	jeu.panneaux.vue_l = "c"
+	jeu.panneaux.ouvrir("fiche_ligne")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-retards")
+	li.pro.essayer(l)
+	l.prix = 1.25
+	jeu.panneaux.vue_l = "b"
+	jeu.panneaux.ouvrir("fiche_ligne")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-essai-mois")
+	li.pro.revenir(l)
+	g_().hist = range(13).map(func(i): return [i, 90000 + i * 1400 + (i % 4) * 900])
+	li.pro._dresser()
+	jeu.panneaux.bilan_an({"an": 1904, "res": 18400.0, "voy": 5210, "voy0": 3880, "villes": 3, "bien": ["Nogent-sur-Marne découvre ta compagnie", "Ligne 1 est ta meilleure ligne : 12 300 €"], "mal": ["140 voyageurs par mois renoncent, faute de place"]})
+	for i in 5: await get_tree().process_frame
+	await photo("ui-bilan")
+	print("ESSAI revenu a %.2f" % l.prix)
+	jeu.cadre.fermer()
+
+## les sponsors : les trois affiches sur un bus, les cadres, un contrat tenu, un rate, la lassitude
+func _sponsors() -> void:
+	var li: Node3D = jeu.li
+	var pu: Node3D = li.pub
+	for n in ["Auron", "Isola", "Paris", "Nice", "Lyon", "Grenoble", "Chamonix-Mont-Blanc", "Chamonix"]:
+		if _iv(n) >= 0: print("ALTITUDE ", n, " ", snappedf(jeu.hauteur(li.villes[_iv(n)].x, li.villes[_iv(n)].z), 0.1))
+	var o: Dictionary = pu.d()
+	var l: Dictionary = pu.lignes_ok()[0]
+	var v: Dictionary = li.vehicules_de(l.id)[0]
+	var m0: int = g_().mois; var d0: float = jeu.dist; var c0: Vector3 = jeu.cible; var la: float = jeu.lacet; var h0: float = jeu.temps.heure
+	jeu.partie.vitesse = 0
+	jeu.temps.heure = 0.42; g_().meteo = "clair"
+	var k := 0
+	for q in [[0, 0, "omni"], [1, 1, "omnimp"], [3, 2, "bus1"], [5, 0, "tn4"], [6, 1, "chausson"], [4, 2, "pr100"], [2, 1, "saurer"], [7, 0, "tram2"]]:
+		v.v = q[2]
+		k += 1
+		o.contrats = [{"m": q[0], "l": l.id, "f": q[1], "paye": 100.0, "fin": 9999, "rate": 0, "bon": 0, "tot": 0, "pan": 0, "gagne": 0.0}]
+		li._cacher(v.id)
+		var p: Array = li.position_de(v)
+		if p.is_empty(): print("AFFICHE sans bus"); break
+		jeu.cible = p[0] + Vector3(0, 1.4, 0)
+		jeu.dist = 15.0
+		jeu.lacet = PI / 2.0 - atan2(p[1].x, p[1].z) + 0.35
+		await attendre()
+		await photo("pub-%d" % k)
+		var me: Dictionary = pu.mesures.get(String(v.v), {})
+		print("AFFICHE ", v.v, " ", pu.FORMES[q[1]], " long %.1f demi-largeur %.2f haut %.2f" % [me.get("lo", 0), me.get("la", 0), me.get("ht", 0)])
+	o.contrats = []
+	li._cacher(v.id)
+	v.v = "omni"
+	jeu.dist = d0; jeu.cible = c0; jeu.lacet = la; jeu.temps.heure = h0
+	# les cadres
+	o.offres = [{"m": 0, "fin": 9999}, {"m": 4, "fin": 9999}]
+	o.mois = [4200.0, 4500.0, 3900.0]
+	jeu.panneaux.pb = {"m": 4, "l": 0, "f": 1, "a": 2}
+	jeu.panneaux.ouvrir("offre_pub")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-offre-pub")
+	pu.signer(4, l, 1, 2)
+	jeu.panneaux.ouvrir("sponsors")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-sponsors")
+	jeu.panneaux.onglet_co = "gest"
+	jeu.panneaux.ouvrir("compagnie")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-gestion")
+	jeu.cadre.fermer()
+	# deux ans de contrat tenu, puis un contrat impossible
+	var x0: float = g_().argent
+	for i in 25: g_().mois += 1; pu.mois()
+	print("SPONSOR tenu : gagne %d, contrats restants %d, fidele %s, cadre %s" % [g_().argent - x0, o.contrats.size(), o.fideles, jeu.panneaux.actuel])
+	jeu.cadre.fermer()
+	pu.signer(7, l, 0, 1)
+	for i in 4: g_().mois += 1; pu.mois()
+	print("SPONSOR rate : contrats restants ", o.contrats.size())
+	pu._decorer(1, l)
+	var a: Dictionary = li.arret(l.arrets[0])
+	jeu.cible = Vector3(a.x, a.y + 1.0, a.z); jeu.dist = 22.0; jeu.lacet = atan2(a.dz, -a.dx) + 0.5
+	jeu.temps.heure = 0.42
+	await attendre()
+	await photo("pub-arret")
+	jeu.dist = d0; jeu.cible = c0; jeu.lacet = la; jeu.temps.heure = h0
+	o.offres = []; g_().mois = m0; g_().argent = 90000.0
+	jeu.partie.vitesse = 1
+
+## les dix arrets, poses cote a cote dans une vraie rue
+func _dix_arrets() -> void:
+	var li: Node3D = jeu.li
+	jeu.cadre.fermer()
+	var ar: Node3D = li.arr
+	var v: Dictionary = li.villes[_iv("Rambouillet")]
+	var q: Dictionary = li.re.accrocher(v.x + v.Rs * 1.35, v.z, 900.0)
+	var K := ["potelet", "disque", "village", "beton", "tole", "vitre", "kiosque", "double", "quai", "routiere"]
+	g_().argent = 9e6
+	for k in K:
+		var a: Dictionary = li.poser_arret(q)
+		a.mod = k
+		ar.maj()
+		jeu.cible = Vector3(a.x, a.y, a.z)
+		jeu.dist = 24.0 if k in ["quai", "routiere", "double"] else 13.0
+		jeu.lacet = atan2(a.dz, -a.dx) + 0.5
+		g_().meteo = "clair"
+		var c0 := Vector3(-a.dz, 0, a.dx)
+		jeu.cible = Vector3(a.x, a.y, a.z) + c0 * (li.re.largeur(int(a.e)) + 1.4)
+		jeu.temps.heure = 0.42
+		await attendre()
+		jeu.cadre.fermer()
+		await photo("arret-" + k)
+		li.supprimer_arret(a)
+	g_().niveau = 3; g_().xp = 2600.0
+	var a: Dictionary = li.poser_arret(q)
+	a.servi = true; a.pax = 80.0; a.perdus = 145.0
+	jeu.panneaux.arret = a
+	jeu.panneaux.ouvrir("fiche_arret")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-arret-plein")
+	jeu.panneaux.onglet_co = "obj"
+	g_().xpd = {"Voyageurs satisfaits": 640.0, "Villes reliées": 480.0, "Lignes à l’heure": 700.0, "Missions réussies": 780.0}
+	jeu.panneaux.ouvrir("compagnie")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-niveau")
+	jeu.panneaux.onglet_co = "gest"
+	jeu.panneaux.ouvrir("compagnie")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-gestion")
+	jeu.li.ges.d().rouge = 3
+	jeu.panneaux.sauvetage()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-sauvetage")
+	jeu.panneaux.faillite()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-faillite")
+	jeu.li.ges.d().rouge = 0
+	jeu.panneaux.niveau()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-niveau-gagne")
+	jeu.cadre.fermer()
+	g_().niveau = 20
+
 ## routes, electrification, gare agrandie, lieux
 func _chantier() -> void:
 	var li: Node3D = jeu.li
 	while not li.re.pret or not li.rail.pret or li.ind.L.is_empty(): await get_tree().process_frame
 	g_().argent = 9e7
-	g_().niveau = 5
+	g_().niveau = 20
 	# des routes entre villages voisins, au hasard
 	var ok := 0; var non := {}; var km := 0.0; var pire := 0; var relie := 0; var faits := 0
 	seed(7)
@@ -245,6 +528,19 @@ func _chantier() -> void:
 		jeu.cadre.fermer()
 		await get_tree().process_frame
 		await photo("voie-electrique")
+		# la meme voie, sans train depuis deux ans, puis rouverte
+		var vd: Dictionary = li.rail.voies_de(l)[0]
+		var ga: Array = g_().vehicules.duplicate()
+		g_().vehicules = g_().vehicules.filter(func(q): return int(q.ligne) != int(l.id))
+		for i in 24: li.rail.sommeil()
+		await attendre()
+		jeu.cadre.fermer()
+		await get_tree().process_frame
+		await photo("voie-rouille")
+		var dv: bool = vd.get("dort", false)
+		g_().vehicules = ga
+		li.rail.sommeil()
+		print("VOIE dort %s puis %s, remise en etat %.0f" % [dv, vd.dort, li.rail.prix_reveil(vd)])
 		jeu.panneaux.voie = li.rail.voies_de(l)[0]
 		jeu.panneaux.ouvrir("fiche_voie")
 		for i in 5: await get_tree().process_frame
@@ -425,6 +721,50 @@ func _transports() -> void:
 	jeu.panneaux.ouvrir("lignes")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-lignes2")
+	# les evenements a choix : chacun s'ecrit et se joue sans erreur
+	g_().argent = 90000.0
+	var vusE := {}
+	for mo in range(9, 1200, 7):
+		var m0: int = g_().mois
+		g_().mois = mo
+		jeu.li.chx.d().vus = {}
+		for e in jeu.li.chx.possibles():
+			if vusE.has(e[1].id): continue
+			vusE[e[1].id] = true
+			if e[1].id in ["panne", "carburant"]:
+				jeu.panneaux.evenement(e[1])
+				for i in 5: await get_tree().process_frame
+				await photo("ui-evenement-" + e[1].id)
+				jeu.cadre.fermer()
+			for i in e[1].c.size():
+				var a0: float = g_().argent
+				if not jeu.li.chx.repondre(e[1], i): print("EVENEMENT ", e[1].id, " trop cher ", i)
+				g_().argent = 90000.0
+		g_().mois = m0
+	print("EVENEMENTS joues ", vusE.keys())
+	jeu.li.chx.d().suites = []; jeu.li.chx.d().malus = []
+	await _sponsors()
+	await _maires()
+	await _lecons()
+	await _plan_chef()
+	jeu.partie.sauver()
+	jeu.panneaux.parties()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-parties")
+	jeu.cadre.fermer()
+	jeu.panneaux.absence(52.0)
+	for i in 5: await get_tree().process_frame
+	await photo("ui-absence")
+	jeu.cadre.fermer()
+	# annuler une construction
+	var n0: int = g_().arrets.size(); var ar0: float = g_().argent
+	var me: Dictionary = jeu.partie.photo_avant()
+	jeu.li.poser_arret(jeu.li.re.accrocher(14300, 5400, 400.0))
+	jeu.partie.garder_memo(me)
+	for i in 5: await get_tree().process_frame
+	await photo("ui-annuler")
+	jeu.annuler()
+	print("ANNULER arrets %d puis %d, argent %d puis %d" % [n0, g_().arrets.size(), ar0, g_().argent])
 	var dv: float = jeu.dist
 	jeu.dist = 7000.0
 	jeu.panneaux.ouvrir("deplacements")
@@ -507,11 +847,94 @@ func _meilleur_fret() -> Array:
 			if d < bd and d > 1500.0: bd = d; b = [i, o]
 	return b
 
+## composer un train : trois etapes, puis l'achat
+func _composer(l: Dictionary) -> void:
+	jeu.panneaux.boutique_l = l
+	jeu.panneaux.compo = []
+	jeu.panneaux.ouvrir("composer")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-composer-vide")
+	jeu.panneaux.compo = ["v230", "vfourg", "v1", "v1", "vresto", "v1"].filter(func(x): return jeu.li.fiches.has(x))
+	jeu.panneaux.compo_f = "pax"
+	jeu.panneaux.composer()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-composer")
+	jeu.panneaux.compo = ["x3800", "x3800"]
+	jeu.panneaux.composer()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-composer-double")
+	jeu.cadre.fermer()
+
+## aux commandes d'un train a vapeur, d'un train moderne et d'un bus : un bon conducteur va jusqu'a l'arret suivant
+func _poste() -> void:
+	while not jeu.li.rail.pret: await get_tree().process_frame
+	var li: Node3D = jeu.li
+	var po: Control = jeu.poste
+	for q in [["vapeur", 0, ["Nice", "Cannes"]], ["moderne", 85, ["Lyon", "Vienne"]], ["omnibus", 0, ["Nice", "Nice"]], ["bus", 72, ["Lyon", "Lyon"]]]:
+		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
+		g_().argent = 5e7; g_().niveau = 20
+		g_().mois = int(q[1]) * 12
+		li.reprendre()
+		var l: Dictionary
+		if q[0] in ["vapeur", "moderne"]:
+			var p: Dictionary = li.rail.plan_express(_iv(q[2][0]), _iv(q[2][1]))
+			if not p.ok: print("POSTE pas de train ", q, p.pourquoi); continue
+			l = li.rail.construire_express(p)
+			if q[0] == "vapeur": await _composer(l)
+		else:
+			var p: Dictionary = li.plan_express(_iv(q[2][0]), _iv(q[2][1]))
+			if not p.ok: print("POSTE pas de bus ", q, p.get("pourquoi", "")); continue
+			l = li.construire_express(p)
+		var v: Dictionary = li.vehicules_de(l.id)[0]
+		var pas := func(n: int, bon: bool) -> void:
+			for i in n:
+				var W: Dictionary = po.w()
+				if bon and W.get("etat", "") == "route":
+					# un conducteur attentif : il suit la limite et freine a temps
+					var f_: float = W.sp * W.sp / (2.0 * (0.45 if po.fer() else 0.9))
+					po.lev = -2 if po.suiv.size() and (W.sp * W.sp - po.suiv[0] * po.suiv[0]) / 1.5 > po.suiv[1] - 20.0 and W.sp > po.suiv[0] else -2 if po.reste < f_ + (3.0 if po.fer() else 1.5) else -1 if W.sp > po.lim * 0.98 or po.suiv.size() and (W.sp * W.sp - po.suiv[0] * po.suiv[0]) / 1.1 > po.suiv[1] - 40.0 and W.sp > po.suiv[0] else 3 if W.sp < po.lim * 0.9 else 1
+					if po.reste < 2.5 and W.sp < 0.6: po.lev = -3
+					elif W.sp < 1.2 and po.reste > 2.5: po.lev = 1
+				if po.fer(): li.rail.avancer(v, 0.05)
+				else: li._avancer(v, 0.05)
+		li.arret(l.arrets[0]).pax = 90.0
+		po.monter(v)
+		jeu.temps.heure = 0.42; g_().meteo = "clair"; jeu.partie.vitesse = 0
+		pas.call(10, false)
+		await attendre()
+		await photo("poste-%s-quai" % q[0])
+		po.portes()
+		for i in 200:
+			pas.call(10, false)
+			if po.w().etat == "route": break
+		if po.w().etat != "route": print("POSTE %s ne part pas : %s" % [q[0], po.w().get("msg", "")]); po.quitter(); continue
+		var n := 0
+		while po.reste > po.d0 * 0.55 and n < 30000: pas.call(10, true); n += 10
+		po.msg[2] = 0.0
+		jeu.temps.heure = 0.42
+		await attendre()
+		await photo("poste-%s-cabine" % q[0])
+		po.dehors = true
+		await attendre()
+		await photo("poste-%s-dehors" % q[0])
+		po.dehors = false
+		while (po.reste > 14.0 or po.w().sp > 0.05) and n < 60000: pas.call(4, true); n += 4
+		var ec: float = po.reste
+		var vitm: float = po.d0 / maxf(1.0, po.tps) * 3.6
+		var ar0: float = g_().argent
+		po.portes()
+		await attendre()
+		await photo("poste-%s-arrivee" % q[0])
+		print("POSTE %s : %d m en %.0f s (prevu %.0f), %.0f km/h de moyenne, arret a %.1f m, notes %s, gagne %d, bonus %s" % [q[0], po.d0, po.tps, po.prevu, vitm, ec, po.notes, g_().argent - ar0, l.get("ponct", -1)])
+		po.quitter()
+		await attendre()
+	await photo("poste-retour")
+
 func _trains() -> void:
 	# une liaison en train, comme le joueur la fait
 	var g: Dictionary = jeu.partie.g
 	while not jeu.li.rail.pret: await get_tree().process_frame
-	g.niveau = 3
+	g.niveau = 20
 	g.argent = 9e7
 	for q in [["Paris", "Versailles"], ["Nice", "Cannes"], ["Lyon", "Vienne"], ["Grenoble", "Chambéry"]]:
 		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("VILLE absente ", q); continue
@@ -706,9 +1129,11 @@ func _reseau() -> void:
 		var k := _iv(v)
 		var p: Dictionary = jeu.li.plan_express(k, k)
 		if not p.ok: continue
+		var pr: Dictionary = jeu.li.ges.prevoir(p, 1 if v == "Rambouillet" else 2)
 		var l: Dictionary = jeu.li.construire_express(p)
 		if v != "Rambouillet": jeu.li.acheter(l, p.v)
 		_couler(12)
+		print("PREVISION %s : %d par an prevus, %d obtenus" % [v, pr.net, l.gain_avant if l.get("gain_avant", 0.0) != 0.0 else l.gain])
 		print("RENTABLE ", v, " ", _bilan(l))
 
 func _ready() -> void:
@@ -783,6 +1208,7 @@ func _ready() -> void:
 	for i in 5: await get_tree().process_frame
 	await photo("carte-au-volant")
 	jeu.cadre.fermer()
+	await _guide()
 	jeu.auto.volant = 0.6
 	for q in [["droite", -0.9, 0.0], ["gauche", 1.0, 0.0], ["derriere", 3.0, 0.0], ["haut", 0.0, 0.5], ["bas", 0.0, -0.45]]:
 		jeu.hab.lacet = q[1]; jeu.hab.tangage = q[2]

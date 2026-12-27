@@ -148,7 +148,7 @@ func _ecarter(L: PackedVector2Array) -> PackedVector2Array:
 func acces(g: Dictionary) -> void:
 	if liste().any(func(r): return int(r.get("gare", -1)) == int(g.id)): return
 	var c := Vector2(-sin(g.ang), cos(g.ang))
-	var p: Vector2 = Vector2(g.x, g.z) + c * (li.rail.demi(g) + 43.0)
+	var p: Vector2 = Vector2(g.x, g.z) + c * (li.rail.demi(g) + 33.0)
 	var q: Dictionary = li.re.accrocher(p.x, p.y, 26.0)
 	if q.size(): return
 	var a := {"x": p.x, "y": g.y + 0.05, "z": p.y, "e": -1, "s": 0.0, "fixe": true}
@@ -213,31 +213,75 @@ func enlever(r: Dictionary) -> bool:
 	li.ver += 1
 	return true
 
+## les bouts : la route s'evase en arc de cercle dans la rue qu'elle rejoint, et finit en rond si elle ne rejoint rien
+## rend [points, demi-largeur par point, 1 la ou il ne faut pas de bordure]
+const EVASE := 6.5
+func _bouts(r: Dictionary, p: PackedVector3Array) -> Array:
+	var n := p.size()
+	var cum := PackedFloat32Array([0.0])
+	for i in range(1, n): cum.append(cum[i - 1] + p[i].distance_to(p[i - 1]))
+	var L := cum[n - 1]
+	var fin := [int(r.a[0]), int(r.b[0])]
+	var lh := [li.re.largeur(fin[0]) if fin[0] >= 0 else 0.0, li.re.largeur(fin[1]) if fin[1] >= 0 else 0.0]
+	var S := PackedFloat32Array()
+	var s := 0.0
+	while s < L - 0.3:
+		S.append(s)
+		var bd := minf(s, L - s)
+		s += 0.6 if bd < 13.0 and L > 30.0 else 8.0 if L - s > 21.5 else maxf(0.6, minf(8.0, L - s - 12.9))
+	S.append(L)
+	var o := PackedVector3Array(); var w := PackedFloat32Array(); var nu := PackedByteArray()
+	var k := 0
+	for q in S:
+		while k < n - 2 and cum[k + 1] < q: k += 1
+		o.append(p[k].lerp(p[k + 1], clampf((q - cum[k]) / maxf(0.01, cum[k + 1] - cum[k]), 0.0, 1.0)))
+		var la := LARG; var sans := 0
+		for z in 2:
+			var e: float = q if z == 0 else L - q
+			if fin[z] < 0:
+				if e < LARG: la = minf(la, sqrt(maxf(0.02, LARG * LARG - (LARG - e) * (LARG - e))))
+			elif L > 30.0:
+				# l'evasement s'arrete au bord du trottoir ; dessus, la route passe droit, sans bordure
+				var t: float = e - lh[z] - (2.0 if li.re.rang(fin[z]) >= 5 else 0.0)
+				if t < 0.0: sans = 1
+				if e < lh[z]: pass
+				elif t < EVASE: t = maxf(t, 0.0); la = maxf(la, LARG + EVASE * (1.0 - sqrt(1.0 - pow((EVASE - t) / EVASE, 2.0))))
+		w.append(la)
+		nu.append(sans)
+	return [o, w, nu]
+
 func _dessiner(r: Dictionary) -> void:
 	if r.get("mort", false): return
 	_effacer(int(r.id))
-	var p := points(r)
 	var R: Node3D = li.rail
+	var Z := _bouts(r, points(r))
+	var p: PackedVector3Array = Z[0]
+	var lg: PackedFloat32Array = Z[1]
+	var nu: PackedByteArray = Z[2]
 	var m := Rail.Maille.new()
-	var gou := Rail._c("545761"); var bord := Rail._c("d8cdb4"); var herbe := Rail._c("8fae5d"); var pierre := Rail._c("d6c8ac"); var blanc := Rail._c("faf8f0")
+	var gou := Rail._c("545761"); var bord := Rail._c("d8cdb4"); var pierre := Rail._c("d6c8ac"); var blanc := Rail._c("faf8f0")
 	var n := p.size()
 	var fa := PackedVector3Array()
-	var C := []; var pont := []
+	var C := []; var pont := []; var tiret := 0
 	for i in n:
 		var t := p[mini(n - 1, i + 1)] - p[maxi(0, i - 1)]
 		C.append(Vector3(-t.z, 0, t.x).normalized())
 		pont.append(R.haut(p[i].x, p[i].z) < 0.3 or p[i].y - R.haut(p[i].x, p[i].z) > 5.0)
 	for i in n - 1:
 		var a := p[i]; var b := p[i + 1]; var u: Vector3 = C[i]; var v: Vector3 = C[i + 1]
-		m.quad(a - u * LARG, b - v * LARG, b + v * LARG, a + u * LARG, gou)
-		fa.append_array(PackedVector3Array([a - u * LARG, b - v * LARG, b + v * LARG, a - u * LARG, b + v * LARG, a + u * LARG]))
-		if i % 2 == 0 and i > 0 and i < n - 2:
+		var la := lg[i]; var lb := lg[i + 1]
+		var herbe: Color = jeu.monde.teinte((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
+		m.quad(a - u * la, b - v * lb, b + v * lb, a + u * la, gou)
+		fa.append_array(PackedVector3Array([a - u * la, b - v * lb, b + v * lb, a - u * la, b + v * lb, a + u * la]))
+		if a.distance_to(b) > 3.0: tiret += 1
+		if a.distance_to(b) > 3.0 and tiret % 2 == 1:
 			var h := Vector3(0, 0.03, 0)
 			var c := a.lerp(b, 0.55)
 			m.quad(a - u * 0.09 + h, c - u * 0.09 + h, c + u * 0.09 + h, a + u * 0.09 + h, blanc)
 		for s: float in [-1.0, 1.0]:
-			var a0 := a + u * LARG * s; var b0 := b + v * LARG * s
-			var a1 := a + u * (LARG + 0.35) * s + Vector3(0, 0.06, 0); var b1 := b + v * (LARG + 0.35) * s + Vector3(0, 0.06, 0)
+			if nu[i] and nu[i + 1]: continue
+			var a0 := a + u * la * s; var b0 := b + v * lb * s
+			var a1 := a + u * (la + 0.35) * s + Vector3(0, 0.06, 0); var b1 := b + v * (lb + 0.35) * s + Vector3(0, 0.06, 0)
 			if pont[i] and pont[i + 1]:
 				# pont : parapet arrondi et tablier de pierre
 				var up := Vector3(0, 0.85, 0)
@@ -280,9 +324,17 @@ func _effacer(id: int) -> void:
 	objets.erase(id)
 func reprendre() -> void:
 	for k in objets.keys(): _effacer(k)
+	var base: int = li.re.rues.size() / 8
 	for r in liste():
 		_brancher(r)
 		_dessiner(r)
+	# la carte a gagne des rues depuis la derniere fois : chaque arret retrouve la sienne
+	if int(pa.g.get("rues", 40704)) != base:
+		for a in pa.g.arrets:
+			if a.has("m") or a.has("gare"): continue
+			var q: Dictionary = li.re.accrocher(a.x, a.z, 25.0)
+			if q.size(): a.e = q.e; a.s = q.s
+	pa.g.rues = base
 
 func _long(c: PackedVector3Array) -> float:
 	var l := 0.0

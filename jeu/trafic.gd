@@ -87,6 +87,7 @@ func _choisir(an: int) -> void:
 	L.sort_custom(func(a, b): return a[0] > b[0])
 	L = L.slice(0, TYPES)
 	if L.is_empty(): return
+	li.jeu.monde.garer(L.map(func(q): return q[1]).filter(func(q): return li.sim.formes["a_" + q][0][8] < 2.65 and li.sim.formes["a_" + q][0][8] > 1.2))
 	while parc.size() < L.size():
 		var e := []
 		for d in 2:
@@ -134,12 +135,13 @@ func _dessiner_autos(c: Vector3, dist: float) -> void:
 		mm.buffer = tampon
 		return
 	var o := dist < 140.0
+	var oeil: Vector3 = li.jeu.cam.global_position      # la finesse se juge depuis l'oeil, pas depuis le point vise
 	var n := PackedInt32Array(); n.resize(parc.size() * 2)
 	for i in NB:
 		if v[i].t < 0: continue
 		var g := genre[i]
 		if g >= parc.size(): continue
-		var pr := 0 if o and v[i].p.distance_to(c) < 42.0 else 1
+		var pr := 0 if o and v[i].p.distance_to(oeil) < 70.0 else 1
 		var e: Array = parc[g]
 		var s := i * 16
 		var d := n[g * 2 + pr] * 16

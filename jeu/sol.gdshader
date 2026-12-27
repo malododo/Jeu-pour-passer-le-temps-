@@ -18,6 +18,23 @@ float bruit(vec2 p) {
 	vec4 h = fract(sin(vec4(dot(i, vec2(12.7, 31.1)), dot(i + vec2(1, 0), vec2(12.7, 31.1)), dot(i + vec2(0, 1), vec2(12.7, 31.1)), dot(i + vec2(1, 1), vec2(12.7, 31.1)))) * 4375.5);
 	return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
 }
+float couronnes(vec2 p) {
+	vec2 i = floor(p), f = p - i;
+	float b = 9.0, t = 0.0;
+	vec2 n = vec2(0.0);
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 g = vec2(float(x), float(y));
+		vec3 h = fract(sin(vec3(dot(i + g, vec2(12.7, 31.1)), dot(i + g, vec2(26.9, 18.3)), dot(i + g, vec2(41.3, 28.9)))) * 4375.5);
+		float r = 0.54 + 0.22 * h.z;
+		vec2 v = (f - g - 0.5 - (h.xy - 0.5) * 0.7) / r;
+		float e = dot(v, v);
+		if (e < b) { b = e; n = v; t = h.x; }
+	}
+	b = sqrt(b);
+	float a = fwidth(p.x) + fwidth(p.y);
+	float k = (1.0 - 0.40 * smoothstep(0.74, 1.0, b)) * (1.0 - 0.17 * (n.x + n.y) * step(b, 1.0)) * (0.92 + 0.16 * t);
+	return mix(k, 0.93, smoothstep(0.35, 1.0, a));
+}
 void fragment() {
 	vec3 c;
 	ROUGHNESS = 1.0;
@@ -38,6 +55,11 @@ void fragment() {
 		float d = length(VERTEX);
 		float n = bruit(mp.xz * 0.35) - 0.5;
 		float l0 = dot(c, vec3(0.3, 0.55, 0.15));
+		if (haut > 0.5) {
+			// vue de haut, une foret est faite de couronnes rondes, pas d'un aplat
+			float fo = smoothstep(1.7, 2.1, c.g / (c.r + 0.001)) * (1.0 - smoothstep(0.125, 0.165, l0)) * (1.0 - smoothstep(3200.0, 6500.0, d));
+			if (fo > 0.01) c *= mix(1.0, couronnes(mp.xz / 19.0), fo);
+		}
 		c = clamp(mix(vec3(l0), c, 1.18) * 1.16, 0.0, 1.0);
 		c *= 1.0 + 0.09 * smoothstep(-0.12, 0.12, n) * (1.0 - smoothstep(60.0, 320.0, d)) - 0.03;
 	}

@@ -67,6 +67,7 @@ func _ready() -> void:
 	for k in range(0, iv.size(), 32):
 		tuiles[cle(0, iv.decode_s32(k), iv.decode_s32(k + 4))] = [iv.decode_float(k + 8), iv.decode_float(k + 12), iv.decode_u32(k + 16), iv.decode_u32(k + 20), iv.decode_u32(k + 24), "villes-%d.mp4" % iv.decode_s32(k + 28)]
 	RenderingServer.global_shader_parameter_add("papier", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	RenderingServer.global_shader_parameter_add("nuit", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
 	mat_sol = _mat("res://sol.gdshader")
@@ -85,6 +86,13 @@ func _ready() -> void:
 		var kt := cle(0, dx.decode_s32(k), dx.decode_s32(k + 4))
 		if not deco.has(kt): deco[kt] = [null, null, null, null, null]
 		deco[kt][dx.decode_s32(k + 8)] = [dx.decode_s32(k + 12), dx.decode_s32(k + 16), dx.decode_s32(k + 20), dx.decode_s32(k + 24), dx.decode_s32(k + 28), dx.decode_float(k + 32), dx.decode_float(k + 36), "deco-%d.mp4" % dx.decode_s32(k + 40)]
+	_trouver_garees()
+	var fg := FileAccess.get_file_as_bytes("res://donnees/figes.bin")
+	var pf := 0
+	while pf < fg.size():
+		var nf := fg.decode_s32(pf + 12)
+		figes[cle(0, fg.decode_s32(pf), fg.decode_s32(pf + 4)) * 2 + fg.decode_s32(pf + 8)] = fg.slice(pf + 16, pf + 20 + nf * 8).to_int32_array()
+		pf += 20 + nf * 8
 	var m := FileAccess.get_file_as_bytes("res://donnees/monuments.bin").to_float32_array()
 	for k in range(0, m.size(), 17):
 		var t := Transform3D(Vector3(m[k + 1], m[k + 2], m[k + 3]), Vector3(m[k + 5], m[k + 6], m[k + 7]), Vector3(m[k + 9], m[k + 10], m[k + 11]), Vector3(m[k + 13], m[k + 14], m[k + 15]))
@@ -205,6 +213,14 @@ func _lire(k: int) -> void:
 	file_pretes.append(r)
 	verrou.unlock()
 
+## la couleur du sol a cet endroit : les talus des routes et des voies s'y fondent
+var peint_im: Image = null
+func teinte(x: float, z: float) -> Color:
+	if peint_im == null: return Color("8fae5d").srgb_to_linear()
+	var c := peint_im.get_pixel(clampi(int(x / 16.0), 0, 2047), clampi(int(z / 16.0), 0, 1535)).srgb_to_linear()
+	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
+	return Color(clampf(lerpf(l, c.r, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.g, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.b, 1.18) * 1.13, 0, 1), 1.0)
+
 ## --- rien ne pousse sur ce que le joueur construit ---
 var degage := {}
 func _case(x: float, z: float) -> int: return int(x / 4.0) * 8192 + int(z / 4.0)
@@ -270,12 +286,16 @@ func _poser(r: Dictionary) -> void:
 	var ms: ShaderMaterial = mat_sol.duplicate()
 	ms.set_shader_parameter("couleurs", ImageTexture.create_from_image(r.im))
 	ms.set_shader_parameter("coin", Vector3(i * tt, j * tt, tt))
-	if l >= 4:
+	if l >= 3:
 		if peinture == null:
 			var im := Image.new()
 			im.load_jpg_from_buffer(FileAccess.get_file_as_bytes("res://donnees/peinture.jpg.bin"))
 			im.generate_mipmaps()
 			peinture = ImageTexture.create_from_image(im)
+			im.clear_mipmaps()
+			im.resize(2048, 1536, Image.INTERPOLATE_BILINEAR)
+			im.convert(Image.FORMAT_RGB8)
+			peint_im = im
 		ms.set_shader_parameter("peinture", peinture)
 		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms
@@ -623,7 +643,13 @@ func _lire_deco(k: int, n: int) -> void:
 	var ni: int = t[4]
 	var bo := AABB(Vector3(-60, t[5] - 1, -60), Vector3(376, t[6] - t[5] + 2, 376))
 	var s = null
+	var te := _pres_terrain(k)
+	var tx := ((k / 1000) % 1000) * 256.0; var tz := (k % 1000) * 256.0
 	if n >= 4:
+		if te.size():
+			var o := PackedByteArray()
+			for p in range(0, b.size(), 20): if not _dedans(te, b.decode_float(p + 4) + tx, b.decode_float(p + 12) + tz): o.append_array(b.slice(p, p + 20))
+			b = o
 		if degage.size():
 			var o := PackedByteArray()
 			var ox := ((k / 1000) % 1000) * 256.0; var oz := (k % 1000) * 256.0
@@ -632,6 +658,35 @@ func _lire_deco(k: int, n: int) -> void:
 		s = _assembler(b, n == 5)
 	elif n < 2:
 		s = {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20, nv * 20 + (ni * 2 if nv <= 65536 else ni * 4)), "index_count": ni, "aabb": bo}
+		# les vehicules figes de l'ancien jeu : retires de la chaussee (liste calculee par atelier/figes.py)
+		var fi = figes.get(k * 2 + n)
+		if fi != null and fi[0] == nv:      # le decor a-t-il change depuis le calcul ?
+			var ib: PackedByteArray = s.index_data
+			var g := 6 if nv <= 65536 else 12
+			var o := PackedByteArray()
+			var der := 0
+			for q in range(1, fi.size(), 2):
+				o.append_array(ib.slice(der * g, fi[q] * g))
+				der = fi[q] + fi[q + 1]
+			o.append_array(ib.slice(der * g, ni / 3 * g))
+			if o.is_empty(): o = ib.slice(0, g)
+			s.index_data = o
+			s.index_count = o.size() / (g / 3)
+			ni = s.index_count
+		if te.size():
+			var ib: PackedByteArray = s.index_data
+			var o := PackedByteArray()
+			var g := 2 if nv <= 65536 else 4
+			for p in range(0, ni * g, 3 * g):
+				var hors := true
+				var i0 := ib.decode_u16(p) if g == 2 else ib.decode_u32(p)
+				var i1 := ib.decode_u16(p + g) if g == 2 else ib.decode_u32(p + g)
+				var i2 := ib.decode_u16(p + 2 * g) if g == 2 else ib.decode_u32(p + 2 * g)
+				hors = not _dedans(te, (b.decode_float(i0 * 12) + b.decode_float(i1 * 12) + b.decode_float(i2 * 12)) / 3.0 + tx, (b.decode_float(i0 * 12 + 8) + b.decode_float(i1 * 12 + 8) + b.decode_float(i2 * 12 + 8)) / 3.0 + tz)
+				if hors: o.append_array(ib.slice(p, p + 3 * g))
+			if o.is_empty(): o = ib.slice(0, 3 * g)
+			s.index_data = o
+			s.index_count = o.size() / g
 	else:
 		# pieces repetees : [forme, nombre, places et teintes]
 		s = [bo.grow(16)]
@@ -642,12 +697,65 @@ func _lire_deco(k: int, n: int) -> void:
 			if degage.size():
 				fl = _sans_arbres(fl, k)
 				c = fl.size() / 16
+			if te.size():
+				var o := PackedFloat32Array()
+				for i in range(0, fl.size(), 16): if not _dedans(te, fl[i + 3] + tx, fl[i + 11] + tz): o.append_array(fl.slice(i, i + 16))
+				fl = o
+				c = fl.size() / 16
+			if GAREES.has(b.decode_s32(p)):
+				# les rues sont lues au demarrage dans un autre fil
+				var att := 0
+				while att < 300 and (rues_fixes == null or not rues_fixes.pret): OS.delay_msec(20); att += 1
+				fl = _garees(fl, k)
+				c = fl.size() / 16
 			if c: s.append([b.decode_s32(p), c, fl])
 			c = b.decode_s32(p + 4)
 			p += 8 + c * 64
 	verrou.lock()
 	deco_file.append([k, n, s])
 	verrou.unlock()
+
+## le decor d'origine montrait deja les usines et les fermes : rien d'autre ne reste sur leur terrain, sinon on voit double
+var figes := {}           # tuile et finesse -> [premier triangle, nombre, ...]
+var terrains := []          # [x, z, cos, sin] de chaque industrie
+func liberer_terrains(L: Array) -> void:
+	for d in L: terrains.append([float(d.x), float(d.z), cos(float(d.ry)), sin(float(d.ry))])
+	for c in monu: monu[c] = monu[c].filter(func(m): return not _dedans(terrains, m.t.origin.x, m.t.origin.z, 8.0))
+func _pres_terrain(k: int) -> Array:
+	var x := ((k / 1000) % 1000) * 256.0 + 128.0; var z := (k % 1000) * 256.0 + 128.0
+	return terrains.filter(func(t): return absf(t[0] - x) < 215.0 and absf(t[1] - z) < 215.0)
+func _dedans(T: Array, x: float, z: float, m := 1.5) -> bool:
+	for t in T:
+		var dx: float = x - t[0]; var dz: float = z - t[1]
+		if absf(dx * t[2] - dz * t[3]) < 55.0 + m and absf(dx * t[3] + dz * t[2]) < 47.0 + m: return true
+	return false
+
+## les autos garees du decor : jamais dans la voie ou roule la circulation, toujours de leur epoque, et solides
+var GAREES := {}           # forme -> rang ; reconnues a leur taille, car les numeros changent a chaque fabrication du decor
+func _trouver_garees() -> void:
+	formes_t = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes.json"))
+	for i in formes_t.size():
+		var b: Array = formes_t[i][0] if formes_t[i][0] is Array else formes_t[i][1]
+		var lo: float = b[8] - b[5]; var la: float = b[10] - b[7]
+		if b[6] > -0.03 and b[6] < 0.015 and b[4] > 300 and lo > 2.4 and lo < 6.4 and la > 1.6 and la < 2.9 and b[9] > 1.3 and b[9] < 4.1: GAREES[i] = GAREES.size()
+var rues_fixes = null       # les rues d'origine, lisibles depuis les fils
+var garage := []            # modeles de l'annee
+func _garees(fl: PackedFloat32Array, k: int) -> PackedFloat32Array:
+	if rues_fixes == null or not rues_fixes.pret: return PackedFloat32Array()
+	var o := PackedFloat32Array()
+	var ox := ((k / 1000) % 1000) * 256.0; var oz := (k % 1000) * 256.0
+	for i in range(0, fl.size(), 16):
+		if rues_fixes.garable(fl[i + 3] + ox, fl[i + 11] + oz): o.append_array(fl.slice(i, i + 16))
+	return o
+func _garee(i: int, d: int) -> RID:
+	var li: Node = get_parent().li
+	if garage.is_empty() or li == null: return _forme(i, d)
+	return li._forme("a_" + garage[GAREES[i] % garage.size()], d)
+## l'annee a change : les autos garees aussi
+func garer(L: Array) -> void:
+	if L == garage: return
+	garage = L
+	for q in deco_pret.keys(): if q % 8 == 2 and deco_pret[q] is Array: _oter_deco(q)
 
 var formes_t := []
 var formes_m := {}
@@ -737,8 +845,8 @@ func _poser_deco(r: Array) -> void:
 		var e: Array = r[2][g]
 		var mm := RenderingServer.multimesh_create()
 		RenderingServer.multimesh_allocate_data(mm, e[1], RenderingServer.MULTIMESH_TRANSFORM_3D, false, true)
-		var pr := _forme(e[0], 0)
-		var lo := _forme(e[0], 1)
+		var pr := _garee(e[0], 0) if GAREES.has(e[0]) else _forme(e[0], 0)
+		var lo := _garee(e[0], 1) if GAREES.has(e[0]) else _forme(e[0], 1)
 		RenderingServer.multimesh_set_mesh(mm, lo if lo.is_valid() else pr)
 		RenderingServer.multimesh_set_buffer(mm, e[2])
 		RenderingServer.multimesh_set_custom_aabb(mm, r[2][0])
@@ -918,6 +1026,24 @@ func _corps(d: Dictionary) -> void:
 			PhysicsServer3D.body_add_shape(c, b, Transform3D(Basis(Vector3.UP, bo[k + 3]), Vector3(bo[k], bo[k + 1], bo[k + 2])))
 			d.fo.append(b)
 			hit.arbres += 1
+	# les autos garees arretent aussi
+	var ga = deco[kd][2] if d.l == 0 and deco.has(kd) else null
+	if ga != null:
+		var f := FileAccess.open(gros[ga[7]], FileAccess.READ)
+		f.seek(ga[0])
+		var b := f.get_buffer(ga[1]).decompress(ga[2], FileAccess.COMPRESSION_DEFLATE)
+		var p := 0
+		for g in ga[3]:
+			var n := b.decode_s32(p + 4)
+			if GAREES.has(b.decode_s32(p)):
+				var fl := _garees(b.slice(p + 8, p + 8 + n * 64).to_float32_array(), kd)
+				for k in range(0, fl.size(), 16):
+					var bx := PhysicsServer3D.box_shape_create()
+					PhysicsServer3D.shape_set_data(bx, Vector3(1.95, 0.7, 0.88))
+					PhysicsServer3D.body_add_shape(c, bx, Transform3D(Basis(Vector3(fl[k], fl[k + 4], fl[k + 8]).normalized(), Vector3(fl[k + 1], fl[k + 5], fl[k + 9]).normalized(), Vector3(fl[k + 2], fl[k + 6], fl[k + 10]).normalized()), Vector3(fl[k + 3], fl[k + 7] + 0.75, fl[k + 11])))
+					d.fo.append(bx)
+					hit.autos = hit.get("autos", 0) + 1
+			p += 8 + n * 64
 	for e in (4 if solides == null else 0):
 		var a: PackedFloat32Array = d.ar[e]
 		for k in range(0, a.size(), 16):

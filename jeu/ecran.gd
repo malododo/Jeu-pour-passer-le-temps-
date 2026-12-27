@@ -107,9 +107,20 @@ func _draw() -> void:
 	var H := size.y
 	# de loin, les plaques des villes passent par-dessus les arrets
 	var tard: bool = jeu.dist > 1800.0
+	if plan == null:
+		plan = load("res://plan.gd").new()
+		plan.jeu = jeu
+		plan.ui = self
+	var sur: bool = plan.actif()
+	if sur != plan_vu:
+		plan_vu = sur
+		for k in jeu.li.traces: jeu.li.traces[k].visible = not sur
+	if sur:
+		noms.clear()
+		plan.dessiner()
 	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and not tard: _villes()
-	if jeu.mode == "carte" and jeu.partie.en_jeu: _reseau()
-	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and tard: _villes()
+	if jeu.mode == "carte" and jeu.partie.en_jeu and not sur: _reseau()
+	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and tard and not sur: _villes()
 	if not jeu.partie.reglage("cpt", true) and jeu.mode == "carte": return
 	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
 	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
@@ -120,7 +131,7 @@ func _draw() -> void:
 	elif jeu.mode == "attente":
 		_boite(Rect2(L / 2 - 120, H / 2 - 24, 240, 48), VERT, 12, ENCRE, 2)
 		_txt(Vector2(L / 2, H / 2), "Préparation du quartier…", 16, CREME, true)
-	elif jeu.auto:
+	elif jeu.auto and jeu.mode == "auto":
 		_auto(L, H)
 
 func _auto(L: float, H: float) -> void:
@@ -134,6 +145,12 @@ func _auto(L: float, H: float) -> void:
 	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
 	draw_circle(Vector2(L - 38, 27), 4, CREME, true, -1, true)
 	_mini_carte(Vector2(60, 98), 44.0)
+	if jeu.ai and is_instance_valid(jeu.ai) and jeu.ai.guide.size():
+		# ou l'on va, et combien il reste
+		var tg: String = "%s, %s" % [jeu.ai.g_nom, jeu.poste.loin(jeu.ai.g_reste)] if jeu.ai.g_nom else jeu.poste.loin(jeu.ai.g_reste)
+		var lg := police.get_string_size(tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 24
+		_boite(Rect2(112, 84, lg, 28), Color("e0552b"), 14, ENCRE, 2)
+		_txt(Vector2(112 + lg * 0.5, 98), tg, 13, CREME, true)
 	# volant : il vient sous le pouce ; relache, il reprend sa place
 	var c := Vector2(112, H - 104)
 	var pris := false
@@ -245,10 +262,10 @@ func _mini_carte(c: Vector2, ra: float) -> void:
 		co.append(Color.WHITE)
 	draw_polygon(pg, co, uv, ai.fond)
 	var r := ra - 1.5
-	for t in 2:
-		for q in L:
+	for t in 3:
+		for q in (L if t < 2 else ai.trait_guide()):
 			var w: float = maxf(2.2, q[1] * 2.0 * k) + (2.0 if t == 0 else 0.0)
-			var coul := Color("8d8674") if t == 0 else CREME
+			var coul := Color("8d8674") if t == 0 else CREME if t == 1 else Color("e0552b")
 			var m := PackedVector2Array()
 			var av := Vector2.ZERO; var dedans := false
 			for i in q[0].size():
@@ -413,6 +430,11 @@ func _villes() -> void:
 	var c: Camera3D = jeu.cam
 	var pris := []
 	noms.clear()
+	var ronds := []
+	if jeu.partie.en_jeu and jeu.papier < 0.5 and jeu.dist < 5000.0:
+		for a in jeu.li.tous():
+			var w := Vector3(a.x, a.y, a.z)
+			if not c.is_position_behind(w): ronds.append(c.unproject_position(w))
 	var n := 0
 	var tmax := 0 if jeu.dist > 15000 else 1 if jeu.dist > 6500 else 2 if jeu.dist > 2500 else 3
 	for q in jeu.monde.infos.villes:
@@ -424,9 +446,17 @@ func _villes() -> void:
 		if not Rect2(0, 60, size.x, size.y - 120).has_point(e): continue
 		var t := 15 if ti == 0 else 13 if ti == 1 else 11
 		var ln := police.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, t).x
-		var h_: String = "%s hab." % P.nb(jeu.panneaux.hab.get(q[0], 0)) if jeu.papier < 0.5 and jeu.dist < 1800.0 else ""
+		var h_: String = "%s hab." % P.nb(jeu.panneaux.habitants_nom(q[0])) if jeu.papier < 0.5 and jeu.dist < 1800.0 else ""
 		var l := ln + 18 + (fine.get_string_size(h_, HORIZONTAL_ALIGNMENT_LEFT, -1, t - 1).x + 6 if h_ else 0.0)
 		var r := Rect2(e - Vector2(l / 2, t * 0.8), Vector2(l, t * 1.6))
+		# un nom ne couvre jamais un arret : il monte juste au-dessus
+		if jeu.papier < 0.5 and jeu.dist < 5000.0 and jeu.partie.en_jeu:
+			for tour in 4:
+				var haut_ := 0.0
+				for s: Vector2 in ronds: if r.grow(9).has_point(s): haut_ = maxf(haut_, r.end.y - s.y + 11.0)
+				if haut_ <= 0.0: break
+				r.position.y -= haut_; e.y -= haut_
+			if r.position.y < 56.0: continue
 		var gene := false
 		for o in pris:
 			if o.intersects(r): gene = true; break
@@ -453,8 +483,11 @@ func _a(n: String) -> String:
 	if n.begins_with("Les "): return "aux " + n.substr(4)
 	return "à " + n
 
+var plan: RefCounted = null
+var plan_vu := false
 var noms := []
 func toucher(p: Vector2) -> void:
+	if plan_vu and plan.toucher(p): return
 	for q in noms:
 		if q[0].has_point(p):
 			jeu.aller(q[1])

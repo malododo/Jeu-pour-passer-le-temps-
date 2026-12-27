@@ -103,6 +103,30 @@ func fait(c: int, i: int) -> bool:
 		72: return g.voyageurs >= 60000
 	return false
 
+## le but le plus proche, avec ce qu'il manque : [texte, part faite]
+func but_proche() -> Array:
+	var g: Dictionary = pa.g
+	var B := []
+	if g.mode == "histoire" and int(g.chapitre) < pa.CHAPITRES.size():
+		var f: Dictionary = g.objectifs.get(str(g.chapitre), {})
+		for i in 3:
+			if f.has(str(i)): continue
+			var c: int = int(g.chapitre) * 10 + i
+			var q: Array = {1: [g.voyageurs, 400, "voyageurs"], 42: [g.voyageurs, 20000, "voyageurs"], 72: [g.voyageurs, 60000, "voyageurs"], 21: [g.vehicules.size(), 8, "véhicules"], 51: [g.vehicules.size(), 15, "véhicules"], 22: [nb_villes(), 8, "villes à desservir"], 32: [nb_villes(), 10, "villes à desservir"], 52: [nb_villes(), 15, "villes à desservir"], 71: [nb_villes(), 20, "villes à desservir"], 2: [g.lignes.size(), 2, "lignes"]}.get(c, [])
+			if q.size(): B.append(["Encore %s %s" % [preload("res://pieces.gd").nb(maxf(1.0, q[1] - q[0])), q[2] if q[1] - q[0] > 1 else {"voyageurs": "voyageur", "véhicules": "véhicule", "villes à desservir": "ville à desservir", "lignes": "ligne"}.get(q[2], q[2])], q[0] / float(q[1])])
+			else: B.append([pa.CHAPITRES[g.chapitre][4][i], 0.0])
+	for m in g.get("missions", []):
+		if m.e != "on": continue
+		var a: float = li.vie.avancee(m)
+		if m.has("n"): B.append(["Encore %s %s" % [preload("res://pieces.gd").nb(maxf(1.0, m.n - m.fait)), "voyageurs" if m.t == "voyageurs" else "t à livrer"], a])
+		elif a > 0.0: B.append([li.vie.texte(m), a])
+	if int(g.niveau) < pa.NIVEAUX.size():
+		var n: Array = pa.NIVEAUX[int(g.niveau)]; var o: Array = pa.NIVEAUX[int(g.niveau) - 1]
+		B.append(["Niveau %d : %s" % [int(g.niveau) + 1, n[3]], clampf((g.xp - o[1]) / float(n[1] - o[1]), 0.0, 1.0)])
+	if B.is_empty(): return []
+	B.sort_custom(func(a, b): return a[1] > b[1])
+	return B[0]
+
 func chapitre_de(an: int) -> int:
 	var i := 0
 	for k in pa.CHAPITRES.size(): if an >= pa.CHAPITRES[k][0]: i = k
@@ -122,6 +146,7 @@ func juger() -> void:
 		f.fin = pa.g.mois
 		var p := 60000.0 + i * 140000.0
 		pa.gagner(p, "mis")
+		pa.exper(1000.0, "Chapitres terminés")
 		pa.notifier("Chapitre réussi : %s ! Prime de %s" % [c[1], P.eur(p)], "bon")
 		jeu.sons.jouer("fanfare")
 	pa.g.objectifs[str(i)] = f

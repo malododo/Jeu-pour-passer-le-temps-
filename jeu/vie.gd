@@ -76,6 +76,7 @@ func texte(m: Dictionary) -> String:
 		"relier": return "Relier %s et %s%s" % [nv(m.a), nv(m.b), " par le train" if m.fer else ""]
 		"livrer": return "Livrer %s t %s %s" % [P.nb(m.n), P.de(li.sim.cargo[m.c].n.to_lower()), li.ind.phrase(li.ind.L[m.ind], true)]
 		"voyageurs": return "Transporter %s voyageurs depuis %s" % [P.nb(m.n), nv(m.ville)]
+		"contrat": return "Contrat %s : un bus toutes les %d minutes pendant %d ans" % [P.a_(nv(m.ville)), m.att, m.duree / 12]
 		"desservir": return "Desservir " + li.ind.phrase(li.ind.L[m.ind])
 	return "Construire une gare de 4 voies " + P.a_(nv(m.ville))
 
@@ -90,6 +91,7 @@ func couvre(a: int, b: int, fer: bool) -> bool:
 func avancee(m: Dictionary) -> float:
 	match m.t:
 		"livrer", "voyageurs": return minf(1.0, m.fait / m.n)
+		"contrat": return minf(1.0, m.get("tenu", 0) / float(m.duree))
 		"relier": return 1.0 if couvre(m.a, m.b, m.fer) else 0.0
 		"desservir": return 1.0 if li.tous().any(func(a): return a.servi and Vector2(a.x - li.ind.L[m.ind].x, a.z - li.ind.L[m.ind].z).length() < 270.0) else 0.0
 	return 1.0 if pa.g.gares.any(func(g): return int(g.n) >= 4 and _dans(g, m.ville)) else 0.0
@@ -103,7 +105,7 @@ func livre(a: Dictionary, c: String, q: float) -> void:
 func _nouvelle() -> Dictionary:
 	var lv: int = pa.g.niveau
 	var n: int = li.villes.size()
-	var t: String = (["relier", "voyageurs", "relier"] if lv < 2 else ["relier", "relier", "voyageurs"] if lv < 3 else ["relier", "livrer", "livrer", "voyageurs", "desservir", "gare"]).pick_random()
+	var t: String = (["relier", "voyageurs", "relier"] if lv < 2 else ["relier", "contrat", "voyageurs"] if lv < 4 else ["relier", "livrer", "livrer", "voyageurs", "desservir", "gare", "contrat"]).pick_random()
 	var m := {"t": t, "e": "offre", "fait": 0.0}
 	match t:
 		"relier":
@@ -119,6 +121,13 @@ func _nouvelle() -> Dictionary:
 			var q: Array = C.slice(0, 5).pick_random()
 			var fer: bool = lv >= 2 and q[0] > 2500.0
 			m.merge({"a": a, "b": q[1], "fer": fer, "prime": roundf((60.0 if fer else 15.0) * q[0] / 1000.0) * 1000.0 + 20000.0, "mois": 48 if fer else 30})
+		"contrat":
+			# une ville deja servie demande un service regulier
+			var C := servies().keys()
+			if C.is_empty(): return {}
+			var k: int = C.pick_random()
+			var at: int = [6, 8, 10, 12].pick_random()
+			m.merge({"ville": k, "att": at, "duree": 60, "prime": 30000.0 + li.pop[k] * 2.0 + (14 - at) * 6000.0, "mois": 72})
 		"voyageurs":
 			var k := r.randi() % n
 			var q := roundf(li.pop[k] * (0.25 if lv < 2 else 0.6) / 50.0) * 50.0 + 200.0
@@ -150,12 +159,25 @@ func accepter(m: Dictionary) -> void:
 func _missions() -> void:
 	var g: Dictionary = pa.g
 	for m in g.missions:
+		if m.e == "on" and m.t == "contrat":
+			# tenu mois par mois : trois mois de retard sont pardonnes, le dixieme casse le contrat
+			var bon: bool = g.lignes.any(func(l): return l.arrets.any(func(i): return _dans(li.arret(i), m.ville)) and li.rythme(l).att <= m.att)
+			if bon: m.tenu = int(m.get("tenu", 0)) + 1
+			else: m.rate = int(m.get("rate", 0)) + 1
+			if int(m.get("rate", 0)) >= 10:
+				m.e = "ko"
+				var pe := roundf(m.prime * 0.3 / 1000.0) * 1000.0
+				pa.payer(pe, "other")
+				li.ges.bouger_rep(m.ville, -18.0)
+				pa.notifier("Contrat rompu %s : pénalité de %s" % [P.a_(nv(m.ville)), P.eur(pe)], "mal")
+				continue
 		if m.e == "on":
 			if avancee(m) >= 1.0:
 				m.e = "ok"
 				g.reussies = int(g.reussies) + 1
 				pa.gagner(m.prime, "mis")
-				g.xp += m.prime * 0.5
+				pa.exper(clampf(100.0 + m.prime / 1000.0, 100.0, 300.0), "Missions réussies")
+				if m.has("ville"): li.ges.bouger_rep(m.ville, 10.0)
 				pa.notifier("Mission réussie : %s, + %s" % [texte(m), P.eur(m.prime)], "bon")
 			elif int(g.mois) >= m.fin:
 				m.e = "ko"
@@ -212,9 +234,8 @@ func _evenements() -> void:
 		"bain": tx = "La mode est aux bains de mer : la Côte d’Azur attire 60 % de voyageurs en plus cet été."
 		"jo": tx = "Les Jeux olympiques se tiennent à Paris : voyageurs ×2,5 vers la capitale."
 		"subv", "record":
-			var s := roundf(((30000.0 + int(g.niveau) ** 2 * 40000.0) if k == "subv" else 50000.0 + g.niveau * 60000.0) / 1000.0) * 1000.0
+			var s := roundf(((30000.0 + int(g.niveau) ** 2 * 2500.0) if k == "subv" else 50000.0 + g.niveau * 15000.0) / 1000.0) * 1000.0
 			pa.gagner(s, "event")
-			g.xp -= s
 			tx = ("Subvention de l’État pour les transports : + %s." if k == "subv" else "Un de tes trains bat un record de vitesse ! Prime de %s.") % P.eur(s)
 	e.x = tx
 	if e.fin > mo: g.evenements.append(e)
@@ -322,7 +343,19 @@ func mois() -> void:
 	_missions()
 	_evenements()
 	_aides()
-	if g.emprunt > 0.0: pa.payer(g.emprunt * 0.05 / 12.0 * li.ech_mois, "loan")
+	# une ville reliee, une ligne a l'heure
+	if not g.has("xpv"): g.xpv = {}
+	for v in servies():
+		if not g.xpv.has(nv(v)):
+			g.xpv[nv(v)] = 1
+			pa.exper(60.0, "Villes reliées")
+	var nl := 0
+	for l in g.lignes:
+		if nl >= 10: break
+		if li.vehicules_de(l.id).is_empty() or li.rythme(l).att > 20.0: continue
+		if li.vehicules_de(l.id).any(func(w): return String(li.vif.get(w.id, {}).get("msg", "")) != ""): continue
+		nl += 1
+	pa.exper(nl * 5.0, "Lignes à l’heure")
 	while int(g.obj) < OBJ.size() and _fait(g.obj):
 		pa.gagner(OBJ[g.obj][1], "mis")
 		pa.notifier("Objectif atteint : %s, + %s" % [OBJ[g.obj][0], P.eur(OBJ[g.obj][1])], "bon")

@@ -12,10 +12,101 @@ var garde := 0.0
 
 func niveau() -> String: return jeu.partie.reglage("aide", "normal")
 
+## --- le trajet a suivre : trait orange sur la petite carte, fleches posees sur la route ---
+var guide := PackedVector3Array()
+var g_cum := PackedFloat32Array()
+var g_i := 0
+var g_nom := ""
+var g_but := Vector3.ZERO
+var g_reste := 0.0
+var fleches: MeshInstance3D
+func tracer(p: Vector3, n: String) -> bool:
+	var re: RefCounted = jeu.li.re
+	var o := auto.global_position
+	var a: Dictionary = re.accrocher(o.x, o.z, 120.0)
+	var b := {}
+	for r: float in [60.0, 200.0, 600.0, 1600.0]:
+		b = re.accrocher(p.x, p.z, r)
+		if b.size(): break
+	if a.is_empty() or b.is_empty(): return false
+	var c: PackedVector3Array = re.chemin({"e": a.e, "s": a.s}, {"e": b.e, "s": b.s})
+	if c.size() < 2: return false
+	guide = c
+	g_cum = PackedFloat32Array([0.0])
+	for i in range(1, c.size()): g_cum.append(g_cum[i - 1] + c[i].distance_to(c[i - 1]))
+	g_i = 0; g_nom = n; g_but = p
+	g_reste = g_cum[g_cum.size() - 1]
+	_poser_fleches()
+	return true
+func lacher() -> void:
+	guide = PackedVector3Array()
+	if fleches: fleches.queue_free(); fleches = null
+func trait_guide() -> Array:
+	if guide.is_empty(): return []
+	var o := PackedVector2Array()
+	for i in range(maxi(0, g_i - 3), mini(guide.size(), g_i + 90)):
+		o.append(Vector2(guide[i].x, guide[i].z))
+		if g_cum[i] - g_cum[g_i] > RAY * 1.6: break
+	return [[o, 2.6]]
+func _suivre(p: Vector3) -> void:
+	# ou en est-on ? on ne cherche que devant, et un peu derriere
+	var bd := 1e9; var bi := g_i
+	for i in range(maxi(0, g_i - 4), mini(guide.size(), g_i + 40)):
+		var d := Vector2(guide[i].x - p.x, guide[i].z - p.z).length()
+		if d < bd: bd = d; bi = i
+	g_i = bi
+	g_reste = g_cum[g_cum.size() - 1] - g_cum[g_i]
+	if g_reste < 28.0 and bd < 30.0:
+		var n := g_nom
+		lacher()
+		jeu.dire("Tu es arrivé" + (" : " + n if n else ""), "bon")
+		return
+	if bd > 70.0:
+		# sorti du trajet : on en cherche un autre
+		if not tracer(g_but, g_nom): lacher()
+		return
+	_poser_fleches()
+func _poser_fleches() -> void:
+	if fleches == null:
+		fleches = MeshInstance3D.new()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color("e0552b")
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.no_depth_test = false
+		m.render_priority = 1
+		fleches.material_override = m
+		fleches.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fleches.top_level = true
+		jeu.add_child(fleches)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 0
+	var pas := 11.0
+	var s: float = ceilf((g_cum[g_i] + 9.0) / pas) * pas
+	var i := g_i
+	while n < 9 and s < g_cum[g_cum.size() - 1] - 3.0:
+		while i < guide.size() - 2 and g_cum[i + 1] < s: i += 1
+		var t := (s - g_cum[i]) / maxf(0.01, g_cum[i + 1] - g_cum[i])
+		var d := (guide[i + 1] - guide[i]).normalized()
+		var c := d.cross(Vector3.UP).normalized()
+		var o := guide[i].lerp(guide[i + 1], t) + c * 1.75 + Vector3(0, 0.09, 0)
+		# un chevron epais aux bouts ronds
+		var A := o - d * 0.55 - c * 0.85; var B := o + d * 0.35; var C := o - d * 0.55 + c * 0.85
+		var e := d * 0.55
+		for q in [A, A + e, B + e, A, B + e, B, B, B + e, C + e, B, C + e, C]: st.add_vertex(q)
+		for b in [A + e * 0.5, C + e * 0.5, B + e * 0.5]:
+			for k in 10: st.add_vertex(b); st.add_vertex(b + (d * cos(k * TAU / 10.0) + c * sin(k * TAU / 10.0)) * 0.275); st.add_vertex(b + (d * cos((k + 1) * TAU / 10.0) + c * sin((k + 1) * TAU / 10.0)) * 0.275)
+		s += pas
+		n += 1
+	fleches.mesh = st.commit() if n else null
+func _exit_tree() -> void: if fleches and is_instance_valid(fleches): fleches.queue_free()
+
 func _physics_process(_dt: float) -> void:
 	if auto == null or jeu.mode != "auto": return
 	tic += 1
 	var p := auto.global_position
+	if tic % 12 == 0 and guide.size(): _suivre(p)
 	if tic % 5 == 0 and jeu.li.re.pret: ici = jeu.li.re.accrocher(p.x, p.z, 16.0)
 	if tic % 20 == 0: _sol()
 	garde = 0.0; freinee = 0.0

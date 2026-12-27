@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode specular_disabled, diffuse_lambert_wrap, cull_back;
+global uniform float nuit;
 varying vec2 uvv;
 varying flat vec4 coul;
 void vertex() {
@@ -19,6 +20,7 @@ vec3 chaud(vec3 c) {
 void fragment() {
 	vec3 c = pow(coul.rgb, vec3(2.2));
 	ROUGHNESS = 1.0;
+	float lum = 0.0;
 	if (coul.a > 0.9 && uvv.x > -1.0) {
 		float d = length(VERTEX);
 		float v = 1.0 - smoothstep(500.0, 1100.0, d);
@@ -31,7 +33,13 @@ void fragment() {
 			c = mix(c, volet, v * (1.0 - smoothstep(-e, e, g)) * (1.0 - smoothstep(0.0, 1.0, e * 1.6)));
 			c = mix(c, vec3(0.80, 0.78, 0.72), v * (1.0 - smoothstep(-e, e, f - 0.03)) * (1.0 - smoothstep(0.2, 1.0, e)));
 			c = mix(c, vec3(0.10, 0.17, 0.24), v * (1.0 - smoothstep(-e, e, f)));
+			// le soir, une fenetre sur trois s'allume
+			if (nuit > 0.05) {
+				float h = fract(sin(dot(floor(uvv) + coul.rg * 91.0, vec2(12.9898, 78.233))) * 43758.5453);
+				lum = v * (1.0 - smoothstep(-e, e, f)) * step(0.66, h) * smoothstep(0.15, 0.7, nuit + h * 0.25);
+			}
 		}
 	}
 	ALBEDO = chaud(c);
+	EMISSION = vec3(1.0, 0.66, 0.26) * lum * 1.1;
 }

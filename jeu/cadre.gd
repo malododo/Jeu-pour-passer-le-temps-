@@ -132,9 +132,24 @@ func montrer(id: String, titre: String, sous: String, L: Array, opt := {}) -> vo
 		pi.add_child(o.pied)
 		v2.add_child(pi)
 	boite.add_child(v2)
+	if gros_texte > 1.0:
+		# le cadre ne s'elargit jamais : on prend le plus grand texte qui tient dedans
+		var lm: float = (o.grand[0] if gr else o.get("large", 240.0)) - 4.0
+		var base := {}
+		for f: float in [gros_texte, 1.0 + (gros_texte - 1.0) * 0.7, 1.0 + (gros_texte - 1.0) * 0.4, 1.0]:
+			_grossir(v2, f, base)
+			if v2.get_combined_minimum_size().x <= lm: break
 	_placer()
 	if not tout.minimum_size_changed.is_connected(_placer): tout.minimum_size_changed.connect(_placer)
 	if garde: _remonter.call_deferred(garde)
+
+## la taille du texte choisie dans les reglages : le cadre garde sa largeur, le texte se coupe ou passe a la ligne
+var gros_texte := 1.0
+func _grossir(n: Node, f: float, base: Dictionary) -> void:
+	if n is Label or n is Button:
+		if not base.has(n): base[n] = n.get_theme_font_size("font_size")
+		n.add_theme_font_size_override("font_size", roundi(base[n] * f))
+	for c in n.get_children(): _grossir(c, f, base)
 
 func _remonter(v: int) -> void:
 	await get_tree().process_frame

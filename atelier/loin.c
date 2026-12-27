@@ -10,7 +10,7 @@
 typedef float f; typedef uint8_t u8; typedef uint32_t u32;
 #define LX 32768
 #define LZ 24576
-#define N 128
+static int N=128;/* mailles par tuile */static float CB;/* maille de base du niveau : 2, 4, 8 m... ; N double la ou une petite route passerait entre deux mailles */
 static const char*DIR; static int NXR=2561,NZR=1761; static int16_t*REL;
 static void*lis(const char*n,long*sz){char p[500];snprintf(p,500,"%s/%s.bin",DIR,n);FILE*F=fopen(p,"rb");if(!F){fprintf(stderr,"absent %s\n",p);exit(1);}fseek(F,0,2);*sz=ftell(F);rewind(F);void*b=malloc(*sz+8);if(fread(b,1,*sz,F)!=(size_t)*sz)exit(1);fclose(F);return b;}
 static inline f cl(f v,f a,f b){return v<a?a:v>b?b:v;}
@@ -20,7 +20,7 @@ static inline f cr(f a,f b,f c,f d,f t){return b+.5f*t*(c-a+t*(2*a-5*b+4*c-d+t*(
 static inline f bs(f a,f b,f c,f d,f t){f u=1-t;return(a*u*u*u+b*(3*t*t*t-6*t*t+4)+c*(-3*t*t*t+3*t*t+3*t+1)+d*t*t*t)/6;}
 static f hb0(f x,f z);
 static int NIV;static f CE;
-static f hb(f x,f z){/* hors de France : le sol plonge sous la mer */f dx=fmaxf(fmaxf(-x,x-32000),0),dz=fmaxf(fmaxf(-z,z-22000),0),h=hb0(x,z),o=hypotf(dx,dz);if(NIV>=3&&h<14&&h>-.5f){/* vu de loin, une riviere reste un trait continu */f e=CE*.5f,m=h;for(int k=0;k<9;k++){f q=hb0(x+(k%3-1)*e,z+(k/3-1)*e);if(q<m)m=q;}if(m<-.3f)h=m;}if(o>0)h=h*(1-sst(0,140,o))-o*.05f;return h;}
+static f hb(f x,f z){/* hors de France : le sol plonge sous la mer */f dx=fmaxf(fmaxf(-x,x-32000),0),dz=fmaxf(fmaxf(-z,z-22000),0),h=hb0(x,z),o=hypotf(dx,dz);if(NIV>=3&&h<14){/* vu de loin, une riviere s'elargit en douceur : une fonction continue donne une rive lisse, sans marches */f m=h,pas=CB*.17f;for(int a=-5;a<=5;a++)for(int b=-5;b<=5;b++){if(!a&&!b)continue;f q=fmaxf(hb0(x+a*pas,z+b*pas),-1.5f)+hypotf(a,b)*pas*(2.0f/CB);if(q<m)m=q;}h+=(m-h)*(1-sst(7,14,h));}if(o>0)h=h*(1-sst(0,140,o))-o*.05f;return h;}
 static f hb0(f x,f z){f u=x/12.5f,v=z/12.5f;int i=floorf(u),j=floorf(v);u-=i;v-=j;f r[4];for(int k=0;k<4;k++)r[k]=cr(rh(i-1,j-1+k),rh(i,j-1+k),rh(i+1,j-1+k),rh(i+2,j-1+k),u);f c=cr(r[0],r[1],r[2],r[3],v);if(c>9)return c;for(int k=0;k<4;k++)r[k]=bs(rh(i-1,j-1+k),rh(i,j-1+k),rh(i+1,j-1+k),rh(i+2,j-1+k),u);f b=bs(r[0],r[1],r[2],r[3],v)-.35f*sst(4,0,fabsf(c));return b+(c-b)*sst(4,9,c);}
 /* ---------- routes : morceaux au sol assembles en longs traits ---------- */
 typedef struct{f x,z,y,w,s,r;}P; typedef struct{P*p;int n;int rg;}T;
@@ -69,11 +69,20 @@ static void routes(void){long a,b;f*R=lis("routes",&a),*Q=lis("points",&b);int n
    /* un point tous les 3 m, courbe adoucie, puis hauteur lissee : ni marche ni bosse */
    static P u[400000];int n=0;u[n++]=t[0];for(int k=1;k<m;k++){f d=hypotf(t[k].x-t[k-1].x,t[k].z-t[k-1].z);int q=ceilf(d/3);for(int j=1;j<=q;j++){f a=(f)j/q;P r;r.x=t[k-1].x+(t[k].x-t[k-1].x)*a;r.z=t[k-1].z+(t[k].z-t[k-1].z)*a;r.w=t[k-1].w+(t[k].w-t[k-1].w)*a;r.s=t[k-1].s+(t[k].s-t[k-1].s)*a;r.r=t[k-1].r>t[k].r?t[k-1].r:t[k].r;r.y=j==q?t[k].y:-999;u[n++]=r;}}
    for(int it=0;it<3;it++){P pr=u[0];for(int k=1;k<n-1;k++){P c=u[k];u[k].x=(pr.x+2*c.x+u[k+1].x)*.25f;u[k].z=(pr.z+2*c.z+u[k+1].z)*.25f;u[k].w=(pr.w+2*c.w+u[k+1].w)*.25f;u[k].s=(pr.s+2*c.s+u[k+1].s)*.25f;pr=c;}}
-   static f y[400000],y2[400000];static u8 fx[400000];for(int k=0;k<n;k++){fx[k]=u[k].y>-900;f h=hb(u[k].x,u[k].z);y[k]=fx[k]?u[k].y:h>.7f?h:.7f;}for(int it=0;it<24;it++){for(int k=0;k<n;k++)y2[k]=fx[k]||!k||k==n-1?y[k]:(y[k-1]+2*y[k]+y[k+1])*.25f;memcpy(y,y2,n*4);}for(int k=0;k<n;k++)u[k].y=y[k];
+   static f y[400000],y2[400000];static u8 fx[400000];for(int k=0;k<n;k++){fx[k]=u[k].y>-900;f h=hb(u[k].x,u[k].z);y[k]=fx[k]?u[k].y:h>.7f?h:.7f;}
+   /* la ou un pont touche la rue, la rue prend la hauteur du pont : jamais de marche */
+   {f x0=1e9f,x1=-1e9f,z0=1e9f,z1=-1e9f;for(int k=0;k<n;k++){x0=fminf(x0,u[k].x);x1=fmaxf(x1,u[k].x);z0=fminf(z0,u[k].z);z1=fmaxf(z1,u[k].z);}
+    for(int j=0;j<ND;j++)for(int e=0;e<2;e++){if(DK[j].tun)continue;P*b=&DK[j].p[e?DK[j].n-1:0];if(b->x<x0-5||b->x>x1+5||b->z<z0-5||b->z>z1+5)continue;f bd=5.5f;int bk=-1;for(int k=0;k<n;k++){f d=hypotf(u[k].x-b->x,u[k].z-b->z);if(d<bd){bd=d;bk=k;}}if(bk>=0&&!fx[bk]&&fabsf(y[bk]-b->y)<4){y[bk]=b->y;fx[bk]=1;}}}
+   for(int it=0;it<24;it++){for(int k=0;k<n;k++)y2[k]=fx[k]||!k||k==n-1?y[k]:(y[k-1]+2*y[k]+y[k+1])*.25f;memcpy(y,y2,n*4);}for(int k=0;k<n;k++)u[k].y=y[k];
    ajT(u,n,V[i].rg);}
+ /* la chaussee se prolonge de 6 m sous chaque bout de pont, en descendant : ni trottoir ni herbe en travers de l'entree */
+ {int nt=NT;for(int j=0;j<ND;j++){D*d=&DK[j];if(d->tun||d->n<2)continue;f lg=0;for(int k=1;k<d->n;k++)lg+=hypotf(d->p[k].x-d->p[k-1].x,d->p[k].z-d->p[k-1].z);if(lg<8)continue;f pl=fminf(6,lg*.4f);
+  for(int e=0;e<2;e++){int k=e?d->n-1:0,s=e?-1:1;P b=d->p[k];int touche=0;for(int i=0;i<nt&&!touche;i++){T*q=&TR[i];for(int h=0;h<q->n;h++)if(fabsf(q->p[h].x-b.x)<6&&fabsf(q->p[h].z-b.z)<6){touche=1;break;}}if(!touche)continue;
+   P v[4];v[0]=b;int m=1;f a=0;P c=b;for(k+=s;k>=0&&k<d->n&&m<4;k+=s){P z=d->p[k];f l=hypotf(z.x-c.x,z.z-c.z);while(m<4&&l>1e-4f&&a+l>=pl*m/3){f g=(pl*m/3-a)/l;P r=z;r.x=c.x+(z.x-c.x)*g;r.z=c.z+(z.z-c.z)*g;r.y=c.y+(z.y-c.y)*g-.1f*pl*m/3;v[m++]=r;}a+=l;c=z;}
+   if(m>1)ajT(v,m,3);}}}
  fprintf(stderr,"traits %d (morceaux %d), tabliers %d, noeuds %d\n",NT,nv,ND,NN);}
 /* ---------- champ des routes, par niveau de detail ---------- */
-typedef struct{f ax,az,ay,aw,as,dx,dz,dy,dw,ds,l2;int t;}Sg; static Sg*SG;static int NS;static u32*GS;static int*GI;static int GX,GZ;static f GC;static f REACH,KS;static void champ(int L){NIV=L;CE=2<<L;KS=L<2?3.2f:CE*.6f;REACH=12+CE*1.5f;GC=fmaxf(32,CE*4);GX=LX/GC+3;GZ=LZ/GC+3;free(SG);free(GS);free(GI);long c=0;for(int i=0;i<NT;i++)c+=TR[i].n;SG=malloc(c*sizeof(Sg));NS=0;
+typedef struct{f ax,az,ay,aw,as,dx,dz,dy,dw,ds,l2;int t;}Sg; static Sg*SG;static int NS;static u32*GS;static int*GI;static int GX,GZ;static f GC;static f REACH,KS;static void champ(int L){NIV=L;CB=2<<L;N=L==1||L==2?256:128;CE=CB*128/N;KS=L<2?3.2f:CB*.6f;REACH=12+CB*1.5f;GC=fmaxf(32,CB*4);GX=LX/GC+3;GZ=LZ/GC+3;free(SG);free(GS);free(GI);long c=0;for(int i=0;i<NT;i++)c+=TR[i].n;SG=malloc(c*sizeof(Sg));NS=0;
  static const f mn[7][8]={{0},{0},{0,5.4f,4.6f,4.2f,4,6,5.5f,5},{0,11.5f,0,0,0,11.5f,11.5f,11.5f},{0,0,0,0,0,23,23,23},{0,0,0,0,0,46,46,46},{0}};
  for(int i=0;i<NT;i++){int pas=L<2?1:1<<(L-1);for(int k=0;k+1<TR[i].n;k+=pas){int k2=k+pas;if(k2>TR[i].n-1)k2=TR[i].n-1;P*a=&TR[i].p[k],*b=&TR[i].p[k2];int q0=0;for(int q=k;q<=k2;q++)if(TR[i].p[q].r>q0)q0=TR[i].p[q].r;f m=mn[L][q0];if(L>=4||(L>=2&&m==0))continue;/* au-dela, les routes sont peintes */f wa=fmaxf(a->w,m),wb=fmaxf(b->w,m),sa=L<2?a->s:wa-1,sb=L<2?b->s:wb-1;Sg s={a->x,a->z,a->y,wa,sa,b->x-a->x,b->z-a->z,b->y-a->y,wb-wa,sb-sa,0,i};s.l2=s.dx*s.dx+s.dz*s.dz;SG[NS++]=s;}}
  GS=calloc(GX*GZ+1,4);for(int ps=0;ps<2;ps++){if(ps){for(int k=0;k<GX*GZ;k++)GS[k+1]+=GS[k];GI=malloc(GS[GX*GZ]*4+4);}for(int q=ps?NS-1:0;ps?q>=0:q<NS;q+=ps?-1:1){Sg*s=&SG[q];f r=fmaxf(s->aw,s->as)+REACH+1;int i0=cl((fminf(s->ax,s->ax+s->dx)-r)/GC,0,GX-1),i1=cl((fmaxf(s->ax,s->ax+s->dx)+r)/GC,0,GX-1),j0=cl((fminf(s->az,s->az+s->dz)-r)/GC,0,GZ-1),j1=cl((fmaxf(s->az,s->az+s->dz)+r)/GC,0,GZ-1);for(int j=j0;j<=j1;j++)for(int i=i0;i<=i1;i++){int k=j*GX+i;if(!ps)GS[k]++;else GI[--GS[k]]=q;}}if(!ps){}else{}}
@@ -83,18 +92,18 @@ static inline f smin(f a,f b,f k){f h=k-fabsf(a-b);return(a<b?a:b)-(h>0?h*h/(4*k
 static void sol(f x,f z,f*d,f*s,f*y){int gi=cl(x/GC,0,GX-1),gj=cl(z/GC,0,GZ-1);u32 a=GS[gj*GX+gi],b=GS[gj*GX+gi+1];f D0=REACH,S0=REACH,sw=0,sy=0;int cur=-1;f bd=0,bs=0,by=0,bu=0;
  #define FIN if(cur>=0&&bs<REACH){D0=smin(D0,bd,KS);S0=smin(S0,bs,KS);f q=cl(1-bs/12,0,1);f o=q*q/(.04f+bu*bu);sw+=o;sy+=o*by;}
  for(u32 q=a;q<b;q++){Sg*g=&SG[GI[q]];f px=x-g->ax,pz=z-g->az,t=g->l2>0?cl((px*g->dx+pz*g->dz)/g->l2,0,1):0,e=hypotf(px-g->dx*t,pz-g->dz*t),w=g->aw+g->dw*t,dd=e-w,ss=e-(g->as+g->ds*t);if(g->t!=cur){FIN cur=g->t;bd=1e9;}if(dd<bd){bd=dd;bs=ss;by=g->ay+g->dy*t;bu=e/w;}}FIN
- *d=D0;*s=S0;f h=hb(x,z);if(sw>0){f m=1-sst(.4f,10+CE*.5f,fminf(S0,D0));h=h+(sy/sw-h)*m;}*y=h;}
+ *d=D0;*s=S0;f h=hb(x,z);if(sw>0){f m=1-sst(.4f,10+CB*.5f,fminf(S0,D0));h=h+(sy/sw-h)*m;}*y=h;}
 /* ---------- grille globale d'un niveau ---------- */
 static f*GD,*GSs,*GY;static u8*AC;static int gx0,gz0,gw,gh;
 #define IX(i,j) ((long)((j)-gz0)*(gw)+((i)-gx0))
 static void grille(int L,int x0,int z0,int x1,int z1){/* en tuiles */gx0=x0*N;gz0=z0*N;gw=(x1-x0)*N+1;gh=(z1-z0)*N+1;long n=(long)gw*gh;GD=realloc(GD,n*4);GSs=realloc(GSs,n*4);GY=realloc(GY,n*4);free(AC);AC=calloc(n,1);
  #pragma omp parallel for schedule(dynamic,16)
- for(int j=0;j<gh;j++)for(int i=0;i<gw;i++){long k=(long)j*gw+i;sol((gx0+i)*CE,(gz0+j)*CE,&GD[k],&GSs[k],&GY[k]);f e=.03f*CE;if(fabsf(GD[k])<e)GD[k]=0;if(fabsf(GSs[k])<e)GSs[k]=0;if(fabsf(GY[k])<.02f)GY[k]=0;}
+ for(int j=0;j<gh;j++)for(int i=0;i<gw;i++){long k=(long)j*gw+i;sol((gx0+i)*CE,(gz0+j)*CE,&GD[k],&GSs[k],&GY[k]);f e=.03f*CB;if(fabsf(GD[k])<e)GD[k]=0;if(fabsf(GSs[k])<e)GSs[k]=0;if(fabsf(GY[k])<.02f)GY[k]=0;}
  static const f EP[6]={.12f,.55f,1.3f,3,7,15};f eps=EP[L];
  for(int s=1;s<N;s*=2){
   #pragma omp parallel for schedule(static)
-  for(int j=0;j<gh;j+=s)for(int i=0;i<gw;i+=s){int oi=(i/s)&1,oj=(j/s)&1;if(!oi&&!oj)continue;long k=(long)j*gw+i;if(AC[k])continue;f r=1.45f*s*CE;f a=fabsf(GD[k]),b=L<2&&GSs[k]<GD[k]?fabsf(GSs[k]):1e9f;int pres=a<r||b<r;if(pres&&s>4){AC[k]=1;continue;}
-   int di=oi?s:0,dj=oj?s:0;if(oi&&oj){/* diagonale de ce carre */int c=((i-s)/(2*s)+(j-s)/(2*s))&1;if(c)dj=-dj;}int a0=i-di,a1=i+di,b0=j-dj,b1=j+dj;if(a0<0||b0<0||a1>=gw||b1>=gh||b1<0||b0>=gh){if(pres)AC[k]=1;continue;}if(pres){/* le bord de route est-il droit ici ? sinon on affine */static const f ET[6]={.07f,.3f,.8f,1.6f,3.2f,6.5f};long q0=(long)b0*gw+a0,q1=(long)b1*gw+a1;if((a<r&&fabsf(GD[k]-(GD[q0]+GD[q1])*.5f)>ET[L])||(b<r&&fabsf(GSs[k]-(GSs[q0]+GSs[q1])*.5f)>ET[L])){AC[k]=1;continue;}}f y0=GY[(long)b0*gw+a0],y1=GY[(long)b1*gw+a1],y=GY[k];if((y0<0)!=(y1<0)||(y<0)!=(y0<0)){AC[k]=1;continue;}if(y<0&&y0<0&&y1<0)continue;if(fabsf(y-(y0+y1)*.5f)>eps)AC[k]=1;}
+  for(int j=0;j<gh;j+=s)for(int i=0;i<gw;i+=s){int oi=(i/s)&1,oj=(j/s)&1;if(!oi&&!oj)continue;long k=(long)j*gw+i;if(AC[k])continue;f r=1.45f*s*CE;int fin=N>128&&s==1;/* demi-maille : seulement pour le bord des petites routes */f a=fabsf(GD[k]),b=L<2&&!fin&&GSs[k]<GD[k]?fabsf(GSs[k]):1e9f;int pres=a<r||b<r;if(fin&&!pres)continue;if(pres&&s*128>4*N){AC[k]=1;continue;}
+   int di=oi?s:0,dj=oj?s:0;if(oi&&oj){/* diagonale de ce carre */int c=((i-s)/(2*s)+(j-s)/(2*s))&1;if(c)dj=-dj;}int a0=i-di,a1=i+di,b0=j-dj,b1=j+dj;if(a0<0||b0<0||a1>=gw||b1>=gh||b1<0||b0>=gh){if(pres)AC[k]=1;continue;}if(pres){/* le bord de route est-il droit ici ? sinon on affine */static const f ET[6]={.07f,.3f,.8f,1.6f,3.2f,6.5f};long q0=(long)b0*gw+a0,q1=(long)b1*gw+a1;if((a<r&&fabsf(GD[k]-(GD[q0]+GD[q1])*.5f)>(fin?L==1?.5f:1.f:ET[L]))||(b<r&&fabsf(GSs[k]-(GSs[q0]+GSs[q1])*.5f)>(fin?L==1?.8f:1.5f:ET[L]))){AC[k]=1;continue;}}if(fin)continue;f y0=GY[(long)b0*gw+a0],y1=GY[(long)b1*gw+a1],y=GY[k];if((y0<0)!=(y1<0)||(y<0)!=(y0<0)){AC[k]=1;continue;}if(y<0&&y0<0&&y1<0)continue;if(fabsf(y-(y0+y1)*.5f)>eps)AC[k]=1;}
   /* dependances */
   for(int j=0;j<gh;j+=s)for(int i=((j/s)&1)?0:s;i<gw;i+=2*s)if(AC[(long)j*gw+i]){if((i/s)&1){if(j>=s)AC[(long)(j-s)*gw+i]=1;if(j+s<gh)AC[(long)(j+s)*gw+i]=1;}else{if(i>=s)AC[(long)j*gw+i-s]=1;if(i+s<gw)AC[(long)j*gw+i+s]=1;}}
   if(s<N/2)for(int j=s;j<gh;j+=2*s)for(int i=s;i<gw;i+=2*s)if(AC[(long)j*gw+i]){for(int c=0;c<4;c++){int a=i+(c&1?s:-s),b=j+(c&2?s:-s);if(((a/(2*s))+(b/(2*s)))&1)AC[(long)b*gw+a]=1;}}}}
@@ -108,10 +117,10 @@ static void ti(M*m,int a,int b,int c){if(m->ni+3>m->ci){m->ci=m->ci?m->ci*2:1638
 static M MS;static int*HV;static int HC;typedef struct{int x,z,r,v,s;}HE;static HE*HL;static int HN;static f TX,TZ,TT;
 /* point du decoupage : position dans la tuile, champs */
 typedef struct{double x,z;f d,s,y;}Q;
-static void norm(f x,f z,f*n){f e=NIV==0?1.2f:CE*.7f,a,b,d,s;f h[4];sol(x+e,z,&d,&s,h);sol(x-e,z,&d,&s,h+1);sol(x,z+e,&d,&s,h+2);sol(x,z-e,&d,&s,h+3);a=(h[1]-h[0])/(2*e);b=(h[3]-h[2])/(2*e);f l=sqrtf(a*a+b*b+1);n[0]=a/l;n[1]=1/l;n[2]=b/l;}
+static void norm(f x,f z,f*n){f e=NIV==0?1.2f:CB*.7f,a,b,d,s;f h[4];sol(x+e,z,&d,&s,h);sol(x-e,z,&d,&s,h+1);sol(x,z+e,&d,&s,h+2);sol(x,z-e,&d,&s,h+3);a=(h[1]-h[0])/(2*e);b=(h[3]-h[2])/(2*e);f l=sqrtf(a*a+b*b+1);n[0]=a/l;n[1]=1/l;n[2]=b/l;}
 static f haus(const Q*q){return .14f*cl(-q->s/1.1f,0,1);}
 static int pt(const Q*q,int r){int a=lround(q->x*512),b=lround(q->z*512);u32 h=(a*73856093u^b*19349663u^r*83492791u)&(HC-1);for(int k=HV[h];k>=0;k=HL[k].s)if(HL[k].x==a&&HL[k].z==b&&HL[k].r==r)return HL[k].v;
- f n[3]={0,1,0},x=q->x,z=q->z,y=q->y;u32 c;if(r==3){f p=cl(-y*8,0,255);y=0;/* eau : la couleur suit la profondeur */f hh=hb(x,z);p=cl(-hh*9,0,255);c=RGB((int)p,0,0,128);}else{norm(x,z,n);if(r==0)c=RGB(0,0,0,0);else if(r==1)c=RGB(84,87,97,255);else{c=RGB(226,214,192,255);y+=haus(q);}}
+ f n[3]={0,1,0},x=q->x,z=q->z,y=q->y;u32 c;if(r==3){f p=cl(-y*8,0,255);y=0;/* eau : la couleur suit la profondeur */f hh=hb(x,z);p=cl(-hh*9,NIV>=3?34:0,255);/* de loin, une riviere etroite garde une couleur unie */c=RGB((int)p,0,0,128);}else{norm(x,z,n);if(r==0)c=RGB(0,0,0,0);else if(r==1)c=RGB(84,87,97,255);else{c=RGB(226,214,192,255);y+=haus(q);}}
  int v=vt(&MS,x-TX,y,z-TZ,n[0],n[1],n[2],c);if(HN%65536==0)HL=realloc(HL,(HN+65536)*sizeof(HE));HL[HN]=(HE){a,b,r,v,HV[h]};HV[h]=HN++;return v;}
 static void inter(const Q*a,const Q*b,int k,Q*o){/* meme calcul des deux cotes */if(a->x>b->x||(a->x==b->x&&a->z>b->z)){const Q*t=a;a=b;b=t;}f u=k==0?a->d:k==1?a->s:a->y,v=k==0?b->d:k==1?b->s:b->y;double t=(double)u/((double)u-v);o->x=a->x+(b->x-a->x)*t;o->z=a->z+(b->z-a->z)*t;o->d=a->d+(b->d-a->d)*t;o->s=a->s+(b->s-a->s)*t;o->y=a->y+(b->y-a->y)*t;if(k==0)o->d=0;else if(k==1)o->s=0;else o->y=0;}
 static int coupeP(const Q*p,int n,int k,Q*pos,int*np,Q*neg,int*nn){*np=*nn=0;for(int i=0;i<n;i++){const Q*a=&p[i],*b=&p[(i+1)%n];f u=k==0?a->d:k==1?a->s:a->y,v=k==0?b->d:k==1?b->s:b->y;if(u>=0)pos[(*np)++]=*a;if(u<=0)neg[(*nn)++]=*a;if((u>0&&v<0)||(u<0&&v>0)){Q o;inter(a,b,k,&o);pos[(*np)++]=o;neg[(*nn)++]=o;}}
@@ -172,11 +181,15 @@ static int murOk(f x,f z,f y,f ox,f oz,int moi){
  /* pas de vide derriere : pas de muret */{f d,ss,yg;sol(x+ox*1.7f,z+oz*1.7f,&d,&ss,&yg);if(y-yg<.7f)return 0;}
  /* ni la chaussee d'un autre pont */for(int j=0;j<ND;j++){D*o=&DK[j];if(j==moi||o->tun||o->n<2)continue;P*m=&o->p[o->n/2];if(fabsf(m->x-x)>400||fabsf(m->z-z)>400)continue;for(int k=0;k+1<o->n;k++){P*A=&o->p[k],*B=&o->p[k+1];f dx=B->x-A->x,dz=B->z-A->z,l2=dx*dx+dz*dz,px=x-A->x,pz=z-A->z,e=l2>0?cl((px*dx+pz*dz)/l2,0,1):0;if(fabsf(A->y-y)<2.5f&&hypotf(px-dx*e,pz-dz*e)<o->w+.12f)return 0;}}
  int gi=cl(x/GC,0,GX-1),gj=cl(z/GC,0,GZ-1);for(u32 u=GS[gj*GX+gi];u<GS[gj*GX+gi+1];u++){Sg*g=&SG[GI[u]];f px=x-g->ax,pz=z-g->az,e=g->l2>0?cl((px*g->dx+pz*g->dz)/g->l2,0,1):0;if(fabsf(g->ay+g->dy*e-y)<2.5f&&hypotf(px-g->dx*e,pz-g->dz*e)<g->aw+g->dw*e+.12f)return 0;}return 1;}
-static void ponts(M*m,int L){static const f mn[6]={0,0,4.5f,12.5f,10,11};for(int i=0;i<ND;i++){D*d=&DK[i];if(d->tun||d->n<2)continue;f w=fmaxf(d->s,mn[L]);if(L>=3&&d->p[0].r<5&&(L>3||d->w<5))continue;P*mi=&d->p[d->n/2];if(mi->x<TX||mi->x>=TX+TT||mi->z<TZ||mi->z>=TZ+TT)continue;int pas=L<2?1:L==2?3:8;f pr[4][3];f acc=0;int etait[2]={0,0};for(int k=0;k<d->n;k+=pas){int k0=k?k-1:0,k1=k<d->n-1?k+1:k;if(k+pas>=d->n&&k<d->n-1)pas=d->n-1-k>0?d->n-1-k:1;f dx=d->p[k1].x-d->p[k0].x,dz=d->p[k1].z-d->p[k0].z,l=hypotf(dx,dz)+1e-6f;dx/=l;dz/=l;f y=d->p[k].y+.03f,ex=0;if(k==0)ex=-2.5f;if(k==d->n-1)ex=2.5f;f x=d->p[k].x+dx*ex,z=d->p[k].z+dz*ex,lx=dz,lz=-dx;f q[4][3]={{x+lx*w,y,z+lz*w},{x-lx*w,y,z-lz*w},{x+lx*w,y-1,z+lz*w},{x-lx*w,y-1,z-lz*w}};
+/* borne ronde au bout d'un muret : jamais d'arete vive */
+static void borne(M*m,f x,f y,f z,f r,f h,u32 k){enum{S=10};for(int i=0;i<S;i++){f a0=i*6.2832f/S,a1=(i+1)*6.2832f/S,c0=cosf(a0),s0=sinf(a0),c1=cosf(a1),s1=sinf(a1),am=(a0+a1)/2;f A[3]={x+c0*r,y-.5f,z+s0*r},B[3]={x+c1*r,y-.5f,z+s1*r},C[3]={x+c1*r,y+h,z+s1*r},D[3]={x+c0*r,y+h,z+s0*r},n[3]={cosf(am),0,sinf(am)};bq(m,B,A,D,C,n,k);
+  f q=.72f*r,y2=y+h+r*.38f,y3=y+h+r*.55f;f E[3]={x+c1*q,y2,z+s1*q},F[3]={x+c0*q,y2,z+s0*q},T[3]={x,y3,z},n2[3]={cosf(am)*.6f,.8f,sinf(am)*.6f},n3[3]={0,1,0};bq(m,C,D,F,E,n2,k);bq(m,E,F,T,T,n3,k);}}
+static void ponts(M*m,int L){static const f mn[6]={0,0,4.5f,12.5f,10,11};for(int i=0;i<ND;i++){D*d=&DK[i];if(d->tun||d->n<2)continue;f w=fmaxf(d->s,mn[L]);if(L>=3&&d->p[0].r<5&&(L>3||d->w<5))continue;P*mi=&d->p[d->n/2];if(mi->x<TX||mi->x>=TX+TT||mi->z<TZ||mi->z>=TZ+TT)continue;int pas=L<2?1:L==2?3:8;f pr[4][3];f acc=0;int etait[2]={0,0};for(int k=0;k<d->n;k+=pas){int k0=k?k-1:0,k1=k<d->n-1?k+1:k;if(k+pas>=d->n&&k<d->n-1)pas=d->n-1-k>0?d->n-1-k:1;f dx=d->p[k1].x-d->p[k0].x,dz=d->p[k1].z-d->p[k0].z,l=hypotf(dx,dz)+1e-6f;dx/=l;dz/=l;f y=d->p[k].y+.03f,ex=0;if(k==0)ex=-2.5f;if(k==d->n-1)ex=2.5f;f x=d->p[k].x+dx*ex,z=d->p[k].z+dz*ex;if(ex!=0&&L<3){f ys=solY(x,z,0,0);if(ys>y-1.2f&&ys<y+1.2f)y=ys+.03f;}f lx=dz,lz=-dx,wb=ex!=0&&L<2?fminf(w,d->w+.02f):w;f q[4][3]={{x+lx*wb,y,z+lz*wb},{x-lx*wb,y,z-lz*wb},{x+lx*wb,y-1,z+lz*wb},{x-lx*wb,y-1,z-lz*wb}};
    if(k){f up[3]={0,1,0},g[3]={lx,0,lz},h[3]={-lx,0,-lz};u32 cr=RGB(84,87,97,255),cp=RGB(216,206,190,255);bq(m,pr[1],pr[0],q[0],q[1],up,cr);f n2[3]={0,-1,0};if(L<3){bq(m,pr[2],pr[3],q[3],q[2],n2,cp);
       for(int c=0;c<2;c++){f*o=c?h:g,sg=c?-1:1;int e=c,b=c+2;f ph=L<2?.95f:.8f,ep=L<2?.32f:.5f;f t0[3]={pr[e][0],pr[e][1]+ph,pr[e][2]},t1[3]={q[e][0],q[e][1]+ph,q[e][2]},i0[3]={pr[e][0]-lx*ep*sg,pr[e][1]+ph,pr[e][2]-lz*ep*sg},i1[3]={q[e][0]-lx*ep*sg,q[e][1]+ph,q[e][2]-lz*ep*sg},j0[3]={i0[0],pr[e][1],i0[2]},j1[3]={i1[0],q[e][1],i1[2]};f inn[3]={-o[0],0,-o[2]};
        int ok=1;for(int e_=0;e_<=4&&ok;e_++){f t_=e_*.25f;ok=murOk(pr[e][0]+(q[e][0]-pr[e][0])*t_-lx*ep*.5f*sg,pr[e][2]+(q[e][2]-pr[e][2])*t_-lz*ep*.5f*sg,pr[e][1],o[0],o[2],i);}
        if(ok)MUR_OUI++;else MUR_NON++;f av[3]={-dx,0,-dz},ar[3]={dx,0,dz};
+       if(L<2){f rb=ep*.5f+.07f;if(ok!=etait[c])borne(m,pr[e][0]-lx*ep*.5f*sg,pr[e][1],pr[e][2]-lz*ep*.5f*sg,rb,ph+.1f,cp);if(ok&&k==d->n-1)borne(m,q[e][0]-lx*ep*.5f*sg,q[e][1],q[e][2]-lz*ep*.5f*sg,rb,ph+.1f,cp);}
        if(ok&&!etait[c]){f b0[3]={pr[e][0],pr[e][1],pr[e][2]};if(!c)bq(m,b0,t0,i0,j0,av,cp);else bq(m,j0,i0,t0,b0,av,cp);}
        if(!ok&&etait[c]){f b0[3]={pr[e][0],pr[e][1],pr[e][2]};if(!c)bq(m,j0,i0,t0,b0,ar,cp);else bq(m,b0,t0,i0,j0,ar,cp);}
        if(ok&&k==d->n-1){f b1[3]={q[e][0],q[e][1],q[e][2]};if(!c)bq(m,j1,i1,t1,b1,ar,cp);else bq(m,b1,t1,i1,j1,ar,cp);}
@@ -204,7 +217,9 @@ static RG peint(f x,f z,f px){f h=hb0(x,z),e=12,sx=(hb0(x+e,z)-hb0(x-e,z))/(2*e)
   f fa=(1-sst(.16f,.3f,sl))*(1-beach);if(cls>7.5f&&cls<9.5f)fa=1-sst(.45f,.6f,sl);c=mx(c,cr,fa*(1-sst(.05f,.35f,ville)));}
  c=mx(c,(RG){.90f,.82f,.62f},beach*(1-sst(.3f,.5f,sl)));f alt=h/3.4f,rk=fmaxf(sst(.42f,.6f,sl)*sst(20,50,alt),sst(120,150,alt));c=mx(c,(RG){.60f,.58f,.54f},rk*.85f);c=mx(c,(RG){.94f,.96f,.98f},sst(135,158,alt)*(1-sst(.55f,.8f,sl)*.5f));
  /* villes : sol de dalles couleur sable */c=mx(c,mu((RG){.905f,.80f,.63f},.97f+.06f*vn2(x*.12f,z*.12f)),sst(.25f,.75f,ville));return c;}
-static void image(u8*p){f px=TT/127;for(int j=0;j<128;j++)for(int i=0;i<128;i++){f x=TX+i*px,z=TZ+j*px;RG c={0,0,0};int n=NIV>=2?2:1;for(int a=0;a<n*n;a++){RG q=peint(x+(n>1?(a%2-.5f)*px*.5f:0),z+(n>1?(a/2-.5f)*px*.5f:0),px);c.r+=q.r/(n*n);c.g+=q.g/(n*n);c.b+=q.b/(n*n);}p[0]=((int)(cl(c.r,0,1)*63))*255/63;p[1]=((int)(cl(c.g,0,1)*63))*255/63;p[2]=((int)(cl(c.b,0,1)*63))*255/63;p+=3;}}
+static void image(u8*p0){f px=TT/127;
+ #pragma omp parallel for schedule(dynamic,8)
+ for(int j=0;j<128;j++){u8*p=p0+j*384;for(int i=0;i<128;i++){f x=TX+i*px,z=TZ+j*px;RG c={0,0,0};int n=NIV==0?2:NIV<3?3:2;/* chaque point est la moyenne de sa case : plus d'escaliers au bord des champs */for(int a=0;a<n*n;a++){RG q=peint(x+((a%n+.5f)/n-.5f)*px*1.3f,z+((a/n+.5f)/n-.5f)*px*1.3f,px);c.r+=q.r/(n*n);c.g+=q.g/(n*n);c.b+=q.b/(n*n);}p[0]=((int)(cl(c.r,0,1)*63))*255/63;p[1]=((int)(cl(c.g,0,1)*63))*255/63;p[2]=((int)(cl(c.b,0,1)*63))*255/63;p+=3;}}}
 /* ---------- ecriture ---------- */
 static FILE*FO;static long OFF;typedef struct{int L,i,j;f y0,y1;u32 off,sz,raw;u32 nv,ni,bv,bi,na,nh,ns;}TI;static TI*IDX;static int NI;
 static int sf(const void*a,const void*b){return*(int*)a-*(int*)b;}
@@ -212,7 +227,7 @@ static long RET;static void deoct(const u8*o,f*n){uint16_t q[2];memcpy(q,o,4);f 
 static void oriente(u8*v,int sz,u32*t){/* face visible du bon cote (sens horaire) */f*a=(f*)(v+sz*(long)t[0]),*b=(f*)(v+sz*(long)t[1]),*c=(f*)(v+sz*(long)t[2]),n[3],m[3]={0,0,0};for(int i=0;i<3;i++){deoct(v+sz*(long)t[i]+12,n);for(int k=0;k<3;k++)m[k]+=n[k];}f u[3],w[3];for(int k=0;k<3;k++){u[k]=b[k]-a[k];w[k]=c[k]-a[k];}f g[3]={u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]};if(g[0]*m[0]+g[1]*m[1]+g[2]*m[2]>0){u32 x=t[1];t[1]=t[2];t[2]=x;RET++;}}
 static u8*ind(u8*p,u32*i,int n,int nv){if(nv<=65536){uint16_t*q=(uint16_t*)p;for(int k=0;k<n;k++)q[k]=i[k];p+=n*2L;if(n&1){p[0]=p[1]=0;p+=2;}return p;}memcpy(p,i,n*4L);return p+n*4L;}
 static int essence(int t){/* 0 rond, 1 conifere, 2 mediterraneen, 3 elance */return t==1||t==9?1:t==3||t==4||t==5||t==8||t==10||t==12||t==13?2:t==2||t==6?3:0;}
-static void tuile(int L,int i,int j,const f*zn){TT=N*CE;TX=i*TT;TZ=j*TT;SKI=L==0?2.5f:CE*.9f;MS.nv=MS.ni=0;HN=0;if(!HV){HC=1<<17;HV=malloc(HC*4);}memset(HV,-1,HC*4);
+static void tuile(int L,int i,int j,const f*zn){TT=N*CE;TX=i*TT;TZ=j*TT;SKI=L==0?2.5f:CB*.9f;MS.nv=MS.ni=0;HN=0;if(!HV){HC=1<<17;HV=malloc(HC*4);}memset(HV,-1,HC*4);
  int a[2]={i*N,j*N},b[2]={(i+1)*N,j*N},c[2]={(i+1)*N,(j+1)*N},d[2]={i*N,(j+1)*N};/* diagonale selon la parite, comme la grille */if((i+j)&1){rec(b,d,a);rec(d,b,c);}else{rec(a,c,d);rec(c,a,b);}
  ponts(&MS,L);if(L==0)marques(&MS);
  static MB SB[16];int ng=L==0?4:1;f gt=TT/ng;for(int k=0;k<16;k++)SB[k].nv=SB[k].ni=0;static f*AE[4];static int cE[4];int nE[4]={0};int na=0;static f*HB;static int CH;int nh=0;

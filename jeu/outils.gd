@@ -14,6 +14,7 @@ var suivi := -1
 var mode := "bus"
 var calcul := false         # un trace se calcule
 var gare_n := 2
+var gare_s := 2
 var depot_k := "bus"
 var route_a := {}
 
@@ -85,6 +86,12 @@ func _vehicule_sous(e: Vector2) -> Dictionary:
 
 ## vrai si le toucher a servi
 func toucher(e: Vector2) -> bool:
+	if not outil in ["stop", "station", "depot", "metro", "port", "demolish"]: return _toucher(e)
+	var m: Dictionary = pa.photo_avant()
+	var r := _toucher(e)
+	pa.garder_memo(m)
+	return r
+func _toucher(e: Vector2) -> bool:
 	if not li.re.pret or not li.rail.pret: return false
 	if calcul: return true
 	match outil:
@@ -104,6 +111,7 @@ func toucher(e: Vector2) -> bool:
 			var p := _sol(e)
 			if p == Vector3.INF: return true
 			var g: Dictionary = li.rail.gare_ici(p.x, p.z, gare_n)
+			if g.has("style") and pa.an() >= 1950: g.style = gare_s
 			if g.is_empty(): jeu.dire("Pas assez de place ici", "mal"); return true
 			if li.rail.prix_gare(g) > pa.g.argent: jeu.dire("Pas assez d’argent", "mal"); return true
 			li.rail.poser_gare(g)
@@ -128,6 +136,7 @@ func toucher(e: Vector2) -> bool:
 			var g: Dictionary = li.dep.ici(p.x, p.z, depot_k)
 			if g.has("non"): jeu.dire(g.non, "mal"); return true
 			if li.dep.D[depot_k][1] > pa.g.argent: jeu.dire("Pas assez d’argent", "mal"); return true
+			if li.dep.liste().size() >= 1 and not pa.a(4): jeu.dire("Le deuxième dépôt arrive au niveau 4", "mal"); return true
 			li.dep.poser(g)
 			jeu.dire("%s de %s construit : 25 %% d’entretien en moins" % [li.dep.D[depot_k][0], li.villes[g.ville].nom], "bon")
 			jeu.sons.jouer("build")
@@ -301,6 +310,10 @@ func _montrer_plan(a: int, b: int) -> void:
 		jeu.voir((A.x + B.x) / 2.0, (A.z + B.z) / 2.0, clampf(Vector2(A.x - B.x, A.z - B.z).length() * 1.5, maxf(420.0, A.Rs * 1.6), 9000.0))
 
 func confirmer() -> void:
+	var m: Dictionary = pa.photo_avant()
+	_confirmer()
+	pa.garder_memo(m)
+func _confirmer() -> void:
 	if not plan.get("ok", false): return
 	if plan.has("seule"):
 		li.rail.poser_voie(plan.voie, plan.gares[0], plan.gares[1])
@@ -318,6 +331,10 @@ func confirmer() -> void:
 	pa.notifier("%s est ouverte : %d arrêts, premier véhicule en route." % [l.nom, l.arrets.size()], "bon")
 
 func valider_ligne() -> void:
+	var m: Dictionary = pa.photo_avant()
+	_valider_ligne()
+	pa.garder_memo(m)
+func _valider_ligne() -> void:
 	if choix.size() < 2: return
 	for i in choix.size() - 1:
 		if li.chemin(li.arret(choix[i]), li.arret(choix[i + 1])).size() < 2:

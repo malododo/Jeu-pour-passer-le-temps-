@@ -8,6 +8,8 @@ var env: Environment
 var ui: Control
 var partie: Node
 var barre: Control
+var poste: Control
+var lecons: Control
 var cadre: Control
 var panneaux: Node
 var accueil: Control
@@ -154,6 +156,10 @@ func _ready() -> void:
 	add_child(sons)
 	P_SON.son = func(): sons.jouer("click")
 	partie.sonner = sons.jouer
+	partie.niveau_gagne.connect(func():
+		# jamais par-dessus un choix en cours
+		await get_tree().create_timer(0.6).timeout
+		if mode == "carte" and not cadre.visible and not "--photos" in OS.get_cmdline_user_args(): panneaux.niveau())
 	outils = Node.new()
 	outils.set_script(load("res://outils.gd"))
 	outils.jeu = self
@@ -164,10 +170,18 @@ func _ready() -> void:
 	accueil = Control.new()
 	accueil.set_script(load("res://accueil.gd"))
 	accueil.jeu = self
+	poste = Control.new()
+	poste.set_script(load("res://poste.gd"))
+	poste.jeu = self
+	cl.add_child(poste)
 	cl.add_child(barre)
 	cl.add_child(accueil)
 	cl.add_child(cadre)
-	for k in ["images", "traits", "taille", "eco"]: appliquer(k, partie.reglage(k, {"images": 60, "traits": true, "taille": taille, "eco": false}[k]))
+	lecons = Control.new()
+	lecons.set_script(load("res://lecons.gd"))
+	lecons.jeu = self
+	cl.add_child(lecons)
+	for k in ["images", "traits", "taille", "eco", "txt"]: appliquer(k, partie.reglage(k, {"images": 60, "traits": true, "taille": taille, "eco": false, "txt": 1.0}[k]))
 	P.au_toucher = func(): if partie.reglage("vibre", true): Input.vibrate_handheld(12)
 	regler_traits(true)
 	accueillir()
@@ -222,22 +236,36 @@ func commencer(o: Dictionary) -> void:
 	if not partie.reglage("tuto", false) and not "--photos" in OS.get_cmdline_user_args():
 		panneaux.tuto()
 		await cadre.ferme
+	var essai: bool = "--photos" in OS.get_cmdline_user_args()
+	if not partie.reglage("lecons", false) and not essai: partie.g.lecon = 0
 	if o.mode == "histoire": panneaux.chapitre(0)
-	else: barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
+	elif partie.g.get("lecon", 99) > 7: barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
 
-func continuer() -> void:
-	if not partie.reprendre(): return
+func continuer(p := 0) -> void:
+	if not partie.reprendre(p): return
+	var h_: float = (Time.get_unix_time_from_system() - float(partie.g.get("vu", 1e18))) / 3600.0
 	li.reprendre()
 	_entrer()
 	var c: Array = partie.g.camera
 	if c.size() == 4:
 		voir(c[0], c[1], c[2])
 		lacet = c[3]
+	if h_ > 6.0 and h_ < 1e6: panneaux.absence(h_)
 
 func voir(x: float, z: float, d: float) -> void:
 	vol = []
 	cible = Vector3(x, hauteur(x, z), z)
 	dist = d
+
+## la derniere construction s'efface, comme si elle n'avait jamais eu lieu
+func annuler() -> void:
+	partie.annuler()
+	outils.lacher()
+	cadre.fermer()
+	li.garder()
+	li.reprendre()
+	partie.change.emit()
+	dire("Annulé et remboursé", "bon")
 
 ## mode photo : plus rien devant le decor, juste deux boutons discrets
 var libre: Control
@@ -286,6 +314,7 @@ func appliquer(k: String, v) -> void:
 			regler_images(n)
 		"traits": regler_traits(v)
 		"taille": regler_taille(int(v))
+		"txt": cadre.gros_texte = float(v)
 
 var taille := 0
 ## reglages gardes sur le telephone d'une partie a l'autre
@@ -399,11 +428,19 @@ func _process(dt: float) -> void:
 			ciel_m.set_shader_parameter("papier", 0.0)
 		traits.visible = traits_v
 		_cam_auto(dt)
+	elif mode == "poste":
+		if papier > 0.0:
+			papier = 0.0
+			RenderingServer.global_shader_parameter_set("papier", 0.0)
+			ciel_m.set_shader_parameter("papier", 0.0)
+		traits.visible = traits_v
+		env.fog_density = 0.00016
+		poste.camera(dt)
 	# le choix des morceaux de carte ne se refait que si la camera a vraiment bouge
 	var t0 := Time.get_ticks_usec()
 	tic += 1
 	var cp := cam.global_position
-	monde.portee = 1.0 if mode == "auto" or mode == "attente" else monde.PORTEE
+	monde.portee = 1.0 if mode in ["auto", "poste", "attente"] else monde.PORTEE
 	if tic % 4 == 0 and (cp.distance_to(der_cam) > maxf(4.0, cp.y * 0.02) or monde.occupe() or tic % 60 == 0):
 		der_cam = cp
 		monde.suivre(cp)
@@ -553,8 +590,16 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	mode = "auto"
 	barre.visible = false
 
+## un trajet a suivre jusqu'a l'endroit choisi, sur la petite carte et sur la route
+var dernier := Vector3(-1, 0, 0)
+func guider(p: Vector3, n: String) -> void:
+	if auto == null or ai == null: return
+	if ai.tracer(p, n): dire("Suis les flèches jusqu’à " + n if n else "Suis les flèches")
+	else: dire("Aucune route ne va jusque-là", "mal")
+
 ## partir de n'importe quel point du pays : la rue la plus proche, dans le bon sens
 func conduire_a(p: Vector3) -> void:
+	if auto: dernier = auto.global_position
 	var q: Array = trafic.depart(p)
 	if q.is_empty(): dire("Aucune route par ici", "mal"); return
 	conduire(q[0], q[1])
@@ -564,6 +609,7 @@ func carte() -> void:
 	barre.maj.call_deferred()
 	if auto:
 		cible = auto.global_position
+		dernier = cible
 		dist = 420
 		auto.queue_free()
 		auto = null

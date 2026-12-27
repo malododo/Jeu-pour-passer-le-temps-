@@ -787,6 +787,7 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 func avancer(v: Dictionary, dt: float) -> void:
 	if not li.vif.has(v.id): garer(v)
 	var w: Dictionary = li.vif[v.id]
+	if jeu.poste and jeu.poste.actif(v): jeu.poste.mener(v, w, dt); return
 	if w.etat != "route":
 		w.t -= dt
 		if w.t <= 0: depart(v, w)
@@ -881,15 +882,36 @@ func _dessiner_gare(g: Dictionary) -> void:
 	for u in range(-64, 65, 16):
 		for v in [z0, 0.0, z1 * 0.5, z1]: bas = minf(bas, haut(g.x + d.x * u + S.x * v, g.z + d.y * u + S.z * v))
 	bas = bas - g.y - 1.5
-	var herbe := _c("8fae5d"); var pave := _c("dccfae"); var gravier := _c("b29b7c")
+	var herbe: Color = jeu.monde.teinte(g.x, g.z); var pave := _c("dccfae"); var gravier := _c("b29b7c")
 	var T := func(u: float, v: float, y: float) -> Vector3: return O + D * u + S * v + Vector3(0, y, 0)
-	m.quad(T.call(-x1, z0, -0.06), T.call(x1, z0, -0.06), T.call(x1, dm + 5.5, -0.06), T.call(-x1, dm + 5.5, -0.06), gravier)
-	m.quad(T.call(-x1, dm + 5.5, -0.1), T.call(x1, dm + 5.5, -0.1), T.call(x1, z1, -0.1), T.call(-x1, z1, -0.1), pave)
 	var e := -bas * 1.1
-	var R := [[-x1, z0, -x1 - e, z0 - e], [x1, z0, x1 + e, z0 - e], [x1, z1, x1 + e, z1 + e], [-x1, z1, -x1 - e, z1 + e]]
-	for i in 4:
-		var a: Array = R[i]; var b: Array = R[(i + 1) % 4]
-		m.quad(T.call(a[2], a[3], bas), T.call(b[2], b[3], bas), T.call(b[0], b[1], -0.06), T.call(a[0], a[1], -0.06), herbe)
+	# contour aux coins ronds : le talus suit le meme arrondi, plus large
+	var tour := func(r: float, el: float) -> PackedVector2Array:
+		var o := PackedVector2Array()
+		for q in 4:
+			var c: Vector2 = [Vector2(x1 - r, z1 - r), Vector2(-x1 + r, z1 - r), Vector2(-x1 + r, z0 + r), Vector2(x1 - r, z0 + r)][q]
+			for k in 9: o.append(c + Vector2.from_angle(PI / 2.0 * (q + k / 8.0)) * (r + el))
+		return o
+	var RI: PackedVector2Array = tour.call(8.0, 0.0); var RE: PackedVector2Array = tour.call(8.0, e)
+	var lim := dm + 5.5
+	for part in 2:
+		# gravier cote voies, pave cote ville : le contour est coupe le long du quai
+		var Q := PackedVector2Array()
+		for k in RI.size():
+			var a := RI[k]; var b := RI[(k + 1) % RI.size()]
+			var da := (a.y - lim) * (1.0 if part else -1.0); var db := (b.y - lim) * (1.0 if part else -1.0)
+			if da >= 0.0: Q.append(a)
+			if da * db < 0.0: Q.append(a.lerp(b, da / (da - db)))
+		var yy := -0.1 if part else -0.06
+		var ce := Vector2.ZERO
+		for q in Q: ce += q / Q.size()
+		for k in Q.size():
+			var a := Q[k]; var b := Q[(k + 1) % Q.size()]
+			m.quad(T.call(ce.x, ce.y, yy), T.call(a.x, a.y, yy), T.call(b.x, b.y, yy), T.call(ce.x, ce.y, yy), pave if part else gravier)
+	for k in RI.size():
+		var k2: int = (k + 1) % RI.size()
+		var h1 := -0.1 if RI[k].y > lim else -0.06; var h2 := -0.1 if RI[k2].y > lim else -0.06
+		m.quad(T.call(RE[k].x, RE[k].y, bas), T.call(RE[k2].x, RE[k2].y, bas), T.call(RI[k2].x, RI[k2].y, h2), T.call(RI[k].x, RI[k].y, h1), herbe)
 	for k in int(g.n):
 		var a := _sur_quai(g, k, -1); var b := _sur_quai(g, k, 1)
 		for q in 10:
@@ -950,7 +972,9 @@ func _dessiner_voie(v: Dictionary) -> void:
 	trav_ou = Vector3(1e9, 0, 0)
 
 func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary) -> void:
-	var gravier := _c("b29b7c"); var fer := _c("d3d9e0"); var herbe := _c("8fae5d"); var pierre := _c("c9bfa8"); var ombre := _c("a89c86"); var noir := _c("17191b"); var bois := _c("a87452")
+	# une voie sans train depuis deux ans : rails rouilles, herbe dans le ballast
+	var do_: bool = v.get("dort", false)
+	var gravier := _c("98a268" if do_ else "b29b7c"); var fer := _c("a5623c" if do_ else "d3d9e0"); var herbe := _c("8fae5d"); var pierre := _c("c9bfa8"); var ombre := _c("a89c86"); var noir := _c("17191b"); var bois := _c("a87452")
 	var n := p.size()
 	var cum := 0.0
 	for i in range(1, i0 + 1): cum += p[i].distance_to(p[i - 1])
@@ -1010,6 +1034,7 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 			if rs[i] and e < 0.9 and not plat: m.bande(a, b, ta, tb, [[-3.0, -0.1], [-2.6, 0.22], [2.6, 0.22], [3.0, -0.1]], bois)
 			elif not plat:
 				var ga := maxf(0.4, e0) + 1.6; var gb := maxf(0.4, e1) + 1.6
+				herbe = jeu.monde.teinte((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
 				for s: float in [-1.0, 1.0]:
 					var A := a + ta * 2.6 * s + Vector3(0, -0.62, 0); var B := b + tb * 2.6 * s + Vector3(0, -0.62, 0)
 					var c := a + ta * (2.6 + ga * 1.25) * s + Vector3(0, -ga, 0); var d := b + tb * (2.6 + gb * 1.25) * s + Vector3(0, -gb, 0)
@@ -1152,6 +1177,27 @@ func voies_de(l: Dictionary) -> Array:
 	for i in l.arrets.size() - 1:
 		for q in itineraire(l.arrets[i], l.arrets[i + 1]): if not q[0] in L: L.append(q[0])
 	return L
+## une ligne fermee laisse une trace : la voie s'endort apres deux ans, et se rouvre pour bien moins cher qu'une neuve
+func prix_reveil(v: Dictionary) -> float: return roundf(v.long * float(VOIES[int(v.type)][2]) * 0.15 / 100.0) * 100.0
+func sommeil() -> void:
+	var U := {}
+	for l in pa.g.lignes:
+		if l.get("mode", "route") == "rail" and li.vehicules_de(l.id).size(): for v in voies_de(l): U[int(v.id)] = true
+	for v in pa.g.voies:
+		if U.has(int(v.id)):
+			v.vide = 0
+			if v.get("dort", false):
+				var p := prix_reveil(v)
+				v.dort = false
+				pa.payer(p, "track")
+				pa.notifier("La voie de %s à %s revit : %s de remise en état." % [li.villes[li.ville_en(li.arret(v.a).x, li.arret(v.a).z, 1e9)].nom, li.villes[li.ville_en(li.arret(v.b).x, li.arret(v.b).z, 1e9)].nom, P.eur(p)], "bon")
+				_dessiner_voie(v)
+		elif not v.get("dort", false):
+			v.vide = int(v.get("vide", 0)) + 1
+			if int(v.vide) >= 24:
+				v.dort = true
+				pa.notifier("Aucun train depuis deux ans : la voie de %s rouille. La rouvrir coûtera %s." % [li.villes[li.ville_en(li.arret(v.a).x, li.arret(v.a).z, 1e9)].nom, P.eur(prix_reveil(v))], "mal")
+				_dessiner_voie(v)
 func prix_type(v: Dictionary, t: int) -> float: return roundf(v.long * (VOIES[t][2] - VOIES[int(v.type)][2]) / 100.0) * 100.0
 func renforcer(v: Dictionary, t: int) -> void:
 	pa.payer(prix_type(v, t), "build")
@@ -1216,7 +1262,7 @@ func supprimer_voie(v: Dictionary) -> void:
 func entretien() -> void:
 	# voies, gares, par mois
 	var l := 0.0; var c := 0.0
-	for v in pa.g.voies: l += v.long * (1.6 if v.elec else 1.0) * (1.0 + 0.5 * v.type)
+	for v in pa.g.voies: l += v.long * (0.15 if v.get("dort", false) else 1.0) * (1.6 if v.elec else 1.0) * (1.0 + 0.5 * v.type)
 	for g in pa.g.gares: c += prix_gare(g) * 0.012 / 12.0
 	if l > 0: pa.payer(l * 3.2 / 12.0 * li.ech_mois, "track")
 	if c > 0: pa.payer(c * li.ech_mois, "stations")
