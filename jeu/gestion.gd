@@ -63,6 +63,7 @@ func mois() -> void:
 			if int(o.pannes) <= 2: pa.notifier("%s est en panne. Des révisions plus poussées en évitent la moitié." % v.nom, "mal")
 	var an0 := int(g.mois) % 12 == 0
 	for k in [1914, 1974, 1980]: if an0 and pa.an() == k: pa.notifier({1914: "La guerre fait monter le prix du charbon.", 1974: "Choc pétrolier : le gazole coûte presque deux fois plus cher.", 1980: "Deuxième choc pétrolier : l’électricité devient intéressante."}[k], "mal")
+	_reputations()
 	# caisse vide : on previent, puis la banque propose un plan
 	if g.argent < 0.0:
 		o.rouge = int(o.rouge) + 1
@@ -154,3 +155,49 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
 	if "--photos" in OS.get_cmdline_user_args(): print("  PREV L %d seg %d v %.1f tour %d s passages %.2f cap %d habitants %s billet %.1f cout %d" % [L, seg, sp, tour, passages, f.cap, H.map(func(h): return roundi(h)), billet, cout])
 	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0}
+
+## --- la reputation, ville par ville : retards, arrets pleins, prix des billets, promesses ---
+func rep(v: int) -> float: return d().get("rep", {}).get(li.villes[v].nom, 50.0) if v >= 0 else 50.0
+func bouger_rep(v: int, n: float) -> void:
+	if v < 0: return
+	if not d().has("rep"): d().rep = {}
+	d().rep[li.villes[v].nom] = snappedf(clampf(rep(v) + n, 0.0, 100.0), 0.1)
+func _reputations() -> void:
+	var T := {}
+	for l in pa.g.lignes:
+		if li.vehicules_de(l.id).is_empty(): continue
+		var r: Dictionary = li.rythme(l)
+		var but := 62.0
+		but += 14.0 if r.att <= 10.0 else 4.0 if r.att <= 18.0 else -14.0
+		but += -12.0 if l.prix > 1.1 else 10.0 if l.prix < 0.9 else 0.0
+		for i in l.arrets:
+			var a: Dictionary = li.arret(i)
+			if a.is_empty(): continue
+			var v: int = li.ville_en(a.x, a.z, 500.0)
+			if v < 0: continue
+			var b := but - minf(24.0, 24.0 * a.get("perdus", 0.0) / maxf(1.0, li.places(a)))
+			if not T.has(v): T[v] = [0.0, 0]
+			T[v][0] += b; T[v][1] += 1
+	for v in T:
+		var but: float = T[v][0] / T[v][1]
+		var r := rep(v)
+		bouger_rep(v, clampf(but - r, -1.5, 1.5))
+		# une ville tres contente fait un cadeau, une seule fois
+		if r < 75.0 and rep(v) >= 75.0 and not d().get("cadeaux", {}).has(li.villes[v].nom):
+			if not d().has("cadeaux"): d().cadeaux = {}
+			d().cadeaux[li.villes[v].nom] = 1
+			var p := roundf((8000.0 + li.pop[v] * 0.8) / 1000.0) * 1000.0
+			pa.gagner(p, "sub")
+			pa.exper(80.0, "Villes contentes")
+			pa.notifier("%s te remercie : %s pour tes lignes." % [li.villes[v].nom, P.eur(p)], "bon")
+func attrait(v: int) -> float: return 0.88 + 0.24 * rep(v) / 100.0
+
+## --- les heures de pointe ---
+func pointe() -> bool:
+	var h: float = jeu.temps.heure * 24.0
+	return h >= 7.0 and h < 9.5 or h >= 16.5 and h < 19.0
+## la foule selon l'heure ; la moyenne d'une journee vaut 1
+func foule() -> float:
+	if jeu.partie.reglage("jour", true) == false: return 1.0
+	var h: float = jeu.temps.heure * 24.0
+	return 1.9 if pointe() else 0.25 if h < 5.5 or h > 22.0 else 0.98

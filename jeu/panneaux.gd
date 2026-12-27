@@ -122,6 +122,7 @@ func fiche_ligne() -> void:
 			if vs.is_empty(): L.append(P.note("Aucun véhicule : la ligne ne transporte personne."))
 			elif jeu.partie.a(6):
 				L.append(P.op("Billet", P.choix([[0.8, "Bas"], [1.0, "Normal"], [1.25, "Élevé"]], float(l.prix), func(k): l.prix = k; fiche_ligne())))
+				if vs.size() >= 2: L.append(P.op("Heures creuses", P.choix([[false, "Tous"], [true, "Un sur deux"]], l.get("creux", false), func(k): l.creux = k; fiche_ligne())))
 				if jeu.partie.a(11): L.append(P.op("Abonnements", P.choix([[false, "Non"], [true, "Oui"]], l.get("abo", false), func(k): l.abo = k; fiche_ligne())))
 			L.append(P.rangee([P.bouton("Ajouter un véhicule" if vs.size() else "Acheter un véhicule", func(): boutique_l = l; ouvrir("boutique"))]))
 			o.im = _im(vs[0]) if vs.size() else P.vignette({"rail": "v_v230", "metro": "t_metro", "eau": "b_vap1"}.get(l.get("mode", "route"), "b_omni"))
@@ -286,6 +287,10 @@ func fiche_ville() -> void:
 	var LL: Array = g.lignes.filter(func(l): return A.any(func(a): return a.id in l.arrets))
 	var h: float = hab.get(v.nom, li.pop[ville]) * li.pop[ville] / maxf(1.0, v.pop0)
 	var L := [P.kv([["Habitants", P.nb(h)], ["Arrêts et gares", str(A.size())], ["Lignes", str(LL.size())]]), P.jauge("Desservis à pied", clampf(li.couv[ville], 0, 1), P.VE)]
+	if A.size():
+		var rp: float = li.ges.rep(ville)
+		L.append(P.jauge("Réputation", rp / 100.0, P.VE if rp >= 50.0 else P.R))
+		L.append(P.note("La ville t’adore." if rp >= 75.0 else "La ville est contente de toi." if rp >= 58.0 else "La ville attend mieux : moins d’attente, des arrêts assez grands." if rp >= 35.0 else "La ville se plaint. Regarde l’attente, les arrêts pleins et le prix."))
 	for l in LL.slice(0, 4): L.append(P.garnir(P.nu(func(): ligne = l; ouvrir("fiche_ligne"), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color("efe6cf"), 9)), P.rangee([_pastille(l), P.large(P.texte(_bouts(l) if l.nom.begins_with("Ligne ") else l.nom, 12.5, 1, P.T, true))], 9)))
 	L.append(P.ligne())
 	L.append(P.bouton("Ligne de bus dans la ville", func():

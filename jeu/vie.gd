@@ -168,6 +168,7 @@ func _missions() -> void:
 				m.e = "ko"
 				var pe := roundf(m.prime * 0.3 / 1000.0) * 1000.0
 				pa.payer(pe, "other")
+				li.ges.bouger_rep(m.ville, -18.0)
 				pa.notifier("Contrat rompu %s : pénalité de %s" % [P.a_(nv(m.ville)), P.eur(pe)], "mal")
 				continue
 		if m.e == "on":
@@ -176,6 +177,7 @@ func _missions() -> void:
 				g.reussies = int(g.reussies) + 1
 				pa.gagner(m.prime, "mis")
 				pa.exper(clampf(100.0 + m.prime / 1000.0, 100.0, 300.0), "Missions réussies")
+				if m.has("ville"): li.ges.bouger_rep(m.ville, 10.0)
 				pa.notifier("Mission réussie : %s, + %s" % [texte(m), P.eur(m.prime)], "bon")
 			elif int(g.mois) >= m.fin:
 				m.e = "ko"

@@ -584,6 +584,12 @@ func _process(dt: float) -> void:
 	_dessiner(dt)
 
 func _depart(v: Dictionary, w: Dictionary) -> void:
+	# service reduit : hors des heures de pointe, un vehicule sur deux attend a son arret
+	var lc := ligne(v.ligne)
+	if lc.get("creux", false) and not ges.pointe() and vehicules_de(v.ligne).find(v) % 2 == 1:
+		w.t = 1.5
+		w.msg = ""
+		return
 	if vie.age(v) >= vie.duree(v) and hasard.randf() < 0.04 + 0.01 * (vie.age(v) - vie.duree(v)):
 		w.etat = "bloque"; w.msg = "En panne : réparation en cours"; w.t = 22.0
 		return
@@ -871,7 +877,7 @@ func affluer(part: float) -> void:
 		var m: Dictionary = mob.get(int(a.id), {})
 		if m.is_empty() or m.pop <= 0: continue
 		var q: float = m.pop / 12.0 + m.tou * 0.012
-		var plus: float = (q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (pole(a) if a.has("gare") else riv.part(a))) * (1.15 if abonne(a) else 1.0) * (1.1 if pa.a(20) else 1.0)
+		var plus: float = (q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (pole(a) if a.has("gare") else riv.part(a))) * ges.foule() * ges.attrait(ville_en(a.x, a.z)) * (1.15 if abonne(a) else 1.0) * (1.1 if pa.a(20) else 1.0)
 		var pl := places(a)
 		# arret plein : ils renoncent, et on les compte
 		if a.pax + plus > pl: a.perd = a.get("perd", 0.0) + a.pax + plus - pl
@@ -893,7 +899,7 @@ func mois() -> void:
 	var remise := {}
 	var ce := 0.0; var cs := 0.0; var cm := 0.0
 	for v in pa.g.vehicules:
-		var r: float = (rail.infos(v.cons).run if v.has("cons") else fiches[v.v].run) / 12.0 * d.run * _age(v) * ech_mois
+		var r: float = (0.88 if ligne(v.ligne).get("creux", false) else 1.0) * (rail.infos(v.cons).run if v.has("cons") else fiches[v.v].run) / 12.0 * d.run * _age(v) * ech_mois
 		var l := ligne(v.ligne)
 		if not remise.has(v.ligne): remise[v.ligne] = dep.part(l)
 		r *= remise[v.ligne]
