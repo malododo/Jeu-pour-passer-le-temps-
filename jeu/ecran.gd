@@ -338,8 +338,8 @@ func _auto(L: float, H: float) -> void:
 		_txt(k - Vector2(0, 26), str(roundi(v)), 24, CREME, true)
 		_txt(k - Vector2(0, 8), "km/h", 11, CREME, true, true)
 		# compte-tours : un arc autour de la vitesse, rouge quand le moteur est a bout ; le rapport a cote
-		var rg: float = clampf(a.regime() if a.marche > 0 else 0.15 + 0.5 * a.gaz, 0.10, 1.0)
-		rg_d = lerpf(rg_d, rg, 1.0 - exp(-9.0 * get_process_delta_time()))
+		var tr_: float = clampf(a.regime() if a.marche > 0 else 0.15 + 0.5 * a.gaz, 0.10, 1.0)
+		rg_d = lerpf(rg_d, tr_, 1.0 - exp(-9.0 * get_process_delta_time()))
 		draw_arc(k - Vector2(0, 14), 35.5, PI, PI + PI * rg_d, 30, ROUGE if rg_d > 0.92 else Color("e2b04a"), 3.5, true)
 		if not a.manuelle:
 			var pr := k + Vector2(88 if gau else -88, -23)

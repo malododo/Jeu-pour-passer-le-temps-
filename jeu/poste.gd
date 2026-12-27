@@ -93,6 +93,7 @@ func monter(x: Dictionary) -> void:
 	jeu.partie.vitesse = 1
 	jeu.li.conduire(x)
 	lev = 0; dehors = false; pret = false; urg = 0; tete = Vector2.ZERO; av_l = Vector3.ZERO; acc = 0.0; primes = 0.0; notes = []
+	jeu.voiler()
 	jeu.mode = "poste"
 	jeu.vue_int = true
 	visible = true

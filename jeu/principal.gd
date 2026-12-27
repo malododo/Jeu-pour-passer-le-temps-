@@ -250,22 +250,55 @@ func accueillir() -> void:
 		partie.g.camera = [cible.x, cible.z, dist, lacet]
 		partie.quitter()
 	cadre.fermer()
+	var avant := mode
 	mode = "accueil"
 	barre.visible = false
 	ui.visible = false
-	accueil.visible = true
 	accueil.menu()
 	# rien a dessiner derriere l'affiche : le telephone reste froid
-	get_viewport().disable_3d = true
+	var froid := func(): if mode == "accueil": get_viewport().disable_3d = true
+	if avant == "carte": accueil.fermer_rideau(froid)
+	else:
+		accueil.visible = true
+		froid.call()
+		accueil.arriver()
 
 func _entrer() -> void:
 	mode = "carte"
-	accueil.visible = false
+	accueil.ouvrir_rideau()
+	_approcher.call_deferred()
 	barre.visible = true
 	ui.visible = true
 	get_viewport().disable_3d = false
 	der_cam = Vector3(1e9, 0, 0)
 	barre.maj()
+
+## la carte arrive en s'approchant doucement
+func _approcher() -> void:
+	if not accueil.doux: return
+	var d := dist
+	dist = d * 1.45
+	var t := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	t.tween_property(self, "dist", d, 0.9)
+	arrivee_t = t
+var arrivee_t: Tween
+## un voile vert court entre la carte, le volant et la cabine : jamais de saut brusque
+var volet: ColorRect
+func voiler(s := 0.38) -> void:
+	if not accueil.doux: return
+	if volet == null:
+		volet = ColorRect.new()
+		volet.color = Color("14251f")
+		volet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		volet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cadre.get_parent().add_child(volet)
+		cadre.get_parent().move_child(volet, 0)
+	volet.visible = true
+	volet.modulate.a = 1.0
+	var t := volet.create_tween()
+	t.tween_interval(0.06)
+	t.tween_property(volet, "modulate:a", 0.0, s)
+	t.tween_callback(func(): volet.visible = false)
 
 func commencer(o: Dictionary) -> void:
 	partie.nouvelle(o)
@@ -708,6 +741,7 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	glisse.auto = auto
 	auto.add_child(glisse)
 	cam_p = Vector3.ZERO
+	voiler()
 	mode = "auto"
 	barre.visible = false
 
@@ -732,6 +766,7 @@ func conduire_a(p: Vector3) -> void:
 	conduire(q[0], q[1])
 
 func carte() -> void:
+	if mode in ["auto", "poste"]: voiler()
 	barre.visible = partie.en_jeu
 	barre.maj.call_deferred()
 	if auto:

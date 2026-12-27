@@ -15,8 +15,46 @@ func _init() -> void:
 
 func grand() -> bool: return visible and o.has("grand")
 
+## les cadres arrivent et partent en douceur ; un cadre qui se rafraichit ne bouge pas
+var doux := not "--photos" in OS.get_cmdline_user_args()
+var anim: Tween
+## l'ancien contenu s'efface dans son coin, sans jamais prendre un toucher
+func _adieu(garder_voile: bool) -> void:
+	if not doux or get_child_count() == 0 or get_parent() == null: return
+	var g := Control.new()
+	g.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	g.mouse_filter = MOUSE_FILTER_IGNORE
+	get_parent().add_child(g)
+	get_parent().move_child(g, get_index())
+	for c in get_children():
+		if garder_voile and c is ColorRect: continue
+		if c.is_queued_for_deletion(): continue
+		var p: Vector2 = c.position; var s: Vector2 = c.size
+		c.reparent(g, false)
+		if not c is ColorRect: c.position = p; c.size = s
+	g.propagate_call("set", ["mouse_filter", MOUSE_FILTER_IGNORE])
+	var t := g.create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	t.tween_property(g, "modulate:a", 0.0, 0.15)
+	t.tween_callback(g.queue_free)
+func _bonjour(change: bool, gr: bool) -> void:
+	if not doux or not is_instance_valid(boite): return
+	if anim: anim.kill()
+	boite.pivot_offset = boite.size * 0.5
+	boite.modulate.a = 0.0
+	var x := boite.position
+	anim = boite.create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	anim.tween_property(boite, "modulate:a", 1.0, 0.14)
+	if gr and not change:
+		boite.scale = Vector2(0.95, 0.95)
+		anim.tween_property(boite, "scale", Vector2.ONE, 0.22)
+	else:
+		# d'un cadre a l'autre, ou le cadre de droite : il glisse de sa place voisine
+		boite.position = x + Vector2(22 if gr else 34, 0)
+		anim.tween_property(boite, "position", x, 0.22)
+
 func fermer() -> void:
 	if not visible: return
+	_adieu(false)
 	visible = false
 	ident = ""
 	P.vider(self)
@@ -25,6 +63,9 @@ func fermer() -> void:
 func montrer(id: String, titre: String, sous: String, L: Array, opt := {}) -> void:
 	var garde := defil.scroll_vertical if visible and ident == id and is_instance_valid(defil) else 0
 	P.preparer()
+	var neuf := not visible or ident != id
+	var change: bool = visible and ident != id and o.has("grand") and opt.has("grand")
+	if neuf and visible: _adieu(change)
 	P.vider(self)
 	ident = id
 	o = opt
@@ -142,6 +183,7 @@ func montrer(id: String, titre: String, sous: String, L: Array, opt := {}) -> vo
 	_placer()
 	if not tout.minimum_size_changed.is_connected(_placer): tout.minimum_size_changed.connect(_placer)
 	if garde: _remonter.call_deferred(garde)
+	if neuf: _bonjour(change, gr)
 
 ## la taille du texte choisie dans les reglages : le cadre garde sa largeur, le texte se coupe ou passe a la ligne
 var gros_texte := 1.0

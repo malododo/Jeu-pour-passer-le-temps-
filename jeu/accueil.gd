@@ -30,6 +30,41 @@ func _ready() -> void:
 	add_child(gauche)
 	menu()
 
+## l'affiche s'ouvre comme un rideau : le menu part a gauche, l'image a droite, la carte est derriere
+var doux := not "--photos" in OS.get_cmdline_user_args()
+var anim: Tween
+func ouvrir_rideau() -> void:
+	if not doux or not visible: visible = false; return
+	_glisse(0.0, 1.0, 0.46, func(): visible = false; _mettre(0.0))
+func fermer_rideau(fin: Callable) -> void:
+	visible = true
+	if not doux: fin.call(); return
+	_mettre(1.0)
+	_glisse(1.0, 0.0, 0.40, fin)
+func _mettre(k: float) -> void:
+	var L := size.x if size.x > 0 else get_viewport_rect().size.x
+	gauche.offset_left = -270.0 * k; gauche.offset_right = 252.0 - 270.0 * k
+	affiche.offset_left = 252.0 + (L - 252.0) * k; affiche.offset_right = (L - 252.0) * k
+func _glisse(a: float, b: float, s: float, fin: Callable) -> void:
+	if anim: anim.kill()
+	mouse_filter = MOUSE_FILTER_IGNORE if b > a else MOUSE_FILTER_STOP
+	anim = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
+	anim.tween_method(_mettre, a, b, s)
+	anim.tween_callback(func(): mouse_filter = MOUSE_FILTER_STOP; fin.call())
+## un toucher passe la transition
+func _input(e: InputEvent) -> void:
+	if anim and anim.is_running() and (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed: anim.custom_step(9.0)
+## les lignes du menu arrivent l'une apres l'autre, a la place du cadre de mise a jour
+func arriver() -> void:
+	if not doux: return
+	var i := 0
+	for c in bas.get_children():
+		c.modulate.a = 0.0
+		var t := c.create_tween().set_ease(Tween.EASE_OUT)
+		t.tween_interval(0.05 + 0.035 * i)
+		t.tween_property(c, "modulate:a", 1.0, 0.22)
+		i += 1
+
 func menu() -> void:
 	P.vider(gauche)
 	var logo := P.photo(load("res://images/logo.webp"), 50, 50, 12.0)

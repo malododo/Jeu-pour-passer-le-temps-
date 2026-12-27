@@ -177,8 +177,8 @@ jobs:
           h=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest()
           e=json.load(open('jeu/donnees/empreintes.json'));g={}
           for k,v in e.items():
-              u=k.split('.')[0]+'-'+v[:10]+'.bin';g[k]={'sha':v,'url':u};shutil.copy('jeu/donnees/'+k,'/tmp/gros-'+u);os.rename('/tmp/gros-'+u,'/tmp/'+u)
-          json.dump({'n':n,'apk':int(open('APK_MINI').read()),'code':{'url':os.path.basename(o),'sha':h(o)},'gros':g},open('/tmp/version.json','w'))
+              u=k.split('.')[0]+'-'+v[:10]+'.bin';g[k]={'sha':v,'url':u,'o':os.path.getsize('jeu/donnees/'+k)};shutil.copy('jeu/donnees/'+k,'/tmp/gros-'+u);os.rename('/tmp/gros-'+u,'/tmp/'+u)
+          json.dump({'n':n,'apk':int(open('APK_MINI').read()),'code':{'url':os.path.basename(o),'sha':h(o),'o':os.path.getsize(o)},'gros':g},open('/tmp/version.json','w'))
           print(open('/tmp/version.json').read(),os.path.getsize(o))
           F
           U=$(echo ~/.local/share/godot/app_userdata/*); mkdir -p "$U/maj"; cp /tmp/maj-code-*.zip "$U/maj/code.zip"; cp /tmp/version.json "$U/maj/etat.json"
