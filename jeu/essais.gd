@@ -63,6 +63,28 @@ func _interface() -> void:
 	for i in 5: await get_tree().process_frame
 	await photo("ui-missions2")
 	jeu.cadre.fermer()
+	# un siecle d'histoire : chaque chapitre s'ouvre a sa date
+	var vus := []
+	for i in 12 * 91:
+		jeu.partie._mois()
+		if jeu.partie.retenue:
+			vus.append([jeu.partie.date(), jeu.panneaux.actuel, g_().chapitre])
+			var c3: bool = jeu.panneaux.actuel == "chapitre" and g_().chapitre == 3
+			if g_().chapitre == 5: await photo("ui-chapitre6")
+			jeu.cadre.fermer()
+			if c3:
+				jeu.panneaux.sncf()
+				for k in 5: await get_tree().process_frame
+				await photo("ui-sncf")
+				jeu.cadre.fermer()
+				jeu.li.his.choisir("region")
+	print("SIECLE ", vus, " argent ", roundi(g_().argent), " sncf ", g_().get("sncf"), " rivales ", jeu.li.riv.d().liste.map(func(R): return R.nom))
+	for k in ["fin", "stats", "conc", "tro"]:
+		jeu.panneaux.onglet_co = k
+		jeu.panneaux.ouvrir("compagnie")
+		for i in 5: await get_tree().process_frame
+		await photo("ui-1990-" + k)
+	jeu.cadre.fermer()
 	# la partie se garde et se retrouve
 	var g0: Dictionary = jeu.partie.g
 	for i in 14: jeu.partie._mois()

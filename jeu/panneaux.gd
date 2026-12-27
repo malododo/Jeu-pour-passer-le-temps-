@@ -456,6 +456,11 @@ func histoire() -> void:
 		im = _image_chapitre(c[2])
 		var f: Dictionary = g.objectifs.get(str(g.chapitre), {})
 		for i in c[4].size(): L.append(P.coche(f.has(str(i)), c[4][i], "fait" if f.has(str(i)) else P.nb(g.voyageurs) if "voyageurs" in c[4][i] else ""))
+	elif g.mode == "scenario" and g.get("scen", []).size():
+		t = g.scen[1]
+		L.append(P.texte(g.scen[6], 12.5, 0, P.T, true))
+		L.append(P.jauge("Avancée", jeu.li.his.part_faite(g.scen)))
+		L.append(P.kv([["Fin", "janvier %d" % int(g.scen[3])]]))
 	else: L.append(P.note("Pas de chapitre à suivre : la compagnie grandit à ton rythme."))
 	L.append(P.ligne())
 	var T := []
@@ -464,6 +469,8 @@ func histoire() -> void:
 	L.append(P.ligne())
 	var of: int = g.missions.filter(func(m): return m.e == "offre").size()
 	L.append(P.bouton("Missions" + (", %d offre%s" % [of, "s" if of > 1 else ""] if of else ""), func(): ouvrir("missions")))
+	var su: Array = jeu.li.his.suivant()
+	if su.size() and g.mode != "scenario": L.append(P.bouton("Avancer jusqu’en %d" % (1900 + int(su[0]) / 12), jeu.li.his.aller, 2))
 	cadre.montrer("histoire", t, d, L, {"im": im, "h": 54})
 
 func missions() -> void:
@@ -728,11 +735,27 @@ func nouvelle() -> void:
 			jeu.commencer({"comp": choix.comp, "nom": n if n else co.l, "couleur": TEINTES[choix.k], "mode": choix.mode, "diff": choix.diff}))])]
 	cadre.montrer("nouvelle", "Nouvelle partie", "", L, {"grand": [560.0, 352.0], "ecart": 8})
 
-const SCENARIOS := [["v_pacific", "Relier Paris à Nice", "1902 à 1912", "Relie Paris à Nice par le train, même avec des correspondances, et transporte 1 500 voyageurs."], ["v_v230", "Sauver la ligne de Tende", "1928 à 1936", "Relie Nice à Tende par le train et transporte 1 500 voyageurs, sinon la ligne fermera."], ["l_paq1", "Les bains de mer", "1904 à 1912", "La bonne société veut voir la mer : relie Paris à Deauville et à Étretat, et transporte 500 voyageurs."], ["b_met1", "Le métro de l’Exposition", "1900 à 1905", "Ouvre une ligne de métro à Paris et transporte 1 500 voyageurs."], ["b_tram", "Monter au col : la Vésubie", "1909 à 1916", "Amène un tram ou un bus de Nice jusqu’à Saint-Martin-Vésubie et transporte 600 voyageurs."]]
 func scenarios() -> void:
+	var his: Node = jeu.li.his
 	var L := []
-	for q in SCENARIOS: L.append(P.rang(P.vignette(q[0]), q[1], q[3], true, func(): jeu.annonce("Les scénarios arriveront avec les trains et les lignes."), 44, q[2]))
+	var im := {"nice": "v_pacific", "tende": "v_v230", "bains": "l_paq1", "metro": "b_met1", "vesubie": "b_tram"}
+	for q in his.SCEN + [his.du_jour()]: L.append(P.rang(P.vignette(im.get(q[0], "l_tour")), q[1], q[6], true, func(): jeu.commencer({"comp": "libre", "nom": "Compagnie du Grand Départ", "couleur": "#e0552b", "mode": "scenario", "diff": 1, "scen": q}), 44, "%d à %d" % [q[2], q[3]]))
 	cadre.montrer("scenarios", "Scénarios et défi du jour", "", L, {"grand": [560.0, 396.0], "ecart": 12})
+
+func fin_scenario(ok: bool, s: Array) -> void:
+	var L := [P.texte("Scénario réussi" if ok else "Le temps est écoulé", 21, 2), P.texte("%s, en %s." % [s[1], jeu.partie.date()], 14, 0, P.T, true), P.kv([["Voyageurs", P.nb(jeu.partie.g.voyageurs)], ["En caisse", P.eur(jeu.partie.g.argent)]]), P.rangee([P.bouton("Retour à l’accueil", func(): cadre.fermer(); jeu.accueillir(), 2), P.bouton("Continuer ma partie", cadre.fermer)])]
+	cadre.montrer("fin", s[1], "", L, {"grand": [470.0, 300.0]})
+	jeu.partie.retenue = true
+
+func sncf() -> void:
+	var f := func(k: String): cadre.fermer(); jeu.li.his.choisir(k)
+	var L := [P.texte("1er janvier 1938", 12.5, 0, P.S), P.texte("Quelle sera ta place ?", 21, 2), P.texte("Les compagnies sont réunies. Les autocars privés, eux, restent tes concurrents.", 14, 0, P.T, true), P.ligne(),
+		P.texte("Directeur de région : 400 000 € pour moderniser, et des recettes en hausse de 8 % grâce au réseau national.", 13, 0, P.T, true), P.bouton("Entrer à la SNCF", f.bind("region")), P.ligne(),
+		P.texte("Rester indépendant : l’État te verse 900 000 € de dédommagement, sans autre aide.", 13, 0, P.T, true), P.bouton("Garder ma compagnie", f.bind("libre"), 3)]
+	cadre.montrer("sncf", "La création de la SNCF", "", L, {"grand": [470.0, 372.0], "im": P.vignette("l_p241"), "h": 60, "ecart": 7})
+	actuel = "sncf"
+	jeu.partie.retenue = true
+	jeu.partie.change.emit()
 
 func _champ(t: String) -> LineEdit:
 	var e := LineEdit.new()
@@ -767,7 +790,9 @@ func chapitre(i: int) -> void:
 	var c: Array = jeu.partie.CHAPITRES[i]
 	var L := [P.texte("Chapitre %d sur 8, en %d" % [i + 1, c[0]], 12.5, 0, P.S), P.texte(c[1], 21, 2), P.texte(c[3], 14, 0, P.T, true)]
 	for t in c[4]: L.append(P.coche(false, t))
-	L.append(P.bouton("En route", cadre.fermer))
+	L.append(P.bouton("En route", func():
+		cadre.fermer()
+		if i == 3 and jeu.partie.g.get("sncf", "") == "": sncf()))
 	cadre.montrer("chapitre", c[1], "", L, {"grand": [470.0, 372.0], "im": _image_chapitre(c[2]), "h": 76, "ecart": 7})
 	actuel = "chapitre"
 	jeu.partie.retenue = true
