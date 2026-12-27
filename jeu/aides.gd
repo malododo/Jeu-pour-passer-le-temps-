@@ -261,7 +261,8 @@ func miroirs(hab: Node3D, ouverte: bool) -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.layers = 2
 		hab.add_child(m)
-		retro.append([sv, c, q[0], q[4], m])
+		m.visible = false
+		retro.append([sv, c, q[0], q[4], m, 0])
 
 func _process(_dt: float) -> void:
 	if retro.is_empty() or auto == null: return
@@ -270,9 +271,11 @@ func _process(_dt: float) -> void:
 	for i in retro.size():
 		var r: Array = retro[i]
 		if not is_instance_valid(r[0]): retro.clear(); return
-		r[4].visible = on
+		# une glace sombre tant que sa premiere image n'est pas faite, jamais une memoire brouillee
+		r[4].visible = on and r[5] > 1
 		if not on or not jeu.vue_int or jeu.mode != "auto" or n % (retro.size() * 2) != i * 2: continue
 		var ar: float = -auto.fiche.get("lon", 2.0)
 		# la camera regarde vers l'arriere, depuis le coffre ou le cote
 		r[1].global_transform = auto.global_transform * Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.RIGHT, -0.05), Vector3(r[2].x * (1.15 if r[3] > 0 else 0.0), 1.15, ar if r[3] == 0.0 else 0.2))
+		r[5] += 1
 		r[0].render_target_update_mode = SubViewport.UPDATE_ONCE
