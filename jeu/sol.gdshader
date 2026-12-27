@@ -63,6 +63,19 @@ void fragment() {
 			float fo = smoothstep(1.7, 2.1, c.g / (c.r + 0.001)) * (1.0 - smoothstep(0.125, 0.165, l0)) * (1.0 - smoothstep(3200.0, 6500.0, d));
 			if (fo > 0.01) c *= mix(1.0, couronnes(mp.xz / 19.0), fo);
 		}
+		// ville : des dalles de pierre aux coins ronds, posees en quinconce, visibles de pres
+		float gris = smoothstep(0.24, 0.34, l0) * (1.0 - smoothstep(0.30, 0.42, (c.r - c.b) / (c.r + 0.001)));
+		if (haut < 0.5 && gris > 0.01 && d < 90.0) {
+			vec2 q = mp.xz / vec2(1.5, 1.0);
+			q.x += 0.5 * mod(floor(q.y), 2.0);
+			vec2 k = floor(q);
+			vec2 e = abs(q - k - 0.5) * vec2(1.5, 1.0) - vec2(0.75, 0.5) + 0.14;
+			float j = length(max(e, 0.0)) - 0.14 + 0.035;
+			float fl = fwidth(mp.x) + fwidth(mp.z) + 0.001;
+			float jo = smoothstep(-0.5 * fl, 0.5 * fl + 0.01, j) * (1.0 - smoothstep(0.12, 0.5, fl));
+			float te = fract(sin(dot(k, vec2(12.7, 31.1))) * 4375.5) - 0.5;
+			c *= 1.0 + gris * (1.0 - smoothstep(35.0, 90.0, d)) * (0.10 * te - 0.17 * jo);
+		}
 		c = clamp(mix(vec3(l0), c, 1.18) * 1.16, 0.0, 1.0);
 		c *= 1.0 + 0.09 * smoothstep(-0.12, 0.12, n) * (1.0 - smoothstep(60.0, 320.0, d)) - 0.03;
 	}
