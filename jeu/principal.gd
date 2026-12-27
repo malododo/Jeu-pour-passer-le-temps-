@@ -788,6 +788,7 @@ func carte() -> void:
 func _physics_process(_d: float) -> void:
 	if mode == "auto" and auto:
 		monde.collisions(auto.global_position, 0.0)
+		monde.durcir(auto.global_position)
 		# le sol n'est pas encore charge devant : l'auto attend une fraction de seconde au lieu de tomber
 		var tient: bool = monde.porte(auto.global_position) and monde.porte(auto.global_position + auto.linear_velocity * 0.25)
 		if auto.freeze == tient:
