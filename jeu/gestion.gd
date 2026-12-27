@@ -1,0 +1,105 @@
+extends Node
+## Personnel, energie, revisions, pannes, etoiles des lignes et plan de sauvetage.
+const P := preload("res://pieces.gd")
+var jeu: Node3D
+var li: Node3D
+var pa: Node
+var hz := RandomNumberGenerator.new()
+
+func _ready() -> void: pa.nouveau_mois.connect(mois)
+func d() -> Dictionary:
+	if not pa.g.has("ges"): pa.g.ges = {"sal": 1, "ent": 1, "moral": 60.0, "greve": 0, "bas": 0, "rouge": 0, "pannes": 0}
+	return pa.g.ges
+
+## --- ce que coutent les gens, l'energie et l'atelier ---
+const SAL := [0.85, 1.0, 1.18]
+const ENT := [0.7, 1.0, 1.4]
+## prix du charbon et du petrole, 1 en temps normal ; l'electricite n'en suit que le tiers
+const ENERGIE := [[1900, 1.0], [1914, 1.0], [1917, 1.8], [1921, 1.35], [1927, 1.0], [1938, 1.05], [1941, 1.7], [1947, 1.4], [1954, 1.0], [1972, 0.9], [1974, 1.7], [1978, 1.45], [1980, 2.1], [1984, 1.8], [1987, 1.15], [1999, 1.0], [2008, 1.6], [2070, 1.6]]
+func indice() -> float:
+	var a: float = 1900.0 + pa.g.mois / 12.0
+	for i in range(1, ENERGIE.size()):
+		if a <= ENERGIE[i][0]: return lerpf(ENERGIE[i - 1][1], ENERGIE[i][1], (a - ENERGIE[i - 1][0]) / float(ENERGIE[i][0] - ENERGIE[i - 1][0]))
+	return 1.6
+func electrique(v: Dictionary) -> bool:
+	if v.has("cons"): return li.rail.infos(v.cons).elec
+	var f: Dictionary = li.fiches[v.v]
+	return f.get("elec", false) or f.get("m", "") == "metro" or jeu.panneaux._famille(f) in ["Trams", "Trolleys"] and int(f.y) >= 1895
+func energie(v: Dictionary) -> float:
+	var i := indice()
+	return 1.0 + (i - 1.0) * 0.33 if electrique(v) else i
+func salaires() -> float: return SAL[int(d().sal)]
+func atelier() -> float: return ENT[int(d().ent)]
+## un personnel content accueille mieux ; mecontent, il traine
+func service() -> float: return 0.88 + 0.2 * d().moral / 100.0
+func greve() -> bool: return int(d().greve) > 0
+
+func mois() -> void:
+	var g: Dictionary = pa.g
+	var o := d()
+	var but: float = [22.0, 62.0, 90.0][int(o.sal)] - (12.0 if g.argent > 3e6 and int(o.sal) == 1 else 0.0)
+	o.moral = move_toward(o.moral, but, 1.6)
+	if int(o.greve) > 0:
+		o.greve = int(o.greve) - 1
+		if int(o.greve) == 0: pa.notifier("La grève est finie. Pense aux salaires.", "bon"); o.moral = maxf(o.moral, 45.0)
+	elif o.moral < 30.0 and g.vehicules.size() >= 3:
+		o.bas = int(o.bas) + 1
+		if int(o.bas) == 3: pa.notifier("Le personnel gronde : les salaires sont trop bas.", "mal")
+		if int(o.bas) >= 9 and hz.randf() < 0.25:
+			o.greve = 2
+			o.bas = 0
+			pa.notifier("Grève : les recettes baissent de 40 % pendant deux mois.", "mal")
+	else: o.bas = 0
+	# les pannes : rares sur un vehicule jeune et bien revise
+	for v in g.vehicules:
+		if v.has("cons") or not li.vif.has(v.id): continue
+		var a: float = maxf(0.0, pa.an() - int(v.an))
+		var p: float = (0.004 + 0.0016 * a) * [2.0, 1.0, 0.45][int(o.ent)]
+		if hz.randf() < p and li.vif[v.id].get("etat", "") == "route":
+			li.vif[v.id].panne = 16.0
+			v.pannes = int(v.get("pannes", 0)) + 1
+			o.pannes = int(o.pannes) + 1
+			pa.payer(roundf(li.fiches[v.v].p * 0.015 / 10.0) * 10.0, "vmaint")
+			if int(o.pannes) <= 2: pa.notifier("%s est en panne. Des révisions plus poussées en évitent la moitié." % v.nom, "mal")
+	var an0 := int(g.mois) % 12 == 0
+	for k in [1914, 1974, 1980]: if an0 and pa.an() == k: pa.notifier({1914: "La guerre fait monter le prix du charbon.", 1974: "Choc pétrolier : le gazole coûte presque deux fois plus cher.", 1980: "Deuxième choc pétrolier : l’électricité devient intéressante."}[k], "mal")
+	# caisse vide : on previent, puis la banque propose un plan
+	if g.argent < 0.0:
+		o.rouge = int(o.rouge) + 1
+		if int(o.rouge) == 1: pa.notifier("La caisse est vide. Tu as douze mois pour redresser la compagnie.", "mal")
+		if int(o.rouge) in [3, 6, 9] and jeu.mode == "carte" and not jeu.cadre.visible: jeu.panneaux.ouvrir("sauvetage")
+		if int(o.rouge) >= 12 and jeu.mode == "carte": jeu.panneaux.ouvrir("faillite")
+	elif int(o.rouge) > 0:
+		o.rouge = 0
+		pa.notifier("La compagnie est sauvée : la caisse est de nouveau pleine.", "bon")
+
+## la ligne qui perd le plus, celle que la banque veut bien reprendre
+func pire_ligne() -> Dictionary:
+	var b := {}
+	for l in pa.g.lignes: if li.vehicules_de(l.id).size() and (b.is_empty() or l.gain < b.gain): b = l
+	return b
+func prix_ligne(l: Dictionary) -> float:
+	var s := 20000.0
+	for v in li.vehicules_de(l.id): s += (li.rail.infos(v.cons).prix if v.has("cons") else li.fiches[v.v].p) * 0.6
+	return roundf(s / 1000.0) * 1000.0
+func ceder(l: Dictionary) -> void:
+	var p := prix_ligne(l)
+	li.supprimer_ligne(l)
+	pa.gagner(p, "other")
+
+## --- trois etoiles : remplissage, ponctualite, satisfaction ---
+func etoiles(l: Dictionary) -> Array:
+	var vs: Array = li.vehicules_de(l.id)
+	if vs.is_empty(): return [false, false, false]
+	var q := 0.0; var cap := 0.0; var gene := false
+	for v in vs:
+		q += maxf(v.q, v.get("mvt", 0.0)); cap += li.cap_de(v)
+		if String(li.vif.get(v.id, {}).get("msg", "")) != "" or li.vif.get(v.id, {}).get("panne", 0.0) > 0.0: gene = true
+	var r: Dictionary = li.rythme(l)
+	var perd := 0.0; var pop := 0.0
+	for i in l.arrets:
+		var a: Dictionary = li.arret(i)
+		if a.is_empty(): continue
+		perd += a.get("perdus", 0.0)
+		pop += maxf(1.0, li.places(a))
+	return [q / maxf(1.0, cap) > 0.45, r.att < (30.0 if vs[0].has("cons") else 14.0) and not gene, perd < pop * 0.25 and d().moral > 40.0]

@@ -210,6 +210,18 @@ func _dix_arrets() -> void:
 	jeu.panneaux.ouvrir("compagnie")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-niveau")
+	jeu.panneaux.onglet_co = "gest"
+	jeu.panneaux.ouvrir("compagnie")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-gestion")
+	jeu.li.ges.d().rouge = 3
+	jeu.panneaux.sauvetage()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-sauvetage")
+	jeu.panneaux.faillite()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-faillite")
+	jeu.li.ges.d().rouge = 0
 	jeu.panneaux.niveau()
 	for i in 5: await get_tree().process_frame
 	await photo("ui-niveau-gagne")

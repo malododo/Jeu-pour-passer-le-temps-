@@ -116,6 +116,8 @@ func fiche_ligne() -> void:
 				q += v.q
 				cap += li.cap_de(v)
 			L.append(P.chiffres([[_signe(l.gain), "cette année", _coul(l.gain)], ["%d %%" % roundi(100 * q / cap) if cap > 0 else "—", "remplissage"], [("< 1" if r.att < 1 else str(roundi(r.att))) + " min" if r.n else "—", "d’attente"]]))
+			var et: Array = li.ges.etoiles(l)
+			if vs.size(): L.append(P.rangee([P.large(P.coche(et[0], "Remplie", "")), P.large(P.coche(et[1], "À l’heure", "")), P.large(P.coche(et[2], "Satisfaite", ""))], 4))
 			L.append(P.ligne())
 			if vs.is_empty(): L.append(P.note("Aucun véhicule : la ligne ne transporte personne."))
 			elif jeu.partie.a(6):
@@ -750,6 +752,18 @@ func compagnie() -> void:
 				P.op("Remplacer les véhicules usés chaque année", P.choix([[false, "Non"], [true, "Oui"]], g.renouveler, func(v): g.renouveler = v; compagnie())),
 				P.rangee([P.bouton("Emprunter", func(): g.emprunt += 50000.0; g.argent += 50000.0; pa.change.emit(); compagnie(), 2, g.emprunt + 50000 > niv[2]), P.bouton("Rembourser", func(): var v := minf(minf(50000.0, g.emprunt), g.argent); g.emprunt -= v; g.argent -= v; g.rembourse = g.get("rembourse", false) or g.emprunt <= 0; pa.change.emit(); compagnie(), 2, g.emprunt <= 0 or g.argent <= 0)]),
 				P.op("Couleur", P.palette(pa.COULEURS, g.couleur, func(k): g.couleur = k; compagnie()))]
+		"gest":
+			var ge: Node = jeu.li.ges
+			var o: Dictionary = ge.d()
+			var ix: float = ge.indice()
+			L = [P.op("Salaires", P.choix([[0, "Bas"], [1, "Normal"], [2, "Élevé"]], int(o.sal), func(v): o.sal = v; compagnie())),
+				P.jauge("Moral du personnel", o.moral / 100.0, P.VE if o.moral > 45.0 else P.R),
+				P.note("En grève : les recettes baissent de 40 %." if ge.greve() else "Le personnel gronde. S’il reste mal payé, il fera grève." if o.moral < 30.0 else "Un personnel content accueille mieux : jusqu’à 8 % de recettes en plus."),
+				P.ligne(),
+				P.op("Révisions des véhicules", P.choix([[0, "Légères"], [1, "Normales"], [2, "Poussées"]], int(o.ent), func(v): o.ent = v; compagnie())),
+				P.note(["Atelier 30 % moins cher, deux fois plus de pannes.", "Le bon équilibre.", "Atelier 40 % plus cher, moitié moins de pannes."][int(o.ent)]),
+				P.ligne(),
+				P.kv([["Charbon et pétrole", "prix normal" if absf(ix - 1.0) < 0.06 else "%+d %%" % roundi((ix - 1.0) * 100.0), "ne" if ix > 1.06 else "po" if ix < 0.94 else ""], ["Électricité", "prix normal" if absf(ix - 1.0) < 0.15 else "%+d %%" % roundi((ix - 1.0) * 33.0)], ["Pannes depuis le début", str(int(o.pannes))]])]
 		"stats":
 			var v := []
 			for q in jeu.monde.infos.villes:
@@ -814,7 +828,7 @@ func compagnie() -> void:
 	var ed := P.nu(func(): demander_texte("Nom de ta compagnie", g.nom, func(t): g.nom = t; compagnie()), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color(1, 1, 1, 0.12), 9))
 	ed.custom_minimum_size = Vector2(40, 44)
 	P.garnir(ed, P.icone(P.CRAYON, 14))
-	cadre.montrer("compagnie", g.nom, "Niveau %d, %s, %s" % [g.niveau, String(niv[0]).to_lower(), suiv], L, {"grand": [662.0, 356.0], "onglets": [["fin", "Finances"], ["stats", "Statistiques"], ["conc", "Concurrence"], ["even", "Événements"], ["obj", "Niveau"], ["tro", "Trophées"]], "onglet": onglet_co, "choisir": func(k): onglet_co = k; compagnie(), "boutons": [ed]})
+	cadre.montrer("compagnie", g.nom, "Niveau %d, %s, %s" % [g.niveau, String(niv[0]).to_lower(), suiv], L, {"grand": [662.0, 356.0], "onglets": [["fin", "Finances"], ["gest", "Gestion"], ["stats", "Statistiques"], ["conc", "Concurrence"], ["even", "Événements"], ["obj", "Niveau"], ["tro", "Trophées"]], "onglet": onglet_co, "choisir": func(k): onglet_co = k; compagnie(), "boutons": [ed]})
 
 func _courbe(h: Array) -> Control:
 	if h.size() < 2: return P.note("Encore trop tôt : reviens après quelques mois.")
@@ -1013,6 +1027,22 @@ func tuto(i := 0) -> void:
 	var t := P.colonne([P.texte("Prise en main, %d sur %d" % [i + 1, LECONS.size()], 12.5, 0, P.S), P.texte(q[1], 21, 2, P.T, true), P.texte(q[2], 14, 0, P.T, true), po], 10)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cadre.montrer("tuto", "Bienvenue", "", [P.rangee([P.photo(P.vignette(q[0]), 270, 190, 10.0), P.large(t)], 18), P.rangee([P.bouton("Passer", fin, 2), P.bouton("Suivant" if i < LECONS.size() - 1 else "C’est parti", func(): if i < LECONS.size() - 1: tuto(i + 1) else: fin.call())])], {"grand": [640.0, 306.0], "fixe": true})
+
+## la caisse est vide : la banque propose
+func sauvetage() -> void:
+	var ge: Node = jeu.li.ges
+	var g: Dictionary = jeu.partie.g
+	var l: Dictionary = ge.pire_ligne()
+	var L := [P.texte("La caisse est vide depuis %d mois." % int(ge.d().rouge), 21, 2, P.T, true), P.texte("La banque te laisse douze mois. Choisis comment t’en sortir.", 14, 0, P.T, true)]
+	L.append(P.rangee([P.large(P.colonne([P.texte("Emprunter cher", 14, 1), P.texte("100 000 € tout de suite, 125 000 € à rendre.", 12.5, 0, P.S, true)], 1)), P.bouton("Emprunter", func(): g.emprunt += 125000.0; g.argent += 100000.0; jeu.partie.change.emit(); cadre.fermer())], 12))
+	if l.size(): L.append(P.rangee([P.large(P.colonne([P.texte("Céder une ligne", 14, 1), P.texte("%s, reprise %s." % [_bouts(l), P.eur(ge.prix_ligne(l))], 12.5, 0, P.S, true)], 1)), P.bouton("Céder", func(): ge.ceder(l); cadre.fermer(), 2)], 12))
+	L.append(P.rangee([P.large(P.colonne([P.texte("Se débrouiller", 14, 1), P.texte("Vends des véhicules ou monte les billets.", 12.5, 0, P.S, true)], 1)), P.bouton("Fermer", cadre.fermer, 2)], 12))
+	cadre.montrer("sauvetage", "Plan de sauvetage", "", L, {"grand": [520.0, 300.0]})
+	actuel = "sauvetage"
+func faillite() -> void:
+	var g: Dictionary = jeu.partie.g
+	cadre.montrer("faillite", "Faillite", "", [P.texte("Douze mois sans argent", 21, 2), P.texte("%s ferme ses portes en %s. Tu avais transporté %s voyageurs." % [g.nom, jeu.partie.date(), P.nb(g.voyageurs)], 14, 0, P.T, true), P.texte("L’État peut reprendre la compagnie une seule fois : il efface la dette et te laisse 60 000 €.", 14, 0, P.T, true) if not g.ges.get("repris", false) else P.note("L’État t’a déjà aidé une fois."), P.rangee([P.bouton("Nouvelle partie", func(): cadre.fermer(); jeu.accueillir(); nouvelle(), 2), P.bouton("Accepter l’aide de l’État", func(): g.ges.repris = true; g.ges.rouge = 0; g.argent = 60000.0; g.emprunt = 0.0; jeu.partie.change.emit(); cadre.fermer(), 1, g.ges.get("repris", false))])], {"grand": [500.0, 270.0], "fixe": true})
+	actuel = "faillite"
 
 ## un niveau gagne : une seule chose nouvelle, montree en image
 func niveau() -> void:
