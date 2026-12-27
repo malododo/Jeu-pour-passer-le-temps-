@@ -1210,6 +1210,34 @@ func offre_pub() -> void:
 	var pi := P.rangee([P.large(P.colonne([P.texte(P.eur(pu.offre(m, l, pb.f)) + " par mois", 16, 2), P.texte(["Tant que la condition est tenue", "Seulement l’été", "Seulement l’hiver"][1 if m == 2 else 2 if m == 7 else 0], 12, 0, P.S)], 0)), P.bouton("Retour", func(): ouvrir("sponsors"), 2), P.bouton("Signer", func(): pu.signer(m, l, pb.f, pb.a); ouvrir("sponsors"), 1, not t[0])], 12)
 	cadre.montrer("offre_pub", "Proposition", "", L, {"grand": [600.0, 330.0], "pied": pi})
 
+## --- le bilan de l'annee ---
+func bilan_an(b: Dictionary) -> void:
+	var g: Dictionary = jeu.partie.g
+	var L := [P.chiffres([[_signe(b.res), "résultat de l’année", _coul(b.res)], [P.nb(b.voy), "voyageurs" + (", %s avant" % P.nb(b.voy0) if b.voy0 > 0 else "")], [str(int(b.villes)), "villes desservies" if b.villes > 1 else "ville desservie"]])]
+	var R := []
+	for q in b.bien: R.append(P.coche(true, q))
+	for q in b.mal: R.append(P.rangee([P.texte("!", 15, 2, P.R), P.texte(q, 12.5, 0, P.T, true)], 12))
+	if R.is_empty(): R.append(P.note("Une année tranquille."))
+	L.append(P.rangee([P.large(P.colonne(R, 6), 1.25), P.large(P.colonne([P.titre("Argent, mois par mois"), _courbe(g.hist)], 5))], 18))
+	L.append(P.titre("Où mettre l’argent cette année ?"))
+	var C := []
+	for q in jeu.li.pro.budgets():
+		var cher: bool = q[1] > g.argent and q[1] > 0.0
+		var x := P.nu(func():
+			if q[1] > 0.0: jeu.partie.payer(q[1], "event")
+			(q[3] as Callable).call()
+			cadre.fermer(), P.boite(Color("f2ecdc"), 10, P.F, 1), P.boite(Color("efe0bd"), 10, P.G, 2))
+		x.disabled = cher
+		P.garnir(x, P.colonne([P.rangee([P.large(P.texte(q[0], 13, 2, P.T, true)), P.texte(P.eur(q[1]) if q[1] > 0.0 else "Gratuit", 12.5, 1, P.R if cher else P.T if q[1] > 0.0 else Color("2c7345"))], 6), P.texte(q[2], 12, 0, P.S, true)], 2), [10, 7, 10, 7])
+		x.custom_minimum_size.y = 66
+		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		x.size_flags_stretch_ratio = 1.0
+		C.append(x)
+	L.append(P.rangee(C, 9))
+	cadre.montrer("bilan_an", "Bilan de %d" % int(b.an), g.nom, L, {"grand": [640.0, 344.0]})
+	actuel = "bilan_an"
+	jeu.partie.retenue = true
+
 ## on rouvre le jeu apres plusieurs heures : ou en etais-tu ?
 func absence(h: float) -> void:
 	var g: Dictionary = jeu.partie.g

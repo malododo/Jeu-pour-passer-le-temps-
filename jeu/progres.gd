@@ -135,6 +135,40 @@ func ancien() -> Dictionary:
 	for q in T: if q != d().id and T[q].b.has(str(pa.an())) and (m == "" or T[q].t > T[m].t): m = q
 	return {"nom": T[m].nom, "b": T[m].b[str(pa.an())]} if m else {}
 
+## --- le bilan de l'annee : une page de gazette, et un choix pour l'annee qui vient ---
+func _dresser() -> Dictionary:
+	var g: Dictionary = pa.g
+	var o := d()
+	var an: int = pa.an() - 1
+	var res: float = pa.somme(g.an_avant.plus) - pa.somme(g.an_avant.moins)
+	var S: Array = li.vie.servies().keys().map(func(v): return li.villes[v].nom)
+	var avant: Dictionary = o.get("photo", {"voy": 0, "villes": [], "v": 0})
+	var bien := []; var mal := []
+	var neuves := S.filter(func(n): return not n in avant.villes)
+	if neuves.size(): bien.append("%s %s ta compagnie" % [", ".join(neuves.slice(0, 3)), "découvrent" if neuves.size() > 1 else "découvre"])
+	var A: Array = g.lignes.filter(func(l): return li.vehicules_de(l.id).size() > 0)
+	A.sort_custom(func(x, y): return x.gain_avant > y.gain_avant)
+	if A.size() and A[0].gain_avant > 0.0: bien.append("%s est ta meilleure ligne : %s" % [A[0].nom, P.eur(A[0].gain_avant)])
+	if A.size() > 1 and A[-1].gain_avant < 0.0: mal.append("%s perd de l’argent : %s" % [A[-1].nom, P.eur(A[-1].gain_avant)])
+	var et: int = A.filter(func(l): return li.ges.etoiles(l).count(true) == 3).size()
+	if et: bien.append("%d ligne%s à trois étoiles" % [et, "s" if et > 1 else ""])
+	var pe := 0.0
+	for a in g.arrets: pe += a.get("perdus", 0.0)
+	if pe > 60.0: mal.append("%s voyageurs par mois renoncent, faute de place" % P.nb(pe))
+	if li.ges.d().moral < 40.0: mal.append("Le personnel est mécontent")
+	if li.ges.d().pannes > int(o.get("pan", 0)) + 4: mal.append("%d pannes dans l’année" % (li.ges.d().pannes - int(o.get("pan", 0))))
+	o.pan = li.ges.d().pannes
+	var r := {"an": an, "res": res, "voy": int(g.voyageurs) - int(avant.voy), "voy0": int(avant.v), "villes": S.size(), "bien": bien.slice(0, 3), "mal": mal.slice(0, 2)}
+	o.photo = {"voy": int(g.voyageurs), "villes": S, "v": r.voy}
+	li.car.une("Bilan", "%d, une année %s pour %s" % [an, "faste" if res > 0.0 else "difficile", g.nom], "%s voyageurs en un an, et %s. %s" % [P.nb(r.voy), ("un bénéfice de " if res > 0.0 else "une perte de ") + P.eur(absf(res)), (bien[0] + ".") if bien.size() else ""])
+	return r
+## [nom, prix, consequence, effet]
+func budgets() -> Array:
+	var p: float = maxf(1000.0, roundf(maxf(0.0, pa.somme(pa.g.an_avant.plus)) * 0.04 / 500.0) * 500.0)
+	return [["Les voyageurs", p, "Peinture et bancs neufs : ta réputation monte partout", func(): for v in li.vie.servies(): li.ges.bouger_rep(v, 5.0)],
+		["Le personnel", p, "Une prime et une fête : le moral remonte", func(): li.ges.d().moral = minf(100.0, li.ges.d().moral + 14.0)],
+		["Garder l’argent", 0.0, "Rien ne change", func(): pass]]
+
 func mois() -> void:
 	var g: Dictionary = pa.g
 	var mo := int(g.mois)
@@ -148,9 +182,14 @@ func mois() -> void:
 			var e: float = l.gm - l.essai.g
 			pa.notifier("%s, essai fini : %s%s par mois. Garde ou reviens en arrière dans sa fiche." % [l.nom, "+" if e >= 0.0 else "− ", P.eur(absf(e))], "bon" if e >= 0.0 else "mal")
 	if SAISONS.has(mo % 12) and mo > 12: pa.notifier(SAISONS[mo % 12])
-	if mo % 12 == 0: noter()
+	if mo % 12 == 0:
+		noter()
+		if mo >= 12: d().bilan = _dresser()
 	if mo >= 120 and mo % 120 == 0 and mo / 120 <= ETUDES.size(): d().du = mo / 120
-	if int(d().du) > 0 and jeu.mode == "carte" and not jeu.cadre.visible and jeu.outils.outil == "":
+	if d().get("bilan", {}).size() and jeu.mode == "carte" and not jeu.cadre.visible and jeu.outils.outil == "":
+		jeu.panneaux.bilan_an(d().bilan)
+		d().bilan = {}
+	elif int(d().du) > 0 and jeu.mode == "carte" and not jeu.cadre.visible and jeu.outils.outil == "":
 		var e := etude(int(d().du) - 1)
 		d().du = 0
 		li.chx.en_cours = e

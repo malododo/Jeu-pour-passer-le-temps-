@@ -356,7 +356,6 @@ func mois() -> void:
 		if li.vehicules_de(l.id).any(func(w): return String(li.vif.get(w.id, {}).get("msg", "")) != ""): continue
 		nl += 1
 	pa.exper(nl * 5.0, "Lignes à l’heure")
-	if g.emprunt > 0.0: pa.payer(g.emprunt * 0.05 / 12.0 * li.ech_mois, "loan")
 	while int(g.obj) < OBJ.size() and _fait(g.obj):
 		pa.gagner(OBJ[g.obj][1], "mis")
 		pa.notifier("Objectif atteint : %s, + %s" % [OBJ[g.obj][0], P.eur(OBJ[g.obj][1])], "bon")

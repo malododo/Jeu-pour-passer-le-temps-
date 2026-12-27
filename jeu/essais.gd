@@ -223,6 +223,11 @@ func _maires() -> void:
 	for i in 5: await get_tree().process_frame
 	await photo("ui-essai-mois")
 	li.pro.revenir(l)
+	g_().hist = range(13).map(func(i): return [i, 90000 + i * 1400 + (i % 4) * 900])
+	li.pro._dresser()
+	jeu.panneaux.bilan_an({"an": 1904, "res": 18400.0, "voy": 5210, "voy0": 3880, "villes": 3, "bien": ["Nogent-sur-Marne découvre ta compagnie", "Ligne 1 est ta meilleure ligne : 12 300 €"], "mal": ["140 voyageurs par mois renoncent, faute de place"]})
+	for i in 5: await get_tree().process_frame
+	await photo("ui-bilan")
 	print("ESSAI revenu a %.2f" % l.prix)
 	jeu.cadre.fermer()
 
