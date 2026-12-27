@@ -1813,6 +1813,11 @@ func _joueurs() -> void:
 		if ta % 200 == 0: print("ATTENTE ", ta, " ", jeu.li.ind.L.size(), " ", jeu.li.re.pret, " ", jeu.li.rail.pret)
 		await get_tree().process_frame
 	print("ATTENTE prets")
+	if "--tarifs" in OS.get_cmdline_user_args():
+		# reglage : le meme niveau de difficulte, trois prix du billet
+		jeu.li.tarif_route = [0.28, 0.36, 0.46][di]
+		print("JOUEUR tarif ", jeu.li.tarif_route)
+		di = 1; ans = 35
 	jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": di})
 	print("ATTENTE nouvelle")
 	jeu.li.reprendre()

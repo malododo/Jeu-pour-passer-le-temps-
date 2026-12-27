@@ -25,6 +25,8 @@ const TRO := [
 	["towns10", "Tour de France", "Desservir 10 villes", "m_cathedrale"], ["big", "Métropole", "Faire grandir une ville au-delà de 30 000 habitants", "g_h2artdeco"], ["renew", "Flotte entretenue", "Renouveler 5 véhicules", "d_bus"],
 	["y1950", "Un demi-siècle", "Faire vivre la compagnie jusqu’en 1950", "v_cc7107"], ["lvl5", "Empire du rail", "Atteindre le niveau 5", "v_p241"], ["buyr", "Requin de la finance", "Racheter une compagnie concurrente", "g_h3verriere"], ["top1", "Numéro un", "Devenir la compagnie la plus puissante du pays", "m_tour_fer"]]
 
+func prime_obj(i: int) -> float: return OBJ[i][1] * (0.4 if int(pa.g.get("eco", 1)) >= 2 else 1.0)
+
 func _ready() -> void:
 	r.randomize()
 	pa.nouveau_mois.connect(mois)
@@ -182,7 +184,7 @@ func _nouvelle() -> Dictionary:
 			for k in n: if li.villes[k].rang <= 1: C.append(k)
 			m.merge({"ville": C.pick_random(), "prime": 150000.0, "mois": 36})
 	m.id = li.nouvel_id()
-	m.prime = roundf(m.prime / 1000.0) * 1000.0
+	m.prime = roundf(m.prime * (0.45 if int(pa.g.get("eco", 1)) >= 2 else 1.0) / 1000.0) * 1000.0
 	return m
 
 ## la ville qui attend quelque chose de la mission, pour qu'elle s'en souvienne
@@ -309,6 +311,7 @@ func _evenements() -> void:
 		"jo": tx = "Les Jeux olympiques se tiennent à Paris : voyageurs ×2,5 vers la capitale."
 		"subv", "record":
 			var s := roundf(((30000.0 + int(g.niveau) ** 2 * 2500.0) if k == "subv" else 50000.0 + g.niveau * 15000.0) / 1000.0) * 1000.0
+			if int(g.get("eco", 1)) >= 2: s = roundf(s * 0.4 / 1000.0) * 1000.0
 			pa.gagner(s, "event")
 			tx = ("Subvention de l’État pour les transports : + %s." if k == "subv" else "Un de tes trains bat un record de vitesse ! Prime de %s.") % P.eur(s)
 	e.x = tx
@@ -336,7 +339,16 @@ func _aides() -> void:
 			var p := roundf(50000.0 * (2.0 if li.villes[v].rang == 0 else 1.5 if li.villes[v].rang == 1 else 1.0))
 			pa.gagner(p, "sub")
 			pa.notifier("L’État verse %s pour le raccordement de %s au chemin de fer" % [P.eur(p), nv(v)], "bon")
-	tot = roundf(tot / 12.0 * (1.0 + maxf(0.0, pa.an() - 1900.0) * 0.02) * li.ech_mois)
+	tot = tot / 12.0 * (1.0 + maxf(0.0, pa.an() - 1900.0) * 0.02) * li.ech_mois
+	if int(g.get("eco", 1)) >= 2:
+		# l'aide lance la compagnie, puis se fait petite : jamais plus d'une part des billets, selon le service rendu
+		var m := int(g.mois) % 12
+		var an_: float = maxf(g.an_avant.plus.get("pax", 0.0), g.an.plus.get("pax", 0.0) * 12.0 / maxf(1.0, m))
+		var part := lerpf(0.45, 0.13, clampf(g.hist.size() / 60.0, 0.0, 1.0))
+		var note := 0.0
+		for v in S: note += li.ges.rep(v) / maxf(1.0, S.size())
+		tot = minf(tot * 0.5, maxf(400.0 * li.ech_mois if g.hist.size() < 36 and S.size() else 0.0, an_ / 12.0 * part)) * (0.6 + 0.8 * note / 100.0)
+	tot = roundf(tot)
 	if tot > 0.0: pa.gagner(tot, "sub")
 
 func _fait(i: int) -> bool:
@@ -433,8 +445,8 @@ func mois() -> void:
 		nl += 1
 	pa.exper(nl * 5.0, "Lignes à l’heure")
 	while int(g.obj) < OBJ.size() and _fait(g.obj):
-		pa.gagner(OBJ[g.obj][1], "mis")
-		pa.notifier("Objectif atteint : %s, + %s" % [OBJ[g.obj][0], P.eur(OBJ[g.obj][1])], "bon")
+		pa.gagner(prime_obj(g.obj), "mis")
+		pa.notifier("Objectif atteint : %s, + %s" % [OBJ[g.obj][0], P.eur(prime_obj(g.obj))], "bon")
 		g.obj = int(g.obj) + 1
 	for t in TRO:
 		if not g.trophees.has(t[0]) and _gagne(t[0]):

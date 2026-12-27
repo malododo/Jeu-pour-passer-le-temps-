@@ -1029,7 +1029,7 @@ func compagnie() -> void:
 			if pa.a(14): L.append(P.op("Correspondances garanties : les bus s’attendent", P.choix([[false, "Non"], [true, "Oui"]], g.get("corr", false), func(v): g.corr = v; jeu.li.ver += 1; compagnie())))
 			if pa.a(16): L.append(P.op("Directeurs : ils ajoutent les bus qui manquent", P.choix([[false, "Non"], [true, "Oui"]], g.get("directeurs", false), func(v): g.directeurs = v; compagnie())))
 			L.append(P.titre("Objectifs"))
-			for i in jeu.li.vie.OBJ.size(): L.append(P.coche(i < int(g.obj), jeu.li.vie.OBJ[i][0], P.eur(jeu.li.vie.OBJ[i][1])))
+			for i in jeu.li.vie.OBJ.size(): L.append(P.coche(i < int(g.obj), jeu.li.vie.OBJ[i][0], P.eur(jeu.li.vie.prime_obj(i))))
 		"tro":
 			var T := []
 			for t in jeu.li.vie.TRO:

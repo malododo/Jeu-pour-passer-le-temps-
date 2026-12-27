@@ -144,7 +144,7 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 	var c: Dictionary = li.sim.cargo.pax
 	var di: Dictionary = li.sim.diff[int(pa.g.diff)]
 	var kmh := seg / 1000.0 / ((seg / sp + 4.0) / 3600.0)
-	var billet: float = (c.b + c.r * maxf(0.2, seg / 1000.0)) * (0.65 + 0.35 * minf(1.0, kmh / 60.0)) * di.rev * service()
+	var billet: float = li.tarif(false) * (c.b + c.r * maxf(0.2, seg / 1000.0)) * (0.65 + 0.35 * minf(1.0, kmh / 60.0)) * di.rev * service()
 	var gain := 0.0
 	for i in H.size():
 		var h: float = H[i]

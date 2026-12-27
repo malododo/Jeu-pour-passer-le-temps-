@@ -10,6 +10,11 @@ var mms := {}
 const TYPES := {"urb": ["Ligne urbaine", 1.0], "peri": ["Ligne périurbaine", 1.1], "car": ["Car interurbain", 1.15]}
 ## les regles d'origine comptent 30 secondes par mois ; ici un mois dure plus longtemps, a rythme egal
 var ech_mois := 2.5
+## prix du billet, regle sur trois joueurs automatiques qui jouent un siecle (essais, suite « joueurs »).
+## Une partie commencee avant ce reglage garde ses anciens prix.
+var tarif_route := 0.34
+var tarif_rail := 0.65
+func tarif(train: bool) -> float: return 1.0 if int(pa.g.get("eco", 1)) < 2 else tarif_rail if train else tarif_route
 var jeu: Node3D
 var pa: Node
 var rail: Node3D
@@ -757,7 +762,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		var secs := maxf(5.0, (pa.g.mois + pa.g.frac - v.t0) * pa.DUREE_MOIS)
 		var kmh := dist / (secs / 3600.0)
 		var d: Dictionary = sim.diff[int(pa.g.diff)]
-		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * (0.92 if l.get("abo", false) else 1.0) * _bonus(B) * vie.recette(B, v.has("cons")) * chx.part(l) * (1.1 if int(l.get("ponct", -1)) >= int(pa.g.mois) else 1.0) * ges.service() * (0.6 if ges.greve() else 1.0))
+		var gain := roundf(tarif(v.has("cons")) * v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * (0.92 if l.get("abo", false) else 1.0) * _bonus(B) * vie.recette(B, v.has("cons")) * chx.part(l) * (1.1 if int(l.get("ponct", -1)) >= int(pa.g.mois) else 1.0) * ges.service() * (0.6 if ges.greve() else 1.0))
 		pa.g.voyageurs = int(pa.g.voyageurs) + int(v.q)
 		v.vo = int(v.get("vo", 0)) + int(v.q)
 		if v.q > v.get("me", [0.0, 0])[0]: v.me = [v.q, int(pa.g.mois), B.nom]

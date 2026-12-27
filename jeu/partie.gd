@@ -52,6 +52,7 @@ func vide() -> Dictionary:
 func nouvelle(o: Dictionary) -> void:
 	g = vide()
 	for k in o: g[k] = o[k]
+	g.eco = 2                  # les prix regles apres les parties automatiques
 	g.argent = [250000.0, 120000.0, 70000.0][int(g.diff)] + (20000.0 if g.comp == "libre" else 0.0)
 	if o.has("scen"):
 		var s: Array = o.scen
