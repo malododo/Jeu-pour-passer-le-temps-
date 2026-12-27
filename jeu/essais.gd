@@ -2677,7 +2677,7 @@ func _rails8() -> void:
 	for i in 3: await get_tree().process_frame
 	# deux voies ne se recouvrent jamais : meme sens, moins de trois metres, meme hauteur
 	var mal := 0; var ou := Vector3.ZERO
-	var pts := pa.g.voies.map(func(v): return R.points(v))
+	var pts: Array = pa.g.voies.map(func(v): return R.points(v))
 	for i in pts.size(): for j in range(i + 1, pts.size()):
 		var g := {}
 		for q in pts[j]:
