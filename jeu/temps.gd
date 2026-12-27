@@ -1,6 +1,7 @@
 extends Control
 ## Jour et nuit, saisons et meteo : lumiere, ciel, pluie, neige, brouillard.
 var jeu: Node3D
+var noir := false
 var heure := 0.42          # 0 minuit, 0,5 midi
 var pluie := 0.0
 var neige := 0.0
@@ -41,6 +42,11 @@ func _process(dt: float) -> void:
 	env.ambient_light_color = Color(0.90, 0.86, 0.84).lerp(Color(0.95, 0.74, 0.66), rose * 0.5).lerp(Color(0.36, 0.44, 0.70), nuit)
 	env.ambient_light_energy = lerpf(0.60, 0.46, nuit) + gris * 0.10 + eclair * 0.5
 	jeu.ciel_m.set_shader_parameter("nuit", nuit)
+	RenderingServer.global_shader_parameter_set("nuit", nuit)
+	# les phares s'allument tout seuls a la tombee de la nuit
+	if jeu.mode == "auto" and jeu.auto and (nuit > 0.5) != noir:
+		noir = nuit > 0.5
+		jeu.auto.allumer(noir)
 	jeu.ciel_m.set_shader_parameter("rose", rose)
 	jeu.ciel_m.set_shader_parameter("gris", gris)
 	env.fog_light_color = Color(0.74, 0.86, 0.95).lerp(Color(0.95, 0.72, 0.58), rose * 0.5).lerp(Color(0.10, 0.15, 0.30), nuit).lerp(Color(0.72, 0.75, 0.78), gris * 0.6 * (1.0 - nuit))
