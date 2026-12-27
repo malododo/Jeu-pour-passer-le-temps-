@@ -51,6 +51,13 @@ var ver := 0
 var hasard := RandomNumberGenerator.new()
 
 func _ready() -> void:
+	tache_mm.transform_format = MultiMesh.TRANSFORM_3D
+	tache_mm.mesh = preload("res://trafic.gd").tache(3.0, 5.2)
+	var tm := MultiMeshInstance3D.new()
+	tm.multimesh = tache_mm
+	tm.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
+	tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(tm)
 	sim = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/sim.json"))
 	for v in sim.rveh: fiches[v.id] = v
 	for v in sim.veh: fiches[v.id] = v
@@ -1190,6 +1197,8 @@ func position_de(v: Dictionary) -> Array:
 	var u2 := p[mini(i + 2, p.size() - 1)] - p[mini(i + 1, p.size() - 2)]
 	return [p[i] + u * f, u.normalized().lerp(u2.normalized(), f * f).normalized()]
 
+var taches := []
+var tache_mm := MultiMesh.new()
 func _dessiner(dt: float) -> void:
 	var c: Vector3 = jeu.cam.global_position
 	var h: float = jeu.dist if jeu.mode == "carte" else 60.0
@@ -1198,6 +1207,7 @@ func _dessiner(dt: float) -> void:
 	visible = vu
 	riv.dessiner(c, h, vu, dt)
 	rail.traverser(c if jeu.mode != "carte" else jeu.cible, h if vu else 1e9)
+	taches.clear()
 	for v in pa.g.vehicules:
 		if not vif.has(v.id): continue
 		var w: Dictionary = vif[v.id]
@@ -1231,7 +1241,12 @@ func _dessiner(dt: float) -> void:
 		var up := co.cross(w.av)
 		var tr := Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0])
 		RenderingServer.instance_set_transform(w.ins, tr)
+		var lb: float = maxf(3.0, fiches[v.v].get("long", 8.0)) if fiches[v.v].get("m", "") != "eau" else 0.0
+		if lb > 0.0: taches.append(Transform3D(Basis(co * ech, up * ech, -w.av * ech * lb / 5.2), q[0]))
 		pub.poser(v, w, tr)
+	if tache_mm.instance_count < taches.size(): tache_mm.instance_count = taches.size() + 16
+	tache_mm.visible_instance_count = taches.size()
+	for i in taches.size(): tache_mm.set_instance_transform(i, taches[i])
 	for b in bulles.duplicate():
 		b[2] += dt
 		if b[2] > 2.2: bulles.erase(b)

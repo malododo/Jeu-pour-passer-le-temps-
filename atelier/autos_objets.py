@@ -27,7 +27,7 @@ for r in I:
                 e=np.hypot(*(X-(X[b]+g)).T);k=[z for z in v if e[z]<.25 and z not in(a,b,c)]
                 if k and (best is None or dd[c]<best[1]):best=((a,b,c,k[0]),dd[c],u/dd[b],g/dd[c],dd[b])
         if best is None:continue
-        s,E,lu,lg,vo=best;s=list(s);pris[s]=True;m=X[s].mean(0);z=f[:,[1,3]]-m;yy=f[:,2]-y[s].min();ok=(np.abs(z@lg)<E/2+1.35)&(np.abs(z@lu)<vo/2+.36)&(yy>-.4)&(yy<3.4)&(np.maximum(EX[q[:,0],0],EX[q[:,0],2])<11)
+        s,E,lu,lg,vo=best;s=list(s);pris[s]=True;m=X[s].mean(0);z=f[:,[1,3]]-m;yy=f[:,2]-y[s].min();ok=(np.abs(z@lg)<E/2+1.35)&(np.abs(z@lu)<vo/2+.36)&(yy>-.4)&(yy<(1.75 if E<2.95 else 3.4))&(np.maximum(EX[q[:,0],0],EX[q[:,0],2])<11)
         # les ecoliers qui montent dans un car arrete : ils partent avec lui
         if E>2.9:
             for k in np.where(np.isin(q[:,0],list(PEAU))&(np.abs(z@lg)<E/2+1.4)&(np.abs(z@lu)<vo/2+1.5)&(yy>.5)&(yy<2))[0]:

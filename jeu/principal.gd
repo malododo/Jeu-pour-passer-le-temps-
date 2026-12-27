@@ -455,6 +455,7 @@ func _process(dt: float) -> void:
 	monde.ombre_deco = 150.0 if mode == "carte" else 40.0
 	cam.far = 60000.0 if mode == "carte" else 7000.0
 	if tic % 4 == 1 and mode != "attente": monde.decor(cp)
+	monde.monter(dt)
 	monde.noter("decor", t9)
 	var t2 := Time.get_ticks_usec()
 	trafic.suivre(auto.global_position if mode == "auto" and auto else cible, dist if mode == "carte" else 60.0, dt)

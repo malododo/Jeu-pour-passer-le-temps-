@@ -815,6 +815,15 @@ func _objet(i: int) -> Array:
 		var n := objets_ix.decode_u32(p + 12 + d * 4)
 		r.append([b.slice(o, o + n * 12).to_vector3_array(), b.slice(o + n * 12, o + n * 24).to_vector3_array(), b.slice(o + n * 24, o + n * 40).to_color_array()] if n else [])
 		o += n * 40
+	# lettres et dessins d'enseigne : poses a plat, ils entraient dans le panneau et une lettre sur dix disparaissait
+	for q in r:
+		if q.is_empty() or q[0].size() > 90: continue
+		var bo := AABB(q[0][0], Vector3.ZERO)
+		for x in q[0]: bo = bo.expand(x)
+		if minf(bo.size.x, bo.size.z) > 0.02 or bo.size.length() > 1.5 or absf(q[1][0].y) > 0.5: continue
+		var pt: PackedVector3Array = q[0]
+		for i_ in pt.size(): pt[i_] += q[1][i_] * 0.035
+		q[0] = pt
 	verrou_o.lock()
 	if objets_f.size() > 12000: objets_f.clear()
 	objets_f[i] = r
@@ -879,6 +888,8 @@ func _poser_deco(r: Array) -> void:
 	deco_pret[q] = [L, -1]
 
 func _oter_deco(q: int) -> void:
+	deco_vu.erase(q)
+	monte.erase(q)
 	var a = deco_pret[q]
 	if q % 8 == 2:
 		for e in a[0]:
@@ -888,6 +899,20 @@ func _oter_deco(q: int) -> void:
 		RenderingServer.free_rid(a[0])
 		RenderingServer.free_rid(a[1])
 	deco_pret.erase(q)
+
+var deco_vu := {}
+var monte := {}
+func _hausser(q: int, t: float) -> void:
+	var k: int = q / 8
+	var o := Transform3D(Basis(), Vector3(((k / 1000) % 1000) * 256.0, -11.0 * pow(1.0 - t, 3.0), (k % 1000) * 256.0))
+	var a: Array = deco_pret[q]
+	if q % 8 == 2: for e in a[0]: RenderingServer.instance_set_transform(e[0], o)
+	else: RenderingServer.instance_set_transform(a[0], o)
+func monter(dt: float) -> void:
+	for q in monte.keys():
+		monte[q] = minf(1.0, monte[q] + dt * 1.8)
+		_hausser(q, monte[q])
+		if monte[q] >= 1.0: monte.erase(q)
 
 func decor(cam: Vector3) -> void:
 	var pp: Node = get_parent().partie
@@ -932,6 +957,13 @@ func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 	var a: Array = deco_pret[q]
 	var n := q % 8
 	if n != 2 and not a[0].is_valid(): return
+	# rien n'apparait d'un coup : le decor lointain sort doucement du sol
+	if veut and not deco_vu.has(q):
+		deco_vu[q] = true
+		if d > 60.0 and n in [1, 2, 4]: monte[q] = 0.0; _hausser(q, 0.0)
+	elif not veut and deco_vu.has(q):
+		deco_vu.erase(q)
+		if monte.has(q): monte.erase(q); _hausser(q, 1.0)
 	if n == 2:
 		var et := (2 if pres_ok else 1 if d < ombre_deco else 0) if veut else -1
 		if a[1] == et: return

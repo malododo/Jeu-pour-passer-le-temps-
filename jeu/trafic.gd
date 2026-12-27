@@ -55,6 +55,17 @@ func _ready() -> void:
 	mi.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 	add_child(mi)
 	mail = mi
+	# une ombre douce colle chaque auto a la route, meme quand le soleil est voile
+	ombre_m = MultiMesh.new()
+	ombre_m.transform_format = MultiMesh.TRANSFORM_3D
+	ombre_m.use_colors = true
+	ombre_m.mesh = tache(2.5, 5.2)
+	ombre_m.instance_count = NB
+	var mo := MultiMeshInstance3D.new()
+	mo.multimesh = ombre_m
+	mo.custom_aabb = mi.custom_aabb
+	mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mo)
 	tampon.resize(NB * 16)
 	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "cb": [], "no": -1, "att": 0.0, "suite": [], "voulu": 12.0, "ap": 1.0, "part": false, "c": COUL[i % COUL.size()].srgb_to_linear()})
 	for i in 10:
@@ -121,6 +132,20 @@ func _choisir(an: int) -> void:
 			k += 1
 		genre[i] = k
 	mail.visible = false
+
+var ombre_m: MultiMesh
+static var tache_mat: ShaderMaterial
+## un rond sombre aux bords fondus, large de l et long de lo
+static func tache(l: float, lo: float) -> Mesh:
+	if tache_mat == null:
+		tache_mat = ShaderMaterial.new()
+		tache_mat.shader = load("res://tache.gdshader")
+		tache_mat.render_priority = -1
+	var m := PlaneMesh.new()
+	m.size = Vector2(l, lo)
+	m.center_offset = Vector3(0, 0.07, 0)
+	m.material = tache_mat
+	return m
 
 func _dessiner_autos(c: Vector3, dist: float) -> void:
 	if li == null or not li.sim.has("autos"):
@@ -489,6 +514,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 		tampon[k + 4] = gx.y; tampon[k + 5] = gy.y; tampon[k + 6] = gz.y; tampon[k + 7] = q.p.y
 		tampon[k + 8] = gx.z; tampon[k + 9] = gy.z; tampon[k + 10] = gz.z; tampon[k + 11] = q.p.z
 		tampon[k + 12] = q.c.r; tampon[k + 13] = q.c.g; tampon[k + 14] = q.c.b; tampon[k + 15] = 1.0
+	ombre_m.buffer = tampon
 	_dessiner_autos(c, dist)
 	if jo:
 		pres.sort_custom(func(x, y): return x[0] < y[0])

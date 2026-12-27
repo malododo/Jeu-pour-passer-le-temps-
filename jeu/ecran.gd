@@ -185,8 +185,9 @@ func _auto(L: float, H: float) -> void:
 	var c := Vector2(mx.call(112.0), H - 104)
 	var pris := false
 	for k in pouce: if pouce[k].z == "volant": pris = true; if pouce[k].has("c") and jeu.partie.reglage("volant", "pouce") != "fixe": c = pouce[k].c
-	c_vol = c if c_vol == Vector2.ZERO else c_vol.lerp(c, 0.35)
+	c_vol = c if c_vol == Vector2.ZERO or gau != gau_av else c_vol.lerp(c, 0.35)
 	c = c_vol
+	gau_av = gau
 	zones.volant = Rect2(L * 0.58 if gau else 0.0, 60, L * 0.42, H - 60)
 	var ech: float = float(jeu.partie.reglage("cmd", 1.0))
 	var coin := Vector2(L if gau else 0.0, H)          # le coin du volant, et celui des pedales
@@ -224,6 +225,7 @@ func _auto(L: float, H: float) -> void:
 		if q[0] == "cliD": p = Vector2(L - 218 if gau else 266.0, H - 80)
 		var on: bool = q[0] == "phares" and a.phares or q[0] == "cliG" and a.cligne == 1 and bat or q[0] == "cliD" and a.cligne == -1 and bat
 		p = coin + (p - coin) * ech
+		draw_set_transform(Vector2.ZERO)
 		_rond(q[0], p, 19 * ech)
 		draw_set_transform(p * (1.0 - ech), 0.0, Vector2(ech, ech))
 		if on: draw_circle(p, 16, OR, true, -1, true)
@@ -277,7 +279,7 @@ func _auto(L: float, H: float) -> void:
 	if conduit > 3.0: aide = maxf(0.0, aide - 0.04)
 	if aide > 0.0:
 		_bulle(Vector2(mx.call(118.0), H - 212), "Tourne le volant avec le pouce", aide)
-		_bulle(Vector2(mx.call(L - 118), H - 276), "Appuie haut : plus vite", aide)
+		_bulle(Vector2(250.0 if gau else L - 118, H - 276), "Appuie haut : plus vite", aide)
 		_bulle(Vector2(mx.call(L - 300), H - 205), "D avance, R recule", aide)
 
 ## petite carte ronde : la fleche pointe toujours vers le haut
@@ -405,6 +407,7 @@ func _flux(c: Camera3D) -> void:
 			draw_circle(q, w + 1.8, CREME, true, -1, true)
 			draw_circle(q, w + 0.3, co, true, -1, true)
 
+var gau_av := false
 var c_vol := Vector2.ZERO
 var rame := P.boite(CREME, 6, ENCRE, 2)
 func _reseau() -> void:
