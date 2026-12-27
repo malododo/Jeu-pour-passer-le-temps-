@@ -118,6 +118,8 @@ func reprendre(cle: String, ins: Array) -> void:
 	for c in L: if c.cle == cle: c.ins = ins; _poser(c)
 
 func _process(dt: float) -> void:
+	# une image lente (la voie se calcule) ne doit pas faire sauter le chantier
+	dt = minf(dt, 0.1)
 	for c in L.duplicate():
 		c.t += dt
 		c.pous -= dt

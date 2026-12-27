@@ -1121,10 +1121,13 @@ func _trains() -> void:
 		jeu.cadre.fermer()
 		if q[0] == "Nice":
 			jeu.barre.visible = false
+			print("CHANTIER ouverts ", jeu.li.tra.L.size(), " camera a ", roundi(jeu.cam.global_position.distance_to(Vector3(gp_.x, gp_.y, gp_.z))))
+			jeu.li.tra.set_process(false)
 			for e in 3:
+				for c_ in jeu.li.tra.L: c_.t = [2.4, 6.2, 8.6][e]; jeu.li.tra._poser(c_)
 				await vue("chantier-%d" % e, gp_.x, gp_.z, 190.0, -PI / 2.0 - gp_.ang + 0.5)
 				print("CHANTIER ", jeu.li.tra.L.map(func(c): return [snappedf(c.t, 0.1), c.n.size()]))
-				for i in 22: await get_tree().process_frame
+			jeu.li.tra.set_process(true)
 			jeu.barre.visible = true
 		var G: Dictionary = g.gares[-2]
 		var ang: float = G.ang
