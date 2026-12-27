@@ -89,6 +89,8 @@ jobs:
           # decor des villes et des villages : fabrique avec les immeubles (atelier/bat/decor_rues.py)
           cp nice/{deco-0.mp4,deco.idx,formes.mp4,formes.json,formes_noms.json} jeu/donnees/; : > jeu/donnees/figes.bin; : > jeu/donnees/autos_objets.bin; ls -la jeu/donnees/deco*
           cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp nice/{pres.idx,modeles.json,sim.json,batiments.bin,reseau.bin,terrain.bin,cout.bin,eau.bin,immeubles.mp4} nice/maisons-*.mp4 donnees/cab/cabines.* donnees/gares/gares.* jeu/donnees/
+          # le glissement des lieux de la grande carte, et le trace des autoroutes quand il est range
+          cp nice/champ.bin jeu/donnees/; if [ -f donnees/autoroutes.json ]; then cp donnees/autoroutes.json jeu/donnees/; fi
           python3 atelier/peindre.py src loin jeu/donnees/peinture.jpg && mv jeu/donnees/peinture.jpg jeu/donnees/peinture.jpg.bin
           python3 atelier/vignettes.py donnees/vig jeu/donnees
           # circulation et carrefours calcules sur les memes rues
