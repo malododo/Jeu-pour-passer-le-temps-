@@ -1,0 +1,51 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+  ville 0 Paris : depart en 788 ms, 25 images, tuiles 88, en tout 0 s
+  ville 9 Saint-Denis : depart en 422 ms, 12 images, tuiles 264, en tout 3 s
+  ville 18 Dieppe : depart en 235 ms, 15 images, tuiles 340, en tout 5 s
+  ville 27 Valence : depart en 384 ms, 16 images, tuiles 340, en tout 7 s
+  ville 36 Antibes : depart en 300 ms, 14 images, tuiles 380, en tout 9 s
+  ville 45 Rambouillet : depart en 264 ms, 16 images, tuiles 436, en tout 12 s
+  ville 54 Fécamp : depart en 303 ms, 11 images, tuiles 452, en tout 13 s
+  ville 63 Les Andelys : depart en 120 ms, 11 images, tuiles 412, en tout 15 s
+  ville 72 Semur-en-Auxois : depart en 144 ms, 10 images, tuiles 452, en tout 17 s
+  ville 81 Cavaillon : depart en 235 ms, 14 images, tuiles 480, en tout 19 s
+  ville 90 Saint-Tropez : depart en 177 ms, 11 images, tuiles 504, en tout 20 s
+  ville 99 Peillon : depart en 199 ms, 8 images, tuiles 425, en tout 22 s
+  ville 108 Sospel : depart en 177 ms, 11 images, tuiles 452, en tout 24 s
+  ville 117 Castellane : depart en 100 ms, 9 images, tuiles 420, en tout 25 s
+  ville 126 Le Mans : depart en 401 ms, 13 images, tuiles 448, en tout 27 s
+  ville 135 Annecy : depart en 266 ms, 14 images, tuiles 452, en tout 30 s
+  ville 144 Créteil : depart en 400 ms, 14 images, tuiles 406, en tout 32 s
+  ville 153 Bobigny : depart en 326 ms, 12 images, tuiles 329, en tout 35 s
+  ville 162 Longjumeau : depart en 260 ms, 12 images, tuiles 321, en tout 37 s
+  ville 171 Saint-Fons : depart en 216 ms, 13 images, tuiles 300, en tout 39 s
+  ville 180 Château-Gombert : depart en 262 ms, 15 images, tuiles 300, en tout 41 s
+  ville 189 Contes : depart en 197 ms, 10 images, tuiles 292, en tout 44 s
+  ville 198 Elbeuf : depart en 251 ms, 16 images, tuiles 308, en tout 46 s
+  ville 207 La Valette-du-Var : depart en 397 ms, 11 images, tuiles 324, en tout 48 s
+  ville 216 Fontaine-lès-Dijon : depart en 177 ms, 11 images, tuiles 312, en tout 50 s
+  ville 225 Saint-Étienne-de-Tinée : depart en 151 ms, 9 images, tuiles 360, en tout 52 s
+  ville 234 Vouziers : depart en 137 ms, 9 images, tuiles 440, en tout 54 s
+  ville 243 Fontan : depart en 132 ms, 9 images, tuiles 492, en tout 55 s
+  ville 252 Florac : depart en 111 ms, 10 images, tuiles 550, en tout 57 s
+  ville 261 Fismes : depart en 104 ms, 11 images, tuiles 532, en tout 58 s
+  ville 270 Thorame : depart en 173 ms, 7 images, tuiles 524, en tout 59 s
+  ville 279 Montier-en-Der : depart en 118 ms, 7 images, tuiles 512, en tout 61 s
+  ville 288 Cumières : depart en 126 ms, 10 images, tuiles 528, en tout 62 s
+  ville 297 Clamecy : depart en 82 ms, 8 images, tuiles 572, en tout 64 s
+  ville 306 Valensole : depart en 170 ms, 10 images, tuiles 580, en tout 65 s
+  ville 315 Joinville : depart en 126 ms, 9 images, tuiles 604, en tout 67 s
+VILLES 108 sur 108 roulent, 3111 m, 68 s ; ratees []
+VILLES depart loin du centre : []
+FIN DES VILLES
+ERROR: 9615 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 95 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 1461 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 1765 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 2632 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+double free or corruption (!prev)
+SORTIE 134
