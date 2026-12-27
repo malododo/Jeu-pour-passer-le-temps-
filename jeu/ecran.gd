@@ -537,15 +537,20 @@ func _reseau() -> void:
 				var e := c.unproject_position(p)
 				draw_circle(e, 8.0, ENCRE, true, -1, true)
 				draw_circle(e, 6.0, GAZ, true, -1, true)
-	if u.plan.has("voie") and jeu.papier < 0.5:
-		# vert si l'on peut construire, rouge sinon ; les points choisis par le joueur se touchent pour les enlever
-		var t := PackedVector2Array(); var ton := GAZ if u.plan.ok else ROUGE
-		for p in u.plan.voie.pts + PackedVector3Array([Vector3.INF]):
-			if p != Vector3.INF and not c.is_position_behind(p): t.append(c.unproject_position(p + Vector3(0, 2, 0))); continue
-			if t.size() > 1:
-				draw_polyline(t, ENCRE, 8.0, true)
-				draw_polyline(t, ton, 5.0, true)
-			t.clear()
+	if (u.plan.has("voie") or u.plan.has("voies")) and jeu.papier < 0.5:
+		# vert si l'on peut construire, rouge sinon, bleu pour les voies deja posees que l'on reprend
+		var T := []
+		for v in u.plan.get("vieux", []): T.append([jeu.li.rail.points(v), Color("4c9fe0")])
+		if u.plan.has("voie"): T.append([u.plan.voie.pts, GAZ if u.plan.ok else ROUGE])
+		for z in u.plan.get("voies", []): T.append([z[0].pts, GAZ if u.plan.ok else ROUGE])
+		for z in T:
+			var t := PackedVector2Array()
+			for p: Vector3 in z[0] + PackedVector3Array([Vector3.INF]):
+				if p != Vector3.INF and not c.is_position_behind(p): t.append(c.unproject_position(p + Vector3(0, 2, 0))); continue
+				if t.size() > 1:
+					draw_polyline(t, ENCRE, 8.0, true)
+					draw_polyline(t, z[1], 5.0, true)
+				t.clear()
 	if u.outil == "rail":
 		for q: Vector2 in u.passe:
 			var p := Vector3(q.x, jeu.hauteur(q.x, q.y) + 2.0, q.y)
