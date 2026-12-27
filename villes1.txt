@@ -1,0 +1,61 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+  ville 1 Rouen : depart en 839 ms, 16 images, tuiles 80, en tout 0 s
+  ville 10 Pontoise : depart en 470 ms, 14 images, tuiles 280, en tout 4 s
+  ville 19 Lisieux : depart en 256 ms, 12 images, tuiles 324, en tout 7 s
+  ville 28 Le Puy-en-Velay : depart en 279 ms, 12 images, tuiles 392, en tout 10 s
+  ville 37 Grasse : depart en 351 ms, 15 images, tuiles 408, en tout 12 s
+  ville 46 Provins : depart en 252 ms, 12 images, tuiles 412, en tout 15 s
+  ville 55 Étretat : depart en 325 ms, 11 images, tuiles 396, en tout 18 s
+  ville 64 Jumièges : depart en 240 ms, 12 images, tuiles 356, en tout 20 s
+  ville 73 Avallon : depart en 223 ms, 11 images, tuiles 402, en tout 23 s
+  ville 82 Les Baux-de-Provence : depart en 306 ms, 15 images, tuiles 384, en tout 25 s
+  ville 91 Hyères : depart en 416 ms, 36 images, tuiles 336, en tout 28 s
+  ville 100 Sainte-Agnès : depart en 192 ms, 8 images, tuiles 344, en tout 31 s
+  ville 109 Breil-sur-Roya : depart en 204 ms, 10 images, tuiles 332, en tout 33 s
+  ville 118 Annot : depart en 93 ms, 7 images, tuiles 336, en tout 35 s
+  ville 127 Tours : depart en 378 ms, 12 images, tuiles 348, en tout 38 s
+  ville 136 Saint-Étienne : depart en 461 ms, 14 images, tuiles 340, en tout 42 s
+  ville 145 Ivry-sur-Seine : depart en 472 ms, 13 images, tuiles 340, en tout 45 s
+  ville 154 Marne-la-Vallée : depart en 460 ms, 15 images, tuiles 276, en tout 48 s
+  ville 163 Corbeil : depart en 406 ms, 12 images, tuiles 248, en tout 51 s
+  ville 172 Rillieux : depart en 459 ms, 13 images, tuiles 296, en tout 55 s
+  ville 181 La Valentine : depart en 384 ms, 12 images, tuiles 248, en tout 58 s
+  ville 190 Carros : depart en 312 ms, 10 images, tuiles 288, en tout 61 s
+  ville 199 Sainte-Adresse : depart en 232 ms, 10 images, tuiles 312, en tout 64 s
+  ville 208 Ollioules : depart en 325 ms, 12 images, tuiles 252, en tout 67 s
+  ville 217 Saint-Apollinaire : depart en 359 ms, 12 images, tuiles 284, en tout 70 s
+  ville 226 Meyrueis : depart en 157 ms, 8 images, tuiles 336, en tout 72 s
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1149)
+       [1] collisions (res://monde.gd:1080)
+       [2] conduire (res://principal.gd:574)
+  ville 235 Saint-Dizier : depart en 167 ms, 9 images, tuiles 384, en tout 74 s
+  ville 244 Gorbio : depart en 146 ms, 8 images, tuiles 424, en tout 76 s
+  ville 253 L’Aigle : depart en 149 ms, 7 images, tuiles 456, en tout 78 s
+  ville 262 Guillestre : depart en 164 ms, 8 images, tuiles 452, en tout 80 s
+  ville 271 Clécy : depart en 107 ms, 7 images, tuiles 442, en tout 82 s
+  ville 280 Belvédère : depart en 162 ms, 9 images, tuiles 448, en tout 84 s
+  ville 289 Saint-Dalmas-de-Tende : depart en 134 ms, 8 images, tuiles 452, en tout 86 s
+  ville 298 Breteuil : depart en 165 ms, 9 images, tuiles 434, en tout 88 s
+  ville 307 Le Mesnil-sur-Oger : depart en 165 ms, 10 images, tuiles 440, en tout 90 s
+  ville 316 La Bollène-Vésubie : depart en 179 ms, 7 images, tuiles 436, en tout 92 s
+VILLES 108 sur 108 roulent, 3106 m, 95 s ; ratees []
+VILLES depart loin du centre : []
+FIN DES VILLES
+ERROR: 6766 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 60 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 1053 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 1468 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 1910 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2514)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:795)
+corrupted size vs. prev_size while consolidating
+SORTIE 134
