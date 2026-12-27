@@ -738,7 +738,7 @@ func _faire(c: Vector2i, plein: bool) -> bool:
 	return true
 
 var detail_mm := {}        # cle de carre -> [porteur, modele] de chaque maison dessinee de pres
-## les maisons baties apres 1900 n'ont pas de dalle dans le sol : ici, chacune recoit son soubassement de pierre, jusque sous la terre
+## une maison sur une pente laissait voir le vide sous elle : chacune recoit son soubassement de pierre, jusque sous la terre
 var socle_m := RID()
 var detail_so := {}        # cle de carre -> [instance, porteur]
 func _oter_socles(c: Vector2i) -> void:
@@ -750,7 +750,7 @@ func _socles(c: Vector2i, z: Vector2i) -> void:
 	for q in z.y:
 		var h := (z.x + q) * 20
 		var ne := int(pa[h + 19]) / 2
-		if ne <= 0 or ne > annee - 1900 or pa[h + 6] < 1.5 and pa[h + 7] < 1.5: continue
+		if ne > annee - 1900 or pa[h + 18] < -100.0 or pa[h + 6] < 1.5 and pa[h + 7] < 1.5: continue
 		const BAS := 6.0
 		var b := Basis(Vector3.UP, pa[h + 3]) * Basis.from_scale(Vector3(pa[h + 6] + 0.16, BAS + 0.14, pa[h + 7] + 0.16))
 		var o := Vector3(pa[h + 1], pa[h + 18] - BAS * 0.5 + 0.07, pa[h + 2])
