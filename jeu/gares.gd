@@ -861,7 +861,7 @@ func _arches(g: Dictionary, t: Trait, s: int, x: float, w: float, ht: float) -> 
 	var haut_ := func(v: float) -> float:
 		var h := -0.4
 		for q in T_:
-			var d := absf(v - q[0]) - (q[1] - 3.4)
+			var d: float = absf(v - float(q[0])) - (float(q[1]) - 3.4)
 			if d < 3.4: h = maxf(h, 3.2 + sqrt(maxf(0.0, 3.4 * 3.4 - maxf(d, 0.0) * maxf(d, 0.0))))
 		return h
 	var n := ceili(w * 2.0 / 0.2)
