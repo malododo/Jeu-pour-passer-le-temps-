@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode specular_disabled, diffuse_lambert_wrap, cull_back;
 uniform sampler2D couleurs : source_color, filter_linear_mipmap, repeat_disable;
+// vu de haut : la France entiere, peinte avec ses routes et ses toits
+uniform sampler2D peinture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float haut = 0.0;
 global uniform float papier;
 uniform vec3 coin = vec3(0.0, 0.0, 256.0);
 varying vec3 mp;
@@ -30,7 +33,8 @@ void fragment() {
 		float d = length(VERTEX);
 		c += 0.035 * smoothstep(0.55, 0.75, o) * (1.0 - smoothstep(300.0, 1400.0, d));
 	} else {
-		c = texture(couleurs, ((mp.xz - coin.xy) / coin.z * 127.0 + 0.5) / 128.0).rgb;
+		if (haut > 0.5) c = texture(peinture, mp.xz / vec2(32768.0, 24576.0)).rgb;
+		else c = texture(couleurs, ((mp.xz - coin.xy) / coin.z * 127.0 + 0.5) / 128.0).rgb;
 		float d = length(VERTEX);
 		float n = bruit(mp.xz * 0.35) - 0.5;
 		float l0 = dot(c, vec3(0.3, 0.55, 0.15));

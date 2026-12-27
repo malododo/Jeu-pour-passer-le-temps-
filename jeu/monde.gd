@@ -11,6 +11,7 @@ var fil_n := 0
 var mat_sol: ShaderMaterial
 var mat_bati: ShaderMaterial
 var mat_arbre: ShaderMaterial
+var peinture: ImageTexture
 var mat_modele: ShaderMaterial
 var scen: RID
 var espace: RID
@@ -269,6 +270,14 @@ func _poser(r: Dictionary) -> void:
 	var ms: ShaderMaterial = mat_sol.duplicate()
 	ms.set_shader_parameter("couleurs", ImageTexture.create_from_image(r.im))
 	ms.set_shader_parameter("coin", Vector3(i * tt, j * tt, tt))
+	if l >= 4:
+		if peinture == null:
+			var im := Image.new()
+			im.load_jpg_from_buffer(FileAccess.get_file_as_bytes("res://donnees/peinture.jpg.bin"))
+			im.generate_mipmaps()
+			peinture = ImageTexture.create_from_image(im)
+		ms.set_shader_parameter("peinture", peinture)
+		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms
 	_inst(d, r.sol, ms, o, false)
 	for s in r.s:
