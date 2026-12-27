@@ -1183,7 +1183,8 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 	w.F = LONG / 2.0 + w.inf.long / 2.0
 	w.fin = cum[cum.size() - 1] - LONG / 2.0 + w.inf.long / 2.0
 	w.i = 0; w.sp = 0.0; w.etat = "route"; w.msg = ""; w.vers = B.id; w.rang = Time.get_ticks_usec()
-	occ.erase("%d:%d" % [A.id, ka])
+	# le quai de depart n'est rendu que lorsque la queue en est sortie : plus jamais un train pose sur un autre
+	w.rendre = "%d:%d" % [A.id, ka]
 	occ["%d:%d" % [B.id, kb]] = v.id
 	v.quai = kb
 	if demi: v.inv = not v.inv
@@ -1238,6 +1239,10 @@ func _au_depot(t: Dictionary) -> void:
 	liberer(t)
 	li.vif[t.id] = {"etat": "depot", "t": 2.0, "sp": 0.0, "F": 0.0, "inf": infos(t.cons), "voies": [], "msg": "Attend un quai libre"}
 
+func rendre_quai(v: Dictionary, w: Dictionary) -> void:
+	if w.get("rendre", "") == "" or w.F - w.inf.long <= LONG + 4.0: return
+	if int(occ.get(w.rendre, -1)) == int(v.id): occ.erase(w.rendre)
+	w.rendre = ""
 func avancer(v: Dictionary, dt: float) -> void:
 	if not li.vif.has(v.id): garer(v)
 	var w: Dictionary = li.vif[v.id]
@@ -1272,6 +1277,7 @@ func avancer(v: Dictionary, dt: float) -> void:
 			if _peut(w, int(v.id), g): _prendre(w, int(v.id), g); feu = _feu(w)
 			elif w.sp < 0.5: w.msg = "Attend au feu rouge"
 		va = minf(va, sqrt(1.5 * maxf(0.0, feu - w.F)))
+	rendre_quai(v, w)
 	# la queue est passee : le troncon est rendu aux autres
 	while w.voies.size() > 1 and w.voies[0].size() > 3 and w.F - w.inf.long > w.voies[0][3] + 4.0: _lacher(w.voies.pop_front())
 	var m: float = w.inf.masse + v.q * 0.08

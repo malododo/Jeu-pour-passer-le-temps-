@@ -154,6 +154,7 @@ func mener(x: Dictionary, W: Dictionary, dt: float) -> void:
 	var i: int = W.i
 	while i < cum.size() - 2 and cum[i + 1] <= W.F: i += 1
 	W.i = i
+	if fer(): jeu.li.rail.rendre_quai(x, W)
 	var fin := _fin(W)
 	reste = fin - W.F
 	var vm := _vmax()

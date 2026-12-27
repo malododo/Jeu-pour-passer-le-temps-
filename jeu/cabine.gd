@@ -51,8 +51,10 @@ static func genre_de(f: Dictionary, fer: bool, tram: bool) -> String:
 	var m := String(f.get("mod", "")); var y := int(f.get("y", 1900))
 	if fer:
 		if m.begins_with("steam"): return "vapeur"
-		if m.begins_with("tgv") or String(f.get("id", "")).begins_with("tgv"): return "tgv"
-		if f.get("elec", false): return "elec"
+		var id := String(f.get("id", ""))
+		if m.begins_with("tgv") or id.begins_with("tgv") or id in ["eurostar", "thalys", "agv", "v150"]: return "tgv2" if y >= 1993 else "tgv"
+		if y >= 1984: return "regio"
+		if f.get("elec", false): return "elec2" if y >= 1965 else "elec"
 		return "autorail" if m.begins_with("railcar") and y < 1965 else "diesel"
 	if String(f.get("id", "")) in ["omni", "omnimp", "char", "diligence", "tramch"]: return ""
 	if tram: return "tram0" if y < 1932 else "tram1" if y < 1985 else "tram2"
@@ -134,6 +136,11 @@ func manettes(lev: int) -> void:
 		"vapeur":
 			_tourne("gaz", "z", g * 1.1)
 			_tourne("frein", "y", -f * 1.2)
+		"tgv", "elec2", "diesel", "elec", "autorail":
+			# un cerclo ou un volant : il tourne a plat ; le robinet de frein aussi sur les locomotives
+			_tourne("gaz", "y", -g * (1.5 if genre in ["elec", "autorail"] else 0.7))
+			if genre == "tgv": _tourne("frein", "x", -0.35 + f * 0.8)
+			else: _tourne("frein", "y", f * 1.3)
 		"tram0", "tram1":
 			_tourne("gaz", "y", -g * 2.4)
 			_tourne("frein", "y", f * 3.0)
