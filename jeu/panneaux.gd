@@ -32,7 +32,7 @@ func ouvrir(k: String) -> void:
 	jeu.partie.change.emit()
 
 func _refaire() -> void:
-	if actuel != "": call(actuel)
+	if actuel != "" and not actuel in ["evenement", "absence", "bilan_an", "niveau", "film"]: call(actuel)
 
 ## --- petits cadres ---
 const OUTILS := [["link", "Express", "v_v230", 1], ["rail", "Voie", "t_voie", 2], ["station", "Gare", "g_h2riviera", 2], ["depot", "Dépôt", "d_rail", 1], ["road", "Route", "t_route", 1], ["port", "Port", "t_port", 9], ["metro", "Métro", "t_metro", 13], ["stop", "Arrêt", "t_arret", 1], ["demolish", "Démolir", "t_demolir", 1]]
