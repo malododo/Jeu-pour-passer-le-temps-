@@ -20,7 +20,7 @@ static inline f cr(f a,f b,f c,f d,f t){return b+.5f*t*(c-a+t*(2*a-5*b+4*c-d+t*(
 static inline f bs(f a,f b,f c,f d,f t){f u=1-t;return(a*u*u*u+b*(3*t*t*t-6*t*t+4)+c*(-3*t*t*t+3*t*t+3*t+1)+d*t*t*t)/6;}
 static f hb0(f x,f z);
 static int NIV;static f CE;
-static f hb(f x,f z){/* hors de France : le sol plonge sous la mer */f dx=fmaxf(fmaxf(-x,x-32000),0),dz=fmaxf(fmaxf(-z,z-22000),0),h=hb0(x,z),o=hypotf(dx,dz);if(NIV>=3&&h<14&&h>-.5f){/* vu de loin, une riviere reste un trait continu */f e=CE*.5f,m=h;for(int k=0;k<9;k++){f q=hb0(x+(k%3-1)*e,z+(k/3-1)*e);if(q<m)m=q;}if(m<-.3f)h=m;}if(o>0)h=h*(1-sst(0,140,o))-o*.05f;return h;}
+static f hb(f x,f z){/* hors de France : le sol plonge sous la mer */f dx=fmaxf(fmaxf(-x,x-32000),0),dz=fmaxf(fmaxf(-z,z-22000),0),h=hb0(x,z),o=hypotf(dx,dz);if(NIV>=3&&h<14){/* vu de loin, une riviere s'elargit en douceur : une fonction continue donne une rive lisse, sans marches */f m=h,pas=CE*.17f;for(int a=-5;a<=5;a++)for(int b=-5;b<=5;b++){if(!a&&!b)continue;f q=fmaxf(hb0(x+a*pas,z+b*pas),-1.5f)+hypotf(a,b)*pas*(2.0f/CE);if(q<m)m=q;}h+=(m-h)*(1-sst(7,14,h));}if(o>0)h=h*(1-sst(0,140,o))-o*.05f;return h;}
 static f hb0(f x,f z){f u=x/12.5f,v=z/12.5f;int i=floorf(u),j=floorf(v);u-=i;v-=j;f r[4];for(int k=0;k<4;k++)r[k]=cr(rh(i-1,j-1+k),rh(i,j-1+k),rh(i+1,j-1+k),rh(i+2,j-1+k),u);f c=cr(r[0],r[1],r[2],r[3],v);if(c>9)return c;for(int k=0;k<4;k++)r[k]=bs(rh(i-1,j-1+k),rh(i,j-1+k),rh(i+1,j-1+k),rh(i+2,j-1+k),u);f b=bs(r[0],r[1],r[2],r[3],v)-.35f*sst(4,0,fabsf(c));return b+(c-b)*sst(4,9,c);}
 /* ---------- routes : morceaux au sol assembles en longs traits ---------- */
 typedef struct{f x,z,y,w,s,r;}P; typedef struct{P*p;int n;int rg;}T;
