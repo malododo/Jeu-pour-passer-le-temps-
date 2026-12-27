@@ -399,6 +399,8 @@ static func de(n: String) -> String:
 	if n.begins_with("Le "): return "du " + n.substr(3)
 	if n.begins_with("Les "): return "des " + n.substr(4)
 	return ("d’" if n.left(1) in VOY else "de ") + n
+## « a, b et c »
+static func liste(L: Array) -> String: return L[0] if L.size() == 1 else ", ".join(L.slice(0, -1)) + " et " + L[-1]
 static func a_(n: String) -> String:
 	if n.begins_with("Le "): return "au " + n.substr(3)
 	if n.begins_with("Les "): return "aux " + n.substr(4)

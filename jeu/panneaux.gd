@@ -796,7 +796,11 @@ func histoire() -> void:
 		d = "Chapitre %d sur 8, en %d" % [g.chapitre + 1, c[0]]
 		im = _image_chapitre(c[2])
 		var f: Dictionary = g.objectifs.get(str(g.chapitre), {})
-		for i in c[4].size(): L.append(P.coche(f.has(str(i)), c[4][i], "fait" if f.has(str(i)) else P.nb(g.voyageurs) if "voyageurs" in c[4][i] else ""))
+		for i in c[4].size():
+			var q: Array = jeu.li.cha.compte(g.chapitre, i)
+			L.append(P.coche(f.has(str(i)), c[4][i], "fait" if f.has(str(i)) else "%s sur %s" % [P.nb(floorf(q[0])), P.nb(q[1])] if q.size() and q[1] < 1e5 else ""))
+			var ac: Array = jeu.li.cha.action(g.chapitre, i)
+			if ac.size() and not f.has(str(i)): L.append(P.bouton("%s, %s" % [ac[0], P.eur(ac[1])], func(): jeu.li.cha.agir(); ouvrir("histoire"), 2))
 	elif g.mode == "scenario" and g.get("scen", []).size():
 		t = g.scen[1]
 		L.append(P.texte(g.scen[6], 12.5, 0, P.T, true))
@@ -1483,7 +1487,7 @@ func chapitre(i: int) -> void:
 	L.append(P.bouton("En route", func():
 		cadre.fermer()
 		if i == 3 and jeu.partie.g.get("sncf", "") == "": sncf()))
-	cadre.montrer("chapitre", c[1], "", L, {"grand": [470.0, 372.0], "im": _image_chapitre(c[2]), "h": 76, "ecart": 7})
+	cadre.montrer("chapitre", c[1], "", L, {"grand": [500.0, 402.0], "im": _image_chapitre(c[2]), "h": 60, "ecart": 5})
 	actuel = "chapitre"
 	jeu.partie.retenue = true
 	jeu.partie.change.emit()

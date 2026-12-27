@@ -17,6 +17,7 @@ var ind: Node3D
 var vie: Node
 var riv: Node3D
 var his: Node
+var cha: Node
 var dep: Node3D
 var rou: Node3D
 var vol: Node3D
@@ -101,6 +102,12 @@ func _ready() -> void:
 	his.li = self
 	his.pa = pa
 	add_child(his)
+	cha = Node.new()
+	cha.set_script(load("res://chapitres.gd"))
+	cha.jeu = jeu
+	cha.li = self
+	cha.pa = pa
+	add_child(cha)
 	dep = Node3D.new()
 	dep.set_script(load("res://depots.gd"))
 	rou = Node3D.new()

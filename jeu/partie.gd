@@ -37,15 +37,7 @@ const COMPAGNIES := [
 	{"id": "est", "n": "Est", "l": "Compagnie de l’Est", "c": "#3a3f46", "v": "Reims", "a": "Billets en Champagne : +20 %, marchandises : +10 %", "k": 7},
 	{"id": "midi", "n": "Midi", "l": "Compagnie du Midi", "c": "#8a5a2f", "v": "Aigues-Mortes", "a": "Électricité moins chère : entretien −8 %", "k": 3},
 	{"id": "libre", "n": "Libre", "l": "Compagnie du Grand Départ", "c": "#e0552b", "v": "Paris", "a": "20 000 € de plus au départ", "k": 0}]
-const CHAPITRES := [
-	[1900, "L’Exposition universelle", "l_tour", "Paris attend cinquante millions de visiteurs. Des omnibus à chevaux, des tramways, et bientôt un chemin de fer sous les rues : tout reste à inventer.", ["Ouvre une ligne dans Paris", "Transporte 400 voyageurs", "Ouvre une station de métro, ou une deuxième ligne"]],
-	[1908, "Montagne et Riviera", "c_1908", "Le Train des Pignes grimpe vers Digne, la ligne de Tende perce les Alpes, et la bonne société découvre l’hiver au soleil.", ["Dessers deux villes de la Côte d’Azur", "Dessers un village de montagne", "Relie Nice à une autre ville"]],
-	[1920, "L’électrification", "c_1920", "La houille blanche descend des montagnes. Moins de fumée, moins de charbon à payer, et des trains plus rapides.", ["Fais rouler un tram ou un train électrique", "Aie 8 véhicules en service", "Dessers 8 villes"]],
-	[1938, "La création de la SNCF", "l_p241", "Le 1er janvier 1938, les grandes compagnies ne font plus qu’une. Tes rivales disparaissent ; à toi de choisir ta place.", ["Choisis ton rôle dans la SNCF", "Fais rouler un train", "Dessers 10 villes"]],
-	[1945, "La reconstruction", "c_1945", "Le Havre et Caen sont à terre. Il faut du ciment, des ponts, des trains : la France se relève sur des rails.", ["Dessers Le Havre", "Dessers Caen", "Transporte 20 000 voyageurs en tout"]],
-	[1960, "Les autoroutes et la voiture", "c_1960", "Chacun veut sa voiture. Une ligne trop lente se videra ; une ligne rapide gardera ses voyageurs.", ["Aie une ligne de plus de 1 km plus rapide que la voiture", "Aie 15 véhicules en service", "Dessers 15 villes"]],
-	[1981, "Le TGV", "fond", "260 km/h entre Paris et Lyon. Le train redevient une aventure, et la Méditerranée se rapproche.", ["Mets un TGV en service", "Relie Paris et Lyon par le train", "Relie Paris et Marseille par le train"]],
-	[1990, "Vers l’an 2000", "c_1990", "RER, tramways modernes, pont de Normandie : la ville reprend goût aux transports en commun.", ["Aie une ligne de métro ou de RER", "Dessers 20 villes", "Transporte 60 000 voyageurs en tout"]]]
+const CHAPITRES := preload("res://chapitres.gd").CH
 const ANCIENS := [1, 7, 12, 16, 20]
 var g := {}
 var en_jeu := false

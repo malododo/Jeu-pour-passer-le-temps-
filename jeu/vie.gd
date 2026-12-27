@@ -43,6 +43,7 @@ func actif(t: String) -> bool: return pa.g.get("evenements", []).any(func(e): re
 func recette(a: Dictionary, fer: bool) -> float:
 	var m: float = li.his.recette()
 	var v: int = li.ville_en(a.x, a.z)
+	m *= li.cha.recette(v, fer)
 	for e in pa.g.get("evenements", []):
 		if e.t == "crise": m *= 0.8
 		elif e.t == "greve" and fer: m *= 0.6
@@ -51,7 +52,7 @@ func recette(a: Dictionary, fer: bool) -> float:
 		elif e.t == "jo" and v == 0: m *= 1.4
 	return m
 func affluence(v: int) -> float:
-	var m: float = li.his.affluence(v)
+	var m: float = li.his.affluence(v) * li.cha.affluence(v)
 	for e in pa.g.get("evenements", []):
 		if e.get("ville", -2) == v: m *= {"expo": 2.0, "fete": 1.5, "pelerinage": 1.8}.get(e.t, 1.0)
 		if e.t == "bain" and v >= 0 and li.villes[v].reg == "azu": m *= 1.6
@@ -97,6 +98,7 @@ func avancee(m: Dictionary) -> float:
 	return 1.0 if pa.g.gares.any(func(g): return int(g.n) >= 4 and _dans(g, m.ville)) else 0.0
 
 func transporte(de: Dictionary, q: float) -> void:
+	li.cha.transporte(de, q)
 	for m in pa.g.missions: if m.e == "on" and m.t == "voyageurs" and _dans(de, m.ville): m.fait += q
 func livre(a: Dictionary, c: String, q: float) -> void:
 	for m in pa.g.missions:

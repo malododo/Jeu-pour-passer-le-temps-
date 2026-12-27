@@ -73,35 +73,7 @@ func relie(a: String, b: String, fer := false) -> bool:
 	return vu.any(func(S): return S.any(func(s): return _pres(s, B)))
 func _metro() -> bool: return pa.g.lignes.any(func(l): return l.get("mode", "") == "metro" and li.vehicules_de(l.id).size())
 
-func fait(c: int, i: int) -> bool:
-	var g: Dictionary = pa.g
-	var T: Array = g.vehicules.filter(func(v): return v.has("cons"))
-	match c * 10 + i:
-		0: return sert("Paris") and g.lignes.size() > 0
-		1: return g.voyageurs >= 400
-		2: return _metro() or g.lignes.size() >= 2
-		10: return zone(COTE, 2)
-		11: return zone(MONT, 1)
-		12: return li.villes.any(func(v): return v.nom != "Nice" and Vector2(v.x - ville("Nice").x, v.z - ville("Nice").z).length() < 9000.0 and sert(v.nom) and relie("Nice", v.nom))
-		20: return T.any(func(v): return li.rail.infos(v.cons).elec) or g.vehicules.any(func(v): return not v.has("cons") and (String(v.v).contains("tram") or String(li.fiches[v.v].get("mod", "")).contains("tram") or jeu.panneaux._famille(li.fiches[v.v]) == "Trolleys") and li.fiches[v.v].y >= 1900)
-		21: return g.vehicules.size() >= 8
-		22: return nb_villes() >= 8
-		30: return g.get("sncf", "") != ""
-		31: return T.size() > 0
-		32: return nb_villes() >= 10
-		40: return sert("Le Havre")
-		41: return sert("Caen")
-		42: return g.voyageurs >= 20000
-		50: return g.lignes.any(func(l): return li.vehicules_de(l.id).size() and li.rythme(l).len > 2500.0 and li.rythme(l).len / 2.0 / maxf(0.1, li.rythme(l).aller) * 0.06 > 24.0)
-		51: return g.vehicules.size() >= 15
-		52: return nb_villes() >= 15
-		60: return T.any(func(v): return String(li.fiches[v.v].get("mod", "")).begins_with("tgv"))
-		61: return relie("Paris", "Lyon", true)
-		62: return relie("Paris", "Marseille", true)
-		70: return _metro()
-		71: return nb_villes() >= 20
-		72: return g.voyageurs >= 60000
-	return false
+func fait(c: int, i: int) -> bool: return li.cha.fait(c, i)
 
 ## le but le plus proche, avec ce qu'il manque : [texte, part faite]
 func but_proche() -> Array:
@@ -109,11 +81,11 @@ func but_proche() -> Array:
 	var B := []
 	if g.mode == "histoire" and int(g.chapitre) < pa.CHAPITRES.size():
 		var f: Dictionary = g.objectifs.get(str(g.chapitre), {})
-		for i in 3:
+		for i in 5:
 			if f.has(str(i)): continue
-			var c: int = int(g.chapitre) * 10 + i
-			var q: Array = {1: [g.voyageurs, 400, "voyageurs"], 42: [g.voyageurs, 20000, "voyageurs"], 72: [g.voyageurs, 60000, "voyageurs"], 21: [g.vehicules.size(), 8, "véhicules"], 51: [g.vehicules.size(), 15, "véhicules"], 22: [nb_villes(), 8, "villes à desservir"], 32: [nb_villes(), 10, "villes à desservir"], 52: [nb_villes(), 15, "villes à desservir"], 71: [nb_villes(), 20, "villes à desservir"], 2: [g.lignes.size(), 2, "lignes"]}.get(c, [])
-			if q.size(): B.append(["Encore %s %s" % [preload("res://pieces.gd").nb(maxf(1.0, q[1] - q[0])), q[2] if q[1] - q[0] > 1 else {"voyageurs": "voyageur", "véhicules": "véhicule", "villes à desservir": "ville à desservir", "lignes": "ligne"}.get(q[2], q[2])], q[0] / float(q[1])])
+			var q: Array = li.cha.compte(int(g.chapitre), i)
+			if q.size() and q[2] == "€": B.append(["Encore %s de côté" % P.eur(maxf(0.0, q[1] - q[0])), q[0] / q[1]])
+			elif q.size(): B.append(["Encore %s %s" % [P.nb(maxf(1.0, q[1] - q[0])), q[2] if q[1] - q[0] > 1.0 else q[3]], q[0] / q[1]])
 			else: B.append([pa.CHAPITRES[g.chapitre][4][i], 0.0])
 	for m in g.get("missions", []):
 		if m.e != "on": continue
@@ -136,15 +108,16 @@ func juger() -> void:
 	var i: int = pa.g.chapitre
 	var f: Dictionary = pa.g.objectifs.get(str(i), {})
 	var c: Array = pa.CHAPITRES[i]
-	for k in 3:
+	var el: float = li.cha.d().elan
+	for k in 5:
 		if f.has(str(k)) or not fait(i, k): continue
 		f[str(k)] = pa.g.mois
-		var p := roundf(15.0 + i * 45.0) * 1000.0
+		var p := roundf((9.0 + i * 27.0) * el) * 1000.0
 		pa.gagner(p, "mis")
-		pa.notifier("%s : objectif atteint, + %s" % [c[4][k], P.eur(p)], "bon")
-	if f.has("0") and f.has("1") and f.has("2") and not f.has("fin"):
+		pa.notifier("%s : mission réussie, + %s" % [c[4][k], P.eur(p)], "bon")
+	if range(5).all(func(k): return f.has(str(k))) and not f.has("fin"):
 		f.fin = pa.g.mois
-		var p := 60000.0 + i * 140000.0
+		var p := roundf((60.0 + i * 140.0) * el) * 1000.0
 		pa.gagner(p, "mis")
 		pa.exper(1000.0, "Chapitres terminés")
 		pa.notifier("Chapitre réussi : %s ! Prime de %s" % [c[1], P.eur(p)], "bon")
@@ -207,10 +180,12 @@ func mois() -> void:
 	if g.mode == "histoire":
 		var c := chapitre_de(pa.an())
 		if c != int(g.chapitre):
+			li.cha.tourner(int(g.chapitre), c)
 			g.chapitre = c
 			li.car.une("Chapitre", pa.CHAPITRES[c][1], pa.CHAPITRES[c][3], "" if pa.CHAPITRES[c][2] == "fond" else pa.CHAPITRES[c][2])
 			if va.size(): pa.vitesse = 1
 			jeu.panneaux.chapitre(c)
+		li.cha.mois()
 		juger()
 	if pa.an() >= 1938 and g.get("sncf", "") == "" and g.mode != "scenario":
 		if m == 38 * 12: li.riv.nationaliser()
