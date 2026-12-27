@@ -76,7 +76,7 @@ jobs:
           set -o pipefail
           mkdir -p src france jeu/donnees && tar xJf donnees/source.tar.xz -C src
           # les villes refaites : plan, immeubles, lieux, puis tout ce qui depend de leurs rues
-          pip install -q numpy opencv-python-headless pillow
+          pip install -q numpy scipy opencv-python-headless pillow
           if [ ! -f nice/immeubles.mp4 ]; then bash atelier/bat/nice.sh src donnees/tout nice 2>&1 | tee /tmp/photos/nice-atelier.txt; fi
           cp nice/src/{arbres,maisons,points,relief,routes,peint,parcs}.bin src/
           if [ ! -f france/france.mp4 ]; then
