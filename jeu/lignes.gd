@@ -721,6 +721,42 @@ func creux(l: Dictionary) -> int:
 	var c = l.get("creux", 0)
 	return (2 if c else 0) if c is bool else clampi(int(c), 0, 2)
 var partis := {}             # dernier depart de chaque terminus
+## l'horaire de la ligne : heures de service, puis l'ecart voulu entre deux departs d'un terminus ; vrai s'il faut attendre
+func tete(l: Dictionary, cur: int) -> bool: return cur == int(l.arrets[0]) or not l.boucle and cur == int(l.arrets[-1])
+func service(l: Dictionary) -> bool:
+	var h: float = jeu.temps.heure * 24.0
+	return h >= 5.0 or not l.get("nuit", false)
+func ecart_voulu(l: Dictionary) -> float:
+	var c: float = float(l.get("cad", 0.0)) * 60.0
+	return c if c > 0.0 else minf(90.0, rythme(l).att * 60.0) * 0.85
+func _tenir(v: Dictionary, w: Dictionary, l: Dictionary) -> bool:
+	if not tete(l, int(v.cur)) or pa.conduit == int(v.id): return false
+	if not service(l):
+		w.t = 1.5; w.msg = "Reprend à 5 h"
+		return true
+	var fer: bool = l.get("mode", "route") == "rail"
+	var ou := "%d:%d" % [int(l.id), int(v.cur)]
+	var h: float = (pa.g.mois + pa.g.frac) * pa.DUREE_MOIS
+	var der: float = h - float(partis.get(ou, -1e9))
+	if not w.get("regle", false) and vehicules_de(l.id).size() > (0 if l.get("cad", 0) else 1) and der > -400.0 and (not fer or l.get("cad", 0)):
+		var ecart: float = ecart_voulu(l) - der
+		if ecart > 0.5:
+			w.regle = true
+			w.t = ecart
+			w.msg = ""
+			partis[ou] = h + ecart
+			return true
+	if not w.get("regle", false): partis[ou] = h
+	w.regle = false
+	return false
+## les prochains departs d'un terminus, en secondes : ce qui attend deja a quai, puis la cadence
+func departs_de(l: Dictionary, bout: int) -> Array:
+	var o := []; var id: int = int(l.arrets[bout])
+	for v in vehicules_de(l.id):
+		var w: Dictionary = vif.get(v.id, {})
+		if int(v.cur) == id and w.get("etat", "") == "arret": o.append([maxf(0.0, w.get("t", 0.0)), v])
+	o.sort_custom(func(a, b): return a[0] < b[0])
+	return o
 func _depart(v: Dictionary, w: Dictionary) -> void:
 	# service reduit : hors des heures de pointe, un vehicule sur deux attend a son arret
 	var lc := ligne(v.ligne)
@@ -737,20 +773,7 @@ func _depart(v: Dictionary, w: Dictionary) -> void:
 	if l.is_empty() or l.arrets.size() < 2:
 		w.etat = "bloque"; w.msg = "Ligne incomplète"; w.t = 3.0
 		return
-	# au terminus, chacun attend son tour : jamais trois bus colles l'un derriere l'autre
-	if int(v.cur) == int(l.arrets[0]) or not l.boucle and int(v.cur) == int(l.arrets[-1]):
-		var ou := "%d:%d" % [int(l.id), int(v.cur)]
-		var h: float = (pa.g.mois + pa.g.frac) * pa.DUREE_MOIS
-		var der: float = h - float(partis.get(ou, -1e9))
-		if not w.get("regle", false) and vehicules_de(l.id).size() > 1 and der > -400.0:
-			var ecart: float = minf(90.0, rythme(l).att * 60.0) * 0.85 - der
-			if ecart > 0.5:
-				w.regle = true
-				w.t = ecart
-				partis[ou] = h + ecart
-				return
-		if not w.get("regle", false): partis[ou] = h
-	w.regle = false
+	if _tenir(v, w, l): return
 	v.k = int(v.k) % l.arrets.size()
 	if int(l.arrets[v.k]) == int(v.cur): v.k = (int(v.k) + 1) % l.arrets.size()
 	var A := arret(v.cur); var B := arret(l.arrets[v.k])

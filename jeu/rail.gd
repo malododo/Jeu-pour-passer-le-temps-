@@ -1098,6 +1098,7 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 	if l.is_empty() or l.arrets.size() < 2:
 		w.etat = "bloque"; w.msg = "Ligne incomplète"; w.t = 3.0
 		return
+	if li._tenir(v, w, l): return
 	v.k = int(v.k) % l.arrets.size()
 	if int(l.arrets[v.k]) == int(v.cur): v.k = (int(v.k) + 1) % l.arrets.size()
 	var A: Dictionary = li.arret(v.cur); var B: Dictionary = li.arret(l.arrets[v.k])

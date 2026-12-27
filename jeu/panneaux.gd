@@ -112,7 +112,7 @@ func fiche_ligne() -> void:
 	var r: Dictionary = li.rythme(l)
 	var fer: bool = l.get("mode", "route") == "rail"
 	li.habitants()
-	var L := [P.choix([["b", "Bilan"], ["a", "Arrêts"], ["c", "Conseils"], ["v", "Flotte"]], vue_l, func(k): vue_l = k; fiche_ligne(), true)]
+	var L := [P.choix([["b", "Bilan"], ["a", "Arrêts"], ["h", "Horaires"], ["c", "Conseils"], ["v", "Flotte"]], vue_l, func(k): vue_l = k; fiche_ligne(), true)]
 	var o := {"devant": _pastille(l)}
 	match vue_l:
 		"b":
@@ -161,6 +161,38 @@ func fiche_ligne() -> void:
 				jeu.outils.choix = l.arrets.duplicate()
 				rafraichir(), 2))
 			o.ecart = 3
+		"h":
+			var pr2: Node = jeu.li.pro
+			L.append(P.op("Un départ toutes les", P.choix([[0, "Auto"], [1, "1 min"], [2, "2 min"], [4, "4 min"], [8, "8 min"]], int(l.get("cad", 0)), func(k): pr2.essayer(l); l.cad = k; fiche_ligne())))
+			L.append(P.op("La nuit", P.choix([[false, "Roule"], [true, "S’arrête de 0 h à 5 h"]], l.get("nuit", false), func(k): pr2.essayer(l); l.nuit = k; fiche_ligne())))
+			var fa: int = ceili(r.att * maxi(1, r.n) / float(l.cad)) if int(l.get("cad", 0)) > 0 else 0
+			if fa > int(r.n): L.append(P.note("Pour tenir ce rythme il faut %d véhicules, tu en as %d." % [fa, r.n]))
+			L.append(P.ligne())
+			# le tableau des departs, comme en gare
+			for b in ([0] if l.boucle else [0, l.arrets.size() - 1]):
+				var a: Dictionary = li.arret(l.arrets[b]) if l.arrets.size() > 1 else {}
+				if a.is_empty(): continue
+				var D: Array = li.departs_de(l, b)
+				L.append(P.titre("Au départ de " + P.court(a.nom)))
+				var K := []
+				for q in D.slice(0, 3): K.append([q[1].nom, "à l’instant" if q[0] < 2.0 else "dans " + pr2.duree(q[0])])
+				if K.is_empty(): K.append(["Prochain départ", "au retour d’un véhicule" if vs.size() else "aucun véhicule"])
+				L.append(P.kv(K))
+			# combien de temps d'un arret au suivant
+			if vs.size() and l.arrets.size() > 1:
+				L.append(P.titre("Temps de trajet"))
+				var K2 := []; var s2 := 0.0; var le := 0.0
+				for i in range(1, l.arrets.size()):
+					var a: Dictionary = li.arret(l.arrets[i - 1]); var c: Dictionary = li.arret(l.arrets[i])
+					if a.size() and c.size(): le += Vector2(a.x - c.x, a.z - c.z).length()
+				for i in l.arrets.size():
+					var a: Dictionary = li.arret(l.arrets[i])
+					if a.is_empty(): continue
+					if i:
+						var z: Dictionary = li.arret(l.arrets[i - 1])
+						if z.size(): s2 += Vector2(a.x - z.x, a.z - z.z).length() / maxf(1.0, le) * r.aller * 60.0
+					K2.append([P.court(a.nom), "départ" if i == 0 else pr2.duree(s2)])
+				L.append(P.kv(K2))
 		"c":
 			var hb := 0.0; var A := 0.0; var att := 0.0
 			for i in l.arrets:
