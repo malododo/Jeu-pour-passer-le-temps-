@@ -3,7 +3,11 @@ render_mode specular_disabled, diffuse_lambert_wrap, cull_back;
 global uniform float nuit;
 varying vec2 uvv;
 varying flat vec4 coul;
+varying vec3 monde;
+varying vec3 dehors;
 void vertex() {
+	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	dehors = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	// l'ombre est calculee un peu a l'interieur des murs : plus de dents de scie
 	if (IN_SHADOW_PASS) VERTEX -= NORMAL * 0.22;
 	uvv = UV;
@@ -38,6 +42,24 @@ void fragment() {
 				float h = fract(sin(dot(floor(uvv) + coul.rg * 91.0, vec2(12.9898, 78.233))) * 43758.5453);
 				lum = v * (1.0 - smoothstep(-e, e, f)) * step(0.66, h) * smoothstep(0.15, 0.7, nuit + h * 0.25);
 			}
+		}
+	}
+	// deux matieres : crepi un peu use en bas des murs, rangs de tuiles sur les toits
+	float dm = length(VERTEX);
+	float vm = 1.0 - smoothstep(180.0, 420.0, dm);
+	if (vm > 0.0) {
+		float ta = sin(monde.x * 0.9 + 1.7 * sin(monde.y * 0.7 + monde.z * 0.31)) * sin(monde.z * 1.1 + 1.3 * sin(monde.y * 0.9 - monde.x * 0.27));
+		c *= 1.0 + 0.05 * ta * vm;
+		if (uvv.x > -1.0) c *= 1.0 - 0.17 * vm * (1.0 - smoothstep(0.0, 0.32 + 0.08 * ta, uvv.y));
+		else if (dehors.y > 0.25 && dehors.y < 0.96) {
+			float rg = monde.y * 2.6 / max(0.35, sqrt(1.0 - dehors.y * dehors.y));
+			float fr = fract(rg);
+			float net = 1.0 - smoothstep(0.25, 0.7, fwidth(rg));
+			c *= 1.0 - 0.17 * vm * net * (1.0 - smoothstep(0.0, 0.42, fr));
+			vec2 co = normalize(vec2(-dehors.z, dehors.x) + 1e-4);
+			float cl = dot(monde.xz, co) * 2.4 + 0.5 * mod(floor(rg), 2.0);
+			float ne2 = 1.0 - smoothstep(0.25, 0.7, fwidth(cl));
+			c *= 1.0 - 0.10 * vm * ne2 * (1.0 - smoothstep(0.04, 0.16, abs(fract(cl) - 0.5)));
 		}
 	}
 	ALBEDO = chaud(c);
