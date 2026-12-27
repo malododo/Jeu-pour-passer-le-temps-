@@ -27,6 +27,8 @@ func prendre(k: String) -> void:
 		"link" when mode == "fret": jeu.barre.dire("Fret express : touche une <b>industrie</b> qui produit (mine, forêt, ferme…).")
 		"link": jeu.barre.dire("Liaison express en train : touche la <b>ville de départ</b>." if mode == "rail" else "Liaison express en bus : touche une <b>ville</b>.")
 		"station": jeu.barre.dire("Touche un terrain plat et libre pour poser une gare.")
+		"metro": jeu.barre.dire("Touche une rue de Paris pour poser une station de métro.")
+		"port": jeu.barre.dire("Touche une rive pour poser un port.")
 		"rail": jeu.barre.dire("Touche la <b>gare de départ</b>.")
 		"ligne": jeu.barre.dire("Touche les arrêts dans l’ordre.")
 		"demolish": jeu.barre.dire("Touche l’arrêt que tu veux enlever.")
@@ -103,6 +105,16 @@ func toucher(e: Vector2) -> bool:
 			jeu.dire(g.nom, "bon")
 			jeu.panneaux.rafraichir()
 			return true
+		"metro", "port":
+			var p := _sol(e)
+			if p == Vector3.INF or not li.eau_pret: return true
+			var m := "eau" if outil == "port" else "metro"
+			var q: Dictionary = li.place_speciale(m, p.x, p.z)
+			if q.has("non"): jeu.dire(q.non, "mal"); return true
+			if pa.g.argent < li.PRIX_M[m]: jeu.dire("Pas assez d’argent", "mal"); return true
+			jeu.dire(li.poser_special(m, q).nom, "bon")
+			jeu.panneaux.rafraichir()
+			return true
 		"rail":
 			var a := _arret_sous(e)
 			if not a.has("gare"): jeu.dire("Touche une gare", "mal"); return true
@@ -125,7 +137,7 @@ func toucher(e: Vector2) -> bool:
 		"ligne":
 			var a := _arret_sous(e)
 			if a.is_empty(): jeu.dire("Touche un arrêt", "mal"); return true
-			if choix.size() and li.arret(choix[0]).has("gare") != a.has("gare"): jeu.dire("Une ligne ne mélange pas gares et arrêts de bus", "mal"); return true
+			if choix.size() and _mode(li.arret(choix[0])) != _mode(a): jeu.dire("Une ligne ne mélange pas bus, trains, métro et bateaux", "mal"); return true
 			if a.id in choix: choix.erase(a.id)
 			else: choix.append(a.id)
 			jeu.panneaux.rafraichir()
@@ -177,6 +189,7 @@ func toucher(e: Vector2) -> bool:
 		return true
 	return false
 
+func _mode(a: Dictionary) -> String: return "rail" if a.has("gare") else a.get("m", "route")
 func _ville(n: String) -> int:
 	for i in li.villes.size(): if li.villes[i].nom == n: return i
 	return -1
@@ -255,7 +268,7 @@ func valider_ligne() -> void:
 		for v in li.vehicules_de(l.id): li._oter_vif(v.id)
 		li._tracer(l)
 		li.ver += 1
-	else: l = li.nouvelle_ligne(choix.duplicate(), false, "rail" if li.arret(choix[0]).has("gare") else "route")
+	else: l = li.nouvelle_ligne(choix.duplicate(), false, _mode(li.arret(choix[0])))
 	lacher()
 	jeu.panneaux.ligne = l
 	jeu.panneaux.ouvrir("fiche_ligne")

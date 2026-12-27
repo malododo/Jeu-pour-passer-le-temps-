@@ -58,7 +58,8 @@ func en(x: float, z: float, r := 150.0) -> Dictionary:
 	return b
 func de(a: Dictionary) -> Array:
 	# industries servies par un arret ou une gare
-	return L.filter(func(i): return Vector2(i.x - a.x, i.z - a.z).length() < 270.0)
+	var r := 420.0 if a.get("m", "") == "eau" else 270.0
+	return L.filter(func(i): return Vector2(i.x - a.x, i.z - a.z).length() < r)
 func villes_de(a: Dictionary) -> bool: return li.ville_en(a.x, a.z, 240.0) >= 0
 func accepte(a: Dictionary, c: String) -> bool:
 	if c == "pax": return true
@@ -79,7 +80,7 @@ func livre(a: Dictionary, c: String, q: float) -> void:
 func mois() -> void:
 	var S: Array = li.tous().filter(func(a): return a.servi)
 	for i in L:
-		var A := S.filter(func(a): return Vector2(i.x - a.x, i.z - a.z).length() < 270.0)
+		var A := S.filter(func(a): return Vector2(i.x - a.x, i.z - a.z).length() < (420.0 if a.get("m", "") == "eau" else 270.0))
 		if A.is_empty(): continue
 		var r := regle(i); var e := etat(i)
 		var q := 0.0

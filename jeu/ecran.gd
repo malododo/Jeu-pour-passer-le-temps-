@@ -205,6 +205,7 @@ func _boite2(r: Rect2, c: Color) -> void:
 		styles[c] = s
 	draw_style_box(styles[c], r)
 
+var rame := P.boite(CREME, 6, ENCRE, 2)
 func _reseau() -> void:
 	# arrets et argent gagne, par-dessus la carte
 	var c: Camera3D = jeu.cam
@@ -245,6 +246,15 @@ func _reseau() -> void:
 			var e := c.unproject_position(p)
 			draw_circle(e, 9.0, ENCRE, true, -1, true)
 			draw_circle(e, 7.0, OR, true, -1, true)
+	# les rames roulent sous la ville : on les voit en surimpression
+	if jeu.papier < 0.5 and jeu.dist < 5000.0:
+		for v in g.vehicules:
+			if jeu.li.fiches[v.v].get("m", "") != "metro": continue
+			var q: Array = jeu.li.position_de(v)
+			if q.is_empty() or c.is_position_behind(q[0]): continue
+			var e := c.unproject_position(q[0])
+			draw_style_box(rame, Rect2(e - Vector2(9, 6), Vector2(18, 12)))
+			draw_circle(e, 3.4, Color(jeu.li.ligne(v.ligne).get("couleur", "#2f5a3e")), true, -1, true)
 	for b in jeu.li.bulles:
 		if c.is_position_behind(b[0]) or jeu.dist > 2600.0: continue
 		var e := c.unproject_position(b[0]) - Vector2(0, b[2] * 22.0)

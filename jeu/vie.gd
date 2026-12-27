@@ -275,6 +275,7 @@ func _gagne(k: String) -> bool:
 		"train1": return nt >= 1
 		"train10": return nt >= 10
 		"bus25": return g.vehicules.size() - nt >= 25
+		"boat1": return g.vehicules.any(func(v): return li.fiches[v.v].get("m", "") == "eau")
 		"paris": return servies().has(0)
 		"pax10k": return g.voyageurs >= 10000
 		"pax250k": return g.voyageurs >= 250000
@@ -299,6 +300,8 @@ func prix_neuf(v: Dictionary) -> float:
 	var n: Dictionary = li.fiches[modele_neuf(v)]
 	return maxf(roundf(n.p * 0.25 / 100.0) * 100.0, roundf((n.p - li.fiches[v.v].p * maxf(0.15, 0.5 - age(v) * 0.03)) / 100.0) * 100.0)
 func modele_neuf(v: Dictionary) -> String:
+	if li.fiches[v.v].has("cg"): return v.v
+	if li.fiches[v.v].has("m"): return li.meilleur(li.fiches[v.v].m)
 	return li.meilleur_bus(String(li.fiches[v.v].get("mod", "")).begins_with("tram"))
 func renouveler(v: Dictionary) -> bool:
 	var p := prix_neuf(v)

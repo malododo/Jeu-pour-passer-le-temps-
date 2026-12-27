@@ -3,6 +3,10 @@ extends Node3D
 const P := preload("res://pieces.gd")
 const Reseau := preload("res://reseau.gd")
 const COULEURS := ["#e0552b", "#2f7fd1", "#2e9e5b", "#c9a227", "#8e44ad", "#16a2a2", "#d63c78", "#6d7f2a"]
+const PRIX_M := {"eau": 45000.0, "metro": 150000.0}
+const RAYON := {"route": [55.0, 110.0], "metro": [220.0, 480.0], "eau": [200.0, 450.0], "rail": [300.0, 700.0]}
+var eaux := AStarGrid2D.new()
+var mms := {}
 const TYPES := {"urb": ["Ligne urbaine", 1.0], "peri": ["Ligne périurbaine", 1.1], "car": ["Car interurbain", 1.15]}
 ## les regles d'origine comptent 30 secondes par mois ; ici un mois dure plus longtemps, a rythme egal
 var ech_mois := 2.5
@@ -55,7 +59,9 @@ func _ready() -> void:
 	rail.pa = pa
 	for q in sim.quais: rail.quais[int(q.n)] = q
 	add_child(rail)
-	WorkerThreadPool.add_task(rail.charger, true, "terrain")
+	WorkerThreadPool.add_task(func():
+		rail.charger()
+		_eaux(), true, "terrain")
 	ind = Node3D.new()
 	ind.set_script(load("res://industries.gd"))
 	ind.jeu = jeu
@@ -77,7 +83,168 @@ func _ready() -> void:
 	add_child(riv)
 	_poteau()
 
+## cases d'eau navigables, de 16 m
+var eau_pret := false
+func _eaux() -> void:
+	var im := Image.new()
+	im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://donnees/eau.bin"))
+	im.convert(Image.FORMAT_L8)
+	var c := im.get_data()
+	eaux.region = Rect2i(0, 0, 2048, 1536)
+	eaux.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	eaux.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	eaux.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	eaux.update()
+	for j in 1536:
+		for i in 2048:
+			var v := c[j * 2048 + i]
+			if v == 0: eaux.set_point_solid(Vector2i(i, j))
+			elif v < 200: eaux.set_point_weight_scale(Vector2i(i, j), 1.0 + (200 - v) * 0.02)
+	eau_pret = true
+
+func _mer(a: Dictionary) -> Vector2i:
+	# la case d'eau devant le port
+	var b := Vector2i(-1, -1); var bd := 1e9
+	for d in range(16, 220, 10):
+		for s in range(-60, 61, 20):
+			var x: float = a.x + a.dx * d - a.dz * s; var z: float = a.z + a.dz * d + a.dx * s
+			var c := Vector2i(int(x / 16.0), int(z / 16.0))
+			if c.x < 0 or c.y < 0 or c.x > 2047 or c.y > 1535 or eaux.is_point_solid(c): continue
+			if d + absf(s) * 0.5 < bd: bd = d + absf(s) * 0.5; b = c
+	return b
+
+func _par_eau(a: Dictionary, b: Dictionary) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	var A := _mer(a); var B := _mer(b)
+	if A.x < 0 or B.x < 0: return o
+	var ids := eaux.get_id_path(A, B)
+	if ids.size() < 2: return o
+	var L := PackedVector2Array()
+	for k in range(0, ids.size(), 2): L.append(Vector2(ids[k]) * 16.0 + Vector2(8, 8))
+	L.append(Vector2(ids[-1]) * 16.0 + Vector2(8, 8))
+	for it in 12:
+		var N := L.duplicate()
+		for k in range(1, L.size() - 1):
+			var q := (L[k - 1] + L[k] + L[k + 1]) / 3.0
+			if not eaux.is_point_solid(Vector2i(int(q.x / 16.0), int(q.y / 16.0))): N[k] = q
+		L = N
+	for q in L: o.append(Vector3(q.x, 0.05, q.y))
+	return o
+
+func _sous_terre(a: Dictionary, b: Dictionary) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	var A := Vector2(a.x, a.z); var B := Vector2(b.x, b.z)
+	var n := maxi(2, int(A.distance_to(B) / 25.0))
+	for i in n + 1:
+		var q := A.lerp(B, float(i) / n)
+		o.append(Vector3(q.x, maxf(0.0, rail.haut(q.x, q.y)), q.y))
+	return o
+
+## port : sur la rive, face a l'eau. metro : au bord d'une rue, dans une grande ville
+func place_speciale(m: String, x: float, z: float) -> Dictionary:
+	for a in pa.g.arrets:
+		if a.get("m", "route") == m and Vector2(a.x - x, a.z - z).length() < (160.0 if m == "eau" else 260.0): return {"non": "Un autre port est trop proche" if m == "eau" else "Une autre station est trop proche (260 m)"}
+	if m == "metro":
+		var t := ville_en(x, z)
+		if t < 0: return {"non": "Le métro se construit dans une ville"}
+		var v: Dictionary = villes[t]
+		if not (v.rang == 0 or v.rang <= 1 and pa.an() >= 1975): return {"non": "Métro possible à %s à partir de 1975" % v.nom if v.rang <= 1 else "Il faut une grande ville pour un métro"}
+		var q := re.accrocher(x, z, 90.0)
+		if q.is_empty(): return {"non": "Place l’entrée au bord d’une rue"}
+		var c := Vector3(-q.dir.z, 0, q.dir.x)
+		var p: Vector3 = q.p + c * (re.largeur(q.e) + 1.6)
+		return {"x": p.x, "y": q.p.y + 0.12, "z": p.z, "dx": q.dir.x, "dz": q.dir.z}
+	var h: float = rail.haut(x, z)
+	if h < 0.6: return {"non": "Place le port sur la rive, pas dans l’eau"}
+	if h > 12.0: return {"non": "Trop haut au-dessus de l’eau"}
+	if rail.drap(x, z): return {"non": "La place est prise"}
+	var bd := 1e9; var ba := 0.0
+	for k in 32:
+		for d in range(15, 95, 5):
+			var u := Vector2.from_angle(k * TAU / 32.0) * d
+			if rail.haut(x + u.x, z + u.y) < -1.0:
+				if d < bd: bd = d; ba = k * TAU / 32.0
+				break
+	if bd > 1e8: return {"non": "Pas d’eau navigable à proximité"}
+	var r := {"x": x, "y": h + 0.1, "z": z, "dx": cos(ba), "dz": sin(ba)}
+	return r if _mer(r).x >= 0 else {"non": "Pas d’eau navigable à proximité"}
+
+func poser_special(m: String, q: Dictionary, gratuit := false) -> Dictionary:
+	var a := {"id": nouvel_id(), "nom": "", "e": -1, "s": 0.0, "x": q.x, "y": q.y, "z": q.z, "dx": q.dx, "dz": q.dz, "pax": 0.0, "servi": false, "niv": 0, "m": m}
+	a.nom = _nom(q.x, q.z)
+	if m == "eau":
+		var v: String = a.nom.get_slice(" · ", 0)
+		a.nom = "Port de " + v
+		var k := 2
+		while pa.g.arrets.any(func(o): return o.nom == a.nom):
+			a.nom = "Port de %s %d" % [v, k]
+			k += 1
+	pa.g.arrets.append(a)
+	if not gratuit: pa.payer(PRIX_M[m], "build")
+	_maj_arrets()
+	ver += 1
+	return a
+
+const COUL_M := ["#f2c12e", "#2a6fd6", "#9a5bb5", "#e0762b", "#3aa56a", "#d6457a"]
+## une ligne de metro entiere, d'un bout a l'autre de la ville
+func plan_metro(t: int) -> Dictionary:
+	var v: Dictionary = villes[t]
+	var r := {"ok": false, "pourquoi": "", "S": [], "prix": 0.0}
+	if not (v.rang == 0 or v.rang <= 1 and pa.an() >= 1975):
+		r.pourquoi = "Métro possible dans les grandes villes à partir de 1975"
+		return r
+	var k := 0
+	for l in pa.g.lignes: if l.get("mode", "route") == "metro": k += 1
+	var a: float = [0.0, PI / 2, PI / 4, -PI / 4][k % 4] + (0.2 if k >= 4 else 0.0)
+	var n := 6 if v.rang == 0 else 5
+	var R: float = v.Rs * 0.62
+	for i in n:
+		var u := -R + 2.0 * R * i / (n - 1)
+		for dv in [0.0, 60.0, -60.0, 120.0, -120.0]:
+			var x: float = v.x + cos(a) * u - sin(a) * dv; var z: float = v.z + sin(a) * u + cos(a) * dv
+			var ex := {}
+			for o in pa.g.arrets: if o.get("m", "") == "metro" and Vector2(o.x - x, o.z - z).length() < 200.0: ex = o
+			if ex.is_empty():
+				ex = place_speciale("metro", x, z)
+				if ex.has("non") or r.S.any(func(o): return Vector2(o.x - ex.x, o.z - ex.z).length() < 260.0): continue
+			elif ex in r.S: continue
+			r.S.append(ex)
+			break
+	if r.S.size() < 3:
+		r.pourquoi = "Pas assez de place pour une ligne de métro ici"
+		return r
+	r.v = meilleur("metro")
+	for s in r.S: if not s.has("id"): r.prix += PRIX_M.metro
+	r.prix += fiches[r.v].p
+	r.ok = r.prix <= pa.g.argent
+	if not r.ok: r.pourquoi = "Il manque " + P.eur(r.prix - pa.g.argent)
+	return r
+
+func construire_metro(r: Dictionary) -> Dictionary:
+	var ids := []
+	for s in r.S: ids.append(int(s.id if s.has("id") else poser_special("metro", s).id))
+	var l := nouvelle_ligne(ids, false, "metro")
+	acheter(l, r.v)
+	return l
+
+## le modele le plus recent d'un mode
+func meilleur(m: String) -> String:
+	var r := ""; var y := -1.0
+	for v in sim.rveh:
+		if v.get("m", "route") == m and not v.has("cg") and not v.has("reg") and v.y <= pa.an() and not (v.has("fin") and pa.an() > v.fin) and v.y >= y: r = v.id; y = v.y
+	return r
+
 func _poteau() -> void:
+	for q in ["port", "metro"]:
+		var k := MultiMesh.new()
+		k.transform_format = MultiMesh.TRANSFORM_3D
+		RenderingServer.multimesh_set_mesh(k.get_rid(), _forme(q, 0))
+		var n := MultiMeshInstance3D.new()
+		n.multimesh = k
+		n.material_override = jeu.monde.mat_arbre
+		n.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
+		add_child(n)
+		mms["eau" if q == "port" else q] = k
 	# l'abribus arrondi du jeu d'origine
 	stop_mm = MultiMesh.new()
 	stop_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -155,7 +322,12 @@ func nouvelle_ligne(ids: Array, boucle := false, mode := "route") -> Dictionary:
 	var pris := {}
 	for l in pa.g.lignes: pris[l.nom] = true
 	while pris.has("Ligne %d" % n): n += 1
-	var l := {"id": nouvel_id(), "nom": "Ligne %d" % n, "couleur": COULEURS[(n - 1) % COULEURS.size()], "arrets": ids, "boucle": boucle, "mode": mode, "prix": 1.0, "gain": 0.0, "gain_avant": 0.0}
+	var no := "Ligne %d" % n
+	if mode == "metro":
+		n = 1
+		while pris.has("Métro %d" % n): n += 1
+		no = "Métro %d" % n
+	var l := {"id": nouvel_id(), "nom": no, "couleur": COUL_M[(n - 1) % 6] if mode == "metro" else COULEURS[(n - 1) % COULEURS.size()], "arrets": ids, "boucle": boucle, "mode": mode, "prix": 1.0, "gain": 0.0, "gain_avant": 0.0}
 	pa.g.lignes.append(l)
 	for i in ids: arret(i).servi = true
 	mob_cle = ""
@@ -167,7 +339,7 @@ func acheter(l: Dictionary, modele: String) -> Dictionary:
 	var f: Dictionary = fiches[modele]
 	var n := 1
 	for v in pa.g.vehicules: if not fiches[v.v].get("cg"): n += 1
-	var v := {"id": nouvel_id(), "nom": "Bus %d" % n, "ligne": l.id, "v": modele, "couleur": pa.g.couleur, "k": 1, "cur": l.arrets[0], "gain": 0.0, "gain_avant": 0.0, "an": pa.an(), "q": 0.0, "de": 0, "t0": 0.0}
+	var v := {"id": nouvel_id(), "nom": {"metro": "Rame", "eau": "Bateau"}.get(f.get("m", ""), "Bus") + " %d" % n, "ligne": l.id, "v": modele, "couleur": pa.g.couleur, "k": 1, "cur": l.arrets[0], "gain": 0.0, "gain_avant": 0.0, "an": pa.an(), "q": 0.0, "de": 0, "t0": 0.0}
 	pa.payer(f.p, "buy")
 	pa.g.vehicules.append(v)
 	vif[v.id] = {"etat": "quai", "t": 2.0 + hasard.randf() * 4.0, "sp": 0.0, "F": 0.0}
@@ -236,6 +408,7 @@ func chemin(a: Dictionary, b: Dictionary) -> PackedVector3Array:
 		o.append(Vector3(b.x, b.y, b.z))
 		return o
 	var k := "%d>%d" % [a.id, b.id]
+	if a.has("m") and not chemins.has(k): chemins[k] = _sous_terre(a, b) if a.m == "metro" else _par_eau(a, b)
 	if not chemins.has(k): chemins[k] = re.chemin({"e": int(a.e), "s": a.s}, {"e": int(b.e), "s": b.s})
 	return chemins[k]
 
@@ -275,7 +448,14 @@ func _tracer(l: Dictionary) -> void:
 	traces[int(l.id)] = m
 
 func _maj_arrets() -> void:
-	var L: Array = pa.g.arrets
+	for m in mms:
+		var S: Array = pa.g.arrets.filter(func(a): return a.get("m", "") == m)
+		mms[m].instance_count = S.size()
+		for i in S.size():
+			var a: Dictionary = S[i]
+			var d := Vector3(a.dx, 0, a.dz)
+			mms[m].set_instance_transform(i, Transform3D(Basis(d, Vector3.UP, Vector3(-d.z, 0, d.x)), Vector3(a.x, a.y, a.z)))
+	var L: Array = pa.g.arrets.filter(func(a): return not a.has("m"))
 	stop_mm.instance_count = L.size()
 	for i in L.size():
 		var a: Dictionary = L[i]
@@ -343,14 +523,16 @@ func _depart(v: Dictionary, w: Dictionary) -> void:
 		return
 	var c := chemin(A, B)
 	if c.size() < 2:
-		w.etat = "bloque"; w.msg = "Pas de route vers " + B.nom; w.t = 4.0
+		w.etat = "bloque"; w.msg = ("Pas de voie d’eau vers " if A.has("m") else "Pas de route vers ") + B.nom; w.t = 4.0
 		return
-	w.merge(Reseau.voie(c, 1.7), true)
-	if v.q < 1.0:
+	w.merge(Reseau.voie(c, 0.0 if A.has("m") else 1.7), true)
+	w.lent = not A.has("m")
+	if v.q < 1.0 and not fiches[v.v].has("cg"):
 		var q := minf(fiches[v.v].cap, floorf(A.pax))
 		if q > 0:
 			A.pax -= q
 			v.q = q; v.de = A.id; v.t0 = pa.g.mois + pa.g.frac
+	if fiches[v.v].has("cg"): charger_fret(v, A, l, {fiches[v.v].cg: fiches[v.v].cap})
 	w.F = 0.0; w.sp = 0.0; w.i = 0; w.etat = "route"; w.msg = ""; w.vers = B.id
 
 func _avancer(v: Dictionary, dt: float) -> void:
@@ -370,7 +552,7 @@ func _avancer(v: Dictionary, dt: float) -> void:
 	for k in range(i, cum.size()):
 		var d: float = cum[k] - w.F
 		if d > 40.0: break
-		if tour[k] > 0.45: va = minf(va, maxf(4.5, sqrt(20.25 + 2.8 * maxf(0.0, d))))
+		if tour[k] > 0.45 and w.get("lent", true): va = minf(va, maxf(4.5, sqrt(20.25 + 2.8 * maxf(0.0, d))))
 	if w.has("gene") and w.gene < 900.0: va = minf(va, maxf(0.0, w.gene * 0.8))
 	w.sp = minf(va, w.sp + 1.1 * dt) if w.sp < va else maxf(va, w.sp - 4.0 * dt)
 	w.F += w.sp * dt
@@ -392,7 +574,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		var secs := maxf(5.0, (pa.g.mois + pa.g.frac - v.t0) * pa.DUREE_MOIS)
 		var kmh := dist / (secs / 3600.0)
 		var d: Dictionary = sim.diff[int(pa.g.diff)]
-		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") else TYPES[genre(l)][1]) * l.prix * _bonus(B) * vie.recette(B, v.has("cons")))
+		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * _bonus(B) * vie.recette(B, v.has("cons")))
 		pa.g.voyageurs = int(pa.g.voyageurs) + int(v.q)
 		if A.size(): vie.transporte(A, v.q)
 		v.gain += gain
@@ -416,6 +598,14 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 ## marchandises : chaque wagon ne prend que la sienne, et seulement si quelqu'un l'attend plus loin
 func charger_fret(v: Dictionary, A: Dictionary, l: Dictionary, caps: Dictionary) -> void:
 	if not v.has("fret"): v.fret = {}
+	if caps.has("fret"):
+		# un cargo ou un camion prend de tout : la marchandise la plus abondante qui a un client
+		if v.fret.size(): return
+		var b := ""
+		for c in A.get("fret", {}):
+			if A.fret[c] >= 1.0 and (b == "" or A.fret[c] > A.fret[b]) and l.arrets.any(func(i): return int(i) != int(A.id) and arret(i).size() and ind.accepte(arret(i), c)): b = c
+		if b == "": return
+		caps = {b: caps.fret}
 	for c in caps:
 		if c == "pax" or v.fret.has(c): continue
 		var q: float = minf(caps[c], floorf(A.get("fret", {}).get(c, 0.0)))
@@ -502,8 +692,9 @@ func habitants() -> void:
 		mob[int(a.id)] = {"pop": 0.0, "cen": 0.0, "tou": 0.0, "v": {}, "q": 0.0, "A": 0.0, "dest": 0}
 		if not a.servi: continue
 		var k: float = 1.0 + 0.25 * a.niv
-		var r0 := (300.0 if a.has("gare") else 55.0) * k
-		var r1 := (700.0 if a.has("gare") else 110.0) * k
+		var ry_: Array = RAYON["rail" if a.has("gare") else a.get("m", "route")]
+		var r0: float = ry_[0] * k
+		var r1: float = ry_[1] * k
 		for gi in range(int((a.x - r1) / 100.0), int((a.x + r1) / 100.0) + 1):
 			for gj in range(int((a.z - r1) / 100.0), int((a.z + r1) / 100.0) + 1):
 				var g := gj * bat_gx + gi
@@ -763,6 +954,7 @@ func _dessiner(dt: float) -> void:
 		if v.has("cons"):
 			_dessiner_train(v, w, c, h, vu)
 			continue
+		if fiches[v.v].get("m", "") == "metro": continue
 		var q := position_de(v)
 		if q.is_empty(): continue
 		var d := c.distance_to(q[0])

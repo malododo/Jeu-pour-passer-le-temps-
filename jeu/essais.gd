@@ -212,7 +212,55 @@ func _trains() -> void:
 			if jeu.li.vif[tr.id].get("F", 0.0) > 700.0 and jeu.li.vif[tr.id].etat == "route": break
 		var pt: Array = jeu.li.position_de(tr)
 		if pt.size(): await vue("rail-%s-train" % q[0], pt[0].x, pt[0].z, 110.0, 0.9)
+	# metro de Paris, et bateaux entre deux ports
+	while not jeu.li.eau_pret: await get_tree().process_frame
+	jeu.outils.prendre("metro")
+	jeu.voir(14000, 5200, 1500)
+	jeu.outils.plan = jeu.li.plan_metro(_iv("Paris"))
+	jeu.panneaux.rafraichir()
+	await attendre()
+	await photo("metro-plan")
+	print("METRO ", jeu.outils.plan.ok, " ", jeu.outils.plan.pourquoi, " ", jeu.outils.plan.S.size(), " stations, ", jeu.outils.plan.prix)
+	if jeu.outils.plan.ok:
+		var lm: Dictionary = jeu.li.construire_metro(jeu.outils.plan)
+		jeu.outils.lacher()
+		jeu.cadre.fermer()
+		_couler(2)
+		print("METRO bilan ", _bilan(lm))
+		await vue("metro-ligne", 14000, 5200, 1500)
+		var am: Dictionary = jeu.li.arret(lm.arrets[2])
+		await vue("metro-bouche", am.x, am.z, 60.0, 0.6)
+	var ports := []
+	for v in ["Nice", "Cannes", "Antibes", "Marseille", "Toulon", "Le Havre", "Rouen"]:
+		if _iv(v) < 0: continue
+		var V: Dictionary = jeu.li.villes[_iv(v)]
+		var fait := false
+		for ra in [0.6, 0.8, 1.0, 1.2, 1.5]:
+			for k in 24:
+				var q: Dictionary = jeu.li.place_speciale("eau", V.x + cos(k * TAU / 24) * V.Rs * ra, V.z + sin(k * TAU / 24) * V.Rs * ra)
+				if q.has("non"): continue
+				ports.append(jeu.li.poser_special("eau", q))
+				fait = true
+				break
+			if fait: break
+		if not fait: print("PORT impossible a ", v)
+	print("PORTS ", ports.map(func(a): return a.nom))
+	for i in ports.size() - 1:
+		var t := Time.get_ticks_msec()
+		print("  bateau %s, %s : %d points, %d ms" % [ports[i].nom, ports[i + 1].nom, jeu.li.chemin(ports[i], ports[i + 1]).size(), Time.get_ticks_msec() - t])
+	if ports.size() >= 2 and jeu.li.chemin(ports[0], ports[1]).size() > 1:
+		var lb: Dictionary = jeu.li.nouvelle_ligne([ports[0].id, ports[1].id], false, "eau")
+		var bt: Dictionary = jeu.li.acheter(lb, jeu.li.meilleur("eau"))
+		for i in 900: jeu.li._avancer(bt, 0.05)
+		await vue("bateau-port", ports[0].x, ports[0].z, 190.0, 0.4)
+		var pb: Array = jeu.li.position_de(bt)
+		if pb.size(): await vue("bateau-mer", pb[0].x, pb[0].z, 90.0, 0.7)
 	jeu.panneaux.boutique_l = g.lignes[-1]
+	jeu.panneaux.ouvrir("boutique")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-boutique-bateau")
+	jeu.cadre.fermer()
+	jeu.panneaux.boutique_l = g.lignes.filter(func(l): return l.get("mode", "") == "rail")[-1] if g.lignes.any(func(l): return l.get("mode", "") == "rail") else g.lignes[-1]
 	jeu.panneaux.ouvrir("boutique")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-boutique-train")

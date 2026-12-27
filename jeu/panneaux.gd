@@ -47,7 +47,7 @@ func outil_pris(k: String, niv: int) -> void:
 	if int(jeu.partie.g.niveau) < niv:
 		jeu.dire("Débloqué au niveau %d : %s" % [niv, jeu.partie.NIVEAUX[niv - 1][0]], "mal")
 		return
-	if k in ["stop", "link", "demolish", "rail", "station"]: jeu.outils.prendre(k)
+	if k in ["stop", "link", "demolish", "rail", "station", "metro", "port"]: jeu.outils.prendre(k)
 	else: jeu.dire("Pas encore refait dans cette version", "mal")
 
 ## --- lignes, arrets et vehicules ---
@@ -86,7 +86,7 @@ func lignes() -> void:
 		var m := P.texte(_signe(l.gain), 12.5, 1, {"po": Color("2c7345"), "ne": P.R}.get(_coul(l.gain), P.T))
 		var b := P.nu(func(): ligne = l; ouvrir("fiche_ligne"), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color("efe6cf"), 9))
 		b.custom_minimum_size.y = 44
-		var r := P.rangee([_pastille(l), P.large(P.colonne([P.texte(_bouts(l) if l.nom.begins_with("Ligne ") else l.nom, 13, 1, P.T, true), P.texte(("Train, %d gares%s" if l.get("mode", "route") == "rail" else "Bus, %d arrêts%s") % [l.arrets.size(), "" if n else ", sans véhicule"], 12, 0, P.S)], 1)), m], 9)
+		var r := P.rangee([_pastille(l), P.large(P.colonne([P.texte(_bouts(l) if l.nom.begins_with("Ligne ") else l.nom, 13, 1, P.T, true), P.texte({"rail": "Train, %d gares%s", "metro": "Métro, %d stations%s", "eau": "Bateau, %d ports%s", "route": "Bus, %d arrêts%s"}[l.get("mode", "route")] % [l.arrets.size(), "" if n else ", sans véhicule"], 12, 0, P.S)], 1)), m], 9)
 		for c in r.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		L.append(P.garnir(b, r))
 	if L.is_empty(): L.append(P.note("Touche les arrêts un par un, ou laisse la liaison express tout faire." if g.arrets.size() >= 2 else "Le plus simple : la liaison express. Touche deux villes, le jeu fait le reste."))
@@ -119,7 +119,7 @@ func fiche_ligne() -> void:
 			if vs.is_empty(): L.append(P.note("Aucun véhicule : la ligne ne transporte personne."))
 			else: L.append(P.op("Billet", P.choix([[0.8, "Bas"], [1.0, "Normal"], [1.25, "Élevé"]], float(l.prix), func(k): l.prix = k; fiche_ligne())))
 			L.append(P.rangee([P.bouton("Ajouter un véhicule" if vs.size() else "Acheter un véhicule", func(): boutique_l = l; ouvrir("boutique"))]))
-			o.im = _im(vs[0]) if vs.size() else P.vignette("v_v230" if fer else "b_omni")
+			o.im = _im(vs[0]) if vs.size() else P.vignette({"rail": "v_v230", "metro": "t_metro", "eau": "b_vap1"}.get(l.get("mode", "route"), "b_omni"))
 			o.h = 44
 		"a":
 			for i in l.arrets.size():
@@ -269,6 +269,7 @@ func fiche_industrie() -> void:
 ## --- boutique ---
 var boutique_l := {}
 var fam := "Bus"
+var fam_e := "Passagers"
 const FAM := [["Bus", "Bus"], ["Cars", "Cars"], ["Trams", "Trams"], ["Trolleys", "Trolleys"]]
 const CARS := ["diligence", "torpedo", "saurer", "bus2", "chausson", "s45", "dcar", "inter"]
 func _famille(v: Dictionary) -> String:
@@ -332,12 +333,14 @@ func boutique() -> void:
 	if not boutique_l in jeu.partie.g.lignes:
 		ouvrir("vehicules")
 		return
-	if boutique_l.get("mode", "route") == "rail":
+	var mo: String = boutique_l.get("mode", "route")
+	if mo == "rail":
 		boutique_train()
 		return
 	var T := []
 	for v in li.sim.rveh:
-		if v.has("m") or v.has("cg") or v.has("reg") or v.y > an or (v.has("fin") and an > v.fin) or _famille(v) != fam: continue
+		if v.get("m", "route") != mo or v.has("reg") or v.y > an or (v.has("fin") and an > v.fin): continue
+		if mo == "route" and (v.has("cg") or _famille(v) != fam) or mo == "eau" and v.has("cg") != (fam_e == "Cargos"): continue
 		T.append(v)
 	T.reverse()
 	var L := []
@@ -354,6 +357,11 @@ func boutique() -> void:
 		L.append(P.rangee([P.photo(P.vignette("x_b_" + v.id if P.a_vignette("x_b_" + v.id) else "b_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte("%d places, %d km/h, depuis %d" % [int(v.cap), int(v.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)], 1)), P.colonne([P.texte(P.eur(v.p), 13, 2, P.R if cher else P.T), b], 3)], 12))
 		L.append(P.ligne())
 	if L.is_empty(): L.append(P.note("Aucun modèle de cette famille en %d. Ils arriveront avec les années." % an))
+	if mo != "route":
+		var o := {"grand": [620.0, 342.0]}
+		if mo == "eau": o.merge({"onglets": [["Passagers", "Passagers"], ["Cargos", "Cargos"]], "onglet": fam_e, "choisir": func(k): fam_e = k; boutique()})
+		cadre.montrer("boutique" + mo + fam_e, "Acheter une rame" if mo == "metro" else "Acheter un bateau", "pour " + boutique_l.nom, L, o)
+		return
 	cadre.montrer("boutique" + fam, "Acheter un véhicule", "pour " + boutique_l.nom, L, {"grand": [620.0, 342.0], "onglets": FAM, "onglet": fam, "choisir": func(k): fam = k; boutique()})
 
 ## --- le cadre de l'outil en main ---
@@ -365,6 +373,22 @@ func outil() -> void:
 	match u.outil:
 		"stop":
 			cadre.montrer("o-stop", "Arrêt", "", [P.kv([["Prix", P.eur(li.PRIX_ARRET), "ne" if g.argent < li.PRIX_ARRET else ""], ["Arrêts posés", str(g.arrets.size())]]), P.note("Chaque arrêt dessert les maisons à moins de 100 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("l_arret"), "h": 70})
+		"metro":
+			var L := [P.kv([["Prix d’une station", P.eur(li.PRIX_M.metro), "ne" if g_cher(li.PRIX_M.metro) else ""]]), P.note("Une station attire les habitants jusqu’à 480 m à pied. Pose au moins deux stations, puis crée la ligne.")]
+			var t: int = li.ville_en(jeu.cible.x, jeu.cible.z, 900.0)
+			if u.plan.has("prix"):
+				L = [P.kv([["Stations", str(u.plan.S.size())], ["Rame", li.fiches[u.plan.v].n if u.plan.has("v") else ""], ["Prix", P.eur(u.plan.prix), "ne" if g_cher(u.plan.prix) else ""]])]
+				if not u.plan.ok: L.append(P.texte(u.plan.pourquoi, 12.5, 1, P.R, true))
+				L.append(P.rangee([P.bouton("Annuler", func(): u.plan = {}; outil(), 2), P.bouton("Tout construire", func():
+					ligne = li.construire_metro(u.plan)
+					u.lacher()
+					ouvrir("fiche_ligne")
+					jeu.dire(ligne.nom + " est ouverte", "bon"), 1, not u.plan.ok)]))
+			else:
+				if t >= 0: L.append(P.bouton("Ligne entière à " + li.villes[t].nom, func(): u.plan = li.plan_metro(t); outil()))
+				L.append(P.bouton("Terminer", cadre.fermer, 2))
+			cadre.montrer("o-metro", "Métro", "", L, {"im": P.vignette("t_metro"), "h": 60})
+		"port": cadre.montrer("o-port", "Port", "", [P.kv([["Prix", P.eur(li.PRIX_M.eau), "ne" if g_cher(li.PRIX_M.eau) else ""]]), P.note("Un port relie les villes au bord de l’eau et dessert les industries à moins de 420 m."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("t_port"), "h": 60})
 		"station":
 			var ga := {"n": u.gare_n, "style": 2 if jeu.partie.an() >= 1950 else 1}
 			cadre.montrer("o-gare", "Gare", "", [P.op("Voies à quai", P.choix([[2, "2"], [4, "4"]], u.gare_n, func(k): u.gare_n = k; outil())), P.kv([["Prix", P.eur(li.rail.prix_gare(ga)), "ne" if g_cher(li.rail.prix_gare(ga)) else ""], ["Gares posées", str(jeu.partie.g.gares.size())]]), P.note("Une gare attire les habitants jusqu’à 700 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("g_h2riviera"), "h": 60})
