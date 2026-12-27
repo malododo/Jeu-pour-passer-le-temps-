@@ -537,6 +537,14 @@ func composer() -> void:
 	if compo.size():
 		var ch := ", ".join(f.caps.keys().map(func(c): return "%d %s" % [int(f.caps[c]), "places" if c == "pax" else "t, " + String(li.sim.cargo[c].n).to_lower()]))
 		L.append(P.chiffres([["%d m" % roundi(f.long), "sur %d m de quai" % int(li.rail.LONG), "" if place else "ne"], ["%d km/h" % int(f.vmax), "au plus"], [ch if ch else "aucune place", "à bord", "" if ch else "ne"]]))
+		# autorails et TGV roulent aussi a deux rames accrochees, comme les vrais
+		var m0: Dictionary = li.fiches[compo[0]]
+		if tete and (m0.get("cap", 0) > 0 or String(m0.get("mod", "")).begins_with("tgv")):
+			var mi := compo.size() / 2
+			var deux: bool = compo.size() % 2 == 0 and compo.slice(0, mi) == compo.slice(mi)
+			L.append(P.op("Rames accrochées", P.choix([[false, "Une"], [true, "Deux"]], deux, func(k):
+				if k != deux: compo = compo + compo if k else compo.slice(0, mi)
+				composer())))
 		var pq := ""
 		if not tete: pq = "Il faut une machine en tête."
 		elif not place: pq = "Trop long pour les quais : enlève une voiture."
@@ -1039,7 +1047,7 @@ func reglages() -> void:
 		return P.reglage(t, d, P.choix(Q, pa.reglage(k, def), func(v): pa.poser_reglage(k, v); jeu.appliquer(k, v); reglages()))
 	var L := []
 	match onglet_re:
-		"im": L = [re.call("Images par seconde", "60 : plus frais. Plus : selon ton écran, chauffe davantage", "images", [[60, "60"], [90, "90"], [120, "120"]], 60), re.call("Traits du dessin", "Le contour noir autour des formes", "traits", ON, true), re.call("Compteur", "Images par seconde, chaleur et blocages, affichés à l’écran", "cpt", ON, true), re.call("Jour et nuit", "La lumière change au fil de la journée", "jour", ON, true), re.call("Météo", "Pluie, neige, orages et brouillard à l’écran", "meteo", ON, true), re.call("Zones de desserte", "Force de la couleur sur le sol", "zone", [["leg", "Légère"], ["nor", "Normale"], ["for", "Forte"]], "nor"), re.call("Noms sur la carte", "Villes, arrêts et gares", "noms", ON, true)]
+		"im": L = [re.call("Images par seconde", "60 : plus frais. Plus : selon ton écran, chauffe davantage", "images", [[60, "60"], [90, "90"], [120, "120"]], 60), re.call("Traits du dessin", "Le contour noir autour des formes", "traits", ON, true), re.call("Compteur", "Images par seconde, chaleur et blocages, affichés à l’écran", "cpt", ON, true), re.call("Jour et nuit", "La lumière change au fil de la journée", "jour", ON, true), re.call("Durée d’une journée", "En minutes de jeu", "journee", [[4, "4"], [8, "8"], [16, "16"]], 8), re.call("Météo", "Pluie, neige, orages et brouillard à l’écran", "meteo", ON, true), re.call("Zones de desserte", "Force de la couleur sur le sol", "zone", [["leg", "Légère"], ["nor", "Normale"], ["for", "Forte"]], "nor"), re.call("Noms sur la carte", "Villes, arrêts et gares", "noms", ON, true)]
 		"cm": L = [re.call("Aide à la conduite", "Facile garde la voie et freine avant les virages. Réaliste n’aide pas", "aide", [["facile", "Facile"], ["normal", "Normal"], ["realiste", "Réaliste"]], "normal"), re.call("Rétroviseurs", "Ils montrent la rue derrière, assis dans l’auto", "retro", ON, true), re.call("Volant", "Sous le pouce : il vient là où tu touches. Fixe : glisse de côté", "volant", [["pouce", "Sous le pouce"], ["fixe", "Fixe"]], "pouce"), re.call("Sensibilité du volant", "Plus vif, il tourne avec un petit geste", "sens", [[0.75, "Doux"], [1.0, "Normal"], [1.35, "Vif"]], 1.0), re.call("Tête du conducteur", "Elle tourne vers les virages, assis dans l’auto", "tete", ON, true), re.call("Vibrations", "Petit retour quand tu touches un bouton", "vibre", ON, true), re.call("Taille de l’interface", "Barres, boutons et cadres", "taille", [[0, "Normale"], [1, "Grande"], [2, "Très grande"]], 0), P.rangee([P.bouton("Revoir la prise en main", func(): tuto(), 2), P.bouton("Revoir les leçons", func(): jeu.partie.g.lecon = 0; cadre.fermer(), 2, not jeu.partie.en_jeu), P.bouton("Mode photo", func(): cadre.fermer(); jeu.photo_libre(), 2, not jeu.partie.en_jeu)])]
 		"so": L = [re.call("Sons du jeu", "Boutons, primes et alertes", "son", ON, true), re.call("Ambiance", "Oiseaux, vagues, ville et gares", "amb", ON, true), re.call("Moteur et vent", "Au volant : moteur, pneus et vent", "moteur", ON, true), re.call("Véhicules", "Sifflets, trams et TGV", "sveh", ON, true)]
 		"cf": L = [re.call("Couleurs pour daltoniens", "Des lignes faciles à distinguer", "dalt", ON, false), re.call("Taille du texte", "Dans tous les cadres", "txt", [[1.0, "Normale"], [1.1, "Grande"], [1.2, "Très grande"]], 1.0), re.call("Plan de réseau de très loin", "La carte devient un plan de métro", "plan", ON, true), re.call("Économie de batterie", "Trente images par seconde", "eco", ON, false)]

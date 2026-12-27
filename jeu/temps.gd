@@ -20,7 +20,7 @@ func pleut() -> bool: return jeu.partie.reglage("meteo", true) and jeu.partie.g.
 func _process(dt: float) -> void:
 	var pa: Node = jeu.partie
 	var on: bool = pa.en_jeu and pa.reglage("meteo", true)
-	if pa.en_jeu and pa.vitesse > 0 and not pa.retenue: heure = fmod(heure + dt / JOUR, 1.0)
+	if pa.en_jeu and pa.vitesse > 0 and not pa.retenue: heure = fmod(heure + dt / (60.0 * float(pa.reglage("journee", 8))), 1.0)
 	var t: String = pa.g.get("meteo", "clair") if on else "clair"
 	var k := 1.0 - exp(-dt * 0.8)
 	pluie = lerpf(pluie, {"pluie": 0.6, "orage": 1.0}.get(t, 0.0), k)

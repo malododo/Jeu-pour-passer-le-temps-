@@ -859,6 +859,10 @@ func _composer(l: Dictionary) -> void:
 	jeu.panneaux.composer()
 	for i in 5: await get_tree().process_frame
 	await photo("ui-composer")
+	jeu.panneaux.compo = ["x3800", "x3800"]
+	jeu.panneaux.composer()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-composer-double")
 	jeu.cadre.fermer()
 
 ## aux commandes d'un train a vapeur, d'un train moderne et d'un bus : un bon conducteur va jusqu'a l'arret suivant
