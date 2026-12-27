@@ -1,0 +1,1705 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+DEPART pret apres 11 images, immeubles detailles 16 carres
+POIDS tout : 1683130
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1833)
+       [1] _prim (res://essais.gd:1811)
+POIDS maisons de pres : 12 (117 objets)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _poids (res://essais.gd:1835)
+       [1] _prim (res://essais.gd:1811)
+POIDS batiments : 188716 (185 objets)
+POIDS sol : 480300 (69 objets)
+POIDS arbres : 205134 (73 objets)
+POIDS monuments : 120926 (39 objets)
+POIDS decor 0 : 12 (0 objets)
+POIDS decor 1 : 12 (0 objets)
+POIDS decor 2 : 562434 (205 objets)
+POIDS decor 4 : -130876 (0 objets)
+POIDS decor 5 : -130876 (0 objets)
+POIDS ombres : 183514
+CIRCULATION a nuit : 14 autos au plus
+CIRCULATION a midi : 28 autos au plus
+CIRCULATION a pointe : 45 autos au plus
+TAILLE 0 : fenetre (2576, 1158), interface (857.0, 386.0), volant 17.7 % de la largeur, gaz 7.7 %, pilule 26.1 %
+TAILLE 1 : fenetre (2576, 1158), interface (766.0, 345.0), volant 19.8 % de la largeur, gaz 8.6 %, pilule 29.2 %
+TAILLE 2 : fenetre (2576, 1158), interface (688.0, 310.0), volant 22.1 % de la largeur, gaz 9.6 %, pilule 32.6 %
+GUIDE 190 points, 807 m, 4 ms
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+ERROR: Parameter "instance" is null.
+   at: instance_set_visible (servers/rendering/renderer_scene_cull.cpp:1039)
+   GDScript backtrace (most recent call first):
+       [0] _peser (res://essais.gd:55)
+POIDS Nice : ombres 334874, decor 329746, immeubles 0, monuments 76386, sol 719867, maisons de loin 120658, reste 78526
+FIN DES ESSAIS
+ERROR: 2803 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 17 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 636 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 650 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 1169 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 636 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 650 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 650 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 496 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1300 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134
