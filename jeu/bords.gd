@@ -74,7 +74,7 @@ func _couleur(x: float, z: float, h: float, pente: float) -> Color:
 		var k := smoothstep(150.0, 320.0, h) * (0.45 + 0.55 * smoothstep(0.2, 0.6, pente))
 		c = c.lerp(Color("a9a08e").srgb_to_linear(), k)
 		f = maxf(f, k)
-		k = smoothstep(330.0, 470.0, h)
+		k = smoothstep(500.0, 630.0, h)
 		c = c.lerp(Color("f6f8fb").srgb_to_linear(), k)
 		f = maxf(f, k)
 	c.a = f * 0.28
