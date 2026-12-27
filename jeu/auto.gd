@@ -31,6 +31,7 @@ func _tourner_roues(dt: float) -> void:
 	chemin += vitesse() * dt
 	# un plein fait environ 40 km de la carte : elle est six fois plus petite que la vraie France
 	plein = maxf(0.0, plein - absf(vitesse()) * dt / 40000.0 * (0.8 + 0.6 * gaz))
+	if tournent.is_empty() and corps: corps.set_instance_shader_parameter("tour", fmod(chemin, 4000.0))
 	for w in tournent:
 		var b := Basis(Vector3.UP, braque if w[2] else 0.0) * Basis(Vector3(0, 0, 1), -fposmod(chemin / w[1], TAU))
 		# le beau cote de la roue regarde toujours dehors
@@ -142,7 +143,7 @@ func vitesse() -> float:
 
 func _physics_process(dt: float) -> void:
 	var v := vitesse()
-	var lim := deg_to_rad(lerpf(34.0, 5.0, clampf(absf(v) / 38.0, 0.0, 1.0)))
+	var lim := deg_to_rad(lerpf(44.0 if fiche.get("bus", false) else 34.0, 5.0, clampf(absf(v) / 38.0, 0.0, 1.0)))
 	braque = move_toward(braque, -clampf(volant + aide_v, -1.0, 1.0) * lim, dt * 1.6)
 	steering = braque
 	var pente := 1.0 - pow(clampf(absf(v) / vmax, 0.0, 1.0), 2.0)

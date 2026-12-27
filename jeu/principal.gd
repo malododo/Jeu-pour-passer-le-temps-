@@ -19,6 +19,9 @@ var outils: Node
 var sons: Node
 var temps: Control
 var admin: Node
+var bus: Node
+var jeton_bus := {}
+const Cabine := preload("res://cabine.gd")
 const P := preload("res://pieces.gd")
 var mode := "carte"
 var cible := Vector3(16400, 0, 11200)
@@ -159,6 +162,10 @@ func _ready() -> void:
 	add_child(li)
 	trafic.li = li
 	partie.avant_sauver.connect(li.garder)
+	bus = Node.new()
+	bus.set_script(load("res://bus_libre.gd"))
+	bus.jeu = self
+	add_child(bus)
 	admin = Node.new()
 	admin.set_script(load("res://admin.gd"))
 	admin.jeu = self
@@ -543,12 +550,17 @@ func _cam_auto(dt: float) -> void:
 	if vue_int:
 		if hab == null or not is_instance_valid(hab):
 			hab = Node3D.new()
-			hab.set_script(load("res://habitacle.gd"))
+			var gb: String = Cabine.genre_de(li.fiches[bus.v.v], false, false) if bus.en_cours() else ""
+			hab.set_script(load("res://cabine.gd" if gb else "res://habitacle.gd"))
 			hab.jeu = self
 			hab.auto = auto
 			auto.add_child(hab)
-			hab.preparer(auto_an, teinte_auto)
-			ai.miroirs(hab, hab.ouverte)
+			if gb:
+				hab.position = Vector3(0, 0.62, auto.fiche.lon - 1.62)
+				hab.preparer(gb, teinte_auto)
+			else:
+				hab.preparer(auto_an, teinte_auto)
+				ai.miroirs(hab, hab.ouverte)
 		hab.visible = true
 		auto.corps.visible = false
 		hab.avancer(dt)
@@ -561,7 +573,8 @@ func _cam_auto(dt: float) -> void:
 	var av := b.z
 	av.y = 0
 	av = av.normalized()
-	var vou := auto.global_position - av * (6.0 + absf(v) * 0.05) + Vector3(0, 2.7, 0)
+	var lo: float = maxf(0.0, auto.fiche.get("lon", 2.0) - 2.6)
+	var vou := auto.global_position - av * (6.0 + absf(v) * 0.05 + lo * 1.5) + Vector3(0, 2.7 + lo * 0.55, 0)
 	if cam_p == Vector3.ZERO: cam_p = vou
 	cam_p = cam_p.lerp(vou, 1.0 - exp(-7.0 * dt))
 	var de := auto.global_position + Vector3(0, 1.4, 0)
@@ -630,12 +643,14 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	# l'auto choisie au garage, a sa couleur
 	var q := {}
 	for a in li.sim.get("garage", []): if a.id == partie.g.get("auto15", "p206"): q = a
-	var fo: Array = li.sim.formes["a_" + String(q.get("id", "p206"))][0]
+	var bus_: bool = jeton_bus.size() > 0
+	if bus_: q = jeton_bus
+	var ida: String = q.id if bus_ else "a_" + String(q.get("id", "p206"))
+	var fo: Array = li.sim.formes[ida][0]
 	var co := MeshInstance3D.new()
 	add_child(co)
 	remove_child(co)
 	co.material_override = monde.mat_modele
-	var ida := "a_" + String(q.get("id", "p206"))
 	var RW: Array = RouesAutos.R.get(ida, [])
 	if not corps_l.has(ida): corps_l[ida] = Roues.carrosserie(monde, fo, RW) if RW.size() else li._forme(ida, 0)
 	RenderingServer.instance_set_base(co.get_instance(), corps_l[ida])
@@ -644,6 +659,7 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	teinte_auto = Color(q.get("co", "#ffffff"))
 	if teinte_auto == Color.WHITE: teinte_auto = Color(PEINTURES[(String(q.get("id", "")).hash() + int(partie.g.get("peinture", 0))) % PEINTURES.size()])
 	var te := teinte_auto.srgb_to_linear() if String(q.get("co", "#ffffff")) == "#ffffff" else Color.WHITE
+	if bus_: te = teinte_auto        # comme sur la carte
 	co.set_instance_shader_parameter("teinte", Vector4(te.r, te.g, te.b, 1))
 	co.set_instance_shader_parameter("fuseau", Vector4(0, 0, 1, 1))
 	auto.preparer(co, ab, q)
@@ -690,6 +706,7 @@ func carte() -> void:
 	if auto:
 		cible = auto.global_position
 		dernier = cible
+		bus.quitter()
 		dist = 420
 		auto.queue_free()
 		auto = null

@@ -746,6 +746,7 @@ func _avancer(v: Dictionary, dt: float) -> void:
 	if not vif.has(v.id): vif[v.id] = {"etat": "quai", "t": 1.0, "sp": 0.0, "F": 0.0}
 	var w: Dictionary = vif[v.id]
 	if jeu.poste and jeu.poste.actif(v): jeu.poste.mener(v, w, dt); return
+	if jeu.bus and jeu.bus.actif(v): jeu.bus.mener(v, w, dt); return
 	if w.get("panne", 0.0) > 0.0:
 		w.panne -= dt
 		w.sp = 0.0
@@ -1348,6 +1349,7 @@ func _dessiner(dt: float) -> void:
 			_dessiner_train(v, w, c, h, vu)
 			continue
 		if fiches[v.v].get("m", "") == "metro": continue
+		if jeu.bus and jeu.bus.actif(v): _cacher(v.id); continue
 		var q := position_de(v)
 		if q.is_empty(): continue
 		var d := c.distance_to(q[0])
@@ -1374,6 +1376,8 @@ func _dessiner(dt: float) -> void:
 		var up := co.cross(w.av)
 		var tr := Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0])
 		RenderingServer.instance_set_transform(w.ins, tr)
+		# depuis la cabine, le vehicule vu de dehors s'efface
+		if jeu.poste: RenderingServer.instance_set_visible(w.ins, not jeu.poste.dedans(v))
 		if w.niv == 0: _rouler(w, w.ins, q[0], w.av)
 		var lb: float = maxf(3.0, fiches[v.v].get("len", 8.0)) if fiches[v.v].get("m", "") != "eau" else 0.0
 		if lb > 0.0: taches.append(Transform3D(Basis(co * ech, up * ech, -w.av * ech * lb / 5.2), q[0]))
@@ -1440,6 +1444,7 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 			RenderingServer.instance_set_base(r[0], _forme("v_" + String(v.cons[n]), niv))
 			RenderingServer.instance_geometry_set_material_override(r[0], jeu.monde.mat_modele.get_rid())
 		RenderingServer.instance_set_transform(r[0], Transform3D(Basis(av, co.cross(av) * ech, co * ech), m))
+		if jeu.poste: RenderingServer.instance_set_visible(r[0], not (n == (v.cons.size() - 1 if v.inv else 0) and jeu.poste.dedans(v)))
 		var pas := _rouler(r, r[0], m, av)
 		if fume and v.cons[n] in fumeurs: fum.souffler(r[0], "v_" + String(v.cons[n]), Transform3D(Basis(av, co.cross(av) * ech, co * ech), m), pas, dt_vue)
 		o += lg + 0.6

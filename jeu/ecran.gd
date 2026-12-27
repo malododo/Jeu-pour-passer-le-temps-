@@ -207,6 +207,19 @@ func _auto(L: float, H: float) -> void:
 			draw_polyline(PackedVector2Array([fl + Vector2(-5 * s, 11), fl + Vector2(-5 * s, -2), fl + Vector2(3 * s, -2)]), Color.WHITE, 5.0, true)
 			draw_colored_polygon(PackedVector2Array([fl + Vector2(12 * s, -2), fl + Vector2(2 * s, -11), fl + Vector2(2 * s, 7)]), Color.WHITE)
 			_txt(Vector2(112 + 40 + (lt - 54) * 0.5, 137), tt, 16, Color.WHITE, true)
+	zones.erase("portes")
+	if jeu.bus.en_cours():
+		# le bus : le prochain arret, et le grand bouton des portes
+		var bu: Node = jeu.bus
+		var q_: bool = bu.a_quai() or bu.etat == "quai" and (not bu.portes_o or bu.pris <= 0.0)
+		var tb: String = "Fermer et partir" if bu.portes_o else "Ouvrir les portes"
+		zones.portes = Rect2(L / 2 - 92, 96, 184, 44)
+		_boite(zones.portes, OR if q_ else VERT, 22, ENCRE, 2)
+		_txt(zones.portes.get_center(), tb, 16, ENCRE if q_ else CREME, true)
+		var ti: String = bu.msg[0] if bu.msg[1] > 0.0 else ("%s, %s, %d à bord" % [preload("res://pieces.gd").court(bu.but.get("nom", "")), jeu.poste.loin(bu.distance()), int(bu.v.q)] if bu.etat == "route" else "À l’arrêt %s" % preload("res://pieces.gd").court(bu.but.get("nom", "")))
+		var lb := police.get_string_size(ti, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 26
+		_boite(Rect2(L / 2 - lb / 2, 64, lb, 27), CREME, 13, ENCRE, 2)
+		_txt(Vector2(L / 2, 77), ti, 13, ENCRE, true)
 	# volant : il vient sous le pouce ; relache, il reprend sa place
 	var gau: bool = jeu.partie.reglage("main", "d") == "g"
 	var mx := func(x: float) -> float: return L - x if gau else x
@@ -659,7 +672,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["mini", "carte", "vue", "regl", "relever", "traits", "mD", "mN", "mR", "klaxon", "phares", "cliG", "cliD"]:
+			for id in ["portes", "mini", "carte", "vue", "regl", "relever", "traits", "mD", "mN", "mR", "klaxon", "phares", "cliG", "cliD"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
@@ -713,6 +726,7 @@ func _action(id: String) -> void:
 		"traits":
 			jeu.partie.poser_reglage("traits", not jeu.traits_v)
 			jeu.regler_traits(not jeu.traits_v)
+		"portes": jeu.bus.portes()
 		"vue": jeu.vue_int = not jeu.vue_int
 		"mini": jeu.panneaux.ouvrir("plan_auto")
 		"regl":

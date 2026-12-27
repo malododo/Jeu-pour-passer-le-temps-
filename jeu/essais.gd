@@ -1385,6 +1385,7 @@ func _ready() -> void:
 	if suite == "retours":
 		await _libre()
 		await _reserve()
+		await _cabines()
 		await _retours()
 		print("FIN DES ESSAIS")
 		get_tree().quit()
@@ -2096,6 +2097,55 @@ func _reserve() -> void:
 	await photo("ui-regl-auto")
 	jeu.cadre.fermer()
 	jeu.carte()
+	jeu.accueillir()
+
+## chaque cabine, vue de la place du conducteur
+func _cabines() -> void:
+	jeu.continuer(4)
+	jeu.admin.aller("Nice")
+	for i in 30: await get_tree().process_frame
+	for q in [["pacific", true], ["micheline", true], ["cc7107", true], ["tgv", true], ["tnl1", false], ["renn4h", false], ["cristalis", false]]:
+		if not jeu.li.fiches.has(q[0]): print("CABINE absente ", q[0]); continue
+		await jeu.admin.essayer(q[0], q[1])
+		for i in 80: await get_tree().process_frame
+		var c = jeu.poste.cab if jeu.mode == "poste" else jeu.hab
+		print("CABINE ", q[0], " mode ", jeu.mode, " genre ", c.genre if c and is_instance_valid(c) and "genre" in c else "aucun")
+		await photo("cab-" + String(q[0]))
+		if jeu.mode == "poste":
+			jeu.poste.tete = Vector2(2.4, 0.0); jeu.poste.doigt = 9
+			for i in 50: await get_tree().process_frame
+			await photo("cab-" + String(q[0]) + "-cote")
+			jeu.poste.doigt = -1
+			jeu.poste.quitter()
+		else:
+			# le bus : portes, depart, volant, puis l'arret suivant
+			jeu.bus.portes()
+			for i in 260: await get_tree().process_frame
+			await photo("cab-" + String(q[0]) + "-portes")
+			jeu.hab.lacet = 2.7
+			for i in 40: await get_tree().process_frame
+			await photo("cab-" + String(q[0]) + "-salle")
+			jeu.hab.lacet = 0.0
+			jeu.bus.portes()
+			print("BUS etat ", jeu.bus.etat, " vers ", jeu.bus.but.get("nom", ""), " a ", roundi(jeu.bus.distance()), " m, trajet ", jeu.ai.guide.size(), " a bord ", jeu.bus.v.q)
+			var p0: Vector3 = jeu.auto.global_position
+			jeu.auto.gaz = 1.0
+			for i in 90: jeu.auto.gaz = 1.0; await get_tree().physics_frame
+			print("BUS avance de ", snappedf(p0.distance_to(jeu.auto.global_position), 0.1), " m, ", roundi(jeu.auto.vitesse() * 3.6), " km/h")
+			jeu.vue_int = false
+			for i in 40: await get_tree().process_frame
+			await photo("cab-" + String(q[0]) + "-dehors")
+			# pose a l'arret suivant, arrete : les portes doivent s'ouvrir
+			var B: Dictionary = jeu.bus.but
+			var r: Dictionary = jeu.li.re.accrocher(B.x, B.z, 40.0)
+			jeu.auto.relancer(Vector3.ZERO)
+			if r.size(): jeu.auto.global_position = r.p + Vector3(0, 0.6, 0)
+			for i in 60: jeu.auto.gaz = 0.0; jeu.auto.frein = 1.0; await get_tree().physics_frame
+			var v0: int = jeu.partie.g.voyageurs
+			jeu.bus.portes()
+			print("BUS arret ", jeu.bus.etat, " : ", jeu.bus.msg[0], ", voyageurs + ", jeu.partie.g.voyageurs - v0)
+			jeu.carte()
+		for i in 10: await get_tree().process_frame
 	jeu.accueillir()
 
 func _libre() -> void:

@@ -60,6 +60,7 @@ func _suivre(p: Vector3) -> void:
 	if g_reste < 28.0 and bd < 30.0:
 		var n := g_nom
 		lacher()
+		if jeu.bus.en_cours(): return
 		jeu.li.nou.arrive()
 		jeu.dire("Tu es arrivé" + (" : " + n if n else ""), "bon")
 		return
