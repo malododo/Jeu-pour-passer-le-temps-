@@ -26,7 +26,7 @@ var monu_vus := []
 var monu_corps := []
 var modeles := {}
 var deco := {}            # tuile -> [tres pres, plus loin] : [debut, taille, taille reelle, points, indices, bas, haut]
-var deco_vu := {}
+var deco_la := {}
 var deco_pret := {}
 var deco_file := []
 var deco_n := 0
@@ -888,7 +888,7 @@ func _poser_deco(r: Array) -> void:
 	deco_pret[q] = [L, -1]
 
 func _oter_deco(q: int) -> void:
-	deco_vu.erase(q)
+	deco_la.erase(q)
 	monte.erase(q)
 	var a = deco_pret[q]
 	if q % 8 == 2:
@@ -900,7 +900,6 @@ func _oter_deco(q: int) -> void:
 		RenderingServer.free_rid(a[1])
 	deco_pret.erase(q)
 
-var deco_vu := {}
 var monte := {}
 func _hausser(q: int, t: float) -> void:
 	var k: int = q / 8
@@ -958,11 +957,11 @@ func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 	var n := q % 8
 	if n != 2 and not a[0].is_valid(): return
 	# rien n'apparait d'un coup : le decor lointain sort doucement du sol
-	if veut and not deco_vu.has(q):
-		deco_vu[q] = true
+	if veut and not deco_la.has(q):
+		deco_la[q] = true
 		if d > 60.0 and n in [1, 2, 4]: monte[q] = 0.0; _hausser(q, 0.0)
-	elif not veut and deco_vu.has(q):
-		deco_vu.erase(q)
+	elif not veut and deco_la.has(q):
+		deco_la.erase(q)
 		if monte.has(q): monte.erase(q); _hausser(q, 1.0)
 	if n == 2:
 		var et := (2 if pres_ok else 1 if d < ombre_deco else 0) if veut else -1

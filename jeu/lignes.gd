@@ -1241,7 +1241,7 @@ func _dessiner(dt: float) -> void:
 		var up := co.cross(w.av)
 		var tr := Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0])
 		RenderingServer.instance_set_transform(w.ins, tr)
-		var lb: float = maxf(3.0, fiches[v.v].get("long", 8.0)) if fiches[v.v].get("m", "") != "eau" else 0.0
+		var lb: float = maxf(3.0, fiches[v.v].get("len", 8.0)) if fiches[v.v].get("m", "") != "eau" else 0.0
 		if lb > 0.0: taches.append(Transform3D(Basis(co * ech, up * ech, -w.av * ech * lb / 5.2), q[0]))
 		pub.poser(v, w, tr)
 	if tache_mm.instance_count < taches.size(): tache_mm.instance_count = taches.size() + 16

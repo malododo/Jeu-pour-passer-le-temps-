@@ -728,6 +728,24 @@ func _transports() -> void:
 	jeu.panneaux.ouvrir("fiche_arret")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-arret")
+	# « Pourquoi ? » : chaque chiffre deplie, et recalcule
+	var PZ = preload("res://pieces.gd")
+	for k in ["Voyageurs en attente", "Lieux utiles"]:
+		PZ.deplie = {k: true}
+		jeu.panneaux.ouvrir("fiche_arret")
+		for i in 5: await get_tree().process_frame
+		await photo("ui-pourquoi-" + ("attente" if k.begins_with("V") else "trajets"))
+	jeu.panneaux.vue_l = "b"
+	for k in ["cette année", "d’attente"]:
+		PZ.deplie = {k: true}
+		jeu.panneaux.ouvrir("fiche_ligne")
+		for i in 5: await get_tree().process_frame
+		await photo("ui-pourquoi-" + ("gain" if k.begins_with("c") else "passage"))
+	PZ.deplie = {}
+	for l_ in g.lignes: print("COMPTES ligne ", l_.nom, " gain ", roundf(l_.gain), " postes ", l_.get("cpt", {}))
+	for a_ in g.arrets.slice(0, 4):
+		var tr_: Array = jeu.li.mob[int(a_.id)].get("traj", [])
+		print("TRAJETS ", a_.nom, " : ", tr_.slice(0, 4).map(func(t): return "%s %.1f min (a pied %.1f)" % [jeu.li.arret(t[1]).nom, t[2], t[5]]))
 	jeu.cadre.fermer()
 	# les bus de pres, sur leur rue
 	for q in [["bus-1", 45.0, 0.0], ["bus-2", 120.0, 0.6], ["bus-3", 900.0, 0.0]]:
@@ -1210,7 +1228,7 @@ func _ready() -> void:
 	await attendre()
 	await photo("08-auto")
 	jeu.partie.poser_reglage("main", "g")
-	for i in 12: await get_tree().process_frame
+	for i in 60: await get_tree().process_frame
 	await photo("08-gaucher")
 	jeu.partie.poser_reglage("cmd", 1.2)
 	jeu.partie.poser_reglage("voile", 0.5)
@@ -1224,6 +1242,12 @@ func _ready() -> void:
 		await get_tree().physics_frame
 		await get_tree().process_frame
 	await photo("08-vitesse")
+	jeu.auto.relancer(Vector3.ZERO)
+	# trois heures de la journee : la rue vide, puis pleine
+	for q in [["nuit", 3.0 / 24.0], ["midi", 0.5], ["pointe", 8.0 / 24.0]]:
+		jeu.temps.heure = q[1]
+		print("CIRCULATION a ", q[0], " : ", jeu.trafic.densite(), " autos au plus")
+	jeu.temps.heure = 0.42
 	jeu.auto.global_transform = p0
 	jeu.auto.relancer(Vector3.ZERO)
 	for i in 20: await get_tree().physics_frame
