@@ -55,6 +55,8 @@ void fragment() {
 		float t = dot(q, ab) / ll;
 		if (t > -0.25 && t < ll + 0.25 && abs(q.x * ab.y - q.y * ab.x) < 4.35 * ll) discard;
 	}
+	// la mer du dedans s'arrete au bord de la carte : celle du dehors prend la suite, sans bande plus claire
+	if (dehors < 0.5 && genre > 0.3 && genre < 0.9 && (mp.x < 0.0 || mp.z < 0.0 || mp.x > 32000.0 || mp.z > 22000.0)) discard;
 	vec3 c;
 	ROUGHNESS = 1.0;
 	if (genre > 0.9) {
