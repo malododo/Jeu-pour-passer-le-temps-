@@ -86,6 +86,7 @@ func _ready() -> void:
 		var kt := cle(0, dx.decode_s32(k), dx.decode_s32(k + 4))
 		if not deco.has(kt): deco[kt] = [null, null, null, null, null]
 		deco[kt][dx.decode_s32(k + 8)] = [dx.decode_s32(k + 12), dx.decode_s32(k + 16), dx.decode_s32(k + 20), dx.decode_s32(k + 24), dx.decode_s32(k + 28), dx.decode_float(k + 32), dx.decode_float(k + 36), "deco-%d.mp4" % dx.decode_s32(k + 40)]
+	_trouver_garees()
 	var fg := FileAccess.get_file_as_bytes("res://donnees/figes.bin")
 	var pf := 0
 	while pf < fg.size():
@@ -730,7 +731,13 @@ func _dedans(T: Array, x: float, z: float, m := 1.5) -> bool:
 	return false
 
 ## les autos garees du decor : jamais dans la voie ou roule la circulation, toujours de leur epoque, et solides
-const GAREES := {3: 0, 4: 1, 5: 2, 6: 3, 7: 4, 8: 5, 9: 6, 10: 7, 11: 8, 12: 9, 16: 10, 17: 11, 18: 12, 20: 13}
+var GAREES := {}           # forme -> rang ; reconnues a leur taille, car les numeros changent a chaque fabrication du decor
+func _trouver_garees() -> void:
+	formes_t = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes.json"))
+	for i in formes_t.size():
+		var b: Array = formes_t[i][0] if formes_t[i][0] is Array else formes_t[i][1]
+		var lo: float = b[8] - b[5]; var la: float = b[10] - b[7]
+		if b[6] > -0.03 and b[6] < 0.015 and b[4] > 300 and lo > 2.4 and lo < 6.4 and la > 1.6 and la < 2.9 and b[9] > 1.3 and b[9] < 4.1: GAREES[i] = GAREES.size()
 var rues_fixes = null       # les rues d'origine, lisibles depuis les fils
 var garage := []            # modeles de l'annee
 func _garees(fl: PackedFloat32Array, k: int) -> PackedFloat32Array:
