@@ -271,7 +271,7 @@ func _poser(r: Dictionary) -> void:
 	var ms: ShaderMaterial = mat_sol.duplicate()
 	ms.set_shader_parameter("couleurs", ImageTexture.create_from_image(r.im))
 	ms.set_shader_parameter("coin", Vector3(i * tt, j * tt, tt))
-	if l >= 4:
+	if l >= 3:
 		if peinture == null:
 			var im := Image.new()
 			im.load_jpg_from_buffer(FileAccess.get_file_as_bytes("res://donnees/peinture.jpg.bin"))
