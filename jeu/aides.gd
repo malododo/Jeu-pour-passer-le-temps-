@@ -82,7 +82,7 @@ func _virage() -> void:
 		var u := Vector2(guide[i].x - guide[a].x, guide[i].z - guide[a].z); var v := Vector2(guide[b].x - guide[i].x, guide[b].z - guide[i].z)
 		var t := u.angle_to(v)
 		if absf(t) > 0.62 and u.length() > 1.0 and v.length() > 1.0:
-			g_tour = [signf(t), g_cum[i] - g_cum[g_i]]
+			g_tour = [signf(t), g_cum[i] - g_cum[g_i], i]
 			return
 		i += 1
 func _poser_fleches() -> void:
@@ -102,31 +102,40 @@ func _poser_fleches() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 0
-	var pas := 9.0
-	var s: float = ceilf((g_cum[g_i] + 9.0) / pas) * pas
+	# serrees juste avant et dans le virage, espacees en ligne droite
+	var pas := 13.0 if g_tour.is_empty() or g_tour[1] > 45.0 else 8.0
+	var s: float = ceilf((g_cum[g_i] + 10.0) / pas) * pas
 	var i := g_i
-	while n < 14 and s < g_cum[g_cum.size() - 1] - 3.0:
+	while n < 11 and s < g_cum[g_cum.size() - 1] - 3.0:
 		while i < guide.size() - 2 and g_cum[i + 1] < s: i += 1
 		var t := (s - g_cum[i]) / maxf(0.01, g_cum[i + 1] - g_cum[i])
 		var d := (guide[i + 1] - guide[i]).normalized()
 		var c := d.cross(Vector3.UP).normalized()
-		var o := guide[i].lerp(guide[i + 1], t) + c * 1.75 + Vector3(0, 0.09, 0)
-		# un large chevron vert aux bouts ronds, borde de blanc
-		for z in [[1.0, 0.34, Color.WHITE, 0.0], [1.0, 0.0, Color("17a24b"), 0.02]]:
-			var g: float = z[1]
-			var h := Vector3(0, z[3], 0)
-			var A := o - d * 0.95 - c * 1.35 + h; var B := o + d * 0.75 + h; var C := o - d * 0.95 + c * 1.35 + h
-			var ray := 0.36 + g * 0.55
-			st.set_color(z[2])
-			for q in [[A, B], [B, C]]:
-				var u: Vector3 = (q[1] - q[0]).normalized()
-				var w: Vector3 = Vector3(-u.z, 0, u.x) * ray
-				for x in [q[0] - w, q[1] - w, q[1] + w, q[0] - w, q[1] + w, q[0] + w]: st.add_vertex(x)
-			for b in [A, B, C]:
-				for k in 12: st.add_vertex(b); st.add_vertex(b + (d * cos(k * TAU / 12.0) + c * sin(k * TAU / 12.0)) * ray); st.add_vertex(b + (d * cos((k + 1) * TAU / 12.0) + c * sin((k + 1) * TAU / 12.0)) * ray)
+		var o := guide[i].lerp(guide[i + 1], t) + c * 1.75
+		# relevee vers le conducteur, et plus grande au loin : elle se lit a la meme taille partout
+		var l: float = s - g_cum[g_i]
+		var g: float = 0.82 + clampf((l - 12.0) / 70.0, 0.0, 1.0) * 0.60
+		var av := (d * 0.80 + Vector3.UP * 0.60).normalized()
+		_chevron(st, o + Vector3(0, 0.16 + 0.62 * g, 0), av, c, g)
 		s += pas
 		n += 1
 	fleches.mesh = st.commit() if n else null
+## un chevron epais aux bouts ronds : bord sombre, lisere blanc, coeur vert vif ; av = ou il pointe, co = son travers
+func _chevron(st: SurfaceTool, o: Vector3, av: Vector3, co: Vector3, g: float) -> void:
+	var no := co.cross(av).normalized()
+	var oeil: Vector3 = jeu.cam.global_position - o
+	if no.dot(oeil) < 0.0: no = -no
+	for z in [[0.62, Color("12352a"), 0.0], [0.52, Color.WHITE, 0.025], [0.36, Color("12c95a"), 0.05]]:
+		var ray: float = z[0] * g
+		var h: Vector3 = no * z[2]
+		var A := o - av * 0.62 * g - co * 1.15 * g + h; var B := o + av * 0.62 * g + h; var C := o - av * 0.62 * g + co * 1.15 * g + h
+		st.set_color(z[1])
+		for q in [[A, B], [B, C]]:
+			var u: Vector3 = (q[1] - q[0]).normalized()
+			var w: Vector3 = no.cross(u).normalized() * ray
+			for x in [q[0] - w, q[1] - w, q[1] + w, q[0] - w, q[1] + w, q[0] + w]: st.add_vertex(x)
+		for b in [A, B, C]:
+			for k in 12: st.add_vertex(b); st.add_vertex(b + (av * cos(k * TAU / 12.0) + co * sin(k * TAU / 12.0)) * ray); st.add_vertex(b + (av * cos((k + 1) * TAU / 12.0) + co * sin((k + 1) * TAU / 12.0)) * ray)
 func _exit_tree() -> void: if fleches and is_instance_valid(fleches): fleches.queue_free()
 
 func _physics_process(_dt: float) -> void:
@@ -227,20 +236,23 @@ func rues() -> Array:
 
 ## --- retroviseurs : une petite image de l'arriere, refaite une fois sur trois ---
 var retro := []
+const RETRO := Vector3(0.17, 1.316, 0.36)      # contre le haut du pare-brise : la route reste degagee
+const RETRO_A := -0.30
 func miroirs(hab: Node3D, ouverte: bool) -> void:
-	for q in ([] if ouverte else [[Vector3(0.165, 1.215, 0.30) + Basis(Vector3.UP, -0.40) * Vector3(0, 0, -0.0190), Vector2(0.216, 0.052), Vector2i(288, 70), 30.0, 0.0, -0.40]]) + [[Vector3(0.90, 1.0, 0.62) + Basis(Vector3.UP, 0.42) * Vector3(0, 0, -0.0520), Vector2(0.134, 0.088), Vector2i(144, 94), 36.0, 0.16, 0.42]]:
+	for q in ([] if ouverte else [[RETRO + Basis(Vector3.UP, RETRO_A) * Vector3(0, 0, -0.0165), Vector2(0.158, 0.041), Vector2i(288, 74), 30.0, 0.0, RETRO_A]]) + [[Vector3(0.90, 1.0, 0.62) + Basis(Vector3.UP, 0.42) * Vector3(0, 0, -0.0520), Vector2(0.134, 0.088), Vector2i(144, 94), 36.0, 0.16, 0.42]]:
 		var sv := SubViewport.new()
 		sv.size = q[2]
 		sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		sv.positional_shadow_atlas_size = 0
 		sv.msaa_3d = Viewport.MSAA_DISABLED
+		sv.mesh_lod_threshold = 5.0
 		sv.world_3d = jeu.get_world_3d()
 		var c := Camera3D.new()
 		c.fov = q[3]
 		c.keep_aspect = Camera3D.KEEP_HEIGHT if q[2].x < 200 else Camera3D.KEEP_WIDTH
 		if q[2].x > 200: c.fov = 52.0
 		c.near = 0.3
-		c.far = 420.0
+		c.far = 260.0
 		c.cull_mask = 1
 		sv.add_child(c)
 		hab.add_child(sv)
@@ -273,9 +285,9 @@ func _process(_dt: float) -> void:
 		if not is_instance_valid(r[0]): retro.clear(); return
 		# une glace sombre tant que sa premiere image n'est pas faite, jamais une memoire brouillee
 		r[4].visible = on and r[5] > 1
-		if not on or not jeu.vue_int or jeu.mode != "auto" or n % (retro.size() * 2) != i * 2: continue
+		if not on or not jeu.vue_int or jeu.mode != "auto" or n % (retro.size() * 3) != i * 3: continue
 		var ar: float = -auto.fiche.get("lon", 2.0)
 		# la camera regarde vers l'arriere, depuis le coffre ou le cote
-		r[1].global_transform = auto.global_transform * Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.RIGHT, -0.05), Vector3(r[2].x * (1.15 if r[3] > 0 else 0.0), 1.15, ar if r[3] == 0.0 else 0.2))
+		r[1].global_transform = auto.vu * Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.RIGHT, -0.05), Vector3(r[2].x * (1.15 if r[3] > 0 else 0.0), 1.15, ar if r[3] == 0.0 else 0.2))
 		r[5] += 1
 		r[0].render_target_update_mode = SubViewport.UPDATE_ONCE

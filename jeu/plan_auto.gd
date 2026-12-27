@@ -68,40 +68,63 @@ func _process(dt: float) -> void:
 		if absf(elan_z) > 0.03:
 			zoomer(exp(elan_z * dt))
 			elan_z *= exp(-4.5 * dt)
+	# le dessin se prepare dans un fil a part : la carte ne se fige jamais, l'ancien dessin reste en attendant
 	var r: float = size.length() * 0.5 / k
-	if fait.is_empty() or fait.c.distance_to(vc) + r > fait.r or k / fait.k > 1.6 or k / fait.k < 0.62:
-		fait = {"c": vc, "k": k, "r": r * 1.7}
-		_sol()
-		terre.queue_redraw()
+	if not prep and (fait.is_empty() or fait.c.distance_to(vc) + r > fait.r * 0.96 or k / fait.k > 1.5 or k / fait.k < 0.66):
+		prep = true
+		WorkerThreadPool.add_task(_preparer.bind(vc, k, r * 1.7), false, "plan")
+	if fait.is_empty(): queue_redraw(); return
 	terre.position = ecran(fait.c)
 	terre.scale = Vector2(k, k)
 	queue_redraw()
 	dessus.queue_redraw()
 
-## terre et eau du quartier, assez fin pour suivre les rivieres
-func _sol() -> void:
-	if k < 0.05 or not jeu.li.rail.pret: pays = null; return
-	var n := 72
-	var im := Image.create(n, n, false, Image.FORMAT_RGB8)
-	var o: Vector2 = fait.c - Vector2(fait.r, fait.r)
-	var pas: float = fait.r * 2.0 / n
-	for y in n: for x in n:
-		var q := o + Vector2(x + 0.5, y + 0.5) * pas
-		im.set_pixel(x, y, Color("6fb3c4") if jeu.li.rail.haut(q.x, q.y) < 0.2 else Color("dfe6bd"))
-	pays = ImageTexture.create_from_image(im)
-	pays_r = Rect2(-Vector2(fait.r, fait.r), Vector2(fait.r, fait.r) * 2.0)
+var prep := false
+var routes: ArrayMesh
+func _exit_tree() -> void: jeu = null
+## terre, eau et rues autour d'un point : fait dans un fil a part
+func _preparer(c: Vector2, ech: float, r: float) -> void:
+	var j := jeu
+	if j == null: return
+	var im: Image = null
+	if ech >= 0.05 and j.li.rail.pret:
+		var n := 168
+		var H := PackedFloat32Array(); H.resize(n * n)
+		var o := c - Vector2(r, r); var pas: float = r * 2.0 / n
+		for y in n:
+			for x in n: H[y * n + x] = clampf(j.li.rail.haut(o.x + (x + 0.5) * pas, o.y + (y + 0.5) * pas), -1.0, 1.4)
+		# la rive s'adoucit sur trois points : plus de marches d'escalier ni de taches carrees
+		for t in 2:
+			var G := H.duplicate()
+			for y in range(1, n - 1):
+				for x in range(1, n - 1):
+					var i := y * n + x
+					G[i] = H[i] * 0.4 + (H[i - 1] + H[i + 1] + H[i - n] + H[i + n]) * 0.15
+			H = G
+		im = Image.create(n, n, false, Image.FORMAT_RGB8)
+		var eau := Color("6fb3c4"); var ter := Color("dfe6bd")
+		for y in n:
+			for x in n: im.set_pixel(x, y, eau.lerp(ter, smoothstep(0.05, 0.45, H[y * n + x])))
+	var m := _maille(j.li.re, c, ech, r)
+	_pret.call_deferred(c, ech, r, im, m)
+func _pret(c: Vector2, ech: float, r: float, im: Image, m: Array) -> void:
+	prep = false
+	if jeu == null: return
+	fait = {"c": c, "k": ech, "r": r}
+	pays = ImageTexture.create_from_image(im) if im else null
+	pays_r = Rect2(-Vector2(r, r), Vector2(r, r) * 2.0)
+	routes = null
+	if m[0].size():
+		var a := []; a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = m[0]; a[Mesh.ARRAY_COLOR] = m[1]
+		routes = ArrayMesh.new()
+		routes.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	terre.queue_redraw()
 
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("9fc3c9"))
-	draw_texture_rect(fond, Rect2(ecran(Vector2.ZERO), MONDE * k), false)
-
-## les rues : dessinees une fois en metres, puis seulement deplacees et agrandies
-func _rues() -> void:
-	if fait.is_empty(): return
-	if pays: terre.draw_texture_rect(pays, pays_r, false)
-	var re: RefCounted = jeu.li.re
-	if not re.pret or k < 0.02: return
-	var c: Vector2 = fait.c; var r: float = fait.r
+## toutes les rues en un seul dessin : bouts et coudes ronds, chaque rue touche la suivante
+func _maille(re: RefCounted, c: Vector2, ech: float, r: float) -> Array:
+	var V := PackedVector3Array(); var K := PackedColorArray()
+	if not re.pret or ech < 0.02: return [V, K]
 	var L := []
 	var vus := {}
 	for i in range(maxi(0, int((c.x - r) / 128.0)), mini(re.gx - 1, int((c.x + r) / 128.0)) + 1):
@@ -109,20 +132,49 @@ func _rues() -> void:
 			var g: int = j * re.gx + i
 			for q in range(re.cd[g], re.cd[g + 1]):
 				var e: int = re.cl[q]
-				if vus.has(e): continue
-				vus[e] = true
-				var ra: int = re.rang(e)
-				if k < 0.09 and ra in [2, 3] or k < 0.20 and ra == 3: continue
-				var o := PackedVector2Array()
-				for p in re.ligne(e): o.append(Vector2(p.x, p.z) - c)
-				if o.size() > 1: L.append([o, maxf(re.largeur(e) * (2.6 if ra in [1, 5, 6] else 2.0), (4.0 if ra in [1, 5, 6] else 2.6) / k)])
+				if not vus.has(e): vus[e] = true; L.append(e)
 	for e in range(re.ne, re.rues.size() / 8):
-		if re.rues[e * 8 + 4] < 0 or not re.boites[e - re.ne].grow(r).has_point(c): continue
-		var o := PackedVector2Array()
-		for p in re.ligne(e): o.append(Vector2(p.x, p.z) - c)
-		if o.size() > 1: L.append([o, maxf(9.0, 3.0 / k)])
-	for q in L: terre.draw_polyline(q[0], Color("a39c88"), q[1] + 2.0 / k)
-	for q in L: terre.draw_polyline(q[0], Color("fffdf5"), q[1])
+		if re.rues[e * 8 + 4] >= 0 and re.boites[e - re.ne].grow(r).has_point(c): L.append(e)
+	var T := [[], []]
+	for e in L:
+		var ra: int = re.rang(e)
+		var grande: bool = ra in [0, 1, 5, 6] or e >= re.ne
+		# de loin, les allees s'effacent ; les rues, elles, restent : ce sont elles qui relient les grandes routes entre elles
+		if not grande and ra == 3 and ech < 0.24: continue
+		var P := PackedVector2Array(); var der := Vector2(1e9, 0)
+		var pl: PackedVector3Array = re.ligne(e)
+		for x in pl.size():
+			var p := Vector2(pl[x].x, pl[x].z) - c
+			if x > 0 and x < pl.size() - 1 and p.distance_to(der) < 3.0 / ech: continue
+			P.append(p); der = p
+		if P.size() < 2: continue
+		T[1 if grande else 0].append([P, maxf(re.largeur(e) * (2.4 if grande else 1.9), (4.0 if grande else 1.3 if ech < 0.12 else 2.4) / ech) * 0.5])
+	var bord := Color("a39c88"); var clair := Color("fffdf5")
+	for q in [[T[0], bord, 0.8], [T[1], bord, 1.0], [T[0], clair, 0.0], [T[1], clair, 0.0]]:
+		if q[2] == 0.8 and ech < 0.12: continue
+		for z in q[0]:
+			var P: PackedVector2Array = z[0]; var w: float = z[1] + q[2] / ech
+			for i in P.size():
+				var a := P[i]
+				if i < P.size() - 1:
+					var b := P[i + 1]
+					var d := (b - a).normalized().orthogonal() * w
+					for v: Vector2 in [a - d, b - d, b + d, a - d, b + d, a + d]: V.append(Vector3(v.x, v.y, 0)); K.append(q[1])
+				var n := 8 if w * ech > 2.2 else 5
+				for k_ in n:
+					var u := a + Vector2(w, 0).rotated(TAU * k_ / n); var s := a + Vector2(w, 0).rotated(TAU * (k_ + 1) / n)
+					V.append(Vector3(a.x, a.y, 0)); V.append(Vector3(u.x, u.y, 0)); V.append(Vector3(s.x, s.y, 0))
+					K.append(q[1]); K.append(q[1]); K.append(q[1])
+	return [V, K]
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("9fc3c9"))
+	draw_texture_rect(fond, Rect2(ecran(Vector2.ZERO), MONDE * k), false)
+
+func _rues() -> void:
+	if fait.is_empty(): return
+	if pays: terre.draw_texture_rect(pays, pays_r, false)
+	if routes: terre.draw_mesh(routes, null)
 
 func _dessus() -> void:
 	var d := dessus

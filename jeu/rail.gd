@@ -591,7 +591,7 @@ func itineraire(a: int, b: int) -> Array:
 ## la rame a grande vitesse de l'annee : une motrice a chaque bout ne tient pas toujours a quai, une seule suffit
 func rame_tgv() -> Array:
 	var y: int = pa.an()
-	return ["tgvdx", "vdd", "vdd", "vdd", "vdd"] if y >= 1996 else ["tgva", "vta", "vta", "vta", "vta"] if y >= 1989 else ["tgv", "vt", "vt", "vt", "vt"] if y >= 1981 else ["tgv001", "v3", "v3", "v3"]
+	return refermer(["tgvdx", "vdd", "vdd", "vdd", "vdd"] if y >= 1996 else ["tgva", "vta", "vta", "vta", "vta"] if y >= 1989 else ["tgv", "vt", "vt", "vt", "vt"] if y >= 1981 else ["tgv001", "v3", "v3", "v3"])
 func meilleur_train() -> Array:
 	var y: int = pa.an()
 	var l := {}; var w := {}
@@ -669,7 +669,7 @@ func plan_express(ia: int, ib: int, lgv := false) -> Dictionary:
 		p.pourquoi = "Aucun train disponible"
 		return p
 	var i := infos(p.cons)
-	p.items.append(["%s et %d voitures" % [li.fiches[p.cons[0]].n, p.cons.size() - 1], i.prix])
+	p.items.append(["%s et %d voitures" % [li.fiches[p.cons[0]].n, p.cons.filter(func(q): return li.fiches[q].k != "loco").size()], i.prix])
 	p.prix += i.prix
 	p.ok = p.prix <= pa.g.argent
 	if not p.ok: p.pourquoi = "Il manque %s pour cette liaison" % P.eur(p.prix - pa.g.argent)
@@ -737,12 +737,26 @@ func construire_express(p: Dictionary) -> Dictionary:
 	return l
 
 ## --- trains ---
+## les rames articulees : les caisses se touchent presque, un bogie partage sous chaque soufflet. id -> [du centre au nez, place prise dans la rame]
+const ARTICULES := {"vt": [7.85, 14.62], "vta": [7.85, 14.62], "vr": [7.85, 14.62], "vdd": [7.85, 14.62],
+	"vbar": [7.6, 15.42], "veuro": [7.6, 15.42], "vthal": [7.6, 15.42], "v2n2": [7.6, 15.42], "vtgvm": [7.6, 15.42], "vtpost": [7.6, 15.42], "vagv": [7.0, 14.2]}
+## une rame a grande vitesse a une motrice a chaque bout
+const RAMES := ["tgv", "tgva", "tgvr", "tgvdx", "eurostar", "thalys", "tgvpos", "tgv2n2", "tgvm", "agv", "v150", "tgv001", "rtg", "etg"]
+func pas_de(id: String) -> float: return ARTICULES[id][1] if ARTICULES.has(id) else li.fiches[id].len + (0.3 if id in RAMES else 0.6)
+func refermer(cons: Array) -> Array:
+	if cons.size() < 2 or not cons[0] in RAMES or li.fiches[cons[-1]].k == "loco": return cons
+	var o := cons.duplicate()
+	o.append(cons[0])
+	while o.size() > 3 and infos(o).long > LONG + 2.0: o.remove_at(o.size() - 2)
+	return o
 func infos(cons: Array) -> Dictionary:
 	var o := {"long": 0.0, "masse": 0.0, "pw": 0.0, "vmax": 999.0, "cap": 0.0, "caps": {}, "prix": 0.0, "run": 0.0, "elec": false}
 	for i in cons.size():
 		var v: Dictionary = li.fiches[cons[i]]
-		o.long += v.len + (0.6 if i else 0.0)
-		o.masse += v.wt; o.prix += v.p; o.run += v.run
+		o.long += pas_de(v.id) if i < cons.size() - 1 else float(v.len)
+		o.masse += v.wt
+		# la deuxieme motrice est comprise dans le prix de la rame
+		if i == 0 or i < cons.size() - 1 or not v.id in RAMES: o.prix += v.p; o.run += v.run
 		o.vmax = minf(o.vmax, v.vmax)
 		if v.k == "loco":
 			o.pw += v.pw
@@ -766,6 +780,7 @@ func place_pour(l: Dictionary) -> bool:
 	return t < n - 1
 
 func acheter(l: Dictionary, cons: Array) -> Dictionary:
+	cons = refermer(cons)
 	var n := 1
 	for v in pa.g.vehicules: if v.has("cons"): n += 1
 	var i := infos(cons)
@@ -785,6 +800,7 @@ func quai_libre(g: Dictionary, id: int) -> int:
 
 ## met un train a quai, sur la voie libre de sa gare
 func garer(v: Dictionary) -> void:
+	v.cons = refermer(v.cons)
 	var w := {"etat": "quai", "t": 6.0, "sp": 0.0, "F": 0.0, "inf": infos(v.cons), "voies": []}
 	li.vif[v.id] = w
 	var g: Dictionary = li.arret(v.cur)

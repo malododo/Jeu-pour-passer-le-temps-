@@ -130,6 +130,11 @@ func _rond(id: String, c: Vector2, ra := 21.0) -> void:
 	zones[id] = Rect2(c - Vector2(ra + 5, ra + 5), Vector2(ra + 5, ra + 5) * 2)
 	_boite(Rect2(c - Vector2(ra, ra), Vector2(ra, ra) * 2), Color(VERT, 0.88), ra, ENCRE, 2)
 
+const Icones := preload("res://icones.gd")
+func _icone(id: String, c: Vector2, ra: float, nom: String, fond := VERT, k := CREME, bat := false) -> void:
+	zones[id] = Rect2(c - Vector2(ra + 6, ra + 6), Vector2(ra + 6, ra + 6) * 2)
+	Icones.bouton(self, c, ra, fond, nom, k, bat)
+
 func _draw() -> void:
 	zones.clear()
 	var L := size.x
@@ -161,11 +166,13 @@ func _draw() -> void:
 		draw_circle(e, 12, OR, true, -1, true)
 		draw_line(e + Vector2(-6, 0), e + Vector2(6, 0), ENCRE, 3, true)
 		draw_line(e + Vector2(0, -6), e + Vector2(0, 6), ENCRE, 3, true)
-	if not jeu.partie.reglage("cpt", true) and jeu.mode == "carte": return
-	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
-	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
-	_boite(Rect2(L / 2 - 105, 41, 210, 16), Color(VERT, 0.75), 8)
-	_txt(Vector2(L / 2, 49), "imm %d/%d   mini %s   blocages %d%s" % [jeu.monde.detail_mm.size(), jeu.monde.modeles.size(), str(roundi(mini)) if mini < 900 else "-", gels, " (%s)" % cause if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
+	var compteur: bool = jeu.partie.reglage("compteur", false)
+	if compteur:
+		_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
+		_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
+	if compteur and jeu.partie.reglage("cpt2", false):
+		_boite(Rect2(L / 2 - 105, 41, 210, 16), Color(VERT, 0.75), 8)
+		_txt(Vector2(L / 2, 49), "imm %d/%d   mini %s   blocages %d%s" % [jeu.monde.detail_mm.size(), jeu.monde.modeles.size(), str(roundi(mini)) if mini < 900 else "-", gels, " (%s)" % cause if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
 	if jeu.mode == "carte":
 		pass
 	elif jeu.mode == "attente":
@@ -174,12 +181,14 @@ func _draw() -> void:
 	elif jeu.auto and jeu.mode == "auto":
 		_auto(L, H)
 
+var coince := 0.0
 func _auto(L: float, H: float) -> void:
 	var a = jeu.auto
 	# en haut : retour a la carte, vue, remettre sur la route
-	_bouton("carte", Rect2(16, 8, 76, 34), "Carte")
-	_bouton("traits", Rect2(100, 8, 100, 34), "Traits : " + ("oui" if jeu.traits_v else "non"))
-	_bouton("relever", Rect2(L - 176, 8, 104, 34), "Remettre")
+	_icone("carte", Vector2(38, 27), 20, "carte")
+	# « Remettre » n'arrive que si l'auto est coincee ou couchee
+	coince = coince + get_process_delta_time() if a.gaz > 0.3 and absf(a.vitesse()) < 0.8 or a.global_basis.y.y < 0.6 else maxf(0.0, coince - get_process_delta_time() * 0.6)
+	if coince > 1.6: _icone("relever", Vector2(L - 88, 27), 20, "remettre", ROUGE, CREME, true)
 	_rond("vue", Vector2(L - 38, 27), 20)
 	draw_arc(Vector2(L - 38, 34), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
@@ -214,14 +223,15 @@ func _auto(L: float, H: float) -> void:
 		# le bus : le prochain arret, et le grand bouton des portes
 		var bu: Node = jeu.bus
 		var q_: bool = bu.a_quai() or bu.etat == "quai" and (not bu.portes_o or bu.pris <= 0.0)
-		var tb: String = "Fermer et partir" if bu.portes_o else "Ouvrir les portes"
-		zones.portes = Rect2(L / 2 - 92, 96, 184, 44)
-		_boite(zones.portes, OR if q_ else VERT, 22, ENCRE, 2)
-		_txt(zones.portes.get_center(), tb, 16, ENCRE if q_ else CREME, true)
+		# un rond a cote du frein : il n'est la que lorsqu'il sert, et il bat quand c'est le moment
+		if q_ or bu.etat == "quai":
+			var g_: bool = jeu.partie.reglage("main", "d") == "g"; var e_: float = float(jeu.partie.reglage("cmd", 1.0))
+			_icone("portes", Vector2(264.0 * e_ if g_ else L - 264.0 * e_, H - 72.0 * e_), 32.0 * e_, "fermer" if bu.portes_o else "portes", OR if q_ else VERT, ENCRE if q_ else CREME, q_)
 		var ti: String = bu.msg[0] if bu.msg[1] > 0.0 else ("%s, %s, %d à bord" % [preload("res://pieces.gd").court(bu.but.get("nom", "")), jeu.poste.loin(bu.distance()), int(bu.v.q)] if bu.etat == "route" else "À l’arrêt %s" % preload("res://pieces.gd").court(bu.but.get("nom", "")))
 		var lb := police.get_string_size(ti, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 26
-		_boite(Rect2(L / 2 - lb / 2, 64, lb, 27), CREME, 13, ENCRE, 2)
-		_txt(Vector2(L / 2, 77), ti, 13, ENCRE, true)
+		var yb := 64.0 if jeu.partie.reglage("compteur", false) else 13.0
+		_boite(Rect2(L / 2 - lb / 2, yb, lb, 27), CREME, 13, ENCRE, 2)
+		_txt(Vector2(L / 2, yb + 13), ti, 13, ENCRE, true)
 	# volant : il vient sous le pouce ; relache, il reprend sa place
 	var gau: bool = jeu.partie.reglage("main", "d") == "g"
 	var mx := func(x: float) -> float: return L - x if gau else x
@@ -268,7 +278,10 @@ func _auto(L: float, H: float) -> void:
 	draw_set_transform(Vector2.ZERO)
 	# klaxon, phares et clignotants, a portee du pouce
 	var bat: bool = fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.45
+	# phares et clignotants se debrouillent seuls ; on ne les montre qu'en conduite realiste
+	var tout: bool = jeu.partie.reglage("aide", "normal") == "realiste"
 	for q in [["klaxon", 0], ["phares", 1], ["cliD", 2], ["cliG", 3]]:
+		if not tout and q[0] != "klaxon": continue
 		var p := Vector2(mx.call(218.0 + (48 if q[1] % 2 else 0)), H - 34 - 46 * (q[1] / 2))
 		if q[0] == "cliG": p = Vector2(L - 266 if gau else 218.0, H - 80)
 		if q[0] == "cliD": p = Vector2(L - 218 if gau else 266.0, H - 80)
@@ -337,16 +350,17 @@ func _auto(L: float, H: float) -> void:
 		draw_circle(k - Vector2(0, 14), 32, ENCRE, true, -1, true)
 		_txt(k - Vector2(0, 26), str(roundi(v)), 24, CREME, true)
 		_txt(k - Vector2(0, 8), "km/h", 11, CREME, true, true)
-		# reservoir : l'aiguille va de R, reserve, a P, plein
-		var e := Vector2(L / 2 + (-98 if gau else 98), H - 27)
-		var bas_: bool = a.plein < 0.15
-		draw_circle(e, 25, ENCRE, true, -1, true)
-		draw_circle(e, 22.5, VERT, true, -1, true)
-		draw_arc(e + Vector2(0, 5), 17, PI * 1.12, PI * 1.36, 8, ROUGE, 3.0, true)
-		draw_arc(e + Vector2(0, 5), 17, PI * 1.36, PI * 1.88, 16, CREME, 3.0, true)
-		draw_line(e + Vector2(0, 6), e + Vector2(0, 6) + Vector2.RIGHT.rotated(PI * lerpf(1.12, 1.88, a.plein)) * 15.0, Color("f0703a"), 2.6, true)
-		draw_circle(e + Vector2(0, 6), 3, CREME, true, -1, true)
-		_txt(e + Vector2(0, 15), "essence", 8, OR if bas_ and bat else CREME, true, true)
+		# reservoir : visible seulement quand il baisse
+		if a.plein < 0.3:
+			var e := Vector2(L / 2 + (-98 if gau else 98), H - 27)
+			var bas_: bool = a.plein < 0.15
+			draw_circle(e, 25, ENCRE, true, -1, true)
+			draw_circle(e, 22.5, VERT, true, -1, true)
+			draw_arc(e + Vector2(0, 5), 17, PI * 1.12, PI * 1.36, 8, ROUGE, 3.0, true)
+			draw_arc(e + Vector2(0, 5), 17, PI * 1.36, PI * 1.88, 16, CREME, 3.0, true)
+			draw_line(e + Vector2(0, 6), e + Vector2(0, 6) + Vector2.RIGHT.rotated(PI * lerpf(1.12, 1.88, a.plein)) * 15.0, Color("f0703a"), 2.6, true)
+			draw_circle(e + Vector2(0, 6), 3, CREME, true, -1, true)
+			_txt(e + Vector2(0, 15), "essence", 8, OR if bas_ and bat else CREME, true, true)
 	else:
 		_boite(Rect2(L / 2 - 44, H - 34, 88, 26), Color(VERT, 0.8), 13)
 		_txt(Vector2(L / 2, H - 21), "%d km/h" % roundi(absf(a.vitesse()) * 3.6), 14, CREME, true)
@@ -421,10 +435,10 @@ func _pedale(_id: String, r: Rect2, c: Color, t: String, f: float) -> void:
 	_boite(Rect2(r.position + Vector2(0, 4), r.size), ENCRE, 13)
 	r.position.y += f * 5.0
 	_boite(r, c.darkened(snappedf(f, 0.25) * 0.22), 13, ENCRE, 2)
-	var n := int((r.size.y - 36) / 15)
+	var n := int((r.size.y - 44) / 15)
 	for i in n:
 		_boite2(Rect2(r.position.x + 11, r.position.y + 11 + i * 15, r.size.x - 22, 6), Color(1, 1, 1, 0.32))
-	_txt(Vector2(r.get_center().x, r.end.y - 14), t, 13, CREME, true)
+	Icones.dessiner(self, "frein" if t == "Frein" else "gaz", Vector2(r.get_center().x, r.end.y - 18), minf(1.0, r.size.x / 82.0), CREME)
 
 func _boite2(r: Rect2, c: Color) -> void:
 	if not styles.has(c):
@@ -749,6 +763,7 @@ func _input(e: InputEvent) -> void:
 		else:
 			pouce.erase(e.index)
 			doigts.erase(e.index)
+			jeu.sons.taire()
 			if regard == e.index: regard = regard2; regard2 = -1
 			elif regard2 == e.index: regard2 = -1
 	elif e is InputEventScreenDrag and pouce.has(e.index):
@@ -777,7 +792,9 @@ func _action(id: String) -> void:
 		"regl":
 			jeu.panneaux.onglet_re = "cm"
 			jeu.panneaux.ouvrir("reglages")
-		"klaxon": jeu.sons.jouer("klaxon")
+		"klaxon":
+			var yk: int = jeu.auto.fiche.get("y", 1990) if jeu.auto else 1990
+			jeu.sons.avertir("h_poire" if yk < 1925 else "h_bus" if jeu.bus.en_cours() else "h_auto")
 		"phares": jeu.auto.allumer(not jeu.auto.phares)
 		"cliG": jeu.auto.cligne = 0 if jeu.auto.cligne == 1 else 1
 		"cliD": jeu.auto.cligne = 0 if jeu.auto.cligne == -1 else -1
@@ -793,3 +810,4 @@ func _action(id: String) -> void:
 			a.linear_velocity = Vector3.ZERO
 			a.angular_velocity = Vector3.ZERO
 			a.global_transform = Transform3D(Basis(Vector3.UP, atan2(q[1].x, q[1].z)), q[0] + Vector3(0, 0.6, 0))
+			jeu.monde.mollir()

@@ -1369,6 +1369,11 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if DisplayServer.get_name() == "headless":
+		if suite == "fluide":
+			await _fluide()
+			print("FIN DES ESSAIS")
+			get_tree().quit()
+			return
 		if suite == "joueurs":
 			await _joueurs()
 			get_tree().quit()
@@ -1382,12 +1387,17 @@ func _ready() -> void:
 		print("FIN DES ESSAIS")
 		get_tree().quit()
 		return
+	if suite == "fluide":
+		await _fluide()
+		print("FIN DES ESSAIS")
+		get_tree().quit()
+		return
 	if suite == "fantomes":
 		await _fantomes()
 		print("FIN DES ESSAIS")
 		get_tree().quit()
 		return
-	if suite.begins_with("retours"):
+	if suite.begins_with("retours") or suite == "boutons":
 		# chaque part prepare sa propre partie en monde libre
 		if suite != "retours":
 			await jeu.admin.nouveau()
@@ -1401,7 +1411,10 @@ func _ready() -> void:
 			"retours2":
 				await _cabines()
 				await _tunnels()
+			"boutons":
+				await _bou_conduite()
 			"retours3":
+				await _articules()
 				await _epoques()
 				await _manuelle()
 				await _retours()
@@ -2377,6 +2390,145 @@ func _epoques() -> void:
 		jeu.carte()
 		for i in 20: await get_tree().process_frame
 
+## l'auto fonce sur les objets les plus proches : elle doit s'arreter dessus ; puis la carte du trajet a trois echelles
+func _solide_() -> void:
+	jeu.partie.aller_an(2001) if jeu.partie.has_method("aller_an") else null
+	jeu.cible = jeu.NICE
+	jeu.temps.heure = 0.45
+	await jeu.conduire()
+	for i in 200: await get_tree().process_frame
+	var M: Node = jeu.monde
+	print("SOLIDES tuiles ", M.solides.size(), " carres durs ", M.barres.size(), " objets ", M.hit.get("objets", 0), " formes ", M.emp.size(), " soubassements ", M.detail_so.size())
+	var p: Vector3 = jeu.auto.global_position
+	var T := []
+	for q in M.solides: for c in M.solides[q]: for z in M.solides[q][c]:
+		var d: float = Vector2(z[0].origin.x - p.x, z[0].origin.z - p.z).length()
+		if d < 90.0 and absf(z[0].origin.y - 0.75 - jeu.hauteur(z[0].origin.x, z[0].origin.z)) < 0.5: T.append([d, z])
+	T.sort_custom(func(x, y): return x[0] < y[0])
+	var arret := 0; var essais_ := 0
+	for i in range(0, T.size(), maxi(1, T.size() / 12)):
+		if essais_ >= 12: break
+		var z: Array = T[i][1]; var o: Vector3 = z[0].origin
+		# on part de la rue la plus proche, droit dessus
+		var r: Dictionary = jeu.li.re.accrocher(o.x, o.z, 30.0)
+		if r.is_empty(): continue
+		var u := Vector3(o.x - r.p.x, 0, o.z - r.p.z)
+		if u.length() < 3.5: continue
+		u = u.normalized()
+		var s := o - u * 7.5
+		jeu.auto.global_transform = Transform3D(Basis.looking_at(-u), Vector3(s.x, jeu.hauteur(s.x, s.z) + 0.7, s.z))
+		jeu.auto.relancer(Vector3.ZERO)
+		for k in 20: await get_tree().physics_frame
+		var loin := 0.0
+		for k in 150:
+			jeu.auto.gaz = 1.0; jeu.auto.volant = 0.0
+			await get_tree().physics_frame
+			loin = maxf(loin, (jeu.auto.global_position - o).dot(u))
+		essais_ += 1
+		if loin < 1.2: arret += 1
+		else: print("SOLIDES traverse ", o.round(), " demi ", z[1], " passe de ", snappedf(loin, 0.1))
+		if essais_ == 1: await photo("bou-choc")
+	print("SOLIDES arretee ", arret, " fois sur ", essais_)
+	jeu.auto.gaz = 0.0
+	# la maison la plus en pente du quartier : on regarde dessous
+	var pire_ := 0.0; var ou_ := Vector3.ZERO; var dates := 0
+	for c in M.pres:
+		if Vector2(c.x * 64.0 + 32.0 - jeu.NICE.x, c.y * 64.0 + 32.0 - jeu.NICE.z).length() > 1500.0: continue
+		var z: Vector2i = M.pres[c]
+		for q in z.y:
+			var h := (z.x + q) * 20
+			var ne := int(M.pa[h + 19]) / 2
+			if ne > 0: dates += 1
+			if ne > 101 or M.pa[h + 6] < 4.0 or M.pa[h + 18] < -100.0: continue
+			var b := Basis(Vector3.UP, M.pa[h + 3])
+			for s in [Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:
+				var o: Vector3 = Vector3(M.pa[h + 1], M.pa[h + 18], M.pa[h + 2]) + b * (s * Vector3(M.pa[h + 6], 0, M.pa[h + 7]) * 0.5)
+				var e: float = o.y - jeu.hauteur(o.x, o.z)
+				if e > pire_ and e < 5.0: pire_ = e; ou_ = o + b * s * 9.0
+	print("MAISONS datees ", dates, " pire vide ", snappedf(pire_, 0.1), " m")
+	if ou_ != Vector3.ZERO:
+		await jeu.conduire_a(ou_)
+		for i in 160: await get_tree().process_frame
+		print("MAISONS soubassements ", M.detail_so.size())
+		jeu.auto.global_position = Vector3(ou_.x, jeu.hauteur(ou_.x, ou_.z) + 0.7, ou_.z)
+		await photo("bou-pente")
+	jeu.panneaux.plan_auto()
+	for q in [0.42, 0.10, 0.05]:
+		jeu.panneaux.plan_a.k = q
+		var t0 := Time.get_ticks_msec(); var pire := 0; var der := t0
+		for k in 90:
+			await get_tree().process_frame
+			pire = maxi(pire, Time.get_ticks_msec() - der); der = Time.get_ticks_msec()
+		print("CARTE echelle ", q, " pire image ", pire, " ms, prete ", not jeu.panneaux.plan_a.prep)
+		await photo("bou-carte-%d" % roundi(q * 100))
+	jeu.cadre.fermer()
+	jeu.carte()
+
+## le guidage vu du siege : tout droit, puis juste avant un virage
+func _fleches_() -> void:
+	jeu.cible = jeu.NICE
+	jeu.temps.heure = 0.45
+	await jeu.conduire()
+	jeu.vue_int = true
+	var v: Dictionary = jeu.li.villes[_iv("Villefranche-sur-Mer")]
+	jeu.guider(Vector3(v.x, 0, v.z), "Villefranche-sur-Mer")
+	var fait := 0
+	for i in range(2, jeu.ai.guide.size() - 2, 2):
+		var gu: PackedVector3Array = jeu.ai.guide
+		if i >= gu.size() - 2 or fait >= 3: break
+		var u := gu[i + 1] - gu[i]; u.y = 0.0
+		if u.length() < 0.3: continue
+		jeu.ai.g_i = i; jeu.ai._virage()
+		var t: Array = jeu.ai.g_tour
+		if fait == 0 or t.size() and t[1] > 18.0 and t[1] < 34.0:
+			u = u.normalized()
+			jeu.auto.global_transform = Transform3D(Basis.looking_at(-u), gu[i] + u.cross(Vector3.UP) * 1.75 + Vector3(0, 0.6, 0))
+			jeu.auto.relancer(Vector3.ZERO)
+			for k in 70: await get_tree().process_frame
+			await photo("bou-guide%d" % fait)
+			fait += 1
+	jeu.carte()
+
+## les boutons a icones : train a quai puis en route, bus a l'arret puis en route, auto
+func _bou_conduite() -> void:
+	jeu.continuer(4)
+	await _solide_()
+	await _fleches_()
+	jeu.admin.aller("Nice")
+	for i in 30: await get_tree().process_frame
+	jeu.partie.g.meteo = "clair"
+	jeu.temps.heure = 0.45
+	for q in [["tgv", true], ["pacific", true], ["cristalis", false]]:
+		await jeu.admin.essayer(q[0], q[1])
+		for i in 700: await get_tree().process_frame
+		jeu.partie.vitesse = 1
+		await photo("bou-%s-quai" % q[0])
+		if jeu.mode == "poste":
+			var po: Node = jeu.poste
+			for i in 400:
+				if po.w().get("etat", "") == "route": break
+				if i % 40 == 0: po.portes()
+				await get_tree().process_frame
+			po.lev = 3
+			for i in 200: await get_tree().process_frame
+			print("BOUTONS ", q[0], " etat ", po.w().get("etat", ""), " ", po.w().get("msg", ""), " ", roundi(po.vitesse() * 3.6), " km/h zones ", po.zones.keys())
+			await photo("bou-%s-route" % q[0])
+			po.quitter()
+		else:
+			var r0: Dictionary = jeu.li.re.accrocher(jeu.auto.global_position.x, jeu.auto.global_position.z, 40.0)
+			print("BUS pose a ", snappedf(r0.get("d", 99.0), 0.1), " m du milieu de la rue, de travers de ", roundi(rad_to_deg(acos(clampf(absf(r0.dir.dot(jeu.auto.global_basis.z)), 0.0, 1.0)))) if r0.size() else -1, " degres, chocs ", jeu.auto.chocs)
+			jeu.bus.portes()
+			for i in 260: await get_tree().process_frame
+			await photo("bou-%s-ouvert" % q[0])
+			jeu.bus.portes()
+			var p0: Vector3 = jeu.auto.global_position
+			for i in 90: jeu.auto.gaz = 1.0; await get_tree().physics_frame
+			print("BUS avance de ", snappedf(p0.distance_to(jeu.auto.global_position), 0.1), " m, BOUTONS ", q[0], " etat ", jeu.bus.etat, " zones ", jeu.ui.zones.keys())
+			await photo("bou-%s-route" % q[0])
+			jeu.carte()
+		for i in 10: await get_tree().process_frame
+	jeu.accueillir()
+
 func _cabines() -> void:
 	jeu.continuer(4)
 	jeu.admin.aller("Nice")
@@ -2475,6 +2627,23 @@ func _libre() -> void:
 		for i in 90: await get_tree().process_frame
 		print("LIBRE essai ", q[0], " mode ", jeu.mode, " en ", Time.get_ticks_msec() - t, " ms ", jeu.poste.v.get("nom", "-"), " ", jeu.poste.v.get("cons", []))
 		await photo("libre-" + String(q[0]))
+		if q[0] == "tgv" and jeu.mode == "poste":
+			var W: Dictionary = jeu.poste.w()
+			jeu.poste.portes()
+			for i in 200: await get_tree().process_frame
+			W = jeu.poste.w()
+			if W.get("etat", "") == "route":
+				print("PORTIONS ", jeu.poste._portions(W).map(func(z): return [roundi(z[0]), roundi(z[1] * 3.6)]), " trajet ", roundi(W.cum[W.cum.size() - 1]))
+				jeu.poste.lev = 3
+				for i in 260: await get_tree().process_frame
+				await photo("libre-tgv-route")
+				jeu.poste.dehors = true
+				for i in 40: await get_tree().process_frame
+				await photo("libre-tgv-dehors")
+				jeu.poste.dehors = false
+				jeu.poste.urgence()
+				for i in 200: await get_tree().process_frame
+				print("URGENCE vitesse ", snappedf(jeu.poste.vitesse(), 0.1), " secours ", jeu.poste.secours)
 		if jeu.mode == "poste": jeu.poste.quitter()
 		for i in 5: await get_tree().process_frame
 	var n: int = pa.g.vehicules.size()
@@ -2484,6 +2653,30 @@ func _libre() -> void:
 	for i in 20: await get_tree().process_frame
 	print("LIBRE relue ", pa.admin(), " ", pa.an(), " ", pa.g.vehicules.size())
 	jeu.accueillir()
+
+## bus et trams articules : tous dans un virage, vus de haut
+func _articules() -> void:
+	var c := Vector3(24100, 0, 17100)
+	var ins := []; var n := 0
+	for id in jeu.li.PLIS:
+		var x := RenderingServer.instance_create2(jeu.li._forme("b_" + id, 0), jeu.get_world_3d().scenario)
+		RenderingServer.instance_geometry_set_material_override(x, jeu.monde.mat_modele.get_rid())
+		RenderingServer.instance_geometry_set_shader_parameter(x, "teinte", Vector4(0.05, 0.3, 0.1, 1))
+		RenderingServer.instance_geometry_set_shader_parameter(x, "fuseau", Vector4(0, 0, 1, 1))
+		var P0: Array = jeu.li.PLIS[id]
+		var X := Vector4.ZERO; var A := Vector4.ZERO
+		for k in P0.size(): X[k] = P0[k]; A[k] = 0.42 * signf(P0[k]) * (0.7 if P0.size() > 2 else 1.0)
+		RenderingServer.instance_geometry_set_shader_parameter(x, "pli_x", X)
+		RenderingServer.instance_geometry_set_shader_parameter(x, "pli_a", A)
+		var p := c + Vector3((n % 2) * 40.0 - 20.0, 0, (n / 2) * 15.0 - 30.0)
+		p.y = jeu.hauteur(p.x, p.z) + 1.2
+		RenderingServer.instance_set_transform(x, Transform3D(Basis(), p))
+		ins.append(x); n += 1
+	jeu.ui.visible = false
+	await vue("articules", c.x, c.z, 95.0, 0.0)
+	await vue("articules-pres", c.x - 20.0, c.z - 22.0, 30.0, 0.3)
+	jeu.ui.visible = true
+	for x in ins: RenderingServer.free_rid(x)
 
 func _retours() -> void:
 	jeu.barre.visible = true
@@ -2639,4 +2832,33 @@ func _nice() -> void:
 	for i in 60: await get_tree().physics_frame
 	await attendre()
 	await photo("n12-auto")
+	jeu.carte()
+
+## l'auto avance-t-elle d'autant a chaque image ? la route est calculee 60 fois par seconde, l'ecran en montre 83
+func _fluide() -> void:
+	jeu.cible = jeu.NICE
+	await jeu.conduire()
+	var a: Node = jeu.auto
+	jeu.ui.set_process(false)
+	for etape in [["tout droit", 0.0], ["virage", 0.35], ["virage serre", -1.0]]:
+		a.gaz = 1.0; a.volant = 0.0
+		for i in 160: await get_tree().process_frame
+		a.volant = etape[1]
+		for i in 25: await get_tree().process_frame
+		var A := []; var B := []; var C := []; var roule := 0.0; var lat := 0.0
+		var p0: Vector3 = a.global_position; var q0: Vector3 = a.vu.origin; var c0: Vector3 = jeu.cam.position
+		for i in 60:
+			await get_tree().process_frame
+			A.append(p0.distance_to(a.global_position)); B.append(q0.distance_to(a.vu.origin)); C.append((jeu.cam.position - a.vu.origin).length())
+			p0 = a.global_position; q0 = a.vu.origin
+			roule = maxf(roule, absf(a.pen.x)); lat = maxf(lat, absf(a.acc.x))
+		var e := func(L: Array) -> float:
+			var s := 0.0
+			for i in range(1, L.size()): s += absf(L[i] - L[i - 1])
+			return s / (L.size() - 1) * 1000.0
+		print("FLUIDE ", etape[0], " a ", roundi(a.vitesse() * 3.6), " km/h : tremblement avant ", snappedf(e.call(A), 0.1), " mm, maintenant ", snappedf(e.call(B), 0.1), " mm, camera ", snappedf(e.call(C), 0.1), " mm, roulis ", snappedf(rad_to_deg(roule), 0.1), " degres, cote ", snappedf(lat, 0.1), " m/s2, redresse ", a.redresse)
+		a.volant = 0.0; a.gaz = 0.0; a.frein = 1.0
+		for i in 160: await get_tree().process_frame
+		a.frein = 0.0
+		jeu.trafic.degager(a.global_position)
 	jeu.carte()

@@ -733,11 +733,51 @@ func _faire(c: Vector2i, plein: bool) -> bool:
 	if detail.has(c): _oter_maisons(c)
 	detail[c] = L
 	detail_mm[c] = X
+	_socles(c, z)
 	detail_plein[c] = plein
 	return true
 
 var detail_mm := {}        # cle de carre -> [porteur, modele] de chaque maison dessinee de pres
+## une maison sur une pente laissait voir le vide sous elle : chacune recoit son soubassement de pierre, jusque sous la terre
+var socle_m := RID()
+var detail_so := {}        # cle de carre -> [instance, porteur]
+func _oter_socles(c: Vector2i) -> void:
+	for i in detail_so.get(c, []): RenderingServer.free_rid(i)
+	detail_so.erase(c)
+func _socles(c: Vector2i, z: Vector2i) -> void:
+	_oter_socles(c)
+	var B := PackedFloat32Array(); var n := 0
+	for q in z.y:
+		var h := (z.x + q) * 20
+		var ne := int(pa[h + 19]) / 2
+		if ne > annee - 1900 or pa[h + 18] < -100.0 or pa[h + 6] < 1.5 and pa[h + 7] < 1.5: continue
+		const BAS := 6.0
+		var b := Basis(Vector3.UP, pa[h + 3]) * Basis.from_scale(Vector3(pa[h + 6] + 0.16, BAS + 0.14, pa[h + 7] + 0.16))
+		var o := Vector3(pa[h + 1], pa[h + 18] - BAS * 0.5 + 0.07, pa[h + 2])
+		B.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z]))
+		n += 1
+	if n == 0: return
+	if not socle_m.is_valid():
+		var V := PackedVector3Array(); var N := PackedVector3Array(); var K := PackedColorArray()
+		for a in 4:
+			var u := Vector3(cos(a * PI / 2.0), 0, sin(a * PI / 2.0)).round(); var w := Vector3(-u.z, 0, u.x)
+			var A := u * 0.5 - w * 0.5; var D := u * 0.5 + w * 0.5; var up := Vector3(0, 0.5, 0)
+			for p in [A - up, D + up, D - up, A - up, A + up, D + up]: V.append(p); N.append(u); K.append(Color8(188, 178, 160))
+		for p in [Vector3(-0.5, 0.5, -0.5), Vector3(0.5, 0.5, -0.5), Vector3(0.5, 0.5, 0.5), Vector3(-0.5, 0.5, -0.5), Vector3(0.5, 0.5, 0.5), Vector3(-0.5, 0.5, 0.5)]: V.append(p); N.append(Vector3.UP); K.append(Color8(188, 178, 160))
+		var a := []; a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_COLOR] = K
+		socle_m = RenderingServer.mesh_create()
+		RenderingServer.mesh_add_surface_from_arrays(socle_m, RenderingServer.PRIMITIVE_TRIANGLES, a)
+	var mm := RenderingServer.multimesh_create()
+	RenderingServer.multimesh_allocate_data(mm, n, RenderingServer.MULTIMESH_TRANSFORM_3D)
+	RenderingServer.multimesh_set_mesh(mm, socle_m)
+	RenderingServer.multimesh_set_buffer(mm, B)
+	var ins := RenderingServer.instance_create2(mm, scen)
+	RenderingServer.instance_geometry_set_material_override(ins, mat_decor.get_rid())
+	RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	detail_so[c] = [ins, mm]
 func _oter_maisons(c: Vector2i) -> void:
+	_oter_socles(c)
 	for i in detail[c]: if (i as RID).is_valid(): RenderingServer.free_rid(i)
 	# chacun rend exactement le modele qu'il tenait
 	for q in detail_mm.get(c, []):
@@ -779,6 +819,7 @@ func _lire_deco(k: int, n: int) -> void:
 			var ox := ((k / 1000) % 1000) * 256.0; var oz := (k % 1000) * 256.0
 			for p in range(0, b.size(), 20): if not degage.has(_case(b.decode_float(p + 4) + ox, b.decode_float(p + 12) + oz)): o.append_array(b.slice(p, p + 20))
 			b = o
+		if n == 4: _solides_de(k, n, b)
 		s = _assembler(b, n == 5)
 	elif n < 2:
 		s = {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20, nv * 20 + (ni * 2 if nv <= 65536 else ni * 4)), "index_count": ni, "aabb": bo}
@@ -835,6 +876,7 @@ func _lire_deco(k: int, n: int) -> void:
 			if c: s.append([b.decode_s32(p), c, fl])
 			c = b.decode_s32(p + 4)
 			p += 8 + c * 64
+		_solides_de(k, n, s)
 	verrou.lock()
 	deco_file.append([k, n, s])
 	verrou.unlock()
@@ -1006,6 +1048,134 @@ func _poser_deco(r: Array) -> void:
 		L.append([_instance_deco(r[0], mm), mm, pr, lo])
 	deco_pret[q] = [L, -1]
 
+## --- rien ne se traverse : arbres, bancs, puits, lampadaires, murets... chaque forme donne son empreinte a hauteur de pare-chocs ---
+var emp := {}              # forme -> [[centre x, centre z, demi x, demi z], ...]
+var verrou_e := Mutex.new()
+var solides := {}          # tuile de decor * 8 + sorte -> { carre de 32 m : [[lieu, demi-tailles], ...] }
+var barres := {}           # carre de 32 m -> [corps, formes...]
+const MAILLE_E := 0.35
+static func _empreinte(V: PackedVector3Array, ix: PackedInt32Array) -> Array:
+	# ou la forme coupe deux plans, a 45 et 95 centimetres du sol
+	var C := {}
+	var n := ix.size() if ix.size() else V.size()
+	for k in range(0, n - 2, 3):
+		var a := V[ix[k]] if ix.size() else V[k]; var b := V[ix[k + 1]] if ix.size() else V[k + 1]; var c := V[ix[k + 2]] if ix.size() else V[k + 2]
+		for y: float in [0.45, 0.95]:
+			var P := []
+			for e in [[a, b], [b, c], [c, a]]:
+				if (e[0].y - y) * (e[1].y - y) < 0.0: P.append((e[0] as Vector3).lerp(e[1], (y - e[0].y) / (e[1].y - e[0].y)))
+			if P.size() < 2: continue
+			var m := maxi(1, ceili(P[0].distance_to(P[1]) / MAILLE_E))
+			if m > 90: continue
+			for i in m + 1:
+				var p: Vector3 = P[0].lerp(P[1], float(i) / m)
+				C[Vector2i(floori(p.x / MAILLE_E), floori(p.z / MAILLE_E))] = true
+	# des cases aux rectangles : par lignes, puis on empile celles qui se ressemblent
+	var L := {}
+	for q: Vector2i in C:
+		if not L.has(q.y): L[q.y] = []
+		L[q.y].append(q.x)
+	var o := []; var ouverts := {}
+	var Y := L.keys(); Y.sort()
+	for y: int in Y:
+		var X: Array = L[y]; X.sort()
+		var ici := {}
+		var d: int = X[0]; var f: int = X[0]
+		for i in range(1, X.size() + 1):
+			if i < X.size() and X[i] <= f + 2: f = X[i]; continue
+			var cl := Vector2i(d, f)
+			if ouverts.has(cl) and ouverts[cl][3] == y - 1: ouverts[cl][3] = y; ici[cl] = ouverts[cl]
+			else:
+				var z := [d, f, y, y]
+				o.append(z); ici[cl] = z
+			if i < X.size(): d = X[i]; f = X[i]
+		ouverts = ici
+	# trop de morceaux : la boite d'ensemble suffit, sauf pour un portique que l'on traverse
+	if o.size() > 28: o = o.slice(0, 28)
+	return o.map(func(z): return [(z[0] + z[1] + 1) * 0.5 * MAILLE_E, (z[2] + z[3] + 1) * 0.5 * MAILLE_E, (z[1] - z[0] + 1) * 0.5 * MAILLE_E, (z[3] - z[2] + 1) * 0.5 * MAILLE_E])
+func _emp(cle_: int, lire: Callable) -> Array:
+	verrou_e.lock()
+	var r = emp.get(cle_)
+	verrou_e.unlock()
+	if r != null: return r
+	r = lire.call()
+	verrou_e.lock()
+	emp[cle_] = r
+	verrou_e.unlock()
+	return r
+func _ranger_solide(D: Dictionary, t: Transform3D, E: Array) -> void:
+	if E.is_empty(): return
+	if rues_fixes != null and rues_fixes.pret and not rues_fixes.garable(t.origin.x, t.origin.z): return
+	var ech := t.basis.get_scale()
+	var b := t.basis.orthonormalized()
+	var q := Vector2i(floori(t.origin.x / 32.0), floori(t.origin.z / 32.0))
+	if not D.has(q): D[q] = []
+	for e in E: D[q].append([Transform3D(b, t.origin + b * Vector3(e[0] * ech.x, 0.75, e[1] * ech.z)), Vector3(e[2] * ech.x, 0.75, e[3] * ech.z)])
+## dans le fil qui lit le decor
+func _solides_de(k: int, n: int, s) -> void:
+	var D := {}
+	var ox := ((k / 1000) % 1000) * 256.0; var oz := (k % 1000) * 256.0
+	if n == 2:
+		for g in range(1, s.size()):
+			var i: int = s[g][0]
+			if GAREES.has(i) or i in parkings: continue
+			var E := _emp(i, func():
+				var z = formes_t[i][1] if formes_t[i][1] is Array else formes_t[i][0]
+				if not z is Array or z[9] < 0.6 or z[8] - z[5] > 40.0 or z[10] - z[7] > 40.0: return []
+				var su := _tirer("formes.mp4", z)
+				return _empreinte(_faces(su, su.vertex_count), PackedInt32Array()))
+			var fl: PackedFloat32Array = s[g][2]
+			for q in range(0, fl.size(), 16):
+				_ranger_solide(D, Transform3D(Basis(Vector3(fl[q], fl[q + 4], fl[q + 8]), Vector3(fl[q + 1], fl[q + 5], fl[q + 9]), Vector3(fl[q + 2], fl[q + 6], fl[q + 10])), Vector3(fl[q + 3] + ox, fl[q + 7], fl[q + 11] + oz)), E)
+	else:
+		for p in range(0, s.size(), 20):
+			var i: int = s.decode_s32(p)
+			var E := _emp(1000000 + i, func():
+				var fo: Array = _objet(i)[1]
+				if fo.is_empty(): fo = _objet(i)[0]
+				return _empreinte(fo[0], PackedInt32Array()) if fo.size() else [])
+			_ranger_solide(D, Transform3D(Basis(Vector3.UP, -s.decode_float(p + 16)), Vector3(s.decode_float(p + 4) + ox, s.decode_float(p + 8), s.decode_float(p + 12) + oz)), E)
+	_solides_prets.call_deferred(k * 8 + n, D)
+func _solides_prets(q: int, D: Dictionary) -> void:
+	solides[q] = D
+	for c in D: _oter_barre(c)
+func _oter_barre(c: Vector2i) -> void:
+	for i in barres.get(c, []): PhysicsServer3D.free_rid(i)
+	barres.erase(c)
+## autour de l'auto, les objets deviennent durs ; plus loin, ils ne coutent rien
+## on repose un vehicule : tout redevient mou, puis durcit autour de sa nouvelle place
+func mollir() -> void:
+	for c in barres.keys(): _oter_barre(c)
+## boite : [place du vehicule, demi-largeur, demi-longueur]. Un objet deja dans sa caisse reste mou, sinon il le jetterait contre un mur
+func durcir(p: Vector3, boite := []) -> void:
+	var ce := Vector2i(floori(p.x / 32.0), floori(p.z / 32.0))
+	for c in barres.keys(): if absi(c.x - ce.x) > 3 or absi(c.y - ce.y) > 3: _oter_barre(c)
+	for r in 3:
+		for i in range(-r, r + 1):
+			for j in range(-r, r + 1):
+				var c := ce + Vector2i(i, j)
+				if barres.has(c): continue
+				var k := cle(0, floori(c.x / 8.0), floori(c.y / 8.0))
+				if not deco.has(k): continue
+				var L := []
+				for n in [2, 4]: L.append_array(solides.get(k * 8 + n, {}).get(c, []))
+				if L.is_empty(): continue
+				var b := PhysicsServer3D.body_create()
+				PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC)
+				var o := [b]
+				for z in L:
+					if boite.size():
+						var u: Vector3 = (boite[0] as Transform3D).affine_inverse() * (z[0] as Transform3D).origin; var ra := maxf(z[1].x, z[1].z)
+						if absf(u.x) < boite[1] + ra + 0.15 and absf(u.z) < boite[2] + ra + 0.15: continue
+					var f := PhysicsServer3D.box_shape_create()
+					PhysicsServer3D.shape_set_data(f, z[1])
+					PhysicsServer3D.body_add_shape(b, f, z[0])
+					o.append(f)
+				PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_FRICTION, 0.4)
+				PhysicsServer3D.body_set_space(b, espace)
+				barres[c] = o
+				hit.objets = hit.get("objets", 0) + L.size()
+				return
 ## les lampadaires suivent leur epoque : lanterne a gaz, globe laiteux, mat d'acier. Chaque rue change a son tour, sur une dizaine d'annees
 var noms_f := {}
 var lampe_de := {}         # tuile de decor -> epoque de ses lampadaires
@@ -1021,6 +1191,9 @@ func _lampe(i: int, k: int) -> int:
 	return i
 
 func _oter_deco(q: int) -> void:
+	if solides.has(q):
+		for c in solides[q]: _oter_barre(c)
+		solides.erase(q)
 	lampe_de.erase(q)
 	deco_la.erase(q)
 	monte.erase(q)

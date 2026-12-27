@@ -1339,6 +1339,33 @@ func position_de(v: Dictionary) -> Array:
 	var u2 := p[mini(i + 2, p.size() - 1)] - p[mini(i + 1, p.size() - 2)]
 	return [p[i] + u * f, u.normalized().lerp(u2.normalized(), f * f).normalized()]
 
+## les articules : ou sont leurs soufflets, du plus loin au plus pres du milieu ; et leurs deux bouts
+const PLIS := {"bus4": [-2.0], "sg220": [-1.2], "o305g": [-1.2], "cristalis": [-2.2], "citelis": [-2.2], "bhns": [-5.2, 3.0], "tfs": [2.9, -2.9], "eurotram": [11.9, -11.9, 5.7, -5.7], "tram3": [7.9, -7.9, 2.1, -2.1], "translohr": [4.4, -4.4]}
+## chaque caisse suit la rue pour elle-meme : rend l'avant du troncon du milieu et pose les angles
+func _plier(ins: RID, id: String, w: Dictionary, av: Vector3, ech: float) -> Vector3:
+	var P0: Array = PLIS[id]
+	var e: Array = sim.formes["b_" + id][0]
+	var bords: Array = P0.duplicate(); bords.append(float(e[5])); bords.append(float(e[8])); bords.sort()
+	var cap := func(a: float, b: float) -> Vector3:
+		var d: Vector3 = rail.point_a(w, w.F + b * ech) - rail.point_a(w, w.F + a * ech); d.y = 0.0
+		return d.normalized() if d.length() > 0.5 else av
+	var D := {}
+	var mil := av
+	for i in bords.size() - 1:
+		var d: Vector3 = cap.call(bords[i], bords[i + 1])
+		D[i] = d
+		if bords[i] <= 0.0 and bords[i + 1] > 0.0: mil = d
+	var X := Vector4.ZERO; var A := Vector4.ZERO
+	for k in P0.size():
+		var i := bords.find(P0[k])
+		# du cote du milieu, puis du cote du bout
+		var de: Vector3 = D[i] if P0[k] < 0.0 else D[i - 1]; var vers: Vector3 = D[i - 1] if P0[k] < 0.0 else D[i]
+		var co := de.cross(Vector3.UP)
+		X[k] = P0[k]; A[k] = clampf(atan2(vers.dot(co), vers.dot(de)), -0.85, 0.85)
+	RenderingServer.instance_geometry_set_shader_parameter(ins, "pli_x", X)
+	RenderingServer.instance_geometry_set_shader_parameter(ins, "pli_a", A)
+	return Vector3(mil.x, av.y, mil.z).normalized()
+
 var taches := []
 var tache_mm := MultiMesh.new()
 var lueur_mm: MultiMesh
@@ -1385,6 +1412,7 @@ func _dessiner(dt: float) -> void:
 			RenderingServer.instance_geometry_set_material_override(w.ins, jeu.monde.mat_modele.get_rid())
 		var av: Vector3 = q[1]
 		w.av = av if not w.has("av") or w.av.dot(av) < -0.5 else w.av.lerp(av, minf(1.0, dt * 7.0 * maxf(1.0, pa.vitesse))).normalized()
+		if PLIS.has(String(v.v)) and w.has("p") and w.niv < 2: w.av = _plier(w.ins, String(v.v), w, w.av, ech)
 		var co: Vector3 = w.av.cross(Vector3.UP).normalized()
 		var up := co.cross(w.av)
 		var tr := Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0])
@@ -1441,13 +1469,16 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 	var o := 0.0
 	var L: float = w.inf.long
 	for n in v.cons.size():
-		var lg: float = fiches[v.cons[n]].len
+		var id_: String = v.cons[n]
+		var lg: float = rail.ARTICULES[id_][0] * 2.0 if rail.ARTICULES.has(id_) else fiches[id_].len
 		var fa: float = w.F - o; var fb := fa - lg
 		if v.inv:
 			fa = w.F - L + o
 			fb = fa + lg
 		var A: Vector3 = rail.point_a(w, fa); var B: Vector3 = rail.point_a(w, fb)
 		var av := (A - B).normalized()
+		# la motrice de queue regarde de l'autre cote
+		if n and n == v.cons.size() - 1 and id_ in rail.RAMES: av = -av
 		var co := av.cross(Vector3.UP).normalized()
 		var m := (A + B) * 0.5 + Vector3(0, 0.34, 0)
 		var r: Array = w.wagons[n]
@@ -1460,4 +1491,4 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 		if jeu.poste: RenderingServer.instance_set_visible(r[0], not (n == (v.cons.size() - 1 if v.inv else 0) and jeu.poste.dedans(v)))
 		var pas := _rouler(r, r[0], m, av)
 		if fume and v.cons[n] in fumeurs: fum.souffler(r[0], "v_" + String(v.cons[n]), Transform3D(Basis(av, co.cross(av) * ech, co * ech), m), pas, dt_vue)
-		o += lg + 0.6
+		o += rail.pas_de(id_)

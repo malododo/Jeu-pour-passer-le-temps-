@@ -168,10 +168,10 @@ func preparer(an: int, teinte: Color) -> void:
 		f.tube(Vector3(-0.57, 1.405, 0.37), Vector3(0.57, 1.405, 0.37), 0.04, 0.04, car)
 		for s: float in [-1.0, 1.0]: f.boite(Vector3(s * 0.30, 1.385, 0.28), Vector3(0.42, 0.03, 0.16), 0.014, _c(E[5]).darkened(0.08), Basis(Vector3.RIGHT, 0.35))
 		# retroviseur du milieu
-		var bc := Basis(Vector3.UP, -0.40)
-		var oc := Vector3(0.165, 1.215, 0.30)
-		f.tube(Vector3(0.15, 1.39, 0.34), oc + Vector3(0, 0.02, 0.01), 0.012, 0.012, noir)
-		f.boite(oc, Vector3(0.25, 0.080, 0.036), 0.016, noir, bc)
+		var bc := Basis(Vector3.UP, -0.30)
+		var oc := Vector3(0.17, 1.316, 0.36)
+		f.tube(Vector3(0.17, 1.40, 0.37), oc + Vector3(0, 0.01, 0.01), 0.010, 0.010, noir)
+		f.boite(oc, Vector3(0.180, 0.060, 0.030), 0.014, noir, bc)
 		# lunette arriere
 		f.boite(Vector3(0, 0.90, -1.42), Vector3(1.40, 0.08, 0.42), 0.035, gar.darkened(0.1))
 		f.tube(Vector3(-0.56, 1.385, -1.05), Vector3(0.56, 1.385, -1.05), 0.045, 0.045, car)
@@ -299,4 +299,4 @@ func avancer(dt: float) -> void:
 	p_doux = p_doux.lerp(penche, 1.0 - exp(-8.0 * dt))
 
 func camera() -> Transform3D:
-	return auto.global_transform * Transform3D(Basis(Vector3.UP, PI + l_doux) * Basis(Vector3.RIGHT, -0.07 + t_doux), OEIL + tete + Vector3(p_doux.x, p_doux.y, absf(p_doux.x) * 0.25))
+	return auto.vu * Transform3D(Basis(Vector3.UP, PI + l_doux) * Basis(Vector3.RIGHT, -0.07 + t_doux), OEIL + tete + Vector3(p_doux.x, p_doux.y, absf(p_doux.x) * 0.25))

@@ -22,6 +22,7 @@ var d0 := 1.0
 var tps := 0.0          # temps du trajet, et temps prevu
 var prevu := 0.0
 var devant := 0.0
+var corne := -1             # le doigt pose sur l'avertisseur
 var msg := ["", "", 0.0]
 var zones := {}
 var tient := -1
@@ -99,7 +100,7 @@ func monter(x: Dictionary) -> void:
 	var W := w()
 	if W.get("etat", "") == "route": _partir(W); lev = 1 if W.sp > 1.0 else 0
 	else: W.t = minf(W.get("t", 0.0), 3.0)
-	dire(v.nom, "Tu as les commandes. Pousse la manette pour avancer, tire-la pour freiner." if W.get("etat", "") == "route" else "Touche « Partir », puis pousse la manette vers le haut.", 6.0)
+	dire(v.nom, "Tu as les commandes. Pousse la manette pour avancer, tire-la pour freiner." if W.get("etat", "") == "route" else "Touche le rond doré, puis pousse la manette vers le haut.", 6.0)
 ## les traits de couleur des lignes servent a la carte : aux commandes, on voit la vraie rue
 func _rubans(o: bool) -> void: for t in jeu.li.traces.values(): if is_instance_valid(t): t.visible = o
 func quitter() -> void:
@@ -115,7 +116,7 @@ func quitter() -> void:
 	jeu.carte()
 
 func dire(a: String, b := "", s := 3.5) -> void: msg = [a, b, s]
-static func loin(m: float) -> String: return ("%.1f km" % (m / 1000.0)).replace(".", ",") if m >= 950.0 else "%d m" % (roundi(m / 10.0) * 10 if m > 40.0 else roundi(m))
+static func loin(m: float) -> String: return ("%.1f km" % (m / 1000.0)).replace(".", ",") if m >= 950.0 else "%d m" % (roundi(m / 50.0) * 50 if m > 200.0 else roundi(m / 10.0) * 10 if m > 40.0 else roundi(m))
 func rond(x: float) -> int: return maxi(10, floori(x * 3.6 / 5.0 + 0.01) * 5)
 
 func _partir(W: Dictionary) -> void:
@@ -157,14 +158,14 @@ func mener(x: Dictionary, W: Dictionary, dt: float) -> void:
 	lim = vm * (jeu.li.allure_f if fer() else jeu.li.allure_r)
 	suiv = []
 	if fer():
-		lim = minf(lim, W.vl)
-		for k in range(maxi(0, i - 8), cum.size()):
-			var d: float = cum[k] - W.F
-			if d > 900.0: break
-			if W.vm[k] > 200.0: continue
-			if d <= 0.0:
-				if d > -W.inf.long: lim = minf(lim, W.vm[k])
-			elif W.vm[k] < lim - 1.0 and (suiv.is_empty() or W.vm[k] < suiv[0] - 1.0): suiv = [W.vm[k], d]
+		var Z := _portions(W)
+		var iz := 0
+		while iz < Z.size() - 1 and W.F >= Z[iz + 1][0]: iz += 1
+		lim = Z[iz][1]
+		# annoncee comme en vrai : assez tot pour freiner sans secousse
+		if iz < Z.size() - 1:
+			var dz: float = Z[iz + 1][0] - W.F
+			if Z[iz + 1][1] < lim - 0.5 and dz < maxf(700.0, (W.sp * W.sp - Z[iz + 1][1] * Z[iz + 1][1]) / 0.9 + 500.0): suiv = [Z[iz + 1][1], dz]
 	else:
 		# en ville, le conducteur leve le pied tout seul dans les virages serres
 		for k in range(i, cum.size()):
@@ -187,6 +188,10 @@ func mener(x: Dictionary, W: Dictionary, dt: float) -> void:
 		if fer(): a = clampf(W.inf.pw / ((W.inf.masse + x.q * 0.08) * maxf(W.sp, 3.0)) * 1.25, 0.09, 1.1) * lev / 3.0
 		else: a = 1.25 * lev / 3.0 * (1.0 - 0.6 * W.sp / vm)
 	elif lev < 0: a = -[0.35, 0.75, 1.25][-lev - 1] * (1.0 if fer() else 1.9)
+	if secours:
+		a = -2.4 if fer() else -5.0
+		lev = 0
+		if W.sp < 0.2: secours = false; dire("Arrêt d’urgence", "Le train est arrêté. Pousse la manette pour repartir." if fer() else "Tu peux repartir.", 3.0)
 	a -= 0.012 + 0.00002 * W.sp * W.sp if fer() else 0.10 + 0.0004 * W.sp * W.sp
 	urg2 = 0
 	var bes: float = W.sp * W.sp / (2.0 * maxf(0.05, da))
@@ -202,6 +207,63 @@ func mener(x: Dictionary, W: Dictionary, dt: float) -> void:
 	W.sp = clampf(W.sp + a * dt, 0.0, vm)
 	if da <= 0.05: W.sp = 0.0
 	W.F = minf(maxf(W.F, arret), W.F + W.sp * dt)
+
+## de vraies portions : la vitesse permise reste la meme sur au moins un kilometre et demi en grande vitesse, six cents metres ailleurs
+const PALIERS := [30, 40, 60, 80, 100, 120, 140, 160, 200, 220, 270, 300, 320]
+func _portions(W: Dictionary) -> Array:
+	if W.has("zones") and W.get("zones_de", 0.0) == W.cum[W.cum.size() - 1]: return W.zones
+	var cum: PackedFloat32Array = W.cum
+	var vm: float = minf(_vmax() * jeu.li.allure_f, W.vl)
+	var fin: float = cum[cum.size() - 1]
+	const PAS_Z := 50.0
+	var n := maxi(1, ceili(fin / PAS_Z))
+	var q := PackedFloat32Array(); q.resize(n); q.fill(vm)
+	for k in cum.size():
+		if W.vm[k] > 200.0: continue
+		# toute la longueur du train doit etre passee avant de reprendre de la vitesse
+		for j in range(maxi(0, int(cum[k] / PAS_Z)), mini(n, int((cum[k] + W.inf.long) / PAS_Z) + 1)): q[j] = minf(q[j], W.vm[k])
+	for j in n:
+		var k := q[j] * 3.6 + 1.0; var p := 30.0
+		for z in PALIERS: if z <= k: p = z
+		q[j] = p if p < vm * 3.6 else floorf(vm * 3.6 / 5.0 + 0.01) * 5.0
+	# une pointe trop courte ne s'affiche pas : on garde le palier du bas
+	# et un creux trop court s'allonge vers l'avant, au lieu de faire remonter puis redescendre le signal
+	for passe in 400:
+		var S := []
+		for j in n:
+			if S.is_empty() or S[-1][1] != q[j]: S.append([j, q[j]])
+		if S.size() < 2: break
+		var fait := true
+		for s in S.size():
+			var j1: int = S[s + 1][0] if s < S.size() - 1 else n
+			var mini_ := minf(1500.0 if S[s][1] >= 200.0 else 900.0 if S[s][1] >= 120.0 else 600.0, fin * 0.4)
+			if (j1 - S[s][0]) * PAS_Z >= mini_: continue
+			var g: float = S[s - 1][1] if s > 0 else -1.0; var d: float = S[s + 1][1] if s < S.size() - 1 else -1.0
+			var bas := maxf(g if g < S[s][1] else -1.0, d if d < S[s][1] else -1.0)
+			if bas > 0.0: for j in range(S[s][0], j1): q[j] = bas
+			elif j1 < n: q[j1] = S[s][1]
+			else: q[S[s][0] - 1] = S[s][1]
+			fait = false
+			break
+		if fait: break
+	# un creux isole se prolonge un peu, pour ne pas remonter puis redescendre aussitot
+	var Z := []
+	for j in n: if Z.is_empty() or absf(Z[-1][1] - q[j] / 3.6) > 0.1: Z.append([j * PAS_Z, q[j] / 3.6])
+	W.zones = Z
+	W.zones_de = fin
+	return Z
+var secours := false
+func urgence() -> void:
+	if vitesse() < 0.3: return
+	secours = true
+	lev = 0
+	if jeu.partie.reglage("vibre", true): Input.vibrate_handheld(60)
+	jeu.sons.jouer("clac", "moteur", 1.6)
+func avertisseur() -> String:
+	var y := int(f().get("y", 1900))
+	if fer(): return "h_vapeur" if _vapeur() else "h_tgv" if jeu.li.rail.RAMES.has(String(f().get("id", ""))) else "h_autorail" if String(f().get("mod", "")).begins_with("railcar") else "h_loco"
+	if jeu.panneaux._famille(f()) == "Trams": return "h_gong" if y < 1950 else "h_tram"
+	return "h_poire" if y < 1925 else "h_bus"
 
 func portee() -> float: return 15.0 if fer() else 7.0
 func portes() -> void:
@@ -302,6 +364,11 @@ func camera(dt: float) -> void:
 		cam.position = p + Vector3(0, h, 0) - cote * (0.0 if _vapeur() or not fer() else 0.45)
 		var r := av_l.rotated(Vector3.UP, tete.x)
 		cam.look_at(cam.position + r * 20.0 + Vector3(0, -1.5 + tete.y * 16.0, 0))
+	elif fer() and W.has("p") and jeu.hauteur(p.x, p.z) - p.y > 5.0:
+		# sous la montagne : on roule juste devant le train, dans le tunnel
+		var dv: Vector3 = _pos(minf(W.F + 17.0, W.cum[W.cum.size() - 1] - 1.0))
+		cam.position = dv + Vector3(0, 3.0, 0) + cote * 0.9
+		cam.look_at(p + Vector3(0, 2.0, 0))
 	else:
 		var m := p - av_l * minf(tot, 40.0) * 0.4 + Vector3(0, 2.2, 0)
 		# un train se regarde de cote ; en ville on reste dans l'axe de la rue, loin des facades
@@ -322,13 +389,16 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func _toucher(p: Vector2, i: int) -> void:
-	for k in ["quitter", "vue", "siffler", "portes"]:
+	for k in ["quitter", "vue", "siffler", "urgence", "portes"]:
 		if zones.has(k) and zones[k].has_point(p):
 			P.toucher()
 			match k:
 				"quitter": quitter()
 				"vue": dehors = not dehors; tete = Vector2.ZERO; jeu.vue_int = not dehors
-				"siffler": jeu.sons.jouer("vapeur" if _vapeur() else "trompe" if fer() else "sabots" if f().y < 1906 else "klaxon")
+				"siffler":
+					if f().y < 1906 and not fer(): jeu.sons.jouer("sabots", "son", 2.0)
+					else: jeu.sons.avertir(avertisseur()); corne = i
+				"urgence": urgence()
 				"portes": portes()
 			return
 	if zones.has("levier") and zones.levier.grow(18).has_point(p): tient = i; _lever(p)
@@ -346,6 +416,7 @@ func _input(e: InputEvent) -> void:
 		if e.pressed: _toucher(e.position, e.index)
 		else:
 			if e.index == tient: tient = -1
+			if e.index == corne: corne = -1; jeu.sons.taire()
 			if e.index == doigt: doigt = -1
 		get_viewport().set_input_as_handled()
 	elif e is InputEventScreenDrag:
@@ -381,6 +452,7 @@ func _cadran(c: Vector2, r: float, val: float, mx: float, pas: float, t: String,
 	draw_circle(c, 5, tx, true, -1, true)
 	_t(c + Vector2(0, r * 0.52), t, 10, tx)
 
+const Icones := preload("res://icones.gd")
 func _draw() -> void:
 	zones.clear()
 	if jeu.mode != "poste" or v.is_empty(): return
@@ -407,7 +479,7 @@ func _draw() -> void:
 	# prochain arret
 	var l: Dictionary = jeu.li.ligne(v.ligne)
 	var B: Dictionary = jeu.li.arret(W.vers) if route else jeu.li.arret(l.arrets[int(v.k) % l.arrets.size()]) if l.size() else {}
-	var y0 := 62.0 if jeu.partie.reglage("cpt", true) else 8.0
+	var y0 := 62.0 if jeu.partie.reglage("compteur", false) else 8.0
 	_b(Rect2(L * 0.5 - 122, y0, 244, 52), VERT, 14, ENCRE, 2)
 	_t(Vector2(L * 0.5, y0 + 14), P.court(B.get("nom", "Aucun arrêt")).left(30), 14, CREME, 2)
 	var so: String = ("À l’arrêt : ouvre les portes" if reste <= portee() and kmh < 0.4 else loin(reste)) if route else ("Les voyageurs montent" if W.get("t", 0.0) > 0.5 else W.msg if W.get("msg", "") != "" and pret else "Prêt à partir")
@@ -451,22 +523,32 @@ func _draw() -> void:
 		_t(Vector2(L * 0.5, y + 18), msg[0], 16, ENCRE, 2)
 		if msg[1]: _t(Vector2(L * 0.5, y + 38), msg[1], 13, Color("56605b"), 0)
 	# boutons ronds, memes places que dans l'auto
-	zones.quitter = Rect2(12, 8, 92, 36)
-	_b(zones.quitter, VERT, 12, ENCRE, 2)
-	_t(zones.quitter.get_center(), "Quitter", 15, CREME)
+	zones.quitter = Rect2(12, 2, 52, 52)
+	Icones.bouton(self, Vector2(38, 28), 21, VERT, "carte", CREME)
 	var cv := Vector2(L - 38, 28)
 	zones.vue = Rect2(cv - Vector2(24, 24), Vector2(48, 48))
 	draw_circle(cv, 21, ENCRE, true, -1, true); draw_circle(cv, 19, VERT, true, -1, true)
 	draw_arc(cv + Vector2(0, 7), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(cv - Vector2(0, 7), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
 	draw_circle(cv, 4, CREME, true, -1, true)
-	zones.siffler = Rect2(16, H - 124, 104, 42)
-	_b(zones.siffler, VERT, 21, ENCRE, 2)
-	_t(zones.siffler.get_center(), "Siffler" if fer() else "Klaxon" if f().y >= 1906 else "Cloche", 15, CREME)
-	zones.portes = Rect2(16, H - 72, 138, 54)
+	var cs := Vector2(134, H - 44)
+	zones.siffler = Rect2(cs - Vector2(32, 32), Vector2(64, 64))
+	Icones.bouton(self, cs, 25, VERT, ("sifflet" if _vapeur() else "klaxon") if fer() else "klaxon" if f().y >= 1906 else "cloche", CREME)
+	# le coup de poing rouge : tout le monde s'accroche
+	if route and kmh > 1.0:
+		var cu := Vector2(L - 180, H - 46)
+		zones.urgence = Rect2(cu - Vector2(32, 32), Vector2(64, 64))
+		draw_circle(cu, 28, ENCRE, true, -1, true); draw_circle(cu, 25.5, Color("e2b04a"), true, -1, true)
+		draw_circle(cu + Vector2(0, 1.5), 20, Color("7d1c10"), true, -1, true); draw_circle(cu - Vector2(0, 1.0 if not secours else -1.0), 19, ROUGE, true, -1, true)
+		draw_arc(cu - Vector2(0, 2), 13, PI * 1.15, PI * 1.6, 12, Color(1, 1, 1, 0.45), 3.0, true)
+		Icones.dessiner(self, "urgence", cu, 1.0, CREME)
+	var cp := Vector2(58, H - 56)
+	zones.portes = Rect2(cp - Vector2(42, 42), Vector2(84, 84))
 	var ok: bool = (W.get("t", 0.0) <= 0.5 and not pret) if not route else reste <= portee() and kmh < 0.4
-	_b(zones.portes, OR if ok else VERT, 27, ENCRE, 2)
-	_t(zones.portes.get_center(), "Ouvrir les portes" if route else "Partir", 15, ENCRE if ok else CREME, 2)
+	# en pleine voie, ce bouton ne sert a rien : il n'arrive qu'a l'approche de l'arret
+	if route and reste > (400.0 if fer() else 90.0): zones.erase("portes")
+	else:
+		Icones.bouton(self, cp, 36, OR if ok else VERT, "portes" if route else "partir", ENCRE if ok else CREME, ok)
 	# la manette : on la glisse, elle reste ou on la laisse
 	var r := Rect2(L - 78, H - 262, 50, 232)
 	zones.levier = r
@@ -480,4 +562,4 @@ func _draw() -> void:
 	var yl := mi - lev * pa_
 	_b(Rect2(r.position.x - 10, yl - 16, r.size.x + 20, 32), ENCRE, 16)
 	_b(Rect2(r.position.x - 8, yl - 14, r.size.x + 16, 28), GAZ if lev > 0 else ROUGE if lev < 0 else CREME, 14)
-	_t(Vector2(r.get_center().x, yl), ("Avance " if lev > 0 else "Frein ") + str(absi(lev)) if lev else "Neutre", 12, CREME if lev else ENCRE, 2)
+	_t(Vector2(r.get_center().x, yl), str(absi(lev)) if lev else "N", 15, CREME if lev else ENCRE, 2)

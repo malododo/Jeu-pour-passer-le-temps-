@@ -434,6 +434,9 @@ func ville() -> Array:
 ## la camera glisse jusqu'a la ville touchee sur la carte
 var vol := []
 var elan_z := 0.0
+var piste := []            # les derniers endroits du doigt : [quand, ou]
+var elan_av := Vector2.ZERO
+var deux := false          # ce geste a eu deux doigts : pas de lancee
 var elan_l := 0.0
 var der_glisse := 0
 func aller(v: Array) -> void:
@@ -472,9 +475,12 @@ func _process(dt: float) -> void:
 		bords.preparer()
 	if mode == "carte":
 		if doigts.is_empty() and vol.is_empty(): bords.freiner(dt)
-		if doigts.is_empty() and elan.length() > 2.0:
+		if doigts.is_empty() and elan.length() > 3.0:
+			# la carte file sur sa lancee, puis ralentit longuement : un grand geste traverse la France
+			var c0 := cible
 			_glisser(elan * dt)
-			elan *= exp(-2.8 * dt)
+			elan *= exp(-(1.35 + 260.0 / (elan.length() + 120.0)) * dt)
+			if cible.distance_to(c0) < 0.001: elan = Vector2.ZERO
 			bouge = 1.0
 		# le zoom et la rotation continuent un peu, puis se posent en douceur
 		if doigts.size() < 2 and absf(elan_z) + absf(elan_l) > 0.02:
@@ -553,9 +559,13 @@ func _process(dt: float) -> void:
 	var t3 := Time.get_ticks_usec()
 	cout[0] += t1 - t0; cout[1] += t2 - t1; cout[2] += t3 - t2; cout[3] += 1.0
 
+var cam_cap := 0.0
+var cam_h := 0.0
+var cam_r := 0.0
 func _cam_auto(dt: float) -> void:
 	var v: float = auto.vitesse()
-	var b := auto.global_basis
+	var ici: Transform3D = auto.voir()
+	var b := ici.basis
 	soleil.shadow_enabled = true
 	# au volant : une seule carte d'ombres, serree autour de l'auto. Le reste du decor n'est plus dessine trois fois.
 	soleil.directional_shadow_max_distance = 95.0 * omb
@@ -570,7 +580,7 @@ func _cam_auto(dt: float) -> void:
 			hab.set_script(load("res://cabine.gd" if gb else "res://habitacle.gd"))
 			hab.jeu = self
 			hab.auto = auto
-			auto.add_child(hab)
+			auto.porte.add_child(hab)
 			if gb:
 				hab.position = Vector3(0, 0.62, auto.fiche.lon - 1.62)
 				hab.preparer(gb, teinte_auto)
@@ -590,15 +600,20 @@ func _cam_auto(dt: float) -> void:
 	av.y = 0
 	av = av.normalized()
 	var lo: float = maxf(0.0, auto.fiche.get("lon", 2.0) - 2.6)
-	var vou := auto.global_position - av * (6.0 + absf(v) * 0.05 + lo * 1.5) + Vector3(0, 2.7 + lo * 0.55, 0)
-	if cam_p == Vector3.ZERO: cam_p = vou
-	cam_p = cam_p.lerp(vou, 1.0 - exp(-7.0 * dt))
-	var de := auto.global_position + Vector3(0, 1.4, 0)
+	# la camera est attachee a l'auto : elle recule un peu quand tu accelere, se rapproche au freinage et tourne avec un leger retard
+	if cam_p == Vector3.ZERO: cam_cap = atan2(av.x, av.z); cam_h = ici.origin.y; cam_r = 0.0
+	cam_cap = lerp_angle(cam_cap, atan2(av.x, av.z), 1.0 - exp(-(4.2 + absf(v) * 0.06) * dt))
+	cam_h = lerpf(cam_h, ici.origin.y, 1.0 - exp(-9.0 * dt))
+	cam_r = lerpf(cam_r, clampf(auto.acc.y * 0.10, -0.7, 0.8), 1.0 - exp(-2.6 * dt))
+	var ax := Vector3(sin(cam_cap), 0, cos(cam_cap))
+	cam_p = Vector3(ici.origin.x, cam_h, ici.origin.z) - ax * (5.7 + clampf(absf(v) * 0.022, 0.0, 1.0) + cam_r + lo * 1.5) + Vector3(0, 2.45 + lo * 0.55, 0)
+	var de := ici.origin + Vector3(0, 1.4, 0)
 	var q := PhysicsRayQueryParameters3D.create(de, cam_p)
 	q.exclude = [auto.get_rid()]
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
 	cam.position = r.position + (de - cam_p).normalized() * 0.3 if r else cam_p
-	cam.look_at(auto.global_position + Vector3(0, 1.25, 0) + av * 3.0)
+	# on regarde dans le virage avant d'y etre
+	cam.look_at(Vector3(ici.origin.x, cam_h + 1.2, ici.origin.z) + av * (3.0 + absf(v) * 0.09))
 
 func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	vol = []
@@ -679,9 +694,14 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	co.set_instance_shader_parameter("teinte", Vector4(te.r, te.g, te.b, 1))
 	co.set_instance_shader_parameter("fuseau", Vector4(0, 0, 1, 1))
 	auto.preparer(co, ab, q)
+	if bus_ and li.PLIS.has(ida.trim_prefix("b_")): auto.articuler(li.PLIS[ida.trim_prefix("b_")], fo[5])
 	auto_an = int(q.get("y", 1998))
 	auto.roues_vues(Roues.monter(co, RW, auto_an, monde.mat_modele))
 	Roues.ouvrir(co, ida, RW, auto_an, monde.mat_modele)
+	monde.mollir()
+	if ab.size.x > 6.0:
+		var li_: Array = _place_libre(p, dir, ab)
+		p = li_[0]; dir = li_[1]
 	auto.position = Vector3(p.x, p.y + 0.5, p.z)
 	auto.rotation.y = atan2(dir.x, dir.z)
 	auto.body_entered.connect(func(_b): auto.chocs += 1)
@@ -695,6 +715,27 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	cam_p = Vector3.ZERO
 	mode = "auto"
 	barre.visible = false
+
+## un bus est long : dans une rue etroite, on le pose un peu plus loin s'il touche une facade
+func _place_libre(p: Vector3, dir: Vector3, ab: AABB) -> Array:
+	var r: Dictionary = li.re.accrocher(p.x, p.z, 12.0)
+	if r.is_empty(): return [p, dir]
+	var q := PhysicsShapeQueryParameters3D.new()
+	var b := BoxShape3D.new(); b.size = Vector3(ab.size.z + 0.1, ab.size.y * 0.5, ab.size.x + 0.4); q.shape = b
+	var es := get_world_3d().direct_space_state
+	var bon := [p, dir]; var moins := 99
+	for s: float in [0.0, 3.0, -3.0, 6.0, -6.0, 10.0, -10.0, 15.0, -15.0, 21.0, -21.0, 28.0, -28.0, 36.0, -36.0]:
+		var x: float = r.s + s
+		if x < 0.0 or x > li.re.longueur(r.e): continue
+		var z: Dictionary = li.re.place(r.e, x)
+		var d: Vector3 = z.dir if z.dir.dot(dir) >= 0.0 else -z.dir
+		for c: float in [1.5, 0.6]:
+			var o: Vector3 = z.p + Vector3(-d.z, 0, d.x) * c
+			q.transform = Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), o + Vector3(0, ab.size.y * 0.72, 0))
+			var n := es.intersect_shape(q, 8).size()
+			if n == 0: return [o, d]
+			if n < moins: moins = n; bon = [o, d]
+	return bon
 
 ## un trajet a suivre jusqu'a l'endroit choisi, sur la petite carte et sur la route
 var dernier := Vector3(-1, 0, 0)
@@ -731,6 +772,7 @@ func carte() -> void:
 func _physics_process(_d: float) -> void:
 	if mode == "auto" and auto:
 		monde.collisions(auto.global_position, 0.0)
+		monde.durcir(auto.global_position, [auto.global_transform, auto.demi.x, auto.demi.y])
 		# le sol n'est pas encore charge devant : l'auto attend une fraction de seconde au lieu de tomber
 		var tient: bool = monde.porte(auto.global_position) and monde.porte(auto.global_position + auto.linear_velocity * 0.25)
 		if auto.freeze == tient:
@@ -752,6 +794,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			doigts[e.index] = e.position
+			# un nouveau geste dans le meme sens s'ajoute a la lancee d'avant
+			elan_av = elan if doigts.size() == 1 else Vector2.ZERO
+			piste = [[Time.get_ticks_msec(), e.position]]
 			elan = Vector2.ZERO
 			elan_z = 0.0
 			elan_l = 0.0
@@ -761,7 +806,18 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			doigts.erase(e.index)
 			# le doigt s'est arrete avant de se lever : rien ne glisse
-			if Time.get_ticks_msec() - der_glisse > 90: elan = Vector2.ZERO; elan_z = 0.0; elan_l = 0.0
+			var tard: bool = Time.get_ticks_msec() - der_glisse > 90
+			if tard: elan_z = 0.0; elan_l = 0.0
+			# la vitesse du doigt, mesuree sur ses cent dernieres millisecondes : celle du systeme retombe a zero au moment ou il se leve
+			elan = Vector2.ZERO
+			if doigts.is_empty() and not tard and absf(elan_z) < 0.4 and not deux:
+				piste = piste.filter(func(q): return Time.get_ticks_msec() - q[0] < 130)
+				if piste.size() > 1 and piste[-1][0] > piste[0][0]:
+					elan = (piste[-1][1] - piste[0][1]) / (piste[-1][0] - piste[0][0]) * 1000.0
+					if elan.length() < 60.0: elan = Vector2.ZERO
+					elif elan_av.length() > 100.0 and elan.normalized().dot(elan_av.normalized()) > 0.7: elan += elan.normalized() * elan_av.length() * 0.75
+					elan = elan.limit_length(9000.0)
+			if doigts.is_empty(): deux = false
 			geste = {}
 			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not _depart_ici(e.position) and not outils.toucher(e.position): ui.toucher(e.position)
 			touche = []
@@ -772,8 +828,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		der_glisse = Time.get_ticks_msec()
 		if doigts.size() == 1:
 			_glisser(e.relative)
-			elan = e.velocity.limit_length(3200.0)
-			if absf(elan_z) > 0.1: elan = Vector2.ZERO       # fin d'un zoom a deux doigts
+			piste.append([Time.get_ticks_msec(), e.position])
+			if piste.size() > 24: piste.pop_front()
 		elif doigts.size() == 2:
 			var o: Vector2 = Vector2.ZERO
 			for k in doigts: if k != e.index: o = doigts[k]
@@ -800,6 +856,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				lacet += a.angle_to(b)
 				elan_z = clampf(lerpf(elan_z, log(a.length() / b.length()) / dt_, 0.35), -5.0, 5.0)
 				elan_l = clampf(lerpf(elan_l, a.angle_to(b) / dt_, 0.3), -3.0, 3.0)
+			deux = true
 			_glisser(e.relative * 0.5)
 			elan = Vector2.ZERO
 		doigts[e.index] = e.position
