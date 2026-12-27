@@ -582,8 +582,16 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	mode = "auto"
 	barre.visible = false
 
+## un trajet a suivre jusqu'a l'endroit choisi, sur la petite carte et sur la route
+var dernier := Vector3(-1, 0, 0)
+func guider(p: Vector3, n: String) -> void:
+	if auto == null or ai == null: return
+	if ai.tracer(p, n): dire("Suis les flèches jusqu’à " + n if n else "Suis les flèches")
+	else: dire("Aucune route ne va jusque-là", "mal")
+
 ## partir de n'importe quel point du pays : la rue la plus proche, dans le bon sens
 func conduire_a(p: Vector3) -> void:
+	if auto: dernier = auto.global_position
 	var q: Array = trafic.depart(p)
 	if q.is_empty(): dire("Aucune route par ici", "mal"); return
 	conduire(q[0], q[1])
@@ -593,6 +601,7 @@ func carte() -> void:
 	barre.maj.call_deferred()
 	if auto:
 		cible = auto.global_position
+		dernier = cible
 		dist = 420
 		auto.queue_free()
 		auto = null

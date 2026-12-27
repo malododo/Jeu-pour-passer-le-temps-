@@ -178,6 +178,27 @@ func _cables() -> void:
 	jeu.cadre.fermer()
 	g_().mois = 0
 
+## un trajet guide de Nice vers Villefranche : fleches sur la route, trait sur la petite carte
+func _guide() -> void:
+	if jeu.mode != "auto" or jeu.ai == null: print("GUIDE pas d'auto"); return
+	var v: Dictionary = jeu.li.villes[_iv("Villefranche-sur-Mer")]
+	var t := Time.get_ticks_msec()
+	jeu.guider(Vector3(v.x, 0, v.z), "Villefranche-sur-Mer")
+	print("GUIDE %d points, %.0f m, %d ms" % [jeu.ai.guide.size(), jeu.ai.g_reste, Time.get_ticks_msec() - t])
+	jeu.vue_int = false
+	await attendre()
+	await photo("guide-dehors")
+	jeu.vue_int = true
+	await attendre()
+	await photo("guide-dedans")
+	jeu.panneaux.guide = true
+	jeu.panneaux.ouvrir("carte")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-carte-guide")
+	jeu.cadre.fermer()
+	jeu.panneaux.guide = false
+	jeu.ai.lacher()
+
 ## les vingt histoires de villes : chaque lieu existe, chaque etape se calcule
 func _maires() -> void:
 	var ma: Node = jeu.li.mai
@@ -1079,6 +1100,7 @@ func _ready() -> void:
 	for i in 5: await get_tree().process_frame
 	await photo("carte-au-volant")
 	jeu.cadre.fermer()
+	await _guide()
 	jeu.auto.volant = 0.6
 	for q in [["droite", -0.9, 0.0], ["gauche", 1.0, 0.0], ["derriere", 3.0, 0.0], ["haut", 0.0, 0.5], ["bas", 0.0, -0.45]]:
 		jeu.hab.lacet = q[1]; jeu.hab.tangage = q[2]

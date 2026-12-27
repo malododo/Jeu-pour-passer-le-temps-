@@ -134,6 +134,12 @@ func _auto(L: float, H: float) -> void:
 	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
 	draw_circle(Vector2(L - 38, 27), 4, CREME, true, -1, true)
 	_mini_carte(Vector2(60, 98), 44.0)
+	if jeu.ai and is_instance_valid(jeu.ai) and jeu.ai.guide.size():
+		# ou l'on va, et combien il reste
+		var tg: String = "%s, %s" % [jeu.ai.g_nom, jeu.poste.loin(jeu.ai.g_reste)] if jeu.ai.g_nom else jeu.poste.loin(jeu.ai.g_reste)
+		var lg := police.get_string_size(tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 24
+		_boite(Rect2(112, 84, lg, 28), Color("e0552b"), 14, ENCRE, 2)
+		_txt(Vector2(112 + lg * 0.5, 98), tg, 13, CREME, true)
 	# volant : il vient sous le pouce ; relache, il reprend sa place
 	var c := Vector2(112, H - 104)
 	var pris := false
@@ -245,10 +251,10 @@ func _mini_carte(c: Vector2, ra: float) -> void:
 		co.append(Color.WHITE)
 	draw_polygon(pg, co, uv, ai.fond)
 	var r := ra - 1.5
-	for t in 2:
-		for q in L:
+	for t in 3:
+		for q in (L if t < 2 else ai.trait_guide()):
 			var w: float = maxf(2.2, q[1] * 2.0 * k) + (2.0 if t == 0 else 0.0)
-			var coul := Color("8d8674") if t == 0 else CREME
+			var coul := Color("8d8674") if t == 0 else CREME if t == 1 else Color("e0552b")
 			var m := PackedVector2Array()
 			var av := Vector2.ZERO; var dedans := false
 			for i in q[0].size():

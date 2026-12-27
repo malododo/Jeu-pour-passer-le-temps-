@@ -1023,16 +1023,21 @@ func carte() -> void:
 			var x: float = e.position.x / lz * 32000.0
 			var z: float = e.position.y / ha * 22000.0
 			cadre.fermer()
-			if volant: jeu.conduire_a(Vector3(x, 0, z))
+			if volant: _partir_vers(Vector3(x, 0, z), "")
 			else: jeu.voir(x, z, 900.0))
 	var v := []
 	for q in jeu.monde.infos.villes:
 		if int(q[3]) < 3: v.append([habitants_nom(q[0]), q])
 	v.sort_custom(func(a, b): return a[0] > b[0])
 	var col := P.colonne([], 9)
+	if volant:
+		# d'un seul geste : ta gare, ton dernier endroit, un lieu celebre
+		col.add_child(P.choix([[false, "M’y poser"], [true, "Me guider"]], guide, func(k): guide = k; carte(), true))
+		for q in _raccourcis(): col.add_child(P.rang(null, q[0], q[1], true, func(): cadre.fermer(); _partir_vers(q[2], q[1])))
+		col.add_child(P.ligne())
 	for q in v.slice(0, 14): col.add_child(P.rang(null, q[1][0], P.nb(q[0]) + " habitants", true, func():
 		cadre.fermer()
-		if volant: jeu.conduire_a(Vector3(q[1][1], 0, q[1][2]))
+		if volant: _partir_vers(Vector3(q[1][1], 0, q[1][2]), q[1][0])
 		else: jeu.aller(q[1])))
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sc := ScrollContainer.new()
@@ -1041,7 +1046,33 @@ func carte() -> void:
 	sc.custom_minimum_size.y = ha
 	sc.scroll_deadzone = 8
 	sc.add_child(col)
-	cadre.montrer("carte", "Carte de France", ("Tu es près de %s. Touche un endroit pour y conduire." % jeu.ville()[0]) if volant else "Touche un endroit pour t’y rendre", [P.rangee([im, P.large(sc)], 14)], {"grand": [664.0, 374.0]})
+	cadre.montrer("carte", "Carte de France", ("Tu es près de %s. Touche un endroit pour %s." % [jeu.ville()[0], "suivre le trajet" if guide else "y conduire"]) if volant else "Touche un endroit pour t’y rendre", [P.rangee([im, P.large(sc)], 14)], {"grand": [664.0, 374.0]})
+
+var guide := false
+const CELEBRES := {"tour_fer": "La tour Eiffel", "notredame": "Notre-Dame", "negresco": "Le Negresco", "versailles": "Le château de Versailles", "palais_papes": "Le palais des Papes", "arenes": "Les arènes", "falaises": "Les falaises d’Étretat", "bonne_mere": "La Bonne Mère", "casino_mc": "Le casino de Monaco", "stanislas": "La place Stanislas", "cath_reims": "La cathédrale de Reims", "phare": "Un phare"}
+func _raccourcis() -> Array:
+	var L := []
+	var o: Vector3 = jeu.auto.global_position
+	if jeu.dernier.x >= 0.0 and jeu.dernier.distance_to(o) > 150.0: L.append(["Ton dernier endroit", _pres_de(jeu.dernier), jeu.dernier])
+	var b := {}; var bd := 1e9
+	for g in jeu.partie.g.get("gares", []):
+		var d := Vector2(g.x - o.x, g.z - o.z).length()
+		if d < bd and d > 150.0: bd = d; b = g
+	if b.size(): L.append(["Ta gare la plus proche", P.court(b.nom), Vector3(b.x, 0, b.z)])
+	var c := []; bd = 1e9
+	for m in jeu.li.sim.marques:
+		var k := String(m[0]).get_slice("~", 0)
+		if not CELEBRES.has(k): continue
+		var d := Vector2(m[1] - o.x, m[2] - o.z).length()
+		if d < bd and d > 260.0: bd = d; c = [CELEBRES[k], String(m[7]), Vector3(m[1], 0, m[2])]
+	if c.size(): L.append(c)
+	return L
+func _pres_de(p: Vector3) -> String:
+	var i: int = jeu.li.ville_en(p.x, p.z, 1e9)
+	return "Près de " + String(jeu.li.villes[i].nom) if i >= 0 else ""
+func _partir_vers(p: Vector3, n: String) -> void:
+	if guide: jeu.guider(p, n if n else _pres_de(p).trim_prefix("Près de "))
+	else: jeu.conduire_a(p)
 
 func _dessiner_carte(c: Control, w: float, h: float) -> void:
 	var k := w / 32000.0
