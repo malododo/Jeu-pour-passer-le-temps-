@@ -12,7 +12,7 @@ for e in range(ne):
 A=np.concatenate(A);B=np.concatenate(B);W=np.concatenate(W);mx=np.minimum(A,B);Mx=np.maximum(A,B)
 D=[open(f'/tmp/di/deco-{k}.mp4','rb').read() for k in range(5)]
 lim=int(sys.argv[1]) if len(sys.argv)>1 else 0
-n_=0;out=[];S=[]
+n_=0;out=[];S=[];VUS=[];TU=None
 for r in I:
     if r[2]>1:continue
     n_+=1
@@ -34,16 +34,23 @@ for r in I:
     for v in((1,0,0),(0,1,0),(0,0,1),(1,0,1),(1,0,-1)):
         kk=uk+v[0]*4000003+v[1]*2011+v[2];j=np.searchsorted(uk,kk);j[j==len(uk)]=0;z=uk[j]==kk;E.append(np.c_[o[ui[z]],o[ui[j[z]]]])
     E=np.concatenate(E);nc,la=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),shape=(len(vs),)*2),False)
-    ta=la[m[T[tk,0]]];bad=[]
+    ta=la[m[T[tk,0]]];bad=[];pet=[];gc=[];vus0=VUS if r[2]==1 and TU==(r[0],r[1]) else []
     for c in range(nc):
         u=vs[la==c]
-        if len(u)<20:continue
+        if len(u)<4:continue
         X=P[u];ex=X.max(0)-X.min(0);L=np.linalg.svd(X[:,[0,2]]-X[:,[0,2]].mean(0),full_matrices=False)[2];pr=(X[:,[0,2]]-X[:,[0,2]].mean(0))@L.T;lg,la_=np.ptp(pr[:,0]),np.ptp(pr[:,1])
         f=(d_[u]<-.05).mean();hm,hM=h[u].min(),h[u].max()
-        # le long d'une vraie boite de vehicule
-        if hm<.6 and hM>.8 and f>.7 and max(lg,la_)>1.6 and max(lg,la_)<18 and min(lg,la_)>.4 and min(lg,la_)<3.4:
-            bad.append(c);S.append((r[0],r[1],r[2],*X.mean(0).round(1),round(float(max(lg,la_)),1),round(float(min(lg,la_)),1),round(float(hM),1),len(u),round(float(d_[u].mean()),1)))
+        a_,b_=max(lg,la_),min(lg,la_)
+        if a_<1.3 and f>.5 and hm<1.6:pet.append((c,X.mean(0)))      # roues, phares, retroviseurs : partent avec leur vehicule
+        # la version de loin d'un vehicule deja reconnu de pres
+        if any(np.hypot(X[:,0].mean()-g[0],X[:,2].mean()-g[2])<2.2 for g in vus0) and a_<9 and hm<2.4:bad.append(c);continue
+        if len(u)<20:continue
+        # la route du reseau passe parfois un peu plus bas que la chaussee dessinee : une caisse peut sembler flotter
+        if hm<(.6 if b_<1.2 or f<.7 else 1.3) and hM>.8 and f>(.7 if a_<4 or a_>7.5 else .5) and max(lg,la_)>1.6 and max(lg,la_)<18 and min(lg,la_)>.4 and min(lg,la_)<3.4:
+            gc.append(X.mean(0));bad.append(c);S.append((r[0],r[1],r[2],*X.mean(0).round(1),round(float(max(lg,la_)),1),round(float(min(lg,la_)),1),round(float(hM),1),len(u),round(float(d_[u].mean()),1)))
+    if r[2]==0:VUS=gc;TU=(r[0],r[1])
     if bad:
+        if gc:bad+=[c for c,x in pet if min(np.hypot(x[0]-g[0],x[2]-g[2]) for g in gc)<3.6]
         x=np.sort(tk[np.isin(ta,bad)]);out.append((r[0],r[1],r[2],x,nv))
 with open(sys.argv[2] if len(sys.argv)>2 else '/tmp/figes.bin','wb') as f:
     for i,j,n,x,nv in out:
