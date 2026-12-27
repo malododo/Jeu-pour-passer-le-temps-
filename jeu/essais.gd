@@ -1369,6 +1369,11 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if DisplayServer.get_name() == "headless":
+		if suite == "fluide":
+			await _fluide()
+			print("FIN DES ESSAIS")
+			get_tree().quit()
+			return
 		if suite == "joueurs":
 			await _joueurs()
 			get_tree().quit()
