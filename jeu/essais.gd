@@ -1384,6 +1384,7 @@ func _ready() -> void:
 		return
 	if suite == "retours":
 		await _libre()
+		await _limites()
 		await _promenade()
 		await _reserve()
 		await _tunnels()
@@ -2062,6 +2063,20 @@ func _places(n: String) -> void:
 	for c in m.detail: ma += m.detail[c].size()
 	var mo: int = m.monu_vus.filter(func(x): return x.i.is_valid()).size()
 	print("PLACES ", n, " : avant ", dec + ma + mo, " sur 4096 (decor ", dec, ", maisons ", ma, ", lieux ", mo, "), maintenant ", ma)
+## les bords de la carte : le pays continue, les panneaux disent ou
+func _limites() -> void:
+	jeu.continuer(4)
+	var t := Time.get_ticks_msec()
+	while not jeu.bords.pret and Time.get_ticks_msec() - t < 90000: await get_tree().process_frame
+	print("BORDS prets ", jeu.bords.pret, " en ", Time.get_ticks_msec() - t, " ms, morceaux ", jeu.bords.get_child_count())
+	jeu.barre.visible = true
+	for q in [["belgique", 18500, 500, 1500, 0.0], ["suisse", 31500, 9900, 1500, -PI / 2.0], ["italie", 31500, 16800, 1300, -PI / 2.0], ["espagne", 500, 18600, 1500, PI / 2.0], ["corse", 24000, 21500, 1800, PI], ["france", 16000, 11000, 21000, 0.0]]:
+		jeu.voir(q[1], q[2], q[3]); jeu.lacet = q[4]; jeu.incline = -28.0 if q[3] < 9000 else 0.0
+		for i in 110: await get_tree().process_frame
+		await photo("bord-" + String(q[0]))
+	jeu.lacet = 0.0; jeu.incline = 0.0
+	jeu.accueillir()
+
 ## une longue promenade : assez de rues pour que la memoire se vide et se remplisse, puis retour au depart. Aucun immeuble ne doit manquer
 func _promenade() -> void:
 	jeu.continuer(4)

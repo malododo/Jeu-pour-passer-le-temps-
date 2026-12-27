@@ -20,6 +20,7 @@ var sons: Node
 var temps: Control
 var admin: Node
 var bus: Node
+var bords: Node3D
 var jeton_bus := {}
 const Cabine := preload("res://cabine.gd")
 const P := preload("res://pieces.gd")
@@ -162,6 +163,10 @@ func _ready() -> void:
 	add_child(li)
 	trafic.li = li
 	partie.avant_sauver.connect(li.garder)
+	bords = Node3D.new()
+	bords.set_script(load("res://bords.gd"))
+	bords.jeu = self
+	add_child(bords)
 	bus = Node.new()
 	bus.set_script(load("res://bus_libre.gd"))
 	bus.jeu = self
@@ -456,7 +461,11 @@ func _process(dt: float) -> void:
 				if f.ends_with(".bin") and not ("user://maj/" + f) in gardes: DirAccess.remove_absolute("user://maj/" + f)
 	if mode == "accueil": return
 	bouge = maxf(0.0, bouge - dt)
+	if not bords.lance and tic % 30 == 0:
+		bords.R = li.rail
+		bords.preparer()
 	if mode == "carte":
+		if doigts.is_empty() and vol.is_empty(): bords.freiner(dt)
 		if doigts.is_empty() and elan.length() > 2.0:
 			_glisser(elan * dt)
 			elan *= exp(-2.8 * dt)

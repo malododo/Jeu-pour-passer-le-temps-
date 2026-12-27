@@ -148,8 +148,10 @@ func _draw() -> void:
 		noms.clear()
 		plan.dessiner()
 	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and not tard: _villes()
+	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and not tard: _voisins()
 	if jeu.mode == "carte" and jeu.partie.en_jeu and not sur: _reseau()
 	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and tard and not sur: _villes()
+	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and tard and not sur: _voisins()
 	# « Aide-moi » : un rond qui bat la ou un arret servirait le plus
 	if jeu.des and jeu.des.but.has("p") and jeu.mode == "carte" and not jeu.cam.is_position_behind(jeu.des.but.p):
 		var e: Vector2 = jeu.cam.unproject_position(jeu.des.but.p)
@@ -577,6 +579,34 @@ func _villes() -> void:
 			else:
 				_txt(Vector2(r.position.x + 9, e.y), q[0], t, CREME)
 				draw_string(fine, Vector2(r.position.x + 15 + ln, e.y + (t - 1) * 0.36), h_, HORIZONTAL_ALIGNMENT_LEFT, -1, t - 1, CREME)
+
+## au bord de la carte, un panneau dit ce qu'il y a plus loin
+func _voisins() -> void:
+	var c: Camera3D = jeu.cam
+	if jeu.dist < 160.0: return
+	for q in jeu.bords.PANNEAUX:
+		var ou := Vector3(q[1], 0.0, q[2])
+		if jeu.papier < 0.5 and Vector2(ou.x - jeu.cible.x, ou.z - jeu.cible.z).length() > 1500.0 + jeu.dist * 1.6: continue
+		# le panneau se tient un peu dehors
+		var d := Vector3(-1.0 if q[1] <= 0.0 else 1.0 if q[1] >= 32000.0 else 0.0, 0.0, -1.0 if q[2] <= 0.0 else 1.0 if q[2] >= 22000.0 else 0.0)
+		ou += d * (260.0 if jeu.papier < 0.5 else 700.0)
+		ou.y = maxf(3.0, jeu.bords.haut(ou.x, ou.z) if jeu.bords.lance else 3.0) + 24.0 + jeu.dist * 0.012
+		if c.is_position_behind(ou): continue
+		var e := c.unproject_position(ou)
+		if not Rect2(-60, 40, size.x + 120, size.y - 50).has_point(e): continue
+		var n: String = q[0]
+		var l := police.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		e.x = clampf(e.x, l * 0.5 + 84.0, size.x - l * 0.5 - 30.0)
+		e.y = clampf(e.y, 70.0, size.y - 40.0)
+		var r := Rect2(e - Vector2(l * 0.5 + 12, 13), Vector2(l + 44, 26))
+		_boite(r, Color("1f7a4d"), 9, CREME, 2)
+		_txt(Vector2(r.position.x + 12, e.y), n, 13, CREME)
+		# la fleche pointe dehors, dans le vrai sens
+		var f := (c.unproject_position(ou + d * maxf(40.0, jeu.dist * 0.05)) - c.unproject_position(ou)).normalized()
+		if f.length() < 0.5: f = Vector2.RIGHT
+		var o := Vector2(r.end.x - 15, e.y); var s := f.orthogonal()
+		draw_line(o - f * 6.0, o + f * 2.0, CREME, 3.0, true)
+		draw_colored_polygon(PackedVector2Array([o + f * 8.0, o + f * 0.5 + s * 5.0, o + f * 0.5 - s * 5.0]), CREME)
 
 ## « au Havre », « aux Sables », « à Lyon »
 func _a(n: String) -> String:
