@@ -1,7 +1,7 @@
 # poser_nice.py source base sortie : fabrique chaque immeuble de Nice (un modele par batiment), le mobilier, et met a jour les fichiers du jeu
 import numpy as np,cv2,json,sys,os,zlib,subprocess,struct
 D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);from geo import *;import nice,mobilier as mo,lieux_nice as ln;from pieces import M
-from multiprocessing import Pool
+from multiprocessing import get_context;Pool=get_context('fork').Pool
 S,B,O=sys.argv[1:4];G=np.load(S+'/nice_grille.npz');BAT=json.load(open(S+'/nice_bat.json'));RUES=json.load(open(S+'/nice_rues.json'));PARCS=json.load(open(S+'/nice_parcs.json'));SO=np.load(S+'/nice_sol.npz');E=1.1;LX=json.load(open(S+'/nice_lieux.json'));X0,Z0,K=23440,18080,2;rng=np.random.default_rng(1902)
 occ=G['occ'];hh=G['hh'];H_,W_=occ.shape;PAI,PR,COL,BOR=G['PAI'],Ligne(G['PR']),G['COL'],G['BOR'];pai=Ligne(PAI)
 def sols(P):

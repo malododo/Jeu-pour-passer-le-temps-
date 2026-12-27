@@ -1,6 +1,6 @@
 # france.py source(dossier modifie par nice.sh) sortie : remplace toutes les maisons de France par des modeles neufs, choisis selon la region, la taille et le quartier
 import numpy as np,json,sys,zlib,os
-from multiprocessing import Pool
+from multiprocessing import get_context;Pool=get_context('fork').Pool
 D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);S,O=sys.argv[1:3];import regions as rg,nice as ni
 from pieces import hexa,FIN
 from cuisson import range_,leger
