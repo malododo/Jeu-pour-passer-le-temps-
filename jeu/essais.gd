@@ -2104,7 +2104,7 @@ func _cabines() -> void:
 	jeu.continuer(4)
 	jeu.admin.aller("Nice")
 	for i in 30: await get_tree().process_frame
-	for q in [["pacific", true], ["micheline", true], ["cc7107", true], ["tgv", true], ["tnl1", false], ["renn4h", false], ["cristalis", false]]:
+	for q in [["pacific", true], ["micheline", true], ["cc7107", true], ["tgv", true], ["tnl1", false], ["tn4h", false], ["cristalis", false]]:
 		if not jeu.li.fiches.has(q[0]): print("CABINE absente ", q[0]); continue
 		await jeu.admin.essayer(q[0], q[1])
 		for i in 80: await get_tree().process_frame

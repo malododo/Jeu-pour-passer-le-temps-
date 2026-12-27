@@ -1,7 +1,7 @@
 # cabines.py sortie : l'interieur des trains, trams et bus, en vrai volume. Repere : avant +z, haut +y, gauche +x, plancher en y=0.
 # chaque cabine : un decor fixe, et des pieces qui bougent (volant, aiguilles, manettes, portes, essuie-glaces), avec la place de l'oeil.
 import numpy as np,json,sys,zlib
-D=__file__.rsplit('/',1)[0];sys.path.insert(0,D)
+D=__file__.rsplit('/',1)[0];sys.path.insert(0,D+'/bat')
 from pieces import M,hexa
 from cuisson import range_
 def H(h,a=0):return hexa(h)+(a,)
