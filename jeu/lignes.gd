@@ -682,23 +682,38 @@ var allure_f := 1.0
 var bouchon := 1.0         # les rues sont pleines le matin et le soir
 func _process(dt: float) -> void:
 	if not pa.en_jeu: return
+	# plus personne aux commandes : la date repart, quelle que soit la facon de quitter
+	if pa.conduit >= 0 and jeu.mode != "poste" and not (jeu.bus and jeu.bus.en_cours()): rendre()
 	allure_m = vie.allure(false)
 	allure_r = allure_m * pro.allure()
 	allure_f = vie.allure(true)
 	bouchon = 0.78 if ges.pointe() and pa.reglage("jour", true) else 1.0
 	if pa.vitesse > 0 and not pa.retenue:
 		var t: float = dt * pa.vitesse
-		reste_a += t / pa.DUREE_MOIS
+		if pa.conduit < 0: reste_a += t / pa.DUREE_MOIS
 		if reste_a >= 0.05:
 			affluer(reste_a)
 			reste_a = 0.0
 		var n := ceili(t / 0.05)
 		for v in pa.g.vehicules:
+			if pa.conduit >= 0 and int(v.id) != pa.conduit:
+				# les autres finissent leur trajet, puis attendent que tu aies fini : la voie et la rue sont a toi
+				var w: Dictionary = vif.get(v.id, {})
+				if v.has("cons") or w.get("etat", "") != "route" or w.F > w.cum[w.cum.size() - 1] - 3.0: continue
 			for i in n:
 				if v.has("cons"): rail.avancer(v, t / n)
 				else: _avancer(v, t / n)
-		riv.avancer(minf(t, 0.4))
+		if pa.conduit < 0: riv.avancer(minf(t, 0.4))
 	_dessiner(dt)
+
+## tu prends les commandes : la date s'arrete, les autres trains se garent, un quai t'attend partout
+func conduire(v: Dictionary) -> void:
+	pa.conduit = int(v.id)
+	rail.degager_voie(v)
+func rendre() -> void: pa.conduit = -1
+## quelques voyageurs t'attendent toujours : conduire rapporte un peu, contre ton temps
+func attendre(v: Dictionary, B: Dictionary) -> void:
+	if B.has("pax") and pa.conduit == int(v.id): B.pax = maxf(B.pax, roundf(cap_de(v) * hasard.randf_range(0.25, 0.6)))
 
 func creux(l: Dictionary) -> int:
 	var c = l.get("creux", 0)

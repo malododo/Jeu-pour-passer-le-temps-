@@ -84,9 +84,11 @@ func regler(v: int) -> void:
 	vitesse = v
 	change.emit()
 
+var conduit := -1          # le vehicule que tu conduis toi-meme
 func _process(dt: float) -> void:
 	if en_jeu and admin() and g.get("infini", true): g.argent = 999999999.0; g.emprunt = 0.0
-	if not en_jeu or vitesse == 0 or retenue: return
+	# aux commandes, la date ne bouge pas : tu prends ton temps, la compagnie t'attend
+	if not en_jeu or vitesse == 0 or retenue or conduit >= 0: return
 	g.frac += dt * vitesse / DUREE_MOIS
 	while g.frac >= 1.0:
 		g.frac -= 1.0

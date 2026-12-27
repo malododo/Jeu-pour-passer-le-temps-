@@ -1204,6 +1204,21 @@ func arrive(v: Dictionary, w: Dictionary) -> void:
 		var c := "%d:%d" % [int(w.vers), int(v.quai)]
 		for k in occ.keys(): if occ[k] == v.id and k != c: occ.erase(k)
 
+## les trains en route rentrent au depot le temps que tu conduises, et chaque gare de ta ligne garde un quai libre
+func degager_voie(v: Dictionary) -> void:
+	for t in pa.g.vehicules:
+		if t.id == v.id or not t.has("cons"): continue
+		if li.vif.get(t.id, {}).get("etat", "") == "route": _au_depot(t)
+	if not v.has("cons"): return
+	for i in li.ligne(v.ligne).get("arrets", []):
+		var g: Dictionary = li.arret(i)
+		if g.is_empty() or quai_libre(g, v.id) >= 0: continue
+		for t in pa.g.vehicules: if t.id != v.id and occ.get("%d:%d" % [int(g.id), int(g.n) - 1], -1) == t.id: _au_depot(t)
+func _au_depot(t: Dictionary) -> void:
+	li._cacher(t.id)
+	liberer(t)
+	li.vif[t.id] = {"etat": "depot", "t": 2.0, "sp": 0.0, "F": 0.0, "inf": infos(t.cons), "voies": [], "msg": "Attend un quai libre"}
+
 func avancer(v: Dictionary, dt: float) -> void:
 	if not li.vif.has(v.id): garer(v)
 	var w: Dictionary = li.vif[v.id]

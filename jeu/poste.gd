@@ -91,6 +91,7 @@ func monter(x: Dictionary) -> void:
 	jeu.vol = []
 	vit0 = jeu.partie.vitesse
 	jeu.partie.vitesse = 1
+	jeu.li.conduire(x)
 	lev = 0; dehors = false; pret = false; urg = 0; tete = Vector2.ZERO; av_l = Vector3.ZERO; acc = 0.0; primes = 0.0; notes = []
 	jeu.mode = "poste"
 	jeu.vue_int = true
@@ -110,6 +111,7 @@ func quitter() -> void:
 	v = {}
 	visible = false
 	jeu.partie.vitesse = maxi(1, vit0)
+	jeu.li.rendre()
 	if q.size(): jeu.cible = q[0]
 	jeu.dist = 260.0
 	jeu.carte()
@@ -220,6 +222,7 @@ func portes() -> void:
 		jeu.li.rail.arrive(v, W)
 	var garde: float = W.F
 	jeu.li._arrivee(v, W)
+	jeu.li.attendre(v, B)
 	W.F = garde
 	W.t = 3.0
 	var pas := portee() / 15.0
