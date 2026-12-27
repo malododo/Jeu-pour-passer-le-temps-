@@ -1,6 +1,10 @@
-# pentes.py src : aucune route ne monte a plus de 15 %. Les profils trop raides s'etalent sur les rues voisines, puis le sol et les tabliers suivent.
-import numpy as np,sys
-S=sys.argv[1];PM=.145;ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);RB=np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561);H=RB*.02
+# pentes.py src : aucune route ne monte a plus de 17 %. Les profils trop raides s'etalent sur les rues voisines, puis le sol et les tabliers suivent.
+import numpy as np,sys,subprocess
+if len(sys.argv)<3:S=sys.argv[1]
+if len(sys.argv)<3:
+    for k in range(3):subprocess.run([sys.executable,sys.argv[0],S,'une'],check=True)
+    sys.exit()
+S=sys.argv[1];PM=.165;ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);RB=np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561);H=RB*.02
 def sol(x,z):
     u,v=x/12.5,z/12.5;i=np.clip(u.astype(int),0,2559);j=np.clip(v.astype(int),0,1759);u=u-i;v=v-j
     return (H[j,i]*(1-u)+H[j,i+1]*u)*(1-v)+(H[j+1,i]*(1-u)+H[j+1,i+1]*u)*v
@@ -13,7 +17,7 @@ for r in ro:
 A=np.concatenate(A);L=np.maximum(np.hypot(X[A+1]-X[A],Z[A+1]-Z[A]),.05)
 Y=np.where(pose,sol(X,Z),pt[:,2])
 # le sol sous une rue est deja lisse par l'atelier : on regarde la moyenne avec les voisins
-for k in range(3):
+for k in range(6):
     s=Y.copy();c=np.ones(n)
     for a,b in((A,A+1),(A+1,A)):np.add.at(s,a,Y[b]);np.add.at(c,a,1)
     Y=np.where(pose,s/c,Y)
@@ -36,14 +40,18 @@ o1=raide(N);print('apres :',int(((o1>.18)&(L>2)).sum()),'le pire',round(float(o1
 # les tabliers
 t=ch&~pose;pt[t,2]=N[t]
 # le terrain : sous une rue posee, ou au-dessus d'un tablier devenu trop bas
-q=np.where(ch&~tun&(pose|(N<sol(X,Z)+.3)))[0];W=np.zeros(H.shape);V=np.zeros(H.shape);M=np.zeros(H.shape)
+base=de&~tun&(pose|(ch&(N<sol(X,Z)+.3)&(N>sol(X,Z)-12)));mk=np.zeros((500,300),bool)
+for i in np.where(ch&~tun)[0]:
+    a,b=int(X[i]/80),int(Z[i]/80);mk[max(0,a-1):a+2,max(0,b-1):b+2]=True
+q=np.where(base&mk[np.clip((X/80).astype(int),0,499),np.clip((Z/80).astype(int),0,299)])[0];W=np.zeros(H.shape);V=np.zeros(H.shape);M=np.zeros(H.shape)
 for i in q:
     ci,cj=X[i]/12.5,Z[i]/12.5;R=5
     i0,i1,j0,j1=max(0,int(ci)-R),min(2560,int(ci)+R+1),max(0,int(cj)-R),min(1760,int(cj)+R+1)
     gx,gz=np.meshgrid(np.arange(i0,i1+1),np.arange(j0,j1+1));d=np.hypot(gx-ci,gz-cj)*12.5
     pl=w[i]+13;f=np.clip(1-(d-pl)/42,0,1);f=f*f*(3-2*f);p=np.exp(-(d/11)**2)+1e-9
     cible=N[i]-(0 if pose[i] else .35);s=np.s_[j0:j1+1,i0:i1+1]
-    W[s]+=p*(f>0);V[s]+=p*(f>0)*cible;M[s]=np.maximum(M[s],f)
+    W[s]+=p*(f>0);V[s]+=p*(f>0)*cible
+    if ch[i]:M[s]=np.maximum(M[s],f)
 m=W>0;C=H.copy();C[m]=V[m]/W[m];H2=H*(1-M)+C*M
 # jamais de mer creusee ni comblee
 mer=H<.4;H2[mer]=H[mer];H2=np.where(m&~mer,np.maximum(H2,.6),H2)
