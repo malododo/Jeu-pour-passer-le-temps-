@@ -145,4 +145,5 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 		var vient: float = h / 12.0 * A * (0.3 + 0.7 * att) * 1.45 * li.ech_mois
 		gain += minf(vient, float(f.cap) * passages) * billet
 	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
+	if "--photos" in OS.get_cmdline_user_args(): print("  PREV L %d seg %d v %.1f tour %d s passages %.2f cap %d habitants %s billet %.1f cout %d" % [L, seg, sp, tour, passages, f.cap, H.map(func(h): return roundi(h)), billet, cout])
 	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0}

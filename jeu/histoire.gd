@@ -115,7 +115,7 @@ func but_proche() -> Array:
 			var q: Array = {1: [g.voyageurs, 400, "voyageurs"], 42: [g.voyageurs, 20000, "voyageurs"], 72: [g.voyageurs, 60000, "voyageurs"], 21: [g.vehicules.size(), 8, "véhicules"], 51: [g.vehicules.size(), 15, "véhicules"], 22: [nb_villes(), 8, "villes"], 32: [nb_villes(), 10, "villes"], 52: [nb_villes(), 15, "villes"], 71: [nb_villes(), 20, "villes"], 2: [g.lignes.size(), 2, "lignes"]}.get(c, [])
 			if q.size(): B.append(["Encore %s %s" % [preload("res://pieces.gd").nb(maxf(1.0, q[1] - q[0])), q[2] if q[1] - q[0] > 1 else String(q[2]).trim_suffix("s")], q[0] / float(q[1])])
 			else: B.append([pa.CHAPITRES[g.chapitre][4][i], 0.0])
-	for m in g.missions:
+	for m in g.get("missions", []):
 		if m.e != "on": continue
 		var a: float = li.vie.avancee(m)
 		if m.has("n"): B.append(["Encore %s %s" % [preload("res://pieces.gd").nb(maxf(1.0, m.n - m.fait)), "voyageurs" if m.t == "voyageurs" else "t à livrer"], a])
