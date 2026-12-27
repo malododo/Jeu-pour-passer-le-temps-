@@ -742,13 +742,22 @@ func _transports() -> void:
 		for i in 5: await get_tree().process_frame
 		await photo("ui-pourquoi-" + ("gain" if k.begins_with("c") else "passage"))
 	PZ.deplie = {}
+	# la derniere page d'un vehicule, et la salete a trois ages
+	var vx: Dictionary = g.vehicules[0]
+	print("VEHICULE ", vx.nom, " voyageurs ", vx.get("vo", 0), " km ", vx.get("km", 0.0), " record ", vx.get("me", []), " sale ", vx.get("sale", 0.0))
+	var gx: Dictionary = vx.duplicate(true)
+	jeu.li.adieu(gx)
+	jeu.panneaux._au_revoir("fiche_ligne")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-adieu")
 	for l_ in g.lignes: print("COMPTES ligne ", l_.nom, " gain ", roundf(l_.gain), " postes ", l_.get("cpt", {}))
 	for a_ in g.arrets.slice(0, 4):
 		var tr_: Array = jeu.li.mob[int(a_.id)].get("traj", [])
 		print("TRAJETS ", a_.nom, " : ", tr_.slice(0, 4).map(func(t): return "%s %.1f min (a pied %.1f)" % [jeu.li.arret(t[1]).nom, t[2], t[5]]))
 	jeu.cadre.fermer()
 	# les bus de pres, sur leur rue
-	for q in [["bus-1", 45.0, 0.0], ["bus-2", 120.0, 0.6], ["bus-3", 900.0, 0.0]]:
+	for q in [["bus-1", 45.0, 0.0], ["bus-sale", 30.0, 0.3], ["bus-2", 120.0, 0.6], ["bus-3", 900.0, 0.0]]:
+		g.vehicules[0].sale = 1.0 if q[0] == "bus-sale" else 0.0
 		for i in 600:
 			jeu.li._avancer(g.vehicules[0], 0.05)
 			if i > 150 and jeu.li.vif[g.vehicules[0].id].etat == "route": break

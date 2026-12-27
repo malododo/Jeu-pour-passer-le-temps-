@@ -274,7 +274,7 @@ func _au_revoir(suite: String) -> void:
 	var ans: int = maxi(1, int(e.fin) - int(e.an))
 	var K := [["En service", "%d an%s, depuis %d" % [ans, "s" if ans > 1 else "", int(e.an)]], ["Voyageurs", P.nb(e.vo)], ["Kilomètres", P.nb(e.km)]]
 	if e.me.size() > 2: K.append(["Son plus beau trajet", "%d voyageurs vers %s" % [int(e.me[0]), P.court(e.me[2])]])
-	cadre.montrer("adieu", "Adieu, " + String(e.nom), "", [P.photo(_im(e if not e.cons else {"v": e.v, "cons": true}), 200, 96), P.kv(K), P.bouton("Merci pour tout", func(): ouvrir(suite))])
+	cadre.montrer("adieu", "Adieu, " + String(e.nom), "", [P.photo(P.vignette(("v_" if e.cons else "b_") + String(e.v)), 200, 96), P.kv(K), P.bouton("Merci pour tout", func(): ouvrir(suite))])
 	actuel = "adieu"
 
 func fiche_arret() -> void:
@@ -291,7 +291,7 @@ func fiche_arret() -> void:
 	var dp: Array = Raisons.departs(jeu.li, a)
 	if dp.size():
 		var td := P.colonne([P.texte("Prochains départs", 11.5, 1, Color("ccd6cc"))], 4)
-		for q in dp: td.add_child(P.rangee([_pastille(q[3]), P.large(P.texte(q[1], 12.5, 1, P.C)), P.texte(q[2], 12.5, 1, Color("ffb49a") if q[4] else P.OR if q[0] < 0.1 else P.C)], 8))
+		for q in dp: td.add_child(P.rangee([_pastille(q[3]), P.large(P.texte(q[1], 12.5, 1, P.C)), P.texte(q[2], 12.5, 1, Color("ffb49a") if q[4] else P.G if q[0] < 0.1 else P.C)], 8))
 		var pt := PanelContainer.new()
 		pt.add_theme_stylebox_override("panel", P.boite(Color("16302a"), 10, P.N, 0, 0, [10, 7, 10, 9]))
 		pt.mouse_filter = Control.MOUSE_FILTER_IGNORE
