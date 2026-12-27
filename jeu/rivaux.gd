@@ -156,6 +156,13 @@ func part(a: Dictionary) -> float:
 	for o in d().get("arrets", []): if absf(o.x - a.x) < 160.0 and absf(o.z - a.z) < 160.0: n += 1
 	return 1.0 / (1.0 + 0.6 * n)
 
+## 1938 : les compagnies de chemin de fer disparaissent, les autocars prives restent
+func nationaliser() -> void:
+	for l in d().lignes.duplicate(): fermer(l)
+	d().liste = [
+		{"id": 11, "nom": "Autocars des Provinces", "couleur": "#c28a1e", "style": "agressif", "argent": 350000.0, "vivant": true, "suite": 3, "retour": 0},
+		{"id": 12, "nom": "Cars Azur et Montagne", "couleur": "#2f7fb8", "style": "prudent", "argent": 350000.0, "vivant": true, "suite": 4, "retour": 0}]
+
 func mois() -> void:
 	if d().is_empty(): return
 	var g: Dictionary = pa.g

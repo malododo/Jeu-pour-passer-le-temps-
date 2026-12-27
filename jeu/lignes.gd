@@ -16,6 +16,7 @@ var rail: Node3D
 var ind: Node3D
 var vie: Node
 var riv: Node3D
+var his: Node
 var re := Reseau.new()
 var sim := {}
 var fiches := {}
@@ -81,6 +82,12 @@ func _ready() -> void:
 	riv.li = self
 	riv.pa = pa
 	add_child(riv)
+	his = Node.new()
+	his.set_script(load("res://histoire.gd"))
+	his.jeu = jeu
+	his.li = self
+	his.pa = pa
+	add_child(his)
 	_poteau()
 
 ## cases d'eau navigables, de 16 m
@@ -803,7 +810,6 @@ func mois() -> void:
 			o.gain = 0.0
 		for v in sim.rveh:
 			if int(v.y) == pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg"): pa.notifier("Nouveau véhicule : " + v.n, "bon")
-	_objectifs()
 
 func _age(v: Dictionary) -> float: return 1.0 + maxf(0.0, (pa.an() - v.an) - vie.duree(v)) * 0.07
 
@@ -813,27 +819,6 @@ func servie(nom: String) -> bool:
 		for a in tous():
 			if a.servi and Vector2(a.x - villes[i].x, a.z - villes[i].z).length() < villes[i].Rs + 90.0: return true
 	return false
-
-func _objectifs() -> void:
-	if pa.g.mode != "histoire": return
-	var i: int = pa.g.chapitre
-	var f: Dictionary = pa.g.objectifs.get(str(i), {})
-	var c: Array = pa.CHAPITRES[i]
-	var T := []
-	match i:
-		0: T = [servie("Paris") and pa.g.lignes.size() > 0, pa.g.voyageurs >= 400, pa.g.lignes.size() >= 2]
-	for k in T.size():
-		if T[k] and not f.has(str(k)):
-			f[str(k)] = pa.g.mois
-			var p := roundf(15.0 + i * 45.0) * 1000.0
-			pa.gagner(p, "mis")
-			pa.notifier("%s : objectif atteint, + %s" % [c[4][k], P.eur(p)], "bon")
-	if f.size() >= 3 and not f.has("fin"):
-		f.fin = pa.g.mois
-		var p := 60000.0 + i * 140000.0
-		pa.gagner(p, "mis")
-		pa.notifier("Chapitre réussi : %s ! Prime de %s" % [c[1], P.eur(p)], "bon")
-	pa.g.objectifs[str(i)] = f
 
 ## --- liaison express : une ville, ou deux villes ---
 func _arrets_pour(t: Dictionary, cibles: Array, pris: Array) -> Array:

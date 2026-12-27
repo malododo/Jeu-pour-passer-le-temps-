@@ -39,6 +39,12 @@ func nouvelle(o: Dictionary) -> void:
 	g = vide()
 	for k in o: g[k] = o[k]
 	g.argent = [250000.0, 120000.0, 70000.0][int(g.diff)] + (20000.0 if g.comp == "libre" else 0.0)
+	if o.has("scen"):
+		var s: Array = o.scen
+		g.argent = s[4]
+		g.niveau = s[5]
+		g.xp = NIVEAUX[int(s[5]) - 1][1]
+		g.mois = (int(s[2]) - 1900) * 12
 	en_jeu = true
 	vitesse = 1
 	notifier("Bienvenue chez %s ! Commence par poser des arrêts et une ligne d’omnibus." % g.nom, "bon")

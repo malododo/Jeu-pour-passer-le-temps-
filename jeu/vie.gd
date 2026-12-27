@@ -41,7 +41,7 @@ func actif(t: String) -> bool: return pa.g.get("evenements", []).any(func(e): re
 
 ## --- effets ---
 func recette(a: Dictionary, fer: bool) -> float:
-	var m := 1.0
+	var m: float = li.his.recette()
 	var v: int = li.ville_en(a.x, a.z)
 	for e in pa.g.get("evenements", []):
 		if e.t == "crise": m *= 0.8
@@ -51,7 +51,7 @@ func recette(a: Dictionary, fer: bool) -> float:
 		elif e.t == "jo" and v == 0: m *= 1.4
 	return m
 func affluence(v: int) -> float:
-	var m := 1.0
+	var m: float = li.his.affluence(v)
 	for e in pa.g.get("evenements", []):
 		if e.get("ville", -2) == v: m *= {"expo": 2.0, "fete": 1.5, "pelerinage": 1.8}.get(e.t, 1.0)
 		if e.t == "bain" and v >= 0 and li.villes[v].reg == "azu": m *= 1.6
