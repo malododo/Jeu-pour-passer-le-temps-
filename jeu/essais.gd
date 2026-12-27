@@ -59,6 +59,9 @@ func _peser(lieu: String) -> void:
 		o.append("%s %d" % [k, t0 - t])
 		t0 = t
 	print("POIDS ", lieu, " : ", ", ".join(o), ", reste ", t0)
+	# tout revient comme avant la pesee
+	for k in G: for r in G[k]: RenderingServer.instance_set_visible(r, true)
+	jeu.soleil.shadow_enabled = true
 	jeu.set_process(true)
 
 ## un essai en morceaux : chaque machine n'en fait qu'une partie
@@ -253,6 +256,67 @@ func _transports() -> void:
 	jeu.panneaux.ouvrir("vehicules")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-vehicules2")
+	jeu.cadre.fermer()
+	await _carnets()
+
+## depots, gazette, voyageurs, carnet, carte postale et film
+func _carnets() -> void:
+	var li: Node3D = jeu.li
+	g_().argent = 5e6
+	var bilan := {}
+	for k in ["bus", "rail"]:
+		var bon := 0; var pire := 0
+		for i in li.villes.size():
+			var t0 := Time.get_ticks_msec()
+			if not li.dep.ici(li.villes[i].x, li.villes[i].z, k).has("non"): bon += 1
+			pire = maxi(pire, Time.get_ticks_msec() - t0)
+		bilan[k] = [bon, pire]
+	print("DEPOTS villes possibles, pire ms : ", bilan)
+	jeu.outils.prendre("depot")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-depot")
+	var n := 0
+	for q in [["Paris", "bus", 0], ["Lyon", "bus", 40], ["Nice", "bus", 70], ["Lyon", "rail", 20], ["Paris", "rail", 50], ["Nice", "rail", 90]]:
+		var v: Dictionary = li.villes[_iv(q[0])]
+		var mo: int = g_().mois
+		var d: Dictionary = li.dep.ici(v.x, v.z, q[1])
+		if d.has("non"): print("DEPOT ", q, " ", d.non); continue
+		g_().mois = q[2] * 12
+		li.dep.poser(d)
+		g_().mois = mo
+		jeu.cadre.fermer()
+		jeu.cible = Vector3(d.x, d.y, d.z)
+		jeu.dist = 95.0
+		jeu.lacet = 0.5 - d.ang
+		await attendre()
+		await photo("depot-%d" % n)
+		n += 1
+		if n == 1:
+			jeu.panneaux.depot = d
+			jeu.panneaux.ouvrir("fiche_depot")
+			for i in 5: await get_tree().process_frame
+			await photo("ui-fiche-depot")
+			jeu.cadre.fermer()
+	li.dep.reprendre()
+	_couler(14)
+	for k in ["gazette", "voyageurs", "carnet"]:
+		jeu.panneaux.ouvrir(k)
+		for i in 5: await get_tree().process_frame
+		await photo("ui-" + k)
+	li.car.fiche = "omni"
+	jeu.panneaux.ouvrir("carnet")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-carnet-fiche")
+	jeu.cadre.fermer()
+	jeu.voir(14000, 5200, 240.0)
+	await attendre()
+	await li.car.postale()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-postale")
+	jeu.cadre.fermer()
+	jeu.panneaux._carnet("Film")
+	for i in 20: await get_tree().process_frame
+	await photo("ui-film")
 	jeu.cadre.fermer()
 
 func _meilleur_fret() -> Array:
