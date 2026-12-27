@@ -1,0 +1,145 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/x86_64-linux-gnu/libthread_db.so.1".
+[Detaching after vfork from child process 3982]
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+LIGNES 324 villes : 31 sans ligne ["Provins", "Milly-la-Forêt", "Giverny", "Lyons-la-Forêt", "Cabourg", "Orange", "Cavaillon", "Moustiers-Sainte-Marie", "Sainte-Agnès", "Gourdon", "Valberg", "Auron", "Limonest", "Bezannes", "Bellême", "Brienne-le-Château", "Le Chambon-sur-Lignon", "Marvejols", "Les Vans", "L’Aigle"] ; 0 sans liaison [] ; 2 ms en moyenne, pire 61
+COIN Paris rayon 46 au point 31 sur 1519, murs autour 0 sur 49, dedans 0
+COIN Saint-Denis rayon 46 au point 2 sur 1273, murs autour 0 sur 49, dedans 0
+COIN Vernon rayon 48 au point 326 sur 329, murs autour 0 sur 49, dedans 0
+COIN Avignon rayon 36 au point 2 sur 120, murs autour 0 sur 49, dedans 0
+COIN Aix-en-Provence rayon 34 au point 123 sur 126, murs autour 7 sur 49, dedans 0
+COIN Troyes rayon 29 au point 169 sur 172, murs autour 0 sur 49, dedans 0
+COIN Saint-Étienne rayon 41 au point 2 sur 219, murs autour 0 sur 49, dedans 0
+COIN Ivry-sur-Seine rayon 31 au point 191 sur 194, murs autour 3 sur 49, dedans 0
+COIN Clamart rayon 41 au point 2 sur 45, murs autour 0 sur 49, dedans 0
+COIN Nanterre rayon 56 au point 2 sur 71, murs autour 0 sur 49, dedans 0
+COIN Choisy-le-Roi rayon 32 au point 2 sur 194, murs autour 3 sur 49, dedans 0
+COIN Drancy rayon 30 au point 2 sur 540, murs autour 5 sur 49, dedans 0
+COIN Château-Gombert rayon 25 au point 2 sur 75, murs autour 14 sur 49, dedans 0
+COIN La Trinité rayon 38 au point 3 sur 130, murs autour 0 sur 49, dedans 0
+COIN Saint-Isidore rayon 58 au point 253 sur 256, murs autour 0 sur 49, dedans 0
+COIN La Seyne-sur-Mer rayon 34 au point 387 sur 397, murs autour 0 sur 49, dedans 0
+RAIL 141 liaisons sur 153 ; 422 km, ponts 7.2 %, tunnels 9.0 % ; rayons [25, 29, 30, 30, 32, 33, 34, 36, 38, 40, 41, 45] ; 685 ms en moyenne, pire 6545 ; refus ["Toulon-La Ciotat : Des maisons bloquent le passage", "Fontainebleau-Nogent-sur-Marne : Pas de place pour sortir de la gare", "La Ciotat-Toulon : Des maisons bloquent le passage", "Allauch-Six-Fours : Pas de place pour sortir de la gare", "Aubagne-Le Revest : Des maisons bloquent le passage", "Gémenos-Château-Gombert : Des maisons bloquent le passage", "Sainte-Adresse-Harfleur : Pas de place pour sortir de la gare", "Harfleur-Sainte-Adresse : Pas de place pour sortir de la gare", "La Garde-Ollioules : Des maisons bloquent le passage", "Ollioules-La Garde : Pas de place pour sortir de la gare", "Le Revest-La Ciotat : Pas de place pour sortir de la gare", "Six-Fours-Allauch : Pas de place pour sortir de la gare"]
+LGV ["Paris", "Lyon"] true  rayon 81 vitesse moyenne 242 long 10248 prix 7077700 933 ms
+LGV ["Lyon", "Valence"] true  rayon 68 vitesse moyenne 228 long 6000 prix 5222000 2736 ms
+LGV ["Valence", "Marseille"] true  rayon 93 vitesse moyenne 243 long 4620 prix 4247100 1135 ms
+LGV ["Paris", "Le Mans"] true  rayon 92 vitesse moyenne 266 long 11268 prix 7068700 602 ms
+LGV ["Paris", "Reims"] true  rayon 61 vitesse moyenne 248 long 19440 prix 10671700 4454 ms
+LGV ["Marseille", "Nice"] false Virage trop serré pour un TGV : 54 m au lieu de 60. Éloigne la ligne des collines et des maisons rayon 0 vitesse moyenne 0 long 0 prix 0 3481 ms
+LGV ["Paris", "Tours"] true  rayon 99 vitesse moyenne 258 long 11304 prix 7223600 1234 ms
+LGV ["Lyon", "Marseille"] true  rayon 90 vitesse moyenne 236 long 8688 prix 6273300 749 ms
+RUMEUR 1900 route
+RUMEUR 1901 route
+TRAINS ["Paris", "Versailles"] Ligne 1 : 2 arrets, 1966 m, passage 1 min, voyageurs 3870, attendent 2980, bilan 6560, argent 49176031 ; deux ans : 135831 ; etats [["attend", "Attend une voie libre"], ["route", ""], ["route", ""]]
+RUMEUR 1900 route
+RUMEUR 1901 route
+TRAINS ["Nice", "Cannes"] Ligne 1 : 2 arrets, 3361 m, passage 2 min, voyageurs 2681, attendent 3000, bilan 79935, argent 48588877 ; deux ans : 238877 ; etats [["route", ""], ["route", ""], ["attend", "Attend un quai libre"]]
+FRET ["Forêt de Moret-sur-Loing", "Scierie de Milly-la-Forêt"] true 
+RUMEUR 1900 route
+RUMEUR 1901 route
+FRET deux ans Ligne 1 : 2 arrets, 3327 m, passage 7 min, voyageurs 0, attendent 580, bilan 37775, argent 49528466 tonnes 1080.0 argent 70566
+ESPACEMENT [[1.9, 1.9, 1.9], [1.3, 1.9, 2.0], [1.3, 2.0, 14.2], [1.3, 12.4, 14.2], [10.3, 12.5, 14.2], [8.6, 10.3, 12.5]] passage prevu 5.5
+  PREV L 2226 seg 247 v 3.3 tour 739 s passages 0.20 cap 42 habitants [4, 46, 20, 40, 37, 63, 24, 33, 54] billet 14.4 cout 600
+RUMEUR 1900 route
+PREVISION Paris : 5341 par an prevus, 5767 obtenus
+RENTABLE Paris Ligne 1 : 9 arrets, 2227 m, passage 8 min, voyageurs 764, attendent 720, bilan 5767, argent 121540
+  PREV L 2370 seg 263 v 3.3 tour 783 s passages 0.19 cap 42 habitants [123, 133, 61, 59, 127, 134, 186, 148, 76] billet 15.0 cout 600
+RUMEUR 1900 route
+PREVISION Nice : 5156 par an prevus, 10505 obtenus
+RENTABLE Nice Ligne 1 : 9 arrets, 2377 m, passage 9 min, voyageurs 936, attendent 720, bilan 10505, argent 115636
+  PREV L 2549 seg 283 v 3.3 tour 836 s passages 0.18 cap 42 habitants [30, 50, 39, 50, 37, 27, 46, 64, 37] billet 15.8 cout 600
+RUMEUR 1900 route
+PREVISION Lyon : 4953 par an prevus, 9669 obtenus
+RENTABLE Lyon Ligne 1 : 9 arrets, 2552 m, passage 9 min, voyageurs 846, attendent 659, bilan 9669, argent 128199
+  PREV L 354 seg 177 v 3.3 tour 260 s passages 0.58 cap 42 habitants [49, 65, 41] billet 12.6 cout 262
+RUMEUR 1900 route
+PREVISION Rambouillet : 6904 par an prevus, 6037 obtenus
+RENTABLE Rambouillet Ligne 1 : 3 arrets, 709 m, passage 7 min, voyageurs 621, attendent 106, bilan 6038, argent 116272
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 47 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+ERROR: 128 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+
+Thread 1 "godot" received signal SIGABRT, Aborted.
+0x00007ffff7cae20c in pthread_kill () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#0  0x00007ffff7cae20c in pthread_kill () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#1  0x00007ffff7c47c9e in raise () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#2  0x00007ffff7c288ec in abort () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#3  0x00007ffff7c29b92 in ?? () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#4  0x00007ffff7c9fd60 in __libc_fatal () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#5  0x00007ffff7fa3252 in ?? () from /usr/lib/x86_64-linux-gnu/libc_malloc_debug.so.0
+#6  0x00007ffff7fa5ea5 in free () from /usr/lib/x86_64-linux-gnu/libc_malloc_debug.so.0
+#7  0x0000000000976d82 in ?? ()
+#8  0x000000000454e1be in ?? ()
+#9  0x00000000047fa9bc in ?? ()
+#10 0x000000000484ee85 in ?? ()
+#11 0x00000000042a98bb in ?? ()
+#12 0x0000000004325d41 in ?? ()
+#13 0x000000000042ee65 in ?? ()
+#14 0x00007ffff7c2a8c1 in ?? () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#15 0x00007ffff7c2a9d8 in __libc_start_main () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#16 0x000000000046ca2a in ?? ()
+  Id   Target Id                                Frame 
+* 1    Thread 0x7ffff7eaa240 (LWP 3979) "godot" 0x00007ffff7cae20c in pthread_kill () from /usr/lib/x86_64-linux-gnu/libc.so.6
+  2    Thread 0x7ffff75ff6c0 (LWP 3984) "godot" 0x00007ffff7cb4852 in ?? () from /usr/lib/x86_64-linux-gnu/libc.so.6
+
+Thread 2 (Thread 0x7ffff75ff6c0 (LWP 3984) "godot"):
+#0  0x00007ffff7cb4852 in ?? () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#1  0x00007ffff7ca83bc in ?? () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#2  0x00007ffff7ca8797 in ?? () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#3  0x00007ffff7cab207 in pthread_cond_wait () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#4  0x000000000440ffe3 in ?? ()
+#5  0x0000000004332c55 in ?? ()
+#6  0x00000000050db243 in ?? ()
+#7  0x00007ffff7cabf2b in ?? () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#8  0x00007ffff7d3f65c in ?? () from /usr/lib/x86_64-linux-gnu/libc.so.6
+
+Thread 1 (Thread 0x7ffff7eaa240 (LWP 3979) "godot"):
+#0  0x00007ffff7cae20c in pthread_kill () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#1  0x00007ffff7c47c9e in raise () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#2  0x00007ffff7c288ec in abort () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#3  0x00007ffff7c29b92 in ?? () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#4  0x00007ffff7c9fd60 in __libc_fatal () from /usr/lib/x86_64-linux-gnu/libc.so.6
+#5  0x00007ffff7fa3252 in ?? () from /usr/lib/x86_64-linux-gnu/libc_malloc_debug.so.0
+#6  0x00007ffff7fa5ea5 in free () from /usr/lib/x86_64-linux-gnu/libc_malloc_debug.so.0
+#7  0x0000000000976d82 in ?? ()
+#8  0x000000000454e1be in ?? ()
+#9  0x00000000047fa9bc in ?? ()
+#10 0x000000000484ee85 in ?? ()
+#11 0x00000000042a98bb in ?? ()
