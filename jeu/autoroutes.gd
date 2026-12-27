@@ -8,10 +8,10 @@ const Rail := preload("res://rail.gd")
 const Trait := preload("res://gares.gd").Trait
 ## nom, villes reliees, annee d'ouverture
 const PLAN := [
-	["A8", "Fréjus", "Cannes", 1961], ["A8", "Cannes", "Nice", 1965], ["A1", "Paris", "Lille", 1967], ["A7", "Lyon", "Valence", 1968], ["A7", "Valence", "Avignon", 1969], ["A7", "Avignon", "Marseille", 1970],
-	["A13", "Paris", "Rouen", 1970], ["A6", "Paris", "Beaune", 1969], ["A6", "Beaune", "Lyon", 1970], ["A11", "Paris", "Chartres", 1972], ["A8", "Aix-en-Provence", "Fréjus", 1973], ["A10", "Paris", "Orléans", 1974],
-	["A43", "Lyon", "Chambéry", 1974], ["A48", "Lyon", "Grenoble", 1975], ["A4", "Paris", "Reims", 1976], ["A4", "Reims", "Metz", 1976], ["A13", "Rouen", "Caen", 1977], ["A41", "Chambéry", "Annecy", 1978],
-	["A36", "Beaune", "Besançon", 1980], ["A36", "Besançon", "Mulhouse", 1980], ["A8", "Nice", "Menton", 1980], ["A71", "Orléans", "Clermont-Ferrand", 1989], ["A31", "Dijon", "Nancy", 1989], ["A5", "Paris", "Troyes", 1993]]
+	["A8", "Fréjus", "Cannes", 1961], ["A8", "Cannes", "Nice", 1965], ["A1", "Paris", "Compiègne", 1965], ["A7", "Lyon", "Montélimar", 1968], ["A7", "Montélimar", "Avignon", 1969], ["A7", "Avignon", "Marseille", 1970],
+	["A13", "Paris", "Rouen", 1970], ["A6", "Paris", "Beaune", 1969], ["A9", "Nîmes", "Montpellier", 1968], ["A9", "Avignon", "Nîmes", 1969], ["A11", "Paris", "Chartres", 1972], ["A8", "Aix-en-Provence", "Fréjus", 1973], ["A10", "Paris", "Orléans", 1974],
+	["A43", "Lyon", "Chambéry", 1974], ["A48", "Lyon", "Grenoble", 1975], ["A4", "Paris", "Reims", 1976], ["A4", "Reims", "Bar-le-Duc", 1976], ["A13", "Rouen", "Caen", 1977],
+	["A36", "Beaune", "Besançon", 1980], ["A8", "Nice", "Menton", 1980], ["A71", "Orléans", "Clermont-Ferrand", 1989], ["A31", "Dijon", "Nancy", 1989], ["A5", "Paris", "Troyes", 1993]]
 const DEMI := 10.4         # du milieu au bord : deux voies, la bande d'arret, la glissiere
 const VOIES := [2.9, 6.5]  # le milieu de chaque voie
 var L := []                # {n, an, p (points), cu, long, o (noeuds), vu}
@@ -167,7 +167,7 @@ func _dessiner(q: Dictionary) -> void:
 			for u: float in [-DEMI, 0.0, DEMI]:
 				var m: Dictionary = jeu.monde.maison_en(p[i].x + c.x * u, p[i].z + c.z * u, 4.0)
 				if m.size(): M[m.id] = m
-		if i and H[i] < 0.6 and H[i - 1] < 0.6 and H[i] > -7.5 and H[i - 1] > -7.5:
+		if i and H[i] < 0.6 and H[i - 1] < 0.6 and maxf(H[i], H[i - 1]) > -7.5:
 			var d := _cote(p, i - 1)
 			for u: float in [-6.6, 0.0, 6.6]: C.append(Vector4(p[i - 1].x + d.x * u, p[i - 1].z + d.z * u, p[i].x + c.x * u, p[i].z + c.z * u))
 	var cle: String = "a" + q.de + q.a
@@ -200,7 +200,7 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 		for u: float in [-8.4, -1.15, 1.02, 8.27]: f.bande(a, b, ta, tb, [[u, 0.12], [u + 0.13, 0.12]], blanc)
 		if i % 2 == 0:
 			for u: float in [-4.77, 4.64]: f.bande(a, a.lerp(b, 0.42), ta, ta.lerp(tb, 0.42), [[u, 0.13], [u + 0.13, 0.13]], blanc)
-		if bas < -7.5: _tunnel(m, a, b, ta, tb, i, p); continue
+		if e < -7.5: _tunnel(m, a, b, ta, tb, i, p); continue
 		if e > 5.0 or li.rail.haut(a.x, a.z) < 0.8:
 			# un viaduc : caisson aux bords ronds, parapet, piles rondes
 			m.bande(a, b, ta, tb, [[-DEMI, 0.0], [-DEMI - 0.15, 0.85], [-DEMI - 0.45, 0.85], [-DEMI - 0.60, 0.0], [-DEMI - 0.45, -0.75], [-DEMI + 1.6, -1.05]], beton)
@@ -219,6 +219,19 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 			var A := a + ta * s * DEMI; var B := b + tb * s * DEMI
 			var c := a + ta * s * 14.5; var d := b + tb * s * 14.5
 			c.y = za + 0.05; d.y = zb + 0.05
+			# une tranchee : un mur de pierre droit, avec son couronnement rond, jusqu'au niveau de l'herbe
+			if maxf(za - a.y, zb - b.y) > 0.7:
+				var ha: float = maxf(za, a.y + 0.4) + 0.35; var hb: float = maxf(zb, b.y + 0.4) + 0.35
+				var P := []
+				for z in [[0.0, 0.0], [0.45, 1.0], [0.40, 1.03], [0.62, 1.06], [0.95, 1.03], [1.3, 0.90]]: P.append(z)
+				for j in P.size() - 1:
+					var q0 := a + ta * s * (DEMI + P[j][0]); var q1 := b + tb * s * (DEMI + P[j][0]); var q2 := b + tb * s * (DEMI + P[j + 1][0]); var q3 := a + ta * s * (DEMI + P[j + 1][0])
+					q0.y = lerpf(a.y, ha, P[j][1]) if P[j][1] <= 1.0 else ha + (P[j][1] - 1.0) * 4.0; q1.y = lerpf(b.y, hb, P[j][1]) if P[j][1] <= 1.0 else hb + (P[j][1] - 1.0) * 4.0
+					q3.y = lerpf(a.y, ha, P[j + 1][1]) if P[j + 1][1] <= 1.0 else ha + (P[j + 1][1] - 1.0) * 4.0; q2.y = lerpf(b.y, hb, P[j + 1][1]) if P[j + 1][1] <= 1.0 else hb + (P[j + 1][1] - 1.0) * 4.0
+					if s < 0: m.quad(q3, q2, q1, q0, mur if j == 0 else beton)
+					else: m.quad(q0, q1, q2, q3, mur if j == 0 else beton)
+				if i % 3 == 0: _pile(f, a + ta * s * (DEMI - 0.30) - Vector3(0, 0.2, 0), a.y + 0.80, 0.07, fer)
+				continue
 			if za < a.y - 1.0: c = a + ta * s * (DEMI + 1.4 * (a.y - za) + 2.0); c.y = za - 1.0
 			if zb < b.y - 1.0: d = b + tb * s * (DEMI + 1.4 * (b.y - zb) + 2.0); d.y = zb - 1.0
 			if s < 0: m.quad(c, d, B, A, k)
@@ -232,7 +245,7 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 		n.mesh = am; n.visibility_range_end = z[1]; n.extra_cull_margin = 4.0
 		add_child(n); q.o.append(n)
 	# un panneau bleu de temps en temps
-	if (i0 / 30) % 3 == 1 and not q.has("pont"): _panneau(q, p[i0 + 4], _cote(p, i0 + 4))
+	if (i0 / 30) % 3 == 1 and not q.has("pont"): _panneau(q, p[mini(i0 + 4, p.size() - 2)], _cote(p, mini(i0 + 4, p.size() - 2)))
 func _sur_route(c: Vector3) -> bool:
 	var r: Dictionary = li.re.accrocher(c.x, c.z, 9.0)
 	return r.size() > 0 and r.d < li.re.largeur(r.e) + 2.2
@@ -253,11 +266,20 @@ func _tunnel(m, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, i: int, p: Pac
 	for z in [[i - 1, a, ta, -1.0], [i + 2, b, tb, 1.0]]:
 		if z[0] < 0 or z[0] >= p.size() or p[z[0]].y - li.rail.haut(p[z[0]].x, p[z[0]].z) < -7.5: continue
 		var c: Vector3 = z[1]; var t: Vector3 = z[2]; var av: Vector3 = Vector3(t.z, 0, -t.x) * z[3] * -1.0
+		# le mur du fond monte jusqu'a l'herbe, coins arrondis ; l'arc de l'entree est souligne d'une couronne
+		var ht: float = maxf(9.0, maxf(li.rail.haut(c.x, c.z), maxf(li.rail.haut(c.x + t.x * 10.0, c.z + t.z * 10.0), li.rail.haut(c.x - t.x * 10.0, c.z - t.z * 10.0))) - c.y + 1.0)
 		for j in 12:
 			var u: Array = P[j]; var w: Array = P[j + 1]
+			var B2 := []
+			for g in [j, j + 1]:
+				var a_ := PI * g / 12.0
+				B2.append([clampf(cos(a_) * 1.7, -1.0, 1.0) * (DEMI + 1.6), minf(1.0, sin(a_) * 1.5) * ht * (1.0 - 0.06 * absf(cos(a_)))])
 			var A: Vector3 = c + t * u[0] + Vector3(0, u[1], 0); var B: Vector3 = c + t * w[0] + Vector3(0, w[1], 0)
-			var C: Vector3 = c + t * w[0] * 1.32 + Vector3(0, w[1] * 1.42 + 0.6, 0); var D: Vector3 = c + t * u[0] * 1.32 + Vector3(0, u[1] * 1.42 + 0.6, 0)
-			m.quad(A, B, C, D, _c("d8cfba")); m.quad(D, C, B, A, _c("d8cfba"))
+			var C: Vector3 = c + t * B2[1][0] + Vector3(0, B2[1][1], 0); var D: Vector3 = c + t * B2[0][0] + Vector3(0, B2[0][1], 0)
+			m.quad(A, B, C, D, _c("c2b69c")); m.quad(D, C, B, A, _c("c2b69c"))
+			var o := av * 0.35
+			var C2: Vector3 = c + t * w[0] * 1.13 + Vector3(0, w[1] * 1.13 + 0.1, 0) + o; var D2: Vector3 = c + t * u[0] * 1.13 + Vector3(0, u[1] * 1.13 + 0.1, 0) + o
+			for y in [[A + o, B + o, C2, D2], [A, B, B + o, A + o], [D2, C2, C2 - o, D2 - o]]: m.quad(y[0], y[1], y[2], y[3], _c("e6dcc4")); m.quad(y[3], y[2], y[1], y[0], _c("e6dcc4"))
 func _panneau(q: Dictionary, o: Vector3, t: Vector3) -> void:
 	var tr := Trait.new()
 	var d := Vector3(t.z, 0, -t.x)
