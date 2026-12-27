@@ -61,6 +61,10 @@ func _peser(lieu: String) -> void:
 	print("POIDS ", lieu, " : ", ", ".join(o), ", reste ", t0)
 	jeu.set_process(true)
 
+## un essai en morceaux : chaque machine n'en fait qu'une partie
+var suite := "tout"
+func est(n: String) -> bool: return suite == "tout" or suite == n
+
 func _interface() -> void:
 	# chaque ecran de l'interface, a la taille du Xiaomi 15
 	DisplayServer.window_set_size(Vector2i(2576, 1158))
@@ -69,15 +73,25 @@ func _interface() -> void:
 	print("INTERFACE ", jeu.accueil.size)
 	var vues := [["ui-accueil", func(): pass], ["ui-nouvelle", func(): jeu.panneaux.nouvelle()], ["ui-scenarios", func(): jeu.panneaux.scenarios()], ["ui-reglages", func(): jeu.panneaux.reglages()]]
 	for q in vues:
+		if not est("ui"): break
 		q[1].call()
 		for i in 5: await get_tree().process_frame
 		await photo(q[0])
 		jeu.cadre.fermer()
 	jeu.commencer({"comp": "plm", "nom": "Compagnie du Sud", "couleur": "#2f8a4a", "mode": "histoire", "diff": 1})
 	await attendre()
-	await photo("ui-chapitre")
+	if est("ui"): await photo("ui-chapitre")
 	jeu.cadre.fermer()
 	for i in 5: await get_tree().process_frame
+	if est("ui"): await _ecrans()
+	if est("ui"): await _transports()
+	if est("trains"): await _trains()
+	if est("vie"): await _vie()
+	jeu.regler_taille(0)
+	DisplayServer.window_set_size(Vector2i(1200, 540))
+	for i in 4: await get_tree().process_frame
+
+func _ecrans() -> void:
 	await photo("ui-jeu")
 	for k in ["construire", "lignes", "vehicules", "histoire", "missions", "compagnie", "carte", "notifications", "reglages"]:
 		jeu.panneaux.ouvrir(k)
@@ -102,8 +116,12 @@ func _interface() -> void:
 	for i in 5: await get_tree().process_frame
 	await photo("ui-ville")
 	jeu.cadre.fermer()
-	await _transports()
-	await _trains()
+
+func _vie() -> void:
+	if suite == "vie":
+		var pe: Dictionary = jeu.li.plan_express(_iv("Paris"), _iv("Paris"))
+		jeu.li.construire_express(pe)
+		g_().argent = 5e6
 	# deux ans de vie : missions, evenements, trophees
 	_couler(24)
 	print("RIVAUX ", jeu.li.riv.d().liste.map(func(R): return [R.nom, roundi(R.argent), R.vivant]), " lignes ", jeu.li.riv.d().lignes.map(func(l): return l.nom), " bus ", jeu.li.riv.d().bus.size())
@@ -151,9 +169,6 @@ func _interface() -> void:
 	jeu.continuer()
 	var b := [jeu.partie.date(), roundi(jeu.partie.g.argent), jeu.partie.g.nom]
 	print("SAUVEGARDE ", "identique" if a == b else "DIFFERENTE", " ", a, " ", b)
-	jeu.regler_taille(0)
-	DisplayServer.window_set_size(Vector2i(1200, 540))
-	for i in 4: await get_tree().process_frame
 
 func g0_() -> Dictionary: return jeu.partie.g
 func g_() -> Dictionary: return jeu.partie.g
@@ -455,6 +470,7 @@ func _reseau() -> void:
 
 func _ready() -> void:
 	await get_tree().process_frame
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--suite="): suite = a.substr(8)
 	if DisplayServer.get_name() != "headless" and not "--villes" in OS.get_cmdline_user_args(): await _interface()
 	else:
 		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre"})
@@ -467,8 +483,12 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if DisplayServer.get_name() == "headless":
-		await _reseau()
-		await _controles()
+		if est("lignes"): await _reseau()
+		if est("robot"): await _controles()
+		get_tree().quit()
+		return
+	if not est("vues"):
+		print("FIN DES ESSAIS")
 		get_tree().quit()
 		return
 	await vue("01-france", 16400, 11200, 21000)

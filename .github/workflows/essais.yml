@@ -1,0 +1,138 @@
+name: Essai en morceaux
+on:
+  push:
+    branches: [godot-essai]
+permissions:
+  contents: write
+env:
+  GV: 4.5.1
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'villes') && '["ui","trains","vie","vues","robot","lignes","villes0","villes1","villes2","decor"]' || '["ui","trains","vie","vues","robot","lignes"]') }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '17'}
+      - name: Godot
+        uses: actions/cache@v4
+        id: cg
+        with: {path: ~/gd, key: "godot-4.5.1"}
+      - name: Télécharger Godot
+        if: steps.cg.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/gd && cd ~/gd
+          U=https://github.com/godotengine/godot/releases/download/$GV-stable
+          curl -sfLO $U/Godot_v$GV-stable_linux.x86_64.zip && unzip -q Godot*.zip && rm Godot*.zip
+          curl -sfLO $U/Godot_v$GV-stable_export_templates.tpz && unzip -q -j *.tpz 'templates/android_*' 'templates/version.txt' -d tpl && rm *.tpz
+      - name: Outils
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot /tmp/photos
+          ln -s ~/gd/tpl ~/.local/share/godot/export_templates/$GV.stable
+          ln -s ~/gd/Godot_v$GV-stable_linux.x86_64 /tmp/godot
+          cat > ~/.config/godot/editor_settings-4.5.tres <<F
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$HOME/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          F
+          keytool -genkeypair -keystore ~/debug.keystore -alias androiddebugkey -storepass android -keypass android -dname CN=essai -keyalg RSA -validity 9999 2>/dev/null
+      - name: Vérifier les scripts
+        run: |
+          mkdir -p jeu/donnees; E=0
+          for s in pieces cadre partie accueil barre reseau sons temps vie histoire rivaux industries rail lignes outils panneaux monde trafic auto ecran essais principal demarrage recherche; do timeout 60 /tmp/godot --headless --path jeu --check-only --script res://$s.gd >> /tmp/photos/scripts.txt 2>&1 || E=1; done
+          cat /tmp/photos/scripts.txt; if grep -q "SCRIPT ERROR" /tmp/photos/scripts.txt; then E=1; fi; exit $E
+      - name: France deja fabriquee ?
+        uses: actions/cache/restore@v4
+        id: cf
+        with:
+          path: france
+          key: "france-${{ hashFiles('atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+      - name: Villes deja fabriquees ?
+        uses: actions/cache/restore@v4
+        with:
+          path: villes
+          key: "villes-${{ hashFiles('atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+      - name: Lointain deja fabrique ?
+        uses: actions/cache/restore@v4
+        with:
+          path: loin
+          key: "loin-${{ hashFiles('atelier/loin.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin') }}"
+      - name: Fabriquer la France
+        run: |
+          set -o pipefail
+          mkdir -p src france jeu/donnees && tar xJf donnees/source.tar.xz -C src
+          if [ ! -f france/france.mp4 ]; then
+            cp donnees/modeles/{couleur.bin,pres.bin,monuments.bin} france/
+            gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm
+            /tmp/cuire src france 24050 18620 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
+          fi
+          cp france/* jeu/donnees/; rm jeu/donnees/couleur.bin
+          if [ ! -f loin/loin.mp4 ]; then gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/loin atelier/loin.c -lz -lm
+          mkdir -p loin; cp donnees/modeles/{couleur.bin,pres.bin,monuments.bin} loin/; /tmp/loin src loin 24050 18620 2300 3 5 2>&1 | tee -a /tmp/photos/atelier.txt; fi
+          cp loin/loin.mp4 loin/loin.bin jeu/donnees/
+          # toutes les villes : sol detaille, immeubles et monuments
+          if [ ! -f villes/villes.mp4 ]; then
+            mkdir -p villes; cp donnees/modeles/couleur.bin donnees/tout/{pres.bin,monuments.bin} villes/
+            gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/villes atelier/villes.c -lz -lm
+            /tmp/villes src villes 16384 12288 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
+          fi
+          pip install -q numpy; python3 atelier/couper.py villes jeu/donnees donnees/modeles/deco.idx
+          # decor d'origine de toutes les villes, repris par le travail « Decor »
+          mkdir -p decor; cd decor; U=https://github.com/${{ github.repository }}/releases/download/essai-godot; curl -sfLO $U/decor-index.tar; tar xf decor-index.tar; N=$(python3 -c "import numpy as np;print(np.fromfile('deco.idx','<i4').reshape(-1,11)[:,10].max())")
+          for i in $(seq 0 $N); do curl -sfL $U/decor-brut-$i.mp4 -o ../jeu/donnees/deco-$i.mp4; done; cp deco.idx formes.mp4 formes.json objets.idx objets.mp4 ../jeu/donnees/; cd ..; ls -la jeu/donnees/deco*
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,terrain.bin,cout.bin,eau.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4
+          python3 atelier/vignettes.py donnees/vig jeu/donnees
+          # circulation et carrefours calcules sur les memes rues
+          cp villes/ignore.bin jeu/donnees/trafic.bin; python3 atelier/croix.py villes/ignore.bin jeu/donnees/croix.bin | tee -a /tmp/photos/atelier.txt
+          echo ${{ github.run_number }} > jeu/numero.txt
+          (cd jeu/donnees; python3 -c "
+          import hashlib,json
+          print(json.dumps({n:hashlib.sha256(open(n,'rb').read()).hexdigest() for n in sorted(__import__('glob').glob('*.mp4'))}))" > /tmp/e.json; cat /tmp/e.json; mv /tmp/e.json empreintes.json)
+          ls -la jeu/donnees | tee -a /tmp/photos/atelier.txt
+      - name: France gardee
+        continue-on-error: true
+        if: matrix.suite == 'ui'
+        uses: actions/cache/save@v4
+        with:
+          path: france
+          key: "france-${{ hashFiles('atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+      - name: Villes gardees
+        continue-on-error: true
+        if: matrix.suite == 'ui'
+        uses: actions/cache/save@v4
+        with:
+          path: villes
+          key: "villes-${{ hashFiles('atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+      - name: Lointain garde
+        continue-on-error: true
+        if: matrix.suite == 'ui'
+        uses: actions/cache/save@v4
+        with:
+          path: loin
+          key: "loin-${{ hashFiles('atelier/loin.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin') }}"
+      - name: Préparer
+        run: timeout 600 /tmp/godot --headless --path jeu --import 2>&1 | tee /tmp/photos/import.txt | tail -40
+      - name: Essai
+        run: |
+          S=${{ matrix.suite }}; A="--photos --suite=$S"
+          case $S in villes?) A="--photos --villes --part=${S#villes}/3";; decor) A="--photos --villes --decor";; esac
+          case $S in
+            robot|lignes|villes?) timeout 1500 /tmp/godot --headless --fixed-fps 60 --path jeu -- $A > /tmp/j.txt 2>&1 || echo "SORTIE $?" >> /tmp/j.txt;;
+            *) timeout 1500 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- $A > /tmp/j.txt 2>&1 || echo "SORTIE $?" >> /tmp/j.txt;;
+          esac
+          grep -v "Leaked instance\|~Dependency\|^PHOTO" /tmp/j.txt | head -c 600000 > /tmp/photos/$S.txt; grep "^PHOTO" /tmp/j.txt > /tmp/photos/$S-photos.txt || true; tail -30 /tmp/photos/$S.txt
+      - name: Renvoyer
+        if: always()
+        run: |
+          rm -rf /tmp/ph; cp -r /tmp/photos /tmp/ph; cd /tmp/ph; git init -q -b x; git config user.name ci; git config user.email ci@users.noreply.github.com
+          echo "${{ github.run_number }} ${{ github.sha }}" > numero.txt; git add -A; git commit -qm "essai ${{ github.run_number }}"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} x:godot-ph-${{ matrix.suite }}

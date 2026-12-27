@@ -1,7 +1,7 @@
 name: Essai Godot
 on:
   push:
-    branches: [godot, godot-lot, godot-lot2, godot-lot3]
+    branches: [godot]
 permissions:
   contents: write
 env:
