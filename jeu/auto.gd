@@ -122,11 +122,8 @@ func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 		add_child(w)
 		roues.append(w)
 	fiche["lon"] = ab.size.x * 0.5 + 0.1
-<<<<<<< HEAD
 	_caractere()
-=======
 	demi = Vector2(ab.size.z * 0.5, ab.size.x * 0.5)
->>>>>>> godot-lot3
 
 ## phares et clignotants
 var phares := false

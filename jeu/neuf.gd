@@ -8,6 +8,7 @@ const L := [
 	["tunnels", "Sous terre et plus longs", "Des gares souterraines avec leur bouche d’entrée, et des quais de 120 à 400 m que tu peux agrandir."],
 	["marche", "Ponts et passages à niveau", "Quinze ponts selon l’époque, des barrières de 1900 à aujourd’hui, une 2e ou une 3e voie où tu veux."],
 	["boutiques", "Fais passer la voie", "Le tracé est vert ou rouge. Touche la carte pour le faire passer ailleurs, sous un monument s’il le faut."],
+	["cabines", "Le train express malin", "Une liaison express reprend les voies déjà posées et ne construit que le bout manquant. Les trains modernes ont une cabine à chaque bout."],
 	["lieux", "Funiculaires et horaires", "Montmartre arrive au pied de la basilique. Chaque ligne a ses horaires : cadence, nuit et prochains départs."],
 ]
 
