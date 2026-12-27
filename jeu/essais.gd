@@ -1397,7 +1397,7 @@ func _ready() -> void:
 		print("FIN DES ESSAIS")
 		get_tree().quit()
 		return
-	if suite.begins_with("retours"):
+	if suite.begins_with("retours") or suite == "boutons":
 		# chaque part prepare sa propre partie en monde libre
 		if suite != "retours":
 			await jeu.admin.nouveau()
@@ -1411,6 +1411,8 @@ func _ready() -> void:
 			"retours2":
 				await _cabines()
 				await _tunnels()
+			"boutons":
+				await _boutons()
 			"retours3":
 				await _articules()
 				await _epoques()
@@ -2387,6 +2389,41 @@ func _epoques() -> void:
 		print("EPOQUE ", y, " lampes ", jeu.monde.lampe_de.values().count(0), " / ", jeu.monde.lampe_de.values().count(1), " / ", jeu.monde.lampe_de.values().count(2))
 		jeu.carte()
 		for i in 20: await get_tree().process_frame
+
+## les boutons a icones : train a quai puis en route, bus a l'arret puis en route, auto
+func _boutons() -> void:
+	jeu.continuer(4)
+	jeu.admin.aller("Nice")
+	for i in 30: await get_tree().process_frame
+	jeu.partie.g.meteo = "clair"
+	jeu.temps.heure = 0.45
+	for q in [["tgv", true], ["pacific", true], ["cristalis", false]]:
+		await jeu.admin.essayer(q[0], q[1])
+		for i in 700: await get_tree().process_frame
+		jeu.partie.vitesse = 1
+		await photo("bou-%s-quai" % q[0])
+		if jeu.mode == "poste":
+			var po: Node = jeu.poste
+			for i in 400:
+				if po.w().get("etat", "") == "route": break
+				if i % 40 == 0: po.portes()
+				await get_tree().process_frame
+			po.lev = 3
+			for i in 200: await get_tree().process_frame
+			print("BOUTONS ", q[0], " etat ", po.w().get("etat", ""), " ", po.w().get("msg", ""), " ", roundi(po.vitesse() * 3.6), " km/h zones ", po.zones.keys())
+			await photo("bou-%s-route" % q[0])
+			po.quitter()
+		else:
+			jeu.bus.portes()
+			for i in 260: await get_tree().process_frame
+			await photo("bou-%s-ouvert" % q[0])
+			jeu.bus.portes()
+			for i in 90: jeu.auto.gaz = 1.0; await get_tree().physics_frame
+			print("BOUTONS ", q[0], " etat ", jeu.bus.etat, " zones ", jeu.ui.zones.keys())
+			await photo("bou-%s-route" % q[0])
+			jeu.carte()
+		for i in 10: await get_tree().process_frame
+	jeu.accueillir()
 
 func _cabines() -> void:
 	jeu.continuer(4)

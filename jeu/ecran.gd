@@ -435,10 +435,10 @@ func _pedale(_id: String, r: Rect2, c: Color, t: String, f: float) -> void:
 	_boite(Rect2(r.position + Vector2(0, 4), r.size), ENCRE, 13)
 	r.position.y += f * 5.0
 	_boite(r, c.darkened(snappedf(f, 0.25) * 0.22), 13, ENCRE, 2)
-	var n := int((r.size.y - 36) / 15)
+	var n := int((r.size.y - 44) / 15)
 	for i in n:
 		_boite2(Rect2(r.position.x + 11, r.position.y + 11 + i * 15, r.size.x - 22, 6), Color(1, 1, 1, 0.32))
-	_txt(Vector2(r.get_center().x, r.end.y - 14), t, 13, CREME, true)
+	Icones.dessiner(self, "frein" if t == "Frein" else "gaz", Vector2(r.get_center().x, r.end.y - 18), minf(1.0, r.size.x / 82.0), CREME)
 
 func _boite2(r: Rect2, c: Color) -> void:
 	if not styles.has(c):

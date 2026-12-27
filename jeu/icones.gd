@@ -54,3 +54,10 @@ static func dessiner(ci: CanvasItem, nom: String, c: Vector2, s: float, k: Color
 		"remettre":
 			ci.draw_arc(c, 8 * s, -PI * 0.35, PI * 1.35, 26, k, e, true)
 			ci.draw_colored_polygon(PackedVector2Array([p.call(0.5, -11.5), p.call(9.5, -8.5), p.call(3.2, -2)]), k)
+		"frein":
+			# le disque et ses machoires, comme le voyant d'une auto
+			ci.draw_arc(c, 6.2 * s, 0, TAU, 32, k, e, true)
+			ci.draw_arc(c, 10.4 * s, PI * 0.72, PI * 1.28, 12, k, e, true); ci.draw_arc(c, 10.4 * s, -PI * 0.28, PI * 0.28, 12, k, e, true)
+			ci.draw_circle(c, 1.9 * s, k, true, -1, true)
+		"gaz":
+			for y: float in [-4.0, 3.5]: trait_(ci, [p.call(-6.5, y + 3), p.call(0, y - 3.5), p.call(6.5, y + 3)], k, e * 1.25)
