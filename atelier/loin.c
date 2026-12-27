@@ -33,7 +33,25 @@ static int noeud(f x,f z){int a=lroundf(x*4),b=lroundf(z*4);for(int da=-1;da<=1;
 static void ajT(P*p,int n,int rg){if(n<2)return;if(NT==CT){CT=CT?CT*2:4096;TR=realloc(TR,CT*sizeof(T));}TR[NT].p=malloc(n*sizeof(P));memcpy(TR[NT].p,p,n*sizeof(P));TR[NT].n=n;TR[NT++].rg=rg;}
 static void coupe(P*p,int*n,f L){/* raccourcit la fin */while(*n>1&&L>0){f d=hypotf(p[*n-1].x-p[*n-2].x,p[*n-1].z-p[*n-2].z);if(d>L){f t=L/d;P*a=&p[*n-1],*b=&p[*n-2];a->x+=(b->x-a->x)*t;a->z+=(b->z-a->z)*t;return;}L-=d;(*n)--;}}
 static void retourne(P*p,int n){for(int i=0;i<n/2;i++){P q=p[i];p[i]=p[n-1-i];p[n-1-i]=q;}}
-static void routes(void){long a,b;f*R=lis("routes",&a),*Q=lis("points",&b);int nr=a/32;HA=malloc((HM+400000)*4);memset(HA,-1,(HM+400000)*4);NO=calloc(300000,sizeof(Nd));DK=calloc(4000,sizeof(D));P*t=malloc(200000*sizeof(P));
+/* vue de loin, on ne garde que les grandes routes : quand l'une d'elles s'arrete dans une ville ou un village,
+   la rue qui la relie a la suivante est gardee aussi. Aucune route ne reste coupee. */
+static int*UF;static int rac(int a){while(UF[a]!=a)a=UF[a]=UF[UF[a]];return a;}
+static void continues(f*R,f*Q,int nr){int*en=malloc(nr*8),*G0=calloc(300002,4),*G1=malloc(nr*8);u8*gr=calloc(300000,1);
+ for(int i=0;i<nr;i++){f*r=R+i*8;f*p=Q+(int)r[0]*3,*q=Q+((int)r[0]+(int)r[1]-1)*3;en[i*2]=noeud(p[0]*.3f,p[1]*.3f);en[i*2+1]=noeud(q[0]*.3f,q[1]*.3f);G0[en[i*2]]++;G0[en[i*2+1]]++;}
+ for(int k=0;k<NN;k++)G0[k+1]+=G0[k];for(int i=0;i<nr*2;i++)G1[--G0[en[i]]]=i;
+ f*lo=calloc(nr,4);for(int i=0;i<nr;i++){f*r=R+i*8;for(int k=1;k<(int)r[1];k++){f*p=Q+((int)r[0]+k)*3;lo[i]+=hypotf(p[0]-p[-3],p[1]-p[-2]);}}
+ for(int i=0;i<nr*2;i++)if(R[i/2*8+4]>=5&&gr[en[i]]<2)gr[en[i]]++;
+ f*di=malloc(NN*4);int*pr=malloc(NN*4),*vu=malloc(NN*4),*tas=malloc(nr*8);for(int k=0;k<NN;k++)di[k]=1e9f;int bouts=0,relie=0,seul=0;
+ UF=malloc(NN*4);for(int k=0;k<NN;k++)UF[k]=k;for(int i=0;i<nr;i++)if(R[i*8+4]>=5)UF[rac(en[i*2])]=rac(en[i*2+1]);
+ /* d'abord vers un autre morceau du reseau, ensuite au plus court */
+ for(int tour=0;tour<2;tour++)for(int s=0;s<NN;s++){if(gr[s]!=1)continue;bouts+=!tour;int nv=0,nt=0,fin=-1;di[s]=0;pr[s]=-1;vu[nv++]=s;tas[nt++]=s;
+  while(nt){int b=0;for(int k=1;k<nt;k++)if(di[tas[k]]<di[tas[b]])b=k;int n=tas[b];tas[b]=tas[--nt];if(n!=s&&gr[n]&&(tour||rac(n)!=rac(s))){fin=n;break;}if(di[n]>(tour?700:6000))break;
+   for(int k=G0[n];k<G0[n+1];k++){int i=G1[k]/2,m=en[G1[k]^1];f c=di[n]+lo[i]*(R[i*8+4]==3?1.25f:1);if(R[i*8+4]>=5||c>=di[m])continue;if(di[m]>1e8f)vu[nv++]=m;int la=0;for(int q=0;q<nt;q++)if(tas[q]==m)la=1;di[m]=c;pr[m]=G1[k]^1;if(!la)tas[nt++]=m;}}
+  if(fin>=0){relie++;for(int n=fin;pr[n]>=0;){int i=pr[n]/2;R[i*8+4]=5;gr[n]=2;n=en[pr[n]^1];}gr[s]=2;UF[rac(s)]=rac(fin);}else seul+=tour;
+  for(int k=0;k<nv;k++)di[vu[k]]=1e9f;}
+ fprintf(stderr,"grandes routes : %d bouts, %d relies, %d vrais culs-de-sac\n",bouts,relie,seul);
+ NN=0;memset(HA,-1,(HM+400000)*4);free(en);free(G0);free(G1);free(gr);free(lo);free(di);free(pr);free(vu);free(tas);}
+static void routes(void){long a,b;f*R=lis("routes",&a),*Q=lis("points",&b);int nr=a/32;HA=malloc((HM+400000)*4);memset(HA,-1,(HM+400000)*4);NO=calloc(300000,sizeof(Nd));continues(R,Q,nr);DK=calloc(4000,sizeof(D));P*t=malloc(200000*sizeof(P));
  for(int i=0;i<nr;i++){f*r=R+i*8;int o=r[0],n=r[1],rg=r[4],m=0,dk=-1;f w=r[2],s=r[3]>w+.1f?r[3]:w-1;P*q=t;
   for(int k=0;k<=n;k++){int d=k<n&&Q[(o+k)*3+2]>-900;P c;if(k<n)c=(P){Q[(o+k)*3],Q[(o+k)*3+1],d?Q[(o+k)*3+2]:-999,w,s,rg};
    if(dk==-1)dk=k<n?d:0;
@@ -154,7 +172,7 @@ static int murOk(f x,f z,f y,f ox,f oz,int moi){
  /* pas de vide derriere : pas de muret */{f d,ss,yg;sol(x+ox*1.7f,z+oz*1.7f,&d,&ss,&yg);if(y-yg<.7f)return 0;}
  /* ni la chaussee d'un autre pont */for(int j=0;j<ND;j++){D*o=&DK[j];if(j==moi||o->tun||o->n<2)continue;P*m=&o->p[o->n/2];if(fabsf(m->x-x)>400||fabsf(m->z-z)>400)continue;for(int k=0;k+1<o->n;k++){P*A=&o->p[k],*B=&o->p[k+1];f dx=B->x-A->x,dz=B->z-A->z,l2=dx*dx+dz*dz,px=x-A->x,pz=z-A->z,e=l2>0?cl((px*dx+pz*dz)/l2,0,1):0;if(fabsf(A->y-y)<2.5f&&hypotf(px-dx*e,pz-dz*e)<o->w+.12f)return 0;}}
  int gi=cl(x/GC,0,GX-1),gj=cl(z/GC,0,GZ-1);for(u32 u=GS[gj*GX+gi];u<GS[gj*GX+gi+1];u++){Sg*g=&SG[GI[u]];f px=x-g->ax,pz=z-g->az,e=g->l2>0?cl((px*g->dx+pz*g->dz)/g->l2,0,1):0;if(fabsf(g->ay+g->dy*e-y)<2.5f&&hypotf(px-g->dx*e,pz-g->dz*e)<g->aw+g->dw*e+.12f)return 0;}return 1;}
-static void ponts(M*m,int L){static const f mn[6]={0,0,4.5f,12.5f,24.5f,47};for(int i=0;i<ND;i++){D*d=&DK[i];if(d->tun||d->n<2)continue;f w=fmaxf(d->s,mn[L]);if(L>=3&&d->p[0].r<5&&d->w<5)continue;P*mi=&d->p[d->n/2];if(mi->x<TX||mi->x>=TX+TT||mi->z<TZ||mi->z>=TZ+TT)continue;int pas=L<2?1:L==2?3:8;f pr[4][3];f acc=0;int etait[2]={0,0};for(int k=0;k<d->n;k+=pas){int k0=k?k-1:0,k1=k<d->n-1?k+1:k;if(k+pas>=d->n&&k<d->n-1)pas=d->n-1-k>0?d->n-1-k:1;f dx=d->p[k1].x-d->p[k0].x,dz=d->p[k1].z-d->p[k0].z,l=hypotf(dx,dz)+1e-6f;dx/=l;dz/=l;f y=d->p[k].y+.03f,ex=0;if(k==0)ex=-2.5f;if(k==d->n-1)ex=2.5f;f x=d->p[k].x+dx*ex,z=d->p[k].z+dz*ex,lx=dz,lz=-dx;f q[4][3]={{x+lx*w,y,z+lz*w},{x-lx*w,y,z-lz*w},{x+lx*w,y-1,z+lz*w},{x-lx*w,y-1,z-lz*w}};
+static void ponts(M*m,int L){static const f mn[6]={0,0,4.5f,12.5f,24.5f,47};for(int i=0;i<ND;i++){D*d=&DK[i];if(d->tun||d->n<2)continue;f w=fmaxf(d->s,mn[L]);if(L>=3&&d->p[0].r<5&&(L>3||d->w<5))continue;P*mi=&d->p[d->n/2];if(mi->x<TX||mi->x>=TX+TT||mi->z<TZ||mi->z>=TZ+TT)continue;int pas=L<2?1:L==2?3:8;f pr[4][3];f acc=0;int etait[2]={0,0};for(int k=0;k<d->n;k+=pas){int k0=k?k-1:0,k1=k<d->n-1?k+1:k;if(k+pas>=d->n&&k<d->n-1)pas=d->n-1-k>0?d->n-1-k:1;f dx=d->p[k1].x-d->p[k0].x,dz=d->p[k1].z-d->p[k0].z,l=hypotf(dx,dz)+1e-6f;dx/=l;dz/=l;f y=d->p[k].y+.03f,ex=0;if(k==0)ex=-2.5f;if(k==d->n-1)ex=2.5f;f x=d->p[k].x+dx*ex,z=d->p[k].z+dz*ex,lx=dz,lz=-dx;f q[4][3]={{x+lx*w,y,z+lz*w},{x-lx*w,y,z-lz*w},{x+lx*w,y-1,z+lz*w},{x-lx*w,y-1,z-lz*w}};
    if(k){f up[3]={0,1,0},g[3]={lx,0,lz},h[3]={-lx,0,-lz};u32 cr=RGB(84,87,97,255),cp=RGB(216,206,190,255);bq(m,pr[1],pr[0],q[0],q[1],up,cr);f n2[3]={0,-1,0};if(L<3){bq(m,pr[2],pr[3],q[3],q[2],n2,cp);
       for(int c=0;c<2;c++){f*o=c?h:g,sg=c?-1:1;int e=c,b=c+2;f ph=L<2?.95f:.8f,ep=L<2?.32f:.5f;f t0[3]={pr[e][0],pr[e][1]+ph,pr[e][2]},t1[3]={q[e][0],q[e][1]+ph,q[e][2]},i0[3]={pr[e][0]-lx*ep*sg,pr[e][1]+ph,pr[e][2]-lz*ep*sg},i1[3]={q[e][0]-lx*ep*sg,q[e][1]+ph,q[e][2]-lz*ep*sg},j0[3]={i0[0],pr[e][1],i0[2]},j1[3]={i1[0],q[e][1],i1[2]};f inn[3]={-o[0],0,-o[2]};
        int ok=1;for(int e_=0;e_<=4&&ok;e_++){f t_=e_*.25f;ok=murOk(pr[e][0]+(q[e][0]-pr[e][0])*t_-lx*ep*.5f*sg,pr[e][2]+(q[e][2]-pr[e][2])*t_-lz*ep*.5f*sg,pr[e][1],o[0],o[2],i);}
