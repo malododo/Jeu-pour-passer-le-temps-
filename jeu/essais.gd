@@ -1405,6 +1405,7 @@ func _ready() -> void:
 			for i in 20: await get_tree().process_frame
 			jeu.partie.sauver()
 		match suite:
+			"retoursg8": await _gares8()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2714,6 +2715,90 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	jeu.set_process(true)
 
 ## V8 : une entree par voie, croisements, passages a niveau, trains qui ne se touchent pas
+## les gares de la V8 : le catalogue, la pose dans une ville serree, les quais longs, sous la terre, les agrandissements
+func _gares8() -> void:
+	jeu.continuer(4)
+	var pa: Node = jeu.partie; var R: Node = jeu.li.rail; var ga = R.ga; var u: Node = jeu.outils
+	while not R.pret or not jeu.li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; pa.g.meteo = "clair"; jeu.temps.heure = 0.42
+	# tous les batiments, quinze par photo
+	var c := Vector3(24100, 0, 17100)
+	var k := 0
+	while k < ga.ordre.size():
+		var ins := []
+		for i in 15:
+			if k + i >= ga.ordre.size(): break
+			var id: String = ga.ordre[k + i]
+			for f in ["gb_" + id, "gb2_" + id]:
+				if not jeu.li.sim.formes.has(f): continue
+				var x := RenderingServer.instance_create2(jeu.li._forme(f, 0), jeu.get_world_3d().scenario)
+				RenderingServer.instance_geometry_set_material_override(x, jeu.monde.mat_gare.get_rid())
+				RenderingServer.instance_set_transform(x, Transform3D(Basis(), c + Vector3((i % 5) * 92.0 - 184.0, jeu.hauteur(c.x, c.z) + 14.0, (i / 5) * 62.0 - 80.0)))
+				ins.append(x)
+		jeu.ui.visible = false
+		await _cadrer("g8-cat%d" % (k / 15), c + Vector3(0, jeu.hauteur(c.x, c.z) + 170.0, 235.0), c + Vector3(0, jeu.hauteur(c.x, c.z) + 14.0, -10.0), 12)
+		jeu.ui.visible = true
+		for x in ins: RenderingServer.free_rid(x)
+		k += 15
+	for q in [["nice", 1905, "Nice", 0.18, 2, 120, false, ""], ["paris", 1910, "Paris", 0.30, 6, 200, false, "stlazare"], ["lyon", 2005, "Lyon", 0.4, 4, 280, false, "partdieu"], ["village", 1935, "Grasse", 0.5, 1, 120, false, ""], ["metro", 2005, "Nice", 0.3, 2, 160, true, ""], ["metro1900", 1912, "Paris", 0.5, 4, 120, true, "bouche"], ["dijon", 1955, "Dijon", 0.7, 2, 120, false, "h2recons"]]:
+		pa.aller_an(q[1])
+		jeu.cadre.fermer()
+		var t: Dictionary = jeu.li.villes[_iv(q[2])]
+		pa.g.argent = 9.0e7
+		u.prendre("station")
+		u.gare = {"n": q[4], "lq": q[5], "sous": q[6], "mod": q[7]}
+		u.gare_p = Vector3(t.x + t.Rs * q[3] * 0.8, 0, t.z - t.Rs * q[3] * 0.6)
+		var t0 := Time.get_ticks_msec()
+		u.gare_essai()
+		var pl: Dictionary = u.plan
+		print("GARES8 ", q[0], " ok ", pl.get("ok", false), " ", pl.get("pourquoi", ""), " maisons ", pl.get("maisons", []).size(), " rues ", pl.get("rues", []).size(), " terre ", snappedf(pl.get("terre", 0.0), 0.1), " prix ", pl.get("prix", 0), " modele ", ga.modele(pl.g) if pl.has("g") else "", " en ", Time.get_ticks_msec() - t0, " ms")
+		if not pl.has("g"): continue
+		if q[0] in ["nice", "metro"]:
+			await vue("ui-g8-%s-plan" % q[0], pl.g.x, pl.g.z, 260.0, 0.3)
+			if q[0] == "nice":
+				jeu.panneaux.choisir_gare()
+				for i in 6: await get_tree().process_frame
+				await photo("ui-g8-choix")
+				jeu.panneaux._gare_choisie()
+		u.gare_batir()
+		var g: Dictionary = pa.g.gares[-1]
+		for tr in range(jeu.li.tra.L.size() - 1, -1, -1): jeu.li.tra._finir(jeu.li.tra.L[tr])
+		u.lacher(); jeu.cadre.fermer()
+		var d: Vector2 = R.axe(g); var D := Vector3(d.x, 0, d.y); var S := Vector3(-d.y, 0, d.x); var O := Vector3(g.x, g.y, g.z)
+		var ys: float = ga.sol_y(g)
+		await _cadrer("g8-%s-haut" % q[0], O + S * 125.0 + D * 70.0 + Vector3(0, 115.0 + ys - g.y, 0), O + S * 8.0 + Vector3(0, ys - g.y, 0), 90)
+		await _cadrer("g8-%s-face" % q[0], O + S * (ga.fin_cour(g) + 14.0) + D * 16.0 + Vector3(0, 7.0 + ys - g.y, 0), O + S * ga.bz(g) + Vector3(0, 5.0 + ys - g.y, 0), 40)
+		var qv: float = R.quais[int(g.n)].q[0]
+		await _cadrer("g8-%s-quai" % q[0], O + S * (qv + 0.6) - D * (R.lo(g) * 0.5 - 16.0) + Vector3(0, 2.6, 0), O + S * (qv + 5.0) + D * 20.0 + Vector3(0, 2.4, 0), 40)
+		if q[0] in ["nice", "paris"]:
+			for z in [[ga.plus_de_voies(g), int(R.lo(g))], [int(g.n), ga.plus_long(g)]]:
+				if z[0] == 0 or z[1] == 0: continue
+				var es: Dictionary = ga.essai(g, z[0], z[1])
+				print("GARES8 agrandir ", z, " ok ", es.ok, " ", es.pourquoi, " prix ", es.get("prix", 0))
+				if es.ok: ga.agrandir(g, es)
+			for tr in range(jeu.li.tra.L.size() - 1, -1, -1): jeu.li.tra._finir(jeu.li.tra.L[tr])
+			O = Vector3(g.x, g.y, g.z)
+			await _cadrer("g8-%s-grand" % q[0], O + S * 150.0 + D * 90.0 + Vector3(0, 140.0, 0), O + S * 4.0, 90)
+			jeu.panneaux.ouvrir_arret(g) if jeu.panneaux.has_method("ouvrir_arret") else null
+	# une ligne qui sort d'une gare souterraine, et Nice - Lyon en liaison express
+	pa.aller_an(2000)
+	var t1 := Time.get_ticks_msec()
+	var p: Dictionary = R.plan_express(_iv("Nice"), _iv("Lyon"), true)
+	print("GARES8 express Nice Lyon ok ", p.get("ok", false), " ", p.get("pourquoi", ""), " prix ", p.get("prix", 0), " en ", Time.get_ticks_msec() - t1, " ms")
+	var ss := {}
+	for g in pa.g.gares: if g.get("sous", false) and jeu.li.villes[jeu.li.ville_en(g.x, g.z, 1e9)].nom == "Nice": ss = g
+	if ss.size():
+		var ca: Dictionary = jeu.li.villes[_iv("Cannes")]
+		var C: Array = R.chercher_gares(ca, jeu.li.villes[_iv("Nice")], 2)
+		if C.size():
+			R.poser_gare(C[0])
+			var v: Dictionary = R.tracer(ss, pa.g.gares[-1], 1)
+			print("GARES8 voie sous terre ok ", v.ok, " ", v.get("pourquoi", ""), " tunnel ", v.get("tunnel", 0), " rayon ", v.get("rayon", 0))
+			if v.ok:
+				R.poser_voie(v, ss, pa.g.gares[-1])
+				var d: Vector2 = R.axe(ss); var D := Vector3(d.x, 0, d.y); var O := Vector3(ss.x, ss.y, ss.z)
+				await _cadrer("g8-sous-voie", O - D * 40.0 + Vector3(0, 3.0, 0), O + D * 60.0 + Vector3(0, 1.0, 0), 40)
+
 func _rails8() -> void:
 	jeu.continuer(4)
 	var pa: Node = jeu.partie
