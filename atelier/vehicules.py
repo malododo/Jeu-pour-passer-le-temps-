@@ -16,15 +16,15 @@ def zone(a,b):
         for sz in(-1,1):
             r|=((hi[:,0]>CX-RC) if sx>0 else (lo[:,0]<RC-CX))&((hi[:,1]>CZ-RC) if sz>0 else (lo[:,1]<RC-CZ))
     return r
-def arrondir(P,N,C,I):
+def arrondir(P,N,C,I,pas=3.2):
     P=P.astype('f8');I=I.reshape(-1,3).astype('i8')
     for _ in range(7):
         E=np.stack([I,np.roll(I,-1,1)],2).reshape(-1,2);a,b=P[E[:,0]],P[E[:,1]]
-        c=(np.linalg.norm(a-b,axis=1)>3.2)&zone(a,b)
+        c=(np.linalg.norm(a-b,axis=1)>pas)&zone(a,b)
         if not c.any():break
         U=E[c];q=np.sort(U,1);u,inv=np.unique(q,axis=0,return_inverse=True);inv=inv.reshape(-1)
         mi=np.full(len(E),-1,'i8');mi[c]=len(P)+inv;mi=mi.reshape(-1,3)
-        P=np.concatenate([P,(P[u[:,0]]+P[u[:,1]])/2]);N=np.concatenate([N,((N[u[:,0]].astype('i4')+N[u[:,1]])/2).astype('i1')]);C=np.concatenate([C,((C[u[:,0]].astype('i4')+C[u[:,1]])//2).astype('u1')])
+        P=np.concatenate([P,(P[u[:,0]]+P[u[:,1]])/2]);N=np.concatenate([N,((N[u[:,0]].astype('f8')+N[u[:,1]])/2).astype(N.dtype)]);C=np.concatenate([C,((C[u[:,0]].astype('f8')+C[u[:,1]])/2).astype(C.dtype)])
         R=[]
         for (x,y,z),(m,n_,o_) in zip(I.tolist(),mi.tolist()):
             k=(m>=0)+(n_>=0)+(o_>=0)
@@ -41,7 +41,6 @@ with open('/tmp/lot/v.in','wb') as F:
     F.write(np.array([len(M)],'<i4').tobytes())
     for k,a,n,b,m,*_ in M:
         p_,n_,c_,i_=np.array(P_[a:a+n]),np.array(N_[a:a+n]),np.array(C_[a:a+n]),np.array(I_[b:b+m])
-        if k[:2]=='i_':p_,n_,c_,i_=arrondir(p_,n_,c_,i_)
         F.write(np.array([len(p_),len(i_),0],'<i4').tobytes());F.write(p_.astype('<f4').tobytes());F.write((n_/127).astype('<f4').tobytes());F.write((c_/255).astype('<f4').tobytes());F.write(i_.astype('<u4').tobytes())
 subprocess.check_call(['/tmp/reduire','/tmp/lot/v.in','/tmp/lot/v.out'])
 d=open('/tmp/lot/v.out','rb').read();p=0;T={};B=[];o=0;tt=[[],[]]
@@ -49,6 +48,7 @@ for k,*_ in M:
     e=[]
     for q in range(2):
         n,m=map(int,np.frombuffer(d,'<i4',2,p));p+=8;P=np.frombuffer(d,'<f4',n*3,p).reshape(-1,3);p+=n*12;N=np.frombuffer(d,'<f4',n*3,p).reshape(-1,3);p+=n*12;C=np.frombuffer(d,'<f4',n*4,p).reshape(-1,4);p+=n*16;I=np.frombuffer(d,'<u4',m,p).reshape(-1,3).copy();p+=m*4
+        if k[:2]=='i_':P,N,C,I=arrondir(P,N,C,I,3.2 if q==0 else 6.0);I=I.reshape(-1,3).copy();n=len(P);m=I.size
         g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);s=(g*N[I].sum(1)).sum(1)>0;I[s]=I[s][:,[0,2,1]];r=(np.round(P*512)/512).astype('<f4').tobytes()+oct(N).tobytes()+np.round(np.clip(C,0,1)*255).astype('u1').tobytes()+I.astype('<u2').tobytes();z=zlib.compress(r,9);e.append([o,len(z),len(r),n,m,*[round(float(v),3) for v in P.min(0)],*[round(float(v),3) for v in P.max(0)]]);B.append(z);o+=len(z);tt[q].append(m//3)
     T[k]=e
 open(O+'/vehicules.mp4','wb').write(b''.join(B))

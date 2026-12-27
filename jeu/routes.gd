@@ -241,9 +241,11 @@ func _bouts(r: Dictionary, p: PackedVector3Array) -> Array:
 			if fin[z] < 0:
 				if e < LARG: la = minf(la, sqrt(maxf(0.02, LARG * LARG - (LARG - e) * (LARG - e))))
 			elif L > 30.0:
-				var t: float = e - lh[z]
+				# l'evasement s'arrete au bord du trottoir ; dessus, la route passe droit, sans bordure
+				var t: float = e - lh[z] - (2.0 if li.re.rang(fin[z]) >= 5 else 0.0)
 				if t < 0.0: sans = 1
-				elif t < EVASE: la = maxf(la, LARG + EVASE * (1.0 - sqrt(1.0 - pow((EVASE - t) / EVASE, 2.0))))
+				if e < lh[z]: pass
+				elif t < EVASE: t = maxf(t, 0.0); la = maxf(la, LARG + EVASE * (1.0 - sqrt(1.0 - pow((EVASE - t) / EVASE, 2.0))))
 		w.append(la)
 		nu.append(sans)
 	return [o, w, nu]

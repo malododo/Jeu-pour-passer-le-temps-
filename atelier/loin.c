@@ -204,7 +204,9 @@ static RG peint(f x,f z,f px){f h=hb0(x,z),e=12,sx=(hb0(x+e,z)-hb0(x-e,z))/(2*e)
   f fa=(1-sst(.16f,.3f,sl))*(1-beach);if(cls>7.5f&&cls<9.5f)fa=1-sst(.45f,.6f,sl);c=mx(c,cr,fa*(1-sst(.05f,.35f,ville)));}
  c=mx(c,(RG){.90f,.82f,.62f},beach*(1-sst(.3f,.5f,sl)));f alt=h/3.4f,rk=fmaxf(sst(.42f,.6f,sl)*sst(20,50,alt),sst(120,150,alt));c=mx(c,(RG){.60f,.58f,.54f},rk*.85f);c=mx(c,(RG){.94f,.96f,.98f},sst(135,158,alt)*(1-sst(.55f,.8f,sl)*.5f));
  /* villes : sol de dalles couleur sable */c=mx(c,mu((RG){.905f,.80f,.63f},.97f+.06f*vn2(x*.12f,z*.12f)),sst(.25f,.75f,ville));return c;}
-static void image(u8*p){f px=TT/127;for(int j=0;j<128;j++)for(int i=0;i<128;i++){f x=TX+i*px,z=TZ+j*px;RG c={0,0,0};int n=NIV>=2?2:1;for(int a=0;a<n*n;a++){RG q=peint(x+(n>1?(a%2-.5f)*px*.5f:0),z+(n>1?(a/2-.5f)*px*.5f:0),px);c.r+=q.r/(n*n);c.g+=q.g/(n*n);c.b+=q.b/(n*n);}p[0]=((int)(cl(c.r,0,1)*63))*255/63;p[1]=((int)(cl(c.g,0,1)*63))*255/63;p[2]=((int)(cl(c.b,0,1)*63))*255/63;p+=3;}}
+static void image(u8*p0){f px=TT/127;
+ #pragma omp parallel for schedule(dynamic,8)
+ for(int j=0;j<128;j++){u8*p=p0+j*384;for(int i=0;i<128;i++){f x=TX+i*px,z=TZ+j*px;RG c={0,0,0};int n=NIV==0?2:NIV<3?3:2;/* chaque point est la moyenne de sa case : plus d'escaliers au bord des champs */for(int a=0;a<n*n;a++){RG q=peint(x+((a%n+.5f)/n-.5f)*px*1.3f,z+((a/n+.5f)/n-.5f)*px*1.3f,px);c.r+=q.r/(n*n);c.g+=q.g/(n*n);c.b+=q.b/(n*n);}p[0]=((int)(cl(c.r,0,1)*63))*255/63;p[1]=((int)(cl(c.g,0,1)*63))*255/63;p[2]=((int)(cl(c.b,0,1)*63))*255/63;p+=3;}}}
 /* ---------- ecriture ---------- */
 static FILE*FO;static long OFF;typedef struct{int L,i,j;f y0,y1;u32 off,sz,raw;u32 nv,ni,bv,bi,na,nh,ns;}TI;static TI*IDX;static int NI;
 static int sf(const void*a,const void*b){return*(int*)a-*(int*)b;}
