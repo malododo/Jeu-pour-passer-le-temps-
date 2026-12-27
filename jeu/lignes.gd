@@ -25,6 +25,7 @@ var flu: Node
 var ges: Node
 var chx: Node
 var pub: Node3D
+var pro: Node
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -119,7 +120,9 @@ func _ready() -> void:
 	chx.set_script(load("res://choix.gd"))
 	pub = Node3D.new()
 	pub.set_script(load("res://pub.gd"))
-	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub]:
+	pro = Node.new()
+	pro.set_script(load("res://progres.gd"))
+	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -568,10 +571,12 @@ func garder() -> void:
 ## --- le mouvement ---
 var reste_a := 0.0
 var allure_r := 1.0
+var allure_m := 1.0
 var allure_f := 1.0
 func _process(dt: float) -> void:
 	if not pa.en_jeu: return
-	allure_r = vie.allure(false)
+	allure_m = vie.allure(false)
+	allure_r = allure_m * pro.allure()
 	allure_f = vie.allure(true)
 	if pa.vitesse > 0 and not pa.retenue:
 		var t: float = dt * pa.vitesse
@@ -628,6 +633,7 @@ func _avancer(v: Dictionary, dt: float) -> void:
 	if w.get("panne", 0.0) > 0.0:
 		w.panne -= dt
 		w.sp = 0.0
+		pro.retard(ligne(v.ligne), "panne", dt)
 		return
 	if w.etat != "route":
 		w.t -= dt
@@ -644,7 +650,11 @@ func _avancer(v: Dictionary, dt: float) -> void:
 		var d: float = cum[k] - w.F
 		if d > 40.0: break
 		if tour[k] > 0.45 and w.get("lent", true): va = minf(va, maxf(4.5, sqrt(20.25 + 2.8 * maxf(0.0, d))))
-	if w.has("gene") and w.gene < 900.0: va = minf(va, maxf(0.0, w.gene * 0.8))
+	if w.has("gene") and w.gene < 900.0:
+		var vb := minf(va, maxf(0.0, w.gene * 0.8))
+		if vb < va - 0.3: w.rt = w.get("rt", 0.0) + dt * (1.0 - vb / maxf(1.0, va))
+		va = vb
+	if allure_m < 0.99: w.rm = w.get("rm", 0.0) + dt * (1.0 - allure_m)
 	w.sp = minf(va, w.sp + 1.1 * dt) if w.sp < va else maxf(va, w.sp - 4.0 * dt)
 	w.F += w.sp * dt
 	if w.F < fin - 0.05: return
@@ -658,6 +668,10 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 	w.etat = "quai"
 	w.sp = 0.0
 	if B.is_empty() or l.is_empty(): return
+	pro.retard(l, "n", 1.0)
+	if w.get("rt", 0.0) > 0.0: pro.retard(l, "trafic", w.rt); w.rt = 0.0
+	if w.get("rm", 0.0) > 0.0: pro.retard(l, "meteo", w.rm); w.rm = 0.0
+	if au_sol(B) and B.pax > places(B) * 0.8: pro.retard(l, "foule", 5.0)
 	if v.q >= 1.0:
 		var A := arret(v.de)
 		var dist := Vector2(A.x - B.x, A.z - B.z).length() / 1000.0 if A.size() else 0.3
@@ -679,6 +693,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		v.q = 0.0
 	_livrer_fret(v, B, l)
 	w.t = 6.0 * (Arrets.MONTEE[clampi(int(B.niv), 0, 4)] if au_sol(B) else 1.0) + (2.0 if pa.g.get("corr", false) else 0.0)
+	if au_sol(B) and B.pax > places(B) * 0.8: w.t += 5.0
 	v.k = (int(v.k) + 1) % l.arrets.size()
 	if not l.boucle and l.arrets.size() > 2:
 		# aller puis retour
@@ -881,7 +896,7 @@ func affluer(part: float) -> void:
 		var m: Dictionary = mob.get(int(a.id), {})
 		if m.is_empty() or m.pop <= 0: continue
 		var q: float = m.pop / 12.0 + m.tou * 0.012
-		var plus: float = (q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (pole(a) if a.has("gare") else riv.part(a))) * ges.foule() * ges.attrait(ville_en(a.x, a.z)) * (1.15 if abonne(a) else 1.0) * (1.1 if pa.a(20) else 1.0)
+		var plus: float = (q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (pole(a) if a.has("gare") else riv.part(a))) * ges.foule() * ges.attrait(ville_en(a.x, a.z)) * pro.attrait() * pro.saison(ville_en(a.x, a.z)) * (1.15 if abonne(a) else 1.0) * (1.1 if pa.a(20) else 1.0)
 		var pl := places(a)
 		# arret plein : ils renoncent, et on les compte
 		if a.pax + plus > pl: a.perd = a.get("perd", 0.0) + a.pax + plus - pl
@@ -906,7 +921,7 @@ func mois() -> void:
 		var r: float = (0.88 if ligne(v.ligne).get("creux", false) else 1.0) * (rail.infos(v.cons).run if v.has("cons") else fiches[v.v].run) / 12.0 * d.run * _age(v) * ech_mois
 		var l := ligne(v.ligne)
 		if not remise.has(v.ligne): remise[v.ligne] = dep.part(l)
-		r *= remise[v.ligne]
+		r *= remise[v.ligne] * pro.cout()
 		# salaires 45, energie 33, atelier 22 : chacun bouge pour ses propres raisons
 		var e: float = r * 0.33 * ges.energie(v); var s: float = r * 0.45 * ges.salaires(); var m: float = r * 0.22 * ges.atelier()
 		ce += e; cs += s; cm += m

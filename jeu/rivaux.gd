@@ -59,13 +59,37 @@ func _bus(R: Dictionary, l: Dictionary) -> bool:
 	d().bus.append({"id": li.nouvel_id(), "own": R.id, "ligne": l.id, "v": m, "k": 1, "gain": 0.0, "avant": 0.0, "an": pa.an(), "q": 0.0})
 	return true
 
+const CARACTERE := {"agressif": ["Casse les prix", "Des billets chers te font perdre des voyageurs près d’elle."], "urbain": ["Vise les grandes villes", "Elle s’installe toujours chez les plus grandes."], "prudent": ["Copie tes lignes", "Elle s’installe là où tu gagnes déjà."]}
+## la ville du prochain projet, selon le caractere
+func _viser(R: Dictionary) -> int:
+	var C := []
+	var moi: Dictionary = li.vie.servies()
+	for i in li.villes.size():
+		if li.pop[i] < 600.0: continue
+		var n: int = d().lignes.filter(func(l): return l.own == R.id and l.ville == i).size()
+		var p: float = li.pop[i] / (1.0 + 3.0 * n)
+		if R.style == "prudent" and moi.has(i): p *= 6.0
+		if R.style == "urbain": p *= li.pop[i]
+		C.append([-p, i])
+	if C.is_empty(): return -1
+	C.sort()
+	return C[r.randi() % mini(4, C.size())][1]
+func annoncer(R: Dictionary) -> void:
+	R.vise = _viser(R)
+	if int(R.vise) < 0: return
+	var n: String = li.villes[int(R.vise)].nom
+	var c: String = {"agressif": "avec des billets à bas prix", "urbain": "avec des bus soignés", "prudent": "sur le même trajet que les autres"}[R.style]
+	li.car.une("Concurrence", "%s prépare une ligne %s" % [R.nom, P.a_(n)], "Selon nos informations, la compagnie s’installera le mois prochain, %s. Les habitants compareront." % c, "b_omni" if pa.an() < 1911 else "b_bus1")
+	if li.vie.servies().has(int(R.vise)): pa.notifier("%s prépare une ligne %s, %s." % [R.nom, P.a_(n), c], "mal")
+
 func _ouvrir(R: Dictionary) -> Dictionary:
 	var C := []
 	for i in li.villes.size():
 		if li.pop[i] > (900.0 if R.style == "urbain" else 600.0): C.append([-li.pop[i] * (0.3 if d().lignes.any(func(l): return l.own == R.id and l.ville == i) else 1.0), i])
 	if C.is_empty(): return {}
 	C.sort()
-	var i: int = C[r.randi() % mini(6, C.size())][1]
+	var i: int = int(R.vise) if int(R.get("vise", -1)) >= 0 else C[r.randi() % mini(6, C.size())][1]
+	R.vise = -1
 	var A: Dictionary = li.villes[i]
 	var S := []
 	var nom: String = "Ligne " + A.nom
@@ -215,9 +239,17 @@ func racheter(R: Dictionary) -> bool:
 
 ## part du joueur la ou une rivale a aussi un arret
 func part(a: Dictionary) -> float:
-	var n := 0
-	for o in d().get("arrets", []): if absf(o.x - a.x) < 160.0 and absf(o.z - a.z) < 160.0: n += 1
-	return 1.0 / (1.0 + 0.6 * n)
+	var n := 0.0
+	for o in d().get("arrets", []):
+		if absf(o.x - a.x) < 160.0 and absf(o.z - a.z) < 160.0: n += styl.get(o.own, 0.6) * a.get("cher", 1.0)
+	return 1.0 / (1.0 + n)
+var styl := {}
+## une rivale qui casse les prix mord surtout sur les billets chers
+func _peser() -> void:
+	styl.clear()
+	for R in d().liste: styl[R.id] = 0.8 if R.style == "agressif" else 0.55
+	for a in pa.g.arrets: a.erase("cher")
+	for l in pa.g.lignes: if absf(float(l.prix) - 1.0) > 0.05: for i in l.arrets: if not li.arret(i).is_empty(): li.arret(i).cher = 1.5 if l.prix > 1.0 else 0.6
 
 ## 1938 : les compagnies de chemin de fer disparaissent, les autocars prives restent
 func nationaliser() -> void:
@@ -230,6 +262,7 @@ func mois() -> void:
 	if d().is_empty(): return
 	var g: Dictionary = pa.g
 	var mo := int(g.mois)
+	_peser()
 	proposer()
 	for R in d().liste:
 		if not R.vivant:
@@ -243,11 +276,12 @@ func mois() -> void:
 			R.argent -= c
 			b.gain -= c
 		R.suite -= 1
+		if int(R.suite) == 1 and R.argent > li.fiches[li.meilleur_bus()].p * 2.0 + 20000.0: annoncer(R)
 		if R.suite <= 0:
 			R.suite = (3 if R.style == "agressif" else 4 if R.style == "urbain" else 6) + r.randi() % 4
 			var L: Array = d().lignes.filter(func(l): return l.own == R.id)
 			var p: float = li.fiches[li.meilleur_bus()].p
-			if L.size() and r.randf() < 0.45: _bus(R, L.pick_random())
+			if L.size() and int(R.get("vise", -1)) < 0 and r.randf() < 0.45: _bus(R, L.pick_random())
 			elif R.argent > p * 2.0 + 20000.0 and L.size() < 14:
 				var o := _ouvrir(R)
 				if o.size():
