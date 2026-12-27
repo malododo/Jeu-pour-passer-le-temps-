@@ -1633,6 +1633,12 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 		if ru.size() and ru[i] != null:
 			ouv.dessiner(m, a, b, ta, tb, ru[i][1], ru[i][2], ru[i][0])
 			m.bande(a, b, ta, tb, [[-1.7, 0.05], [1.7, 0.05]], gravier)
+			# la culee : tant que le tablier touche l'herbe, le talus ferme les cotes
+			if minf(e0, e1) < 2.0 and not plat:
+				var nb := maxi(1, ceili(l / 2.0))
+				for q in nb:
+					var f0 := float(q) / nb; var f1 := float(q + 1) / nb
+					if lerpf(e0, e1, f0) < 2.2: _talus(m, a.lerp(b, f0), a.lerp(b, f1), ta.lerp(tb, f0), ta.lerp(tb, f1), lerpf(e0, e1, f0), lerpf(e0, e1, f1), m.ea.lerp(m.eb, f0), m.ea.lerp(m.eb, f1), rs[i] > 0)
 		else:
 			m.bande(a, b, ta, tb, [[-2.6, -0.62], [-1.75, -0.02]], gravier)
 			m.bande(a, b, ta, tb, BALLAST, gravier)
