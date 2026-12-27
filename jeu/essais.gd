@@ -2153,12 +2153,12 @@ func _nice() -> void:
 		for m_ in jeu.li.sim.marques:
 			if m_[0] != "gv_" + q: continue
 			var c := Vector2(m_[1], m_[2]); var f := Vector2(sin(m_[3]), cos(m_[3]))
-			var o := c + f * (34.0 if q in ["bastille", "cavalier", "cabaret"] else 62.0) + f.orthogonal() * 16.0
+			var o := c + f * (30.0 if q in ["bastille", "cavalier", "cabaret", "ste_chapelle"] else 46.0) + f.orthogonal() * 5.0
 			await vue("x", c.x, c.y, 70.0, 0.0)
 			for i in 40: await get_tree().process_frame
 			jeu.set_process(false)
 			var h: float = maxf(0.0, jeu.hauteur(c.x, c.y))
-			jeu.cam.position = Vector3(o.x, maxf(h, jeu.hauteur(o.x, o.y)) + 13.0, o.y)
+			jeu.cam.position = Vector3(o.x, maxf(h, jeu.hauteur(o.x, o.y)) + 7.0, o.y)
 			jeu.cam.look_at(Vector3(c.x, h + 9.0, c.y))
 			for i in 4: await get_tree().process_frame
 			await photo("g-" + q)

@@ -15,7 +15,7 @@ def cuit(k):
 if __name__=='__main__':
     with get_context('fork').Pool(int(os.environ.get('COEURS',os.cpu_count()))) as p_:R=p_.map(cuit,list(lv.LIEUX),chunksize=1)
     J=json.load(open(O+'/modeles.json'));s=json.load(open(O+'/sim.json'));t=J['tab'];leg=J['leger'];mn=np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17);p=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);V={v[0]:v for v in s['villes']}
-    ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);H=(np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561)*.02).astype('f4');F=open(O+'/immeubles.mp4','ab');off=F.tell();NM=[];ou={k:v for v,l in lv.VILLES.items() for k in l};DIM={r[0]:r[3] for r in R};ID={};ote=np.zeros(len(p),bool);poses={}
+    ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);H=(np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561)*.02).astype('f4');F=open(O+'/immeubles.mp4','ab');off=F.tell();NM=[];PLC=[];ou={k:v for v,l in lv.VILLES.items() for k in l};DIM={r[0]:r[3] for r in R};ID={};ote=np.zeros(len(p),bool);poses={}
     for k,a0,a1,_,o in R:
         i=ID[k]=len(t)
         for z,q in o:F.write(z);t.append([off,len(z),*q,'immeubles.mp4']);off+=len(z)
@@ -69,10 +69,13 @@ if __name__=='__main__':
                 NM.append([ID[n],co,0,-si,0,0,ec,0,0,si,0,co,0,x,0,z,1]);an=J['ans'].get(str(ID[n]),[0,0]);s['marques'].append(['gv_'+n,round(float(x),1),round(float(z),1),round(a,3),0,*an,ville])
             poses[k]=(int(best[0]),ec)
             q=rect(*c,a,w*ec,l*ec,.6)      # les maisons qui etaient la partent
+            # une place devant chaque lieu : de l'autre cote de la rue aussi, pour qu'on le voie de loin
+            pr=26. if max(w,l)>30 else 20.;fr=np.array([np.sin(a),np.cos(a)]);pc=c+fr*(l*ec/2+(12+pr)/2);pw=max(16.,w*ec*.92);PLC.append([*pc,a,pw,12+pr]);q2=rect(*pc,a,pw,12+pr)
             for i in A:
                 e=p[i];h_=rect(e[1],e[2],e[3],e[6],e[7]);
-                if cv2.rotatedRectangleIntersection(cv2.minAreaRect(q.astype('f4')),cv2.minAreaRect(h_.astype('f4')))[0]:ote[i]=True
+                if cv2.rotatedRectangleIntersection(cv2.minAreaRect(q.astype('f4')),cv2.minAreaRect(h_.astype('f4')))[0] or cv2.rotatedRectangleIntersection(cv2.minAreaRect(q2.astype('f4')),cv2.minAreaRect(h_.astype('f4')))[0]:ote[i]=True
     print('lieux poses',len(poses),'maisons retirees',int(ote.sum()),'loin de leur place :',{k:v for k,v in poses.items() if v[0]>150 or v[1]<1})
     np.round(RL/.02).astype('<i2').tofile(S+'/relief.bin')
+    np.array(PLC,'<f4').tofile(S+'/places.bin')
     p=p[~ote];c=(p[:,1:3]//64).astype(int);o=np.lexsort((c[:,1],c[:,0]));p=p[o];c=c[o];p.tofile(O+'/pres.bin');u,i,n=np.unique(c,axis=0,return_index=True,return_counts=True);np.c_[u,i,n].astype('<i4').tofile(O+'/pres.idx')
     np.vstack([mn,np.array(NM)]).astype('<f4').tofile(O+'/monuments.bin');json.dump(s,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));json.dump(J,open(O+'/modeles.json','w'),separators=(',',':'));F.close()

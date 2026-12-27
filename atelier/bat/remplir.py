@@ -11,6 +11,8 @@ def prepare(S,O,p,V):
     b=np.array([[*pt[int(q[0]):int(q[0]+q[1]),:2].min(0),*pt[int(q[0]):int(q[0]+q[1]),:2].max(0)] if q[1]>1 else [1e9]*4 for q in ro]);I=[(d['x'],d['z']) if isinstance(d,dict) else (d[1],d[2]) for d in []]
     JR={'jardin':45,'jardin2':28,'jardins':30,'louvre':75,'invalides':75,'tour_fer':95,'versailles':150,'trocadero':75,'peyrou':45,'stanislas':10,'hortillonnages':70,'lac':80,'cimetiere':24,'chateau':50,'chateau_royal':80,'citejardin':60,'stade':45,'choeur_beauvais':20}
     G['jar']=[(JR[q[0].split('~')[0]],q[1],q[2]) for q in json.load(open(O+'/sim.json'))['marques'] if q[0].split('~')[0] in JR]
+    import os
+    G['plc']=np.fromfile(S+'/places.bin','<f4').reshape(-1,5) if os.path.exists(S+'/places.bin') else []
     G.update(ro=ro,pt=pt,h=h.astype('f4'),F=np.array(F),b=b,p=p,V=V,A=cKDTree(p[:,1:3]),ind=json.load(open(O+'/sim.json'))['industries'])
 def rect(x,z,a,w,l,m=0):
     c,s=np.cos(a),np.sin(a);u=np.array([c,-s]);v=np.array([s,c]);o=np.array([x,z]);return np.array([o+u*(w/2+m)*i+v*(l/2+m)*j for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
@@ -32,6 +34,8 @@ def ville(i):
     X,Z=np.meshgrid(ox+np.arange(W)+.5,oz+np.arange(W)+.5);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);gx,gz=np.gradient(cv2.blur(hh,(9,9)));occ[(hh<1.0)|(np.hypot(gx,gz)>.30)]=1;D=np.hypot(X-x0,Z-z0)/R
     if len(m)<8:return [],[],None
     bat=np.zeros_like(occ);[cv2.fillPoly(bat,[px(rect(a[1],a[2],a[3],a[6],a[7]))],1,8,4) for a in m];dens=cv2.blur(bat.astype('f4'),(91,91))
+    for c in G['plc']:
+        if abs(c[0]-x0)<W/2+60 and abs(c[1]-z0)<W/2+60:cv2.fillPoly(occ,[px(rect(*c))],1,8,4)      # les places devant les grands lieux restent libres
     # --- squares : au milieu des plus grands vides, dans la ville
     PA=[];free=((occ==0)&(D<.86)&(dens>.045)).astype('u1');nmax=1+int(R/(120 if R>300 else 190))
     for _ in range(nmax*3):
