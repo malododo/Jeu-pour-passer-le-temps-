@@ -109,6 +109,46 @@ def balcon_bois(F,L,y,p,co,niv,fleurs):
     o=F.o.copy();F.o=o+[0,y,0];F.pose(g);F.o=o
 TOIT=ni.TOIT
 VU=[0]       # un cote se voit de la rue : il a toujours ses fenetres
+def ornements(av,xp,w,h,he,ne,xs,tr,reg,rng,enc,tc,bois,com,mat,nb):
+    """ce qui rend chaque maison unique : perron, auvent, marquise, treille, cadran solaire, lanterne, frise, banc"""
+    R=lambda *q:q[rng.integers(len(q))];sud=reg in('pro','apr','azu','rho');g=M();FER=H('#2f4a44')
+    if rng.random()<.45:        # perron aux marches arrondies
+        for i in range(R(1,2,2)):g.boite(xp-.85+i*.14,xp+.85-i*.14,-.05,.10+i*.09,.02,.62-i*.26,sb(enc if enc is not BO2 else PI2,.96),.05)
+    k=rng.random()
+    if not com and k<.26:       # petit auvent couvert comme le toit
+        y=min(he-.05,2.95)
+        for i in range(5):g.barre((xp-.95,y+.34-i*.085,.10+i*.17),(xp+.95,y+.34-i*.085,.10+i*.17),.085,tc if i%2 else sb(tc,1.08),6)
+        for s in(-1,1):g.barre((xp+s*.78,y-.62,.05),(xp+s*.78,y-.02,.62),.055,bois,6)
+    elif not com and k<.40 and not sud:   # marquise en verre et fer
+        y=min(he-.02,2.95);poly(g,[(xp-.95,y),(xp+.95,y),(xp+.95,y+.05),(xp-.95,y+.05)],.05,FER)
+        for i in range(5):x=xp-.9+i*.45;g.barre((x,y+.32,.04),(x,y,.85),.03,FER,5)
+        for q in((.04,.32),(.45,.17),(.85,.0)):g.barre((xp-.95,y+q[1],q[0]),(xp+.95,y+q[1],q[0]),.035,FER,5)
+        for s in(-1,1):g.barre((xp+s*.9,y-.4,.04),(xp+s*.9,y,.75),.03,FER,5)
+        for i in range(4):
+            x=xp-.9+i*.45;g.quad((x+.03,y+.30,.06),(x+.42,y+.30,.06),(x+.42,y,.83),(x+.03,y,.83),H('#a9d3d6'),(0,.9,.4))
+    elif not com and sud and k<.58:       # treille : poutres rondes et feuilles
+        y=min(he-.1,2.75);X0,X1=max(-w/2+.3,xp-2.0),min(w/2-.3,xp+2.0)
+        for x in(X0,X1):g.barre((x,0,1.7),(x,y,1.7),.07,bois,6)
+        g.barre((X0-.15,y,1.7),(X1+.15,y,1.7),.07,bois,6)
+        for x in np.arange(X0,X1+.01,.55):g.barre((x,y+.08,.05),(x,y+.08,1.9),.045,sb(bois,1.1),5)
+        for _ in range(int((X1-X0)*5)):mo.boule(g,X0+(X1-X0)*rng.random(),y+.16+.1*rng.random(),.2+1.6*rng.random(),.26,.17,R(H('#6fa04f'),H('#86ad58'),H('#5c8f45')),6)
+    if rng.random()<.30:        # lanterne pres de la porte
+        x=xp+R(-1,1)*.95;y=2.15;g.barre((x,y+.3,.03),(x,y+.36,.32),.025,FER,5);g.tour(x,.32,[(.05,y-.16),(.10,y-.10),(.13,y+.16)],H('#ffe6a0'),8);g.tour(x,.32,[(.17,y+.16),(.04,y+.30)],FER,8)
+    if ne>1 and nb>1 and mat in('crepi','moellon','pierre') and reg in('pro','apr','alp','azu','rho','auv') and rng.random()<.22:
+        i=rng.integers(nb-1);x=(xs[i]+xs[i+1])/2;y=(ne-1)*he+he*.45;q=min(.62,tr/2-.72)     # cadran solaire
+        if q>.28:
+            v=np.linspace(0,2*np.pi,20,endpoint=False);poly(g,[(x+q*np.cos(z),y+q*1.15*np.sin(z)) for z in v],.05,R(H('#e2a03f'),H('#c9694a'),H('#6f93b5')));poly(g,[(x+q*.84*np.cos(z),y+q*.97*np.sin(z)) for z in v],.07,H('#fbf1d8'))
+            for z in np.linspace(np.pi*1.08,np.pi*1.92,7):g.barre((x,y+q*.25,.08),(x+q*.7*np.cos(z),y+q*.25+q*.85*np.sin(z),.08),.015,H('#6a5140'),4)
+            g.barre((x,y+q*.25,.08),(x,y-q*.12,.30),.02,FER,5)
+    if mat=='crepi' and rng.random()<.24:   # frise peinte sous le toit
+        c=R(H('#b5664a'),H('#5f8a8c'),H('#d9a441'),H('#7f9a5a'));y=h-.42
+        for x in np.arange(-w/2+.75,w/2-.7,.42):poly(g,[(x,y-.11),(x+.13,y),(x,y+.11),(x-.13,y)],.03,c)
+    if not com and rng.random()<.22 and nb>2:     # banc contre le mur
+        i=int(rng.integers(nb));x=xs[i]
+        if abs(x-xp)>1.6:
+            g.boite(x-.75,x+.75,.42,.52,.16,.56,bois,.05)
+            for s in(-1,1):g.boite(x+s*.55-.07,x+s*.55+.07,0,.44,.2,.52,sb(PI2,.9),.03)
+    if g.P:av.pose(g)
 def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     """une maison ou un immeuble de la region ; h : hauteur de l'egout. rend le maillage ; TOIT garde la couverture pour la vue de loin"""
     FIN[0]=niv<1;rng=np.random.default_rng(gr);R=lambda *q:q[rng.integers(len(q))];S=ST[reg];k=list(S['m']);pr=np.array([S['m'][q] for q in k]);mat=mode or k[int(np.searchsorted(np.cumsum(pr)/pr.sum(),rng.random()))]
@@ -216,6 +256,7 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
         if not com:
             for s in(-1,1):
                 if rng.random()<.5:x=xs[ip]+s*.95;m.tour(x,b+.32,[(.17,0),(.22,.36),(.16,.36)],H('#c4694a'),8);mo.boule(m,x,.3,b+.32,.26,.5,H('#6fa04f'),7);[mo.boule(m,x+.16*np.cos(q),.52,b+.32+.16*np.sin(q),.08,.15,H('#e2607a'),5) for q in(0,2.1,4.2)]
+        ornements(av,xs[ip],w,h,he,ne,xs,tr,reg,np.random.default_rng(gr+77),enc,tc,bois,com,mat,nb)
         if reg=='alp' and rng.random()<.5:
             x0=-a+.25;g=M();[g.barre((x0+.15+i*.26,.14+j*.25,b+.05),(x0+.15+i*.26,.14+j*.25,b+.5),.12,[H('#b98a58'),H('#a5774a'),H('#c99c6a')][(i+j)%3],6) for i in range(5) for j in range(4) if abs(x0+.15+i*.26-xs[ip])>.9];m.P+=g.P;m.N+=g.N;m.C+=g.C;m.I+=[q+m.n for q in g.I];m.n+=g.n
     ni.COUV['k']='canal';return m.fin()
