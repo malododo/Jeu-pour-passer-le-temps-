@@ -2515,12 +2515,15 @@ func _bou_conduite() -> void:
 			await photo("bou-%s-route" % q[0])
 			po.quitter()
 		else:
+			var r0: Dictionary = jeu.li.re.accrocher(jeu.auto.global_position.x, jeu.auto.global_position.z, 40.0)
+			print("BUS pose a ", snappedf(r0.get("d", 99.0), 0.1), " m du milieu de la rue, de travers de ", roundi(rad_to_deg(acos(clampf(absf(r0.dir.dot(jeu.auto.global_basis.z)), 0.0, 1.0)))) if r0.size() else -1, " degres, chocs ", jeu.auto.chocs)
 			jeu.bus.portes()
 			for i in 260: await get_tree().process_frame
 			await photo("bou-%s-ouvert" % q[0])
 			jeu.bus.portes()
+			var p0: Vector3 = jeu.auto.global_position
 			for i in 90: jeu.auto.gaz = 1.0; await get_tree().physics_frame
-			print("BOUTONS ", q[0], " etat ", jeu.bus.etat, " zones ", jeu.ui.zones.keys())
+			print("BUS avance de ", snappedf(p0.distance_to(jeu.auto.global_position), 0.1), " m, BOUTONS ", q[0], " etat ", jeu.bus.etat, " zones ", jeu.ui.zones.keys())
 			await photo("bou-%s-route" % q[0])
 			jeu.carte()
 		for i in 10: await get_tree().process_frame
