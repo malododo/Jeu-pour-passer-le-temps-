@@ -263,7 +263,7 @@ func essai(g: Dictionary, n: int, lq: int) -> Dictionary:
 	for v in pa.g.voies:
 		if int(v.a) == int(g.id): cotes[0 if int(v.ca) < 0 else 1] += 1
 		if int(v.b) == int(g.id): cotes[0 if int(v.cb) < 0 else 1] += 1
-	var dl := float(lq) - rail.lo(g)
+	var dl: float = float(lq) - rail.lo(g)
 	if dl > 0.0:
 		q.lq = lq
 		# du cote sans voie d'abord : les aiguilles d'en face ne bougent pas
@@ -348,9 +348,9 @@ class Trait:
 		r = minf(r, minf(h.x, minf(h.y, h.z)))
 		var o := m.P_.size()
 		for j in 6:
-			var la := -PI / 2.0 + PI * [0.0, 0.22, 0.42, 0.58, 0.78, 1.0][j]
+			var la: float = -PI / 2.0 + PI * [0.0, 0.22, 0.42, 0.58, 0.78, 1.0][j]
 			for i in 12:
-				var lo := TAU * ([0.0, 0.5, 1.0][i % 3] * 0.25 + float(i / 3) * 0.25)
+				var lo: float = TAU * ([0.0, 0.5, 1.0][i % 3] * 0.25 + float(i / 3) * 0.25)
 				var n := Vector3(cos(la) * cos(lo), sin(la), cos(la) * sin(lo))
 				var q: int = i / 3
 				var s := Vector3(1.0 if q == 0 or q == 3 else -1.0, 1.0 if j > 2 else -1.0, 1.0 if q < 2 else -1.0)
@@ -667,7 +667,7 @@ func _verriere(g: Dictionary, t: Trait, f: Trait, an: int, F: Array, l: float, h
 				f.tube(Vector3(u, p2.y, p2.x), Vector3(u, q2.y, q2.x), 0.07, fe, 5); f.tube(Vector3(u, p.y, p.x), Vector3(u, q2.y, q2.x), 0.05, fe, 5)
 			for s in [0, 1]:
 				if s == 1 and e < nef - 1: continue
-				var x := v0 + w * (e + s)
+				var x: float = v0 + w * (e + s)
 				t.tube(Vector3(u, 0.0, x), Vector3(u, bas + 0.1, x), 0.20, fe, 10, 0.16); f.bloc(Vector3(u, 0.5, x), Vector3(0.6, 1.0, 0.6), 0.16, fe); f.bloc(Vector3(u, bas - 0.2, x), Vector3(0.5, 0.3, 0.5), 0.12, _c("d9ac3a") if an < 1935 else fe)
 		for i in n:
 			var u := lerpf(-l * 0.5, l * 0.5, float(i) / n); var b := lerpf(-l * 0.5, l * 0.5, float(i + 1) / n)
@@ -735,7 +735,7 @@ func _couvert(g: Dictionary, t: Trait, f: Trait) -> void:
 	if int(g.n) >= 2 and (niv >= 1 or int(g.n) >= 4): _passerelle(g, t, f, lq * 0.5 - 24.0 if not grand or lh < lq * 0.6 else -lq * 0.5 + 9.0, an, F)
 
 func _cour(g: Dictionary, t: Trait, f: Trait) -> void:
-	var r: Array = rects(g)[-1]; var y := sol_y(g) - g.y; var an := an_de(g)
+	var r: Array = rects(g)[-1]; var y: float = sol_y(g) - g.y; var an := an_de(g)
 	_dalle(g, t, r, y - 0.06, _c("dccfae", 0.7))
 	if modele(g) == "bouche": _bouche(g, t, f, y, an)
 	else:
