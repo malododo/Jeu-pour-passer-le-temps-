@@ -1,0 +1,54 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+TRAIN Paris-Versailles : true , 1919 ms
+  voie 588 m, ponts 0, tunnels 0, rayon mini 46, prix 545800
+TRAIN Nice-Cannes : true , 755 ms
+  voie 1476 m, ponts 324, tunnels 335, rayon mini 50, prix 1236000
+CHANTIER ouverts 2 camera a 209
+CHANTIER [[2.4, 70], [2.4, 70]]
+CHANTIER [[6.2, 70], [6.2, 70]]
+CHANTIER [[8.6, 70], [8.6, 70]]
+TRAIN Lyon-Vienne : true , 1478 ms
+  voie 9480 m, ponts 120, tunnels 0, rayon mini 161, prix 1606600
+TRAIN Grenoble-Chambéry : true , 790 ms
+  voie 2832 m, ponts 147, tunnels 2575, rayon mini 59, prix 3726500
+RUMEUR 1900 route
+METRO true  6 stations, 1050000.0
+METRO bilan Métro 1 : 6 arrets, 4211 m, passage 19 min, voyageurs 977, attendent 5086, bilan 6210, argent 82258244
+PORTS ["Port de Nice", "Port de Cannes", "Port de Marseille", "Port du Havre", "Port du Petit-Quevilly", "Port de Créteil"]
+  bateau Port de Nice, Port de Cannes : 88 points, 2 ms
+  bateau Port de Cannes, Port de Marseille : 294 points, 9 ms
+  bateau Port de Marseille, Port du Havre : 0 points, 161 ms
+  bateau Port du Havre, Port du Petit-Quevilly : 67 points, 0 ms
+  bateau Port du Petit-Quevilly, Port de Créteil : 246 points, 2 ms
+FRET ["Forêt de Moret-sur-Loing", "Scierie de Milly-la-Forêt"] true 
+FRET bilan Ligne 6 : 2 arrets, 3327 m, passage 7 min, voyageurs 3954, attendent 105, bilan -13375, argent 81223171 tonnes 0.0
+FIN DES ESSAIS
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2678)
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 1825 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 2040 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 12 RID allocations of type 'N10RendererRD14TextureStorage7TextureE' were leaked at exit.
+ERROR: 3490 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 1825 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 2040 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 2040 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 836 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 4080 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 12 RIDs of type "Texture" were leaked.
+     at: finalize (servers/rendering/rendering_device.cpp:7191)
+ERROR: 128 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 3 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+corrupted size vs. prev_size while consolidating
+Aborted (core dumped)
+SORTIE 134
