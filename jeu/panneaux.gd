@@ -766,14 +766,14 @@ func compagnie() -> void:
 			L.append(P.titre("Journal"))
 			for q in g.notifs.slice(0, 14): L.append(P.rangee([P.large(P.texte(q.t, 12.5, 0, P.T, true)), P.texte(q.d, 12, 0, P.S)], 12))
 		"obj":
-			var i := int(g.niveau)
-			var n: Array = pa.NIVEAUX[mini(i, pa.NIVEAUX.size() - 1)]
+			var ni := int(g.niveau)
+			var ns: Array = pa.NIVEAUX[mini(ni, pa.NIVEAUX.size() - 1)]
 			var S := []
 			var D: Dictionary = g.get("xpd", {})
 			var K := D.keys()
 			K.sort_custom(func(a, b): return D[a] > D[b])
 			for k in K: S.append([k, P.nb(D[k])])
-			L.append(P.rangee([P.photo(P.vignette(n[4]), 150, 92), P.large(P.colonne([P.texte("Niveau %d" % i, 21, 2), P.jauge("%s sur %s" % [P.nb(g.xp - niv[1]), P.nb(n[1] - niv[1])] if i < 20 else "Tout est débloqué", clampf((g.xp - niv[1]) / maxf(1.0, n[1] - niv[1]), 0, 1)), P.texte("Au niveau %d : %s" % [i + 1, String(n[3])] if i < 20 else "Tu as tout gagné.", 13, 1, P.T, true)], 7))], 14))
+			L.append(P.rangee([P.photo(P.vignette(ns[4]), 150, 92), P.large(P.colonne([P.texte("Niveau %d" % ni, 21, 2), P.jauge("%s sur %s" % [P.nb(g.xp - niv[1]), P.nb(ns[1] - niv[1])] if ni < 20 else "Tout est débloqué", clampf((g.xp - niv[1]) / maxf(1.0, ns[1] - niv[1]), 0, 1)), P.texte("Au niveau %d : %s" % [ni + 1, String(ns[3])] if ni < 20 else "Tu as tout gagné.", 13, 1, P.T, true)], 7))], 14))
 			L.append(P.titre("D’où vient ton expérience"))
 			L.append(P.kv(S) if S.size() else P.note("Transporte tes premiers voyageurs."))
 			L.append(P.ligne())
