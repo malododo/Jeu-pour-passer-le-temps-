@@ -14,6 +14,7 @@ var suivi := -1
 var mode := "bus"
 var calcul := false         # un trace se calcule
 var gare_n := 2
+var gare_s := 2
 var depot_k := "bus"
 var route_a := {}
 
@@ -110,6 +111,7 @@ func _toucher(e: Vector2) -> bool:
 			var p := _sol(e)
 			if p == Vector3.INF: return true
 			var g: Dictionary = li.rail.gare_ici(p.x, p.z, gare_n)
+			if g.has("style") and pa.an() >= 1950: g.style = gare_s
 			if g.is_empty(): jeu.dire("Pas assez de place ici", "mal"); return true
 			if li.rail.prix_gare(g) > pa.g.argent: jeu.dire("Pas assez d’argent", "mal"); return true
 			li.rail.poser_gare(g)

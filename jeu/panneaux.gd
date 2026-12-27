@@ -674,8 +674,8 @@ func outil() -> void:
 			cadre.montrer("o-metro", "Métro", "", L, {"im": P.vignette("t_metro"), "h": 60})
 		"port": cadre.montrer("o-port", "Port", "", [P.kv([["Prix", P.eur(li.PRIX_M.eau), "ne" if g_cher(li.PRIX_M.eau) else ""]]), P.note("Un port relie les villes au bord de l’eau et dessert les industries à moins de 420 m."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("t_port"), "h": 60})
 		"station":
-			var ga := {"n": u.gare_n, "style": 2 if jeu.partie.an() >= 1950 else 1}
-			cadre.montrer("o-gare", "Gare", "", [P.op("Voies à quai", P.choix([[2, "2"], [4, "4"]] if jeu.partie.a(7) else [[2, "2"]], u.gare_n, func(k): u.gare_n = k; outil())), P.kv([["Prix", P.eur(li.rail.prix_gare(ga)), "ne" if g_cher(li.rail.prix_gare(ga)) else ""], ["Gares posées", str(jeu.partie.g.gares.size())]]), P.note("Une gare attire les habitants jusqu’à 700 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("g_h2riviera"), "h": 60})
+			var ga := {"n": u.gare_n, "style": u.gare_s if jeu.partie.an() >= 1950 else 1}
+			cadre.montrer("o-gare", "Gare", "", [P.op("Voies à quai", P.choix([[2, "2"], [4, "4"]] if jeu.partie.a(7) else [[2, "2"]], u.gare_n, func(k): u.gare_n = k; outil())), P.op("Style", P.choix([[1, "Ancien"], [2, "Moderne"]], u.gare_s, func(k): u.gare_s = k; outil())) if jeu.partie.an() >= 1950 else null, P.kv([["Prix", P.eur(li.rail.prix_gare(ga)), "ne" if g_cher(li.rail.prix_gare(ga)) else ""], ["Gares posées", str(jeu.partie.g.gares.size())]]), P.note("Une gare attire les habitants jusqu’à 700 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("g_h2riviera"), "h": 60})
 		"rail":
 			var L := []
 			if u.calcul: L.append(P.note("Calcul du tracé…"))
