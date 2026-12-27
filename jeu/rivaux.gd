@@ -2,6 +2,7 @@ extends Node3D
 ## Compagnies rivales : elles ouvrent des lignes, se partagent les voyageurs, font faillite ou se rachetent.
 const Reseau := preload("res://reseau.gd")
 const DEF := [["Transports Lumière", "#8a4fb5", "urbain"], ["Société des Omnibus", "#c28a1e", "agressif"], ["Autocars Réunis", "#3f7d4f", "prudent"]]
+const P := preload("res://pieces.gd")
 var jeu: Node3D
 var li: Node3D
 var pa: Node
