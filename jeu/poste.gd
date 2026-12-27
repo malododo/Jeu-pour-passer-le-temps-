@@ -139,7 +139,7 @@ func mener(x: Dictionary, W: Dictionary, dt: float) -> void:
 			var z: Dictionary = jeu.li.vif.get(o.id, {})
 			if z.get("etat", "") == "route" and z.vers == W.vers and z.rang < W.rang: arret = minf(arret, z.F - z.inf.long - 40.0)
 	elif W.has("gene") and W.gene < 900.0: arret = minf(arret, W.F + maxf(0.0, W.gene - 1.0))
-	var da := arret - W.F
+	var da: float = arret - W.F
 	if arret < fin - 1.0: devant = maxf(0.1, da)
 	var a := 0.0
 	if lev > 0 and W.sp < vm:
@@ -191,7 +191,7 @@ func portes() -> void:
 	notes.append(note)
 	pret = false
 	lev = 0
-	var x := ["Arrivée brusque", "Bon arrêt", "Bel arrêt", "Arrêt parfait"][note] + (", à l’heure" if heure and note else "")
+	var x: String = ["Arrivée brusque", "Bon arrêt", "Bel arrêt", "Arrêt parfait"][note] + (", à l’heure" if heure and note else "")
 	if note >= 1 and heure:
 		# ta conduite compte : la ligne garde un bonus de ponctualite pendant un mois
 		l.ponct = int(jeu.partie.g.mois) + 1
@@ -339,15 +339,16 @@ func _draw() -> void:
 	# prochain arret
 	var l: Dictionary = jeu.li.ligne(v.ligne)
 	var B: Dictionary = jeu.li.arret(W.vers) if route else jeu.li.arret(l.arrets[int(v.k) % l.arrets.size()]) if l.size() else {}
-	_b(Rect2(L * 0.5 - 122, 8, 244, 52), VERT, 14, ENCRE, 2)
-	_t(Vector2(L * 0.5, 22), P.court(B.get("nom", "Aucun arrêt")).left(30), 14, CREME, 2)
-	var so := ("À l’arrêt : ouvre les portes" if reste <= portee() and kmh < 0.4 else loin(reste)) if route else ("Les voyageurs montent" if W.get("t", 0.0) > 0.5 else W.msg if W.get("msg", "") != "" and pret else "Prêt à partir")
-	_t(Vector2(L * 0.5, 38), so + (", %d à bord" % int(v.q) if v.q >= 1.0 else ""), 12, Color("ccd6cc"), 0)
-	_b(Rect2(L * 0.5 - 106, 48, 212, 5), Color(0, 0, 0, 0.35), 2)
-	if route: _b(Rect2(L * 0.5 - 106, 48, maxf(5.0, 212.0 * clampf(1.0 - reste / d0, 0.0, 1.0)), 5), OR, 2)
+	var y0 := 62.0 if jeu.partie.reglage("cpt", true) else 8.0
+	_b(Rect2(L * 0.5 - 122, y0, 244, 52), VERT, 14, ENCRE, 2)
+	_t(Vector2(L * 0.5, y0 + 14), P.court(B.get("nom", "Aucun arrêt")).left(30), 14, CREME, 2)
+	var so: String = ("À l’arrêt : ouvre les portes" if reste <= portee() and kmh < 0.4 else loin(reste)) if route else ("Les voyageurs montent" if W.get("t", 0.0) > 0.5 else W.msg if W.get("msg", "") != "" and pret else "Prêt à partir")
+	_t(Vector2(L * 0.5, y0 + 30), so + (", %d à bord" % int(v.q) if v.q >= 1.0 else ""), 12, Color("ccd6cc"), 0)
+	_b(Rect2(L * 0.5 - 106, y0 + 40, 212, 5), Color(0, 0, 0, 0.35), 2)
+	if route: _b(Rect2(L * 0.5 - 106, y0 + 40, maxf(5.0, 212.0 * clampf(1.0 - reste / d0, 0.0, 1.0)), 5), OR, 2)
 	# limite de vitesse, comme sur un vrai panneau
 	if route and fer():
-		var c := Vector2(L * 0.5 + 154, 34)
+		var c := Vector2(L * 0.5 + 154, y0 + 26)
 		var trop: bool = kmh > rond(lim) + 5
 		draw_circle(c, 25, ENCRE, true, -1, true)
 		draw_circle(c, 23, ROUGE if trop else CREME, true, -1, true)
@@ -364,11 +365,11 @@ func _draw() -> void:
 		elif suiv.size() and suiv[1] < vitesse() * 22.0 + 80.0: co = "%d km/h dans %s" % [rond(suiv[0]), loin(suiv[1])]
 	if co:
 		var la := P.F6.get_string_size(co, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 32
-		_b(Rect2(L * 0.5 - la * 0.5, 68, la, 30), ROUGE if mal else CREME, 15, ENCRE, 2)
-		_t(Vector2(L * 0.5, 83), co, 14, CREME if mal else ENCRE)
+		_b(Rect2(L * 0.5 - la * 0.5, y0 + 60, la, 30), ROUGE if mal else CREME, 15, ENCRE, 2)
+		_t(Vector2(L * 0.5, y0 + 75), co, 14, CREME if mal else ENCRE)
 	if msg[2] > 0.0 and msg[0] != "":
 		var la := maxf(P.F7.get_string_size(msg[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, P.F4.get_string_size(msg[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 40
-		var y := H * 0.36
+		var y := maxf(H * 0.36, y0 + 98)
 		_b(Rect2(L * 0.5 - la * 0.5, y, la, 54 if msg[1] else 34), CREME, 14, ENCRE, 2)
 		_t(Vector2(L * 0.5, y + 18), msg[0], 16, ENCRE, 2)
 		if msg[1]: _t(Vector2(L * 0.5, y + 38), msg[1], 13, Color("56605b"), 0)

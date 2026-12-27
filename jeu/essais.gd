@@ -91,6 +91,7 @@ func _interface() -> void:
 		await _dix_arrets()
 		await _cables()
 	if est("vie"): await _vie()
+	if est("poste"): await _poste()
 	jeu.regler_taille(0)
 	DisplayServer.window_set_size(Vector2i(1200, 540))
 	for i in 4: await get_tree().process_frame
@@ -735,6 +736,70 @@ func _meilleur_fret() -> Array:
 			var d := Vector2(i.x - o.x, i.z - o.z).length()
 			if d < bd and d > 1500.0: bd = d; b = [i, o]
 	return b
+
+## aux commandes d'un train a vapeur, d'un train moderne et d'un bus : un bon conducteur va jusqu'a l'arret suivant
+func _poste() -> void:
+	while not jeu.li.rail.pret: await get_tree().process_frame
+	var li: Node3D = jeu.li
+	var po: Control = jeu.poste
+	for q in [["vapeur", 0, ["Nice", "Cannes"]], ["moderne", 85, ["Lyon", "Vienne"]], ["omnibus", 0, ["Nice", "Nice"]], ["bus", 72, ["Lyon", "Lyon"]]]:
+		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
+		g_().argent = 5e7; g_().niveau = 20
+		g_().mois = int(q[1]) * 12
+		li.reprendre()
+		var l: Dictionary
+		if q[0] in ["vapeur", "moderne"]:
+			var p: Dictionary = li.rail.plan_express(_iv(q[2][0]), _iv(q[2][1]))
+			if not p.ok: print("POSTE pas de train ", q, p.pourquoi); continue
+			l = li.rail.construire_express(p)
+		else:
+			var p: Dictionary = li.plan_express(_iv(q[2][0]), _iv(q[2][1]))
+			if not p.ok: print("POSTE pas de bus ", q, p.get("pourquoi", "")); continue
+			l = li.construire_express(p)
+		var v: Dictionary = li.vehicules_de(l.id)[0]
+		var pas := func(n: int, bon: bool) -> void:
+			for i in n:
+				var W: Dictionary = po.w()
+				if bon and W.get("etat", "") == "route":
+					# un conducteur attentif : il suit la limite et freine a temps
+					var f_: float = W.sp * W.sp / (2.0 * (0.45 if po.fer() else 0.9))
+					po.lev = -2 if po.reste < f_ + (3.0 if po.fer() else 1.5) else -1 if W.sp > po.lim * 0.98 or po.suiv.size() and po.suiv[1] < 200.0 and W.sp > po.suiv[0] else 3 if W.sp < po.lim * 0.9 else 1
+					if po.reste < 2.5 and W.sp < 0.6: po.lev = -3
+					elif W.sp < 1.2 and po.reste > 2.5: po.lev = 1
+				if po.fer(): li.rail.avancer(v, 0.05)
+				else: li._avancer(v, 0.05)
+		li.arret(l.arrets[0]).pax = 90.0
+		po.monter(v)
+		jeu.temps.heure = 0.42; g_().meteo = "clair"; jeu.partie.vitesse = 0
+		pas.call(10, false)
+		await attendre()
+		await photo("poste-%s-quai" % q[0])
+		po.portes()
+		for i in 200:
+			pas.call(10, false)
+			if po.w().etat == "route": break
+		if po.w().etat != "route": print("POSTE %s ne part pas : %s" % [q[0], po.w().get("msg", "")]); po.quitter(); continue
+		var n := 0
+		while po.reste > po.d0 * 0.55 and n < 30000: pas.call(10, true); n += 10
+		po.msg[2] = 0.0
+		jeu.temps.heure = 0.42
+		await attendre()
+		await photo("poste-%s-cabine" % q[0])
+		po.dehors = true
+		await attendre()
+		await photo("poste-%s-dehors" % q[0])
+		po.dehors = false
+		while (po.reste > 14.0 or po.w().sp > 0.05) and n < 60000: pas.call(4, true); n += 4
+		var ec: float = po.reste
+		var vitm: float = po.d0 / maxf(1.0, po.tps) * 3.6
+		var ar0: float = g_().argent
+		po.portes()
+		await attendre()
+		await photo("poste-%s-arrivee" % q[0])
+		print("POSTE %s : %d m en %.0f s (prevu %.0f), %.0f km/h de moyenne, arret a %.1f m, notes %s, gagne %d, bonus %s" % [q[0], po.d0, po.tps, po.prevu, vitm, ec, po.notes, g_().argent - ar0, l.get("ponct", -1)])
+		po.quitter()
+		await attendre()
+	await photo("poste-retour")
 
 func _trains() -> void:
 	# une liaison en train, comme le joueur la fait
