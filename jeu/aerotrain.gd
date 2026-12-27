@@ -86,7 +86,7 @@ func _batir() -> void:
 			m.bande(a, b, T, T, [[-1.7, 0.0], [-0.12, 0.06], [-0.10, 0.92], [0.10, 0.92], [0.12, 0.06], [1.7, 0.0]], beton)
 			m.bande(a, b, T, T, [[1.7, 0.0], [1.75, -0.22], [0.7, -0.75], [-0.7, -0.75], [-1.75, -0.22], [-1.7, 0.0]], som)
 			var g: float = li.rail.haut(a.x, a.z)
-			var r := {} if not li.rail.drap(a.x, a.z) & 2 else li.re.accrocher(a.x, a.z, 9.0)
+			var r: Dictionary = {} if not li.rail.drap(a.x, a.z) & 2 else li.re.accrocher(a.x, a.z, 9.0)
 			if r.is_empty() or r.d > li.re.largeur(r.e) + 1.6:
 				for k in 10:
 					var u := k * TAU / 10.0; var w := (k + 1) * TAU / 10.0
