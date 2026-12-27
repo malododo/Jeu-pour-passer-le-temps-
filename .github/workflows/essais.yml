@@ -152,7 +152,7 @@ jobs:
           esac
           echo "FILTRE $(grep -c "Leaked instance" /tmp/j.txt) $(wc -c < /tmp/j.txt)"; grep -v "Leaked instance\|~Dependency\|^PHOTO" /tmp/j.txt | head -c 600000 > /tmp/photos/$S.txt; grep "^PHOTO" /tmp/j.txt > /tmp/photos/$S-photos.txt || true; tail -30 /tmp/photos/$S.txt
       - name: Renvoyer
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           rm -rf /tmp/ph; cp -r /tmp/photos /tmp/ph; cd /tmp/ph; git init -q -b x; git config user.name ci; git config user.email ci@users.noreply.github.com
           echo "${{ github.run_number }} ${{ github.sha }}" > numero.txt; git add -A; git commit -qm "essai ${{ github.run_number }}"

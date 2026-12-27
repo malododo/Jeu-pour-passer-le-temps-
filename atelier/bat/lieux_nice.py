@@ -122,6 +122,35 @@ def navire(w,l,h,mur,enc=PIERRE,pe=.45,tui=None,ft=None,n=4,lf=1.3):
         for x in np.linspace(-b+1.15,b-1.15,n+1):g.boite(*sorted((s*a,s*(a+.5))),-1,h*.8,x-.28,x+.28,enc,.05)
     return g,yf
 # ================================================================ les lieux
+def gare_nice():
+    """la grande gare de Nice : brique et pierre, pavillons aux hauts combles d'ardoise, horloge au milieu, marquise, et la halle de fer derriere"""
+    import lieux_villes as lv
+    BR=h_('#d9966f');m=M();P=lv.palais
+    for s in(-1,1):coller(m,P(15,10,9.5,BR,2,4.9,'mansarde',BLA,3.0),s*14.2,0,-.6)
+    for s in(-1,1):lv.pavillon(m,s*26,-.2,9.5,12,11.5,BR,6.0,ARD,2,BLA)
+    # le grand pavillon du milieu : trois hautes baies, chaines de pierre, comble tres haut
+    g=M();ni.murs(g,8.2,6.4,-1.2,14.2,.8,BR,(1.2,BLA));F=faces(g,8.2,6.4)[0]
+    for x in(-5,0,5):baie(F,x,5.0,3.5,7.4,1.75,BLA,VR,3,2,.32);porteg(F,x,.1,2.5,3.5,BOI,BLA,.4)
+    for x in(-7.5,-2.5,2.5,7.5):
+        for i in range(13):e=.62 if i%2 else .46;g.boite(x-e,x+e,.2+i*1.04,1.18+i*1.04,6.3,6.85,BLA,.10)
+    galet(g,-8.7,8.7,13.8,14.6,-6.9,7.1,BLA,.3);ni.comble(g,8.2,6.4,14.5,7.0,ARD,1.6)
+    for s in(-1,1):g.barre((s*6.2,21.3,0),(s*6.2,23.2,0),.08,ORO,5);mo.boule(g,s*6.2,22.4,0,.24,.48,ORO,7)
+    # l'horloge dans son fronton de pierre
+    galet(g,-2.6,2.6,14.4,18.2,5.2,7.2,BLA,.5);fronton(g,-2.9,2.9,18.0,1.5,5.0,7.4,BLA,ARD);horloge(g,0,16.3,7.25,1.35)
+    for s in(-1,1):g.tour(s*3.6,6.4,[(.55,14.5),(.75,14.8),(.45,15.4),(.62,16.2),(.0,17.3)],BLA,10)
+    coller(m,g);mot(Face(m,(0,0,6.95),(1,0,0),(0,0,1)),'GARE DE NICE',0,12.75,.62,h_('#2f5f86'),9.5,BLA,.4)
+    # marquise de fer et de verre, tout le long
+    for x0,x1 in((-21,-8.6),(-8.6,8.6),(8.6,21)):
+        z=6.9 if x0==-8.6 else 4.5;m.quad((x0,4.5,z),(x1,4.5,z),(x1,4.1,z+3.2),(x0,4.1,z+3.2),VR,(0,1,.1));m.quad((x0,4.46,z),(x0,4.06,z+3.2),(x1,4.06,z+3.2),(x1,4.46,z),VR,(0,-1,-.1));m.barre((x0,4.1,z+3.2),(x1,4.1,z+3.2),.11,BLA,6)
+        for x in np.linspace(x0,x1,6 if x0==-8.6 else 5):m.barre((x,4.5,z),(x,4.1,z+3.2),.07,BLA,5);m.barre((x,3.0,z-.1),(x,4.2,z+1.9),.06,BLA,5);mo.boule(m,x,3.86,z+3.2,.13,.24,BLA,6)
+    lv.halle(m,0,34,-30,-6.2,8.4,7.4,h_('#5b7f86'),14)
+    for s in(-1,1):
+        F=Face(m,(s*17.05,0,-18),(0,0,-s),(s,0,0))
+        for x in(-9.4,-4.7,0,4.7,9.4):
+            baie(F,x,1.0,3.1,6.2,1.55,BLA,VERRE,2,2,.25)
+            q=x+2.35
+            if abs(q)<12:g=M();g.boite(q-.35,q+.35,-.9,8.3,-.05,.30,PIE if 'PIE' in globals() else BLA,.10);F.pose(g)
+    return m,1867,0
 def gare_sud():
     m=M();coller(m,corps(8.6,12,8.2,OCR,2,4.4,1.2,None,1,'tuile',.3,CRE,None,2.8),-10.5,0,-1);coller(m,corps(8.6,12,8.2,OCR,2,4.4,1.2,None,1,'tuile',.3,CRE,None,2.8),10.5,0,-1)
     g=M();ni.murs(g,6.4,7,-1.2,12.6,.8,h_('#f3dcae'),(1.0,sombre(CRE)));F=faces(g,6.4,7)[0];baie(F,0,3.9,8.4,7.2,3.7,CRE,VR,5,3,.3)
@@ -502,7 +531,7 @@ def ecole2():
     porteg(F,0,.4,2.0,3.4,h_('#3f6f86'),br);baie(F,-2.2,5.8,1.2,2.3,.3,br,VERRE,1,1);baie(F,2.2,5.8,1.2,2.3,.3,br,VERRE,1,1);baie(F,0,5.8,1.2,2.3,.3,br,VERRE,1,1);mot(F,'ÉCOLE',0,4.5,.6,BLA,4,h_('#3f6f86'),.12);coller(m,g,0,0,-2.4);m.boite(-1.1,1.1,11,14.4,-1.2,.8,mur,.1);horloge(m,0,13.0,.83,.72);pyramide(m,0,-.2,1.1,14.4,2.4,ni.TUI,4,.3)
     for s in(-1,1):m.barre((s*2.0,1.4,7.6),(s*15.5,1.4,7.6),.05,FER,4);[m.barre((x,0,7.6),(x,1.6,7.6),.04,FER,4) for x in np.arange(2.2,15.6,.8)*s];m.boite(s*2-.3,s*2+.3,-1,2.2,7.3,7.9,mur,.05);mo.arbre(m,s*9,0,4.6,.85,np.random.default_rng(9+s))
     perron(m,3,2,2.9);return m,1890,0
-LIEU={k:globals()[k] for k in 'gare_sud russe massena westend mediterranee jetee prefecture gesu justice port_eglise morts garibaldi lycee mamac anglais cascade kiosque misericorde augustin hopital jeanne cinema magasin pompiers gazometre tram entrepot synagogue ecole2'.split()}
+LIEU={k:globals()[k] for k in 'gare_nice gare_sud russe massena westend mediterranee jetee prefecture gesu justice port_eglise morts garibaldi lycee mamac anglais cascade kiosque misericorde augustin hopital jeanne cinema magasin pompiers gazometre tram entrepot synagogue ecole2'.split()}
 if __name__=='__main__':
     sys.path.insert(0,'/tmp');import r3,cv2;K=sys.argv[3:] or list(LIEU);R=[];L=[];n=int(sys.argv[2])
     for k in K:
