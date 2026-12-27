@@ -112,8 +112,8 @@ func but_proche() -> Array:
 		for i in 3:
 			if f.has(str(i)): continue
 			var c: int = int(g.chapitre) * 10 + i
-			var q: Array = {1: [g.voyageurs, 400, "voyageurs"], 42: [g.voyageurs, 20000, "voyageurs"], 72: [g.voyageurs, 60000, "voyageurs"], 21: [g.vehicules.size(), 8, "véhicules"], 51: [g.vehicules.size(), 15, "véhicules"], 22: [nb_villes(), 8, "villes"], 32: [nb_villes(), 10, "villes"], 52: [nb_villes(), 15, "villes"], 71: [nb_villes(), 20, "villes"], 2: [g.lignes.size(), 2, "lignes"]}.get(c, [])
-			if q.size(): B.append(["Encore %s %s" % [preload("res://pieces.gd").nb(maxf(1.0, q[1] - q[0])), q[2] if q[1] - q[0] > 1 else String(q[2]).trim_suffix("s")], q[0] / float(q[1])])
+			var q: Array = {1: [g.voyageurs, 400, "voyageurs"], 42: [g.voyageurs, 20000, "voyageurs"], 72: [g.voyageurs, 60000, "voyageurs"], 21: [g.vehicules.size(), 8, "véhicules"], 51: [g.vehicules.size(), 15, "véhicules"], 22: [nb_villes(), 8, "villes à desservir"], 32: [nb_villes(), 10, "villes à desservir"], 52: [nb_villes(), 15, "villes à desservir"], 71: [nb_villes(), 20, "villes à desservir"], 2: [g.lignes.size(), 2, "lignes"]}.get(c, [])
+			if q.size(): B.append(["Encore %s %s" % [preload("res://pieces.gd").nb(maxf(1.0, q[1] - q[0])), q[2] if q[1] - q[0] > 1 else {"voyageurs": "voyageur", "véhicules": "véhicule", "villes à desservir": "ville à desservir", "lignes": "ligne"}.get(q[2], q[2])], q[0] / float(q[1])])
 			else: B.append([pa.CHAPITRES[g.chapitre][4][i], 0.0])
 	for m in g.get("missions", []):
 		if m.e != "on": continue

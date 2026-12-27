@@ -1043,7 +1043,7 @@ func sauvetage() -> void:
 	L.append(P.rangee([P.large(P.colonne([P.texte("Emprunter cher", 14, 1), P.texte("100 000 € tout de suite, 125 000 € à rendre.", 12.5, 0, P.S, true)], 1)), P.bouton("Emprunter", func(): g.emprunt += 125000.0; g.argent += 100000.0; jeu.partie.change.emit(); cadre.fermer())], 12))
 	if l.size(): L.append(P.rangee([P.large(P.colonne([P.texte("Céder une ligne", 14, 1), P.texte("%s, reprise %s." % [_bouts(l), P.eur(ge.prix_ligne(l))], 12.5, 0, P.S, true)], 1)), P.bouton("Céder", func(): ge.ceder(l); cadre.fermer(), 2)], 12))
 	L.append(P.rangee([P.large(P.colonne([P.texte("Se débrouiller", 14, 1), P.texte("Vends des véhicules ou monte les billets.", 12.5, 0, P.S, true)], 1)), P.bouton("Fermer", cadre.fermer, 2)], 12))
-	cadre.montrer("sauvetage", "Plan de sauvetage", "", L, {"grand": [520.0, 300.0]})
+	cadre.montrer("sauvetage", "Plan de sauvetage", "", L, {"grand": [540.0, 344.0]})
 	actuel = "sauvetage"
 func faillite() -> void:
 	var g: Dictionary = jeu.partie.g
