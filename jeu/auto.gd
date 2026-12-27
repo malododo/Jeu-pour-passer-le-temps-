@@ -30,7 +30,7 @@ func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 	ech = mass / 1050.0
 	# la vitesse de la fiche est celle qu'on atteint vraiment ; l'acceleration vient de la fiche aussi
 	vmax = fi.get("v", 170.0) / 3.6 * 1.015
-	force = mass * 4.4 * pow(fi.get("ac", 2.6) / 2.6, 0.62)
+	force = mass * 2.4 * pow(fi.get("ac", 2.6) / 2.6, 0.62)
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	linear_damp = 0.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
@@ -119,6 +119,9 @@ func _physics_process(dt: float) -> void:
 	steering = braque
 	var pente := 1.0 - pow(clampf(absf(v) / vmax, 0.0, 1.0), 2.0)
 	engine_force = gaz * (1.0 - minf(1.0, aide_f * 3.0)) * marche * force * pente / (1.0 + absf(v) * 0.035)
+	# en cote, le moteur force un peu plus : aucune auto ne reste plantee dans une montee
+	var mon := global_basis.z.y * marche
+	if mon > 0.0 and pente > 0.05: engine_force += gaz * marche * mass * 9.8 * mon * 0.85
 	if marche < 0 and v < -7.0: engine_force = 0.0
 	# pied leve : l'auto ralentit doucement toute seule
 	if gaz < 0.05 and absf(v) > 0.4: apply_central_force(-global_basis.z * signf(v) * mass * (0.35 + absf(v) * 0.012))
