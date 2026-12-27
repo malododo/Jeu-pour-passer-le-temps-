@@ -217,10 +217,9 @@ static func chiffres(L: Array) -> Control:
 		var co: Color = {"po": Color("2c7345"), "ne": R}.get(q[2] if q.size() > 2 else "", T)
 		var c := colonne([texte(q[0], 14, 2, co), texte(q[1], 12, 0, S)], 1)
 		if q.size() < 4: h.add_child(large(c)); continue
-		c.get_child(1).size_flags_horizontal = 0
-		var bas := rangee([], 4)
-		var t: Node = c.get_child(1)
-		c.remove_child(t); bas.add_child(t); bas.add_child(_point()); c.add_child(bas)
+		var bas := rangee([], 5)
+		var t: Node = c.get_child(0)
+		c.remove_child(t); bas.add_child(t); bas.add_child(_point()); c.add_child(bas); c.move_child(bas, 0)
 		var f: Callable = q[3]; var cle: String = q[1]
 		var bt := garnir(nu(func(): _basculer(tout, cle, f), boite(Color(1, 1, 1, 0), 7), boite(Color("efe6cf"), 7)), c)
 		bt.custom_minimum_size.y = 40

@@ -50,8 +50,8 @@ void fragment() {
 	if (vm > 0.0) {
 		float ta = sin(monde.x * 0.9 + 1.7 * sin(monde.y * 0.7 + monde.z * 0.31)) * sin(monde.z * 1.1 + 1.3 * sin(monde.y * 0.9 - monde.x * 0.27));
 		c *= 1.0 + 0.05 * ta * vm;
-		if (uvv.x > -1.0) c *= 1.0 - 0.17 * vm * (1.0 - smoothstep(0.0, 0.32 + 0.08 * ta, uvv.y));
-		else if (dehors.y > 0.25 && dehors.y < 0.96) {
+		if (dehors.y < 0.2 && uvv.x > -1.0 && coul.a > 0.9) c *= 1.0 - 0.17 * vm * (1.0 - smoothstep(0.0, 0.32 + 0.08 * ta, uvv.y));
+		else if (dehors.y > 0.2 && dehors.y < 0.97) {
 			float rg = monde.y * 2.6 / max(0.35, sqrt(1.0 - dehors.y * dehors.y));
 			float fr = fract(rg);
 			float net = 1.0 - smoothstep(0.25, 0.7, fwidth(rg));

@@ -41,6 +41,10 @@ func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 	max_contacts_reported = 4
 	corps.rotation.y = -PI / 2
 	add_child(corps)
+	var om := MeshInstance3D.new()
+	om.mesh = preload("res://trafic.gd").tache(ab.size.z * 1.45, ab.size.x * 1.25)
+	om.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(om)
 	_feux(ab)
 	var f := BoxShape3D.new()
 	f.size = Vector3(ab.size.z * 0.96, ab.size.y * 0.55, ab.size.x * 0.97)

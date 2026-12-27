@@ -246,6 +246,7 @@ func _auto(L: float, H: float) -> void:
 	var lv := Rect2(34.0 if gau else L - 178, H - 226, 144, 42)
 	var gr := func(z: Rect2) -> Rect2: return Rect2(coin2 + (z.position - coin2) * ech, z.size * ech)
 	lv = gr.call(lv)
+	if gau: lv.position.y = maxf(lv.position.y, 152.0)      # jamais sur la petite carte
 	_boite(lv, VERT, 21 * ech, ENCRE, 2)
 	for i in 3:
 		var p := Vector2(lv.position.x + (24 + i * 48) * ech, lv.get_center().y)
