@@ -972,13 +972,33 @@ func _poste() -> void:
 	while not jeu.li.rail.pret: await get_tree().process_frame
 	var li: Node3D = jeu.li
 	var po: Control = jeu.poste
-	for q in [["vapeur", 0, ["Nice", "Cannes"]], ["moderne", 85, ["Lyon", "Vienne"]], ["omnibus", 0, ["Nice", "Nice"]], ["bus", 72, ["Lyon", "Lyon"]]]:
+	for q in [["tgv", 85, ["Paris", "Lyon"]], ["vapeur", 0, ["Nice", "Cannes"]], ["moderne", 85, ["Lyon", "Vienne"]], ["omnibus", 0, ["Nice", "Nice"]], ["bus", 72, ["Lyon", "Lyon"]]]:
 		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
 		g_().argent = 5e7; g_().niveau = 20
 		g_().mois = int(q[1]) * 12
 		li.reprendre()
 		var l: Dictionary
-		if q[0] in ["vapeur", "moderne"]:
+		if q[0] == "tgv":
+			# comme au doigt : l'outil, les deux villes, le devis, la construction
+			jeu.outils.mode = "tgv"
+			jeu.outils.prendre("link")
+			for i in 5: await get_tree().process_frame
+			await photo("ui-tgv-choix")
+			jeu.outils.ex_a = _iv(q[2][0])
+			jeu.outils.planifier(_iv(q[2][0]), _iv(q[2][1]))
+			for i in 900:
+				if jeu.outils.plan.size(): break
+				await get_tree().process_frame
+			for i in 8: await get_tree().process_frame
+			await photo("ui-tgv")
+			var p: Dictionary = jeu.outils.plan
+			print("TGV ", p.get("ok"), " ", p.get("pourquoi", ""), " ", p.get("items", []))
+			if not p.get("ok", false): jeu.cadre.fermer(); continue
+			l = li.rail.construire_express(p)
+			jeu.outils.mode = "bus"
+			jeu.outils.prendre("")
+			jeu.cadre.fermer()
+		elif q[0] in ["vapeur", "moderne"]:
 			var p: Dictionary = li.rail.plan_express(_iv(q[2][0]), _iv(q[2][1]))
 			if not p.ok: print("POSTE pas de train ", q, p.pourquoi); continue
 			l = li.rail.construire_express(p)
