@@ -31,7 +31,7 @@ func _ready() -> void:
 func bouts(v: Dictionary, vers: Dictionary) -> Vector2:
 	var d := Vector2(vers.x - v.x, vers.z - v.z).normalized()
 	var R: Node3D = li.rail
-	var b := Vector2(v.x, v.z) + d * (v.Rs * 1.15 + 180.0); var bs := 1e9
+	var b: Vector2 = Vector2(v.x, v.z) + d * (v.Rs * 1.15 + 180.0); var bs := 1e9
 	for r: float in [1.05, 1.2, 1.4, 1.65]:
 		for a: float in [0.0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8]:
 			var c: Vector2 = Vector2(v.x, v.z) + d.rotated(a) * (v.Rs * r + 120.0)
@@ -185,11 +185,11 @@ func _tunnel(m, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, i: int, p: Pac
 	# les entrees : un front de beton en arc
 	for z in [[i - 1, a, ta, -1.0], [i + 2, b, tb, 1.0]]:
 		if z[0] < 0 or z[0] >= p.size() or p[z[0]].y - li.rail.haut(p[z[0]].x, p[z[0]].z) < -7.5: continue
-		var c: Vector3 = z[1]; var t: Vector3 = z[2]; var av := Vector3(t.z, 0, -t.x) * z[3] * -1.0
+		var c: Vector3 = z[1]; var t: Vector3 = z[2]; var av: Vector3 = Vector3(t.z, 0, -t.x) * z[3] * -1.0
 		for j in 12:
 			var u: Array = P[j]; var w: Array = P[j + 1]
-			var A := c + t * u[0] + Vector3(0, u[1], 0); var B := c + t * w[0] + Vector3(0, w[1], 0)
-			var C := c + t * w[0] * 1.32 + Vector3(0, w[1] * 1.42 + 0.6, 0); var D := c + t * u[0] * 1.32 + Vector3(0, u[1] * 1.42 + 0.6, 0)
+			var A: Vector3 = c + t * u[0] + Vector3(0, u[1], 0); var B: Vector3 = c + t * w[0] + Vector3(0, w[1], 0)
+			var C: Vector3 = c + t * w[0] * 1.32 + Vector3(0, w[1] * 1.42 + 0.6, 0); var D: Vector3 = c + t * u[0] * 1.32 + Vector3(0, u[1] * 1.42 + 0.6, 0)
 			m.quad(A, B, C, D, _c("d8cfba")); m.quad(D, C, B, A, _c("d8cfba"))
 func _panneau(q: Dictionary, o: Vector3, t: Vector3) -> void:
 	var tr := Trait.new()
