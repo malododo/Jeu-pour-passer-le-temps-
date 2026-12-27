@@ -183,7 +183,7 @@ func _dix_arrets() -> void:
 	jeu.cadre.fermer()
 	var ar: Node3D = li.arr
 	var v: Dictionary = li.villes[_iv("Rambouillet")]
-	var q: Dictionary = li.re.accrocher(v.x, v.z, 300.0)
+	var q: Dictionary = li.re.accrocher(v.x + v.Rs * 1.35, v.z, 900.0)
 	var K := ["potelet", "disque", "village", "beton", "tole", "vitre", "kiosque", "double", "quai", "routiere"]
 	g_().argent = 9e6
 	for k in K:
@@ -192,7 +192,10 @@ func _dix_arrets() -> void:
 		ar.maj()
 		jeu.cible = Vector3(a.x, a.y, a.z)
 		jeu.dist = 24.0 if k in ["quai", "routiere", "double"] else 13.0
-		jeu.lacet = atan2(-a.dz, a.dx) + 0.5
+		jeu.lacet = atan2(a.dz, -a.dx) + 0.5
+		g_().meteo = "clair"
+		var c0 := Vector3(-a.dz, 0, a.dx)
+		jeu.cible = Vector3(a.x, a.y, a.z) + c0 * (li.re.largeur(int(a.e)) + 1.4)
 		jeu.temps.heure = 0.42
 		await attendre()
 		jeu.cadre.fermer()

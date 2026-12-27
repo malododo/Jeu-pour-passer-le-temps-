@@ -255,7 +255,7 @@ func fiche_arret() -> void:
 	for c in a.get("fret", {}): if a.fret[c] >= 1: L.append(P.kv([[jeu.li.sim.cargo[c].n, "%d t" % int(a.fret[c])]]))
 	var arg: float = jeu.partie.g.argent
 	var li: Node3D = jeu.li
-	L.append(P.jauge("Affluence", a.pax / li.places(a)))
+	L.append(P.jauge("Affluence", a.pax / li.places(a), P.R if a.pax > li.places(a) * 0.9 else null))
 	var np: int = li.niveau_pour(a)
 	var pe: float = a.get("perdus", 0.0)
 	if li.au_sol(a):
