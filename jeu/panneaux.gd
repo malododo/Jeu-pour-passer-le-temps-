@@ -771,7 +771,7 @@ func outil() -> void:
 					# ce que la grande vitesse change
 					var A_: Dictionary = li.villes[p.a]; var B_: Dictionary = li.villes[p.b]
 					var dk: float = Vector2(A_.x - B_.x, A_.z - B_.z).length()
-					L.push_front(P.kv([["Vitesse", "300 km/h"], ["Viaducs", P.nb(p.voie.pont) + " m"], ["Virage le plus serré", P.nb(p.voie.rayon) + " m, bon"], ["Temps, avant et après", "%s, puis %s" % [jeu.li.pro.duree(dk * 1.25 / (120.0 / 3.6 * 0.6)), jeu.li.pro.duree(p.voie.long / (300.0 / 3.6 * 0.6))]]]))
+					L.push_front(P.kv([["En ligne droite", "300 km/h"], ["Viaducs", P.nb(p.voie.pont) + " m"], ["Virage le plus serré", "%d km/h" % (roundi(minf(300.0, jeu.li.rail.DEVERS[2] * sqrt(p.voie.rayon)) / 10.0) * 10)], ["Trajet en train normal", jeu.li.pro.duree(dk * 1.25 / (120.0 / 3.6 * 0.6))], ["Trajet en TGV", jeu.li.pro.duree(p.voie.long / (300.0 / 3.6 * 0.6)), "po"]]))
 				if p.has("S"):
 					L.append(P.kv([["Arrêts", "%d, dont %d nouveaux" % [p.S.size(), p.neufs]], ["Véhicule", li.fiches[p.v].n], ["Prix", P.eur(p.cout), "ne" if p.cout > g.argent else ""]]))
 					# la prevision, dite avec sa marge
@@ -780,8 +780,7 @@ func outil() -> void:
 						var net: float = roundf(pr.net / 1000.0) * 1000.0
 						L.append(P.kv([["Gain prévu par an", P.eur(net), "po" if net > 0.0 else "ne"], ["Remboursé en", "jamais" if net <= 0.0 else "moins d’un an" if p.cout / net < 1.0 else "%d ans environ" % ceili(p.cout / net), "ne" if net <= 0.0 else ""]]))
 				if not p.ok: L.append(P.texte(p.pourquoi, 12.5, 1, P.R, true))
-				L.append(P.rangee([P.bouton("Annuler", func(): u.prendre("link"), 2), P.bouton("Tout construire", u.confirmer, 1, not p.ok)]))
-				cadre.montrer("o-link2", "Liaison express", ", ".join(p.noms) if p.has("noms") else li.villes[u.ex_a].nom if p.get("a", 0) == p.get("b", 1) else "%s, %s" % [li.villes[p.get("a", u.ex_a)].nom, li.villes[p.get("b", u.ex_a)].nom], L, {"im": P.vignette("v_" + p.cons[0] if p.get("cons", []).size() else "b_" + p.get("v", "omni")), "h": 66})
+				cadre.montrer("o-link2", "Liaison express", ", ".join(p.noms) if p.has("noms") else li.villes[u.ex_a].nom if p.get("a", 0) == p.get("b", 1) else "%s, %s" % [li.villes[p.get("a", u.ex_a)].nom, li.villes[p.get("b", u.ex_a)].nom], L, {"pied": P.rangee([P.large(P.bouton("Annuler", func(): u.prendre("link"), 2)), P.large(P.bouton("Tout construire", u.confirmer, 1, not p.ok))], 5), "im": P.vignette("v_" + p.cons[0] if p.get("cons", []).size() else "b_" + p.get("v", "omni")), "h": 66})
 			else:
 				if u.calcul: L.append(P.note("Calcul du tracé…"))
 				if int(g.niveau) >= 2: L.append(P.choix([["bus", "Bus"], ["rail", "Train"]] + ([["fret", "Fret"]] if int(g.niveau) >= 4 else []) + ([["tgv", "TGV"]] if int(g.niveau) >= 18 and jeu.partie.an() >= 1976 else []), u.mode, func(k): u.mode = k; u.prendre("link"), true))

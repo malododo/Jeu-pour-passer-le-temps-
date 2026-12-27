@@ -2,9 +2,9 @@
 import numpy as np,json,zlib,cv2,sys
 D,V=sys.argv[1:3];S=json.load(open(D+'/sim.json'));F=open(D+'/neufs.mp4','rb').read();LIV={v['id']:v.get('liv') for v in S['rveh']};hx=lambda h:np.array([int(h[i:i+2],16) for i in(1,3,5)],float)
 def modele(k,q=0):
-    e=S['formes'][k][q];d=zlib.decompress(F[e[0]:e[0]+e[1]]);n,m=e[3],e[4];P=np.frombuffer(d,'<f4',n*3).reshape(-1,3).astype(float);c=np.frombuffer(d,'u1',n*4,n*16).reshape(-1,4).astype(float);C=c[:,:3].copy();t=LIV.get(k[2:])
+    e=S['formes'][k][q];d=zlib.decompress(F[e[0]:e[0]+e[1]]);n,m=e[3],e[4];S_=36 if e[11]==2 else 20;P=np.frombuffer(d,'<f4',n*3).reshape(-1,3).astype(float);c=np.frombuffer(d,'u1',n*(S_-16),n*16).reshape(n,-1)[:,:4].astype(float);C=c[:,:3].copy();t=LIV.get(k[2:])
     if k[0]=='b' and t:a=c[:,3:]/255;C=C*(1-a)+C/255*hx(t)*a
-    return P,C,np.frombuffer(d,'<u2',m,n*20).reshape(-1,3).astype(int)
+    return P,C,np.frombuffer(d,'<u2',m,n*S_).reshape(-1,3).astype(int)
 class Sc:
     def __init__(s):s.P=[];s.C=[];s.I=[];s.G=[];s.n=0
     def add(s,P,C,I,sol=0):P=np.asarray(P,float);s.P.append(P);s.C.append(np.broadcast_to(np.asarray(C,float),P.shape));s.I.append(np.asarray(I)+s.n);s.G.append(np.full(len(I),sol));s.n+=len(P)

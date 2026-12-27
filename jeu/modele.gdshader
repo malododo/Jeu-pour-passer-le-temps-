@@ -7,7 +7,22 @@ varying flat float maison;
 // boue et poussiere, surtout en bas : 0 sort du depot, 1 n'a jamais ete lave
 instance uniform float crasse = 0.0;
 instance uniform vec4 fuseau = vec4(0.0, 0.0, 1.0, 1.0);
+// chemin parcouru : les roues et les bielles suivent (atelier/mobiles.py)
+instance uniform float tour = 0.0;
 void vertex() {
+	if (tour != 0.0 && UV.x != 0.0) {
+		float t = tour / abs(UV.x);
+		float co = cos(t); float si = sin(t);
+		if (UV.x > 0.0) {
+			vec2 d = (VERTEX.xy - UV2) / vec2(UV.y, 1.0);
+			VERTEX.xy = UV2 + vec2(d.x * co + d.y * si, d.y * co - d.x * si) * vec2(UV.y, 1.0);
+			NORMAL.xy = vec2(NORMAL.x * co + NORMAL.y * si, NORMAL.y * co - NORMAL.x * si);
+		} else {
+			vec2 b = UV2 / vec2(0.909, 1.0);
+			vec2 e = (vec2(b.x * co + b.y * si, b.y * co - b.x * si) - b) * vec2(0.909, 1.0);
+			VERTEX.xy += e * (UV.y >= 0.0 ? vec2(1.0, UV.y) : vec2(-UV.y));
+		}
+	}
 	// l'ombre est calculee un peu a l'interieur des murs : plus de dents de scie
 	if (IN_SHADOW_PASS) VERTEX -= NORMAL * 0.22;
 	// parcelles en biais : les cotes de la maison suivent la rue voisine

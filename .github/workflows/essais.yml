@@ -128,7 +128,7 @@ jobs:
         run: |
           S=${{ matrix.suite }}; A="--photos --suite=$S"
           if [[ $S = joueurs* ]]; then
-            for j in 0 1 2; do timeout 2700 /tmp/godot --headless --path jeu --audio-driver Dummy -- --suite=joueurs --diff=${S: -1} --joueur=$j 2>&1 | head -c 400000 > /tmp/photos/joueur$j.txt & done; wait
+            for j in 0 1 2; do timeout 2700 /tmp/godot --headless --path jeu --audio-driver Dummy -- --photos --suite=joueurs --diff=${S: -1} --joueur=$j 2>&1 | head -c 400000 > /tmp/photos/joueur$j.txt & done; wait
             cat /tmp/photos/joueur?.txt > /tmp/photos/$S.txt; exit 0
           fi
           case $S in villes?) A="--photos --villes --part=${S#villes}/3";; decor) A="--photos --villes --decor";; esac

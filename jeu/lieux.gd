@@ -72,7 +72,7 @@ func _tampon(v: String, mo: int) -> Control:
 	var c := Control.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	c.offset_left = -58; c.offset_right = -6; c.offset_top = 22; c.offset_bottom = 74
+	c.offset_left = -58; c.offset_right = -6; c.offset_top = 6; c.offset_bottom = 58
 	c.draw.connect(func():
 		var o := Vector2(26, 26); var k := Color("c4371c")
 		c.draw_set_transform(o, -0.2)

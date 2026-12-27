@@ -615,7 +615,8 @@ func _vie() -> void:
 		var o_: Dictionary = jeu.li.villes[_iv(q[2])]
 		jeu.li.fet.ranger()
 		jeu.voir(o_.x, o_.z, 240.0)
-		for k in 20: await get_tree().process_frame
+		jeu.partie.vitesse = 0
+		for k in 70: await get_tree().process_frame
 		print("FETE ", q[3], " ", jeu.li.fet.quoi, " ", jeu.li.fet.bouge.size(), " mobiles, ", jeu.li.fet.fixes.size(), " fixes, boucle ", jeu.li.fet.voie.get("cum", [0])[-1])
 		jeu.partie.retenue = false
 		jeu.cadre.fermer()
@@ -993,6 +994,7 @@ func _poste() -> void:
 			for i in 900:
 				if jeu.outils.plan.size(): break
 				await get_tree().process_frame
+			await get_tree().create_timer(1.5).timeout
 			for i in 8: await get_tree().process_frame
 			await photo("ui-tgv")
 			var p: Dictionary = jeu.outils.plan
@@ -1042,7 +1044,15 @@ func _poste() -> void:
 		await photo("poste-%s-cabine" % q[0])
 		po.dehors = true
 		await attendre()
+		if q[0] == "vapeur":
+			# quelques vraies images, le temps que la fumee monte
+			for i in 45:
+				pas.call(3, true)
+				n += 3
+				await get_tree().process_frame
+			print("FUMEE ", li.fum.B.size(), " boules")
 		await photo("poste-%s-dehors" % q[0])
+		print("SON ", q[0], " ", po.famille(), " ", jeu.sons.train, " volume %.3f" % (jeu.sons.nappes[jeu.sons.train].volume_linear if jeu.sons.train in jeu.sons.nappes else 0.0))
 		po.dehors = false
 		while (po.reste > 14.0 or po.w().sp > 0.05) and n < 60000: pas.call(4, true); n += 4
 		var ec: float = po.reste
@@ -1051,6 +1061,11 @@ func _poste() -> void:
 		po.portes()
 		await attendre()
 		await photo("poste-%s-arrivee" % q[0])
+		if q[0] == "tgv":
+			po.dehors = true
+			await attendre()
+			await photo("poste-tgv-arrivee2")
+			po.dehors = false
 		print("POSTE %s : %d m en %.0f s (prevu %.0f), %.0f km/h de moyenne, arret a %.1f m, notes %s, gagne %d, bonus %s" % [q[0], po.d0, po.tps, po.prevu, vitm, ec, po.notes, g_().argent - ar0, l.get("ponct", -1)])
 		po.quitter()
 		await attendre()
@@ -1184,6 +1199,17 @@ func _trains() -> void:
 	jeu.cadre.fermer()
 
 ## toutes les villes : une ligne se construit, et deux villes voisines se relient
+func _allure_lgv(p: Dictionary) -> int:
+	# vitesse permise en moyenne par les courbes, plafonnee a 300
+	if not p.has("voie"): return 0
+	var L: PackedVector3Array = p.voie.pts
+	var t := 0.0; var l := 0.0
+	for i in range(2, L.size() - 2):
+		var a := Vector2(L[i].x - L[i - 2].x, L[i].z - L[i - 2].z); var b := Vector2(L[i + 2].x - L[i].x, L[i + 2].z - L[i].z)
+		var an := absf(a.angle_to(b))
+		var v := minf(300.0, 7.4 * sqrt(a.length() / maxf(an, 0.0001)))
+		t += b.length() / v; l += b.length()
+	return roundi(l / t)
 func _reseau() -> void:
 	while jeu.li.ind.L.is_empty(): await get_tree().process_frame
 	while not jeu.li.re.pret: await get_tree().process_frame
@@ -1229,7 +1255,7 @@ func _reseau() -> void:
 	for q in [["Paris", "Lyon"], ["Lyon", "Valence"], ["Valence", "Marseille"], ["Paris", "Le Mans"], ["Paris", "Reims"], ["Marseille", "Nice"], ["Paris", "Tours"], ["Lyon", "Marseille"]]:
 		var t_ := Time.get_ticks_msec()
 		var p: Dictionary = jeu.li.rail.plan_express(_iv(q[0]), _iv(q[1]), true)
-		print("LGV ", q, " ", p.has("voie"), " ", p.get("pourquoi", ""), " rayon ", int(p.voie.rayon) if p.has("voie") else 0, " long ", int(p.voie.long) if p.has("voie") else 0, " prix ", int(p.get("prix", 0)), " ", Time.get_ticks_msec() - t_, " ms")
+		print("LGV ", q, " ", p.has("voie"), " ", p.get("pourquoi", ""), " rayon ", int(p.voie.rayon) if p.has("voie") else 0, " vitesse moyenne ", _allure_lgv(p), " long ", int(p.voie.long) if p.has("voie") else 0, " prix ", int(p.get("prix", 0)), " ", Time.get_ticks_msec() - t_, " ms")
 	jeu.partie.g.mois = 0
 	# trois trains sur une voie simple : personne ne reste bloque
 	for q in [["Paris", "Versailles"], ["Nice", "Cannes"]]:
@@ -1903,10 +1929,12 @@ func _neufs() -> void:
 	print("NEUFS pre ", c)
 	var L := ["b_dedion", "b_kx", "b_tn4", "b_c23", "b_chausson", "b_s45", "b_pcm", "b_o305g", "b_fr1", "b_citaro"]
 	var T := ["v_pacific", "v_r141", "v_bugatti", "v_x3800", "v_cc7107", "v_bb9200", "v_cc6500", "v_rtg", "v_tgv", "v_tgvdx"]
+	# les voitures refaites, sur une troisieme rangee
+	var W_ := ["v_vinox", "v_vgc", "v_v3", "v_vl", "v_tgva", "v_vta", "v_tgvr", "v_vr", "v_vt", "v_vdd"]
 	var ins := []
-	for r in 2:
+	for r in 3:
 		for i in 10:
-			var id: String = [L, T][r][i]
+			var id: String = [L, T, W_][r][i]
 			var x := RenderingServer.instance_create2(jeu.li._forme(id, 0), jeu.get_world_3d().scenario)
 			RenderingServer.instance_geometry_set_material_override(x, jeu.monde.mat_modele.get_rid())
 			var k := Color("#2f8a4a")
@@ -1919,5 +1947,10 @@ func _neufs() -> void:
 	jeu.ui.visible = false
 	await vue("neufs-bus", c.x, c.z + 13.0, 52.0, 0.0)
 	await vue("neufs-trains", c.x, c.z + 65.0, 66.0, 0.0)
+	await vue("neufs-voitures", c.x, c.z + 117.0, 62.0, 0.0)
+	# les roues et les bielles, de tout pres, a trois moments
+	for t_ in 3:
+		for x in ins: RenderingServer.instance_geometry_set_shader_parameter(x, "tour", 0.001 + t_ * 0.7)
+		await vue("neufs-roues%d" % t_, c.x - 16.0, c.z + 54.0, 15.0, 1.1)
 	jeu.ui.visible = true
 	for x in ins: RenderingServer.free_rid(x)

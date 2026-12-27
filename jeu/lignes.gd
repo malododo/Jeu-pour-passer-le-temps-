@@ -31,6 +31,7 @@ var mai: Node
 var lie: Node
 var nou: Node
 var fet: Node3D
+var fum: MultiMeshInstance3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -148,9 +149,11 @@ func _ready() -> void:
 	lie.set_script(load("res://lieux.gd"))
 	nou = Node.new()
 	nou.set_script(load("res://nouveautes.gd"))
+	fum = MultiMeshInstance3D.new()
+	fum.set_script(load("res://fumee.gd"))
 	fet = Node3D.new()
 	fet.set_script(load("res://fetes.gd"))
-	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai, lie, nou, fet]:
+	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -1211,9 +1214,13 @@ func _forme(id: String, d: int) -> RID:
 func _cacher(id) -> void:
 	var w: Dictionary = vif.get(id, {})
 	if w.has("ins"):
+		tours.erase(w.ins)
 		RenderingServer.free_rid(w.ins)
 		w.erase("ins")
-	for r in w.get("wagons", []): RenderingServer.free_rid(r[0])
+	for r in w.get("wagons", []):
+		tours.erase(r[0])
+		fum.oublier(r[0])
+		RenderingServer.free_rid(r[0])
 	for r in w.get("pub", []): RenderingServer.free_rid(r)
 	w.erase("pub")
 	w.erase("wagons")
@@ -1244,6 +1251,7 @@ func position_de(v: Dictionary) -> Array:
 var taches := []
 var tache_mm := MultiMesh.new()
 func _dessiner(dt: float) -> void:
+	dt_vue = dt
 	var c: Vector3 = jeu.cam.global_position
 	var h: float = jeu.dist if jeu.mode == "carte" else 60.0
 	var ech := clampf(h / 420.0, 1.0, 7.0)
@@ -1285,6 +1293,7 @@ func _dessiner(dt: float) -> void:
 		var up := co.cross(w.av)
 		var tr := Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0])
 		RenderingServer.instance_set_transform(w.ins, tr)
+		if w.niv == 0: _rouler(w, w.ins, q[0], w.av)
 		var lb: float = maxf(3.0, fiches[v.v].get("len", 8.0)) if fiches[v.v].get("m", "") != "eau" else 0.0
 		if lb > 0.0: taches.append(Transform3D(Basis(co * ech, up * ech, -w.av * ech * lb / 5.2), q[0]))
 		pub.poser(v, w, tr)
@@ -1296,6 +1305,18 @@ func _dessiner(dt: float) -> void:
 		b[2] += dt
 		if b[2] > 2.2: bulles.erase(b)
 
+## les roues tournent de ce que le vehicule a vraiment avance, et repartent en arriere s'il recule
+var tours := {}
+var fumeurs := {}
+var dt_vue := 0.016
+func _rouler(_w, ins: RID, p: Vector3, av: Vector3) -> float:
+	var t: Array = tours.get(ins, [p, 0.001])
+	var d: float = (p - t[0]).dot(av)
+	if absf(d) < 40.0: t[1] = fmod(t[1] + d, 4000.0)
+	t[0] = p
+	tours[ins] = t
+	if d != 0.0: RenderingServer.instance_geometry_set_shader_parameter(ins, "tour", t[1])
+	return d if absf(d) < 40.0 else 0.0
 func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: bool) -> void:
 	if not w.has("p") or not vu or c.distance_to(rail.point_a(w, w.F)) > maxf(2500.0, h * 2.4):
 		_cacher(v.id)
@@ -1312,6 +1333,9 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 			RenderingServer.instance_geometry_set_shader_parameter(i, "fuseau", Vector4(0, 0, 1, 1))
 			w.wagons.append([i, 1])
 	_crasse(v, w, w.wagons.map(func(x): return x[0]))
+	if fumeurs.is_empty(): for k_ in sim.chem: fumeurs[String(k_).substr(2)] = true
+	# a l'arret, un petit souffle ; en pause, rien ne bouge
+	var fume: bool = pa.vitesse > 0 or jeu.mode == "poste"
 	var o := 0.0
 	var L: float = w.inf.long
 	for n in v.cons.size():
@@ -1331,4 +1355,6 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 			RenderingServer.instance_set_base(r[0], _forme("v_" + String(v.cons[n]), niv))
 			RenderingServer.instance_geometry_set_material_override(r[0], jeu.monde.mat_modele.get_rid())
 		RenderingServer.instance_set_transform(r[0], Transform3D(Basis(av, co.cross(av) * ech, co * ech), m))
+		var pas := _rouler(r, r[0], m, av)
+		if fume and v.cons[n] in fumeurs: fum.souffler(r[0], "v_" + String(v.cons[n]), Transform3D(Basis(av, co.cross(av) * ech, co * ech), m), pas, dt_vue)
 		o += lg + 0.6
