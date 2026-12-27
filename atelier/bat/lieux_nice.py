@@ -172,7 +172,7 @@ def hotel(w,l,h,mur,nom,ne,enc=BLA,co=ZIN,tr=2.9,dome=(),auv=True,bal=True,m0=No
         for e in range(ne+1):
             for a in(-.7,0,.7):y=.9 if e==0 else 4.6+(e-1)*he+.7;F2=Face(m,(x+2.1*np.sin(a),y,z+2.1*np.cos(a)),(np.cos(a),0,-np.sin(a)),(np.sin(a),0,np.cos(a)));F2.pose(fenetre(.8,1.9 if e<ne else 1.5,None,enc,.4,1,0,niv=1))
     return m
-def westend():return hotel(27,13,20.5,CRE,'HOTEL DE LA PLAGE',6,BLA,ZIN,2.7,(-12.2,12.2)),1842,0
+def westend():return hotel(27,13,20.5,CRE,'HÔTEL DE LA PLAGE',6,BLA,ZIN,2.7,(-12.2,12.2)),1842,0
 def mediterranee():
     m=M();w,l,h=49,17,19;g=M();ni.murs(g,w/2,l/2,-1.2,h,.6,BLA,(1.1,sombre(CRE)));F,D,A_,G_=faces(g,w/2,l/2)
     n=9;xs=np.linspace(-17.6,17.6,7)
@@ -329,7 +329,7 @@ def mamac():
         m.boite(s*13.5-2.4,s*13.5+2.4,14,14.6,-4.3,4.3,ac,.05);m.boite(s*13.5-2.2,s*13.5+2.2,14.6,18,-4.2,4.2,h_('#7fb0c2'),.1);m.quad((s*13.5-2.4,18.01,-4.3),(s*13.5+2.4,18.01,-4.3),(s*13.5+2.4,18.01,4.3),(s*13.5-2.4,18.01,4.3),ac,(0,1,0))
     m.barre((0,.6,3),(0,1.2,3),1.4,h_('#e5523f'),10);
     for i in range(7):a=i*.9;p=[(0,1.2+i*.9,3)];mo.boule(m,1.0*np.cos(a),1.0+i*.8,3+1.0*np.sin(a),.9,1.3,[h_('#e5523f'),h_('#f5c842'),h_('#3f8fc0'),h_('#58a868')][i%4],9)
-    [mot(Face(m,(x,.5,18.9),(1,0,0),(0,0,1)),s,0,20.6,1.9,h_('#d2452f'),6.2) for x,s in((-13.5,'MUSEE'),(13.5,'D ART'))];return m,1990,0
+    [mot(Face(m,(x,.5,18.9),(1,0,0),(0,0,1)),s,0,20.6,1.9,h_('#d2452f'),6.2) for x,s in((-13.5,'MUSÉE'),(13.5,"D'ART"))];return m,1990,0
 def anglais():
     m=M();ro=h_('#e98f86');bl=h_('#fbeee6');coller(m,corps(17,10,9.6,ro,2,4.9,1.1,None,1,'plat',.3,bl,None,2.8),0,0,0)
     def cren(x,z,r,y,n=8):
@@ -376,7 +376,7 @@ def hopital():
     g=corps(12.5,11.5,14.6,h_('#fdf0cf'),3,5.2,1.2,None,1,'plat',.3,BLA,None,3.2,trous=((-6,6),));F=faces(g,6.25,5.75)[0]
     for x in(-3.6,0,3.6):porteg(F,x,.9,1.9,3.7,h_('#3f7f8a'),BLA);baie(F,x,6.3,1.4,2.8,.7,BLA,VERRE,1,1);baie(F,x,10.4,1.3,2.2,0,BLA,VERRE,1,1)
     for x in(-5.3,-1.8,1.8,5.3):colonne(g,x,7.4,.9,5.2,.4,BLA)
-    g.boite(-6.3,6.3,5.2,5.9,5.6,8.1,BLA,.08);g.boite(-6.3,6.3,-1,.9,5.6,8.2,PIERRE,.05);g.quad((-6.3,.9,5.6),(6.3,.9,5.6),(6.3,.9,8.2),(-6.3,.9,8.2),PIERRE,(0,1,0));fronton(g,-6.2,6.2,14.9,2.2,-5.6,5.9,BLA,ni.TUI);mot(F,'HOPITAL',0,13.3,.75,h_('#2f7f8a'),8,BLA,.12);coller(m,g,0,0,-3)
+    g.boite(-6.3,6.3,5.2,5.9,5.6,8.1,BLA,.08);g.boite(-6.3,6.3,-1,.9,5.6,8.2,PIERRE,.05);g.quad((-6.3,.9,5.6),(6.3,.9,5.6),(6.3,.9,8.2),(-6.3,.9,8.2),PIERRE,(0,1,0));fronton(g,-6.2,6.2,14.9,2.2,-5.6,5.9,BLA,ni.TUI);mot(F,'HÔPITAL',0,13.3,.75,h_('#2f7f8a'),8,BLA,.12);coller(m,g,0,0,-3)
     m.tour(0,-3,[(1.6,16.5),(1.6,18.6),(1.9,18.8)],BLA,8);coupole(m,0,-3,18.8,1.7,1.7,h_('#7fae9b'),12,False);m.boite(-.2,.2,20.8,22.6,-3.2,-2.8,h_('#d23b34'),.05);m.boite(-.7,.7,21.5,21.95,-3.2,-2.8,h_('#d23b34'),.05);perron(m,11,5,5.2)
     for x in(-8.6,8.6):mo.palmier(m,x,0,7,.95,np.random.default_rng(int(x)+20));mo.massif(m,x,.05,3,1.6,int(x)&1)
     return m,1857,0
@@ -409,7 +409,7 @@ def cinema():
         x=-4.8+i*1.6;t=h+1.6-abs(i-3)*.75;g.boite(x-.62,x+.62,4.6,t,l/2-.3,l/2+.55-.08*abs(i-3),cr if i%2 else BLA,.15);g.boite(x-.18,x+.18,5.4,t-1,l/2+.5-.08*abs(i-3),l/2+.62-.08*abs(i-3),h_('#e8a53f'),.04)
     for s in(-1,1):
         for y in(6,9.4):F.o[:]=(s*7.6,y,l/2);q=M();disque(q,0,1.2,.05,1.05,VERRE,bl);F.pose(q)
-    F.o[:]=(0,0,l/2);g.boite(-8.6,8.6,3.5,4.5,l/2-.2,l/2+3.0,ro,.25);g.boite(-8.4,8.4,3.4,3.55,l/2,l/2+2.8,h_('#ffe9a8'),.02);mot(Face(g,(0,0,l/2+3.0),(1,0,0),(0,0,1)),'CINEMA',0,3.68,.62,h_('#ffe9a8'),8)
+    F.o[:]=(0,0,l/2);g.boite(-8.6,8.6,3.5,4.5,l/2-.2,l/2+3.0,ro,.25);g.boite(-8.4,8.4,3.4,3.55,l/2,l/2+2.8,h_('#ffe9a8'),.02);mot(Face(g,(0,0,l/2+3.0),(1,0,0),(0,0,1)),'CINÉMA',0,3.68,.62,h_('#ffe9a8'),8)
     for i in range(23):mo.boule(g,-8.4+i*.763,4.42,l/2+2.9,.12,.24,h_('#fff0b8'),5)
     for x in(-4.2,-1.4,1.4,4.2):porteg(F,x,0,1.9,2.7,h_('#7a2f28'),ORO,0)
     for x in(-7.6,7.6):       # les affiches
@@ -493,7 +493,7 @@ def synagogue():
     q=M();L=arc(-1.7,1.7,0,5.6,1.7,13);poly(q,L,.04,ro);cadre(q,L,.45,0,.35,BLA);F.pose(q);porteg(Face(m,(0,0,z+.05),(1,0,0),(0,0,1)),0,.2,1.9,3.6,BOI,BLA);perron(m,5,3,z);L=arc(-3.9,3.9,14.7,2.2,2.2,13);poly(m,L,z-.1,mur);cadre(m,L,.35,z-.7,.8,BLA);return m,1885,0
 def ecole2():
     m=M();mur=h_('#f3d7a0');br=h_('#c96d4d');coller(m,corps(31,9,8.8,mur,2,4.5,1.5,None,.3,'tuile',.4,br,None,2.7),0,0,-3.2);g=corps(8.5,10.6,10.6,mur,2,5.0,1.4,None,.4,'tuile',.55,br,None,2.6,trous=((-4,4),));F=faces(g,4.25,5.3)[0]
-    porteg(F,0,.4,2.0,3.4,h_('#3f6f86'),br);baie(F,-2.2,5.8,1.2,2.3,.3,br,VERRE,1,1);baie(F,2.2,5.8,1.2,2.3,.3,br,VERRE,1,1);baie(F,0,5.8,1.2,2.3,.3,br,VERRE,1,1);mot(F,'ECOLE',0,4.5,.6,BLA,4,h_('#3f6f86'),.12);coller(m,g,0,0,-2.4);m.boite(-1.1,1.1,11,14.4,-1.2,.8,mur,.1);horloge(m,0,13.0,.83,.72);pyramide(m,0,-.2,1.1,14.4,2.4,ni.TUI,4,.3)
+    porteg(F,0,.4,2.0,3.4,h_('#3f6f86'),br);baie(F,-2.2,5.8,1.2,2.3,.3,br,VERRE,1,1);baie(F,2.2,5.8,1.2,2.3,.3,br,VERRE,1,1);baie(F,0,5.8,1.2,2.3,.3,br,VERRE,1,1);mot(F,'ÉCOLE',0,4.5,.6,BLA,4,h_('#3f6f86'),.12);coller(m,g,0,0,-2.4);m.boite(-1.1,1.1,11,14.4,-1.2,.8,mur,.1);horloge(m,0,13.0,.83,.72);pyramide(m,0,-.2,1.1,14.4,2.4,ni.TUI,4,.3)
     for s in(-1,1):m.barre((s*2.0,1.4,7.6),(s*15.5,1.4,7.6),.05,FER,4);[m.barre((x,0,7.6),(x,1.6,7.6),.04,FER,4) for x in np.arange(2.2,15.6,.8)*s];m.boite(s*2-.3,s*2+.3,-1,2.2,7.3,7.9,mur,.05);mo.arbre(m,s*9,0,4.6,.85,np.random.default_rng(9+s))
     perron(m,3,2,2.9);return m,1890,0
 LIEU={k:globals()[k] for k in 'gare_sud russe massena westend mediterranee jetee prefecture gesu justice port_eglise morts garibaldi lycee mamac anglais cascade kiosque misericorde augustin hopital jeanne cinema magasin pompiers gazometre tram entrepot synagogue ecole2'.split()}
