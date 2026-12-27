@@ -248,6 +248,7 @@ func annuler() -> void:
 	partie.annuler()
 	outils.lacher()
 	cadre.fermer()
+	li.garder()
 	li.reprendre()
 	partie.change.emit()
 	dire("Annulé et remboursé", "bon")

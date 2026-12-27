@@ -18,7 +18,7 @@ func d() -> Dictionary:
 func peser(k, f: float, n: int) -> void: d().malus.append({"k": k, "f": f, "fin": int(pa.g.mois) + n})
 func part(l: Dictionary) -> float:
 	var m := 1.0
-	for q in d().malus: if str(q.k) == "tout" or str(q.k) == "rail" and l.get("mode", "route") == "rail" or str(q.k) == str(l.id): m *= q.f
+	for q in d().malus: if q.k is String and q.k == "tout" or q.k is String and q.k == "rail" and l.get("mode", "route") == "rail" or not q.k is String and int(q.k) == int(l.id): m *= q.f
 	return m
 
 func _v() -> Dictionary:

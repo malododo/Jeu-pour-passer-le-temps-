@@ -480,6 +480,42 @@ func _transports() -> void:
 	jeu.panneaux.ouvrir("lignes")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-lignes2")
+	# les evenements a choix : chacun s'ecrit et se joue sans erreur
+	g_().argent = 90000.0
+	var vusE := {}
+	for mo in range(9, 1200, 7):
+		var m0: int = g_().mois
+		g_().mois = mo
+		jeu.li.chx.d().vus = {}
+		for e in jeu.li.chx.possibles():
+			if vusE.has(e[1].id): continue
+			vusE[e[1].id] = true
+			if e[1].id in ["panne", "carburant"]:
+				jeu.panneaux.evenement(e[1])
+				for i in 5: await get_tree().process_frame
+				await photo("ui-evenement-" + e[1].id)
+				jeu.cadre.fermer()
+			for i in e[1].c.size():
+				var a0: float = g_().argent
+				if not jeu.li.chx.repondre(e[1], i): print("EVENEMENT ", e[1].id, " trop cher ", i)
+				g_().argent = 90000.0
+		g_().mois = m0
+	print("EVENEMENTS joues ", vusE.keys())
+	jeu.li.chx.d().suites = []; jeu.li.chx.d().malus = []
+	jeu.partie.sauver()
+	jeu.panneaux.parties()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-parties")
+	jeu.cadre.fermer()
+	# annuler une construction
+	var n0: int = g_().arrets.size(); var ar0: float = g_().argent
+	var me: Dictionary = jeu.partie.photo_avant()
+	jeu.li.poser_arret(jeu.li.re.accrocher(14300, 5400, 400.0))
+	jeu.partie.garder_memo(me)
+	for i in 5: await get_tree().process_frame
+	await photo("ui-annuler")
+	jeu.annuler()
+	print("ANNULER arrets %d puis %d, argent %d puis %d" % [n0, g_().arrets.size(), ar0, g_().argent])
 	var dv: float = jeu.dist
 	jeu.dist = 7000.0
 	jeu.panneaux.ouvrir("deplacements")
