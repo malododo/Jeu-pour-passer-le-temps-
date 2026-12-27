@@ -764,6 +764,7 @@ func poser_voie(p: Dictionary, A: Dictionary, B: Dictionary) -> Dictionary:
 	change += 1
 	pa.payer(p.prix, "build")
 	_dessiner_voie(v)
+	for g in [A, B]: if g.get("sous", false) and g.has("id"): _dessiner_gare(li.arret(g.id))
 	li.ver += 1
 	return v
 
