@@ -507,6 +507,10 @@ func _transports() -> void:
 	for i in 5: await get_tree().process_frame
 	await photo("ui-parties")
 	jeu.cadre.fermer()
+	jeu.panneaux.absence(52.0)
+	for i in 5: await get_tree().process_frame
+	await photo("ui-absence")
+	jeu.cadre.fermer()
 	# annuler une construction
 	var n0: int = g_().arrets.size(); var ar0: float = g_().argent
 	var me: Dictionary = jeu.partie.photo_avant()

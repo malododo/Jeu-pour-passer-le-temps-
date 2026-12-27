@@ -1072,6 +1072,19 @@ func evenement(e: Dictionary) -> void:
 	actuel = "evenement"
 	jeu.partie.retenue = true
 
+## on rouvre le jeu apres plusieurs heures : ou en etais-tu ?
+func absence(h: float) -> void:
+	var g: Dictionary = jeu.partie.g
+	var L := [P.texte("Bon retour", 21, 2), P.texte("%s, %s. Tu étais parti %s." % [g.nom, jeu.partie.date(), "%d jours" % roundi(h / 24.0) if h >= 36.0 else "depuis hier" if h >= 18.0 else "%d heures" % roundi(h)], 14, 0, P.T, true)]
+	L.append(P.chiffres([[P.eur(g.argent), "en caisse"], [str(g.lignes.size()), "lignes" if g.lignes.size() > 1 else "ligne"], [P.nb(g.voyageurs), "voyageurs"]]))
+	var b: Array = jeu.li.his.but_proche()
+	if b.size(): L.append(P.jauge("Ton but : " + String(b[0]), b[1]))
+	for m in g.missions.filter(func(m): return m.e == "on").slice(0, 2): L.append(P.note("Mission : %s, reste %d mois." % [jeu.li.vie.texte(m), maxi(1, int(m.fin) - int(g.mois))]))
+	L.append(P.bouton("Reprendre", cadre.fermer))
+	cadre.montrer("absence", "Pendant ton absence", "", L, {"grand": [500.0, 292.0]})
+	actuel = "absence"
+	jeu.partie.retenue = true
+
 ## les trois parties gardees
 func parties() -> void:
 	var pa: Node = jeu.partie

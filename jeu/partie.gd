@@ -155,6 +155,7 @@ signal avant_sauver
 func sauver() -> bool:
 	if not en_jeu: return false
 	avant_sauver.emit()
+	g.vu = int(Time.get_unix_time_from_system())
 	DirAccess.make_dir_recursive_absolute(DOS)
 	var f := FileAccess.open(DOS + "partie.tmp", FileAccess.WRITE)
 	if f == null: return false

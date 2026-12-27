@@ -231,12 +231,14 @@ func commencer(o: Dictionary) -> void:
 
 func continuer(p := 0) -> void:
 	if not partie.reprendre(p): return
+	var h_: float = (Time.get_unix_time_from_system() - float(partie.g.get("vu", 1e18))) / 3600.0
 	li.reprendre()
 	_entrer()
 	var c: Array = partie.g.camera
 	if c.size() == 4:
 		voir(c[0], c[1], c[2])
 		lacet = c[3]
+	if h_ > 6.0 and h_ < 1e6: panneaux.absence(h_)
 
 func voir(x: float, z: float, d: float) -> void:
 	vol = []
