@@ -225,7 +225,7 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 				var P := []
 				for z in [[0.0, 0.0], [0.45, 1.0], [0.40, 1.03], [0.62, 1.06], [0.95, 1.03], [1.3, 0.90]]: P.append(z)
 				for j in P.size() - 1:
-					var q0 := a + ta * s * (DEMI + P[j][0]); var q1 := b + tb * s * (DEMI + P[j][0]); var q2 := b + tb * s * (DEMI + P[j + 1][0]); var q3 := a + ta * s * (DEMI + P[j + 1][0])
+					var q0: Vector3 = a + ta * s * (DEMI + P[j][0]); var q1: Vector3 = b + tb * s * (DEMI + P[j][0]); var q2: Vector3 = b + tb * s * (DEMI + P[j + 1][0]); var q3: Vector3 = a + ta * s * (DEMI + P[j + 1][0])
 					q0.y = lerpf(a.y, ha, P[j][1]) if P[j][1] <= 1.0 else ha + (P[j][1] - 1.0) * 4.0; q1.y = lerpf(b.y, hb, P[j][1]) if P[j][1] <= 1.0 else hb + (P[j][1] - 1.0) * 4.0
 					q3.y = lerpf(a.y, ha, P[j + 1][1]) if P[j + 1][1] <= 1.0 else ha + (P[j + 1][1] - 1.0) * 4.0; q2.y = lerpf(b.y, hb, P[j + 1][1]) if P[j + 1][1] <= 1.0 else hb + (P[j + 1][1] - 1.0) * 4.0
 					if s < 0: m.quad(q3, q2, q1, q0, mur if j == 0 else beton)
@@ -265,14 +265,14 @@ func _tunnel(m, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, i: int, p: Pac
 	# les entrees : un front de beton en arc
 	for z in [[i - 1, a, ta, -1.0], [i + 2, b, tb, 1.0]]:
 		if z[0] < 0 or z[0] >= p.size() or p[z[0]].y - li.rail.haut(p[z[0]].x, p[z[0]].z) < -7.5: continue
-		var c: Vector3 = z[1]; var t: Vector3 = z[2]; var av: Vector3 = Vector3(t.z, 0, -t.x) * z[3] * -1.0
+		var c: Vector3 = z[1]; var t: Vector3 = z[2]; var av: Vector3 = Vector3(t.z, 0, -t.x) * z[3]
 		# le mur du fond monte jusqu'a l'herbe, coins arrondis ; l'arc de l'entree est souligne d'une couronne
 		var ht: float = maxf(9.0, maxf(li.rail.haut(c.x, c.z), maxf(li.rail.haut(c.x + t.x * 10.0, c.z + t.z * 10.0), li.rail.haut(c.x - t.x * 10.0, c.z - t.z * 10.0))) - c.y + 1.0)
 		for j in 12:
 			var u: Array = P[j]; var w: Array = P[j + 1]
 			var B2 := []
 			for g in [j, j + 1]:
-				var a_ := PI * g / 12.0
+				var a_: float = PI * g / 12.0
 				B2.append([clampf(cos(a_) * 1.7, -1.0, 1.0) * (DEMI + 1.6), minf(1.0, sin(a_) * 1.5) * ht * (1.0 - 0.06 * absf(cos(a_)))])
 			var A: Vector3 = c + t * u[0] + Vector3(0, u[1], 0); var B: Vector3 = c + t * w[0] + Vector3(0, w[1], 0)
 			var C: Vector3 = c + t * B2[1][0] + Vector3(0, B2[1][1], 0); var D: Vector3 = c + t * B2[0][0] + Vector3(0, B2[0][1], 0)
