@@ -542,6 +542,7 @@ func _tirer(nom: String, t: Array) -> Dictionary:
 var det_n := 0
 var detail_plein := {}
 var det_reste := 0
+var detaille := true        # reglage du joueur
 ## --- les villes s'etendent : chaque maison des faubourgs arrive a son annee ---
 var annee := 1900
 func _annee() -> void:
@@ -569,6 +570,7 @@ func _annee() -> void:
 func details(cam: Vector3, rayon: float) -> void:
 	_modeles_prets()
 	_annee()
+	if not detaille: rayon = -1.0
 	det_reste = 0
 	var poses := 0
 	var c0 := Vector2i(floori(cam.x / 64.0), floori(cam.z / 64.0))

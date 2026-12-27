@@ -163,7 +163,7 @@ func _draw() -> void:
 	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
 	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
 	_boite(Rect2(L / 2 - 105, 41, 210, 16), Color(VERT, 0.75), 8)
-	_txt(Vector2(L / 2, 49), "mini %s   blocages %d%s" % [str(roundi(mini)) if mini < 900 else "-", gels, "  (%d ms, %s)" % [roundi(pire * 1000), cause] if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
+	_txt(Vector2(L / 2, 49), "imm %d/%d   mini %s   blocages %d%s" % [jeu.monde.detail_mm.size(), jeu.monde.modeles.size(), str(roundi(mini)) if mini < 900 else "-", gels, "  (%d ms, %s)" % [roundi(pire * 1000), cause] if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
 	if jeu.mode == "carte":
 		pass
 	elif jeu.mode == "attente":

@@ -210,7 +210,7 @@ func _ready() -> void:
 	lecons.set_script(load("res://lecons.gd"))
 	lecons.jeu = self
 	cl.add_child(lecons)
-	for k in ["images", "traits", "qual", "taille", "eco", "txt"]: appliquer(k, partie.reglage(k, {"qual": "flu", "images": 60, "traits": true, "taille": taille, "eco": false, "txt": 1.0}[k]))
+	for k in ["images", "traits", "qual", "taille", "eco", "txt", "imm"]: appliquer(k, partie.reglage(k, {"imm": true, "qual": "flu", "images": 60, "traits": true, "taille": taille, "eco": false, "txt": 1.0}[k]))
 	P.au_toucher = func(): if partie.reglage("vibre", true): Input.vibrate_handheld(12)
 	regler_traits(true)
 	# un doigt compte aussi comme un appui de bouton. Dit ici : une mise a jour ne relit pas les reglages de l'appli
@@ -366,6 +366,7 @@ func appliquer(k: String, v) -> void:
 			var n := 30 if partie.reglage("eco", false) else int(partie.reglage("images", 60))
 			regler_images(n)
 		"traits": regler_traits(v)
+		"imm": monde.detaille = bool(v)
 		"qual": regler_qualite(String(v))
 		"taille": regler_taille(int(v))
 		"txt": cadre.gros_texte = float(v)
