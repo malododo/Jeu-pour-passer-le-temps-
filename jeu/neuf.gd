@@ -1,13 +1,13 @@
 extends RefCounted
 ## « Quoi de neuf » : une petite fenetre apres chaque mise a jour, une seule fois, et toujours disponible dans les reglages.
 const P := preload("res://pieces.gd")
-const VERSION := "5"
+const VERSION := "6"
 const L := [
-	["commandes", "Conduis comme tu veux", "Deux boutons gauche et droite peuvent remplacer le volant. Les roues tournent et braquent."],
-	["zones", "Les endroits mal desservis", "La ville passe du rouge au vert autour de tes arrêts. Le bouton Aide-moi montre où en poser un."],
-	["angle", "Incline la vue", "Glisse deux doigts ensemble vers le haut ou vers le bas."],
-	["quartier", "Des quartiers contents", "Bien desservis, ils se couvrent de fleurs, de marchands et de lampions."],
-	["phares", "La nuit et les chantiers", "Les phares éclairent la route, et une grue monte tes nouvelles gares."],
+	["nice", "Nice refaite à neuf", "Vraie ville pavée, colline du château, port, Promenade et casino sur l’eau : plus de 2 000 immeubles différents."],
+	["boutiques", "Des rues vivantes", "36 sortes de boutiques avec leur vitrine et leur enseigne, et des terrasses devant les cafés."],
+	["lieux", "Toute la France redessinée", "Maisons à la mode de chaque région, mairies, écoles, églises, halles et moulins, tout en rondeurs."],
+	["parcs", "Des squares partout", "Bassins, manèges, jeux d’enfants et massifs de fleurs dans les villes."],
+	["marche", "Des villes mieux remplies", "42 000 bâtiments de plus comblent les rues et les cours."],
 ]
 
 static func montrer(jeu: Node3D, force: bool) -> void:

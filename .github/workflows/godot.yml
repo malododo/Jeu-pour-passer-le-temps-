@@ -69,7 +69,7 @@ jobs:
           # les villes refaites : plan, immeubles, lieux, puis tout ce qui depend de leurs rues
           pip install -q numpy scipy opencv-python-headless pillow
           if [ ! -f nice/immeubles.mp4 ]; then bash atelier/bat/nice.sh src donnees/tout nice 2>&1 | tee /tmp/photos/nice-atelier.txt; fi
-          cp nice/src/{arbres,maisons,points,relief,routes,peint,parcs}.bin src/
+          cp nice/src/{arbres,maisons,points,relief,routes,peint,parcs,urbain}.bin src/
           if [ ! -f france/france.mp4 ]; then
             cp donnees/modeles/{couleur.bin,pres.bin,monuments.bin} france/
             gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm

@@ -9,15 +9,19 @@ import remplir as rp,parcs as pq,cv2,civils as cv
 J=json.load(open(O+'/modeles.json'));V=json.load(open(O+'/sim.json'))['villes'];p=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);t=J['tab'];NM=J['nmod']
 LB=np.array([4.6,5.6,6.5,7.3,8.1,8.8,9.5,10.2,11,12,13.5,15.5,18,21]);LH=np.array([3.4,5.8,8.9,11.8,14.8,17.8,21.0])
 NI=[v[0] for v in V].index('Nice');rp.prepare(S,O,p,V)
-def comble(i):return rp.ville(i) if i!=NI else ([],[])
+def comble(i):return rp.ville(i) if i!=NI else ([],[],None)
 NC={'cathedrale':3,'station_service':3,'chateau_eau':1,'moulin':3,'cinema':1,'kiosque':1,'hdv_simple':2,'statue':6,'fontaine':8}
 def civil_(a):
     k,r,j=a;FIN[0]=True;P,N,c,I=cv.C[k](r,j*5+2).fin();c=c.copy();c[c[:,3]>.5]=(.97,.92,.80,0);c[:,3]=0;return a,[range_(P,N,c,I),range_(*leger((P,N,c,I)))]
 def parc_(a):r,ra,g=a;return a,[range_(*pq.parc(r,ra,g,n)) for n in(0,1)]
 if __name__=='__main__':
     with Pool(int(os.environ.get('COEURS','2'))) as P:Q=P.map(comble,range(len(V)),chunksize=4)
-    AJ=np.array([q for a,_ in Q for q in a],'f8').reshape(-1,7);PA=[(*q,{'mon':'azu'}.get(V[i][9],V[i][9])) for i,(_,b) in enumerate(Q) for q in b];print('batiments ajoutes',len(AJ),'dont cours',int(AJ[:,6].sum()),'squares',len(PA))
+    AJ=np.array([q for a,_,_ in Q for q in a],'f8').reshape(-1,7);PA=[(*q,{'mon':'azu'}.get(V[i][9],V[i][9])) for i,(_,b,_) in enumerate(Q) for q in b];print('batiments ajoutes',len(AJ),'dont cours',int(AJ[:,6].sum()),'squares',len(PA))
     z=np.zeros((len(AJ),20),'f4');z[:,1:4]=AJ[:,:3];z[:,4:6]=1;z[:,6:9]=AJ[:,3:6];z[:,17]=1;z[:,18]=.4;p=np.vstack([p,z])
+    UR=np.zeros((3072,4096),'u1')
+    for _,_,k in Q:
+        if k:a,b,c=k;h_,w_=UR[b:b+c.shape[0],a:a+c.shape[1]].shape;UR[b:b+h_,a:a+w_]=np.maximum(UR[b:b+h_,a:a+w_],c[:h_,:w_])
+    UR.tofile(S+'/urbain.bin');print('sol pave',(UR>127).sum()*64/1e6,'km2')
     # carte de ce qui est neuf (cases de 4 m) : l'ancien decor et les anciens arbres s'y retirent
     OC=np.zeros((6144,8192),'u1');f=lambda P:np.round((np.asarray(P)/4-.5)*16).astype('i4')
     for q in AJ:cv2.fillPoly(OC,[f(rp.rect(q[0],q[1],q[2],q[3],q[4],.5))],1,8,4)
