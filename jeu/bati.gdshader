@@ -4,10 +4,9 @@ global uniform float nuit;
 global uniform float annee;
 varying vec2 uvv;
 varying flat vec4 coul;
-// maisons rachetees pour laisser passer une voie : centre, demi-largeur et demi-profondeur, puis cos et sin
+// maisons rachetees pour laisser passer une voie : centre, rayon au carre, numero de la maison
 uniform int rase_n = 0;
-uniform vec4 rase[128];
-uniform vec4 rase_r[128];
+uniform vec4 rase[256];
 varying vec3 monde;
 varying vec3 dehors;
 void vertex() {
@@ -20,6 +19,13 @@ void vertex() {
 	float arrive = floor((UV.x + 200.0) / 1000.0);
 	uvv.x -= 1000.0 * arrive;
 	if (annee < 1900.0 + arrive - 0.5) VERTEX = vec3(0.0, -400.0, 0.0);
+	// le numero de la maison est range dans la hauteur de facade : une maison rachetee disparait tout entiere
+	float num = floor((UV.y + 50.0) / 100.0);
+	uvv.y -= 100.0 * num;
+	for (int i = 0; i < rase_n; i++) {
+		vec2 e = monde.xz - rase[i].xy;
+		if (abs(rase[i].w - num) < 0.5 && dot(e, e) < rase[i].z) { VERTEX = vec3(0.0, -400.0, 0.0); break; }
+	}
 	coul = COLOR;
 }
 float boite(vec2 p, vec2 b, float r) {
@@ -31,13 +37,6 @@ vec3 chaud(vec3 c) {
 	return clamp(mix(vec3(l), c, 1.10) * vec3(1.03, 1.0, 0.95), 0.0, 1.0);
 }
 void fragment() {
-	for (int i = 0; i < rase_n; i++) {
-		vec2 e = monde.xz - rase[i].xy;
-		vec2 l = vec2(e.x * rase_r[i].x - e.y * rase_r[i].y, e.x * rase_r[i].y + e.y * rase_r[i].x);
-		// le toit deborde des murs : au-dessus de la gouttiere, on enleve aussi son debord
-		float bo = monde.y > rase_r[i].z ? 0.75 : 0.0;
-		if (abs(l.x) < rase[i].z + bo && abs(l.y) < rase[i].w + bo) discard;
-	}
 	vec3 c = pow(coul.rgb, vec3(2.2));
 	ROUGHNESS = 1.0;
 	float lum = 0.0;

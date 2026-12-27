@@ -316,6 +316,7 @@ func raser(L: Array) -> void:
 		var c := Vector2i(floori(q[0] / 64.0), floori(q[1] / 64.0))
 		if not rases.has(c): rases[c] = []
 		rases[c].append(q)
+	_parties()
 	for c in T:
 		if detail.has(c):
 			_oter_maisons(c)
@@ -325,26 +326,39 @@ func raser(L: Array) -> void:
 		var d: Dictionary = vis[k]
 		_rases_de(d, k)
 		if d.corps.is_valid() and T.keys().any(func(c): return Rect2(d.o.origin.x - 64.0, d.o.origin.z - 64.0, (256 << d.l) + 64.0, (256 << d.l) + 64.0).has_point(Vector2(c) * 64.0)): _oter_corps(d)
-## la hauteur ou commence le toit de la maison posee la
-func _gouttiere(x: float, z: float) -> float:
-	var m := maison_en(x, z, 0.0)
-	return get_parent().hauteur(x, z) + (pa[int(m.id) * 20 + 8] if m.size() else 6.0) - 1.1
+## chaque maison cuite porte un numero : on enleve la maison entiere, et elle seule, sans jamais couper sa voisine
+static func numero(x: float, z: float) -> int: return 1 + (roundi(x * 4.0) * 73 + roundi(z * 4.0) * 179) % 499
+var parties := {}          # maison effacee -> Vector4(x, z, rayon au carre, numero)
+func _parties() -> void:
+	parties.clear()
+	var vu := {}
+	for q in rases_l:
+		var r := ceili(Vector2(q[2], q[3]).length() / 64.0)
+		for i in range(-r, r + 1): for j in range(-r, r + 1):
+			var c := Vector2i(floori(q[0] / 64.0) + i, floori(q[1] / 64.0) + j)
+			if vu.has(c) or not pres.has(c): continue
+			vu[c] = true
+			var z: Vector2i = pres[c]
+			for n in z.y:
+				var h := (z.x + n) * 20
+				if not est_rase(pa[h + 1], pa[h + 2]): continue
+				var ra := Vector2(pa[h + 6], pa[h + 7]).length() * 0.65 + 2.5
+				parties[z.x + n] = Vector4(pa[h + 1], pa[h + 2], ra * ra, numero(pa[h + 1], pa[h + 2]))
 func _rases_de(d: Dictionary, _k: int) -> void:
 	if not d.has("bati"): return
 	var tt := float(256 << d.l)
 	var r := Rect2(d.o.origin.x, d.o.origin.z, tt, tt).grow(20.0)
-	var A := []; var B := []
-	for q in rases_l:
-		if A.size() == 128: break
-		if r.has_point(Vector2(q[0], q[1])): A.append(Vector4(q[0], q[1], q[2] + 0.12, q[3] + 0.12)); B.append(Vector4(q[4], q[5], _gouttiere(q[0], q[1]), 0))
+	var A := []
+	for q: Vector4 in parties.values():
+		if A.size() == 256: break
+		if r.has_point(Vector2(q.x, q.y)): A.append(q)
 	var n := A.size()
 	if n == 0 and not d.has("bati_m"): return
 	if not d.has("bati_m"):
 		d.bati_m = mat_bati.duplicate()
 		for i in d.bati: RenderingServer.instance_geometry_set_material_override(i, d.bati_m.get_rid())
-	for i in 128 - n: A.append(Vector4.ZERO); B.append(Vector4.ZERO)
+	for i in 256 - n: A.append(Vector4.ZERO)
 	d.bati_m.set_shader_parameter("rase", A)
-	d.bati_m.set_shader_parameter("rase_r", B)
 	d.bati_m.set_shader_parameter("rase_n", n)
 ## la maison ordinaire posee ici : {id, x, z, l (demi-largeur), p (demi-profondeur), a (angle), prix} ; vide si c'est autre chose
 func maison_en(x: float, z: float, marge: float) -> Dictionary:
@@ -849,7 +863,7 @@ func _socles(c: Vector2i, z: Vector2i) -> void:
 	for q in z.y:
 		var h := (z.x + q) * 20
 		var ne := int(pa[h + 19]) / 2
-		if ne > annee - 1900 or pa[h + 18] < -100.0 or pa[h + 6] < 1.5 and pa[h + 7] < 1.5: continue
+		if ne > annee - 1900 or pa[h + 18] < -100.0 or pa[h + 6] < 1.5 and pa[h + 7] < 1.5 or est_rase(pa[h + 1], pa[h + 2]): continue
 		const BAS := 6.0
 		var b := Basis(Vector3.UP, pa[h + 3]) * Basis.from_scale(Vector3(pa[h + 6] + 0.16, BAS + 0.14, pa[h + 7] + 0.16))
 		var o := Vector3(pa[h + 1], pa[h + 18] - BAS * 0.5 + 0.07, pa[h + 2])
