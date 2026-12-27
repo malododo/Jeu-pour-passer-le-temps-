@@ -247,11 +247,11 @@ func affiche(m: int, v: String, forme: int) -> Array:
 		var l: float = clampf(q.lo * 0.62, 1.4, 3.4)
 		L.append(_plaque(m, l, [q.la * 0.86, -q.la * 0.86], q.ht + l / 8.0 - 0.06))
 	if forme != 0:
-		var l: float = clampf(q.lo * 0.5, 1.4, minf(q.ht * 1.15, 3.4))
+		var l: float = clampf(q.lo * 0.55, 1.4, minf(q.ht * 1.4, 4.2))
 		var y: float = q.ht * 0.36; var h := l / 4.0
 		var z := 0.0
 		for p: Vector3 in q.S: if absf(p.x - q.mi) < l * 0.5 and absf(p.y - y) < h * 0.6: z = maxf(z, absf(p.z))
-		z = maxf(z, q.la * 0.8) + 0.03
+		z = maxf(z, q.la) + 0.03
 		L.append(_plaque(m, l, [z, -z], y))
 	plaques[k] = [L, q.mi]
 	return plaques[k]

@@ -1179,7 +1179,7 @@ func sponsors() -> void:
 		var l: Dictionary = jeu.li.ligne(c.l)
 		if l.is_empty(): continue
 		var t: Array = pu.tenue(int(c.m), l, int(c.f), c)
-		L.append(P.rangee([P.photo(P.vignette("pub%d" % int(c.m)), 168, 42, 8.0), P.large(P.colonne([P.texte("%s, %s" % [l.nom, String(pu.FORMES[int(c.f)]).to_lower()], 13, 1), P.texte("%s par mois, encore %d mois" % [P.eur(c.paye), maxi(0, int(c.fin) - int(jeu.partie.g.mois))], 12, 0, P.S)], 1)), P.coche(t[0], t[1])], 12))
+		L.append(P.rangee([P.photo(P.vignette("pub%d" % int(c.m)), 168, 42, 8.0), P.large(P.colonne([P.texte("%s, %s" % [l.nom, String(pu.FORMES[int(c.f)]).to_lower()], 13, 1), P.texte("%s par mois, encore %d mois" % [P.eur(c.paye), maxi(0, int(c.fin) - int(jeu.partie.g.mois))], 12, 0, P.S)], 1)), P.texte(t[1] if t[0] else "Il manque : " + t[1], 12, 1, Color("2c7345") if t[0] else P.R)], 12))
 	if o.contrats.size():
 		L.append(P.jauge("Bus avec affiche", pu.part_bus(), P.R if pu.part_bus() > 0.34 else P.VE))
 		L.append(P.note("Au-delà d’un bus sur trois, les villes se lassent." if pu.part_bus() <= 0.34 else "Trop d’affiches : ta réputation baisse dans les villes traversées."))
@@ -1195,7 +1195,7 @@ func offre_pub() -> void:
 	var pu: Node = jeu.li.pub
 	var Q: Array = pu.lignes_ok().filter(func(l): return pu.contrat(l.id).is_empty())
 	var m: int = pb.m
-	var L := [P.rangee([P.photo(P.vignette("pub%d" % m), 296, 74, 11.0), P.large(P.colonne([P.texte(pu.MARQUES[m][0], 16, 2), P.texte("Elle demande : %s." % (String(pu.MARQUES[m][3]).left(1).to_lower() + String(pu.MARQUES[m][3]).substr(1)), 12.5, 0, P.T, true)], 3))], 14)]
+	var L := [P.rangee([P.photo(P.vignette("pub%d" % m), 224, 56, 10.0), P.large(P.colonne([P.texte(pu.MARQUES[m][0], 16, 2), P.texte("Elle demande : %s." % (String(pu.MARQUES[m][3]).left(1).to_lower() + String(pu.MARQUES[m][3]).substr(1)), 12.5, 0, P.T, true)], 3))], 14)]
 	if Q.is_empty():
 		L.append(P.note("Toutes tes lignes de bus ont déjà une affiche."))
 		cadre.montrer("offre_pub", "Proposition", "", L, {"grand": [600.0, 330.0], "pied": P.bouton("Retour", func(): ouvrir("sponsors"), 2)})
@@ -1207,8 +1207,8 @@ func offre_pub() -> void:
 	L.append(P.op("Affiche", P.choix([[0, "Bandeau"], [1, "Flanc"], [2, "Bus entier"]], pb.f, func(v): pb.f = v; offre_pub())))
 	L.append(P.op("Durée", P.choix([[1, "1 an"], [2, "2 ans"], [3, "3 ans"]], pb.a, func(v): pb.a = v; offre_pub())))
 	L.append(P.coche(t[0], "Condition sur cette ligne", t[1]))
-	L.append(P.rangee([P.large(P.colonne([P.texte(P.eur(pu.offre(m, l, pb.f)) + " par mois", 16, 2), P.texte(["Tant que la condition est tenue", "Seulement l’été", "Seulement l’hiver"][1 if m == 2 else 2 if m == 7 else 0], 12, 0, P.S)], 0)), P.bouton("Signer", func(): pu.signer(m, l, pb.f, pb.a); ouvrir("sponsors"), 1, not t[0])], 12))
-	cadre.montrer("offre_pub", "Proposition", "", L, {"grand": [600.0, 344.0], "pied": P.bouton("Retour", func(): ouvrir("sponsors"), 2)})
+	var pi := P.rangee([P.large(P.colonne([P.texte(P.eur(pu.offre(m, l, pb.f)) + " par mois", 16, 2), P.texte(["Tant que la condition est tenue", "Seulement l’été", "Seulement l’hiver"][1 if m == 2 else 2 if m == 7 else 0], 12, 0, P.S)], 0)), P.bouton("Retour", func(): ouvrir("sponsors"), 2), P.bouton("Signer", func(): pu.signer(m, l, pb.f, pb.a); ouvrir("sponsors"), 1, not t[0])], 12)
+	cadre.montrer("offre_pub", "Proposition", "", L, {"grand": [600.0, 330.0], "pied": pi})
 
 ## on rouvre le jeu apres plusieurs heures : ou en etais-tu ?
 func absence(h: float) -> void:
