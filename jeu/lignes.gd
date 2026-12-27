@@ -1162,23 +1162,37 @@ func _chef(l: Dictionary) -> void:
 		l.chef_m = int(pa.g.mois) + 6
 		pa.notifier("Le chef de la ligne %s retire un véhicule vide" % nom, "bon")
 
-## le directeur de region : une decision prudente par mois
+## les directeurs de region suivent ta consigne : economiser, grandir ou satisfaire ; un geste par mois pour quinze lignes
 func _directeur() -> void:
+	var c: String = pa.g.get("dir_c", "grand")
 	var L := []
 	for l in pa.g.lignes:
 		var vs := vehicules_de(l.id)
-		if vs.is_empty() or l.get("mode", "route") != "route": continue
+		if vs.is_empty() or l.get("mode", "route") != "route" or l.get("chef", false): continue
 		var att := 0.0; var pl := 0.0
 		for i in l.arrets:
 			var a := arret(i)
 			if a.size(): att += a.pax; pl += places(a)
-		if l.gain > 0.0 and att / maxf(1.0, pl) > 0.7 and vs.size() < l.arrets.size(): L.append([l.gain / vs.size(), l, vs[0].v])
-	if L.is_empty(): return
+		var x := att / maxf(1.0, pl)
+		if c == "eco":
+			if l.gain < 0.0 and vs.size() > 1 and x < 0.3: L.append([-l.gain, l])
+		elif vs.size() >= l.arrets.size(): continue
+		elif c == "satis":
+			if x > 0.4: L.append([x, l])
+		elif l.gain > 0.0 and x > 0.7: L.append([l.gain / vs.size(), l])
 	L.sort_custom(func(a, b): return a[0] > b[0])
-	var q: Array = L[0]
-	if pa.g.argent < fiches[q[2]].p * 4.0: return
-	acheter(q[1], q[2])
-	pa.notifier("Ton directeur ajoute un véhicule : ligne %s" % String(q[1].nom).trim_prefix("Ligne "), "bon")
+	for q in L.slice(0, 1 + int(pa.g.lignes.size() / 15.0)):
+		var l: Dictionary = q[1]
+		var nom := String(l.nom).trim_prefix("Ligne ")
+		var vs := vehicules_de(l.id)
+		if c == "eco":
+			vs.sort_custom(func(a, b): return a.gain < b.gain)
+			vendre(vs[0])
+			pa.notifier("Ton directeur retire un véhicule vide : ligne %s" % nom, "bon")
+			continue
+		if pa.g.argent < fiches[vs[0].v].p * (4.0 if c == "grand" else 3.0): return
+		acheter(l, vs[0].v)
+		pa.notifier("Ton directeur ajoute un véhicule : ligne %s" % nom, "bon")
 
 func _age(v: Dictionary) -> float: return 1.0 + maxf(0.0, (pa.an() - v.an) - vie.duree(v)) * 0.07
 
