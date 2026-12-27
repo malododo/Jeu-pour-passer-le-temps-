@@ -67,8 +67,8 @@ def modele(nom):
         for s in(1,-1):
             if s<0:cp.vitre(s,xb+.34,x3-.12,yp+.99,yt-.29,r=.22,cadre=BOIS,e=.035)
             else:
-                cp.nappe(s,xb+.27,xb+1.17,yp-.02,yt-.12,.010,BOIS,r=.10);cp.nappe(s,xb+.30,xb+1.14,yp+.02,yt-.15,.018,VC,r=.10)
-                for x in(xb+.33,xb+.74):cp.vitre(s,x+.03,x+.34,yp+.62,yt-.24,r=.2,cadre=BOIS,e=.025)
+                cp.nappe(s,xb+.27,xb+1.17,yp-.02,yt-.12,.018,BOIS,r=.10);cp.nappe(s,xb+.30,xb+1.14,yp+.02,yt-.15,.028,VC,r=.10)
+                for x in(xb+.33,xb+.74):cp.nappe(s,x+.01,x+.36,yp+.60,yt-.22,.040,BOIS,r=.2);cp.nappe(s,x+.03,x+.34,yp+.62,yt-.24,.055,VI,r=.2)
                 cp.trait(s,[(xb+.72,y) for y in np.linspace(yp+.05,yt-.18,6)]);m.boite((xb+.72,yp-.34,w-.10),(.80,.05,.26),.02,BOIS,1)
         for z in(-.52,.52):m.boite((xb+.02,yp+1.30,z),(.05,.62,.86),.04,BOIS,1);m.boite((xb-.0,yp+1.30,z),(.05,.52,.74),.03,VI,1)
     else:
