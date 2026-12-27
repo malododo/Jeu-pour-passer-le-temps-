@@ -134,6 +134,25 @@ func chercher_gares(t: Dictionary, o: Dictionary, n: int) -> Array:
 				var s: float = q[0] + rf * 55.0 + absf(da) * 14.0 + absf(dp) * 6.0
 				if s < bs: bs = s; best = _gare(x, z, a, q[1], n)
 			if best.size(): L.append([bs, best])
+	if L.is_empty() and n > 2: return chercher_gares(t, o, 2)
+	if L.is_empty():
+		# ville serree entre mer et collines : on cherche tout autour, pas a pas
+		var rf := 0.7
+		while rf < 3.6 and L.size() < 4:
+			for k in 36:
+				var dp := k * TAU / 36.0
+				var x: float = t.x + cos(dp) * t.Rs * rf; var z: float = t.z + sin(dp) * t.Rs * rf
+				if drap(x, z): continue
+				var q2 := Vector2(o.x - x, o.z - z).length()
+				if q2 < 0.3 * loin or q2 < o.Rs * 0.9: continue
+				var best := {}; var bs := 1e8
+				for h in 24:
+					var a := h * TAU / 24.0
+					if -sin(a) * (t.x - x) + cos(a) * (t.z - z) < 0: continue
+					var q := _note(x, z, a, dm)
+					if q[0] < bs: bs = q[0]; best = _gare(x, z, a, q[1], n)
+				if best.size(): L.append([bs + rf * 55.0, best])
+			rf += 0.1
 	L.sort_custom(func(u, v): return u[0] < v[0])
 	return L.slice(0, 5).map(func(q): return q[1])
 
@@ -523,7 +542,7 @@ func plan_express(ia: int, ib: int) -> Dictionary:
 		var g := {}; var bd: float = t.Rs * 1.5 + 150.0
 		for o in pa.g.gares:
 			var d := Vector2(o.x - t.x, o.z - t.z).length()
-			if d < bd: bd = d; g = o
+			if d < bd or int(o.get("ville", -1)) == li.villes.find(t) and g.is_empty(): bd = minf(bd, d); g = o
 		C.append([g] if g.size() else chercher_gares(t, q[1], 4 if t.rang <= 1 and pa.g.argent > 1.5e6 else 2))
 		if C[-1].is_empty():
 			p.pourquoi = "Pas de place pour une gare à " + t.nom
@@ -536,6 +555,7 @@ func plan_express(ia: int, ib: int) -> Dictionary:
 	for i in 2:
 		if not r.gares[i].has("id"):
 			r.gares[i].pour = [A.nom, B.nom][i]
+			r.gares[i].ville = [ia, ib][i]
 			p.items.append(["Gare de " + [A.nom, B.nom][i], prix_gare(r.gares[i])])
 			p.prix += prix_gare(r.gares[i])
 	if r.has("voie"):
