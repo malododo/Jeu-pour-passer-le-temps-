@@ -309,6 +309,45 @@ func _choix(q: Dictionary, no: int, so: int) -> Array:
 		if x <= 0.0: return e
 	return L[-1]
 
+## les ronds-points : l'entree et la sortie du carrefour s'ecartent, et chaque auto fait le tour de l'ilot
+var tours := {}            # carrefour -> rond-point ouvert
+var croix0 := []
+var rues0 := []
+func ronds_points(L: Array) -> void:
+	if croix0.is_empty(): croix0 = croix.duplicate(); rues0 = rues_du.duplicate()
+	croix = croix0.duplicate(); rues_du = rues0.duplicate()
+	tours.clear()
+	for i in v.size(): _retirer(i)
+	for q in L:
+		if not q.get("la", false): continue
+		if q.no == -1:
+			q.no = -2; var bd := 14.0
+			for i in noeuds.size() / 4:
+				var d := Vector2(noeuds[i * 4] - q.c.x, noeuds[i * 4 + 2] - q.c.z).length()
+				if d < bd: bd = d; q.no = i
+		if q.no < 0: continue
+		var r: PackedInt32Array = rues_du[q.no].duplicate()
+		for k in range(0, r.size(), 3):
+			var a: PackedVector3Array = traits[r[k]]; var c: PackedInt32Array = croix[r[k]].duplicate()
+			var e: int = r[k + 1]; var s: int = r[k + 2]
+			var e2 := e; var s2 := s
+			while e2 > 1 and Vector2(a[e2].x - q.c.x, a[e2].z - q.c.z).length() < 20.0: e2 -= 1
+			while s2 < a.size() - 2 and Vector2(a[s2].x - q.c.x, a[s2].z - q.c.z).length() < 20.0: s2 += 1
+			for z in range(0, c.size(), 3):
+				if c[z] == e and c[z + 1] == s and c[z + 2] == q.no:
+					# jamais par-dessus le carrefour voisin
+					if z >= 3: e2 = maxi(e2, mini(e, c[z - 2] + 1))
+					if z + 3 < c.size(): s2 = mini(s2, maxi(s, c[z + 3] - 1))
+					c[z] = e2; c[z + 1] = s2
+			croix[r[k]] = c; r[k + 1] = e2; r[k + 2] = s2
+		rues_du[q.no] = r
+		tours[q.no] = q
+func _tour(q: Dictionary, p1: Vector3, no: int) -> Array:
+	var P := preload("res://reseau.gd").tour_rond(tours[no], q.p, p1)
+	var cu := PackedFloat32Array([0.0])
+	for i in range(1, P.size()): cu.append(cu[i - 1] + P[i].distance_to(P[i - 1]))
+	return [q.p, q.a, p1, p1, maxf(1.0, cu[cu.size() - 1]), 0.0, P, cu]
+
 func _courbe(p0: Vector3, d0: Vector3, p1: Vector3, d1: Vector3) -> Array:
 	var l := p0.distance_to(p1)
 	var e := maxf(l * 0.42, 2.2 if d0.dot(d1) > -0.5 else 5.0)
@@ -471,7 +510,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 					if q.suite.is_empty():
 						q.suite = _choix(q, no, f[1])
 						if q.suite.is_empty(): q.suite = [-1]
-						if q.suite.size() == 4 and q.suite[0] == q.t and q.suite[2] == q.d: q.suite = [-2]
+						if q.suite.size() == 4 and q.suite[0] == q.t and q.suite[2] == q.d and not tours.has(no): q.suite = [-2]
 						if occ.size() and q.suite != [-2]: ok = false
 					if ok:
 						if not pris.has(no): pris[no] = []
@@ -487,7 +526,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 					vm = minf(vm, 5.5 + maxf(0.0, am) * 0.35)
 					if f[0] <= 1.0:
 						var de := _voie(q.suite[0], q.suite[1], q.suite[2], voie)
-						q.cb = _courbe(q.p, q.a, de[0], de[1])
+						q.cb = _tour(q, de[0], no) if tours.has(no) else _courbe(q.p, q.a, de[0], de[1])
 			elif q.no >= 0: _liberer(i)
 			# sortie du carrefour
 			if q.no >= 0 and Vector2(q.p.x - noeuds[q.no * 4], q.p.z - noeuds[q.no * 4 + 2]).length() > noeuds[q.no * 4 + 3] + 9.0 and (f.is_empty() or f[2] != q.no):
@@ -498,7 +537,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 			var n1 := clampi(int(q.s) + q.d * 3, 1, a.size() - 2)
 			var u1: Vector3 = (a[n1 + 1] - a[n1]).normalized() * q.d
 			vm = minf(vm, 4.0 + 10.0 * clampf(u1.dot(q.a), 0.0, 1.0))
-		else: vm = minf(vm, 6.0)
+		else: vm = minf(vm, 8.0 if q.cb.size() > 6 else 6.0)
 		# acceleration et freinage progressifs, distance selon la vitesse
 		var vou: float = 2.2 * ech + q.v * 1.1 + maxf(0.0, q.v * (q.v - vd) / 6.5)
 		var acc: float = 2.6 * (1.0 - pow(q.v / maxf(vm, 0.5), 4.0) - pow(vou / maxf(libre, 0.4), 2.0))
@@ -511,9 +550,16 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 		if q.cb.size():
 			q.cb[5] += q.v * dt / q.cb[4]
 			var f: float = minf(1.0, q.cb[5])
-			q.p = q.cb[0].bezier_interpolate(q.cb[1], q.cb[2], q.cb[3], f)
-			var ta: Vector3 = q.cb[0].bezier_derivative(q.cb[1], q.cb[2], q.cb[3], minf(f, 0.98))
-			if ta.length() > 0.01: q.a = ta.normalized()
+			if q.cb.size() > 6:
+				var cu: PackedFloat32Array = q.cb[7]; var P: PackedVector3Array = q.cb[6]
+				var n := clampi(cu.bsearch(f * q.cb[4]) - 1, 0, P.size() - 2)
+				q.p = P[n].lerp(P[n + 1], clampf((f * q.cb[4] - cu[n]) / maxf(0.01, cu[n + 1] - cu[n]), 0.0, 1.0))
+				var ta: Vector3 = P[n + 1] - P[n]
+				if ta.length() > 0.01: q.a = q.a.lerp(ta.normalized(), minf(1.0, dt * 9.0)).normalized()
+			else:
+				q.p = q.cb[0].bezier_interpolate(q.cb[1], q.cb[2], q.cb[3], f)
+				var ta: Vector3 = q.cb[0].bezier_derivative(q.cb[1], q.cb[2], q.cb[3], minf(f, 0.98))
+				if ta.length() > 0.01: q.a = ta.normalized()
 			if f >= 1.0:
 				if q.suite.size() == 4:
 					q.t = q.suite[0]; q.s = float(q.suite[1]); q.d = q.suite[2]

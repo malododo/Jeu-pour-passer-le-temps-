@@ -306,6 +306,60 @@ func chemin(a: Dictionary, b: Dictionary) -> PackedVector3Array:
 	o.append_array(f.slice(1))
 	return o
 
+## --- les ronds-points ouverts : [case de 64 m] -> liste, remplie par ronds.gd ---
+static var ronds := {}
+static var rond_haut: Callable
+const ROND_V := 11.4        # rayon ou roulent les autos
+## le tour de l'ilot, toujours par la droite : de p (sens d) jusqu'a s (sens e)
+static func tour_rond(q: Dictionary, p: Vector3, s: Vector3) -> PackedVector3Array:
+	var a0 := atan2(p.z - q.c.z, p.x - q.c.x) - 0.42; var a1 := atan2(s.z - q.c.z, s.x - q.c.x) + 0.42
+	var sw := fposmod(a0 - a1, TAU)
+	var o := PackedVector3Array()
+	if sw > TAU - 0.95:      # premiere sortie toute proche : on coupe par le bord
+		var am := a0 + (TAU - sw) * 0.5
+		o.append(Vector3(q.c.x + cos(am) * 13.0, rond_haut.call(q, am, 13.0), q.c.z + sin(am) * 13.0))
+	else:
+		var n := maxi(1, ceili(sw * ROND_V / 2.6))
+		for i in n + 1:
+			var a := a0 - sw * i / n
+			o.append(Vector3(q.c.x + cos(a) * ROND_V, rond_haut.call(q, a, ROND_V), q.c.z + sin(a) * ROND_V))
+	# les raccords s'arrondissent
+	o.insert(0, p); o.append(s)
+	for k in 2:
+		var N := PackedVector3Array([o[0]])
+		for i in o.size() - 1: N.append(o[i].lerp(o[i + 1], 0.25)); N.append(o[i].lerp(o[i + 1], 0.75))
+		N.append(o[o.size() - 1]); o = N
+	return o
+static func contourner(P: PackedVector3Array) -> PackedVector3Array:
+	if ronds.is_empty(): return P
+	var o := PackedVector3Array()
+	var i := 0
+	while i < P.size():
+		var fait := false
+		for q in ronds.get(Vector2i(floori(P[i].x / 64.0), floori(P[i].z / 64.0)), []):
+			if Vector2(P[i].x - q.c.x, P[i].z - q.c.z).length() > 21.0: continue
+			# on passe vraiment par le centre ? et on en ressort ?
+			var j := i; var mi := 1e9
+			while j < P.size():
+				var d := Vector2(P[j].x - q.c.x, P[j].z - q.c.z).length()
+				if d > 21.0: break
+				if j: mi = minf(mi, Geometry2D.get_closest_point_to_segment(Vector2(q.c.x, q.c.z), Vector2(P[j - 1].x, P[j - 1].z), Vector2(P[j].x, P[j].z)).distance_to(Vector2(q.c.x, q.c.z)))
+				j += 1
+			if mi > 6.0 or i == 0 or j >= P.size(): continue
+			var a := _au_bord(P[i - 1], P[i], q); var b := _au_bord(P[j], P[j - 1], q)
+			o.append_array(tour_rond(q, a, b))
+			i = j; fait = true; break
+		if not fait: o.append(P[i]); i += 1
+	return o
+static func _au_bord(de: Vector3, vers: Vector3, q: Dictionary) -> Vector3:
+	# le point du segment a 21 m du centre
+	var a := 0.0; var b := 1.0
+	for k in 10:
+		var m := (a + b) * 0.5; var p := de.lerp(vers, m)
+		if Vector2(p.x - q.c.x, p.z - q.c.z).length() > 21.0: a = m
+		else: b = m
+	return de.lerp(vers, a)
+
 ## decale le chemin sur la voie de droite, et prepare distances et virages
 static func voie(c: PackedVector3Array, dec: float) -> Dictionary:
 	var P_ := PackedVector3Array()
@@ -318,6 +372,7 @@ static func voie(c: PackedVector3Array, dec: float) -> Dictionary:
 		var a := P_[maxi(0, i - 1)]; var b := P_[mini(n - 1, i + 1)]
 		var d := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
 		o.append(P_[i] + Vector3(-d.z, 0, d.x) * dec)
+	if dec > 0.0: o = contourner(o); n = o.size()
 	var cum := PackedFloat32Array([0.0])
 	var tour := PackedFloat32Array([0.0])
 	for i in range(1, n):

@@ -31,6 +31,7 @@ func tracer(p: Vector3, n: String) -> bool:
 	if a.is_empty() or b.is_empty(): return false
 	var c: PackedVector3Array = re.chemin({"e": a.e, "s": a.s}, {"e": b.e, "s": b.s})
 	if c.size() < 2: return false
+	c = preload("res://reseau.gd").contourner(c)
 	guide = c
 	g_cum = PackedFloat32Array([0.0])
 	for i in range(1, c.size()): g_cum.append(g_cum[i - 1] + c[i].distance_to(c[i - 1]))

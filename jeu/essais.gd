@@ -1410,6 +1410,7 @@ func _ready() -> void:
 			"retoursc8": await _cabines8()
 			"retoursp9": await _ponts9()
 			"retoursa9": await _autoroutes9()
+			"retourst9": await _ronds9()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2858,6 +2859,66 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	jeu.set_process(true)
 
 ## V8 : une entree par voie, croisements, passages a niveau, trains qui ne se touchent pas
+## les ronds-points : combien, ou, et les autos en font-elles bien le tour ?
+func _ronds9() -> void:
+	jeu.continuer(4)
+	var li: Node3D = jeu.li; var A: Node3D = li.rnd
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 1; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(2006)
+	for i in 3000:
+		await get_tree().process_frame
+		if A.tache == -2 and A.an_vu >= 2005: break
+	var ou: Array = A.L.filter(func(q): return q.get("la", false))
+	var parreg := {}
+	for q in ou:
+		var r: String = li.rail.ouv.region(q.c.x, q.c.z); parreg[r] = parreg.get(r, 0) + 1
+	print("RONDS prevus ", A.L.size(), " ouverts ", ou.size(), " avec circulation ", jeu.trafic.tours.size(), " regions ", parreg)
+	var par_an := {}
+	for q in A.L: par_an[q.an] = par_an.get(q.an, 0) + 1
+	print("RONDS par an ", par_an)
+	ou.sort_custom(func(x, y): return (1 if x.no >= 0 else 0) * 10 + x.b.size() > (1 if y.no >= 0 else 0) * 10 + y.b.size())
+	var vus := {}; var n := 0
+	for q in ou:
+		var g: String = str(li.rail.ouv.region(q.c.x, q.c.z) in ["azu", "pro"]) + str(q.h % 4)
+		if vus.has(g) or q.no < 0: continue
+		vus[g] = true
+		jeu.temps.heure = 0.42
+		var c: Vector3 = q.c; var a: float = q.b[0][0] + 0.5
+		await _cadrer("t9-%d" % n, c + Vector3(cos(a) * 30.0, 17.0, sin(a) * 30.0), c + Vector3(0, 0.5, 0), 90)
+		# les autos : aucune sur l'ilot, et toutes dans le bon sens
+		var ilot := 0; var tour := 0; var envers := 0
+		for i in 700:
+			await get_tree().process_frame
+			for o in jeu.trafic.v:
+				if o.t < 0: continue
+				var u := Vector2(o.p.x - c.x, o.p.z - c.z)
+				if u.length() < A.RI: ilot += 1
+				elif u.length() < A.RE - 1.0 and o.cb.size() > 6 and o.cb[5] > 0.25 and o.cb[5] < 0.75:
+					tour += 1
+					if u.x * o.a.z - u.y * o.a.x > 0.5 * u.length(): envers += 1
+		print("ROND %d %s %s : sur l'ilot %d, sur l'anneau %d, a l'envers %d" % [n, li.rail.ouv.region(c.x, c.z), q.an, ilot, tour, envers])
+		await _cadrer("t9-%d-haut" % n, c + Vector3(3.0, 62.0, 22.0), c, 20)
+		var d := Vector3(cos(q.b[0][0]), 0, sin(q.b[0][0])); var co := Vector3(-d.z, 0, d.x)
+		await _cadrer("t9-%d-arrivee" % n, c + d * 44.0 - co * 1.8 + Vector3(0, q.b[0][2] - c.y + 1.7, 0), c + Vector3(0, 1.4, 0), 20)
+		n += 1
+		if n >= 6: break
+	# un bus passe-t-il bien autour ?
+	var Re := preload("res://reseau.gd"); var bons := 0; var faux := 0; var essais := 0
+	for q in ou:
+		if essais >= 60: break
+		var p0 := Vector3(q.c.x + cos(q.b[0][0]) * 60.0, 0, q.c.z + sin(q.b[0][0]) * 60.0); var p1 := Vector3(q.c.x + cos(q.b[1][0]) * 60.0, 0, q.c.z + sin(q.b[1][0]) * 60.0)
+		var e0: Dictionary = li.re.accrocher(p0.x, p0.z, 30.0); var e1: Dictionary = li.re.accrocher(p1.x, p1.z, 30.0)
+		if e0.is_empty() or e1.is_empty(): continue
+		var ch: PackedVector3Array = li.re.chemin(e0, e1)
+		if ch.size() < 2: continue
+		essais += 1
+		var w: Dictionary = Re.voie(ch, 1.7); var mi := 1e9
+		for x in w.p: mi = minf(mi, Vector2(x.x - q.c.x, x.z - q.c.z).length())
+		if mi > A.RI + 1.4: bons += 1
+		else: faux += 1
+	print("RONDS bus : ", bons, " bons sur ", essais, ", faux ", faux)
+
 ## les autoroutes : le trace, ecrit dans le journal pour etre range dans donnees/autoroutes.json, puis des photos
 func _autoroutes9() -> void:
 	jeu.continuer(4)
