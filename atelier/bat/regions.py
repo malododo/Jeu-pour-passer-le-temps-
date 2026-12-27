@@ -22,6 +22,14 @@ ST['alp']['m']=dict(chalet=.44,moellon=.46,crepi=.10);ST['pro']['m']=dict(crepi=
 ST['auv']=dict(m=dict(moellon=.70,crepi=.30),c=[('plate',LAU),('canal',[ni.TUI2,ni.TUI3]),('plate',ARD)],p=(.55,.75),o=.45,luc=.3,mu=['#efe3cb','#e6d6b8','#f2e9d6','#e2cfae','#eadcc4','#dccbb0'])
 ST['apr']=dict(m=dict(moellon=.62,crepi=.38),c=[('canal',[ni.TUI,ni.TUI3,ni.TUI2]),('canal',[ni.TUI2,ni.TUI3]),('plate',LAU)],p=(.32,.44),o=.45,luc=.0,mu=['#eecb98','#e8b98c','#f3dfb8','#e3a67e','#f0d6b0','#e9c79a'])
 ST['bou']=dict(m=dict(moellon=.58,colombage=.14,crepi=.28),c=[('plate',PLA),('plate',PLA),('plate',LAU)],p=(.80,1.0),o=.40,luc=.45,mu=ST['cha']['mu'])
+# l'Alsace et ses villages colores, Troyes et ses pans de bois, la Picardie de brique
+VERNI=[H('#8b4a35'),H('#9c5638'),H('#7d4334')]
+VO['als']=['#4f7f8c','#7a3b34','#4f7a52','#e9e2d0','#c2873f'];VO['tro']=['#8fa3a8','#8a4a3c','#6f8a6a','#e6dcc6'];VO['pic']=['#e9e4d6','#4f6f8a','#5f7f63','#7a3a34']
+ST['als']=dict(m=dict(colombage=.88,crepi=.12),c=[('plate',VERNI),('plate',PLA)],p=(1.0,1.25),o=.55,luc=.75,mu=['#f0c766','#e79a7c','#8fb8c9','#f4e6c6','#a9c48e','#d9846a'])
+ST['tro']=dict(m=dict(colombage=.86,crepi=.14),c=[('plate',PLA),('plate',VERNI)],p=(.90,1.15),o=.50,luc=.6,mu=['#f3e0b8','#efc79c','#e9b0a0','#f6ecd8','#d5dcc0','#e8c37e'])
+ST['pic']=dict(m=dict(brique=.80,colombage=.08,crepi=.12),c=[('plate',ARD),('plate',PLA)],p=(.80,1.0),o=.35,luc=.6,mu=['#f4e6cc','#efd9b4','#f6efe0','#e9d0ac','#f1dcc0','#e6ddcb'])
+SAV=(H('#8a5f48'),H('#7a5644'),H('#96694c'),H('#857468'));VO['sav']=['#5f8a7a','#7a4a34','#8fa0a8','#4f7f8c'];ST['sav']=dict(m=dict(crepi=.70,moellon=.30),c=[('plate',list(SAV))],p=(.55,.75),o=.60,luc=.35,mu=['#f0c98a','#eab29a','#f5e6c6','#d9d3a8','#e9a583','#c9d6cf']);PIE['sav']=PIE['alp']
+PIE['als']=PIE['tro']=PIE['cha'];PIE['pic']=PIE['nor']
 def moellons(F,L,y0,y1,rng,pal,ht,reg_,r,xs=(),lf=1.,fin=True):
     """un vrai mur de pierres : des rangs a peu pres droits de pierres aux coins ronds, toutes differentes"""
     g=M();y=y0
@@ -263,9 +271,14 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
 def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
     """le bon batiment selon la region et la taille"""
     rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);r0=reg;reg={'auv':'cen','apr':'pro','bou':'cha'}.get(reg,reg);VU[0]=int(coin);co4=int(coin)==7 and k<.45;ni.OPT.clear();TOIT['zz']=0;TOIT['mu']=None
+    if reg=='sav' and com and 7<h<11 and k<.8:ni.OPT.update(tuiles=SAV,arcades=True);q=ni.batir('turin',w,l,h,gr,niv,False,coin,com);ni.OPT.clear();return q
     if h<11 and reg!='azu':return maison(r0,w,l,h,gr,niv,com,None,co4)
     if reg=='azu':
         st=('villa' if w>9.5 and h<8 and not com else 'cour' if h<8 and not com else 'vieux' if w<8.5 else 'turin' if k<.35 else 'belle' if k<.7 else 'deco' if k<.88 else 'moderne');return ni.batir(st,w,l,h,gr,niv,False,coin,com)
+    if reg in('als','tro') and w<=17 and (h<19 or k<.5):return maison(r0,w,l,h,gr,niv,com,'colombage' if k<.88 else None,co4)      # les pans de bois montent jusqu'en haut
+    if reg=='pic' and w<=17 and k<.72:return maison(r0,w,l,h,gr,niv,com,'brique',co4)
+    if reg=='sav' and w<=17 and k<.85:ni.OPT.update(tuiles=SAV,arcades=True);q=ni.batir('turin',w,l,h,gr,niv,False,coin,com);ni.OPT.clear();return q      # les arcades d'Annecy
+    reg={'als':'cha','tro':'cha','pic':'nor','sav':'rho'}.get(reg,reg)
     pa=reg=='idf'   # Paris et ses environs : pierre blonde et zinc, presque partout
     if h>19 and k<(.06 if pa else .22 if reg not in('rho','pro') else .4) or w>17:return ni.batir('moderne',w,l,h,gr,niv,False,coin,com)
     if reg in('idf','cha','cen','nor','alp') and w>(6.8 if pa else 7.7) and k<(.95 if pa else .8):        # immeubles de pierre, comble de zinc ou d'ardoise, garde-corps
@@ -275,7 +288,7 @@ def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
     return maison(r0,w,l,h,gr,niv,com,{'nor':['brique','colombage','pierre','moellon'][gr%4],'cha':'pierre','bou':'moellon','auv':'moellon','apr':'crepi','idf':'crepi','cen':'tuffeau','alp':'moellon'}.get(r0,'crepi') if k>.4 else None,co4)
 if __name__=='__main__':
     sys.path.insert(0,'/tmp');import r3,cv2;from PIL import Image,ImageDraw,ImageFont
-    f=ImageFont.truetype(__file__.rsplit('/',3)[0]+'/jeu/polices/fira700.woff',20);NO={'nor':'Normandie','cha':'Champagne et Bourgogne','idf':'Île-de-France','cen':'Val de Loire','rho':'Vallée du Rhône','alp':'Alpes','pro':'Provence','auv':'Auvergne','apr':'Arrière-pays','bou':'Bourgogne'};G=[]
+    f=ImageFont.truetype(__file__.rsplit('/',3)[0]+'/jeu/polices/fira700.woff',20);NO={'nor':'Normandie','cha':'Champagne et Bourgogne','idf':'Île-de-France','cen':'Val de Loire','rho':'Vallée du Rhône','alp':'Alpes','pro':'Provence','auv':'Auvergne','apr':'Arrière-pays','bou':'Bourgogne','als':'Alsace','tro':'Troyes','pic':'Picardie','sav':'Savoie'};G=[]
     for reg in(sys.argv[2:] or list(NO)):
         L=[]
         for i,(w,l,h,c) in enumerate(((8.6,8.6,5.7,''),(9.6,9,6.0,''),(8.0,9,8.9,'boulangerie'),(11,10,10.2,'café'),(12.5,11,17,'librairie'))):

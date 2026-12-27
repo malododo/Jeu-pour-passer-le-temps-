@@ -42,7 +42,8 @@ def pres_ville(q):
 iv,dv=pres_ville(p[:,1:3]);BOU={'Auxerre','Dijon','Beaune','Vézelay','Semur-en-Auxois','Avallon','Besançon','Chenôve','Talant','Longvic','Quetigny','Fontaine-lès-Dijon','Saint-Apollinaire','Saint-Sauveur-en-Puisaye','Saulieu'};R_=['cha' if V[i][0] in BOU else r for i,r in enumerate(R_)];AUV={'Laguiole','Bort-les-Orgues','Mauriac','Conques','Rodez','Aubusson','Bourganeuf','Saint-Affrique','Lodève','Le Puy-en-Velay','Saint-Étienne','Clermont-Ferrand','Meyrueis','Langogne','Saugues','Le Chambon-sur-Lignon','La Chaise-Dieu','Marvejols','Florac','Bagnols-les-Bains','Ambert','Brioude','Yssingeaux','Tence','Villefort','Mende','Les Vans','Saint-Jean-du-Gard','Le Vigan','Anduze'}
 APR={'Piène-Haute','Sisteron','Digne-les-Bains','Peillon','Sainte-Agnès','Coaraze','Lucéram','Utelle','Saorge','Sospel','Breil-sur-Roya','Tende','Puget-Théniers','Entrevaux','Castellane','Annot','Lantosque','Fontan','L’Escarène','Venanson','Saint-Sauveur-sur-Tinée','Berre-les-Alpes','La Brigue','Moulinet','Thorame','Belvédère','Ilonse','Saint-Dalmas-de-Tende','Roure','Thorenc','La Bollène-Vésubie','Touët-sur-Var','Roquebillière'}
 # les maisons ont la pierre de leur pays : volcans d'Auvergne, arriere-pays nicois et provencal, Bourgogne
-RM=['auv' if v[0] in AUV else 'apr' if v[0] in APR else 'bou' if v[0] in BOU or v[0] in('Clamecy','Corbigny','Lormes','Quarré-les-Tombes','Nevers') else {'mon':'azu'}.get(R_[i],R_[i]) for i,v in enumerate(V)];reg=np.array([RM[i] for i in iv])      # la Bourgogne et la Franche-Comte : pierre et tuiles plates, pas le Midi
+ALS={'Riquewihr','Eguisheim','Obernai','Sélestat','Phalsbourg','Thann','Gérardmer'};PIC={'Amiens','Beauvais','Saint-Quentin','Guise','Hirson','Rozoy-sur-Serre'}
+RM=['als' if v[0] in ALS else 'tro' if v[0]=='Troyes' else 'sav' if v[0] in('Annecy','Chambéry') else 'pic' if v[0] in PIC else 'auv' if v[0] in AUV else 'apr' if v[0] in APR else 'bou' if v[0] in BOU or v[0] in('Clamecy','Corbigny','Lormes','Quarré-les-Tombes','Nevers') else {'mon':'azu'}.get(R_[i],R_[i]) for i,v in enumerate(V)];reg=np.array([RM[i] for i in iv])      # la Bourgogne et la Franche-Comte : pierre et tuiles plates, pas le Midi
 # en montagne, au-dela des Alpes : la hauteur du lieu commande le chalet
 u=np.random.default_rng(1900).random((len(p),4));gr=(p[:,0]<NM)&~ok
 # les grands batiments : au-dessus de 18 m, un immeuble d'apres-guerre qui n'arrive qu'a son epoque ; plus bas, un atelier ou un entrepot
@@ -53,6 +54,8 @@ ib=np.argmin(np.abs(p[:,6:7]-LB),1);h=p[:,8].copy();h[h<5]=3.4;ih=np.argmin(np.a
 cour=np.zeros(len(p),bool);cour[len(p)-len(AJ):]=AJ[:,6]>.5;pat=np.zeros(len(p),bool);pat[len(p)-len(AJ):]=True
 rv=X[iv,2];big=rv>330;co_=np.where(rv>900,.74,np.where(rv>600,.6,np.where(big,.42,0.)));mi=np.where(rv>900,4,3)-(dv>co_*.62)-(p[:,6]<6.2)
 m=big&(dv<co_)&~cour&(ih<mi)&(u[:,0]<.93);ih[m]=mi[m]+((u[m,0]<.25)&(rv[m]>600)&(dv[m]<co_[m]*.5));print('coeurs de ville rehausses',int(m.sum()))
+# les pans de bois ne depassent pas quatre etages, les arcades cinq niveaux
+ih=np.where(np.isin(reg,('als','tro')),np.minimum(ih,3),np.where(reg=='sav',np.minimum(ih,4),ih))
 # deux batiments qui se touchent n'ont jamais leurs toits emmeles : le plus petit est plus bas que l'autre ; tout entier dans l'autre, il disparait
 from scipy.spatial import cKDTree as KD
 CH=np.zeros(len(p),bool)

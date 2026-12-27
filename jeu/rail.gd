@@ -616,6 +616,7 @@ func _regulier(L: PackedVector2Array, ecart := PAS) -> PackedVector2Array:
 ## hauteur des rails : programmation dynamique, 160 hauteurs possibles autour du sol
 ## profil en long ; en montagne, un second essai perce la colline au lieu de suivre sa pente
 var pn_cout := 1.5
+var autres := {}           # carre de 24 m -> hauteur d'une autoroute deja tracee
 func _profil(L: PackedVector2Array, ya: float, yb: float) -> PackedFloat32Array:
 	var o := _profil_sur(L, ya, yb, false)
 	return o if o.size() else _profil_sur(L, ya, yb, true)
@@ -640,6 +641,11 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 		if q.is_empty(): continue
 		var u := (L[i + 1] - L[i - 1]).normalized()
 		if absf(u.x * q[5] - u.y * q[4]) > 0.3: fer[i] = q[1]
+	# une autre autoroute : dessus ou dessous, jamais dedans
+	if autres.size():
+		for i in range(3, n - 3):
+			var ca := Vector2i(int(L[i].x / 24.0), int(L[i].y / 24.0))
+			if autres.has(ca): fer[i] = autres[ca]
 	for i in n:
 		var d := (L[mini(n - 1, i + 1)] - L[maxi(0, i - 1)]).normalized()
 		var h := -1e9; var r := 0

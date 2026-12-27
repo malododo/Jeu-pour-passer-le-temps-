@@ -11,6 +11,7 @@ var fil_n := 0
 var mat_sol: ShaderMaterial
 var mat_bati: ShaderMaterial
 var mat_arbre: ShaderMaterial
+var mat_arbre_loin: ShaderMaterial
 var peinture: ImageTexture
 var mat_modele: ShaderMaterial
 var mat_gare: ShaderMaterial
@@ -83,6 +84,7 @@ func _ready() -> void:
 	mat_sol = _mat("res://sol.gdshader")
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
+	mat_arbre_loin = _mat("res://arbre_loin.gdshader")
 	mat_modele = _mat("res://modele.gdshader")
 	mat_gare = _mat("res://gare.gdshader")
 	mat_decor = _mat("res://decor.gdshader")
@@ -188,7 +190,7 @@ func _arbre(e: int, p: bool) -> ArrayMesh:
 			_boule(st, Vector3(0, 4.6, 0), Vector3(0.95, 3.5, 0.95), Color("57803f"), n, h)
 	st.index()
 	var m := st.commit()
-	m.surface_set_material(0, mat_arbre)
+	m.surface_set_material(0, mat_arbre if p else mat_arbre_loin)
 	return m
 
 ## --- lecture d'une tuile : dans un fil a part ---
@@ -236,7 +238,7 @@ func _lire(k: int) -> void:
 var peint_im: Image = null
 func teinte(x: float, z: float) -> Color:
 	if peint_im == null: return Color("8fae5d").srgb_to_linear()
-	var c := peint_im.get_pixel(clampi(int(x / 16.0), 0, 2047), clampi(int(z / 16.0), 0, 1535)).srgb_to_linear()
+	var c := peint_im.get_pixel(clampi(int(x / 16.0), 0, 2559), clampi(int(z / 16.0), 0, 2047)).srgb_to_linear()
 	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
 	return Color(clampf(lerpf(l, c.r, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.g, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.b, 1.18) * 1.13, 0, 1), 1.0)
 
@@ -521,10 +523,67 @@ func noter(nom: String, t0: int) -> void:
 		pire_ms = m
 		pire_nom = nom
 
+## --- autour de l'oeil, partout en France, chaque arbre de campagne prend sa forme ronde ---
+const RONDS := 130.0
+var ronds := []            # [multimesh, instance] pour les quatre especes
+var ronds_c := Vector3(1e9, 0, 0)
+var ronds_t := -1
+var ronds_n := 0
+func _arbres_ronds(cam: Vector3) -> void:
+	if ronds.is_empty():
+		for e in 4:
+			var mm := RenderingServer.multimesh_create()
+			RenderingServer.multimesh_set_mesh(mm, arbres_pres[e].get_rid())
+			ronds.append([mm, RenderingServer.instance_create2(mm, scen)])
+	if ronds_t != -1:
+		if not WorkerThreadPool.is_task_completed(ronds_t): return
+		WorkerThreadPool.wait_for_task_completion(ronds_t); ronds_t = -1
+		ronds_n = 0
+		for e in 4:
+			var a: PackedFloat32Array = ronds_b[e]; var n := a.size() / 16; ronds_n += n
+			RenderingServer.multimesh_allocate_data(ronds[e][0], maxi(1, n), RenderingServer.MULTIMESH_TRANSFORM_3D, true)
+			if n: RenderingServer.multimesh_set_buffer(ronds[e][0], a)
+			RenderingServer.instance_set_visible(ronds[e][1], n > 0)
+		mat_arbre_loin.set_shader_parameter("oeil", Vector4(ronds_c.x, 0, ronds_c.z, RONDS))
+		return
+	var k := cle(1, int(cam.x / 512.0), int(cam.z / 512.0))
+	var haut_: bool = not tuiles.has(k) or cam.y > float(tuiles[k][1]) + 260.0
+	if haut_:
+		if ronds_c.x < 1e8:
+			ronds_c = Vector3(1e9, 0, 0); ronds_n = 0
+			for q in ronds: RenderingServer.instance_set_visible(q[1], false)
+			mat_arbre_loin.set_shader_parameter("oeil", Vector4.ZERO)
+		return
+	# de nouveau quand l'oeil a bouge, ou qu'un morceau vient d'arriver
+	var T := []; var s := 0
+	for i in range(int((cam.x - RONDS) / 512.0), int((cam.x + RONDS) / 512.0) + 1):
+		for j in range(int((cam.z - RONDS) / 512.0), int((cam.z + RONDS) / 512.0) + 1):
+			var c := cle(1, i, j)
+			if vis.has(c) and vis[c].vu and vis[c].ar != null: T.append([vis[c].ar.duplicate(), i * 512.0, j * 512.0]); s = hash([s, c, vis[c].ne])
+	if ronds_c.distance_to(Vector3(cam.x, 0, cam.z)) < 22.0 and s == ronds_s: return
+	ronds_c = Vector3(cam.x, 0, cam.z); ronds_s = s
+	ronds_t = WorkerThreadPool.add_task(_ranger_ronds.bind(T, ronds_c), false, "arbres")
+var ronds_s := 0
+var ronds_b := []
+func _ranger_ronds(T: Array, c: Vector3) -> void:
+	var o := []
+	for e in 4:
+		var b := PackedFloat32Array()
+		for t in T:
+			var a: PackedFloat32Array = t[0][e]
+			for i in range(0, a.size(), 16):
+				var x: float = a[i + 3] + t[1]; var z: float = a[i + 11] + t[2]
+				if (x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) >= RONDS * RONDS: continue
+				var q := a.slice(i, i + 16); q[3] = x; q[11] = z
+				b.append_array(q)
+		o.append(b)
+	ronds_b = o
+
 func suivre(cam: Vector3) -> void:
+	_arbres_ronds(cam)
 	voulu.clear(); montre.clear(); manque.clear()
-	for i in 4:
-		for j in 3:
+	for i in int(Carte.LX / 8192.0):
+		for j in int(Carte.LZ / 8192.0):
 			_choisir(5, i, j, cam)
 	var pret := _prendre()
 	for k in vis: _montrer(k, montre.has(k))

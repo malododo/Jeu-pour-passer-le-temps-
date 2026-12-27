@@ -107,7 +107,7 @@ func _ouvrir() -> void:
 	if not change: return
 	var R := {}
 	for q in L:
-		if not q.la: continue
+		if not q.get("la", false): continue
 		for i in [-1, 0, 1]: for j in [-1, 0, 1]:
 			var g := Vector2i(floori(q.c.x / 64.0) + i, floori(q.c.z / 64.0) + j)
 			if not R.has(g): R[g] = []

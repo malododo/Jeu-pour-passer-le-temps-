@@ -105,13 +105,17 @@ func bouts(v: Dictionary, vers: Dictionary) -> Vector2:
 			if c.x < 200.0 or c.y < 200.0 or c.x > Carte.W - 200.0 or c.y > Carte.H - 200.0: continue
 			var h: float = R.haut(c.x, c.y)
 			if h < 2.0 or R.drap(c.x, c.y): continue
-			var pe := 0.0; var mu := 0
+			var pe := 0.0; var mu := 0; var ru := 0
 			for k in 8:
 				var q := c + Vector2.from_angle(k * TAU / 8.0) * 60.0
-				pe = maxf(pe, absf(R.haut(q.x, q.y) - h)); mu += R.drap(q.x, q.y) & 1
-			var s: float = r * 40.0 + absf(a) * 60.0 + pe * 6.0 + mu * 30.0
+				pe = maxf(pe, absf(R.haut(q.x, q.y) - h)); mu += R.drap(q.x, q.y) & 1; ru += R.drap(q.x, q.y) >> 1 & 1
+			var s: float = r * 40.0 + absf(a) * 60.0 + pe * 6.0 + mu * 30.0 + ru * 25.0
+			# deux autoroutes qui partent de la meme ville : chacune sa porte
+			for z in faits:
+				for w in [Vector2(z[0].x, z[0].z), Vector2(z[-1].x, z[-1].z)]: if w.distance_to(c) < 260.0: s += 90.0
 			if s < bs: bs = s; b = c
 	return b
+var faits := []            # les traces deja calcules, pendant l'essai
 func calculer(i: int) -> Dictionary:
 	var q: Array = PLAN[i]; var A := {}; var B := {}
 	for v in li.villes:
@@ -121,7 +125,18 @@ func calculer(i: int) -> Dictionary:
 	var R: Node3D = li.rail
 	var a := bouts(A, B); var b := bouts(B, A)
 	R.verrou.lock()
+	# longer une autoroute deja tracee coute tres cher, la traverser presque rien
+	var P0 := {}; R.autres = {}
+	for z in faits:
+		for w in z:
+			var ci := Vector2i(int(w.x / 24.0), int(w.z / 24.0))
+			for e in range(-2, 3): for f in range(-2, 3):
+				var c := ci + Vector2i(e, f)
+				if absi(e) < 2 and absi(f) < 2: R.autres[c] = w.y
+				if P0.has(c) or not R.grille.is_in_boundsv(c): continue
+				P0[c] = R.grille.get_point_weight_scale(c); R.grille.set_point_weight_scale(c, minf(400.0, P0[c] + 28.0))
 	var ids: Array[Vector2i] = R.grille.get_id_path(Vector2i(int(a.x / 24.0), int(a.y / 24.0)), Vector2i(int(b.x / 24.0), int(b.y / 24.0)))
+	for c in P0: R.grille.set_point_weight_scale(c, P0[c])
 	R.verrou.unlock()
 	if ids.size() < 12: return {"pourquoi": "aucun passage"}
 	var P := PackedVector2Array([a])
@@ -132,7 +147,11 @@ func calculer(i: int) -> Dictionary:
 	for x in P: if R.drap(x.x, x.y) & 1: mur += 1
 	R.pn_cout = 300.0
 	var y: PackedFloat32Array = R._profil(P, R.haut(a.x, a.y) + 0.4, R.haut(b.x, b.y) + 0.4)
+	R.autres = {}
 	if y.is_empty(): return {"pourquoi": "pente"}
+	var W := PackedVector3Array()
+	for k in P.size(): W.append(Vector3(P[k].x, y[k], P[k].y))
+	faits.append(W)
 	var o := []
 	for k in P.size(): o.append_array([roundi(P[k].x * 10.0), roundi(y[k] * 10.0), roundi(P[k].y * 10.0)])
 	return {"n": q[0], "de": q[1], "a": q[2], "an": q[3], "p": o, "mur": mur, "r": roundi(R._rayon(P))}
@@ -331,8 +350,19 @@ func _rouler(dt: float) -> void:
 					var av := (p[i + 1] - p[i]).normalized() * se
 					_auto(n, h, o, av, co); n += 1
 	for i in range(n, autos.size()): RenderingServer.instance_set_visible(autos[i][0], false)
+const SANS := ["glacier", "frites", "salade", "fpt", "echelle", "balayeuse", "ordures", "toupie", "expo", "benne", "hepicier", "police", "ambul", "depan", "vis", "panhard", "fordt", "course"]
+const CAMIONS := ["semi", "magnum", "grumier", "demenag", "citerne_l", "berlinee", "berliet", "postale", "j7", "estafette", "typeh", "latil", "u23"]
+var parc := []
+var garage_vu := -1
 func _auto(n: int, h: int, o: Vector3, av: Vector3, co: Vector3) -> void:
-	var m: String = "a_" + String(jeu.monde.garage[(h / 7) % jeu.monde.garage.size()])
+	# surtout des autos, quelques camions ; ni marchand de glaces, ni pompiers, ni salade sur l'autoroute
+	if garage_vu != jeu.monde.garage.size() * 10000 + pa.an():
+		garage_vu = jeu.monde.garage.size() * 10000 + pa.an(); parc = []
+		for z in jeu.monde.garage:
+			if z in SANS: continue
+			for r in (1 if z in CAMIONS else 3): parc.append(z)
+		if parc.is_empty(): parc = jeu.monde.garage
+	var m: String = "a_" + String(parc[(h / 7) % parc.size()])
 	if n >= autos.size():
 		var i := RenderingServer.instance_create2(li._forme(m, 0), get_world_3d().scenario)
 		RenderingServer.instance_geometry_set_material_override(i, jeu.monde.mat_modele.get_rid())
