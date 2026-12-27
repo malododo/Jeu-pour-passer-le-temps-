@@ -20,11 +20,13 @@ func photo(nom: String) -> void:
 	get_viewport().get_texture().get_image().save_jpg("/tmp/photos/%s.jpg" % nom, 0.9)
 	print("PHOTO %s : %d triangles de sol et maisons, dessins %d, primitives %d, memoire video %.0f Mo" % [nom, jeu.monde.triangles(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0])
 
+func jour() -> void: jeu.temps.heure = 0.42
 func vue(nom: String, x: float, z: float, d: float, l := 0.0) -> void:
 	jeu.mode = "carte"
 	jeu.cible = Vector3(x, jeu.hauteur(x, z), z)
 	jeu.dist = d
 	jeu.lacet = l
+	jour()
 	await attendre()
 	await photo(nom)
 
@@ -82,6 +84,24 @@ func _interface() -> void:
 		for i in 5: await get_tree().process_frame
 		await photo("ui-" + ("reglages2" if k == "reglages" else k))
 		jeu.cadre.fermer()
+	jeu.temps.set_process(true)
+	# le ciel : matin, soir, nuit, pluie, neige
+	for q in [["matin", 0.24, "clair"], ["soir", 0.745, "clair"], ["nuit", 0.0, "clair"], ["pluie", 0.5, "pluie"], ["neige", 0.45, "neige"], ["brouillard", 0.5, "brouillard"]]:
+		jeu.temps.heure = q[1]
+		g0_()["meteo"] = q[2]
+		jeu.voir(14000, 5200, 520.0)
+		await attendre()
+		for i in 60:
+			jeu.temps._process(0.2)
+			jeu.temps.heure = q[1]
+		await photo("temps-" + q[0])
+	jeu.temps.heure = 0.42
+	g0_()["meteo"] = "clair"
+	jeu.panneaux.ville = _iv("Paris")
+	jeu.panneaux.ouvrir("fiche_ville")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-ville")
+	jeu.cadre.fermer()
 	await _transports()
 	await _trains()
 	# deux ans de vie : missions, evenements, trophees
@@ -135,6 +155,7 @@ func _interface() -> void:
 	DisplayServer.window_set_size(Vector2i(1200, 540))
 	for i in 4: await get_tree().process_frame
 
+func g0_() -> Dictionary: return jeu.partie.g
 func g_() -> Dictionary: return jeu.partie.g
 func _iv(n: String) -> int: return jeu.outils._ville(n)
 func _couler(mois: int) -> void:

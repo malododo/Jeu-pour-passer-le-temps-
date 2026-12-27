@@ -205,6 +205,30 @@ func _boite2(r: Rect2, c: Color) -> void:
 		styles[c] = s
 	draw_style_box(styles[c], r)
 
+## zones de desserte : ce qu'un arret couvre a pied
+func _zones(c: Camera3D, u: Node, g: Dictionary) -> void:
+	if jeu.papier > 0.5 or jeu.dist > 3200.0: return
+	var S := []
+	var ou: String = jeu.panneaux.actuel
+	if u.outil in ["stop", "metro", "station", "port"]: S = jeu.li.tous()
+	elif ou == "fiche_ligne" and jeu.panneaux.ligne.size(): S = jeu.panneaux.ligne.arrets.map(func(i): return jeu.li.arret(i))
+	elif ou == "fiche_arret": S = [jeu.panneaux.arret]
+	var al: float = {"leg": 0.10, "nor": 0.18, "for": 0.30}.get(jeu.partie.reglage("zone", "nor"), 0.18)
+	for a in S:
+		if a.is_empty(): continue
+		var r: float = jeu.li.RAYON["rail" if a.has("gare") else a.get("m", "route")][1] * (1.0 + 0.25 * a.get("niv", 0))
+		var p := PackedVector2Array()
+		var ok := true
+		for i in 36:
+			var q := Vector3(a.x + cos(i * TAU / 36) * r, a.y, a.z + sin(i * TAU / 36) * r)
+			if c.is_position_behind(q): ok = false; break
+			p.append(c.unproject_position(q))
+		if not ok: continue
+		var co := Color("2f8a4a") if not a.has("gare") else Color("e8703a")
+		draw_colored_polygon(p, Color(co, al))
+		p.append(p[0])
+		draw_polyline(p, Color(co, minf(0.9, al * 3.0)), 2.0, true)
+
 var rame := P.boite(CREME, 6, ENCRE, 2)
 func _reseau() -> void:
 	# arrets et argent gagne, par-dessus la carte
@@ -212,6 +236,7 @@ func _reseau() -> void:
 	var u: Node = jeu.outils
 	var g: Dictionary = jeu.partie.g
 	var tous: bool = u.outil in ["ligne", "demolish", "stop"]
+	_zones(c, u, g)
 	if jeu.papier < 0.5 and (jeu.dist < 2600.0 or tous and jeu.dist < 6000.0):
 		for a in jeu.li.tous():
 			var p := Vector3(a.x, a.y + 1.5, a.z)
@@ -311,6 +336,9 @@ func toucher(p: Vector2) -> void:
 	for q in noms:
 		if q[0].has_point(p):
 			jeu.aller(q[1])
+			if jeu.partie.en_jeu:
+				jeu.panneaux.ville = jeu.outils._ville(q[1][0])
+				jeu.panneaux.ouvrir("fiche_ville")
 			return
 
 func _conduite() -> void:

@@ -242,6 +242,35 @@ func fiche_arret() -> void:
 	L.append(P.bouton("Démolir la gare" if a.has("gare") else "Enlever l’arrêt", func(): jeu.li.supprimer_arret(a); cadre.fermer(), 2))
 	cadre.montrer("arret%d" % a.id, P.court(a.nom), ("%d voies" % int(a.n)) if a.has("gare") else a.nom.get_slice(" · ", 0), L, {"im": P.vignette("g_h2riviera" if a.has("gare") else "l_arret"), "h": 50})
 
+## --- une ville ---
+var ville := -1
+func fiche_ville() -> void:
+	var li: Node3D = jeu.li
+	if ville < 0: cadre.fermer(); return
+	var v: Dictionary = li.villes[ville]
+	li.habitants()
+	var g: Dictionary = jeu.partie.g
+	var A: Array = li.tous().filter(func(a): return Vector2(a.x - v.x, a.z - v.z).length() < v.Rs * 1.4 + (260.0 if a.has("gare") else 60.0))
+	var LL: Array = g.lignes.filter(func(l): return A.any(func(a): return a.id in l.arrets))
+	var h: float = hab.get(v.nom, li.pop[ville]) * li.pop[ville] / maxf(1.0, v.pop0)
+	var L := [P.kv([["Habitants", P.nb(h)], ["Arrêts et gares", str(A.size())], ["Lignes", str(LL.size())]]), P.jauge("Desservis à pied", clampf(li.couv[ville], 0, 1), P.VE)]
+	for l in LL.slice(0, 4): L.append(P.garnir(P.nu(func(): ligne = l; ouvrir("fiche_ligne"), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color("efe6cf"), 9)), P.rangee([_pastille(l), P.large(P.texte(_bouts(l) if l.nom.begins_with("Ligne ") else l.nom, 12.5, 1, P.T, true))], 9)))
+	L.append(P.ligne())
+	L.append(P.bouton("Ligne de bus dans la ville", func():
+		jeu.outils.mode = "bus"
+		jeu.outils.prendre("link")
+		jeu.outils.ex_a = ville
+		jeu.outils.planifier(ville, ville)))
+	L.append(P.bouton("Relier à une autre ville", func():
+		if jeu.outils.mode == "fret": jeu.outils.mode = "bus"
+		jeu.outils.prendre("link")
+		jeu.outils.ex_a = ville
+		jeu.barre.dire("Touche une <b>autre ville</b> à relier.")
+		rafraichir(), 2))
+	if v.rang == 0 or v.rang <= 1 and jeu.partie.an() >= 1975: L.append(P.bouton("Ligne de métro", func(): jeu.outils.prendre("metro"); jeu.outils.plan = li.plan_metro(ville); rafraichir(), 2))
+	L.append(P.bouton("Conduire ici", func(): jeu.conduire(), 2))
+	cadre.montrer("ville%d" % ville, v.nom, {0: "Capitale", 1: "Grande ville", 2: "Ville", 3: "Bourg"}.get(v.rang, "Village"), L)
+
 ## --- industries ---
 var industrie := {}
 func fiche_industrie() -> void:
@@ -621,7 +650,7 @@ func reglages() -> void:
 		return P.reglage(t, d, P.choix(Q, pa.reglage(k, def), func(v): pa.poser_reglage(k, v); jeu.appliquer(k, v); reglages()))
 	var L := []
 	match onglet_re:
-		"im": L = [re.call("Images par seconde", "60 : plus frais. Plus : selon ton écran, chauffe davantage", "images", [[60, "60"], [90, "90"], [120, "120"]], 60), re.call("Traits du dessin", "Le contour noir autour des formes", "traits", ON, true), re.call("Compteur", "Images par seconde, chaleur et blocages, affichés à l’écran", "cpt", ON, true), re.call("Zones de desserte", "Force de la couleur sur le sol", "zone", [["leg", "Légère"], ["nor", "Normale"], ["for", "Forte"]], "nor"), re.call("Noms sur la carte", "Villes, arrêts et gares", "noms", ON, true)]
+		"im": L = [re.call("Images par seconde", "60 : plus frais. Plus : selon ton écran, chauffe davantage", "images", [[60, "60"], [90, "90"], [120, "120"]], 60), re.call("Traits du dessin", "Le contour noir autour des formes", "traits", ON, true), re.call("Compteur", "Images par seconde, chaleur et blocages, affichés à l’écran", "cpt", ON, true), re.call("Jour et nuit", "La lumière change au fil de la journée", "jour", ON, true), re.call("Météo", "Pluie, neige, orages et brouillard à l’écran", "meteo", ON, true), re.call("Zones de desserte", "Force de la couleur sur le sol", "zone", [["leg", "Légère"], ["nor", "Normale"], ["for", "Forte"]], "nor"), re.call("Noms sur la carte", "Villes, arrêts et gares", "noms", ON, true)]
 		"cm": L = [re.call("Vibrations", "Petit retour quand tu touches un bouton", "vibre", ON, true), re.call("Taille de l’interface", "Barres, boutons et cadres", "taille", [[0, "Normale"], [1, "Grande"], [2, "Très grande"]], 0)]
 		"so": L = [re.call("Sons du jeu", "Boutons, primes et alertes", "son", ON, true), re.call("Ambiance", "Oiseaux, vagues, ville et gares", "amb", ON, true), re.call("Véhicules", "Sifflets, trams et TGV", "sveh", ON, true)]
 		"cf": L = [re.call("Couleurs pour daltoniens", "Des lignes faciles à distinguer", "dalt", ON, false), re.call("Économie de batterie", "Trente images par seconde", "eco", ON, false)]

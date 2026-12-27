@@ -14,6 +14,7 @@ var accueil: Control
 var li: Node3D
 var outils: Node
 var sons: Node
+var temps: Control
 const P := preload("res://pieces.gd")
 var mode := "carte"
 var cible := Vector3(16400, 0, 11200)
@@ -121,6 +122,11 @@ func _ready() -> void:
 	partie.set_script(load("res://partie.gd"))
 	add_child(partie)
 	partie.charger_reglages()
+	temps = Control.new()
+	temps.set_script(load("res://temps.gd"))
+	temps.jeu = self
+	cl.add_child(temps)
+	cl.move_child(temps, 0)
 	barre = Control.new()
 	barre.set_script(load("res://barre.gd"))
 	cadre = Control.new()

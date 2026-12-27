@@ -1,0 +1,67 @@
+extends Control
+## Jour et nuit, saisons et meteo : lumiere, ciel, pluie, neige, brouillard.
+var jeu: Node3D
+var heure := 0.42          # 0 minuit, 0,5 midi
+var pluie := 0.0
+var neige := 0.0
+var brume := 0.0
+var gris := 0.0
+var eclair := 0.0
+var gouttes := []
+const JOUR := 480.0        # secondes pour une journee
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	for i in 170: gouttes.append([randf(), randf(), randf_range(0.6, 1.4)])
+
+func _process(dt: float) -> void:
+	var pa: Node = jeu.partie
+	var on: bool = pa.en_jeu and pa.reglage("meteo", true)
+	if pa.en_jeu and pa.vitesse > 0 and not pa.retenue: heure = fmod(heure + dt / JOUR, 1.0)
+	var t: String = pa.g.get("meteo", "clair") if on else "clair"
+	var k := 1.0 - exp(-dt * 0.8)
+	pluie = lerpf(pluie, {"pluie": 0.6, "orage": 1.0}.get(t, 0.0), k)
+	neige = lerpf(neige, 1.0 if t == "neige" else 0.0, k)
+	brume = lerpf(brume, {"brouillard": 1.0, "pluie": 0.35, "orage": 0.5, "neige": 0.45}.get(t, 0.0), k)
+	gris = lerpf(gris, {"nuages": 0.3, "pluie": 0.6, "orage": 0.85, "brouillard": 0.45, "neige": 0.4}.get(t, 0.0), k)
+	if t == "orage" and randf() < dt * 0.12: eclair = 1.0
+	eclair = maxf(0.0, eclair - dt * 4.0)
+	var h := heure if pa.en_jeu and pa.reglage("jour", true) else 0.5
+	# hauteur du soleil, puis nuit douce : on voit toujours la carte
+	var s := sin((h - 0.25) * TAU)
+	var nuit := smoothstep(0.08, -0.28, s)
+	var rose := clampf(1.0 - absf(s - 0.06) / 0.34, 0.0, 1.0) * (1.0 - nuit * 0.7)
+	var so: DirectionalLight3D = jeu.soleil
+	so.rotation_degrees = Vector3(-lerpf(22.0, 52.0, clampf(absf(s), 0.0, 1.0)), lerpf(75.0, -5.0, h) if s > 0 else 38.0, 0)
+	so.light_color = Color(1.0, 0.90, 0.72).lerp(Color(1.0, 0.62, 0.38), rose * 0.75).lerp(Color(0.48, 0.60, 0.95), nuit)
+	so.light_energy = (lerpf(1.35, 0.42, nuit) * (1.0 - gris * 0.45)) + eclair * 1.2
+	var env: Environment = jeu.env
+	env.ambient_light_color = Color(0.90, 0.86, 0.84).lerp(Color(0.95, 0.74, 0.66), rose * 0.5).lerp(Color(0.36, 0.44, 0.70), nuit)
+	env.ambient_light_energy = lerpf(0.60, 0.46, nuit) + gris * 0.10 + eclair * 0.5
+	jeu.ciel_m.set_shader_parameter("nuit", nuit)
+	jeu.ciel_m.set_shader_parameter("rose", rose)
+	jeu.ciel_m.set_shader_parameter("gris", gris)
+	env.fog_light_color = Color(0.74, 0.86, 0.95).lerp(Color(0.95, 0.72, 0.58), rose * 0.5).lerp(Color(0.10, 0.15, 0.30), nuit).lerp(Color(0.72, 0.75, 0.78), gris * 0.6 * (1.0 - nuit))
+	if brume > 0.02 and jeu.papier < 0.5:
+		var d: float = jeu.dist if jeu.mode == "carte" else 60.0
+		env.fog_density = maxf(env.fog_density, brume * 0.9 / maxf(700.0, d * 3.2))
+	if pluie > 0.02 or neige > 0.02 or eclair > 0.0:
+		for g in gouttes:
+			g[1] += dt * g[2] * (0.14 if neige > pluie else 1.7)
+			g[0] += dt * (sin(g[1] * 9.0 + g[2] * 7.0) * 0.02 if neige > pluie else -0.12)
+			if g[1] > 1.0: g[1] -= 1.0; g[0] = randf()
+			if g[0] < 0.0: g[0] += 1.0
+		queue_redraw()
+		visible = true
+	else: visible = false
+
+func _draw() -> void:
+	if jeu.papier > 0.5 or jeu.mode == "carte" and jeu.dist > 5000.0: return
+	var bl := neige > pluie
+	var n := int(gouttes.size() * maxf(pluie, neige))
+	for i in n:
+		var g: Array = gouttes[i]
+		var p := Vector2(g[0] * size.x, g[1] * size.y)
+		if bl: draw_circle(p, 1.3 * g[2] + 0.4, Color(1, 1, 1, 0.85), true, -1, true)
+		else: draw_line(p, p + Vector2(-2.6, 13.0) * g[2], Color(0.80, 0.88, 0.96, 0.42), 1.3, true)
