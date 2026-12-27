@@ -1411,6 +1411,8 @@ func _ready() -> void:
 			"retoursp9": await _ponts9()
 			"retoursa9": await _autoroutes9()
 			"retourst9": await _ronds9()
+			"retoursz10": await _villes10()
+			"retoursu11": await _interface11()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2860,6 +2862,75 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	await photo(nom)
 	jeu.barre.visible = true
 	jeu.set_process(true)
+
+## V10 : les villes au style de leur pays, vues de haut puis de la rue
+func _villes10() -> void:
+	jeu.continuer(4)
+	var li: Node3D = jeu.li
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(1965)
+	for n in ["Troyes", "Annecy", "Riquewihr", "Amiens", "Val-d’Isère", "Rouen", "Cannes", "Saint-Isidore", "Tinqueux", "Allauch", "Lodève", "Paris"]:
+		var k := _iv(n)
+		if k < 0: print("VILLES10 inconnue ", n); continue
+		var v: Dictionary = li.villes[k]; var h: float = li.rail.haut(v.x, v.z)
+		var r: float = minf(v.Rs, 420.0)
+		await _cadrer("z10-%s-haut" % n.to_lower().replace("’", "").replace(" ", ""), Vector3(v.x - r * 0.35, h + r * 0.42, v.z + r * 0.95), Vector3(v.x, h, v.z), 60)
+		# dans la rue : une chaussee pres du centre, et l'on regarde vers le coeur
+		for t in 12:
+			var a := t * 1.9
+			var q: Dictionary = li.re.accrocher(v.x + cos(a) * r * 0.30, v.z + sin(a) * r * 0.30, 60.0)
+			if q.is_empty(): continue
+			var q2: Dictionary = li.re.accrocher(q.p.x + (v.x - q.p.x) * 0.45, q.p.z + (v.z - q.p.z) * 0.45, 30.0)
+			if q2.is_empty() or q2.p.distance_to(q.p) < 25.0: continue
+			await _cadrer("z10-%s-rue" % n.to_lower().replace("’", "").replace(" ", ""), q.p + Vector3(0, 3.4, 0), q2.p + Vector3(0, 4.5, 0), 60)
+			break
+	# la mer et une riviere de pres : l'eau dessinee
+	for z in [["cannes", "Cannes"], ["nice", "Nice"]]:
+		var v: Dictionary = li.villes[_iv(z[1])]
+		var s := Vector2(v.x, v.z)
+		while li.rail.haut(s.x, s.y) > -1.5 and s.y < v.z + 2500.0: s.y += 8.0
+		await _cadrer("z10-mer-" + z[0], Vector3(s.x - 60.0, 14.0, s.y - 20.0), Vector3(s.x + 60.0, 0.0, s.y + 10.0), 60)
+		await _cadrer("z10-mer-%s-haut" % z[0], Vector3(s.x - 120.0, 160.0, s.y + 260.0), Vector3(s.x + 60.0, 0.0, s.y - 40.0), 60)
+
+## V11 : trois buts, prevision avant un reglage, main gauche
+func _interface11() -> void:
+	jeu.nouvelle({"nom": "Essai", "mode": "histoire", "diff": 1}) if jeu.has_method("nouvelle") else jeu.continuer(4)
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	pa.g.argent = 5.0e6; pa.g.niveau = 14
+	var p: Dictionary = li.plan_express(_iv("Nice"), _iv("Nice"))
+	var l: Dictionary = {}
+	if p.get("ok", false): l = li.construire_express(p)
+	else: print("INTERFACE11 plan ", p.get("pourquoi", ""))
+	pa.g.missions = pa.g.get("missions", [])
+	for i in 60: await get_tree().process_frame
+	jeu.panneaux.fermer() if jeu.panneaux.has_method("fermer") else jeu.cadre.fermer()
+	jeu.barre.maj()
+	print("INTERFACE11 buts ", li.his.buts())
+	for i in 30: await get_tree().process_frame
+	await photo("ui-u11-buts")
+	jeu.barre.but_o = true; jeu.barre.but_ferme = 1e9; jeu.barre._buts()
+	for i in 6: await get_tree().process_frame
+	await photo("ui-u11-buts-ouverts")
+	jeu.barre.but_o = false; jeu.barre._buts()
+	if l.size():
+		pa.g.frac = 0.5; pa.g.mois = int(pa.g.mois) / 12 * 12 + 4
+		l.cpt = {"pax": 9000.0, "staff": 2100.0, "energy": 1400.0, "vmaint": 900.0}
+		li.ver += 1; li.habitants()
+		for q in [["prix", 0.8], ["prix", 1.25], ["creux", 1], ["creux", 2], ["abo", true], ["red", true], ["ete", true]]: print("INTERFACE11 prevision ", q, " ", li.pro.essai_de(l, q[0], q[1]))
+		print("INTERFACE11 reglages intacts ", l.prix, " ", l.get("creux"), " ", l.get("abo"))
+		jeu.panneaux.ligne = l; jeu.panneaux.vue_l = "b"; jeu.panneaux.ouvrir("fiche_ligne")
+		for i in 8: await get_tree().process_frame
+		await photo("ui-u11-prevision")
+	pa.poser_reglage("main", "g"); jeu.barre.maj()
+	if l.size(): jeu.panneaux.fiche_ligne()
+	for i in 8: await get_tree().process_frame
+	await photo("ui-u11-gaucher-cadre")
+	jeu.cadre.fermer(); jeu.panneaux.actuel = ""; jeu.barre.maj()
+	for i in 8: await get_tree().process_frame
+	await photo("ui-u11-gaucher")
+	pa.poser_reglage("main", "d"); jeu.barre.maj()
 
 ## V8 : une entree par voie, croisements, passages a niveau, trains qui ne se touchent pas
 ## les ronds-points : combien, ou, et les autos en font-elles bien le tour ?
