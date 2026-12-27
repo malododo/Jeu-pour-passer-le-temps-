@@ -197,6 +197,7 @@ func fiche_ligne() -> void:
 
 func _etat(v: Dictionary) -> String:
 	var w: Dictionary = jeu.li.vif.get(v.id, {})
+	if w.get("panne", 0.0) > 0.0: return "En panne"
 	if w.get("etat", "") == "attend": return w.get("msg", "Attend")
 	if w.get("etat", "") == "bloque": return w.get("msg", "Bloqué")
 	if w.get("etat", "") == "route": return "Vers " + P.court(String(jeu.li.arret(w.vers).get("nom", "?")))
