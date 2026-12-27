@@ -40,6 +40,9 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	if (genre > 0.9) {
 		c = pow(COLOR.rgb, vec3(2.2));
+		// goudron et trottoirs : un grain large et doux, plus de grand aplat
+		float dr = length(VERTEX);
+		if (dr < 260.0) c *= 1.0 + 0.10 * (bruit(mp.xz * 0.45) - 0.5) * (1.0 - smoothstep(90.0, 260.0, dr));
 		c = mix(c, vec3(0.86, 0.80, 0.63), papier);
 	} else if (genre > 0.3) {
 		// eau : bords clairs, large profond, reflets doux

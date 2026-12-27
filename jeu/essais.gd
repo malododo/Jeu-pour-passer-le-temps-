@@ -1227,6 +1227,7 @@ func _ready() -> void:
 	for i in 40: await get_tree().physics_frame
 	await attendre()
 	await photo("08-auto")
+	await _poids()
 	jeu.partie.poser_reglage("main", "g")
 	for i in 60: await get_tree().process_frame
 	await photo("08-gaucher")
@@ -1606,3 +1607,38 @@ func _robot() -> void:
 	if secs.size(): print("SECOUSSES ", secs)
 	print("PAUSES pour laisser charger le sol : %d" % jeu.pauses)
 	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 7), tot, bl, rate, so, ret, sec])
+
+## ce que pese chaque famille d'objets dans l'image : on la cache, on mesure la difference
+func _prim() -> int:
+	jeu.set_process(false)
+	for i in 3: await get_tree().process_frame
+	return int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+func _poids() -> void:
+	var mo = jeu.monde
+	var tout: int = await _prim()
+	var F := {"maisons de pres": [], "batiments": [], "sol": [], "arbres": [], "monuments": []}
+	for c in mo.detail: F["maisons de pres"].append_array(mo.detail[c])
+	for k in mo.vis:
+		var d: Dictionary = mo.vis[k]
+		if not d.vu: continue
+		F.batiments.append_array(d.grp.values())
+		F.sol.append(d.inst[0])
+		F.arbres.append_array(d.inst.slice(1 + d.grp.size()))
+	for m in mo.monu_vus: if m.i.is_valid(): F.monuments.append(m.i)
+	for n in [0, 1, 2, 4, 5]:
+		var L := []
+		for q in mo.deco_pret:
+			if q % 8 != n or not mo.deco_pret[q] is Array or not mo.deco_la.has(q): continue
+			if n == 2: for e in mo.deco_pret[q][0]: L.append(e[0])
+			elif mo.deco_pret[q][0].is_valid(): L.append(mo.deco_pret[q][0])
+		F["decor %d" % n] = L
+	print("POIDS tout : ", tout)
+	for f in F:
+		for i in F[f]: RenderingServer.instance_set_visible(i, false)
+		print("POIDS ", f, " : ", tout - await _prim(), " (", F[f].size(), " objets)")
+		for i in F[f]: RenderingServer.instance_set_visible(i, true)
+	jeu.soleil.shadow_enabled = false
+	print("POIDS ombres : ", tout - await _prim())
+	jeu.soleil.shadow_enabled = true
+	jeu.set_process(true)
+	for i in 3: await get_tree().process_frame
