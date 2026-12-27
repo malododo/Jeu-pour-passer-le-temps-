@@ -116,11 +116,11 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 	for i in range(1, k): L += S[i].distance_to(S[i - 1]) * 1.25
 	if boucle: L += S[k - 1].distance_to(S[0]) * 1.25
 	var seg := L / float(k if boucle else k - 1)
-	var sp := maxf(3.0, f.vmax / 3.6 * 0.72)
-	var tour := (L if boucle else L * 2.0) / sp + 7.0 * k * (1.0 if boucle else 2.0)
+	var sp := maxf(3.0, f.vmax / 3.6 * 0.60)
+	var tour := (L if boucle else L * 2.0) / sp + 8.0 * k * (1.0 if boucle else 2.0)
 	var passages: float = pa.DUREE_MOIS / tour * n * (1.0 if boucle else 2.0)
 	# qui habite a pied de chaque arret
-	var H := []
+	var H := []; var To := []
 	var ry: Array = li.RAYON["route"]
 	for s: Vector2 in S:
 		var h := 0.0
@@ -132,17 +132,24 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 					var m: float = li._marche(Vector2(li.bat[b * 6] - s.x, li.bat[b * 6 + 1] - s.y).length(), ry[0], ry[1])
 					if m > 0.0: h += li.bat[b * 6 + 2] * li._bati(int(li.bat[b * 6 + 4]), li.bat[b * 6 + 5]) * m
 		H.append(h)
+		# les lieux celebres amenent leurs visiteurs
+		var t := 0.0
+		for m in li.sim.marques:
+			if m[4] or absf(m[1] - s.x) > 600.0 or absf(m[2] - s.y) > 600.0 or Vector2(m[1] - s.x, m[2] - s.y).length() > 600.0: continue
+			t += 400.0 if String(m[0]).get_slice("~", 0) in ["plage", "port", "cathedrale", "notredame", "tour_fer", "basilique", "chateau", "arenes", "opera", "abbaye"] else 120.0
+		To.append(t)
 	var tot := 0.0
-	for h in H: tot += h
+	for i in H.size(): tot += H[i] * 1.5 + To[i]
 	var c: Dictionary = li.sim.cargo.pax
 	var di: Dictionary = li.sim.diff[int(pa.g.diff)]
 	var kmh := seg / 1000.0 / ((seg / sp + 4.0) / 3600.0)
 	var billet: float = (c.b + c.r * maxf(0.2, seg / 1000.0)) * (0.65 + 0.35 * minf(1.0, kmh / 60.0)) * di.rev * service()
 	var gain := 0.0
-	for h in H:
-		var A := 1.0 - exp(-(tot - h) * 1.5 / 1800.0)
+	for i in H.size():
+		var h: float = H[i]
+		var A := 1.0 - exp(-(tot - h * 1.5 - To[i]) / 1800.0)
 		var att := minf(1.0, 1.3 - tour / 60.0 / n / 40.0)
-		var vient: float = h / 12.0 * A * (0.3 + 0.7 * att) * 1.45 * li.ech_mois
+		var vient: float = (h / 12.0 + To[i] * 0.012) * A * (0.3 + 0.7 * att) * 1.45 * li.ech_mois
 		gain += minf(vient, float(f.cap) * passages) * billet
 	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
 	if "--photos" in OS.get_cmdline_user_args(): print("  PREV L %d seg %d v %.1f tour %d s passages %.2f cap %d habitants %s billet %.1f cout %d" % [L, seg, sp, tour, passages, f.cap, H.map(func(h): return roundi(h)), billet, cout])
