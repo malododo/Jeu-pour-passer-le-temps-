@@ -1487,6 +1487,9 @@ func _sur_rue(x: float, z: float) -> bool:
 	if not li.re.pret: return true
 	var q: Dictionary = li.re.accrocher(x, z, 9.0)
 	return q.size() > 0 and li.re.rang(q.e) != 3 and q.d < li.re.largeur(q.e) * 0.5 + 0.9
+## la coupe est large de neuf metres : aucun de ses bords ne doit mordre sur la chaussee
+func _bord_rue(m: Vector3, t: Vector3) -> bool:
+	return _sur_rue(m.x, m.z) or _sur_rue(m.x + t.x * 4.4, m.z + t.z * 4.4) or _sur_rue(m.x - t.x * 4.4, m.z - t.z * 4.4)
 ## la terre s'ouvre au-dessus de la tranchee : l'herbe ne passe plus jamais devant les rails
 func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray, v := {}) -> void:
 	var L := []
@@ -1519,7 +1522,7 @@ func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray, v :=
 			for k in n:
 				var c := a.lerp(b, float(k) / n); var d := a.lerp(b, float(k + 1) / n); var m := (c + d) * 0.5
 				# seulement la ou l'herbe recouvrirait le ballast
-				if (x == 0 and maxf(haut(m.x, m.z), maxf(haut(c.x, c.z), haut(d.x, d.z))) - m.y < -0.10) or _sur_rue(m.x, m.z): vider.call(); continue
+				if (x == 0 and maxf(haut(m.x, m.z), maxf(haut(c.x, c.z), haut(d.x, d.z))) - m.y < -0.10) or _bord_rue(m, _cote_de(p, i)): vider.call(); continue
 				if suite.is_empty(): suite.append(c)
 				suite.append(d)
 		vider.call()
@@ -1577,7 +1580,7 @@ func _travees(v: Dictionary, p: PackedVector3Array, et: PackedByteArray) -> Arra
 func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary, et := PackedByteArray(), ru := []) -> void:
 	# une voie sans train depuis deux ans : rails rouilles, herbe dans le ballast
 	var do_: bool = v.get("dort", false)
-	var gravier := _c("98a268" if do_ else "b29b7c"); var fer := _c("a5623c" if do_ else "d3d9e0"); var herbe := _c("8fae5d"); var pierre := _c("c9bfa8"); var ombre := _c("a89c86"); var noir := _c("17191b"); var bois := _c("a87452")
+	var gravier := _c("98a268" if do_ else "b29b7c"); var fer := _c("a5623c" if do_ else "d3d9e0"); var pierre := _c("c9bfa8"); var ombre := _c("a89c86"); var noir := _c("17191b"); var bois := _c("a87452")
 	var n := p.size()
 	var cum := 0.0
 	for i in range(1, i0 + 1): cum += p[i].distance_to(p[i - 1])
@@ -1632,29 +1635,40 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 			m.bande(a, b, ta, tb, BALLAST, gravier)
 			m.bande(a, b, ta, tb, [[1.75, -0.02], [2.6, -0.62]], gravier)
 			# sur une rue : pas de talus, le passage a niveau pose ses planches (passages.gd)
-			if not plat and not (rs[i] and e < 0.9 and _sur_rue((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)):
-				for s: float in [-1.0, 1.0]:
-					# la couleur du champ d'a cote, jamais celle de la route
-					var ch := (a + b) * 0.5 + ta * s * 15.0
-					herbe = jeu.monde.teinte(ch.x, ch.z)
-					# le talus descend jusqu'au vrai sol, de chaque cote
-					var ua := m.large(2.6 * s, m.ea); var ub := m.large(2.6 * s, m.eb)
-					var za := _haut_cote(a, ta, ua + 2.1 * s); var zb := _haut_cote(b, tb, ub + 2.1 * s)
-					if za > a.y - 0.12 or zb > b.y - 0.12:
-						# un creux dans l'herbe : la pente remonte jusqu'au vrai sol
-						var A2 := a + ta * ua + Vector3(0, -0.62, 0); var B2 := b + tb * ub + Vector3(0, -0.62, 0)
-						var c2 := a + ta * (ua + 2.1 * s); var d2 := b + tb * (ub + 2.1 * s)
-						c2.y = za + 0.05; d2.y = zb + 0.05
-						if s < 0: m.quad(c2, d2, B2, A2, herbe)
-						else: m.quad(A2, B2, d2, c2, herbe)
-						continue
-					var ga := maxf(0.4, maxf(e0, a.y - _haut_cote(a, ta, ua + 3.0 * s))) + 1.6; var gb := maxf(0.4, maxf(e1, b.y - _haut_cote(b, tb, ub + 3.0 * s))) + 1.6
-					var A := a + ta * ua + Vector3(0, -0.62, 0); var B := b + tb * ub + Vector3(0, -0.62, 0)
-					var c := a + ta * (ua + ga * 1.25 * s) + Vector3(0, -ga, 0); var d := b + tb * (ub + gb * 1.25 * s) + Vector3(0, -gb, 0)
-					if s < 0: m.quad(c, d, B, A, herbe)
-					else: m.quad(A, B, d, c, herbe)
+			if not plat:
+				# pres d'une rue, le talus se pose par bouts de deux metres et s'arrete exactement a son bord
+				var pres: bool = e < 0.9 and (rs[i] or rs[i + 1] or drap((a.x + b.x) * 0.5, (a.z + b.z) * 0.5) & 2 or _bord_rue((a + b) * 0.5, ta))
+				var nb := maxi(1, ceili(l / 2.0)) if pres else 1
+				for q in nb:
+					var f0 := float(q) / nb; var f1 := float(q + 1) / nb
+					_talus(m, a.lerp(b, f0), a.lerp(b, f1), ta.lerp(tb, f0), ta.lerp(tb, f1), lerpf(e0, e1, f0), lerpf(e0, e1, f1), m.ea.lerp(m.eb, f0), m.ea.lerp(m.eb, f1), pres)
 		_rails(m, a, b, ta, tb, fer, noir, v, plus, cu, i)
 		cum += l
+
+func _talus(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, e0: float, e1: float, ea: Vector2, eb: Vector2, pres: bool) -> void:
+	for s: float in [-1.0, 1.0]:
+		var ua := m.large(2.6 * s, ea); var ub := m.large(2.6 * s, eb)
+		if pres:
+			var q := (a + b) * 0.5; var u := (ta + tb) * 0.5
+			if _sur_rue(q.x, q.z) or _sur_rue(q.x + u.x * (ua + 1.8 * s), q.z + u.z * (ua + 1.8 * s)): continue
+		# la couleur du champ d'a cote, jamais celle de la route ; fondue d'un bout a l'autre
+		var ca := a + ta * s * 15.0; var cb := b + tb * s * 15.0
+		var k0: Color = jeu.monde.teinte(ca.x, ca.z); var k1: Color = jeu.monde.teinte(cb.x, cb.z)
+		var A := a + ta * ua + Vector3(0, -0.62, 0); var B := b + tb * ub + Vector3(0, -0.62, 0)
+		var c: Vector3; var d: Vector3
+		# le talus descend jusqu'au vrai sol, de chaque cote
+		var za := _haut_cote(a, ta, ua + 2.1 * s); var zb := _haut_cote(b, tb, ub + 2.1 * s)
+		if za > a.y - 0.12 or zb > b.y - 0.12:
+			# un creux dans l'herbe : la pente remonte jusqu'au vrai sol
+			c = a + ta * (ua + 2.1 * s); d = b + tb * (ub + 2.1 * s)
+			c.y = za + 0.05; d.y = zb + 0.05
+		else:
+			var ga := maxf(0.4, maxf(e0, a.y - _haut_cote(a, ta, ua + 3.0 * s))) + 1.6; var gb := maxf(0.4, maxf(e1, b.y - _haut_cote(b, tb, ub + 3.0 * s))) + 1.6
+			c = a + ta * (ua + ga * 1.25 * s) + Vector3(0, -ga, 0); d = b + tb * (ub + gb * 1.25 * s) + Vector3(0, -gb, 0)
+		if s < 0: m.quad(c, d, B, A, k0)
+		else: m.quad(A, B, d, c, k0)
+		var o := m.C.size()
+		m.C[o - 3] = k1; m.C[o - 2] = k1
 
 func _rails(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, fer: Color, noir: Color, v: Dictionary, plus: Array, cu: PackedFloat32Array, i: int) -> void:
 	var x := m.ea; var y := m.eb
