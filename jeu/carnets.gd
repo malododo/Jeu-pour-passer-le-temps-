@@ -35,7 +35,7 @@ func une(genre: String, t: String, x: String, im := "") -> void:
 
 func gazette() -> void:
 	var L := _liste("unes")
-	if L.is_empty(): une("Naissance", pa.g.nom + " ouvre ses portes", "Une nouvelle compagnie promet de relier villes, villages et rivages. Nos lecteurs suivront ses débuts avec intérêt.")
+	if L.is_empty(): une("Naissance", pa.nom_c(true) + " ouvre ses portes", "Une nouvelle compagnie promet de relier villes, villages et rivages. Nos lecteurs suivront ses débuts avec intérêt.")
 	numero = clampi(numero, 0, L.size() - 1)
 	var u: Dictionary = L[numero]
 	var y := 1900 + int(u.m) / 12

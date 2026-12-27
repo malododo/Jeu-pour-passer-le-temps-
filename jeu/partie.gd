@@ -66,6 +66,12 @@ func nouvelle(o: Dictionary) -> void:
 	change.emit()
 
 func an() -> int: return 1900 + int(g.get("mois", 0)) / 12
+## le nom de la compagnie dans une phrase : « la Compagnie du Sud », « la compagnie Paris-Lyon »
+func nom_c(maj := false) -> String:
+	var n: String = g.nom
+	var a := n.get_slice(" ", 0).to_lower()
+	if not a in ["la", "le", "les"]: n = ("la " if a in ["compagnie", "société", "régie"] else "la compagnie ") + n
+	return n.left(1).to_upper() + n.substr(1) if maj else n
 func date() -> String: return "%s %d" % [MOIS[int(g.mois) % 12], an()]
 func compagnie() -> Dictionary:
 	for c in COMPAGNIES: if c.id == g.get("comp", "libre"): return c

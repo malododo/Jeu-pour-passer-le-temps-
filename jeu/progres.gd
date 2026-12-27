@@ -160,7 +160,7 @@ func _dresser() -> Dictionary:
 	o.pan = li.ges.d().pannes
 	var r := {"an": an, "res": res, "voy": int(g.voyageurs) - int(avant.voy), "voy0": int(avant.v), "villes": S.size(), "bien": bien.slice(0, 3), "mal": mal.slice(0, 2)}
 	o.photo = {"voy": int(g.voyageurs), "villes": S, "v": r.voy}
-	li.car.une("Bilan", "%d, une année %s pour %s" % [an, "faste" if res > 0.0 else "difficile", g.nom], "%s voyageurs en un an, et %s. %s" % [P.nb(r.voy), ("un bénéfice de " if res > 0.0 else "une perte de ") + P.eur(absf(res)), (bien[0] + ".") if bien.size() else ""])
+	li.car.une("Bilan", "%d, une année %s pour %s" % [an, "faste" if res > 0.0 else "difficile", pa.nom_c()], "%s voyageurs en un an, et %s. %s" % [P.nb(r.voy), ("un bénéfice de " if res > 0.0 else "une perte de ") + P.eur(absf(res)), (bien[0] + ".") if bien.size() else ""])
 	return r
 ## [nom, prix, consequence, effet]
 func budgets() -> Array:

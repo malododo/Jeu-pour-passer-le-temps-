@@ -224,7 +224,7 @@ func mois() -> void:
 		if k < 4: pa.notifier("%s : « Merci ! » Tu gagnes %s. La suite t’attend %s." % [maire(n), cadeau(c), P.a_(n)], "bon")
 		else:
 			o.fait.append(n)
-			li.car.une("Ville", "%s inaugure une plaque" % n, "%s a remercié %s devant une foule joyeuse. La ville est desservie de bout en bout." % [maire(n), pa.g.nom])
+			li.car.une("Ville", "%s inaugure une plaque" % n, "%s a remercié %s devant une foule joyeuse. La ville est desservie de bout en bout." % [maire(n), pa.nom_c()])
 			var L := H.keys().filter(func(q): return not o.et.has(q))
 			var v: Dictionary = li.his.ville(n)
 			L.sort_custom(func(x, y): return Vector2(li.his.ville(x).x - v.x, li.his.ville(x).z - v.z).length() < Vector2(li.his.ville(y).x - v.x, li.his.ville(y).z - v.z).length())
