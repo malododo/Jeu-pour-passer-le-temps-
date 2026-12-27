@@ -250,5 +250,6 @@ if __name__=='__main__':
     # ------------------------------------------------ sol peint : pelouses, places dallees, plage de galets
     n=lambda a_:cv2.GaussianBlur(a_.astype('f4'),(0,0),2.2);W2,H2=W_//2,H_//2;bat=(occ>0)&(G['libre']==0);near=cv2.dilate(((occ>0)).astype('u1'),np.ones((5,5)));urbain=cv2.GaussianBlur((bat*1.).astype('f4'),(0,0),28)>.05
     xx,zz=np.meshgrid(X0+(np.arange(W_)+.5)/K,Z0+(np.arange(H_)+.5)/K);pr=np.interp(xx,PR.P[PR.P[:,0]<24280,0],PR.P[PR.P[:,0]<24280,1]);vert=SO['vert'].copy();dalle=SO['urb']&~vert
-    plage=(zz>pr+17)&(xx>23690)&(xx<24282)&(hh<3.0)&(hh>-3)&~vert&~dalle;bati=dalle;im=np.stack([n(vert),n(bati|dalle),n(plage)],-1);im=cv2.resize(im,(W2,H2),interpolation=cv2.INTER_AREA);im=(np.clip(im,0,1)*255).round().astype('u1')
+    plage=(zz>pr+17)&(xx>23690)&(xx<24282)&(hh<3.0)&(hh>-3)&~vert&~dalle;bati=dalle;bord=cv2.distanceTransform((~(dalle|vert)).astype('u1'),cv2.DIST_L2,5)/K;lis=np.clip(1-bord/75,0,1)*(hh>1.2)*.62*~(dalle|vert|plage)      # une lisiere d'herbe entre la ville et les champs
+    im=np.stack([np.maximum(n(vert),cv2.GaussianBlur(lis.astype('f4'),(0,0),6)*(~dalle)),n(bati|dalle),n(plage)],-1);im=cv2.resize(im,(W2,H2),interpolation=cv2.INTER_AREA);im=(np.clip(im,0,1)*255).round().astype('u1')
     open(S+'/peint.bin','wb').write(struct.pack('<ii3f',W2,H2,X0,Z0,2*1./K)+im.tobytes());cv2.imwrite('/tmp/peint.png',im)

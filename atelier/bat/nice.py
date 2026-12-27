@@ -13,34 +13,41 @@ def niv_():return not FIN[0]
 def bandeau(m,a,b,y,h,d,co,r=.3):
     """corniche ou bandeau au profil rond, qui suit les angles"""
     q=getattr(m,'r',.3);balaye(m,a,b,q,[(-.02,y),(d*.55,y+h*.08),(d*.95,y+h*.35),(d,y+h*.62),(d*.72,y+h*.92),(-.04,y+h)] if d>.09 else [(0,y),(d,y+h*.3),(d,y+h*.7),(-.02,y+h)],co,(2 if niv_() else 3) if q<.6 else 4 if not niv_() else 2)
+# la couverture : canal (Midi), plate (tuiles plates, ardoises, bardeaux), zinc, chaume
+COUV={'k':'canal'}
+OPT={}      # ce qu'une autre ville impose au style : comble, volets
+def pas_():return {'canal':.147,'plate':.62,'zinc':.22,'chaume':.8}[COUV['k']]
 BOMBE=lambda t:.42*t+.58*(1.5*t-.5*t**3)
 def pan_(m,P0,Q,y0,yf,co,s,per,niv,ferme):
     niv=max(niv,0 if FIN[0] else 1)
     """la couverture : de chaque point de l'egout P0 vers le faitage Q, bombee, avec ses rangs de tuiles rondes"""
-    T=np.array([0,.12,.3,.52,.74,.9,1.] if niv<1 else [0,.35,.7,1.]);k=len(P0);d=Q-P0;ln=np.hypot(d[:,0],d[:,1]);H=yf-y0;u=s/.44;w=np.abs(np.sin(np.pi*u)) if niv<1 else np.zeros(k);sl=np.cos(np.pi*u)*np.sign(np.sin(np.pi*u))*.55 if niv<1 else np.zeros(k)
+    ck=COUV['k']
+    if ck in('plate','chaume') and niv<1:T=np.repeat(np.linspace(0,1,8 if ck=='plate' else 6),2)[1:-1]
+    else:T=np.array([0,.12,.3,.52,.74,.9,1.] if niv<1 else [0,.35,.7,1.])
+    k=len(P0);d=Q-P0;ln=np.hypot(d[:,0],d[:,1]);H=yf-y0;u=s/.44;w=np.abs(np.sin(np.pi*u)) if niv<1 and ck=='canal' else np.where(np.arange(k)%5==0,.9,0.) if niv<1 and ck=='zinc' else np.zeros(k);sl=np.cos(np.pi*u)*np.sign(np.sin(np.pi*u))*.55 if niv<1 and ck=='canal' else np.zeros(k)
     tg=np.roll(P0,-1,0)-np.roll(P0,1,0) if ferme else np.gradient(P0,axis=0);tg/=np.maximum(1e-9,np.hypot(tg[:,0],tg[:,1]))[:,None];P=[];N=[];C=[];v=1+.05*np.sin(np.floor(u)*2.7)
     for t in T:
         p=P0+d*t;e=np.roll(p,-1,0)-p if ferme else np.gradient(p,axis=0);e0=np.roll(P0,-1,0)-P0 if ferme else np.gradient(P0,axis=0);am=np.clip(np.hypot(e[:,0],e[:,1])/np.maximum(1e-9,np.hypot(e0[:,0],e0[:,1])),0,1)
         pe=H*(BOMBE(min(1,t+.02))-BOMBE(max(0,t-.02)))/(min(1,t+.02)-max(0,t-.02))/np.maximum(.3,ln);o=-d/np.maximum(1e-9,ln)[:,None]
-        P.append(np.c_[p[:,0],y0+H*BOMBE(t)+.085*w*am,p[:,1]]);N.append(np.c_[o[:,0]*pe-tg[:,0]*sl*am,np.ones(k),o[:,1]*pe-tg[:,1]*sl*am]);C.append(np.c_[np.outer(v*(1+.05*t),co[:3]).clip(0,1),np.zeros(k)])
+        P.append(np.c_[p[:,0],y0+H*BOMBE(t)+.085*w*am+(.05*(1-len(P)%2)*(1-t) if ck=='plate' and niv<1 else 0),p[:,1]]);N.append(np.c_[o[:,0]*pe-tg[:,0]*sl*am,np.ones(k),o[:,1]*pe-tg[:,1]*sl*am]);q_=len(C)//2;vv=v*(1+.05*t) if ck!='plate' or niv>0 else (1+.05*t)*(.93+.14*((np.sin(np.arange(k)*12.9+q_*78.2)*43758.5)%1));C.append(np.c_[np.outer(vv,co[:3]).clip(0,1),np.zeros(k)])
     n=k if ferme else k-1;m.add(np.vstack(P),np.vstack(N),np.vstack(C),[q for i in range(len(T)-1) for j in range(n) for q in((i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k),(i*k+j,(i+1)*k+(j+1)%k,(i+1)*k+j))])
     return P
 def toit2(m,a,b,y,pe,co,o=.45,niv=0,rng=None,mur=MUR):
     """deux pans bombes, faitage doux le long de la rue, rangs de tuiles sous l'egout (genoise)"""
-    A,B=a+.10,b+o;y0=y-pe*o*.6+.10;yf=y+pe*b+.18;x=np.arange(-A,A+.01,.147) if niv<1 else np.linspace(-A,A,2);x=x*(A/max(abs(x[0]),abs(x[-1]))) if niv<1 else x;k_=tuple(c*.82 for c in co[:3])+(0,);T=np.linspace(0,1,7)
+    A,B=a+.10,b+o;y0=y-pe*o*.6+.10;yf=y+pe*b+.18;x=np.linspace(-A,A,(int(round(2*A/pas_()))+1) if niv<1 else 2);k_=tuple(c*.82 for c in co[:3])+(0,);T=np.linspace(0,1,7)
     for s in(1,-1):
-        X=x*s;pan_(m,np.c_[X,np.full(len(X),s*B)],np.c_[X,np.zeros(len(X))],y0,yf,co,np.arange(len(X))*.147,0,niv,False)
+        X=x*s;pan_(m,np.c_[X,np.full(len(X),s*B)],np.c_[X,np.zeros(len(X))],y0,yf,co,np.arange(len(X))*pas_(),0,niv,False)
         m.barre((-A,y0-.05,s*B),(A,y0-.05,s*B),.12,k_,6);m.quad((-A,y0-.10,s*B),(A,y0-.10,s*B),(A,y,s*b),(-A,y,s*b),(.90,.80,.64,0),(0,-1,s*.2))
         if niv<1:
-            for j in range(2):m.barre((-a+.05,y-.34+j*.19,s*(b+.04+j*.12)),(a-.05,y-.34+j*.19,s*(b+.04+j*.12)),.10,(.88,.61,.44,0),6)
+            for j in range(2 if COUV['k']=='canal' else 0):m.barre((-a+.05,y-.34+j*.19,s*(b+.04+j*.12)),(a-.05,y-.34+j*.19,s*(b+.04+j*.12)),.10,(.88,.61,.44,0),6)
     for s in(-1,1):
         pr=[(z,y0+(yf-y0)*BOMBE(1-abs(z)/B)) for z in np.r_[B*(1-T),-B*T[1:]]];Q=[(s*a,h_-.05,z) for z,h_ in pr if abs(z)<b*.985];m.add([(s*a,y,b)]+[(s*a,y,-b)]+Q[::-1],(s,0,0),mur,[[0,i,i+1] for i in range(1,len(Q)+1)])
-        for (z,h_),(z2,h2) in zip(pr[:-1],pr[1:]):m.barre((s*A,h_,z),(s*A,h2,z2),.13,(.82,.54,.39,0),5 if niv<1 else 4)
+        for (z,h_),(z2,h2) in zip(pr[:-1],pr[1:]):m.barre((s*A,h_,z),(s*A,h2,z2),.13,(.82,.54,.39,0) if COUV['k']=='canal' else k_,5 if niv<1 else 4)
     if niv<1:m.barre((-A,yf+.03,0),(A,yf+.03,0),.15,tuple(c*.95 for c in co[:3])+(0,),7)
     return yf
 def toit4(m,a,b,y,pe,co,o=.5,niv=0,lisse=False):
     """toit a quatre pans, aretiers et faitage arrondis comme un coussin"""
-    r=getattr(m,'r',.3)+o+.25;s_=min(a,b);y0=y-pe*o*.5+.08;yf=y+pe*s_+.12;rx,rz=max(0,a-s_),max(0,b-s_);A=contour(a+o,b+o,r,5,(.147 if a*b<60 else .22) if niv<1 and not lisse else None);P0=A[:,:2];Q=np.c_[np.clip(P0[:,0],-rx,rx),np.clip(P0[:,1],-rz,rz)]
+    r=getattr(m,'r',.3)+o+.25;s_=min(a,b);y0=y-pe*o*.5+.08;yf=y+pe*s_+.12;rx,rz=max(0,a-s_),max(0,b-s_);A=contour(a+o,b+o,r,5,(pas_()*(1 if a*b<60 else 1.5)) if niv<1 and not lisse else None);P0=A[:,:2];Q=np.c_[np.clip(P0[:,0],-rx,rx),np.clip(P0[:,1],-rz,rz)]
     if rx+rz<.05:Q=P0*.02
     s=np.r_[0,np.cumsum(np.hypot(*np.diff(P0,axis=0).T))];pan_(m,P0[::-1],Q[::-1],y0,yf,co,s[::-1],0,1 if lisse else niv,True)
     k_=tuple(c*.82 for c in co[:3])+(0,);balaye(m,a+o,b+o,r,[(-o-.02,y-.05),(-.16,y0-.17),(.02,y0-.18),(.10,y0-.08),(.08,y0+.02),(-.02,y0+.07)],k_,5)
@@ -157,8 +164,8 @@ def batir(st,w,l,h,gr,niv=0,isole=False,angle=False,commerce=None):
                 if pf:hy,yy=hh+(yf-y-.14),y+.14
                 else:hy,yy=hh,yf
                 f=.45 if cl and e==0 else .12 if st=='belle' and e==0 else 0
-                v=None if st=='moderne' or (st=='belle' and rng.random()<.0) else vo
-                ga=FER if (st=='belle' and not pf and rng.random()<.5) else None;ja=int(rng.integers(1,9)) if niv<1 and not pf and rng.random()<(.16 if st=='vieux' else .06) else None
+                v=None if st=='moderne' or OPT.get('nu') else vo
+                ga=FER if (st=='belle' and not pf and (OPT.get('nu') or rng.random()<.5)) else None;ja=int(rng.integers(1,9)) if niv<1 and not pf and rng.random()<(.16 if st=='vieux' else .06) else None
                 cle=(round(hy,2),f,bool(v),ouv,ga is not None,ja,pf);
                 if cle not in gf:gf[cle]=fenetre(min(lf,tr*.48),hy,v,enc,f,0 if pf else 1,1,ouv,1,ga,ja,niv)
                 av.o[0]=x;av.o[1]=yy;av.pose(gf[cle])
@@ -191,7 +198,7 @@ def batir(st,w,l,h,gr,niv=0,isole=False,angle=False,commerce=None):
             bandeau(m,a,b,h-.15,.35,.38,enc)
             if niv<1:
                 for x in np.arange(-a+.3,a,.9):m.boite(x-.09,x+.09,h-.40,h-.14,b,b+.3,enc,.03)
-            if rng.random()<.45:       # comble brise, ardoise ou zinc
+            if OPT.get('comble',rng.random()<.45):       # comble brise, ardoise ou zinc
                 c=R((.44,.50,.56,0),(.40,.44,.50,0),(.52,.56,.58,0));TOIT.update(k=3,pe=.3,c=c[:3]);mh=2.7;comble(m,a-.05,b-.05,h+.2,mh-.2,c)
                 for x in xs:
                     g=M();g.boite(-.62,.62,0,1.75,-1.1,.12,enc,.04);poly(g,arc(-.42,.42,.18,1.35,.42,7),.13,VERRE);g.boite(-.75,.75,1.72,1.9,-1.1,.24,enc,.05);av.o[0]=x;av.o[1]=h+.35;av.o[2]=b-.25;av.pose(g)
