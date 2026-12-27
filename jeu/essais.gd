@@ -1199,6 +1199,17 @@ func _trains() -> void:
 	jeu.cadre.fermer()
 
 ## toutes les villes : une ligne se construit, et deux villes voisines se relient
+func _allure_lgv(p: Dictionary) -> int:
+	# vitesse permise en moyenne par les courbes, plafonnee a 300
+	if not p.has("voie"): return 0
+	var L: PackedVector3Array = p.voie.pts
+	var t := 0.0; var l := 0.0
+	for i in range(2, L.size() - 2):
+		var a := Vector2(L[i].x - L[i - 2].x, L[i].z - L[i - 2].z); var b := Vector2(L[i + 2].x - L[i].x, L[i + 2].z - L[i].z)
+		var an := absf(a.angle_to(b))
+		var v := minf(300.0, 7.4 * sqrt(a.length() / maxf(an, 0.0001)))
+		t += b.length() / v; l += b.length()
+	return roundi(l / t)
 func _reseau() -> void:
 	while jeu.li.ind.L.is_empty(): await get_tree().process_frame
 	while not jeu.li.re.pret: await get_tree().process_frame
@@ -1244,7 +1255,7 @@ func _reseau() -> void:
 	for q in [["Paris", "Lyon"], ["Lyon", "Valence"], ["Valence", "Marseille"], ["Paris", "Le Mans"], ["Paris", "Reims"], ["Marseille", "Nice"], ["Paris", "Tours"], ["Lyon", "Marseille"]]:
 		var t_ := Time.get_ticks_msec()
 		var p: Dictionary = jeu.li.rail.plan_express(_iv(q[0]), _iv(q[1]), true)
-		print("LGV ", q, " ", p.has("voie"), " ", p.get("pourquoi", ""), " rayon ", int(p.voie.rayon) if p.has("voie") else 0, " long ", int(p.voie.long) if p.has("voie") else 0, " prix ", int(p.get("prix", 0)), " ", Time.get_ticks_msec() - t_, " ms")
+		print("LGV ", q, " ", p.has("voie"), " ", p.get("pourquoi", ""), " rayon ", int(p.voie.rayon) if p.has("voie") else 0, " vitesse moyenne ", _allure_lgv(p), " long ", int(p.voie.long) if p.has("voie") else 0, " prix ", int(p.get("prix", 0)), " ", Time.get_ticks_msec() - t_, " ms")
 	jeu.partie.g.mois = 0
 	# trois trains sur une voie simple : personne ne reste bloque
 	for q in [["Paris", "Versailles"], ["Nice", "Cannes"]]:

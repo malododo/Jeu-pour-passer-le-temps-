@@ -771,7 +771,7 @@ func outil() -> void:
 					# ce que la grande vitesse change
 					var A_: Dictionary = li.villes[p.a]; var B_: Dictionary = li.villes[p.b]
 					var dk: float = Vector2(A_.x - B_.x, A_.z - B_.z).length()
-					L.push_front(P.kv([["Vitesse", "300 km/h"], ["Viaducs", P.nb(p.voie.pont) + " m"], ["Virage le plus serré", P.nb(p.voie.rayon) + " m, bon"], ["Trajet en train normal", jeu.li.pro.duree(dk * 1.25 / (120.0 / 3.6 * 0.6))], ["Trajet en TGV", jeu.li.pro.duree(p.voie.long / (300.0 / 3.6 * 0.6)), "po"]]))
+					L.push_front(P.kv([["En ligne droite", "300 km/h"], ["Viaducs", P.nb(p.voie.pont) + " m"], ["Virage le plus serré", "%d km/h" % (roundi(minf(300.0, jeu.li.rail.DEVERS[2] * sqrt(p.voie.rayon)) / 10.0) * 10)], ["Trajet en train normal", jeu.li.pro.duree(dk * 1.25 / (120.0 / 3.6 * 0.6))], ["Trajet en TGV", jeu.li.pro.duree(p.voie.long / (300.0 / 3.6 * 0.6)), "po"]]))
 				if p.has("S"):
 					L.append(P.kv([["Arrêts", "%d, dont %d nouveaux" % [p.S.size(), p.neufs]], ["Véhicule", li.fiches[p.v].n], ["Prix", P.eur(p.cout), "ne" if p.cout > g.argent else ""]]))
 					# la prevision, dite avec sa marge

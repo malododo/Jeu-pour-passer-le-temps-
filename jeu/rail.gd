@@ -6,6 +6,7 @@ const TV := 4096
 const TH := 3072
 const CW := 1365
 const CH := 1024
+const DEVERS := [4.6, 5.0, 7.4]
 const LONG := 120.0          # longueur des quais
 const GORGE := 70.0          # aiguillages entre les quais et la ligne
 const VOIES := [["Standard", 120.0, 110.0, 1850], ["Renforcée", 160.0, 170.0, 1920], ["LGV", 300.0, 330.0, 1975]]
@@ -293,14 +294,15 @@ func _alourdir(g: Dictionary, L: Array) -> void:
 			grille.set_point_weight_scale(q, 400.0)
 
 ## courbe souple comme une regle d'acier, du plus grossier au plus fin, sans entrer dans une maison
-func _assouplir(L: PackedVector2Array, debut: int) -> PackedVector2Array:
+func _assouplir(L: PackedVector2Array, debut: int, tendu := false) -> PackedVector2Array:
 	const PS := [96.0, 48.0, 24.0, 12.0]
 	for e in range(debut, 4):
 		L = _regulier(L, PS[e])
 		var pin := 4 if e == 3 else 2
 		var n := L.size()
-		for it in 60:
-			var te := 0.5 if e == debut and it < 15 else 0.0
+		# une ligne a grande vitesse se tend comme un fil : de longues courbes tres larges
+		for it in (160 if tendu and e < 2 else 60):
+			var te := 0.5 if e == debut and it < (70 if tendu else 15) else 0.0
 			var N := L.duplicate()
 			for i in range(pin, n - pin):
 				var m := (L[i - 1] + L[i + 1]) * 0.5
@@ -323,6 +325,10 @@ func _sur_gare(g: Dictionary, p: Vector2) -> bool:
 	var u := q.dot(d); var v := q.dot(Vector2(-d.y, d.x))
 	return absf(u) < LONG / 2.0 + 2.0 and v > -demi(g) - 8.0 and v < demi(g) + 36.0
 
+func _sur(A: Dictionary, B: Dictionary, L: PackedVector2Array) -> bool:
+	for g in [A, B]:
+		for i in range(1, L.size() - 1): if _sur_gare(g, L[i]): return true
+	return false
 func _rayon(L: PackedVector2Array) -> float:
 	var r := 1e9
 	for i in range(2, L.size() - 2):
@@ -358,14 +364,18 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		var mur2 := 0
 		for i in range(1, L2.size() - 1): mur2 += drap(L2[i].x, L2[i].y) & 1
 		if mur2 < mur or mur2 == mur and _rayon(L2) > _rayon(L): L = L2
+	if type == 2:
+		var L3 := _assouplir(brut, 0, true)
+		var mur3 := 0; var mur0 := 0
+		for i in range(1, L3.size() - 1): mur3 += drap(L3[i].x, L3[i].y) & 1
+		for i in range(1, L.size() - 1): mur0 += drap(L[i].x, L[i].y) & 1
+		if mur3 <= maxi(1, mur0) and _rayon(L3) > _rayon(L) * 0.8 and not _sur(A, B, L3): L = L3
 	var n := L.size()
 	if n < 12: return {"ok": false, "pourquoi": "Les deux gares sont trop proches"}
 	var maisons := 0
 	for i in range(1, n - 1): if drap(L[i].x, L[i].y) & 1: maisons += 1
 	if maisons > 1: return {"ok": false, "pourquoi": "Des maisons bloquent le passage"}
-	for g in [A, B]:
-		for i in range(1, n - 1):
-			if _sur_gare(g, L[i]): return {"ok": false, "pourquoi": "La voie repasserait par-dessus la gare"}
+	if _sur(A, B, L): return {"ok": false, "pourquoi": "La voie repasserait par-dessus la gare"}
 	var y := _profil(L, A.y, B.y)
 	if y.is_empty(): return {"ok": false, "pourquoi": "Pente trop forte"}
 	var o := PackedVector3Array()
@@ -816,12 +826,14 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 		x = y
 	w.merge(Reseau.voie(pts, 0.0), true)
 	# vitesse permise dans chaque courbe
+	var ty: int = it.map(func(q): return int(q[0].type)).min()
 	var cum: PackedFloat32Array = w.cum
 	var vm := PackedFloat32Array(); vm.resize(cum.size()); vm.fill(999.0)
 	for i in range(1, cum.size() - 1):
 		if w.tour[i] > 0.004:
 			var ra: float = (cum[i + 1] - cum[i - 1]) * 0.5 / w.tour[i]
-			vm[i] = maxf(5.0, 4.6 * sqrt(ra) / 3.6)
+			# les courbes d'une ligne rapide sont relevees : on y passe plus vite
+			vm[i] = maxf(5.0, DEVERS[mini(ty, 2)] * sqrt(ra) / 3.6)
 	# un point froisse ne freine pas un train : la courbe compte sur trois points
 	var vs := vm.duplicate()
 	for i in range(1, vm.size() - 1): vs[i] = maxf(vm[i], minf(vm[i - 1], vm[i + 1]))
