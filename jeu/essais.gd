@@ -608,6 +608,21 @@ func _vie() -> void:
 	for i in 5: await get_tree().process_frame
 	await photo("ui-missions2")
 	jeu.cadre.fermer()
+	# les scenes, avec un vrai doigt
+	jeu.scene.forcer = true
+	for i in 8:
+		jeu.partie.g.mois = (jeu.partie.CHAPITRES[i][0] - 1900) * 12
+		jeu.partie.g.erase("scenes")
+		var passe := [false]
+		print("SCENE ", i, " ", jeu.scene.ouvrir(i, func(): passe[0] = true))
+		await attendre()
+		for k in 25: await get_tree().process_frame
+		if i in [0, 2, 5, 6]: await photo("ui-scene-%d" % i)
+		for k in 6: if jeu.scene.visible: await _doigt(Vector2(300, 90))
+		print("SCENE ", i, " finie au doigt : ", passe[0])
+	jeu.scene.forcer = false
+	g_().mois = 0
+	jeu.voir(14000, 5200, 1500.0)
 	# un siecle d'histoire : chaque chapitre s'ouvre a sa date
 	var vus := []
 	for i in 12 * 101:

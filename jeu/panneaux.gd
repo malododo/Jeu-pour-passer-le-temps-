@@ -1298,7 +1298,11 @@ func tuto(i := 0) -> void:
 
 ## un evenement : rien ne disparait tout seul, on repond ou on verra plus tard
 func evenement(e: Dictionary) -> void:
-	var L := [P.rangee([P.photo(P.vignette(e.im), 118, 74), P.large(P.colonne([P.texte(e.t, 17, 2, P.T, true), P.texte(e.x, 13, 0, P.T, true)], 3))], 13)]
+	# quelqu'un apporte la nouvelle
+	var Sc := preload("res://scene.gd")
+	var po: Array = Sc.PORTE.get(String(e.id), [])
+	var im: Control = P.photo(Sc.visage(po[0], po[1], jeu.partie.an()), 82, 82, 16.0) if po.size() else P.photo(P.vignette(e.im), 118, 74)
+	var L := [P.rangee([im, P.large(P.colonne([P.texte(e.t, 17, 2, P.T, true), P.texte(e.x, 13, 0, P.T, true)], 3))], 13)]
 	var C := []
 	for i in e.c.size():
 		var c: Array = e.c[i]
@@ -1313,7 +1317,7 @@ func evenement(e: Dictionary) -> void:
 		b.size_flags_stretch_ratio = 1.0
 		C.append(b)
 	L.append(P.rangee(C, 9))
-	cadre.montrer("evenement", e.get("cadre", "Événement"), "", L, {"grand": [600.0, 236.0 if e.has("court") and e.c.all(func(q): return q[1] <= 0.0) else 268.0]})
+	cadre.montrer("evenement", e.get("cadre", "Événement"), ("%s, %s" % [Sc.qui(po[0], jeu.partie.an())[1], Sc.qui(po[0], jeu.partie.an())[2]]) if po.size() else "", L, {"grand": [600.0, 236.0 if e.has("court") and e.c.all(func(q): return q[1] <= 0.0) else 268.0]})
 	actuel = "evenement"
 	jeu.partie.retenue = true
 
@@ -1530,6 +1534,7 @@ func demander_texte(t: String, v: String, f: Callable) -> void:
 	e.grab_focus.call_deferred()
 
 func chapitre(i: int) -> void:
+	if jeu.scene.ouvrir(i, chapitre.bind(i)): return
 	var c: Array = jeu.partie.CHAPITRES[i]
 	var L := [P.texte(c[3], 14, 0, P.T, true)]
 	for t in c[4]: L.append(P.coche(false, t))

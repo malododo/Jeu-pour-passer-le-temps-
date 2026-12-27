@@ -13,6 +13,7 @@ var lecons: Control
 var cadre: Control
 var panneaux: Node
 var accueil: Control
+var scene: Control
 var li: Node3D
 var outils: Node
 var sons: Node
@@ -177,6 +178,10 @@ func _ready() -> void:
 	cl.add_child(barre)
 	cl.add_child(accueil)
 	cl.add_child(cadre)
+	scene = Control.new()
+	scene.set_script(load("res://scene.gd"))
+	scene.jeu = self
+	cl.add_child(scene)
 	lecons = Control.new()
 	lecons.set_script(load("res://lecons.gd"))
 	lecons.jeu = self
