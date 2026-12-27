@@ -168,9 +168,9 @@ func preparer(an: int, teinte: Color) -> void:
 		f.tube(Vector3(-0.57, 1.405, 0.37), Vector3(0.57, 1.405, 0.37), 0.04, 0.04, car)
 		for s: float in [-1.0, 1.0]: f.boite(Vector3(s * 0.30, 1.385, 0.28), Vector3(0.42, 0.03, 0.16), 0.014, _c(E[5]).darkened(0.08), Basis(Vector3.RIGHT, 0.35))
 		# retroviseur du milieu
-		var bc := Basis(Vector3.UP, -0.52)
-		var oc := Vector3(0.0, 1.338, 0.36)
-		f.tube(Vector3(0.0, 1.40, 0.37), oc + Vector3(0, 0.01, 0.01), 0.010, 0.010, noir)
+		var bc := Basis(Vector3.UP, -0.30)
+		var oc := Vector3(0.17, 1.316, 0.36)
+		f.tube(Vector3(0.17, 1.40, 0.37), oc + Vector3(0, 0.01, 0.01), 0.010, 0.010, noir)
 		f.boite(oc, Vector3(0.180, 0.060, 0.030), 0.014, noir, bc)
 		# lunette arriere
 		f.boite(Vector3(0, 0.90, -1.42), Vector3(1.40, 0.08, 0.42), 0.035, gar.darkened(0.1))

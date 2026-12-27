@@ -125,7 +125,7 @@ func _poser_fleches() -> void:
 		while a > 0 and g_cum[k] - g_cum[a] < 10.0: a -= 1
 		var d := guide[k] - guide[a]; d.y = 0.0; d = d.normalized()
 		var c: Vector3 = d.cross(Vector3.UP).normalized() * float(g_tour[0])
-		for q in 3: _chevron(st, guide[k] + d * 4.5 + c * (q * 1.9 - 1.9) + Vector3(0, 2.0, 0), c, Vector3.UP, 0.95)
+		for q in 3: _chevron(st, guide[k] + d * 4.5 + c * (q * 1.35 - 1.35) + Vector3(0, 2.5, 0), c, Vector3.UP, 0.66)
 		n += 1
 	fleches.mesh = st.commit() if n else null
 ## un chevron epais aux bouts ronds : bord sombre, lisere blanc, coeur vert vif ; av = ou il pointe, co = son travers
@@ -244,8 +244,8 @@ func rues() -> Array:
 
 ## --- retroviseurs : une petite image de l'arriere, refaite une fois sur trois ---
 var retro := []
-const RETRO := Vector3(0.0, 1.338, 0.36)      # contre le haut du pare-brise : la route reste degagee
-const RETRO_A := -0.52
+const RETRO := Vector3(0.17, 1.316, 0.36)      # contre le haut du pare-brise : la route reste degagee
+const RETRO_A := -0.30
 func miroirs(hab: Node3D, ouverte: bool) -> void:
 	for q in ([] if ouverte else [[RETRO + Basis(Vector3.UP, RETRO_A) * Vector3(0, 0, -0.0165), Vector2(0.158, 0.041), Vector2i(288, 74), 30.0, 0.0, RETRO_A]]) + [[Vector3(0.90, 1.0, 0.62) + Basis(Vector3.UP, 0.42) * Vector3(0, 0, -0.0520), Vector2(0.134, 0.088), Vector2i(144, 94), 36.0, 0.16, 0.42]]:
 		var sv := SubViewport.new()
