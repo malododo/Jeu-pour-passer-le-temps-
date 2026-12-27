@@ -28,6 +28,37 @@ func vue(nom: String, x: float, z: float, d: float, l := 0.0) -> void:
 	await attendre()
 	await photo(nom)
 
+## combien pese chaque chose dans l'image : on la cache, on recompte
+func _peser(lieu: String) -> void:
+	jeu.set_process(false)
+	var M: Node3D = jeu.monde
+	var lire := func() -> int: return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	for i in 4: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var t0: int = lire.call()
+	var G := {"ombres": [], "decor": [], "immeubles": [], "monuments": [], "sol": [], "maisons de loin": []}
+	for q in M.deco_pret:
+		if not M.deco_pret[q] is Array: continue
+		if q % 8 == 2: for e in M.deco_pret[q][0]: G.decor.append(e[0])
+		elif M.deco_pret[q][0].is_valid(): G.decor.append(M.deco_pret[q][0])
+	for c in M.detail: for r in M.detail[c]: G.immeubles.append(r)
+	for m in M._monuments(jeu.cam.position, 3000.0): if m.i.is_valid(): G.monuments.append(m.i)
+	for k in M.vis:
+		var d: Dictionary = M.vis[k]
+		for g in d.grp: G["maisons de loin"].append(d.grp[g])
+		for r in d.inst: if not r in d.grp.values(): G.sol.append(r)
+	var o := []
+	for k in G:
+		if k == "ombres": jeu.soleil.shadow_enabled = false
+		for r in G[k]: RenderingServer.instance_set_visible(r, false)
+		for i in 3: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var t: int = lire.call()
+		o.append("%s %d" % [k, t0 - t])
+		t0 = t
+	print("POIDS ", lieu, " : ", ", ".join(o), ", reste ", t0)
+	jeu.set_process(true)
+
 func _interface() -> void:
 	# chaque ecran de l'interface, a la taille du Xiaomi 15
 	DisplayServer.window_set_size(Vector2i(2576, 1158))
@@ -444,6 +475,8 @@ func _ready() -> void:
 	for i in 40: await get_tree().physics_frame
 	await attendre()
 	await photo("08-auto")
+	await _peser("Nice")
+	await attendre()
 	# meme taille que l'ecran du Xiaomi 15 : on mesure vraiment ce que le joueur verra
 	DisplayServer.window_set_size(Vector2i(2576, 1158))
 	for t in 3:
