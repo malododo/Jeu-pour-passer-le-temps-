@@ -797,6 +797,7 @@ func _transports() -> void:
 	if int(gx.get("vo", 0)) < 1: gx.vo = 412; gx.km = 386.0; gx.me = [14.0, 2, "Paris · Notre-Dame"]
 	jeu.li.adieu(gx)
 	jeu.panneaux._au_revoir("fiche_ligne")
+	await get_tree().create_timer(1.5).timeout
 	for i in 5: await get_tree().process_frame
 	await photo("ui-adieu")
 	# les modeles refaits : chaque bus et chaque train, dans le jeu, de pres
@@ -807,6 +808,8 @@ func _transports() -> void:
 		print("TRAJETS ", a_.nom, " : ", tr_.slice(0, 4).map(func(t): return "%s %.1f min (a pied %.1f)" % [jeu.li.arret(t[1]).nom, t[2], t[5]]))
 	jeu.cadre.fermer()
 	# les bus de pres, sur leur rue
+	var vi_: float = jeu.partie.vitesse
+	jeu.partie.vitesse = 0
 	for q in [["bus-1", 45.0, 0.0], ["bus-sale", 30.0, 0.3], ["bus-2", 120.0, 0.6], ["bus-3", 900.0, 0.0]]:
 		g.vehicules[0].sale = 1.0 if q[0] == "bus-sale" else 0.0
 		for i in 600:
@@ -820,6 +823,7 @@ func _transports() -> void:
 		jeu.lacet = q[2]
 		await attendre()
 		await photo(q[0])
+	jeu.partie.vitesse = vi_
 	jeu.panneaux.ouvrir("lignes")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-lignes2")
@@ -1884,8 +1888,19 @@ func _neufs() -> void:
 	for k in jeu.li.sim.formes: if jeu.li.sim.formes[k][0].size() > 11: n += 1
 	print("NEUFS ", n, " modeles ; triangles de pres au plus ", jeu.li.sim.formes.values().filter(func(e): return e[0].size() > 11).map(func(e): return int(e[0][4]) / 3).max())
 	jeu.cadre.fermer()
-	var c: Vector3 = Vector3(24050, 0, 17600)
-	c.y = jeu.hauteur(c.x, c.z)
+	# un grand pre plat, loin des villes et des routes
+	var c := Vector3(13000, 0, 6500)
+	var gq := RandomNumberGenerator.new()
+	gq.seed = 5
+	for e in 4000:
+		var x_ := gq.randf_range(9000, 17000); var z_ := gq.randf_range(5000, 11000)
+		if jeu.li.ville_en(x_, z_, 700.0) >= 0 or jeu.li.re.accrocher(x_, z_ + 40.0, 130.0).size(): continue
+		var bas := 1e9; var haut := -1e9
+		for a in 9:
+			var h_: float = jeu.hauteur(x_ + (a % 3 - 1) * 30.0, z_ + (a / 3) * 45.0)
+			bas = minf(bas, h_); haut = maxf(haut, h_)
+		if bas > 2.0 and haut - bas < 1.6: c = Vector3(x_, bas, z_); break
+	print("NEUFS pre ", c)
 	var L := ["b_dedion", "b_kx", "b_tn4", "b_c23", "b_chausson", "b_s45", "b_pcm", "b_o305g", "b_fr1", "b_citaro"]
 	var T := ["v_pacific", "v_r141", "v_bugatti", "v_x3800", "v_cc7107", "v_bb9200", "v_cc6500", "v_rtg", "v_tgv", "v_tgvdx"]
 	var ins := []
@@ -1901,6 +1916,8 @@ func _neufs() -> void:
 			p.y = jeu.hauteur(p.x, p.z) + 0.6
 			RenderingServer.instance_set_transform(x, Transform3D(Basis(Vector3.UP, -PI / 2.0 + 0.5), p))
 			ins.append(x)
-	await vue("neufs-bus", c.x, c.z + 13.0, 62.0, 0.0)
-	await vue("neufs-trains", c.x, c.z + 65.0, 70.0, 0.0)
+	jeu.ui.visible = false
+	await vue("neufs-bus", c.x, c.z + 13.0, 52.0, 0.0)
+	await vue("neufs-trains", c.x, c.z + 65.0, 66.0, 0.0)
+	jeu.ui.visible = true
 	for x in ins: RenderingServer.free_rid(x)
