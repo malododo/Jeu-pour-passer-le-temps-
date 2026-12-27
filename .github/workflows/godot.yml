@@ -47,18 +47,18 @@ jobs:
           for s in $(cd jeu; ls *.gd | sed "s,.gd$,,"); do timeout 60 /tmp/godot --headless --path jeu --check-only --script res://$s.gd >> /tmp/photos/scripts.txt 2>&1 || E=1; done
           cat /tmp/photos/scripts.txt; if grep -q "SCRIPT ERROR" /tmp/photos/scripts.txt; then E=1; fi; exit $E
       - name: France deja fabriquee ?
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         id: cf
         with:
           path: france
           key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
       - name: Villes deja fabriquees ?
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: villes
           key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
       - name: Nice deja fabriquee ?
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: nice
           key: "nice-${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
@@ -99,6 +99,24 @@ jobs:
           import hashlib,json
           print(json.dumps({n:hashlib.sha256(open(n,'rb').read()).hexdigest() for n in sorted(__import__('glob').glob('*.mp4'))}))" > /tmp/e.json; cat /tmp/e.json; mv /tmp/e.json empreintes.json)
           ls -la jeu/donnees | tee -a /tmp/photos/atelier.txt
+      - name: Garder france
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: france
+          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+      - name: Garder villes
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: villes
+          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+      - name: Garder nice
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: nice
+          key: "nice-${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
       - name: Préparer
         run: timeout 600 /tmp/godot --headless --path jeu --import 2>&1 | tee /tmp/photos/import.txt | tail -40
       - name: Photos et contrôles
