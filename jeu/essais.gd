@@ -808,6 +808,19 @@ func _transports() -> void:
 		var tr_: Array = jeu.li.mob[int(a_.id)].get("traj", [])
 		print("TRAJETS ", a_.nom, " : ", tr_.slice(0, 4).map(func(t): return "%s %.1f min (a pied %.1f)" % [jeu.li.arret(t[1]).nom, t[2], t[5]]))
 	jeu.cadre.fermer()
+	# les quartiers contents : trois etapes, sur trois arrets de la ligne
+	for i in mini(3, g.arrets.size()): g.arrets[i].vie = [4.0, 10.0, 20.0][i]
+	jeu.li.arr.maj()
+	jeu.barre.visible = false
+	for i in mini(3, g.arrets.size()):
+		var ar_: Dictionary = g.arrets[i]
+		await vue("quartier-%d" % (i + 1), ar_.x, ar_.z, 26.0, atan2(ar_.dz, -ar_.dx) + 0.5)
+	jeu.barre.visible = true
+	jeu.panneaux.arret = g.arrets[2]
+	jeu.panneaux.ouvrir("fiche_arret")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-quartier")
+	jeu.cadre.fermer()
 	# les bus de pres, sur leur rue
 	var vi_: float = jeu.partie.vitesse
 	jeu.partie.vitesse = 0

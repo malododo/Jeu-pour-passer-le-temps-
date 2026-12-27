@@ -1031,12 +1031,15 @@ func affluer(part: float) -> void:
 		if a.pax + plus > pl: a.perd = a.get("perd", 0.0) + a.pax + plus - pl
 		a.pax = minf(pl, a.pax + plus)
 
+## une ligne avec au moins un vehicule passe-t-elle ici ?
+func cou(a: Dictionary) -> bool: return pa.g.lignes.any(func(l): return a.id in l.arrets and vehicules_de(l.id).size() > 0)
 func mois() -> void:
 	habitants()
 	_salir()
 	for a in pa.g.arrets:
 		a.perdus = lerpf(a.get("perdus", 0.0), a.get("perd", 0.0), 0.5)
 		a.perd = 0.0
+	arr.quartiers()
 	if int(pa.g.mois) % 12 == 0: arr.maj()
 	ind.mois()
 	for t in villes.size():

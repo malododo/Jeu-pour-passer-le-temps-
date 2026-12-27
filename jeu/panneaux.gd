@@ -305,7 +305,7 @@ func fiche_arret() -> void:
 	var pe: float = a.get("perdus", 0.0)
 	if li.au_sol(a):
 		var i := clampi(int(a.niv), 0, 4)
-		L.append(P.kv([["Taille", li.Arrets.NOMS[i]], ["Places", P.nb(li.places(a))], ["Perdus par mois", P.nb(pe), "ne" if pe >= 1.0 else "po"]]))
+		L.append(P.kv([["Taille", li.Arrets.NOMS[i]], ["Places", P.nb(li.places(a))], ["Perdus par mois", P.nb(pe), "ne" if pe >= 1.0 else "po"], ["Quartier", li.Arrets.HUMEUR[li.Arrets.etape(a)], "po" if li.Arrets.etape(a) else "", func(): return Raisons.quartier(li, a)]]))
 		if i < 4 and jeu.partie.a(np):
 			# une fiche honnete : ce que l'on gagne vraiment
 			if pe < 1.0: L.append(P.note("Personne ne renonce ici : agrandir ne servirait à rien pour le moment."))

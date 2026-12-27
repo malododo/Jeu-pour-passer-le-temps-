@@ -85,6 +85,15 @@ static func usure(li: Node3D, v: Dictionary) -> Array:
 	var f: float = li._age(v)
 	return [["Prévu pour durer", "%d ans" % li.vie.duree(v)], ["Dépenses en plus à cause de l’âge", "%d %%" % roundi((f - 1.0) * 100.0), "ne" if f > 1.0 else "po"]]
 
+## le quartier autour d'un arret : ce qui l'embellit
+static func quartier(li: Node3D, a: Dictionary) -> Array:
+	var m := int(a.get("vie", 0.0))
+	var L := [["Mois bien desservis", "%d" % m, "po" if m else ""]]
+	var e: int = li.Arrets.etape(a)
+	if e < 3: L.append(["Prochaine étape", "%d mois" % (li.Arrets.ETAPES[e] - m)])
+	L.append("Un mois compte si un bus passe et si moins de 12 % des voyageurs renoncent.")
+	return L
+
 ## le tableau des departs : les vrais vehicules, ou ils sont vraiment
 static func departs(li: Node3D, a: Dictionary) -> Array:
 	var L := []

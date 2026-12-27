@@ -158,6 +158,42 @@ static func forme(k: String) -> ArrayMesh:
 			f.boite(Vector3(7.2, 1.50, -0.53), Vector3(0.94, 1.32, 0.02), 0.008, CR)
 			_signe(f, 7.6, 4.0, 0.9, 0.42)
 			f.tube(Vector3(7.6, 3.4, 0.9), Vector3(7.6, 3.65, 0.9), 0.05, 0.05, FE)
+		"vie1", "vie2", "vie3":
+			# le quartier est content : des fleurs, puis un marchand, puis des lampions
+			var n := int(k.substr(3))
+			for x: float in [-2.3, 2.3] if n > 1 else [-0.8, 0.8]:
+				f.boite(Vector3(x, 0.25, -0.45), Vector3(1.15, 0.46, 0.46), 0.09, H._c("b5683c"))
+				f.boite(Vector3(x, 0.47, -0.45), Vector3(1.23, 0.08, 0.54), 0.035, H._c("c98452"))
+				for i in 7:
+					var u := x - 0.46 + 0.153 * i
+					f.boite(Vector3(u, 0.60 + 0.05 * (i % 2), -0.45 + 0.09 * (i % 3 - 1)), Vector3(0.21, 0.24, 0.23), 0.10, H._c("5c9a43"))
+					f.boite(Vector3(u, 0.75 + 0.06 * (i % 2), -0.42 + 0.09 * (i % 3 - 1)), Vector3(0.17, 0.15, 0.17), 0.072, H._c(["e2483d", "f4b63f", "f08bb0", "fbf7ec"][i % 4]))
+			if n > 1:
+				# la charrette du marchand de fleurs et son store raye
+				f.boite(Vector3(0, 0.72, -0.35), Vector3(1.9, 0.16, 0.85), 0.06, BO)
+				for s: float in [-1.0, 1.0]:
+					f.disque(Vector3(s * 0.62, 0.34, 0.10), 0.33, H._c("8f5c36"), Basis(Vector3.UP, PI))
+					f.disque(Vector3(s * 0.62, 0.34, 0.11), 0.25, H._c("e8d9b4"), Basis(Vector3.UP, PI))
+					f.disque(Vector3(s * 0.62, 0.34, 0.12), 0.07, H._c("8f5c36"), Basis(Vector3.UP, PI))
+					f.tube(Vector3(s * 0.86, 0.75, -0.62), Vector3(s * 0.86, 2.05, -0.62), 0.035, 0.035, CR)
+					f.tube(Vector3(s * 0.86, 0.75, -0.02), Vector3(s * 0.86, 1.90, -0.02), 0.035, 0.035, CR)
+				for i in 7: f.boite(Vector3(-0.90 + 0.30 * i, 2.04, -0.30), Vector3(0.31, 0.10, 1.10), 0.04, H._c("c4431f") if i % 2 == 0 else CR, Basis(Vector3.RIGHT, 0.20))
+				for i in 6:
+					var u := -0.75 + 0.30 * i
+					f.tube(Vector3(u, 0.80, -0.35), Vector3(u, 1.04, -0.35), 0.10, 0.13, ZN)
+					for q in 3: f.boite(Vector3(u + 0.07 * (q - 1), 1.16 + 0.05 * (q % 2), -0.35 + 0.05 * (q % 2)), Vector3(0.14, 0.15, 0.14), 0.062, H._c(["f08bb0", "f4b63f", "e2483d", "8a6fc0", "fbf7ec", "f28c3a"][(i + q) % 6]))
+			if n > 2:
+				# une guirlande de lampions entre deux mats
+				for s: float in [-1.0, 1.0]:
+					f.tube(Vector3(s * 3.4, 0, -0.55), Vector3(s * 3.4, 3.7, -0.55), 0.06, 0.05, V)
+					f.boite(Vector3(s * 3.4, 3.76, -0.55), Vector3(0.18, 0.18, 0.18), 0.08, OR)
+				for i in 11:
+					var u := -3.4 + 0.68 * i
+					var y := 2.95 + 0.62 * pow(u / 3.4, 2.0)
+					if i:
+						var u0 := u - 0.68
+						f.tube(Vector3(u0, 2.95 + 0.62 * pow(u0 / 3.4, 2.0), -0.55), Vector3(u, y, -0.55), 0.016, 0.016, FE)
+					if i % 10: f.boite(Vector3(u, y - 0.20, -0.55), Vector3(0.27, 0.33, 0.27), 0.12, H._c(["e2483d", "f4b63f", "5fa8c4", "f08bb0", "8fbf5a"][i % 5]))
 	var i := f.fini(null)
 	var m: ArrayMesh = i.mesh
 	i.free()
@@ -180,6 +216,32 @@ func _mm(k: String) -> MultiMesh:
 		mms[k] = m
 	return mms[k]
 
+## le quartier autour d'un arret bien desservi s'embellit peu a peu, et revient en arriere s'il est neglige
+const ETAPES := [3, 9, 18]
+const HUMEUR := ["ordinaire", "fleuri", "animé", "en fête"]
+static func etape(a: Dictionary) -> int:
+	var n := 0
+	for s in ETAPES: if float(a.get("vie", 0.0)) >= s: n += 1
+	return n
+func _dans_rue(p: Vector3) -> bool:
+	var q: Dictionary = li.re.accrocher(p.x, p.z, 14.0)
+	return q.size() > 0 and q.d < li.re.largeur(int(q.e)) + 0.9
+func quartiers() -> void:
+	var chg := false; var dit := false
+	for a in li.pa.g.arrets:
+		if a.has("m"): continue
+		var e0 := etape(a)
+		var bien: bool = a.servi and li.cou(a) and a.get("perdus", 0.0) < 0.12 * li.places(a)
+		a.vie = clampf(float(a.get("vie", 0.0)) + (1.0 if bien else -1.0), 0.0, 24.0)
+		var e1 := etape(a)
+		if e1 == e0: continue
+		chg = true
+		if e1 > e0 and not dit:
+			dit = true
+			li.pa.exper(15.0, "Quartiers contents")
+			li.pa.notifier("%s : %s" % [preload("res://pieces.gd").court(a.nom), ["", "les habitants fleurissent le trottoir", "un marchand de fleurs s’installe", "des lampions pour toute la rue"][e1]], "bon")
+	if chg: maj()
+
 func maj() -> void:
 	var L := {}
 	var an: int = li.pa.an()
@@ -191,7 +253,19 @@ func maj() -> void:
 		var d := Vector3(a.dx, 0, a.dz)
 		var c := Vector3(-d.z, 0, d.x)
 		if not L.has(k): L[k] = []
-		L[k].append(Transform3D(Basis(-d, Vector3.UP, -c), Vector3(a.x, a.y + 0.14, a.z) + c * (li.re.largeur(int(a.e)) + 1.45)))
+		var ici := Vector3(a.x, a.y + 0.14, a.z) + c * (li.re.largeur(int(a.e)) + 1.45)
+		L[k].append(Transform3D(Basis(-d, Vector3.UP, -c), ici))
+		var et := etape(a)
+		if et:
+			# juste derriere l'arret, sur le meme trottoir
+			var kv := "vie%d" % et
+			if not L.has(kv): L[kv] = []
+			var rec: float = [2.6, 3.2, 3.2, 7.0, 10.0][clampi(int(a.niv), 0, 4)] + [0.0, 1.6, 3.1, 3.7][et]
+			var pos := ici - d * rec
+			if _dans_rue(pos): pos = ici + d * rec
+			if _dans_rue(pos): continue
+			pos.y = jeu.hauteur(pos.x, pos.z) if absf(jeu.hauteur(pos.x, pos.z) - ici.y) < 1.2 else ici.y
+			L[kv].append(Transform3D(Basis(-d, Vector3.UP, -c), pos))
 	for k in mms: if not L.has(k): mms[k].instance_count = 0
 	for k in L:
 		var m := _mm(k)
