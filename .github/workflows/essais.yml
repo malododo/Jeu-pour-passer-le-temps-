@@ -89,7 +89,7 @@ jobs:
           # decor d'origine de toutes les villes, repris par le travail « Decor »
           mkdir -p decor; cd decor; U=https://github.com/${{ github.repository }}/releases/download/essai-godot; curl -sfLO $U/decor-index.tar; tar xf decor-index.tar; N=$(python3 -c "import numpy as np;print(np.fromfile('deco.idx','<i4').reshape(-1,11)[:,10].max())")
           for i in $(seq 0 $N); do curl -sfL $U/decor-brut-$i.mp4 -o ../jeu/donnees/deco-$i.mp4; done; cp deco.idx formes.mp4 formes.json objets.idx objets.mp4 ../jeu/donnees/; cd ..; ls -la jeu/donnees/deco*
-          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,terrain.bin,cout.bin,eau.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp donnees/tout/peinture.jpg jeu/donnees/peinture.jpg.bin
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,terrain.bin,cout.bin,eau.bin,figes.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp donnees/tout/peinture.jpg jeu/donnees/peinture.jpg.bin
           python3 atelier/vignettes.py donnees/vig jeu/donnees
           # circulation et carrefours calcules sur les memes rues
           cp villes/ignore.bin jeu/donnees/trafic.bin; python3 atelier/croix.py villes/ignore.bin jeu/donnees/croix.bin | tee -a /tmp/photos/atelier.txt

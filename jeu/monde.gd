@@ -86,6 +86,12 @@ func _ready() -> void:
 		var kt := cle(0, dx.decode_s32(k), dx.decode_s32(k + 4))
 		if not deco.has(kt): deco[kt] = [null, null, null, null, null]
 		deco[kt][dx.decode_s32(k + 8)] = [dx.decode_s32(k + 12), dx.decode_s32(k + 16), dx.decode_s32(k + 20), dx.decode_s32(k + 24), dx.decode_s32(k + 28), dx.decode_float(k + 32), dx.decode_float(k + 36), "deco-%d.mp4" % dx.decode_s32(k + 40)]
+	var fg := FileAccess.get_file_as_bytes("res://donnees/figes.bin")
+	var pf := 0
+	while pf < fg.size():
+		var nf := fg.decode_s32(pf + 12)
+		figes[cle(0, fg.decode_s32(pf), fg.decode_s32(pf + 4)) * 2 + fg.decode_s32(pf + 8)] = fg.slice(pf + 16, pf + 20 + nf * 8).to_int32_array()
+		pf += 20 + nf * 8
 	var m := FileAccess.get_file_as_bytes("res://donnees/monuments.bin").to_float32_array()
 	for k in range(0, m.size(), 17):
 		var t := Transform3D(Vector3(m[k + 1], m[k + 2], m[k + 3]), Vector3(m[k + 5], m[k + 6], m[k + 7]), Vector3(m[k + 9], m[k + 10], m[k + 11]), Vector3(m[k + 13], m[k + 14], m[k + 15]))
@@ -651,6 +657,21 @@ func _lire_deco(k: int, n: int) -> void:
 		s = _assembler(b, n == 5)
 	elif n < 2:
 		s = {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20, nv * 20 + (ni * 2 if nv <= 65536 else ni * 4)), "index_count": ni, "aabb": bo}
+		# les vehicules figes de l'ancien jeu : retires de la chaussee (liste calculee par atelier/figes.py)
+		var fi = figes.get(k * 2 + n)
+		if fi != null and fi[0] == nv:      # le decor a-t-il change depuis le calcul ?
+			var ib: PackedByteArray = s.index_data
+			var g := 6 if nv <= 65536 else 12
+			var o := PackedByteArray()
+			var der := 0
+			for q in range(1, fi.size(), 2):
+				o.append_array(ib.slice(der * g, fi[q] * g))
+				der = fi[q] + fi[q + 1]
+			o.append_array(ib.slice(der * g, ni / 3 * g))
+			if o.is_empty(): o = ib.slice(0, g)
+			s.index_data = o
+			s.index_count = o.size() / (g / 3)
+			ni = s.index_count
 		if te.size():
 			var ib: PackedByteArray = s.index_data
 			var o := PackedByteArray()
@@ -694,6 +715,7 @@ func _lire_deco(k: int, n: int) -> void:
 	verrou.unlock()
 
 ## le decor d'origine montrait deja les usines et les fermes : rien d'autre ne reste sur leur terrain, sinon on voit double
+var figes := {}           # tuile et finesse -> [premier triangle, nombre, ...]
 var terrains := []          # [x, z, cos, sin] de chaque industrie
 func liberer_terrains(L: Array) -> void:
 	for d in L: terrains.append([float(d.x), float(d.z), cos(float(d.ry)), sin(float(d.ry))])
