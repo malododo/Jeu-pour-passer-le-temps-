@@ -6,6 +6,8 @@ B={
  'dedion':dict(L=7.10,W=2.20,H=2.95,yp=.98,cap=1.15,cab=1.20,pf=1.30,R=(.46,.52),empat=3.85,roue='bois',capot='dedion',nv=5,bas='#2f5d45',haut='#efe3bd',cabfer=False),
  'schneider':dict(L=7.60,W=2.25,H=2.98,yp=.94,cap=1.20,cab=1.20,pf=1.40,R=(.48,.52),empat=4.20,roue='fonte',capot='carre',nv=5,bas='#2f5d45',haut='#efe3bd',cabfer=False),
  'kx':dict(L=7.80,W=2.30,H=2.92,yp=.86,cap=1.45,cab=1.10,pf=1.40,R=(.47,.47),empat=4.50,roue='disque',capot='renault',nv=5,bas='#2f6b4c',haut='#f0e6c4',cabfer=False),
+ 'tn4':dict(L=8.90,W=2.41,H=2.93,yp=.70,cap=1.75,cab=1.10,pf=1.50,R=(.47,.47),empat=4.85,roue='disque',capot='tn',nv=6,bas='#2f6b4c',haut='#f0e6c4',cabfer=True),
+ 'tn4h':dict(L=8.90,W=2.41,H=2.95,yp=.68,cap=.95,cab=1.25,pf=1.55,R=(.47,.47),empat=5.05,roue='disque',capot='tn',nv=7,bas='#2f6b4c',haut='#f0e6c4',cabfer=True,pffer=True),
  'pn':dict(L=8.19,W=2.38,H=2.80,yp=.70,cap=1.55,cab=1.10,pf=1.45,R=(.46,.46),empat=4.90,roue='disque',capot='renault2',nv=6,bas='#2f6b4c',haut='#f0e6c4',cabfer=True)}
 def roue(m,x,z,R,s,t,dbl=False):
     c={'bois':'#c9a35a','fonte':'#4f7a5f','disque':'#4f7a5f'}[t];e=.16
@@ -33,7 +35,7 @@ def aile(m,ax,R,z,s,xq,yq,c,l=.19,n=15):
     F_=[(-l,-.035),(-l,.0),(-l*.82,.045),(-l*.4,.068),(0,.075),(l*.4,.068),(l*.82,.045),(l,.0),(l,-.035),(l*.8,.012),(0,.040),(-l*.8,.012)]
     S=np.array([[(g[0]+o[0]*h,g[1]+o[1]*h,z+w_) for w_,h in F_] for g,o in zip(G,N_)]);m.peau(S,c)
 def modele(nom):
-    b=B[nom];m=M();L,W,H,yp=b['L'],b['W'],b['H'],b['yp'];w=W/2;xf=L/2;xb=-L/2;x1=xf-b['cap'];x2=x1-b['cab'];x3=xb+b['pf'];bas,haut=b['bas'],b['haut'];RF,RR=b['R'];ax=xf-(.62 if b['capot'] in('dedion','carre') else .75);ar=ax-b['empat'];yc=yp-.12;yt=H-.30
+    b=B[nom];m=M();L,W,H,yp=b['L'],b['W'],b['H'],b['yp'];w=W/2;xf=L/2;xb=-L/2;x1=xf-b['cap'];x2=x1-b['cab'];x3=xb+b['pf'];bas,haut=b['bas'],b['haut'];RF,RR=b['R'];ax=xf-(.62 if b['capot'] in('dedion','carre') else .72);ar=ax-b['empat'];yc=yp-.12;yt=H-.30
     # chassis
     for s in(1,-1):m.boite(((xf+xb)/2-.05,yp-.20,s*.42),(L-.35,.16,.10),.03,CH,1)
     for x in(ax,ar):
@@ -58,16 +60,28 @@ def modele(nom):
         return np.array([(yt-.02,(w+.02)*(1-.12*(1-k))),(yt+.03,(w+.05)*(1-.12*(1-k))),(yt+.08,(w+.045)*(1-.12*(1-k))),(yt+.03+.40*h*k,w*.93*(1-.12*(1-k))),(yt+.03+.66*h*k,w*.80*(1-.10*(1-k))),(yt+.85*h*k+.01,w*.60),(yt+.96*h*k,w*.34),(yt+h*k,.02)])
     Caisse(m,np.r_[xb,xb+.04,xb+.10,xb+.22,np.linspace(xb+.7,xa-.7,6),xa-.22,xa-.10,xa-.04,xa],pt,[haut,haut]+[TOIT]*6)
     for x in np.linspace(x3+.5,x2-.4,4):m.tour((x,H-.03,0),'y',[(0,.14),(.05,.16),(.09,.11),(.10,.04)],TOIT,14)
-    # plate-forme : plancher, garde-corps en tole, montants, chaine, marche
-    m.boite(((xb+x3)/2,yp-.08,0),(b['pf'],.10,W-.10),.03,BOIS,1)
-    for s in(1,-1):
-        m.boite(((xb+x3)/2+(.30 if s<0 else 0),yp+.42,s*(w-.05)),(b['pf']-(.66 if s<0 else .06),.92,.05),.02,bas,1);m.tige([(xb+.05,yp+.92,s*(w-.05)),(x3-.02 if s>0 else x3-.02,yp+.92,s*(w-.05))],.025,BOIS,7) if s>0 else m.tige([(xb+.66,yp+.92,s*(w-.05)),(x3-.02,yp+.92,s*(w-.05))],.025,BOIS,7)
-        for x in((xb+.06,x3-.45) if s>0 else (xb+.06,xb+.66)):m.tige([(x,yp-.05,s*(w-.05)),(x,yt+.02,s*(w-.05))],.026,LA,8)
-    m.boite((xb+.05,yp+.42,.16),(.05,.92,W-.44),.02,bas,1);m.tige([(xb+.05,yp+.92,-w+.38),(xb+.05,yp+.92,w-.05)],.025,BOIS,7);m.boite((xb+.02,yp+.52,.16),(.03,.34,1.1),.01,CREME,1)
-    t=np.linspace(0,1,7);m.tige([(xb+.06+.60*q,yp+.80-.22*np.sin(np.pi*q),-w+.05) for q in t],.014,A,5)
-    m.boite((xb+.36,yp-.36,-w+.12),(.56,.05,.30),.02,BOIS,1);[m.tige([(xb+.36+q,yp-.1,-w+.10),(xb+.36+q,yp-.36,-w+.10)],.015,NM,5) for q in(-.24,.24)]
+    # plate-forme : plancher, garde-corps en tole, montants, chaine et marche du cote du trottoir (droite)
+    m.boite(((xb+x3)/2,yp-.08,0),(b['pf'],.10,W-.10),.03,BOIS,1);ferme=b.get('pffer',False)
+    if ferme:
+        cp=Caisse(m,np.r_[xb+.02,xb+.05,xb+.12,xb+.24,np.linspace(xb+.4,x3+.01,3)],lambda x:prof(x)*[1,1-.13*(1-np.sqrt(max(0,1-(1-np.clip((x-xb-.02)/.24,0,1))**2)))],[CH,bas,bas,bas,LA,haut,LA,haut,haut,haut,haut])
+        for s in(1,-1):
+            if s<0:cp.vitre(s,xb+.34,x3-.12,yp+.99,yt-.29,r=.22,cadre=BOIS,e=.035)
+            else:
+                cp.nappe(s,xb+.27,xb+1.17,yp-.02,yt-.12,.010,BOIS,r=.10);cp.nappe(s,xb+.30,xb+1.14,yp+.02,yt-.15,.018,VC,r=.10)
+                for x in(xb+.33,xb+.74):cp.vitre(s,x+.03,x+.34,yp+.62,yt-.24,r=.2,cadre=BOIS,e=.025)
+                cp.trait(s,[(xb+.72,y) for y in np.linspace(yp+.05,yt-.18,6)]);m.boite((xb+.72,yp-.34,w-.10),(.80,.05,.26),.02,BOIS,1)
+        for z in(-.52,.52):m.boite((xb+.02,yp+1.30,z),(.05,.62,.86),.04,BOIS,1);m.boite((xb-.0,yp+1.30,z),(.05,.52,.74),.03,VI,1)
+    else:
+        for s in(1,-1):
+            o=.62 if s>0 else 0
+            m.boite(((xb+x3)/2+o/2,yp+.42,s*(w-.05)),(b['pf']-.06-o,.92,.05),.02,bas,1);m.tige([(xb+.05+o,yp+.92,s*(w-.05)),(x3-.02,yp+.92,s*(w-.05))],.025,BOIS,7)
+            for x in(xb+.06,xb+.66 if s>0 else x3-.45):m.tige([(x,yp-.05,s*(w-.05)),(x,yt+.02,s*(w-.05))],.026,LA,8)
+        m.boite((xb+.05,yp+.42,-.16),(.05,.92,W-.44),.02,bas,1);m.tige([(xb+.05,yp+.92,w-.38),(xb+.05,yp+.92,-w+.05)],.025,BOIS,7);m.boite((xb+.02,yp+.52,-.16),(.03,.34,1.1),.01,CREME,1)
+        t=np.linspace(0,1,7);m.tige([(xb+.06+.60*q,yp+.80-.22*np.sin(np.pi*q),w-.05) for q in t],.014,A,5)
+        m.boite((xb+.36,yp-.36,w-.12),(.56,.05,.30),.02,BOIS,1);[m.tige([(xb+.36+q,yp-.1,w-.10),(xb+.36+q,yp-.36,w-.10)],.015,NM,5) for q in(-.24,.24)]
     # cloison arriere : porte vitree
-    for z,l in((-.62,.30),(.0,.24),(.62,.30)):m.boite((x3-.015,yp+1.28 if z else yp+1.12,z),(.03,.62 if z else .95,l*2),.03,BOIS,1);m.boite((x3-.03,yp+1.28 if z else yp+1.20,z),(.03,.52 if z else .66,l*2-.10),.02,VI,1)
+    if not ferme:
+     for z,l in((-.62,.30),(.0,.24),(.62,.30)):m.boite((x3-.015,yp+1.28 if z else yp+1.12,z),(.03,.62 if z else .95,l*2),.03,BOIS,1);m.boite((x3-.03,yp+1.28 if z else yp+1.20,z),(.03,.52 if z else .66,l*2-.10),.02,VI,1)
     # poste de conduite
     m.boite(((x1+x2)/2,yp-.06,0),(b['cab'],.10,W-.12),.03,BOIS,1)
     for s in(1,-1):
@@ -75,9 +89,11 @@ def modele(nom):
         # vitres avant du salon
         m.boite((x2+.015,yp+1.28,s*.62),(.03,.62,.86),.03,BOIS,1);m.boite((x2+.03,yp+1.28,s*.62),(.03,.52,.74),.02,VI,1)
     m.boite((x2+.34,yp+.36,-.05),(.46,.14,1.5),.05,BOISF,2);m.boite((x2+.12,yp+.66,-.05),(.12,.56,1.5),.05,BOISF,2)
-    m.tige([(x1+.10,yp+.30,.34),(x1-.30,yp+.80,.34)],.022,NM,6);a=np.array([-.62,.78,0]);
-    u=np.array([.78,.62,0]);G=[np.array([x1-.30,yp+.80,.34])+.21*(np.cos(t)*u+np.sin(t)*np.array([0,0,1])) for t in np.linspace(0,2*np.pi,17)];m.tige(G,.018,NO,6)
-    for t in(0,2.1,4.2):m.tige([(x1-.30,yp+.80,.34),tuple(np.array([x1-.30,yp+.80,.34])+.21*(np.cos(t)*u+np.sin(t)*np.array([0,0,1])))],.012,NM,5)
+    vz=(.34 if b['roue']!='disque' else -.42);m.tige([(x1+.10,yp+.30,vz),(x1-.30,yp+.80,vz)],.022,NM,6);a=np.array([-.62,.78,0]);
+    u=np.array([.78,.62,0]);G=[np.array([x1-.30,yp+.80,vz])+.21*(np.cos(t)*u+np.sin(t)*np.array([0,0,1])) for t in np.linspace(0,2*np.pi,17)];m.tige(G,.018,NO,6)
+    for t in(0,2.1,4.2):m.tige([(x1-.30,yp+.80,vz),tuple(np.array([x1-.30,yp+.80,vz])+.21*(np.cos(t)*u+np.sin(t)*np.array([0,0,1])))],.012,NM,5)
+    if k_:=(b['capot']=='tn'):
+        for s in(1,-1):m.boite(((x1+x2)/2,yp+.40,s*(w-.04)),(b['cab']-.04,.98,.06),.03,bas,1);m.boite((x2+.12,(yp+.8+yt)/2,s*(w-.05)),(.10,yt-yp-.76,.05),.02,haut,1);m.boite((x2+.55,yp+.72,s*(w+.0)),(.14,.04,.05),.015,A,1)
     # tablier et pare-brise
     m.boite((x1+.03,yp+.36,0),(.06,.92,W-.24),.025,bas,1)
     m.boite((x1+.03,(yp+.86+yt)/2,0),(.04,yt-yp-.84,W-.20),.015,BOIS,1);[m.boite((x1+.035,(yp+.88+yt)/2,s*(w-.10)/2),(.05,yt-yp-.96,w-.22),.018,VI,1) for s in(1,-1)]
@@ -99,6 +115,17 @@ def modele(nom):
         m.tour((xf-.08,h-.02,0),'y',[(0,.07),(.05,.075),(.08,.05),(.11,.02)],LA if k=='dedion' else A,12)
         for s in(1,-1):
             for x in np.linspace(x1+.22,xf-.36,5):m.boite((x,yp+.12,s*(pc(x)[1,1]+.008)),(.035,.30,.02),.008,NO,1)
+    elif k=='tn':
+        def pc(x):e=np.clip((xf-.10-x)/lc,0,1);ww=.43+.12*e;t=yp+.66+.10*e;return np.array([(y0,ww),(yp+.34,ww),(t-.22,ww*.98),(t-.09,ww*.88),(t-.02,ww*.62),(t+.01,.02)])
+        Caisse(m,np.linspace(x1+.05,xf-.12,5),pc,[bas]*6);q,h=.50,yp+.72
+        t=np.linspace(0,np.pi,13);Q=[(-q,y0-.02)]+[(-q*np.cos(a)*(1 if abs(np.cos(a))>.0 else 1),h-.20+.20*np.sin(a)) for a in t]+[(q,y0-.02)]
+        def pl(Q,xa_,xb_,c,d=0):
+            G=[(xa_,y,z) for z,y in Q]+[(xb_-.02,y,z) for z,y in Q]+[(xb_,cy+(y-cy)*(1-.05-d),z*(1-.05-d)) for z,y in Q for cy in[(y0+h)/2]];n_=len(Q);I=[t_ for r_ in(0,1) for i in range(n_) for t_ in((r_*n_+i,r_*n_+(i+1)%n_,(r_+1)*n_+(i+1)%n_),(r_*n_+i,(r_+1)*n_+(i+1)%n_,(r_+1)*n_+i))]+[(2*n_,2*n_+i,2*n_+i+1) for i in range(1,n_-1)];m.add(G,I,c)
+        pl(Q,xf-.16,xf-.02,A);R_=[(z*.84,(y-(y0+h)/2)*.88+(y0+h)/2) for z,y in Q];pl(R_,xf-.10,xf+.005,NO)
+        for z in np.linspace(-q*.70,q*.70,9):yy=h-.20+.20*np.sqrt(1-(z/q)**2);m.boite((xf+.012,(y0+.08+yy-.08)/2,z),(.02,yy-y0-.22,.020),.006,AF,1)
+        m.boite((xf+.015,(y0+h)/2,0),(.025,h-y0-.10,.05),.01,A,1)
+        for s in(1,-1):
+            for x in np.linspace(x1+.20,xf-.34,8 if lc>1.2 else 4):m.boite((x,yp+.16,s*(pc(x)[1,1]+.008)),(.035,.34,.02),.008,NO,1)
     else:
         # nez Renault en pelle a charbon, radiateur derriere le capot
         def pc(x):
@@ -110,10 +137,10 @@ def modele(nom):
         m.boite((x1+.22,yp+.66,0),(.28,.10,1.24),.045,LA if k=='renault' else A,2);m.tour((xf-.03,yp-.02,0),'x',[(0,.09),(.03,.09),(.05,.06)],LA if k=='renault' else A,14)
     # ailes, marchepieds, phares, pare-chocs
     for s in(1,-1):
-        z=s*(w-.17);aile(m,ax,RF,z,s,ax-.80,yp-.31,NO if k in('dedion','carre') else bas)
+        z=s*(w-.17);aile(m,ax,RF,z,s,ax-.80,yp-.31,NO if k in('dedion','carre','tn') else bas)
         m.boite(((ax-.78+x2)/2,yp-.36,s*(w-.20)),(abs(ax-.78-x2)+.1,.05,.30),.02,BOIS,1)
         (lanterne(m,x1+.12,yp+.95,s*(w+.06)),m.tige([(x1+.03,yp+.80,s*(w-.08)),(x1+.12,yp+.80,s*(w+.06)),(x1+.12,yp+.86,s*(w+.06))],.018,NM,6)) if k in('dedion','carre') else None
-        zz=.62 if k in('dedion','carre') else .56;xx=xf-.10 if k in('dedion','carre') else xf-.30;yy=yp+.18
+        zz=.62 if k in('dedion','carre','tn') else .56;xx=xf-.10 if k in('dedion','carre','tn') else xf-.30;yy=yp+(.18 if k!='tn' else .22)
         m.tige([(xx-.02,yp-.20,s*.46),(xx-.02,yp-.12,s*zz),(xx-.02,yy-.12,s*zz)],.022,NM,6);m.tour((xx,yy,s*zz),'x',[(-.16,.05),(-.10,.11),(.0,.15),(.03,.155),(.04,.13)],LA if k in('dedion','carre') else A,16);m.tour((xx+.03,yy,s*zz),'x',[(0,.13),(.035,.07)],PH,14)
     m.boite((xf+.02,yp-.24,0),(.06,.10,1.5),.03,CH,1) if k!='dedion' else m.tige([(xf-.02,yp-.24,-.6),(xf-.02,yp-.24,.6)],.03,CH,7)
     m.tige([(xf+.06,yp-.33,0),(xf+.12,yp-.34,0)],.03,NM,6);m.boite((xb+.02,yp-.02,-.3),(.03,.14,.34),.01,NO,1);m.tour((xb-.0,yp+.12,.75),'x',[(-.03,.05),(.0,.06)],RO,10)
