@@ -1308,10 +1308,16 @@ func _dessiner_carte(c: Control, w: float, h: float) -> void:
 
 ## --- depart d'une partie ---
 var choix := {"comp": "plm", "mode": "histoire", "diff": 1, "nom": "Paris-Lyon-Méditerranée", "k": 2}
+func _defis() -> void:
+	cadre.fermer()
+	await jeu.continuer()
+	jeu.li.nou.defis()
 ## toutes les facons de commencer, au meme endroit
 func quelle_partie() -> void:
 	var T := []
-	for q in [["boutiques", "Ma compagnie", "De 1900 à 2000, avec ou sans histoire", nouvelle], ["nice", "Monde libre", "Argent illimité, l’année de ton choix", jeu.admin.ouvrir], ["tunnels", "Scénarios", "Des défis courts, et celui du jour", scenarios]]:
+	for q in [["boutiques", "Ma compagnie", "De 1900 à 2000, avec ou sans histoire", nouvelle], ["nice", "Monde libre", "Argent illimité, l’année de ton choix", jeu.admin.ouvrir], ["tunnels", "Scénarios", "Une mission courte, et le défi du jour", scenarios], ["marche", "Défis", "Douze trajets à réussir, en train ou en auto", _defis]]:
+		# les defis se jouent avec tes trains et tes villes
+		if q[0] == "marche" and jeu.partie.apercu().is_empty(): continue
 		var b := P.nu(q[3], P.boite(Color("f2ecdc"), 14, P.F, 1), P.boite(Color("fbeecb"), 14, P.G, 2))
 		var t := P.texte(q[1], 15, 1)
 		var d := P.texte(q[2], 12, 0, P.S, true)
@@ -1319,7 +1325,7 @@ func quelle_partie() -> void:
 		P.garnir(b, P.colonne([P.photo(load("res://images/neuf/%s.jpg" % q[0]), 0, 104, [13.0, 13.0, 4.0, 4.0]), t, d], 6), [4, 4, 4, 8])
 		b.custom_minimum_size.y = 186
 		T.append(b)
-	cadre.montrer("quelle", "Nouvelle partie", "Comment veux-tu jouer ?", [P.grille(3, T, 9)], {"grand": [560.0, 262.0]})
+	cadre.montrer("quelle", "Nouvelle partie", "Comment veux-tu jouer ?", [P.grille(T.size(), T, 9)], {"grand": [640.0 if T.size() > 3 else 560.0, 266.0]})
 
 const TEINTES := ["#e0552b", "#2f6fb5", "#2f8a4a", "#c9a227", "#7a2a50", "#16a2a2", "#8a1c2b", "#2b2b2b"]
 func nouvelle() -> void:

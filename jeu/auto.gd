@@ -61,12 +61,18 @@ func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 	continuous_cd = true
 	contact_monitor = true
 	max_contacts_reported = 4
+	# tout ce qui se voit est porte par un support a part : il glisse entre deux calculs de la route, l'auto ne tremble plus
+	porte = Node3D.new()
+	porte.top_level = true
+	add_child(porte)
+	caisse = Node3D.new()
+	porte.add_child(caisse)
 	corps.rotation.y = -PI / 2
-	add_child(corps)
+	caisse.add_child(corps)
 	var om := MeshInstance3D.new()
 	om.mesh = preload("res://trafic.gd").tache(ab.size.z * 1.45, ab.size.x * 1.25)
 	om.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(om)
+	porte.add_child(om)
 	_feux(ab)
 	var f := BoxShape3D.new()
 	f.size = Vector3(ab.size.z * 0.96, ab.size.y * 0.55, ab.size.x * 0.97)
@@ -111,7 +117,7 @@ func _feux(ab: AABB) -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.position = Vector3(q[0] * (ab.size.z * 0.5 - 0.10), 0.68, q[1] * (ab.size.x * 0.5 - 0.02))
 		m.visible = false
-		add_child(m)
+		caisse.add_child(m)
 		feux.append([m, q[0]])
 	lampe = SpotLight3D.new()
 	lampe.position = Vector3(0, 0.75, ab.size.x * 0.5)
@@ -123,12 +129,45 @@ func _feux(ab: AABB) -> void:
 	lampe.light_energy = 5.0
 	lampe.shadow_enabled = false
 	lampe.visible = false
-	add_child(lampe)
+	porte.add_child(lampe)
 func allumer(v: bool) -> void:
 	phares = v
 	lampe.visible = v
+## l'ecran affiche 60, 90 ou 120 images par seconde, la route est calculee 60 fois : entre les deux, on place l'auto exactement ou elle est
+var porte: Node3D
+var caisse: Node3D
+var vu := Transform3D.IDENTITY
+var t_av := Transform3D.IDENTITY
+var t_ap := Transform3D.IDENTITY
+var t_ok := false
+var acc := Vector2.ZERO        # ce que ressent la caisse : cote, avant
+var pen := Vector2.ZERO        # roulis et tangage
+var pen_v := Vector2.ZERO
+func noter() -> void:
+	var g := global_transform
+	if not t_ok or g.origin.distance_to(t_ap.origin) > 4.0: t_av = g
+	else: t_av = t_ap
+	t_ap = g
+	t_ok = true
+func voir() -> Transform3D:
+	if not t_ok or global_position.distance_to(t_ap.origin) > 4.0: noter()
+	vu = t_av.interpolate_with(t_ap, clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0))
+	if porte: porte.global_transform = vu
+	return vu
+## la caisse penche dans les virages, plonge au freinage et se cabre un peu a l'acceleration, sur de vrais ressorts
+func _ressorts(dt: float) -> void:
+	dt = minf(dt, 0.05)
+	var mou := 1.35 if fiche.get("y", 1990) < 1960 else 1.0 if fiche.get("y", 1990) < 1985 else 0.72
+	var but := Vector2(clampf(acc.x * 0.0085, -0.085, 0.085), clampf(-acc.y * 0.0065, -0.05, 0.05)) * mou
+	for k in 2:
+		pen_v += ((but - pen) * 95.0 - pen_v * 11.0) * dt * 0.5
+		pen += pen_v * dt * 0.5
+	caisse.transform = Transform3D(Basis(Vector3(0, 0, 1), pen.x) * Basis(Vector3(1, 0, 0), pen.y), Vector3.ZERO)
+
 func _process(dt: float) -> void:
 	if lampe == null: return
+	voir()
+	_ressorts(dt)
 	_tourner_roues(dt)
 	_poser_corps(dt)
 	var bat := fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.45
@@ -159,8 +198,14 @@ func vitesse() -> float:
 
 func _physics_process(dt: float) -> void:
 	var v := vitesse()
-	var lim := deg_to_rad(lerpf(44.0 if fiche.get("bus", false) else 34.0, 5.0, clampf(absf(v) / 38.0, 0.0, 1.0)))
-	braque = move_toward(braque, -clampf(volant + aide_v, -1.0, 1.0) * lim, dt * 1.6)
+	noter()
+	# ce que ressent la caisse
+	var va := global_basis.inverse() * (linear_velocity - v_avant) / maxf(dt, 0.001) if v_avant_ok else Vector3.ZERO
+	acc = acc.lerp(Vector2(clampf(va.x, -14.0, 14.0), clampf(va.z, -14.0, 14.0)), 1.0 - exp(-9.0 * dt))
+	# les roues braquent autant que les pneus peuvent tenir : a grande vitesse, un coup de volant ne jette plus l'auto de cote
+	var emp: float = maxf(1.8, fiche.get("lon", 2.0) * 1.28)
+	var lim := minf(deg_to_rad(44.0 if fiche.get("bus", false) else 34.0), atan(emp * 11.5 * sol / maxf(4.0, v * v)) + 0.045)
+	braque = move_toward(braque, -clampf(volant + aide_v, -1.0, 1.0) * lim, dt * lerpf(1.7, 0.55, clampf(absf(v) / 32.0, 0.0, 1.0)))
 	steering = braque
 	var pente := 1.0 - pow(clampf(absf(v) / vmax, 0.0, 1.0), 2.0)
 	engine_force = gaz * (1.0 - minf(1.0, aide_f * 3.0)) * marche * force * pente / (1.0 + absf(v) * 0.035)
@@ -213,3 +258,4 @@ func _physics_process(dt: float) -> void:
 func relancer(v: Vector3) -> void:
 	linear_velocity = v
 	v_avant = v
+	t_ok = false
