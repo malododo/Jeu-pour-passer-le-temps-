@@ -177,6 +177,55 @@ func _cables() -> void:
 	jeu.cadre.fermer()
 	g_().mois = 0
 
+## les vingt histoires de villes : chaque lieu existe, chaque etape se calcule
+func _maires() -> void:
+	var ma: Node = jeu.li.mai
+	var mal := []
+	for n in ma.H:
+		if jeu.li.his.ville(n).is_empty(): mal.append(n + " absente"); continue
+		for k in 5:
+			var e: Array = ma.H[n][1][k]
+			if e[0] in ["lieu", "deux"]:
+				for q in range(0, e[1].size(), 2): if ma._lieu(n, e[1][q]).x < 0.0: mal.append("%s : %s introuvable" % [n, e[1][q]])
+			if e[0] in ["vers", "fer"] and jeu.li.his.ville(e[1][0]).is_empty(): mal.append("%s : %s absente" % [n, e[1][0]])
+			var a: Array = ma.avance(n, k)
+			if a.size() != 2: mal.append("%s etape %d" % [n, k])
+	print("MAIRES %d villes, problemes %s" % [ma.H.size(), mal])
+	ma.d().et = {"Paris": 1, "Nice": 4}; ma.d().choix = ["Rouen", "Amiens"]; ma.d().fait = ["Reims"]
+	jeu.panneaux.ouvrir("villes")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-villes")
+	jeu.panneaux.ville = _iv("Paris")
+	jeu.panneaux.ouvrir("fiche_ville")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-ville-maire")
+	ma.d().et = {}; ma.d().choix = []; ma.d().fait = []
+	# un voyageur, le bureau d'etudes, l'essai d'un mois et les retards
+	var li: Node3D = jeu.li
+	var l: Dictionary = li.pub.lignes_ok()[0]
+	jeu.panneaux.suivi = li.pro.voyageur(li.arret(l.arrets[0]))
+	jeu.panneaux.ouvrir("trajet")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-trajet")
+	jeu.panneaux.evenement(li.pro.etude(2))
+	for i in 5: await get_tree().process_frame
+	await photo("ui-etudes")
+	l.ret_a = {"n": 10.0, "trafic": 640.0, "foule": 310.0, "meteo": 120.0}
+	jeu.panneaux.ligne = l
+	jeu.panneaux.vue_l = "c"
+	jeu.panneaux.ouvrir("fiche_ligne")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-retards")
+	li.pro.essayer(l)
+	l.prix = 1.25
+	jeu.panneaux.vue_l = "b"
+	jeu.panneaux.ouvrir("fiche_ligne")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-essai-mois")
+	li.pro.revenir(l)
+	print("ESSAI revenu a %.2f" % l.prix)
+	jeu.cadre.fermer()
+
 ## les sponsors : les trois affiches sur un bus, les cadres, un contrat tenu, un rate, la lassitude
 func _sponsors() -> void:
 	var li: Node3D = jeu.li
@@ -568,6 +617,7 @@ func _transports() -> void:
 	print("EVENEMENTS joues ", vusE.keys())
 	jeu.li.chx.d().suites = []; jeu.li.chx.d().malus = []
 	await _sponsors()
+	await _maires()
 	jeu.partie.sauver()
 	jeu.panneaux.parties()
 	for i in 5: await get_tree().process_frame

@@ -26,6 +26,7 @@ var ges: Node
 var chx: Node
 var pub: Node3D
 var pro: Node
+var mai: Node
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -122,7 +123,9 @@ func _ready() -> void:
 	pub.set_script(load("res://pub.gd"))
 	pro = Node.new()
 	pro.set_script(load("res://progres.gd"))
-	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro]:
+	mai = Node.new()
+	mai.set_script(load("res://maires.gd"))
+	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa

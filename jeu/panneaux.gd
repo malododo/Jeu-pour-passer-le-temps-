@@ -197,7 +197,7 @@ func fiche_ligne() -> void:
 					jeu.dire(l.nom + " est électrifiée", "bon")
 					fiche_ligne(), 2, g.argent < px))
 			L.append(P.titre("Couleur"))
-			L.append(P.palette(li.COULEURS, l.couleur, func(k): l.couleur = k; li._tracer(l); fiche_ligne(), 24.0))
+			L.append(P.palette(li.COULEURS + li.mai.d().teintes, l.couleur, func(k): l.couleur = k; li._tracer(l); fiche_ligne(), 24.0))
 			if sup == int(l.id):
 				L.append(P.note("Supprimer cette ligne ? Ses véhicules seront vendus."))
 				L.append(P.rangee([P.bouton("Garder", func(): sup = -1; fiche_ligne(), 2), P.bouton("Supprimer", func(): sup = -1; li.supprimer_ligne(l); ouvrir("lignes"))]))
@@ -334,6 +334,7 @@ func fiche_ville() -> void:
 		var rp: float = li.ges.rep(ville)
 		L.append(P.jauge("Réputation", rp / 100.0, P.VE if rp >= 50.0 else P.R))
 		L.append(P.note("La ville t’adore." if rp >= 75.0 else "La ville est contente de toi." if rp >= 58.0 else "La ville attend mieux : moins d’attente, des arrêts assez grands." if rp >= 35.0 else "La ville se plaint. Regarde l’attente, les arrêts pleins et le prix."))
+	if li.mai.a(v.nom) and li.mai.etape(v.nom) >= 0: L.append(_histoire_ville(v.nom))
 	for l in LL.slice(0, 4): L.append(P.garnir(P.nu(func(): ligne = l; ouvrir("fiche_ligne"), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color("efe6cf"), 9)), P.rangee([_pastille(l), P.large(P.texte(_bouts(l) if l.nom.begins_with("Ligne ") else l.nom, 12.5, 1, P.T, true))], 9)))
 	L.append(P.ligne())
 	L.append(P.bouton("Ligne de bus dans la ville", func():
@@ -721,11 +722,47 @@ func histoire() -> void:
 	for q in CARNETS: T.append(P.tuile(P.vignette(q[0]), q[1], "", _carnet.bind(q[1]), false, 34))
 	L.append(P.grille(3, T, 6))
 	L.append(P.ligne())
+	var ma: Node = jeu.li.mai
+	L.append(P.bouton("Les villes" + (", à choisir" if ma.d().choix.size() else ""), func(): ouvrir("villes"), 1 if ma.d().choix.size() else 2))
 	var of: int = g.missions.filter(func(m): return m.e == "offre").size()
 	L.append(P.bouton("Missions" + (", %d offre%s" % [of, "s" if of > 1 else ""] if of else ""), func(): ouvrir("missions")))
 	var su: Array = jeu.li.his.suivant()
 	if su.size() and g.mode != "scenario": L.append(P.bouton("Avancer jusqu’en %d" % (1900 + int(su[0]) / 12), jeu.li.his.aller, 2))
 	cadre.montrer("histoire", t, d, L, {"im": im, "h": 54})
+
+## --- les villes et leurs maires ---
+func _histoire_ville(n: String) -> Control:
+	var ma: Node = jeu.li.mai
+	var k: int = ma.etape(n)
+	if k >= 5: return P.avis(P.texte("%s est comblée. Une plaque porte le nom de ta compagnie." % n, 12.5, 0, P.T, true))
+	var e: Array = ma.H[n][1][k]
+	var v: Array = ma.avance(n, k)
+	var L := [P.texte("%s, maire. Étape %d sur 5" % [ma.maire(n), k + 1], 12, 1, P.S, true), P.texte("« %s »" % e[2], 13, 0, P.T, true)]
+	L.append(P.coche(v[0] >= 1.0, v[1] if v[0] < 1.0 else "C’est fait, le maire passera à la fin du mois"))
+	if v[0] > 0.0 and v[0] < 1.0: L.append(P.jauge("Avancée", v[0]))
+	L.append(P.texte("Cadeau : %s" % ma.cadeau(e[3]), 12, 0, Color("2c7345"), true))
+	return P.avis(P.colonne(L, 5))
+func villes() -> void:
+	var ma: Node = jeu.li.mai
+	var o: Dictionary = ma.d()
+	var L := []
+	if o.choix.size():
+		L.append(P.titre("Quelle ville t’appelle ?"))
+		for n in o.choix:
+			var b := P.bouton("Y aller", func(): o.choix = []; ma.commencer(n); var q: Dictionary = jeu.li.his.ville(n); cadre.fermer(); jeu.voir(q.x, q.z, 1400.0))
+			b.size_flags_horizontal = Control.SIZE_SHRINK_END
+			L.append(P.rangee([P.large(P.colonne([P.texte(n, 14, 2), P.texte("« %s »" % ma.H[n][1][0][2], 12, 0, P.S, true)], 1)), b], 10))
+		L.append(P.ligne())
+	for n in o.et:
+		if int(o.et[n]) >= 5: continue
+		L.append(P.texte(n, 16, 2))
+		L.append(_histoire_ville(n))
+		L.append(P.bouton("Voir la ville", func(): var q: Dictionary = jeu.li.his.ville(n); cadre.fermer(); jeu.voir(q.x, q.z, 1400.0), 2))
+	if o.fait.size():
+		L.append(P.ligne())
+		L.append(P.note("Villes comblées : %s." % ", ".join(o.fait)))
+	if L.is_empty(): L.append(P.note("Pose une première ligne dans une grande ville : son maire viendra te voir."))
+	cadre.montrer("villes", "Les villes", "%d comblée%s sur %d" % [o.fait.size(), "s" if o.fait.size() > 1 else "", ma.H.size()], L, {"grand": [520.0, 344.0]})
 
 func missions() -> void:
 	var g: Dictionary = jeu.partie.g
@@ -805,7 +842,7 @@ func compagnie() -> void:
 				P.rangee([P.large(P.colonne([P.titre("D’où vient l’argent"), ou.call(g.an.plus, {"pax": "Voyageurs", "fret": "Marchandises", "mis": "Missions", "sub": "Aides de l’État", "event": "Événements", "cables": "Funiculaires", "pub": "Publicité"})], 7)), P.large(P.colonne([P.titre("Où part l’argent"), ou.call(g.an.moins, {"staff": "Personnel", "energy": "Énergie", "vmaint": "Entretien, véhicules", "track": "Entretien, voies", "stations": "Gares", "stops": "Arrêts", "loan": "Intérêts", "buy": "Achats", "build": "Constructions"})], 7))], 24), P.ligne(),
 				P.op("Remplacer les véhicules usés chaque année", P.choix([[false, "Non"], [true, "Oui"]], g.renouveler, func(v): g.renouveler = v; compagnie())),
 				P.rangee([P.bouton("Emprunter", func(): g.emprunt += 50000.0; g.argent += 50000.0; pa.change.emit(); compagnie(), 2, g.emprunt + 50000 > niv[2]), P.bouton("Rembourser", func(): var v := minf(minf(50000.0, g.emprunt), g.argent); g.emprunt -= v; g.argent -= v; g.rembourse = g.get("rembourse", false) or g.emprunt <= 0; pa.change.emit(); compagnie(), 2, g.emprunt <= 0 or g.argent <= 0)]),
-				P.op("Couleur", P.palette(pa.COULEURS, g.couleur, func(k): g.couleur = k; compagnie()))]
+				P.op("Couleur", P.palette(pa.COULEURS + jeu.li.mai.d().teintes, g.couleur, func(k): g.couleur = k; compagnie()))]
 		"gest":
 			var ge: Node = jeu.li.ges
 			var o: Dictionary = ge.d()
