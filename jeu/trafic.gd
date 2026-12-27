@@ -56,7 +56,7 @@ func _ready() -> void:
 	add_child(mi)
 	mail = mi
 	tampon.resize(NB * 16)
-	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "cb": [], "no": -1, "att": 0.0, "suite": [], "voulu": 12.0, "c": COUL[i % COUL.size()].srgb_to_linear()})
+	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "cb": [], "no": -1, "att": 0.0, "suite": [], "voulu": 12.0, "ap": 1.0, "part": false, "c": COUL[i % COUL.size()].srgb_to_linear()})
 	for i in 10:
 		var c := AnimatableBody3D.new()
 		c.sync_to_physics = false
@@ -306,6 +306,15 @@ func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
 	q.voulu = hasard.randf_range(9, 14)
 	q.v = q.voulu * 0.7
 	q.cb = []; q.suite = []; q.no = -1; q.att = 0.0
+	q.ap = 0.02; q.part = false
+
+func densite() -> int:
+	var je = get_parent()
+	if force_nb >= 0: return force_nb
+	if not je.partie.en_jeu or not je.partie.reglage("jour", true): return NB
+	var h: float = je.temps.heure * 24.0
+	return NB if je.li.ges.pointe() else roundi(NB * 0.3) if h < 5.5 or h > 22.0 else roundi(NB * 0.62)
+var force_nb := -1
 
 func suivre(c: Vector3, dist: float, dt: float) -> void:
 	visible = dist < 4200
@@ -317,12 +326,19 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 	mail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dist < 140 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var pres := []
 	var essais := 0
+	# beaucoup d'autos aux heures de pointe, presque rien la nuit
+	var nb := densite()
 	# les autos rangees par rue et par sens : chacune connait celle qui la precede
 	var files := {}
 	for i in NB:
 		var q: Dictionary = v[i]
 		if q.t >= 0 and Vector2(q.p.x - c.x, q.p.z - c.z).length() > ray * 1.25: _retirer(i)
-		if q.t < 0 and essais < 6:
+		# elles arrivent et repartent en douceur, jamais d'un coup
+		if q.t >= 0 and i >= nb and not q.part and hasard.randf() < dt * 0.5 and not _vue(q.p, jo): q.part = true
+		if q.t >= 0:
+			q.ap = minf(1.0, q.ap + dt * 2.5) if not q.part else q.ap - dt * 2.5
+			if q.ap <= 0.0: _retirer(i)
+		if q.t < 0 and essais < 6 and i < nb:
 			essais += 1
 			_placer(i, c, ray, ech, jo)
 		if q.t < 0: continue
@@ -465,9 +481,10 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 		var cote: Vector3 = Vector3(-q.a.z, 0, q.a.x).normalized()
 		var up: Vector3 = cote.cross(q.a)
 		if up.y < 0: up = -up
-		var gx: Vector3 = up.cross(q.a) * ech
-		var gy := up * ech
-		var gz: Vector3 = q.a * ech
+		var tl: float = ech * (1.0 - pow(1.0 - clampf(q.ap, 0.02, 1.0), 3.0))
+		var gx: Vector3 = up.cross(q.a) * tl
+		var gy := up * tl
+		var gz: Vector3 = q.a * tl
 		tampon[k] = gx.x; tampon[k + 1] = gy.x; tampon[k + 2] = gz.x; tampon[k + 3] = q.p.x
 		tampon[k + 4] = gx.y; tampon[k + 5] = gy.y; tampon[k + 6] = gz.y; tampon[k + 7] = q.p.y
 		tampon[k + 8] = gx.z; tampon[k + 9] = gy.z; tampon[k + 10] = gz.z; tampon[k + 11] = q.p.z

@@ -586,11 +586,13 @@ var reste_a := 0.0
 var allure_r := 1.0
 var allure_m := 1.0
 var allure_f := 1.0
+var bouchon := 1.0         # les rues sont pleines le matin et le soir
 func _process(dt: float) -> void:
 	if not pa.en_jeu: return
 	allure_m = vie.allure(false)
 	allure_r = allure_m * pro.allure()
 	allure_f = vie.allure(true)
+	bouchon = 0.78 if ges.pointe() and pa.reglage("jour", true) else 1.0
 	if pa.vitesse > 0 and not pa.retenue:
 		var t: float = dt * pa.vitesse
 		reste_a += t / pa.DUREE_MOIS
@@ -668,6 +670,9 @@ func _avancer(v: Dictionary, dt: float) -> void:
 		var vb := minf(va, maxf(0.0, w.gene * 0.8))
 		if vb < va - 0.3: w.rt = w.get("rt", 0.0) + dt * (1.0 - vb / maxf(1.0, va))
 		va = vb
+	if bouchon < 1.0 and not fiches[v.v].get("m", "") in ["metro", "eau"] and va > 3.0:
+		va *= bouchon
+		w.rt = w.get("rt", 0.0) + dt * (1.0 - bouchon)
 	if allure_m < 0.99: w.rm = w.get("rm", 0.0) + dt * (1.0 - allure_m)
 	w.sp = minf(va, w.sp + 1.1 * dt) if w.sp < va else maxf(va, w.sp - 4.0 * dt)
 	w.F += w.sp * dt
@@ -701,6 +706,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		flu.transporte(A, B, v.q)
 		v.gain += gain
 		l.gain += gain
+		compter(l, "pax", gain)
 		pa.gagner(gain, "pax")
 		bulles.append([Vector3(B.x, B.y + 9.0, B.z), "+ " + P.eur(gain), 0.0])
 		v.mvt = v.q
@@ -760,6 +766,7 @@ func _livrer_fret(v: Dictionary, B: Dictionary, l: Dictionary) -> void:
 	tot = roundf(tot)
 	v.gain += tot
 	l.gain += tot
+	compter(l, "fret", tot)
 	pa.gagner(tot, "fret")
 	bulles.append([Vector3(B.x, B.y + 13.0, B.z), "+ " + P.eur(tot), 0.0])
 
@@ -802,6 +809,9 @@ func rythme(l: Dictionary) -> Dictionary:
 	var cyc := len / sp / 60.0 + n * 0.6 * (1.0 if l.boucle else 2.0)
 	return {"len": len, "att": cyc / vs.size() if vs.size() else 999.0, "n": vs.size(), "aller": len / (1.0 if l.boucle else 2.0) / sp / 60.0}
 
+func compter(l: Dictionary, k: String, v: float) -> void:
+	if not l.has("cpt"): l.cpt = {}
+	l.cpt[k] = l.cpt.get(k, 0.0) + v
 func _marche(d: float, r0: float, r1: float) -> float: return 1.0 if d <= r0 else 0.0 if d >= r1 else 1.0 - (d - r0) / (r1 - r0)
 
 func habitants() -> void:
@@ -809,6 +819,7 @@ func habitants() -> void:
 	if cle == mob_cle: return
 	mob_cle = cle
 	mob.clear()
+	changes.clear()
 	var parts := {}
 	var tot := {}
 	for a in tous():
@@ -853,25 +864,67 @@ func habitants() -> void:
 	for a in tous():
 		var m: Dictionary = mob[int(a.id)]
 		var manque := 1.0
+		# le trajet le plus court en temps, attente comprise : [minutes, ligne, deuxieme ligne]
 		var vus := {}
 		for l in pa.g.lignes:
 			if not a.id in l.arrets: continue
-			manque *= 1.0 - maxf(0.15, minf(1.0, 1.3 - ry[l.id].att / 40.0))
-			for i in l.arrets: vus[int(i)] = 1.0
+			var R: Dictionary = ry[l.id]
+			manque *= 1.0 - maxf(0.15, minf(1.0, 1.3 - R.att / 40.0))
+			for i in l.arrets: _mieux(vus, int(i), R.att * 0.5 + _roule(l, R, a, arret(i)), l.id, 0)
 			for o in pa.g.lignes:
 				if o.id == l.id: continue
-				if _croise(l, o): for i in o.arrets: if not vus.has(int(i)): vus[int(i)] = 0.85 if pa.g.get("corr", false) else 0.6
+				var x := _change(l, o)
+				if x.is_empty(): continue
+				var av: float = R.att * 0.5 + _roule(l, R, a, x[0]) + 3.0 + ry[o.id].att * (0.25 if pa.g.get("corr", false) else 0.5)
+				for i in o.arrets: _mieux(vus, int(i), av + _roule(o, ry[o.id], x[1], arret(i)), l.id, o.id)
 		vus.erase(int(a.id))
 		m.q = 1.0 - manque
 		var s := 0.0
+		m.traj = []
 		for i in vus:
 			if not mob.has(i): continue
 			var d: Dictionary = mob[i]
 			var ailleurs := false
 			for t in d.v: if not m.v.has(t): ailleurs = true
-			s += (d.pop * (1.0 + 1.2 * (d.cen / d.pop if d.pop > 0 else 0.0)) + d.tou) * vus[i] * (1.35 if ailleurs else 1.0)
+			var b := arret(i)
+			# sinon, a pied puis en auto : si c'est plus rapide que nous, beaucoup font sans nous
+			var pied := Vector2(a.x - b.x, a.z - b.z).length() * 1.25 / ALLURE_PIED / 60.0
+			var f := clampf(1.3 - 0.4 * vus[i][0] / maxf(1.0, pied), 0.2, 1.1)
+			if vus[i][2]: f *= 0.85
+			var g: float = (d.pop * (1.0 + 1.2 * (d.cen / d.pop if d.pop > 0 else 0.0)) + d.tou) * f * (1.35 if ailleurs else 1.0)
+			s += g
+			m.traj.append([g, i, vus[i][0], vus[i][1], vus[i][2], pied])
+		m.traj.sort_custom(func(x, y): return x[0] > y[0])
 		m.A = 1.0 - exp(-s / 1800.0)
 		m.dest = vus.size()
+
+const ALLURE_PIED := 1.3
+func _mieux(vus: Dictionary, i: int, t: float, l: int, o: int) -> void:
+	if not vus.has(i) or t < vus[i][0]: vus[i] = [t, l, o]
+## minutes a bord entre deux arrets d'une ligne
+func _roule(l: Dictionary, R: Dictionary, a: Dictionary, b: Dictionary) -> float:
+	if a.is_empty() or b.is_empty() or a.id == b.id: return 0.0
+	var i: int = l.arrets.find(a.id); var j: int = l.arrets.find(b.id)
+	var n: int = l.arrets.size()
+	if i < 0 or j < 0: return 0.0
+	var pas := absi(j - i)
+	if l.boucle: pas = posmod(j - i, n)
+	return R.aller * pas / maxf(1.0, n - (0.0 if l.boucle else 1.0))
+## ou l'on change : [arret de la premiere ligne, arret de la seconde]
+func _change(a: Dictionary, b: Dictionary) -> Array:
+	var k := "%d-%d" % [int(a.id), int(b.id)]
+	if not changes.has(k):
+		var r := []; var best := 250.0
+		for i in a.arrets:
+			var x := arret(i)
+			for j in b.arrets:
+				var y := arret(j)
+				if x.is_empty() or y.is_empty(): continue
+				var d := Vector2(x.x - y.x, x.z - y.z).length()
+				if d < best: best = d; r = [x, y]
+		changes[k] = r
+	return changes[k]
+var changes := {}
 
 func _bati(t: int, rang: float) -> float:
 	# les villes grandissent : les premiers batiments d'abord
@@ -902,6 +955,17 @@ func abonne(a: Dictionary) -> bool:
 	for l in pa.g.lignes: if l.get("abo", false) and a.id in l.arrets: return true
 	return false
 
+## tout ce qui remplit ou vide un arret : le meme calcul sert au jeu et au « Pourquoi ? »
+func facteurs(a: Dictionary, m: Dictionary) -> Array:
+	var v := ville_en(a.x, a.z)
+	var h := vie.temps_qui_pousse(v)
+	return [
+		["Les lieux où ils peuvent aller", m.A], ["La fréquence des passages", 0.3 + 0.7 * m.q],
+		["L’heure de la journée", ges.foule()], ["La saison", pro.saison(v)], ["Le temps qu’il fait", h],
+		["Les fêtes et les événements", vie.affluence(v) / h], ["Ta réputation ici", ges.attrait(v)],
+		["Un arrêt de bus devant la gare", pole(a)] if a.has("gare") else ["Les compagnies rivales", riv.part(a)],
+		["Les études de confort", pro.attrait()], ["Les abonnements", 1.15 if abonne(a) else 1.0], ["Ta renommée", 1.1 if pa.a(20) else 1.0]]
+
 ## les voyageurs arrivent au fil du mois, pas tous le premier jour
 func affluer(part: float) -> void:
 	habitants()
@@ -909,8 +973,8 @@ func affluer(part: float) -> void:
 		if not a.servi: continue
 		var m: Dictionary = mob.get(int(a.id), {})
 		if m.is_empty() or m.pop <= 0: continue
-		var q: float = m.pop / 12.0 + m.tou * 0.012
-		var plus: float = (q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (pole(a) if a.has("gare") else riv.part(a))) * ges.foule() * ges.attrait(ville_en(a.x, a.z)) * pro.attrait() * pro.saison(ville_en(a.x, a.z)) * (1.15 if abonne(a) else 1.0) * (1.1 if pa.a(20) else 1.0)
+		var plus: float = (m.pop / 12.0 + m.tou * 0.012) * 1.45 * ech_mois * part
+		for f in facteurs(a, m): plus *= f[1]
 		var pl := places(a)
 		# arret plein : ils renoncent, et on les compte
 		if a.pax + plus > pl: a.perd = a.get("perd", 0.0) + a.pax + plus - pl
@@ -943,7 +1007,9 @@ func mois() -> void:
 		r = e + s + m
 		c += r
 		v.gain -= r
-		if l.size(): l.gain -= r
+		if l.size():
+			l.gain -= r
+			compter(l, "staff", s); compter(l, "energy", e); compter(l, "vmaint", m)
 	if c > 0:
 		pa.payer(cs, "staff"); pa.payer(ce, "energy"); pa.payer(cm, "vmaint")
 	if pa.g.arrets.size(): pa.payer(pa.g.arrets.size() * 10.0 * ech_mois, "stops")
@@ -952,6 +1018,7 @@ func mois() -> void:
 		for o in pa.g.vehicules + pa.g.lignes:
 			o.gain_avant = o.gain
 			o.gain = 0.0
+			o.erase("cpt")
 		for v in sim.rveh:
 			if int(v.y) == pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg"): pa.notifier("Nouveau véhicule : " + v.n, "bon")
 

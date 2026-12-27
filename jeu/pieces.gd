@@ -154,19 +154,79 @@ static func titre(t: String) -> Label:
 static func note(t: String) -> Label:
 	return texte(t, 12, 0, S, true)
 
+## un quatrieme element, une fonction : on touche le chiffre et il dit d'ou il vient
+static var deplie := {}
+static func _raison(boite: VBoxContainer, cle: String, f: Callable) -> void:
+	if not deplie.has(cle): return
+	var L: Array = f.call()
+	var v := colonne([], 4)
+	for q in L:
+		if q is String: v.add_child(note(q)); continue
+		var co: Color = {"po": Color("2c7345"), "ne": R}.get(q[2] if q.size() > 2 else "", T)
+		v.add_child(rangee([large(texte(q[0], 12, 0, S, true)), texte(q[1], 12, 1, co)], 8))
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", boite_(Color("efe6cf"), 9, [10, 7, 10, 8]))
+	p.add_child(v)
+	p.name = "raison"
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boite.add_child(p)
+static func boite_(c: Color, r: int, m: Array) -> StyleBoxFlat: return boite(c, r, Color.TRANSPARENT, 0, 0, m)
+static func _basculer(boite: VBoxContainer, cle: String, f: Callable) -> void:
+	var p := boite.get_node_or_null("raison")
+	if p: boite.remove_child(p); p.queue_free()
+	if deplie.has(cle): deplie.erase(cle)
+	else:
+		deplie.clear()
+		for n in boite.get_tree().get_nodes_in_group("raisons"):
+			var r := n.get_node_or_null("raison")
+			if r: n.remove_child(r); r.queue_free()
+		deplie[cle] = true
+		_raison(boite, cle, f)
+static func _point() -> Control:
+	var l := texte("?", 11, 1, C)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", boite(Color("5b7a6c"), 8, Color.TRANSPARENT, 0, 0, [0, 0, 0, 0]))
+	p.custom_minimum_size = Vector2(16, 16)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	return p
 static func kv(L: Array) -> VBoxContainer:
 	var v := colonne([], 5)
 	for q in L:
 		var co: Color = {"po": Color("2c7345"), "ne": R, "ja": Color("a8690a")}.get(q[2] if q.size() > 2 else "", T)
-		v.add_child(rangee([large(texte(q[0], 12.5, 0, S)), texte(q[1], 12.5, 1, co)], 8))
+		var h := rangee([large(texte(q[0], 12.5, 0, S)), texte(q[1], 12.5, 1, co)], 8)
+		if q.size() < 4: v.add_child(h); continue
+		h.add_child(_point())
+		var b := colonne([], 5)
+		b.add_to_group("raisons")
+		var f: Callable = q[3]; var cle: String = q[0]
+		var bt := garnir(nu(func(): _basculer(b, cle, f), boite(Color(1, 1, 1, 0), 7), boite(Color("efe6cf"), 7)), h)
+		bt.custom_minimum_size.y = 26
+		b.add_child(bt)
+		_raison(b, cle, f)
+		v.add_child(b)
 	return v
 
-static func chiffres(L: Array) -> HBoxContainer:
+static func chiffres(L: Array) -> Control:
 	var h := rangee([], 8)
+	var tout := colonne([h], 6)
+	tout.add_to_group("raisons")
 	for q in L:
 		var co: Color = {"po": Color("2c7345"), "ne": R}.get(q[2] if q.size() > 2 else "", T)
-		h.add_child(large(colonne([texte(q[0], 14, 2, co), texte(q[1], 12, 0, S)], 1)))
-	return h
+		var c := colonne([texte(q[0], 14, 2, co), texte(q[1], 12, 0, S)], 1)
+		if q.size() < 4: h.add_child(large(c)); continue
+		c.get_child(1).size_flags_horizontal = 0
+		var bas := rangee([], 4)
+		var t: Node = c.get_child(1)
+		c.remove_child(t); bas.add_child(t); bas.add_child(_point()); c.add_child(bas)
+		var f: Callable = q[3]; var cle: String = q[1]
+		var bt := garnir(nu(func(): _basculer(tout, cle, f), boite(Color(1, 1, 1, 0), 7), boite(Color("efe6cf"), 7)), c)
+		bt.custom_minimum_size.y = 40
+		h.add_child(large(bt))
+		_raison(tout, cle, f)
+	return tout
 
 static func image(chemin: String) -> Texture2D:
 	if not images.has(chemin): images[chemin] = load(chemin) if ResourceLoader.exists(chemin) else null

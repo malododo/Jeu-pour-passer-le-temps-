@@ -1,6 +1,7 @@
 extends Node
 ## Le contenu de chaque cadre, dans l'ordre et avec les mots du jeu d'origine.
 const P := preload("res://pieces.gd")
+const Raisons := preload("res://raisons.gd")
 var jeu: Node3D
 var cadre: Control
 var actuel := ""
@@ -115,7 +116,7 @@ func fiche_ligne() -> void:
 			for v in vs:
 				q += v.q
 				cap += li.cap_de(v)
-			L.append(P.chiffres([[_signe(l.gain), "cette année", _coul(l.gain)], ["%d %%" % roundi(100 * q / cap) if cap > 0 else "—", "remplissage"], [("< 1" if r.att < 1 else str(roundi(r.att))) + " min" if r.n else "—", "d’attente"]]))
+			L.append(P.chiffres([[_signe(l.gain), "cette année", _coul(l.gain), func(): return Raisons.gain(l)], ["%d %%" % roundi(100 * q / cap) if cap > 0 else "—", "remplissage", "", func(): return Raisons.rempli(li, vs)], [("< 1" if r.att < 1 else str(roundi(r.att))) + " min" if r.n else "—", "d’attente", "", func(): return Raisons.passage(li, l, r)]]))
 			var et: Array = li.ges.etoiles(l)
 			if vs.size(): L.append(P.rangee([P.pastille(et[0], "Remplie"), P.pastille(et[1], "À l’heure"), P.pastille(et[2], "Satisfaite")], 2))
 			L.append(P.ligne())
@@ -248,7 +249,7 @@ func fiche_vehicule() -> void:
 	var us := clampf(age / float(jeu.li.vie.duree(v)), 0, 1)
 	var chg := []
 	for c in v.get("fret", {}): chg.append(["Transporte", "%d t, %s" % [int(v.fret[c].q), jeu.li.sim.cargo[c].n]])
-	var L := [P.kv(chg + [["Modèle", f.n + (" et %d voitures" % (v.cons.size() - 1) if v.has("cons") and v.cons.size() > 1 else "")], ["À bord", "%d sur %d" % [int(v.q), int(jeu.li.cap_de(v))]], ["Vitesse", "%d km/h" % roundi(w.get("sp", 0.0) * 3.6)], ["Cette année", _signe(v.gain), _coul(v.gain)], ["Âge", "%d an%s sur %d" % [age, "s" if age > 1 else "", jeu.li.vie.duree(v)], "ne" if us > 0.9 else ""]]), P.jauge("Usure", us, P.VE if us < 0.6 else P.JA if us < 0.9 else P.R)]
+	var L := [P.kv(chg + [["Modèle", f.n + (" et %d voitures" % (v.cons.size() - 1) if v.has("cons") and v.cons.size() > 1 else "")], ["À bord", "%d sur %d" % [int(v.q), int(jeu.li.cap_de(v))]], ["Vitesse", "%d km/h" % roundi(w.get("sp", 0.0) * 3.6)], ["Cette année", _signe(v.gain), _coul(v.gain)], ["Âge", "%d an%s sur %d" % [age, "s" if age > 1 else "", jeu.li.vie.duree(v)], "ne" if us > 0.9 else "", func(): return Raisons.usure(jeu.li, v)]]), P.jauge("Usure", us, P.VE if us < 0.6 else P.JA if us < 0.9 else P.R)]
 	L.append(P.rangee([P.bouton("Lâcher" if jeu.outils.suivi == int(v.id) else "Suivre", func():
 		jeu.outils.suivi = -1 if jeu.outils.suivi == int(v.id) else int(v.id)
 		if jeu.outils.suivi >= 0: jeu.dist = minf(jeu.dist, 160.0)
@@ -271,7 +272,7 @@ func fiche_arret() -> void:
 		return
 	jeu.li.habitants()
 	var m: Dictionary = jeu.li.mob.get(int(a.id), {})
-	var L := [P.kv([["Voyageurs en attente", P.nb(a.pax)], ["Habitants à pied", P.nb(m.get("pop", 0.0))], ["Lieux utiles", "%d %%" % roundi(m.get("A", 0.0) * 100)]])]
+	var L := [P.kv([["Voyageurs en attente", P.nb(a.pax), "", func(): return Raisons.attente(jeu.li, a)], ["Habitants à pied", P.nb(m.get("pop", 0.0)), "", func(): return Raisons.a_pied(jeu.li, a)], ["Lieux utiles", "%d %%" % roundi(m.get("A", 0.0) * 100), "", func(): return Raisons.trajets(jeu.li, a)]])]
 	for l in jeu.partie.g.lignes:
 		if a.id in l.arrets: L.append(P.garnir(P.nu(func(): ligne = l; ouvrir("fiche_ligne"), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color("efe6cf"), 9)), P.rangee([_pastille(l), P.large(P.texte(_bouts(l), 12.5, 1, P.T, true))], 9)))
 	if L.size() == 1: L.append(P.note("Aucune ligne ne passe ici."))
@@ -339,7 +340,7 @@ func fiche_ville() -> void:
 	var A: Array = li.tous().filter(func(a): return Vector2(a.x - v.x, a.z - v.z).length() < v.Rs * 1.4 + (260.0 if a.has("gare") else 60.0))
 	var LL: Array = g.lignes.filter(func(l): return A.any(func(a): return a.id in l.arrets))
 	var h := habitants_de(ville)
-	var L := [P.kv([["Habitants", P.nb(h)], ["Arrêts et gares", str(A.size())], ["Lignes", str(LL.size())]]), P.jauge("Desservis à pied", clampf(li.couv[ville], 0, 1), P.VE)]
+	var L := [P.kv([["Habitants", P.nb(h), "", func(): return Raisons.ville(li, ville, h)], ["Arrêts et gares", str(A.size())], ["Lignes", str(LL.size())]]), P.jauge("Desservis à pied", clampf(li.couv[ville], 0, 1), P.VE)]
 	if A.size():
 		var rp: float = li.ges.rep(ville)
 		L.append(P.jauge("Réputation", rp / 100.0, P.VE if rp >= 50.0 else P.R))
