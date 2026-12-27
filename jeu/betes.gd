@@ -3,6 +3,7 @@ extends Node3D
 ## Un troupeau n'existe que pres de la camera ; il est toujours au meme endroit, et les vaches rentrent a l'etable l'hiver.
 var li: Node3D
 var jeu: Node3D
+var pa: Node
 const Trait := preload("res://gares.gd").Trait
 const CASE := 256.0
 const LOIN := 900.0
