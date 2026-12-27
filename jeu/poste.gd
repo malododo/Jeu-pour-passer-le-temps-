@@ -65,11 +65,15 @@ func monter(x: Dictionary) -> void:
 	jeu.mode = "poste"
 	jeu.vue_int = true
 	visible = true
+	_rubans(false)
 	var W := w()
 	if W.get("etat", "") == "route": _partir(W); lev = 1 if W.sp > 1.0 else 0
 	else: W.t = minf(W.get("t", 0.0), 3.0)
 	dire(v.nom, "Tu as les commandes. Pousse la manette pour avancer, tire-la pour freiner." if W.get("etat", "") == "route" else "Touche « Partir », puis pousse la manette vers le haut.", 6.0)
+## les traits de couleur des lignes servent a la carte : aux commandes, on voit la vraie rue
+func _rubans(o: bool) -> void: for t in jeu.li.traces.values(): if is_instance_valid(t): t.visible = o
 func quitter() -> void:
+	_rubans(true)
 	var q: Array = jeu.li.position_de(v)
 	v = {}
 	visible = false
@@ -88,7 +92,12 @@ func _partir(W: Dictionary) -> void:
 	tps = 0.0
 	d0 = maxf(1.0, _fin(W) - W.F)
 	# le temps qu'il faudrait a un bon conducteur
-	prevu = d0 / maxf(3.0, _vmax() * (0.72 if fer() else 0.55)) + 14.0
+	prevu = 0.0
+	if fer():
+		for i in range(maxi(0, W.i), W.cum.size() - 1):
+			if W.cum[i] > W.F - 1.0: prevu += (W.cum[i + 1] - W.cum[i]) / maxf(4.0, minf(minf(_vmax(), W.vl), W.vm[i]))
+		prevu = prevu * 1.12 + 2.0 * minf(_vmax(), sqrt(d0 * 0.4)) / 0.8
+	else: prevu = d0 / maxf(3.0, minf(_vmax(), 11.5) * 0.62) + 16.0
 func _fin(W: Dictionary) -> float: return W.fin if fer() else W.cum[W.cum.size() - 1]
 
 ## la marche : appelee a la place de la conduite automatique
@@ -202,6 +211,9 @@ func portes() -> void:
 
 ## --- la vue ---
 func _pos(d: float) -> Vector3: return jeu.li.rail.point_a(w(), d)
+## derriere le pare-brise ; sur une voiture a chevaux, le siege du cocher est derriere l'attelage
+func _attelage() -> bool: return not fer() and String(f().get("id", "")) in ["omni", "omnimp", "char", "diligence", "tramch"]
+func _nez(lg: float) -> float: return lg * 0.10 if _attelage() else lg * 0.5 - 0.35
 func camera(dt: float) -> void:
 	var W := w()
 	var cam: Camera3D = jeu.cam
@@ -212,7 +224,6 @@ func camera(dt: float) -> void:
 	var p: Vector3; var av: Vector3
 	if W.has("p"):
 		var F: float = W.F
-		var nez := F if fer() else F + lg * 0.5
 		if fer():
 			var a := _pos(F); var b := _pos(maxf(0.0, F - minf(lg, maxf(F, 1.0))))
 			av = (a - b).normalized() if a.distance_to(b) > 0.5 else av_l
@@ -220,12 +231,12 @@ func camera(dt: float) -> void:
 		else:
 			var q: Array = jeu.li.position_de(v)
 			av = W.get("av", q[1]) if q.size() else av_l
-			p = q[0] + av * (lg * 0.5 - 0.35)
-		nez = nez
+			p = q[0] + av * _nez(lg)
 	else:
 		var q: Array = jeu.li.position_de(v)
 		if q.is_empty(): return
-		p = q[0]; av = q[1]
+		av = q[1]
+		p = q[0] + av * (_nez(lg) if not fer() else 0.0)
 	if av_l == Vector3.ZERO: av_l = av
 	av_l = av_l.lerp(av, 1.0 - exp(-8.0 * dt)).normalized()
 	var cote := av_l.cross(Vector3.UP).normalized()
@@ -235,14 +246,15 @@ func camera(dt: float) -> void:
 	cam.fov = lerpf(cam.fov, 60.0 + clampf(vitesse() / 60.0, 0.0, 1.0) * 10.0, 1.0 - exp(-3.0 * dt))
 	if not dehors:
 		# place du conducteur : dans l'abri pour la vapeur, au bout avant pour les autres
-		var h: float = 3.95 if _vapeur() else 2.75 if fer() else 2.05
+		var h: float = 3.95 if _vapeur() else 2.75 if fer() else 3.1 if _attelage() else 2.05
 		cam.position = p + Vector3(0, h, 0) - cote * (0.0 if _vapeur() or not fer() else 0.45)
 		var r := av_l.rotated(Vector3.UP, tete.x)
 		cam.look_at(cam.position + r * 20.0 + Vector3(0, -1.5 + tete.y * 16.0, 0))
 	else:
 		var m := p - av_l * minf(tot, 40.0) * 0.4 + Vector3(0, 2.2, 0)
-		var D := minf(tot, 34.0) * 0.55 + 13.0
-		var r := (-av_l).rotated(Vector3.UP, 0.42 + tete.x)
+		# un train se regarde de cote ; en ville on reste dans l'axe de la rue, loin des facades
+		var D := minf(tot, 34.0) * 0.55 + (13.0 if fer() else 8.0)
+		var r := (-av_l).rotated(Vector3.UP, (0.42 if fer() else 0.0) + tete.x)
 		var o := m + r * D + Vector3(0, D * (0.34 + tete.y), 0)
 		o.y = maxf(o.y, jeu.hauteur(o.x, o.z) + 2.0)
 		cam.position = o

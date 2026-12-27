@@ -784,7 +784,7 @@ func _poste() -> void:
 				if bon and W.get("etat", "") == "route":
 					# un conducteur attentif : il suit la limite et freine a temps
 					var f_: float = W.sp * W.sp / (2.0 * (0.45 if po.fer() else 0.9))
-					po.lev = -2 if po.reste < f_ + (3.0 if po.fer() else 1.5) else -1 if W.sp > po.lim * 0.98 or po.suiv.size() and po.suiv[1] < 200.0 and W.sp > po.suiv[0] else 3 if W.sp < po.lim * 0.9 else 1
+					po.lev = -2 if po.suiv.size() and (W.sp * W.sp - po.suiv[0] * po.suiv[0]) / 1.5 > po.suiv[1] - 20.0 and W.sp > po.suiv[0] else -2 if po.reste < f_ + (3.0 if po.fer() else 1.5) else -1 if W.sp > po.lim * 0.98 or po.suiv.size() and (W.sp * W.sp - po.suiv[0] * po.suiv[0]) / 1.1 > po.suiv[1] - 40.0 and W.sp > po.suiv[0] else 3 if W.sp < po.lim * 0.9 else 1
 					if po.reste < 2.5 and W.sp < 0.6: po.lev = -3
 					elif W.sp < 1.2 and po.reste > 2.5: po.lev = 1
 				if po.fer(): li.rail.avancer(v, 0.05)
