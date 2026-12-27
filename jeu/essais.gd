@@ -2875,6 +2875,24 @@ func _ponts9() -> void:
 			if d >= 0 and (v <= 1.6 or i == p.size() - 1):
 				if lg > 8.0: L.append([lg, h, p[(d + i) / 2], (p[i] - p[d]).normalized(), p[d], p[i]])
 				d = -1
+	# les betes : un troupeau par espece rencontree autour de dix villes
+	var vus := {}
+	for nom in ["Caen", "Rouen", "Dijon", "Besançon", "Grenoble", "Arles", "Orléans", "Chartres", "Digne-les-Bains", "Reims", "Annecy", "Avignon"]:
+		var iv := _iv(nom)
+		if iv < 0: continue
+		var v: Dictionary = li.villes[iv]
+		jeu.voir(v.x + v.Rs * 1.6 + 300.0, v.z + 260.0, 160.0)
+		for i in 90: await get_tree().process_frame
+		for k in li.bet.T:
+			var h = li.bet.T[k]
+			if h == null: continue
+			var cle: String = "%s" % li.bet.modeles.find_key(h.mm.mesh)
+			if vus.has(cle): continue
+			vus[cle] = h.L.size()
+			var b: Dictionary = h.L[0]
+			var o := Vector3(b.x, li.rail.haut(b.x, b.z), b.z)
+			await _cadrer("b9-" + cle, o + Vector3(7.0, 3.2, 6.0), o + Vector3(0, 0.8, 0), 60)
+	print("BETES9 ", vus)
 	print("PONTS9 ", L.size(), " ponts, longs de ", L.map(func(q): return q[0]).min(), " a ", L.map(func(q): return q[0]).max())
 	L.sort_custom(func(a, b): return a[0] > b[0])
 	var choix := []

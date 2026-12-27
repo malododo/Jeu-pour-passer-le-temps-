@@ -27,6 +27,7 @@ var dep: Node3D
 var rou: Node3D
 var vol: Node3D
 var cab: Node3D
+var bet: Node3D
 var flu: Node
 var ges: Node
 var chx: Node
@@ -140,6 +141,8 @@ func _ready() -> void:
 	vol.set_script(load("res://vols.gd"))
 	cab = Node3D.new()
 	cab.set_script(load("res://cables.gd"))
+	bet = Node3D.new()
+	bet.set_script(load("res://betes.gd"))
 	arr = Arrets.new()
 	arr.jeu = jeu
 	arr.li = self
@@ -177,7 +180,7 @@ func _ready() -> void:
 	add_child(signaux)
 	tra = Node3D.new()
 	tra.set_script(load("res://travaux.gd"))
-	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
+	for n in [dep, rou, car, vol, cab, bet, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -666,6 +669,7 @@ func reprendre() -> void:
 	for v in pa.g.vehicules: if not v.has("cons"): vif[v.id] = {"etat": "quai", "t": 1.0 + hasard.randf() * 6.0, "sp": 0.0, "F": 0.0}
 	vol.vider()
 	for k in cab.fixe.size(): cab._vider(k)
+	bet.vider()
 	rail.reprendre()
 	dep.reprendre()
 	for g in pa.g.gares: rou.acces(g)
