@@ -810,7 +810,7 @@ func reglages() -> void:
 	var L := []
 	match onglet_re:
 		"im": L = [re.call("Images par seconde", "60 : plus frais. Plus : selon ton écran, chauffe davantage", "images", [[60, "60"], [90, "90"], [120, "120"]], 60), re.call("Traits du dessin", "Le contour noir autour des formes", "traits", ON, true), re.call("Compteur", "Images par seconde, chaleur et blocages, affichés à l’écran", "cpt", ON, true), re.call("Jour et nuit", "La lumière change au fil de la journée", "jour", ON, true), re.call("Météo", "Pluie, neige, orages et brouillard à l’écran", "meteo", ON, true), re.call("Zones de desserte", "Force de la couleur sur le sol", "zone", [["leg", "Légère"], ["nor", "Normale"], ["for", "Forte"]], "nor"), re.call("Noms sur la carte", "Villes, arrêts et gares", "noms", ON, true)]
-		"cm": L = [re.call("Aide à la conduite", "Facile garde la voie et freine avant les virages. Réaliste n’aide pas", "aide", [["facile", "Facile"], ["normal", "Normal"], ["realiste", "Réaliste"]], "normal"), re.call("Rétroviseurs", "Ils montrent la rue derrière, assis dans l’auto", "retro", ON, true), re.call("Volant", "Sous le pouce : il vient là où tu touches. Fixe : glisse de côté", "volant", [["pouce", "Sous le pouce"], ["fixe", "Fixe"]], "pouce"), re.call("Sensibilité du volant", "Plus vif, il tourne avec un petit geste", "sens", [[0.75, "Doux"], [1.0, "Normal"], [1.35, "Vif"]], 1.0), re.call("Tête du conducteur", "Elle tourne vers les virages, assis dans l’auto", "tete", ON, true), re.call("Vibrations", "Petit retour quand tu touches un bouton", "vibre", ON, true), re.call("Taille de l’interface", "Barres, boutons et cadres", "taille", [[0, "Normale"], [1, "Grande"], [2, "Très grande"]], 0)]
+		"cm": L = [re.call("Aide à la conduite", "Facile garde la voie et freine avant les virages. Réaliste n’aide pas", "aide", [["facile", "Facile"], ["normal", "Normal"], ["realiste", "Réaliste"]], "normal"), re.call("Rétroviseurs", "Ils montrent la rue derrière, assis dans l’auto", "retro", ON, true), re.call("Volant", "Sous le pouce : il vient là où tu touches. Fixe : glisse de côté", "volant", [["pouce", "Sous le pouce"], ["fixe", "Fixe"]], "pouce"), re.call("Sensibilité du volant", "Plus vif, il tourne avec un petit geste", "sens", [[0.75, "Doux"], [1.0, "Normal"], [1.35, "Vif"]], 1.0), re.call("Tête du conducteur", "Elle tourne vers les virages, assis dans l’auto", "tete", ON, true), re.call("Vibrations", "Petit retour quand tu touches un bouton", "vibre", ON, true), re.call("Taille de l’interface", "Barres, boutons et cadres", "taille", [[0, "Normale"], [1, "Grande"], [2, "Très grande"]], 0), P.rangee([P.bouton("Revoir la prise en main", func(): tuto(), 2), P.bouton("Mode photo", func(): cadre.fermer(); jeu.photo_libre(), 2, not jeu.partie.en_jeu)])]
 		"so": L = [re.call("Sons du jeu", "Boutons, primes et alertes", "son", ON, true), re.call("Ambiance", "Oiseaux, vagues, ville et gares", "amb", ON, true), re.call("Moteur et vent", "Au volant : moteur, pneus et vent", "moteur", ON, true), re.call("Véhicules", "Sifflets, trams et TGV", "sveh", ON, true)]
 		"cf": L = [re.call("Couleurs pour daltoniens", "Des lignes faciles à distinguer", "dalt", ON, false), re.call("Économie de batterie", "Trente images par seconde", "eco", ON, false)]
 		"pa":
@@ -962,6 +962,24 @@ func scenarios() -> void:
 	var im := {"nice": "v_pacific", "tende": "v_v230", "bains": "l_paq1", "metro": "b_met1", "vesubie": "b_tram"}
 	for q in his.SCEN + [his.du_jour()]: L.append(P.rang(P.vignette(im.get(q[0], "l_tour")), q[1], q[6], true, func(): jeu.commencer({"comp": "libre", "nom": "Compagnie du Grand Départ", "couleur": "#e0552b", "mode": "scenario", "diff": 1, "scen": q}), 44, "%d à %d" % [q[2], q[3]]))
 	cadre.montrer("scenarios", "Scénarios et défi du jour", "", L, {"grand": [560.0, 396.0], "ecart": 12})
+
+## --- prise en main : six images, une seule fois ---
+const LECONS := [["m_negresco", "Déplacer la carte", "Glisse un doigt. Si tu lâches d’un coup sec, la carte continue sur sa lancée."], ["l_tour", "Zoomer et tourner", "Écarte deux doigts pour zoomer, fais-les tourner pour pivoter. Une double tape zoome sur l’endroit touché."], ["m_chateau_fort", "Incliner la vue", "Glisse deux doigts ensemble vers le haut ou vers le bas. La boussole remet le nord en haut."], ["b_omni", "Ta première ligne", "Construire, puis Liaison express. Touche deux villes : le jeu trace la route, pose les arrêts et met un omnibus en service."], ["g_h2riviera", "Tout savoir", "Touche une ville, une gare, une usine ou un véhicule pour ouvrir sa fiche. L’histoire et ta compagnie sont à gauche."], ["a_panhard", "Prendre le volant", "Le bouton rond avec un volant ouvre le garage. Choisis une auto de l’époque et promène-toi où tu veux."]]
+func tuto(i := 0) -> void:
+	var q: Array = LECONS[i]
+	var fin := func():
+		jeu.partie.poser_reglage("tuto", true)
+		cadre.fermer()
+	var po := HBoxContainer.new()
+	po.add_theme_constant_override("separation", 6)
+	for k in LECONS.size():
+		var d := Panel.new()
+		d.custom_minimum_size = Vector2(20 if k == i else 8, 8)
+		d.add_theme_stylebox_override("panel", P.boite(P.R if k == i else Color("d8cdb4"), 4))
+		po.add_child(d)
+	var t := P.colonne([P.texte("Prise en main, %d sur %d" % [i + 1, LECONS.size()], 12.5, 0, P.S), P.texte(q[1], 21, 2, P.T, true), P.texte(q[2], 14, 0, P.T, true), po], 10)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cadre.montrer("tuto", "Bienvenue", "", [P.rangee([P.photo(P.vignette(q[0]), 270, 190, 10.0), P.large(t)], 18), P.rangee([P.bouton("Passer", fin, 2), P.bouton("Suivant" if i < LECONS.size() - 1 else "C’est parti", func(): if i < LECONS.size() - 1: tuto(i + 1) else: fin.call())])], {"grand": [640.0, 306.0], "fixe": true})
 
 func fin_scenario(ok: bool, s: Array) -> void:
 	var L := [P.texte("Scénario réussi" if ok else "Le temps est écoulé", 21, 2), P.texte("%s, en %s." % [s[1], jeu.partie.date()], 14, 0, P.T, true), P.kv([["Voyageurs", P.nb(jeu.partie.g.voyageurs)], ["En caisse", P.eur(jeu.partie.g.argent)]]), P.rangee([P.bouton("Retour à l’accueil", func(): cadre.fermer(); jeu.accueillir(), 2), P.bouton("Continuer ma partie", cadre.fermer)])]

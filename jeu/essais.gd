@@ -107,6 +107,18 @@ func _ecrans() -> void:
 		for i in 5: await get_tree().process_frame
 		await photo("ui-garage-%d" % q)
 		jeu.cadre.fermer()
+	for q in [0, 5]:
+		jeu.panneaux.tuto(q)
+		for i in 5: await get_tree().process_frame
+		await photo("ui-tuto-%d" % q)
+		jeu.cadre.fermer()
+	jeu.photo_libre()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-photo-libre")
+	jeu.libre.free()
+	jeu.libre = null
+	jeu.ui.visible = true
+	jeu.barre.visible = true
 	g_().mois = 0
 	jeu.temps.set_process(true)
 	# le ciel : matin, soir, nuit, pluie, neige

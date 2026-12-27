@@ -241,12 +241,12 @@ func postale() -> void:
 	cadre().montrer("postale", "Carte postale", t.nom, [vue, P.rangee([P.bouton("Fermer", cadre().fermer, 2), P.bouton("Enregistrer", _garder.bind(nom))])], {"grand": [430.0, 366.0], "ecart": 8})
 	jeu.panneaux.actuel = "postale_vue"
 
-func _garder(nom: String) -> void:
+func _garder(nom: String, quoi := "Carte postale rangée") -> void:
 	for d in [OS.get_system_dir(OS.SYSTEM_DIR_PICTURES), OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)]:
 		if d == "": continue
 		DirAccess.make_dir_recursive_absolute(d + "/Grand Départ")
 		if derniere.save_jpg(d + "/Grand Départ/" + nom, 0.92) == OK:
-			jeu.dire("Carte postale rangée dans tes images", "bon")
+			jeu.dire(quoi + " dans tes images", "bon")
 			return
 	derniere.save_jpg("user://" + nom, 0.92)
 	jeu.dire("Fais une capture d’écran : le téléphone refuse l’enregistrement", "mal")

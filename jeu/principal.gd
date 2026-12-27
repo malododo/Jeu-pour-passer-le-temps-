@@ -219,6 +219,9 @@ func commencer(o: Dictionary) -> void:
 	_entrer()
 	for v in monde.infos.villes: if v[0] == "Paris": voir(v[1], v[2], 650.0)
 	lacet = 0.5
+	if not partie.reglage("tuto", false) and not "--photos" in OS.get_cmdline_user_args():
+		panneaux.tuto()
+		await cadre.ferme
 	if o.mode == "histoire": panneaux.chapitre(0)
 	else: barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
 
@@ -235,6 +238,34 @@ func voir(x: float, z: float, d: float) -> void:
 	vol = []
 	cible = Vector3(x, hauteur(x, z), z)
 	dist = d
+
+## mode photo : plus rien devant le decor, juste deux boutons discrets
+var libre: Control
+func photo_libre() -> void:
+	if libre: return
+	var ui_: Array = interface_visible()
+	var v_: float = partie.vitesse
+	for c in ui_: c.visible = false
+	libre = PanelContainer.new()
+	libre.add_theme_stylebox_override("panel", P_SON.boite(Color(P_SON.V, 0.86), 14, P_SON.N, 2, 4, [8, 6, 8, 6]))
+	var fin := func():
+		for c in ui_: c.visible = true
+		libre.queue_free()
+		libre = null
+		barre.maj()
+	libre.add_child(P_SON.rangee([P_SON.bouton("Fermer", fin, 2), P_SON.bouton("Prendre la photo", func():
+		libre.visible = false
+		for k in 2: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		li.car.derniere = get_viewport().get_texture().get_image()
+		li.car.derniere.convert(Image.FORMAT_RGB8)
+		var h := Time.get_datetime_dict_from_system()
+		li.car._garder("Grand Depart %02d-%02d %02dh%02dm%02d.jpg" % [h.day, h.month, h.hour, h.minute, h.second], "Photo rangée")
+		if libre: libre.visible = true)], 8))
+	cadre.get_parent().add_child(libre)
+	libre.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 12)
+	libre.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	libre.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
 ## tout ce qui recouvre la 3D, cache le temps d'une photo
 func interface_visible() -> Array: return [ui, barre, cadre].filter(func(c): return c.visible)
