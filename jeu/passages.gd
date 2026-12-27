@@ -211,7 +211,7 @@ func _process(dt: float) -> void:
 			T.bras.append(A * Transform3D(Basis.from_scale(Vector3(lg, 1, 1)), Vector3.ZERO))
 			T.poids.append(A)
 			if an >= 1935:
-				var x := o + g.u * s * 1.5 + dr * 0.35
+				var x: Vector3 = o + g.u * s * 1.5 + dr * 0.35
 				x.y = maxf(rail.haut(x.x, x.z), g.p.y - 0.25)
 				var X := Transform3D(Basis((g.u * s).cross(Vector3.UP) * -1.0, Vector3.UP, g.u * s), x)
 				T.croix.append(X)
