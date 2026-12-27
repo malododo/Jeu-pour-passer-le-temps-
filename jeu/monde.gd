@@ -93,6 +93,12 @@ func _ready() -> void:
 		var nf := fg.decode_s32(pf + 12)
 		figes[cle(0, fg.decode_s32(pf), fg.decode_s32(pf + 4)) * 2 + fg.decode_s32(pf + 8)] = fg.slice(pf + 16, pf + 20 + nf * 8).to_int32_array()
 		pf += 20 + nf * 8
+	fg = FileAccess.get_file_as_bytes("res://donnees/autos_objets.bin")
+	pf = 0
+	while pf < fg.size():
+		var nf := fg.decode_s32(pf + 12)
+		autos_obj[cle(0, fg.decode_s32(pf), fg.decode_s32(pf + 4))] = fg.slice(pf + 8, pf + 16 + nf * 8).to_int32_array()
+		pf += 16 + nf * 8
 	var m := FileAccess.get_file_as_bytes("res://donnees/monuments.bin").to_float32_array()
 	for k in range(0, m.size(), 17):
 		var t := Transform3D(Vector3(m[k + 1], m[k + 2], m[k + 3]), Vector3(m[k + 5], m[k + 6], m[k + 7]), Vector3(m[k + 9], m[k + 10], m[k + 11]), Vector3(m[k + 13], m[k + 14], m[k + 15]))
@@ -646,6 +652,16 @@ func _lire_deco(k: int, n: int) -> void:
 	var te := _pres_terrain(k)
 	var tx := ((k / 1000) % 1000) * 256.0; var tz := (k % 1000) * 256.0
 	if n >= 4:
+		# autos et bus du decor faits de petits objets : pas avant 1955 (liste calculee par atelier/autos_objets.py)
+		var ao = autos_obj.get(k) if avant55 else null
+		if ao != null and ao[0] == b.size() / 20:
+			var o := PackedByteArray()
+			var der := 0
+			for q in range(2, ao.size(), 2):
+				o.append_array(b.slice(der * 20, ao[q] * 20))
+				der = ao[q] + ao[q + 1]
+			o.append_array(b.slice(der * 20))
+			b = o
 		if te.size():
 			var o := PackedByteArray()
 			for p in range(0, b.size(), 20): if not _dedans(te, b.decode_float(p + 4) + tx, b.decode_float(p + 12) + tz): o.append_array(b.slice(p, p + 20))
@@ -716,6 +732,8 @@ func _lire_deco(k: int, n: int) -> void:
 	verrou.unlock()
 
 ## le decor d'origine montrait deja les usines et les fermes : rien d'autre ne reste sur leur terrain, sinon on voit double
+var autos_obj := {}       # tuile -> [objets en tout, plages, premier, nombre, ...]
+var avant55 := false
 var figes := {}           # tuile et finesse -> [premier triangle, nombre, ...]
 var terrains := []          # [x, z, cos, sin] de chaque industrie
 func liberer_terrains(L: Array) -> void:
@@ -845,7 +863,7 @@ func _poser_deco(r: Array) -> void:
 	var L := []
 	for g in range(1, r[2].size()):
 		var e: Array = r[2][g]
-		if e[0] in parkings and get_parent().partie.en_jeu and get_parent().partie.an() < 1955: continue
+		if e[0] in parkings and avant55: continue
 		var mm := RenderingServer.multimesh_create()
 		RenderingServer.multimesh_allocate_data(mm, e[1], RenderingServer.MULTIMESH_TRANSFORM_3D, false, true)
 		var pr := _garee(e[0], 0) if GAREES.has(e[0]) else _forme(e[0], 0)
@@ -868,6 +886,11 @@ func _oter_deco(q: int) -> void:
 	deco_pret.erase(q)
 
 func decor(cam: Vector3) -> void:
+	var pp: Node = get_parent().partie
+	var av55: bool = pp != null and pp.en_jeu and pp.an() < 1955
+	if av55 != avant55:
+		avant55 = av55
+		for q in deco_pret.keys(): if q % 8 in [2, 4, 5] and deco_pret[q] is Array: _oter_deco(q)
 	verrou.lock()
 	var r = deco_file.pop_front() if deco_file.size() else null
 	verrou.unlock()
