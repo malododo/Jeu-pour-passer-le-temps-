@@ -2302,6 +2302,8 @@ func _examen(nom: String) -> void:
 func _fantomes() -> void:
 	await jeu.admin.nouveau()
 	jeu.partie.sauver()
+	await _limites()
+	jeu.continuer(4)
 	# les fleches vertes du trajet, vues par le conducteur : l'auto est posee sur le trajet, dans le bon sens
 	jeu.partie.aller_an(1950)
 	jeu.partie.g.meteo = "clair"
