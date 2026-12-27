@@ -228,14 +228,32 @@ func foule(v: int) -> float:
 	var mo := int(pa.g.mois) % 12; var an: int = pa.an(); var n: String = li.villes[v].nom
 	if an >= 1936 and mo in [6, 7] and n in PLAGE: return 1.6
 	if an >= 1950 and mo in [11, 0, 1] and n in NEIGE: return 1.5
+	if mo == 8: return 1.2      # la rentree : ecole et travail reprennent partout
 	return 1.0
 ## la Nationale 7 deborde l'ete, a partir des annees 1950
 func nationale() -> bool: return pa.en_jeu and pa.an() >= 1950 and int(pa.g.mois) % 12 in [6, 7]
+
+## un futur modele ne se montre jamais : la gazette dit seulement que quelque chose se prepare
+const RUMEURS := {"route": ["Un atelier garde ses portes closes", "Des mécaniciens travaillent jour et nuit sur un nouveau véhicule de route. Personne n’a le droit d’entrer."],
+	"tram": ["Des essais de nuit sur les rails", "Des riverains ont entendu passer un tramway inconnu, bien après le dernier service."],
+	"metro": ["Du bruit sous la ville", "Des ouvriers parlent d’une rame encore bâchée au fond d’un tunnel."],
+	"eau": ["Une coque sous une bâche", "Au chantier naval, un nouveau bateau attend sa mise à l’eau."]}
+func _rumeur() -> void:
+	var y: int = pa.an() + 1
+	for f in li.fiches.values():
+		if int(f.y) != y or f.has("cg"): continue
+		var g: String = "tram" if String(f.id).begins_with("tram") else String(f.get("m", "route"))
+		var r: Array = RUMEURS.get(g, RUMEURS.route)
+		li.car.une("Rumeur", r[0], r[1])
+		print("RUMEUR ", pa.an(), " ", g)
+		return
 
 func mois() -> void:
 	var mo := int(pa.g.mois) % 12
 	if mo == 5 and pa.an() >= 1936: _vacances(false)
 	elif mo == 10 and pa.an() >= 1950: _vacances(true)
+	elif mo == 7: pa.notifier("Dans un mois, la rentrée : plus de voyageurs partout", "")
+	if mo == 2: _rumeur()
 	for q in L:
 		if medaille(q[0]): continue
 		var x := vit(q)

@@ -12,7 +12,7 @@ const TYPES := {"urb": ["Ligne urbaine", 1.0], "peri": ["Ligne périurbaine", 1.
 var ech_mois := 2.5
 ## prix du billet, regle sur trois joueurs automatiques qui jouent un siecle (essais, suite « joueurs »).
 ## Une partie commencee avant ce reglage garde ses anciens prix.
-var tarif_route := 0.34
+var tarif_route := 0.26
 var tarif_rail := 0.65
 func tarif(train: bool) -> float: return 1.0 if int(pa.g.get("eco", 1)) < 2 else tarif_rail if train else tarif_route
 var jeu: Node3D
