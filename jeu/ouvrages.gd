@@ -2,6 +2,7 @@ extends RefCounted
 ## Les ponts, les tunnels et leurs styles : selon l'annee de construction, la region, la hauteur et la longueur, avec plusieurs variantes.
 ## Un ouvrage garde pour toujours le style de l'annee ou il a ete bati.
 var rail: Node3D
+var force := []            # pour les photos d'essai : [famille, variante]
 
 static func _c(h: String) -> Color: return Color(Color(h).srgb_to_linear(), 1.0)
 ## la pierre de chaque pays : [mur, mur 2, encadrement, encadrement 2, dessous]
@@ -39,6 +40,7 @@ func pont(v: Dictionary, p: PackedVector3Array, i0: int, i1: int, l: float, h: f
 	elif an < 1985: s = "arc" if h > 14.0 and l > 80.0 and t < 0.3 else "poutre"
 	else: s = "haubans" if l > 150.0 and h > 10.0 and t < 0.55 else "poutre"
 	var va := r.randi() % 3
+	if force.size(): s = force[0]; va = force[1]
 	var sp: float = {"pierre": [18.0, 26.0, 13.0][va], "metal": [36.0, 30.0, 48.0][va], "arc": [44.0, 36.0, 54.0][va], "poutre": [32.0, 26.0, 40.0][va], "haubans": 130.0}[s]
 	# les hautes vallees : des arches plus larges, jamais des allumettes
 	if s == "pierre" and h > 22.0: sp = maxf(sp, 20.0)
@@ -298,4 +300,5 @@ func tunnel(v: Dictionary, a: Vector3) -> Dictionary:
 	var va := r.randi() % 3
 	if an >= 1970 or int(v.get("type", 0)) == 2: va = 4 if r.randf() < 0.65 or int(v.get("type", 0)) == 2 else 3
 	elif an >= 1932: va = 3 if r.randf() < 0.55 else 0
+	if force.size(): va = force[1]
 	return {"var": va, "p": pierre(a.x, a.z), "beton": _c(["d8d2c4", "cbc6b9", "e2dccd"][r.randi() % 3])}

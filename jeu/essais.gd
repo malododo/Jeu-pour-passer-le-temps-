@@ -1396,6 +1396,7 @@ func _ready() -> void:
 		match suite:
 			"retoursv8":
 				await _rails8()
+				await _ouvrages8()
 				await _ponts8()
 			"retours":
 				await _libre()
@@ -2648,6 +2649,7 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	jeu.voir(v.x, v.z, 160.0)
 	jeu.set_process(false)
 	jeu.barre.visible = false
+	jeu.cadre.fermer()
 	jeu.cam.position = o
 	jeu.cam.look_at(v)
 	jeu.cam.near = 0.1
@@ -2755,6 +2757,8 @@ func _ponts8() -> void:
 					vus[i] = true
 			if ici >= 2 and k > 200 and not photo_:
 				photo_ = true
+				jeu.cadre.fermer()
+				for z in 3: await get_tree().process_frame
 				await photo("v8-pont-%s" % q[0])
 			if k % 12 == 0: await get_tree().process_frame
 		if not photo_: await photo("v8-pont-%s-vide" % q[0])
@@ -2762,3 +2766,80 @@ func _ponts8() -> void:
 		jeu.barre.visible = true
 		jeu.set_process(true)
 		await get_tree().process_frame
+
+## V8 : chaque famille de ponts et chaque entree de tunnel, au meme endroit
+func _ouvrages8() -> void:
+	var pa: Node = jeu.partie
+	var R: Node = jeu.li.rail
+	for q in [["Grenoble", "Chambéry"], ["Briançon", "Gap"], ["Digne-les-Bains", "Sisteron"]]:
+		if _iv(q[0]) < 0 or _iv(q[1]) < 0: continue
+		var p: Dictionary = R.plan_express(_iv(q[0]), _iv(q[1]), false)
+		if p.get("ok", false) and p.has("voie"): R.construire_express(p)
+	var B := []; var U := []
+	for v in pa.g.voies:
+		var p: PackedVector3Array = R.points(v)
+		var et: PackedByteArray = R._etats(p)
+		var T: Array = R._travees(v, p, et)
+		var vu := {}
+		for i in T.size():
+			if T[i] == null: continue
+			var d: Dictionary = T[i][0]
+			if not vu.has(d): vu[d] = i; B.append([minf(d.l, 260.0) * minf(d.h, 22.0), v, i, d])
+		for i in range(3, p.size() - 4): if et[i] != 2 and et[i + 1] == 2: U.append([v, i])
+	B.sort_custom(func(a, b): return a[0] > b[0])
+	print("OUVRAGES ponts ", B.size(), " tunnels ", U.size(), " styles ", B.map(func(b): return "%s%d" % [b[3].s, b[3]["var"]]))
+	if B.size():
+		var b: Array = B[0]
+		var p: PackedVector3Array = R.points(b[1])
+		var k: int = b[2]; var l := 0.0
+		while k < p.size() - 2 and l < minf(b[3].l * 0.5, 90.0): l += p[k].distance_to(p[k + 1]); k += 1
+		var c: Vector3 = p[k]; var d: Vector3 = (p[k + 1] - p[k - 1]).normalized()
+		var co := Vector3(-d.z, 0, d.x)
+		for s in ["pierre", "metal", "arc", "poutre", "haubans"]:
+			for va in 3:
+				R.ouv.force = [s, va]
+				R._dessiner_voie(b[1])
+				await _cadrer("v8-ouv-%s-%d" % [s, va], c + co * 62.0 + d * 38.0 + Vector3(0, 9.0, 0), c + Vector3(0, -4.0, 0), 16)
+	for q in U.slice(0, 1):
+		var p: PackedVector3Array = R.points(q[0]); var i: int = q[1]
+		var et: PackedByteArray = R._etats(p)
+		var o: Vector3 = R._seuil(p[i], p[i + 1], false)
+		var av := (p[i + 1] - p[i]).normalized()
+		for va in 5:
+			R.ouv.force = ["pierre", va]
+			R._dessiner_voie(q[0])
+			await _cadrer("v8-tun-%d" % va, o - av * 30.0 + Vector3(0, 6.0, 0), o + Vector3(0, 4.0, 0), 16)
+	R.ouv.force = []
+	# une deuxieme voie, sur huit cents metres
+	for v in pa.g.voies.slice(0, 3):
+		var p: Dictionary = R.plan_doubler(v, 200.0, 1000.0)
+		print("DOUBLE ", v.id, " ", p.get("ok", false), " ", p.get("pourquoi", ""), " ", p.get("prix", 0), " maisons ", p.get("maisons", []).size())
+		if not p.get("ok", false): continue
+		R.doubler(v, p)
+		var c: Vector3 = R.points(v)[mini(60, R.points(v).size() - 3)]; var e: Vector3 = R.points(v)[mini(64, R.points(v).size() - 2)]
+		var d := (e - c).normalized()
+		await _cadrer("v8-double-%d" % int(v.id), c - d * 40.0 + Vector3(0, 16, 0), c + d * 20.0, 30)
+	# des trains sur ces voies : jamais deux au meme endroit
+	var l0: Dictionary = pa.g.lignes[0]
+	while R.place_pour(l0) and jeu.li.vehicules_de(l0.id).size() < 6:
+		var t0: Array = jeu.li.vehicules_de(l0.id)
+		if t0.is_empty(): break
+		R.acheter(l0, t0[0].cons.duplicate())
+	print("TRAINS8 places ", R.places(l0))
+	var pres := 0; var arr := 0; var pire := 1e9
+	for k in 9000:
+		for v in pa.g.vehicules: if v.has("cons"): R.avancer(v, 0.25)
+		if k % 8: continue
+		var Q := []
+		for v in pa.g.vehicules:
+			if not v.has("cons") or jeu.li.vif[v.id].get("etat", "") == "depot": continue
+			var w: Dictionary = jeu.li.vif[v.id]
+			for f in range(0, int(w.inf.long), 12): Q.append([v.id, R.point_a(w, w.F - f)])
+		for i in Q.size(): for j in range(i + 1, Q.size()):
+			if Q[i][0] == Q[j][0]: continue
+			var d: float = Q[i][1].distance_to(Q[j][1])
+			pire = minf(pire, d)
+			if d < 3.2: pres += 1
+	for v in pa.g.vehicules: if v.has("cons"): arr += int(v.get("km", 0.0) * 10.0)
+	print("TRAINS8 touches ", pres, " plus pres ", snappedf(pire, 0.1), " m, chemin fait ", arr / 10.0, " km, etats ", pa.g.vehicules.filter(func(v): return v.has("cons")).map(func(v): return jeu.li.vif[v.id].etat + " " + jeu.li.vif[v.id].get("msg", "")))
+	if pres > 0: print("ECHEC deux trains au meme endroit ", pres)

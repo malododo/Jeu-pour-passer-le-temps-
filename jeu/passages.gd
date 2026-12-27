@@ -48,7 +48,10 @@ func _refaire() -> void:
 				g.a = minf(g.a, k - d); g.b = maxf(g.b, k + d)
 			g.v.append([int(v.id), r[5]])
 			g.R.append([r[0], r[2]])
-	for g in P: g.maison = _place_maison(g)
+	for g in P:
+		g.maison = _place_maison(g)
+		g.h = absi(hash([int(g.p.x / 4.0), int(g.p.z / 4.0)]))
+		g.reg = rail.ouv.region(g.p.x, g.p.z)
 
 ## la maisonnette du garde : un coin libre et plat pres de la barriere
 func _place_maison(g: Dictionary):
@@ -111,23 +114,20 @@ func _formes() -> void:
 	f = Hab.Forme.new()
 	f.disque(Vector3(0, 2.02, 0.135), 0.17, _c("ff3b28"))
 	n.feu = _nuee(f)
-	# la maisonnette
+	# la barriere roulante de 1900 : un long portillon de bois blanc qui glisse
 	f = Hab.Forme.new()
-	f.boite(Vector3(0, 1.35, 0), Vector3(4.6, 3.1, 4.0), 0.22, creme)
-	f.boite(Vector3(0, 0.1, 0), Vector3(4.9, 0.7, 4.3), 0.18, beton)
-	for s: float in [-1.0, 1.0]:
-		f.boite(Vector3(0, 3.42, s * 1.12), Vector3(5.3, 0.24, 2.75), 0.11, tuile, Basis(Vector3(1, 0, 0), s * 0.52))
-	for k in 5: f.boite(Vector3(0, 2.95 + k * 0.23, 0), Vector3(4.5, 0.24, 3.4 - k * 0.78), 0.05, creme)
-	f.boite(Vector3(1.35, 4.35, -0.7), Vector3(0.55, 1.3, 0.55), 0.10, creme)
-	f.boite(Vector3(1.35, 5.02, -0.7), Vector3(0.72, 0.2, 0.72), 0.08, tuile)
-	# la facade regarde la route : +x
-	f.boite(Vector3(2.30, 1.25, 0.95), Vector3(0.12, 2.0, 0.95), 0.05, bois)
-	f.boite(Vector3(2.30, 1.65, -0.85), Vector3(0.10, 1.0, 0.95), 0.05, vitre)
-	for z: float in [-1.52, -0.18]: f.boite(Vector3(2.33, 1.65, z), Vector3(0.10, 1.12, 0.36), 0.04, vert)
-	f.boite(Vector3(2.40, 1.06, -0.85), Vector3(0.34, 0.22, 1.2), 0.08, bois)
-	for k in 5: f.boite(Vector3(2.44, 1.24, -1.3 + k * 0.22), Vector3(0.2, 0.2, 0.2), 0.09, rouge if k % 2 else _c("f0b73a"))
-	f.boite(Vector3(2.45, 0.2, 0.95), Vector3(0.8, 0.35, 1.3), 0.1, beton)
-	n.maison = _nuee(f)
+	for y: float in [0.45, 1.25]: f.boite(Vector3(0.5, y, 0), Vector3(1.0, 0.10, 0.08), 0.03, blanc)
+	for i in 5: f.boite(Vector3(0.1 + i * 0.2, 0.85, 0), Vector3(0.018, 0.86, 0.06), 0.008, rouge if i % 2 else blanc)
+	n.roule = _nuee(f)
+	# le treillis qui pend sous le bras
+	f = Hab.Forme.new()
+	for i in 12: f.boite(Vector3(0.06 + i * 0.08, -0.36, 0), Vector3(0.006, 0.66, 0.035), 0.003, blanc)
+	f.boite(Vector3(0.5, -0.68, 0), Vector3(0.96, 0.05, 0.05), 0.02, rouge)
+	n.treillis = _nuee(f)
+	# un bras a larges bandes
+	f = Hab.Forme.new()
+	for i in 4: f.boite(Vector3((i + 0.5) / 4.0, 0, 0), Vector3(0.25, 0.20, 0.09), 0.03, rouge if i % 2 else blanc)
+	n.bras2 = _nuee(f)
 	# les planches entre les rails : un metre de large, tirees sur la chaussee
 	f = Hab.Forme.new()
 	for q in [[-1.62, 1.45], [0.0, 1.16], [1.62, 1.45]]: f.boite(Vector3(q[0], -0.10, 0), Vector3(q[1], 0.24, 1.0), 0.03, _c("8b8378"))
@@ -141,6 +141,55 @@ func _formes() -> void:
 		b.position = Vector3(0, -900, 0)
 		add_child(b)
 		corps.append([b, s.shape])
+
+## la maisonnette du garde, aux couleurs du pays : trois formes, les murs, le toit et les volets changent
+const PAYS := {"nor": ["b9694f", "5b6a7a", "e8e2d2"], "idf": ["d9c08f", "9c5a3f", "5f7f72"], "cha": ["f0dfba", "a9654a", "8a3b34"], "cen": ["efe3cb", "5b6a7a", "6b7f8f"],
+	"rho": ["efc98e", "c96a3e", "3f6b4a"], "alp": ["cfc8ba", "7b7a76", "7a4a2c"], "pro": ["f2c98a", "d0703f", "6f8f9a"], "azu": ["f4c39a", "cf5a32", "3f7a5a"]}
+func _maison(reg: String, va: int) -> MultiMesh:
+	var cle_ := "m%s%d" % [reg, va]
+	if n.has(cle_): return n[cle_]
+	var q: Array = PAYS.get(reg, PAYS.idf)
+	var mur := _c(q[0]); var tuile := _c(q[1]); var vert := _c(q[2]); var bois := _c("7a4a2c"); var vitre := _c("5f93a8"); var beton := _c("d8cfb8"); var clair := _c("f6eedb")
+	var f = Hab.Forme.new()
+	var W: float = [4.6, 4.2, 4.4][va]; var D_: float = [4.0, 5.6, 4.2][va]; var H: float = [2.9, 2.8, 5.0][va]
+	f.boite(Vector3(0, H * 0.5 - 0.1, 0), Vector3(W, H + 0.2, D_), 0.20, mur)
+	f.boite(Vector3(0, 0.1, 0), Vector3(W + 0.3, 0.7, D_ + 0.3), 0.18, beton)
+	# les coins en pierre claire
+	for x: float in [-1.0, 1.0]: for z: float in [-1.0, 1.0]:
+		for k in int(H / 0.62): f.boite(Vector3(x * (W * 0.5 - 0.12), 0.72 + k * 0.62, z * (D_ * 0.5 - 0.12)), Vector3(0.44 if k % 2 else 0.32, 0.5, 0.32 if k % 2 else 0.44), 0.07, clair)
+	var pe: float = 0.78 if reg in ["nor", "cen", "idf"] else 0.42 if reg in ["pro", "azu", "rho"] else 0.60
+	var dem := D_ * 0.5 + 0.35
+	for s: float in [-1.0, 1.0]:
+		f.boite(Vector3(0, H + tan(pe) * dem * 0.5 - 0.12, s * dem * 0.5), Vector3(W + 0.7, 0.24, dem / cos(pe) + 0.1), 0.11, tuile, Basis(Vector3(1, 0, 0), s * pe))
+	var hp := tan(pe) * D_ * 0.5
+	for k in 6: f.boite(Vector3(0, H + (k + 0.5) * hp / 6.0 - 0.12, 0), Vector3(W - 0.1, hp / 6.0 + 0.04, D_ * (1.0 - (k + 0.6) / 6.0)), 0.04, mur)
+	f.boite(Vector3(W * 0.28, H + hp + 0.25, -D_ * 0.18), Vector3(0.55, 1.5, 0.55), 0.10, clair)
+	f.boite(Vector3(W * 0.28, H + hp + 1.02, -D_ * 0.18), Vector3(0.74, 0.2, 0.74), 0.08, tuile)
+	# la facade regarde la route : +x
+	var x0 := W * 0.5
+	f.boite(Vector3(x0, 1.25, D_ * 0.24), Vector3(0.14, 2.05, 1.0), 0.05, bois)
+	f.boite(Vector3(x0 + 0.12, 0.2, D_ * 0.24), Vector3(0.8, 0.35, 1.3), 0.1, beton)
+	for y: float in ([1.65, 3.95] if va == 2 else [1.65]):
+		for z: float in ([-0.22, 0.24] if y > 3.0 else [-0.22]):
+			f.boite(Vector3(x0, y, D_ * z), Vector3(0.12, 1.0, 0.95), 0.05, vitre)
+			for v: float in [-0.67, 0.67]: f.boite(Vector3(x0 + 0.03, y, D_ * z + v), Vector3(0.12, 1.12, 0.36), 0.04, vert)
+			f.boite(Vector3(x0 + 0.1, y - 0.59, D_ * z), Vector3(0.34, 0.22, 1.2), 0.08, bois)
+			for k in 5: f.boite(Vector3(x0 + 0.14, y - 0.41, D_ * z - 0.44 + k * 0.22), Vector3(0.2, 0.2, 0.2), 0.09, _c("d5402b") if k % 2 else _c("f0b73a"))
+	for z: float in [-1.0, 1.0]: f.boite(Vector3(0, 1.65, z * (D_ * 0.5)), Vector3(0.95, 1.0, 0.12), 0.05, vitre)
+	if va == 1:
+		# un auvent sur deux poteaux
+		f.boite(Vector3(x0 + 0.75, 2.55, D_ * 0.2), Vector3(1.8, 0.16, 2.4), 0.07, tuile, Basis(Vector3(0, 0, 1), -0.22))
+		for z: float in [-0.95, 0.95]: f.tube(Vector3(x0 + 1.45, 0.1, D_ * 0.2 + z), Vector3(x0 + 1.45, 2.42, D_ * 0.2 + z), 0.08, 0.08, bois)
+	n[cle_] = _nuee(f)
+	return n[cle_]
+
+## quel genre de barriere, selon l'annee et l'endroit : 0 roulante, 1 bras fin a treillis, 2 bras raye, 3 bras a larges bandes, 4 demi-barriere moderne
+func genre(g: Dictionary, an: int) -> int:
+	var d: int = g.h % 9
+	if an >= 1968 + d: return 4
+	if an < 1912 + d: return 0 if g.h % 5 < 3 else 1
+	if an < 1946 + d: return 1 if g.h % 5 < 3 else 2
+	return 2 if g.h % 2 else 3
 
 ## un train arrive-t-il ? quinze secondes d'avance, et jamais ouvert tant que la queue n'est pas passee
 func _arrive(g: Dictionary) -> bool:
@@ -192,12 +241,13 @@ func _process(dt: float) -> void:
 			g.ferme = _arrive(g) if force == null else force
 			if g.ferme: fermes.append(g)
 	if not visible: return
-	var T := {"bras": [], "pied": [], "poids": [], "croix": [], "feu": [], "maison": [], "planches": []}
+	var T := {"bras": [], "pied": [], "poids": [], "croix": [], "feu": [], "planches": [], "roule": [], "treillis": [], "bras2": []}
 	var cl := fmod(Time.get_ticks_msec() * 0.001, 1.0) < 0.5
 	var mur := []
 	for g in pres:
 		g.bras = move_toward(g.bras, 0.0 if g.ferme else 1.0, dt * 0.45)
 		var co := Vector3(-g.u.z, 0, g.u.x)
+		var ge := genre(g, an)
 		var leve := smoothstep(0.0, 1.0, g.bras) * 1.42
 		for s: float in [1.0, -1.0]:
 			# chaque cote : le pied est a droite de celui qui arrive
@@ -206,10 +256,19 @@ func _process(dt: float) -> void:
 			var o: Vector3 = g.p + g.u * (bord + s * 1.1) + dr * (g.l + 0.75)
 			o.y = maxf(rail.haut(o.x, o.z), g.p.y - 0.25)
 			var B := Basis(-dr, Vector3.UP, (-dr).cross(Vector3.UP))
+			if ge == 0:
+				# le portillon glisse de cote le long des rails
+				var lr: float = g.l * 2.0 + 1.0
+				var gl := (1.0 - smoothstep(0.0, 1.0, 1.0 - g.bras)) * (lr + 0.4)
+				T.roule.append(Transform3D(B, o + dr * gl) * Transform3D(Basis.from_scale(Vector3(lr, 1, 1)), Vector3.ZERO))
+				if g.bras < 0.5: mur.append([o - dr * lr * 0.5 + Vector3(0, 1.0, 0), B, lr])
+				continue
 			T.pied.append(Transform3D(B, o))
 			var A := Transform3D(B * Basis(Vector3(0, 0, 1), leve), o + Vector3(0, 1.05, 0))
-			var lg: float = g.l + 0.55 if an >= 1970 else g.l * 2.0 + 1.1
-			T.bras.append(A * Transform3D(Basis.from_scale(Vector3(lg, 1, 1)), Vector3.ZERO))
+			var lg: float = g.l + 0.55 if ge == 4 else g.l * 2.0 + 1.1
+			var E := A * Transform3D(Basis.from_scale(Vector3(lg, 1, 1)), Vector3.ZERO)
+			(T.bras if ge < 3 else T.bras2).append(E)
+			if ge == 1: T.treillis.append(E)
 			T.poids.append(A)
 			if an >= 1935:
 				var x: Vector3 = o + g.u * s * 1.5 + dr * 0.35
@@ -218,12 +277,18 @@ func _process(dt: float) -> void:
 				T.croix.append(X)
 				if g.ferme and cl: T.feu.append(X)
 			if g.bras < 0.5: mur.append([o - dr * lg * 0.5 + Vector3(0, 1.0, 0), B, lg])
-		if g.maison != null and an < 1972: T.maison.append(g.maison)
+		# apres l'automatique, la maisonnette reste : quelqu'un y habite
+		if g.maison != null:
+			var cm := "m%s%d" % [g.reg, g.h % 3]
+			_maison(g.reg, g.h % 3)
+			if not T.has(cm): T[cm] = []
+			T[cm].append(g.maison)
 		for r in g.R:
 			var t: Vector3 = r[1]
 			# les planches suivent les rails, sur toute la largeur de la rue
 			var B2 := Basis(Vector3(t.z, 0, -t.x), Vector3.UP, t * ((g.l * 2.0 + 0.9) / g.si))
 			T.planches.append(Transform3D(B2, r[0] + Vector3(0, 0.04, 0)))
+	for z in n: if not T.has(z): n[z].visible_instance_count = 0
 	for z in T:
 		var m: MultiMesh = n[z]
 		if m.instance_count < T[z].size(): m.instance_count = T[z].size() + 16

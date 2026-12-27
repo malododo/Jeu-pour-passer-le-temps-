@@ -364,6 +364,17 @@ func _rayon(L: PackedVector2Array) -> float:
 		if t > 0.01: r = minf(r, L[i].distance_to(L[i - 2]) / t)
 	return r
 
+## le virage le plus serre, sortie de gare comprise : la voie arrive des quais tout droit
+func _rayon_gare(L: PackedVector2Array, ha: Vector2, hb: Vector2) -> float:
+	var o := PackedVector2Array([L[0] - ha * PAS * 2.0, L[0] - ha * PAS])
+	o.append_array(L)
+	o.append(L[-1] - hb * PAS); o.append(L[-1] - hb * PAS * 2.0)
+	return _rayon(o)
+## combien de points tombent sur un monument ou une gare : les maisons, elles, se rachetent
+func _durs(L: PackedVector2Array) -> int:
+	var n := 0
+	for i in range(1, L.size() - 1): if drap(L[i].x, L[i].y) & 1 and maison_en(L[i].x, L[i].y).is_empty(): n += 1
+	return n
 func _relacher(L: PackedVector2Array, i0: int, i1: int, fois: int) -> PackedVector2Array:
 	for it in fois:
 		var N := L.duplicate()
@@ -426,6 +437,7 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 	V.reverse()
 	L.append_array(V)
 	L.append(Vector2(b0.x, b0.z))
+	var ha := axe(A) * ca; var hb := axe(B) * cb
 	var brut := L
 	L = _assouplir(brut, 0)
 	var mur := 0
@@ -443,13 +455,9 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		if mur3 <= maxi(1, mur0) and _rayon(L3) > _rayon(L) * 0.8 and not _sur(A, B, L3): L = L3
 	if L.size() >= 12:
 		var L4 := _arrondir(_sortie(L.duplicate(), axe(A) * ca, axe(B) * cb))
-		var m0 := 0; var m4 := 0
-		for i in range(1, L.size() - 1): m0 += drap(L[i].x, L[i].y) & 1; m4 += drap(L4[i].x, L4[i].y) & 1
-		if m4 <= maxi(1, m0) and _rayon(L4) > 25.0 and (_sur(A, B, L) or not _sur(A, B, L4)): L = L4
+		if _durs(L4) <= maxi(1, _durs(L)) and _rayon_gare(L4, ha, hb) > 25.0 and (_sur(A, B, L) or not _sur(A, B, L4)): L = L4
 	var L5 := _ecarter(L)
-	var m5 := 0; var m1 := 0
-	for i in range(1, L.size() - 1): m1 += drap(L[i].x, L[i].y) & 1; m5 += drap(L5[i].x, L5[i].y) & 1
-	if m5 <= maxi(1, m1) and _rayon(L5) > 25.0: L = L5
+	if _durs(L5) <= maxi(1, _durs(L)) and _rayon_gare(L5, ha, hb) > minf(30.0, _rayon_gare(L, ha, hb)): L = L5
 	var n := L.size()
 	if n < 12: return {"ok": false, "pourquoi": "Les deux gares sont trop proches"}
 	if _sur(A, B, L): return {"ok": false, "pourquoi": "La voie repasserait par-dessus la gare"}
@@ -470,7 +478,7 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 	var ma := maisons_sous(Array(_doux(o)).slice(2, -2))
 	if ma[1]: return {"ok": false, "pourquoi": "Un monument ou une gare bloque le passage"}
 	for z in ma[0]: prix += z.prix
-	rm = _rayon(L)
+	rm = _rayon_gare(L, ha, hb)
 	if rm < 25.0: return {"ok": false, "pourquoi": "Le virage serait trop serré pour un train"}
 	return {"ok": true, "pourquoi": "", "pts": o, "prix": roundf(prix / 100.0) * 100.0, "pont": pont, "tunnel": tun, "rayon": rm, "ca": ca, "cb": cb, "ea": ea, "eb": eb, "type": type, "long": n * PAS, "croise": _croisements(o), "maisons": ma[0]}
 
@@ -661,7 +669,7 @@ const ENFONCE := 0.27
 func _caler(L: PackedVector2Array, y: PackedFloat32Array) -> void:
 	if not li.re.pret: return
 	var n := L.size()
-	for i in range(4, n - 5):
+	for tour in 3: for i in range(4, n - 5):
 		for q in li.re.croiser(L[i], L[i + 1]):
 			if li.re.rang(q[0]) == 3: continue
 			var h: float = lerpf(y[i], y[i + 1], q[3])
@@ -1436,7 +1444,9 @@ func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray, v :=
 	var cu := _cumul(p) if plus.size() else PackedFloat32Array()
 	for i in p.size() - 1:
 		var x: int = maxi(et[i], et[i + 1]); var y: int = mini(et[i], et[i + 1])
-		if x == 0 or y == 2: continue
+		if y == 2: continue
+		# a peine plus bas que l'herbe : on ouvre la terre aussi, sinon elle recouvre les rails
+		if x == 0 and maxf(haut(p[i].x, p[i].z) - p[i].y, haut(p[i + 1].x, p[i + 1].z) - p[i + 1].y) < -0.35: continue
 		if drap(p[i].x, p[i].z) & 2 or drap(p[i + 1].x, p[i + 1].z) & 2: continue
 		var a := p[i]; var b := p[i + 1]
 		if x == 2:
@@ -1550,6 +1560,15 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 				for s: float in [-1.0, 1.0]:
 					# le talus descend jusqu'au vrai sol, de chaque cote
 					var ua := m.large(2.6 * s, m.ea); var ub := m.large(2.6 * s, m.eb)
+					var za := _haut_cote(a, ta, ua + 2.1 * s); var zb := _haut_cote(b, tb, ub + 2.1 * s)
+					if za > a.y - 0.45 or zb > b.y - 0.45:
+						# un creux dans l'herbe : la pente remonte jusqu'au vrai sol
+						var A2 := a + ta * ua + Vector3(0, -0.62, 0); var B2 := b + tb * ub + Vector3(0, -0.62, 0)
+						var c2 := a + ta * (ua + 2.1 * s); var d2 := b + tb * (ub + 2.1 * s)
+						c2.y = za + 0.05; d2.y = zb + 0.05
+						if s < 0: m.quad(c2, d2, B2, A2, herbe)
+						else: m.quad(A2, B2, d2, c2, herbe)
+						continue
 					var ga := maxf(0.4, maxf(e0, a.y - _haut_cote(a, ta, ua + 3.0 * s))) + 1.6; var gb := maxf(0.4, maxf(e1, b.y - _haut_cote(b, tb, ub + 3.0 * s))) + 1.6
 					var A := a + ta * ua + Vector3(0, -0.62, 0); var B := b + tb * ub + Vector3(0, -0.62, 0)
 					var c := a + ta * (ua + ga * 1.25 * s) + Vector3(0, -ga, 0); var d := b + tb * (ub + gb * 1.25 * s) + Vector3(0, -gb, 0)
