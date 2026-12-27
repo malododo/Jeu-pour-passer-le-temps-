@@ -20,5 +20,5 @@ for k,*_ in M:
         g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);s=(g*N[I].sum(1)).sum(1)>0;I[s]=I[s][:,[0,2,1]];r=(np.round(P*512)/512).astype('<f4').tobytes()+oct(N).tobytes()+np.round(np.clip(C,0,1)*255).astype('u1').tobytes()+I.astype('<u2').tobytes();z=zlib.compress(r,9);e.append([o,len(z),len(r),n,m,*[round(float(v),3) for v in P.min(0)],*[round(float(v),3) for v in P.max(0)]]);B.append(z);o+=len(z);tt[q].append(m//3)
     T[k]=e
 open(O+'/vehicules.mp4','wb').write(b''.join(B))
-json.dump({'formes':T,**{k:j[k] for k in('rveh','veh','cargo','diff','indt','industries','marques')},'villes':j['villes'],'quais':J[-1].get('quais',[]),'ind':J[-1].get('ind',[]),'autos':J[-1].get('autos',[])},open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'))
+json.dump({'formes':T,**{k:j[k] for k in('rveh','veh','cargo','diff','indt','industries','marques')},'villes':j['villes'],'quais':J[-1].get('quais',[]),'aeros':J[-1].get('aeros',[]),'ind':J[-1].get('ind',[]),'autos':J[-1].get('autos',[])},open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'))
 print('vehicules',len(M),'tri',np.mean(tt[0]),'->',np.mean(tt[1]),'max',max(tt[0]),max(tt[1]),o/1e6,'Mo')

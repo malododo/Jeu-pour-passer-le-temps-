@@ -123,6 +123,68 @@ func valeur_joueur() -> float:
 	return roundf(v)
 func prix(R: Dictionary) -> float: return roundf(maxf(200000.0, valeur(R) * 1.3) / 1000.0) * 1000.0
 
+## tous les dix-huit mois, une rivale propose de vendre une ligne ou d'en racheter une qui te coute
+func proposer() -> void:
+	var o: Dictionary = pa.g.get("offre", {})
+	if o.size() and int(pa.g.mois) >= int(o.fin): pa.g.offre = {}
+	if int(pa.g.mois) % 18 != 7 or pa.an() >= 1938 or pa.g.get("offre", {}).size(): return
+	var V: Array = d().liste.filter(func(R): return R.vivant)
+	if V.is_empty(): return
+	var R: Dictionary = V[(int(pa.g.mois) / 18) % V.size()]
+	var P_: Array = pa.g.lignes.filter(func(l): return l.get("mode", "route") == "route" and l.gain + l.gain_avant < 0.0 and li.vehicules_de(l.id).size())
+	P_.sort_custom(func(a, b): return a.gain < b.gain)
+	if P_.size():
+		var l: Dictionary = P_[0]
+		pa.g.offre = {"k": "vend", "l": l.id, "r": R.id, "p": 20000.0 + li.vehicules_de(l.id).size() * 12000.0, "fin": int(pa.g.mois) + 12}
+		pa.notifier("%s propose de te racheter %s pour %s (Compagnie, Concurrence)" % [R.nom, l.nom, P.eur(pa.g.offre.p)])
+		return
+	var Q: Array = d().lignes.filter(func(l): return l.own == R.id)
+	if Q.is_empty(): return
+	var l: Dictionary = Q[int(pa.g.mois) % Q.size()]
+	pa.g.offre = {"k": "achete", "l": l.id, "r": R.id, "p": 30000.0 + l.arrets.size() * 9000.0, "fin": int(pa.g.mois) + 12}
+	pa.notifier("%s veut vendre %s pour %s (Compagnie, Concurrence)" % [R.nom, l.nom, P.eur(pa.g.offre.p)])
+func ligne_offre() -> Dictionary:
+	var o: Dictionary = pa.g.get("offre", {})
+	if o.is_empty(): return {}
+	for l in (pa.g.lignes if o.k == "vend" else d().lignes): if l.id == o.l: return l
+	return {}
+func accepter() -> bool:
+	var o: Dictionary = pa.g.get("offre", {})
+	var l := ligne_offre()
+	if l.is_empty(): pa.g.offre = {}; return false
+	if o.k == "vend":
+		li.supprimer_ligne(l)
+		pa.gagner(o.p, "event")
+	else:
+		if pa.g.argent < o.p: return false
+		pa.payer(o.p, "buy")
+		_reprendre_ligne(l)
+		li._maj_arrets()
+		_arrets()
+	pa.g.offre = {}
+	li.ver += 1
+	return true
+func _reprendre_ligne(l: Dictionary) -> void:
+	for a in d().arrets.duplicate():
+		if not a.id in l.arrets: continue
+		if d().lignes.any(func(q): return q.id != l.id and a.id in q.arrets):
+			# un arret partage : le joueur recoit le sien, juste a cote
+			var neuf: Dictionary = a.duplicate()
+			neuf.id = li.nouvel_id()
+			l.arrets = l.arrets.map(func(i): return neuf.id if i == a.id else i)
+			a = neuf
+		else: d().arrets.erase(a)
+		pa.g.arrets.append({"id": a.id, "nom": li._nom(a.x, a.z), "e": a.e, "s": a.s, "x": a.x, "y": a.y, "z": a.z, "dx": a.dx, "dz": a.dz, "pax": 0.0, "servi": true, "niv": 0})
+	d().lignes.erase(l)
+	var n := {"id": l.id, "nom": l.nom, "couleur": li.COULEURS[pa.g.lignes.size() % li.COULEURS.size()], "arrets": l.arrets, "boucle": false, "mode": "route", "prix": 1.0, "gain": 0.0, "gain_avant": 0.0}
+	pa.g.lignes.append(n)
+	li._tracer(n)
+	for b in d().bus.duplicate():
+		if b.ligne != l.id: continue
+		_oter(b.id)
+		d().bus.erase(b)
+		pa.g.vehicules.append({"id": b.id, "nom": "Bus %d" % (pa.g.vehicules.size() + 1), "ligne": b.ligne, "v": b.v, "couleur": pa.g.couleur, "k": 1, "cur": n.arrets[0], "gain": 0.0, "gain_avant": 0.0, "an": b.an, "q": 0.0, "de": 0, "t0": 0.0})
+
 func racheter(R: Dictionary) -> bool:
 	var p := prix(R)
 	if pa.g.argent < p: return false
@@ -167,6 +229,7 @@ func mois() -> void:
 	if d().is_empty(): return
 	var g: Dictionary = pa.g
 	var mo := int(g.mois)
+	proposer()
 	for R in d().liste:
 		if not R.vivant:
 			if R.retour and mo >= R.retour:

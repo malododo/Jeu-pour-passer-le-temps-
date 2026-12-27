@@ -721,6 +721,15 @@ func compagnie() -> void:
 		_:
 			var riv: Node3D = jeu.li.riv
 			L.append(P.note("Les autres compagnies se partagent les voyageurs des villes que tu dessers. Plus tu as d’arrêts, plus ta part grandit."))
+			var of: Dictionary = g.get("offre", {})
+			var lo: Dictionary = riv.ligne_offre()
+			if of.size() and lo.size():
+				var no := ""
+				for R in riv.d().liste: if R.id == of.r: no = R.nom
+				var ba := P.bouton("Accepter", func(): jeu.dire("Affaire conclue" if riv.accepter() else "Pas assez d’argent", "bon"); compagnie(), 1, of.k != "vend" and g.argent < of.p, 32)
+				var br := P.bouton("Refuser", func(): g.offre = {}; compagnie(), 2, false, 32)
+				for b in [ba, br]: b.size_flags_horizontal = Control.SIZE_SHRINK_END
+				L.append(P.avis(P.rangee([P.large(P.colonne([P.texte("%s veut ta ligne %s" % [no, lo.nom] if of.k == "vend" else "%s vend %s" % [no, lo.nom], 13, 1, P.T, true), P.texte(P.eur(of.p), 12, 0, P.S)], 1)), ba, br], 9)))
 			var T := [[riv.valeur_joueur(), {"nom": g.nom + " (toi)", "couleur": g.couleur, "id": -1}, g.lignes.size(), g.vehicules.size()]]
 			for R in riv.d().get("liste", []): if R.vivant: T.append([riv.valeur(R), R, riv.d().lignes.filter(func(l): return l.own == R.id).size(), riv.d().bus.filter(func(b): return b.own == R.id).size()])
 			T.sort_custom(func(x, y): return x[0] > y[0])

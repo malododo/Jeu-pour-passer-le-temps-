@@ -181,6 +181,29 @@ func _chantier() -> void:
 		jeu.panneaux.ouvrir("fiche_arret")
 		for i in 5: await get_tree().process_frame
 		await photo("ui-gare")
+	# les avions : au parking, au decollage, en vol
+	g_().mois = 78 * 12
+	for q in [["dc3", 1950, 60.0], ["caravelle", 1965, 900.0], ["a300", 1985, 1500.0], ["concorde", 1980, 2500.0], ["biplan", 1925, 700.0]]:
+		g_().mois = (q[1] - 1900) * 12
+		li.vol.vider()
+		var O: Array = li.vol.ouverts()
+		var ap: Dictionary = O.filter(func(a): return a.id == ("roissy" if q[0] == "concorde" else "orly"))[0]
+		var au: Dictionary = O.filter(func(a): return a.id != ap.id)[-1]
+		var t0 := Time.get_ticks_msec()
+		var tra: Dictionary = li.vol.trajet(ap, au, q[0], Vector2.ZERO, Vector2.ZERO)
+		var ms := Time.get_ticks_msec() - t0
+		var bas := 1e9
+		for i in tra.P.size(): if tra.S[i] > tra.s0 + 900.0 and tra.S[i] < tra.s1 - 900.0: bas = minf(bas, tra.Y[i] - li.rail.haut(tra.P[i].x, tra.P[i].y))
+		print("AVION %s : %d m, calcul %d ms, au plus bas a %d m du sol" % [q[0], tra.L, ms, bas])
+		li.vol.calcul = false
+		li.vol._ajouter(q[0], tra, tra.s0 + q[2] - 260.0)
+		var pv: Vector3 = li.vol.en(tra, tra.s0 + q[2] - 260.0)[0]
+		jeu.cible = pv; jeu.dist = 90.0; jeu.lacet = 0.6
+		jeu.partie.vitesse = 0
+		await attendre()
+		await photo("avion-" + q[0])
+	li.vol.vider()
+	g_().mois = 26 * 12
 	for m in li.sim.marques:
 		if m[0] == "tour_fer":
 			jeu.panneaux.lieu = m
