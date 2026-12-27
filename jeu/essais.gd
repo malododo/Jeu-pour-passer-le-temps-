@@ -1043,6 +1043,13 @@ func _poste() -> void:
 		await photo("poste-%s-cabine" % q[0])
 		po.dehors = true
 		await attendre()
+		if q[0] == "vapeur":
+			# quelques vraies images, le temps que la fumee monte
+			for i in 45:
+				pas.call(3, true)
+				n += 3
+				await get_tree().process_frame
+			print("FUMEE ", li.fum.B.size(), " boules")
 		await photo("poste-%s-dehors" % q[0])
 		po.dehors = false
 		while (po.reste > 14.0 or po.w().sp > 0.05) and n < 60000: pas.call(4, true); n += 4
