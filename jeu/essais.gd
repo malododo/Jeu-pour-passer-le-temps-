@@ -2073,6 +2073,28 @@ func _reserve() -> void:
 		for i in 40: await get_tree().process_frame
 		_places("volant Nice")
 	await photo("libre-volant")
+	jeu.panneaux.ouvrir("plan_auto")
+	for i in 20: await get_tree().process_frame
+	await photo("ui-plan1")
+	var pl: Control = jeu.panneaux.plan_a
+	pl._toucher(pl.size * Vector2(0.78, 0.25))
+	pl.elan_z = -2.6
+	for i in 60: await get_tree().process_frame
+	print("PLAN but ", pl.but, " ", pl.but_nom, " echelle ", pl.k)
+	await photo("ui-plan2")
+	var bu: Vector3 = pl.but
+	pl.aller(Vector2(16000, 11000), 0.001)
+	for i in 90: await get_tree().process_frame
+	await photo("ui-plan3")
+	jeu.cadre.fermer()
+	jeu.guider(bu, "Nice")
+	for i in 40: await get_tree().process_frame
+	print("GUIDE ", jeu.ai.guide.size(), " points, virage ", jeu.ai.g_tour)
+	await photo("libre-guide")
+	jeu.ui._action("regl")
+	for i in 8: await get_tree().process_frame
+	await photo("ui-regl-auto")
+	jeu.cadre.fermer()
 	jeu.carte()
 	jeu.accueillir()
 

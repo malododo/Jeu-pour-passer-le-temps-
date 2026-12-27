@@ -59,6 +59,7 @@ func _process(dt: float) -> void:
 
 ## transparence des commandes, effacement quand on ne touche plus, et bords qui filent a grande vitesse
 var flou: ColorRect
+const VERTE := Color("1fa653")
 var der_doigt := 0.0
 func _voile(dt: float) -> void:
 	var on: bool = jeu.mode == "auto" and jeu.auto != null and is_instance_valid(jeu.auto)
@@ -181,13 +182,31 @@ func _auto(L: float, H: float) -> void:
 	draw_arc(Vector2(L - 38, 34), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
 	draw_circle(Vector2(L - 38, 27), 4, CREME, true, -1, true)
+	# les parametres, sous l'oeil
+	var rg := Vector2(L - 38, 74)
+	_rond("regl", rg, 20)
+	for i in 8:
+		var dr := Vector2.RIGHT.rotated(i * TAU / 8.0)
+		draw_line(rg + dr * 7.0, rg + dr * 11.0, CREME, 4.0, true)
+	draw_circle(rg, 8.5, CREME, true, -1, true)
+	draw_circle(rg, 3.8, VERT, true, -1, true)
 	_mini_carte(Vector2(60, 98), 44.0)
 	if jeu.ai and is_instance_valid(jeu.ai) and jeu.ai.guide.size():
 		# ou l'on va, et combien il reste
 		var tg: String = "%s, %s" % [jeu.ai.g_nom, jeu.poste.loin(jeu.ai.g_reste)] if jeu.ai.g_nom else jeu.poste.loin(jeu.ai.g_reste)
 		var lg := police.get_string_size(tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 24
-		_boite(Rect2(112, 84, lg, 28), Color("e0552b"), 14, ENCRE, 2)
-		_txt(Vector2(112 + lg * 0.5, 98), tg, 13, CREME, true)
+		_boite(Rect2(112, 84, lg, 28), VERTE, 14, ENCRE, 2)
+		_txt(Vector2(112 + lg * 0.5, 98), tg, 13, Color.WHITE, true)
+		# le prochain virage, en grand
+		var tv: Array = jeu.ai.g_tour
+		if tv.size():
+			var tt: String = "%s dans %d m" % ["À gauche" if tv[0] < 0 else "À droite", maxi(10, roundi(tv[1] / 10.0) * 10)] if tv[1] > 14.0 else "À gauche" if tv[0] < 0 else "À droite"
+			var lt := police.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 62
+			_boite(Rect2(112, 118, lt, 38), VERTE, 19, ENCRE, 2)
+			var s: float = signf(tv[0]); var fl := Vector2(134, 137)
+			draw_polyline(PackedVector2Array([fl + Vector2(-5 * s, 11), fl + Vector2(-5 * s, -2), fl + Vector2(3 * s, -2)]), Color.WHITE, 5.0, true)
+			draw_colored_polygon(PackedVector2Array([fl + Vector2(12 * s, -2), fl + Vector2(2 * s, -11), fl + Vector2(2 * s, 7)]), Color.WHITE)
+			_txt(Vector2(112 + 40 + (lt - 54) * 0.5, 137), tt, 16, Color.WHITE, true)
 	# volant : il vient sous le pouce ; relache, il reprend sa place
 	var gau: bool = jeu.partie.reglage("main", "d") == "g"
 	var mx := func(x: float) -> float: return L - x if gau else x
@@ -332,7 +351,8 @@ func _mini_carte(c: Vector2, ra: float) -> void:
 	for t in 3:
 		for q in (L if t < 2 else ai.trait_guide()):
 			var w: float = maxf(2.2, q[1] * 2.0 * k) + (2.0 if t == 0 else 0.0)
-			var coul := Color("8d8674") if t == 0 else CREME if t == 1 else Color("e0552b")
+			var coul := Color("8d8674") if t == 0 else CREME if t == 1 else VERTE
+			if t == 2: w = maxf(w, 6.0)
 			var m := PackedVector2Array()
 			var av := Vector2.ZERO; var dedans := false
 			for i in q[0].size():
@@ -639,7 +659,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["mini", "carte", "vue", "relever", "traits", "mD", "mN", "mR", "klaxon", "phares", "cliG", "cliD"]:
+			for id in ["mini", "carte", "vue", "regl", "relever", "traits", "mD", "mN", "mR", "klaxon", "phares", "cliG", "cliD"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
@@ -694,7 +714,10 @@ func _action(id: String) -> void:
 			jeu.partie.poser_reglage("traits", not jeu.traits_v)
 			jeu.regler_traits(not jeu.traits_v)
 		"vue": jeu.vue_int = not jeu.vue_int
-		"mini": jeu.panneaux.ouvrir("carte")
+		"mini": jeu.panneaux.ouvrir("plan_auto")
+		"regl":
+			jeu.panneaux.onglet_re = "cm"
+			jeu.panneaux.ouvrir("reglages")
 		"klaxon": jeu.sons.jouer("klaxon")
 		"phares": jeu.auto.allumer(not jeu.auto.phares)
 		"cliG": jeu.auto.cligne = 0 if jeu.auto.cligne == 1 else 1

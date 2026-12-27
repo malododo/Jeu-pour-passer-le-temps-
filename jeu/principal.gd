@@ -417,6 +417,9 @@ func ville() -> Array:
 
 ## la camera glisse jusqu'a la ville touchee sur la carte
 var vol := []
+var elan_z := 0.0
+var elan_l := 0.0
+var der_glisse := 0
 func aller(v: Array) -> void:
 	vol = [cible, dist, Vector3(v[1], 0, v[2]), clampf(float(v[4]) * 1.5, 420.0, 1600.0), 0.0]
 	elan = Vector2.ZERO
@@ -448,7 +451,14 @@ func _process(dt: float) -> void:
 	if mode == "carte":
 		if doigts.is_empty() and elan.length() > 2.0:
 			_glisser(elan * dt)
-			elan *= exp(-4.0 * dt)
+			elan *= exp(-2.8 * dt)
+			bouge = 1.0
+		# le zoom et la rotation continuent un peu, puis se posent en douceur
+		if doigts.size() < 2 and absf(elan_z) + absf(elan_l) > 0.02:
+			dist = clampf(dist * exp(elan_z * dt), 70.0, 24000.0)
+			lacet += elan_l * dt
+			elan_z *= exp(-4.2 * dt)
+			elan_l *= exp(-5.0 * dt)
 			bouge = 1.0
 		if vol.size():
 			vol[4] = minf(1.0, vol[4] + dt / 1.1)
@@ -710,20 +720,27 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.pressed:
 			doigts[e.index] = e.position
 			elan = Vector2.ZERO
+			elan_z = 0.0
+			elan_l = 0.0
 			vol = []
 			geste = {}
 			touche = [e.position, Time.get_ticks_msec()] if doigts.size() == 1 else []
 		else:
 			doigts.erase(e.index)
+			# le doigt s'est arrete avant de se lever : rien ne glisse
+			if Time.get_ticks_msec() - der_glisse > 90: elan = Vector2.ZERO; elan_z = 0.0; elan_l = 0.0
 			geste = {}
 			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not _depart_ici(e.position) and not outils.toucher(e.position): ui.toucher(e.position)
 			touche = []
 		bouge = 2.0
 	elif e is InputEventScreenDrag and doigts.has(e.index):
 		bouge = 2.0
+		var dt_ := maxf(0.004, (Time.get_ticks_msec() - der_glisse) / 1000.0)
+		der_glisse = Time.get_ticks_msec()
 		if doigts.size() == 1:
 			_glisser(e.relative)
-			elan = e.velocity
+			elan = e.velocity.limit_length(3200.0)
+			if absf(elan_z) > 0.1: elan = Vector2.ZERO       # fin d'un zoom a deux doigts
 		elif doigts.size() == 2:
 			var o: Vector2 = Vector2.ZERO
 			for k in doigts: if k != e.index: o = doigts[k]
@@ -748,6 +765,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if a.length() > 10 and b.length() > 10:
 				dist = clampf(dist * a.length() / b.length(), 70.0, 24000.0)
 				lacet += a.angle_to(b)
+				elan_z = clampf(lerpf(elan_z, log(a.length() / b.length()) / dt_, 0.35), -5.0, 5.0)
+				elan_l = clampf(lerpf(elan_l, a.angle_to(b) / dt_, 0.3), -3.0, 3.0)
 			_glisser(e.relative * 0.5)
 			elan = Vector2.ZERO
 		doigts[e.index] = e.position

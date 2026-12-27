@@ -1173,6 +1173,26 @@ func depart_auto() -> void:
 	jeu.barre.dire("Glisse la carte, puis touche la <b>rue de départ</b>.")
 var retour_auto := false
 
+## au volant : un petit plan que l'on bouge et que l'on agrandit
+var plan_a: Control
+func plan_auto() -> void:
+	plan_a = Control.new()
+	plan_a.set_script(preload("res://plan_auto.gd"))
+	plan_a.jeu = jeu
+	plan_a.custom_minimum_size = Vector2(364, 218)
+	var va := P.bouton("Me guider", func(): cadre.fermer(); jeu.guider(plan_a.but, plan_a.but_nom), 1, true)
+	var po := P.bouton("M’y poser", func(): cadre.fermer(); jeu.conduire_a(plan_a.but), 2, true)
+	plan_a.choisi.connect(func():
+		va.disabled = false; po.disabled = false
+		va.modulate.a = 1.0; po.modulate.a = 1.0)
+	var pa_: Control = plan_a
+	var c := P.colonne([P.rangee([P.large(P.bouton("+", func(): pa_.elan_z = 2.6, 2)), P.large(P.bouton("−", func(): pa_.elan_z = -2.6, 2))], 6),
+		P.bouton("Où je suis", func(): pa_.moi(), 2), P.bouton("Toute la France", func(): pa_.aller(Vector2(16000, 11000), 0.001), 2), P.bouton("Villes et lieux", func(): ouvrir("carte"), 2)], 7)
+	if jeu.ai and jeu.ai.guide.size(): c.add_child(P.bouton("Arrêter le guidage", func(): jeu.ai.lacher(); cadre.fermer(), 2))
+	c.custom_minimum_size.x = 138
+	cadre.montrer("plan_auto", "Où aller ?", "Touche une rue", [P.rangee([plan_a, c], 10)], {"grand": [548.0, 346.0], "pied": P.rangee([P.large(va), P.large(po)], 10)})
+	actuel = "plan_auto"
+
 func carte() -> void:
 	# au volant, toucher un point t'y depose sur la route la plus proche
 	var volant: bool = jeu.mode == "auto"

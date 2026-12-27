@@ -12,7 +12,7 @@ var garde := 0.0
 
 func niveau() -> String: return jeu.partie.reglage("aide", "normal")
 
-## --- le trajet a suivre : trait orange sur la petite carte, fleches posees sur la route ---
+## --- le trajet a suivre : trait vert sur la petite carte, fleches posees sur la route ---
 var guide := PackedVector3Array()
 var g_cum := PackedFloat32Array()
 var g_i := 0
@@ -40,6 +40,7 @@ func tracer(p: Vector3, n: String) -> bool:
 	return true
 func lacher() -> void:
 	guide = PackedVector3Array()
+	g_tour = []
 	if fleches: fleches.queue_free(); fleches = null
 func trait_guide() -> Array:
 	if guide.is_empty(): return []
@@ -66,13 +67,30 @@ func _suivre(p: Vector3) -> void:
 		# sorti du trajet : on en cherche un autre
 		if not tracer(g_but, g_nom): lacher()
 		return
+	_virage()
 	_poser_fleches()
+## le prochain vrai virage : [cote, metres]
+var g_tour := []
+func _virage() -> void:
+	g_tour = []
+	var i := g_i + 1
+	while i < guide.size() - 1 and g_cum[i] - g_cum[g_i] < 260.0:
+		var a := i; var b := i
+		while a > 0 and g_cum[i] - g_cum[a] < 12.0: a -= 1
+		while b < guide.size() - 1 and g_cum[b] - g_cum[i] < 12.0: b += 1
+		var u := Vector2(guide[i].x - guide[a].x, guide[i].z - guide[a].z); var v := Vector2(guide[b].x - guide[i].x, guide[b].z - guide[i].z)
+		var t := u.angle_to(v)
+		if absf(t) > 0.62 and u.length() > 1.0 and v.length() > 1.0:
+			g_tour = [signf(t), g_cum[i] - g_cum[g_i]]
+			return
+		i += 1
 func _poser_fleches() -> void:
 	if fleches == null:
 		fleches = MeshInstance3D.new()
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color("e0552b")
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.no_depth_test = false
 		m.render_priority = 1
@@ -83,21 +101,28 @@ func _poser_fleches() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 0
-	var pas := 11.0
+	var pas := 9.0
 	var s: float = ceilf((g_cum[g_i] + 9.0) / pas) * pas
 	var i := g_i
-	while n < 9 and s < g_cum[g_cum.size() - 1] - 3.0:
+	while n < 14 and s < g_cum[g_cum.size() - 1] - 3.0:
 		while i < guide.size() - 2 and g_cum[i + 1] < s: i += 1
 		var t := (s - g_cum[i]) / maxf(0.01, g_cum[i + 1] - g_cum[i])
 		var d := (guide[i + 1] - guide[i]).normalized()
 		var c := d.cross(Vector3.UP).normalized()
 		var o := guide[i].lerp(guide[i + 1], t) + c * 1.75 + Vector3(0, 0.09, 0)
-		# un chevron epais aux bouts ronds
-		var A := o - d * 0.55 - c * 0.85; var B := o + d * 0.35; var C := o - d * 0.55 + c * 0.85
-		var e := d * 0.55
-		for q in [A, A + e, B + e, A, B + e, B, B, B + e, C + e, B, C + e, C]: st.add_vertex(q)
-		for b in [A + e * 0.5, C + e * 0.5, B + e * 0.5]:
-			for k in 10: st.add_vertex(b); st.add_vertex(b + (d * cos(k * TAU / 10.0) + c * sin(k * TAU / 10.0)) * 0.275); st.add_vertex(b + (d * cos((k + 1) * TAU / 10.0) + c * sin((k + 1) * TAU / 10.0)) * 0.275)
+		# un large chevron vert aux bouts ronds, borde de blanc
+		for z in [[1.0, 0.34, Color.WHITE, 0.0], [1.0, 0.0, Color("17a24b"), 0.02]]:
+			var g: float = z[1]
+			var h := Vector3(0, z[3], 0)
+			var A := o - d * 0.95 - c * 1.35 + h; var B := o + d * 0.75 + h; var C := o - d * 0.95 + c * 1.35 + h
+			var ray := 0.36 + g * 0.55
+			st.set_color(z[2])
+			for q in [[A, B], [B, C]]:
+				var u: Vector3 = (q[1] - q[0]).normalized()
+				var w: Vector3 = Vector3(-u.z, 0, u.x) * ray
+				for x in [q[0] - w, q[1] - w, q[1] + w, q[0] - w, q[1] + w, q[0] + w]: st.add_vertex(x)
+			for b in [A, B, C]:
+				for k in 12: st.add_vertex(b); st.add_vertex(b + (d * cos(k * TAU / 12.0) + c * sin(k * TAU / 12.0)) * ray); st.add_vertex(b + (d * cos((k + 1) * TAU / 12.0) + c * sin((k + 1) * TAU / 12.0)) * ray)
 		s += pas
 		n += 1
 	fleches.mesh = st.commit() if n else null
