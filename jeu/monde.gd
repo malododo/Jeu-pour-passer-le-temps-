@@ -362,6 +362,11 @@ func _rases_de(d: Dictionary, _k: int) -> void:
 	d.bati_m.set_shader_parameter("rase_n", n)
 ## la maison ordinaire posee ici : {id, x, z, l (demi-largeur), p (demi-profondeur), a (angle), prix} ; vide si c'est autre chose
 func maison_en(x: float, z: float, marge: float) -> Dictionary:
+	var L := maisons_en(x, z, marge, true)
+	return L[0] if L.size() else {}
+## toutes celles qui touchent ce point : en ville, deux maisons se chevauchent souvent
+func maisons_en(x: float, z: float, marge: float, une := false) -> Array:
+	var o := []
 	for i in [-1, 0, 1]: for j in [-1, 0, 1]:
 		var c := Vector2i(floori(x / 64.0) + i, floori(z / 64.0) + j)
 		if not pres.has(c): continue
@@ -373,8 +378,9 @@ func maison_en(x: float, z: float, marge: float) -> Dictionary:
 			var u := Vector2(x - pa[h + 1], z - pa[h + 2])
 			if absf(u.x * co - u.y * si) > pa[h + 6] * 0.5 + marge or absf(u.x * si + u.y * co) > pa[h + 7] * 0.5 + marge: continue
 			var la := int(pa[h + 19]) / 2 <= annee - 1900
-			return {"id": q.x + n, "x": pa[h + 1], "z": pa[h + 2], "l": pa[h + 6] * 0.5, "p": pa[h + 7] * 0.5, "a": pa[h + 3], "prix": roundf(2500.0 + pa[h + 6] * pa[h + 7] * maxf(3.0, pa[h + 8]) * 9.0) if la else 0.0}
-	return {}
+			o.append({"id": q.x + n, "x": pa[h + 1], "z": pa[h + 2], "l": pa[h + 6] * 0.5, "p": pa[h + 7] * 0.5, "a": pa[h + 3], "prix": roundf(2500.0 + pa[h + 6] * pa[h + 7] * maxf(3.0, pa[h + 8]) * 9.0) if la else 0.0})
+			if une: return o
+	return o
 
 var coupes := {}
 func couper(cle_: String, L: Array) -> void:

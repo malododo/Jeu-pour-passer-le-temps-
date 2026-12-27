@@ -1922,9 +1922,9 @@ func plan_doubler(v: Dictionary, a: float, b: float) -> Dictionary:
 				if cu[i] < a or cu[i] > b: continue
 				var o := p[i] + _cote_de(p, i) * _deport(q, k, cu[i])
 				if drap(o.x, o.z) & 1 and absf(o.y - haut(o.x, o.z)) < 6.0:
-					var g := maison_en(o.x, o.z)
-					if g.is_empty(): non = "Un monument ou une gare gêne ici"
-					else: maisons[g.id] = g
+					var G: Array = jeu.monde.maisons_en(o.x, o.z, 3.4)
+					if G.is_empty(): non = "Un monument ou une gare gêne ici"
+					for g in G: maisons[g.id] = g
 				if i == 0: continue
 				var l := cu[i] - cu[i - 1]; var e := o.y - haut(o.x, o.z)
 				prix += l * tab[2] * 0.75
@@ -2235,6 +2235,10 @@ func reprendre() -> void:
 	for g in pa.g.gares: _occuper(g); _dessiner_gare(g)
 	_demeler()
 	rases_maj()
+	# une maison a cheval sur une voie posee avant s'en va aussi, sans frais
+	for v in pa.g.voies:
+		var M: Array = maisons_sous(points(v))[0]
+		if M.size(): raser(M, int(v.id))
 	change += 1
 	for v in pa.g.voies: _dessiner_voie(v)
 	for v in pa.g.vehicules: if v.has("cons"): garer(v)
@@ -2274,9 +2278,9 @@ func maisons_sous(L: Array) -> Array:
 		var h := haut(q.x, q.z)
 		# dans un tunnel ou tres haut au-dessus des toits, rien a racheter
 		if h - q.y > COUVRE or q.y - h > 24.0: continue
-		var m := maison_en(q.x, q.z)
-		if m.is_empty(): mur += 1 if _dur(q.x, q.z) else 0
-		elif not jeu.monde.est_rase(m.x, m.z): o[m.id] = m
+		var M: Array = jeu.monde.maisons_en(q.x, q.z, 3.4)
+		if M.is_empty(): mur += 1 if _dur(q.x, q.z) else 0
+		for m in M: if not jeu.monde.est_rase(m.x, m.z): o[m.id] = m
 	return [o.values(), mur > 1]
 func raser(L: Array, voie: int) -> void:
 	for v in pa.g.voies:

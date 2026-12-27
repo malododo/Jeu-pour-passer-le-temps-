@@ -114,9 +114,9 @@ func dessous(g: Dictionary) -> Array:
 				var p := lieu(g, u, v)
 				if p.x < 100.0 or p.y < 100.0 or p.x > 31900.0 or p.y > 21900.0: return [[], "C’est au bord de la carte"]
 				if rail.haut(p.x, p.y) < 0.7: eau += 1
-				var m: Dictionary = jeu.monde.maison_en(p.x, p.y, 1.2)
-				if m.size():
-					if not jeu.monde.est_rase(m.x, m.z): H[m.id] = m
+				var M: Array = jeu.monde.maisons_en(p.x, p.y, 1.2)
+				if M.size():
+					for m in M: if not jeu.monde.est_rase(m.x, m.z): H[m.id] = m
 				elif rail.drap(p.x, p.y) & 1 and not jeu.monde.est_rase(p.x, p.y) and (vieille.is_empty() or not dans(vieille, p.x, p.y, 14.0)):
 					var pres: Dictionary = jeu.monde.maison_en(p.x, p.y, 7.0)
 					if pres.is_empty(): mur += 1
