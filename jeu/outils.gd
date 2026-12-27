@@ -42,7 +42,7 @@ var route_a := {}
 
 func prendre(k: String) -> void:
 	outil = k
-	gare_p = Vector3.INF; gare_t = 0; gare_c = 1
+	gare_p = Vector3.INF; gare_t = 0; gare_c = 1; passe = []
 	if li.rail and li.rail.pret: li.rail.apercu({})
 	choix = []
 	modifie = {}
@@ -175,9 +175,24 @@ func _toucher(e: Vector2) -> bool:
 			return true
 		"rail":
 			var a := _arret_sous(e)
+			# le trace est la : toucher la carte le fait passer par cet endroit
+			if choix.size() == 2 and not a.has("gare"):
+				var p := _sol(e)
+				if p == Vector3.INF: return true
+				var A: Dictionary = li.arret(choix[0]); var ou := Vector2(p.x, p.z)
+				var pr := passe.filter(func(q): return q.distance_to(ou) < maxf(60.0, jeu.dist * 0.08))
+				if pr.size(): passe.erase(pr[0])
+				elif passe.size() >= 4: jeu.dire("Quatre points au plus", "mal"); return true
+				else:
+					passe.append(ou)
+					passe.sort_custom(func(q, r): return q.distance_to(Vector2(A.x, A.z)) < r.distance_to(Vector2(A.x, A.z)))
+				retracer()
+				return true
 			if not a.has("gare"): jeu.dire("Touche une gare", "mal"); return true
+			passe = []
+			if choix.size() == 2: choix = []
 			if choix.is_empty():
-				choix = [a.id]
+				choix = [a.id]; plan = {}
 				jeu.barre.dire("Touche la <b>gare d’arrivée</b>.")
 			elif a.id != choix[0]:
 				if li.rail.voie_entre(choix[0], a.id).size(): jeu.dire("Ces gares sont déjà reliées", "mal"); return true
@@ -297,7 +312,14 @@ func planifier(a: int, b: int) -> void:
 	plan = li.plan_express(a, b)
 	_montrer_plan(a, b)
 
+var passe := []            # les points par ou doit passer la voie
+func retracer() -> void: _calculer(func(): return _voie_seule(choix[0], choix[1]))
 func _voie_seule(a: int, b: int) -> Dictionary:
+	li.rail.etapes = passe.duplicate()
+	var r := _voie_seule2(a, b)
+	li.rail.etapes = []
+	return r
+func _voie_seule2(a: int, b: int) -> Dictionary:
 	var A: Dictionary = li.arret(a); var B: Dictionary = li.arret(b)
 	var v: Dictionary = li.rail.tracer(A, B, 1 if pa.an() >= 1920 else 0)
 	if not v.ok: return {"ok": false, "pourquoi": v.pourquoi, "rail": true}
@@ -320,8 +342,8 @@ func _calcule(r: Dictionary) -> void:
 	plan = r
 	if outil != "road" and r.has("a"): _montrer_plan(r.a, r.b)
 	else:
-		jeu.barre.dire("Vérifie le tracé puis touche <b>Construire</b>." if r.ok else "")
-		if not r.ok and not r.has("voie"): choix = []
+		jeu.barre.dire("Touche la carte pour faire passer la voie ailleurs." if outil == "rail" else "Vérifie le tracé puis touche <b>Construire</b>." if r.ok else "")
+		if not r.ok and not r.has("voie") and passe.is_empty(): choix = []
 		jeu.panneaux.rafraichir()
 	calcule.emit()
 
@@ -341,7 +363,7 @@ func _confirmer() -> void:
 	if not plan.get("ok", false): return
 	if plan.has("seule"):
 		li.rail.poser_voie(plan.voie, plan.gares[0], plan.gares[1])
-		choix = []
+		choix = []; passe = []
 		plan = {}
 		jeu.dire("La voie est posée", "bon")
 		jeu.barre.dire("Touche la <b>gare de départ</b>.")

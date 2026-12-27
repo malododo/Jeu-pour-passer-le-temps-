@@ -532,13 +532,22 @@ func _reseau() -> void:
 				draw_circle(e, 8.0, ENCRE, true, -1, true)
 				draw_circle(e, 6.0, GAZ, true, -1, true)
 	if u.plan.has("voie") and jeu.papier < 0.5:
-		var t := PackedVector2Array()
-		for p in u.plan.voie.pts:
+		# vert si l'on peut construire, rouge sinon ; les points choisis par le joueur se touchent pour les enlever
+		var t := PackedVector2Array(); var ton := GAZ if u.plan.ok else ROUGE
+		for p in u.plan.voie.pts + PackedVector3Array([Vector3.INF]):
+			if p != Vector3.INF and not c.is_position_behind(p): t.append(c.unproject_position(p + Vector3(0, 2, 0))); continue
+			if t.size() > 1:
+				draw_polyline(t, ENCRE, 8.0, true)
+				draw_polyline(t, ton, 5.0, true)
+			t.clear()
+	if u.outil == "rail":
+		for q: Vector2 in u.passe:
+			var p := Vector3(q.x, jeu.hauteur(q.x, q.y) + 2.0, q.y)
 			if c.is_position_behind(p): continue
-			t.append(c.unproject_position(p + Vector3(0, 2, 0)))
-		if t.size() > 1:
-			draw_polyline(t, ENCRE, 7.0, true)
-			draw_polyline(t, OR, 4.0, true)
+			var e := c.unproject_position(p)
+			draw_circle(e, 13.0, ENCRE, true, -1, true)
+			draw_circle(e, 10.5, CREME, true, -1, true)
+			draw_circle(e, 4.5, OR, true, -1, true)
 	if u.plan.has("gares"):
 		for s in u.plan.gares:
 			var p := Vector3(s.x, s.y, s.z)

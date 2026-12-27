@@ -864,9 +864,11 @@ func outil() -> void:
 				for q in u.plan.items: L.append(P.kv([[q[0], P.eur(q[1])]]))
 				L.append(P.kv([["Ponts", "%d m" % int(u.plan.voie.pont)], ["Tunnels", "%d m" % int(u.plan.voie.tunnel)]]))
 				if not u.plan.ok: L.append(P.texte(u.plan.pourquoi, 12.5, 1, P.R, true))
+				if u.passe.size(): L.append(P.bouton("Oublier mes points", func(): u.passe = []; u.retracer(), 2))
 				L.append(P.rangee([P.bouton("Annuler", func(): u.prendre("rail"), 2), P.bouton("Construire", u.confirmer, 1, not u.plan.ok)]))
 			else:
 				if u.plan.size(): L.append(P.texte(u.plan.pourquoi, 12.5, 1, P.R, true))
+				if u.passe.size(): L.append(P.bouton("Oublier mes points", func(): u.passe = []; u.retracer(), 2))
 				L.append(P.note("Le jeu trace la voie entre deux gares : il contourne les maisons, passe en pont ou en tunnel. Tu vois le prix avant."))
 				if jeu.partie.g.gares.size() < 2: L.append(P.note("Il faut d’abord deux gares."))
 				L.append(P.bouton("Terminer", cadre.fermer, 2))

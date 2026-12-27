@@ -438,6 +438,7 @@ func _arrondir(L: PackedVector2Array, mini_r := 90.0) -> PackedVector2Array:
 		L = _relacher(L, i0, i1, 160)
 	return L
 
+var etapes := []            # Vector2 : par ou le joueur veut faire passer la voie
 func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dictionary:
 	var ea := entree_libre(A, ca, Vector2(B.x, B.z)); var eb := entree_libre(B, cb, Vector2(A.x, A.z))
 	if ea < 0 or eb < 0: return {"ok": false, "pourquoi": "Plus d’entrée libre de ce côté de la gare"}
@@ -461,7 +462,13 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 	for q in rails_c:
 		P0.append([q, grille.get_point_weight_scale(q)])
 		grille.set_point_weight_scale(q, minf(400.0, grille.get_point_weight_scale(q) + 7.0))
-	var ids := grille.get_id_path(Vector2i(int(U[-1].x / 24.0), int(U[-1].y / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)), Vector2i(int(V[-1].x / 24.0), int(V[-1].y / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)))
+	# le trace passe par les points que le joueur a touches
+	var ids: Array[Vector2i] = []
+	var jal := [U[-1]] + etapes + [V[-1]]
+	for k in jal.size() - 1:
+		var s := grille.get_id_path(Vector2i(int(jal[k].x / 24.0), int(jal[k].y / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)), Vector2i(int(jal[k + 1].x / 24.0), int(jal[k + 1].y / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)))
+		if s.is_empty(): ids.clear(); break
+		ids.append_array(s if k == 0 else s.slice(1))
 	P0.reverse()
 	for q in P0: grille.set_point_weight_scale(q[0], q[1])
 	verrou.unlock()

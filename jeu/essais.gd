@@ -2843,6 +2843,27 @@ func _rails8() -> void:
 		fait.append(q)
 		print("RAILS8 ", q, " entrees ", V.get("ea", -1), " ", V.get("eb", -1), " croise ", p.voie.get("croise", {}), " en ", Time.get_ticks_msec() - t0, " ms")
 	for i in 3: await get_tree().process_frame
+	# un trace que l'on fait passer ailleurs, d'un doigt
+	var Z: Array = pa.g.gares.filter(func(q): return not q.get("sous", false))
+	for i in range(1, Z.size()):
+		var d := Vector2(Z[0].x - Z[i].x, Z[0].z - Z[i].z).length()
+		if d < 1200.0 or d > 5000.0 or R.voie_entre(Z[0].id, Z[i].id).size(): continue
+		pa.g.argent = 9.0e7
+		jeu.outils.prendre("rail")
+		jeu.outils.choix = [Z[0].id, Z[i].id]
+		jeu.outils.retracer(); await jeu.outils.calcule
+		jeu.voir((Z[0].x + Z[i].x) * 0.5, (Z[0].z + Z[i].z) * 0.5, d * 1.1)
+		for k in 40: await get_tree().process_frame
+		print("TRACE direct ok ", jeu.outils.plan.ok, " ", jeu.outils.plan.pourquoi, " ", jeu.outils.plan.get("prix", 0))
+		await photo("ui-v8-trace1")
+		var u := Vector2(Z[i].x - Z[0].x, Z[i].z - Z[0].z)
+		jeu.outils.passe = [Vector2(Z[0].x, Z[0].z) + u * 0.5 + Vector2(-u.y, u.x) * 0.22]
+		jeu.outils.retracer(); await jeu.outils.calcule
+		for k in 6: await get_tree().process_frame
+		print("TRACE par un point ok ", jeu.outils.plan.ok, " ", jeu.outils.plan.pourquoi, " ", jeu.outils.plan.get("prix", 0))
+		await photo("ui-v8-trace2")
+		jeu.outils.lacher(); jeu.cadre.fermer()
+		break
 	# l'onglet des horaires
 	if pa.g.lignes.size():
 		jeu.panneaux.ligne = pa.g.lignes[0]; jeu.panneaux.vue_l = "h"
