@@ -171,7 +171,7 @@ func _finir(c: Dictionary, l: Dictionary) -> void:
 	d().fideles[str(m)] = int(d().fideles.get(str(m), 0)) + 1
 	pa.exper(120.0, "Sponsors contents")
 	li.car.une("Publicité", "%s remercie %s" % [MARQUES[m][0], pa.g.nom], "Les affiches de la ligne %s ont plu. La marque veut continuer l’aventure." % String(l.nom).trim_prefix("Ligne "), "pi%d" % m)
-	var e := {"id": "pub", "t": "%s est contente" % MARQUES[m][0], "x": "Le contrat est fini : %s gagnés. Elle t’offre un cadeau." % P.eur(c.gagne), "im": "pi%d" % m, "p": [], "c": [
+	var e := {"id": "pub", "cadre": "Sponsor", "t": "%s est contente" % MARQUES[m][0], "x": "Le contrat est fini : %s gagnés. Elle t’offre un cadeau." % P.eur(c.gagne), "im": "pi%d" % m, "p": [], "c": [
 		["Sa couleur", 0.0, "Les véhicules de la ligne sont repeints", func(): for v in li.vehicules_de(l.id): v.couleur = MARQUES[m][4]; li._cacher(v.id), "Les voyageurs reconnaissent la ligne de loin"],
 		["Un arrêt décoré", 0.0, "Une affiche peinte reste au premier arrêt", func(): _decorer(m, l), "On se donne rendez-vous sous l’affiche"]]}
 	if jeu.mode == "carte" and not jeu.cadre.visible and jeu.outils.outil == "":

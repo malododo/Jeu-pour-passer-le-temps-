@@ -117,7 +117,7 @@ func fiche_ligne() -> void:
 				cap += li.cap_de(v)
 			L.append(P.chiffres([[_signe(l.gain), "cette année", _coul(l.gain)], ["%d %%" % roundi(100 * q / cap) if cap > 0 else "—", "remplissage"], [("< 1" if r.att < 1 else str(roundi(r.att))) + " min" if r.n else "—", "d’attente"]]))
 			var et: Array = li.ges.etoiles(l)
-			if vs.size(): L.append(P.rangee([P.large(P.coche(et[0], "Remplie", "")), P.large(P.coche(et[1], "À l’heure", "")), P.large(P.coche(et[2], "Satisfaite", ""))], 4))
+			if vs.size(): L.append(P.rangee([P.pastille(et[0], "Remplie"), P.pastille(et[1], "À l’heure"), P.pastille(et[2], "Satisfaite")], 2))
 			L.append(P.ligne())
 			if vs.is_empty(): L.append(P.note("Aucun véhicule : la ligne ne transporte personne."))
 			elif jeu.partie.a(6):
@@ -328,7 +328,7 @@ func fiche_ville() -> void:
 	var g: Dictionary = jeu.partie.g
 	var A: Array = li.tous().filter(func(a): return Vector2(a.x - v.x, a.z - v.z).length() < v.Rs * 1.4 + (260.0 if a.has("gare") else 60.0))
 	var LL: Array = g.lignes.filter(func(l): return A.any(func(a): return a.id in l.arrets))
-	var h: float = hab.get(v.nom, li.pop[ville]) * li.pop[ville] / maxf(1.0, v.pop0)
+	var h := habitants_de(ville)
 	var L := [P.kv([["Habitants", P.nb(h)], ["Arrêts et gares", str(A.size())], ["Lignes", str(LL.size())]]), P.jauge("Desservis à pied", clampf(li.couv[ville], 0, 1), P.VE)]
 	if A.size():
 		var rp: float = li.ges.rep(ville)
@@ -863,7 +863,7 @@ func compagnie() -> void:
 		"stats":
 			var v := []
 			for q in jeu.monde.infos.villes:
-				if int(q[3]) <= 2: v.append([hab.get(q[0], 0), q[0]])
+				if int(q[3]) <= 2: v.append([habitants_nom(q[0]), q[0]])
 			v.sort()
 			v.reverse()
 			var k := []
@@ -1026,7 +1026,7 @@ func carte() -> void:
 			else: jeu.voir(x, z, 900.0))
 	var v := []
 	for q in jeu.monde.infos.villes:
-		if int(q[3]) < 3: v.append([hab.get(q[0], 0), q])
+		if int(q[3]) < 3: v.append([habitants_nom(q[0]), q])
 	v.sort_custom(func(a, b): return a[0] > b[0])
 	var col := P.colonne([], 9)
 	for q in v.slice(0, 14): col.add_child(P.rang(null, q[1][0], P.nb(q[0]) + " habitants", true, func():
@@ -1162,9 +1162,24 @@ func evenement(e: Dictionary) -> void:
 		b.size_flags_stretch_ratio = 1.0
 		C.append(b)
 	L.append(P.rangee(C, 9))
-	cadre.montrer("evenement", "Événement", "", L, {"grand": [600.0, 268.0]})
+	cadre.montrer("evenement", e.get("cadre", "Événement"), "", L, {"grand": [600.0, 268.0]})
 	actuel = "evenement"
 	jeu.partie.retenue = true
+
+func _petit(b: Button) -> Button:
+	b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return b
+## les habitants d'une ville aujourd'hui : le meme nombre partout dans le jeu
+func habitants_de(i: int) -> float:
+	var v: Dictionary = jeu.li.villes[i]
+	return hab.get(v.nom, jeu.li.pop[i]) * jeu.li.pop[i] / maxf(1.0, v.pop0)
+
+var rangs := {}
+func habitants_nom(n: String) -> float:
+	if not jeu.partie.en_jeu or jeu.li == null or jeu.li.pop.is_empty(): return hab.get(n, 0)
+	if rangs.is_empty(): for i in jeu.li.villes.size(): rangs[jeu.li.villes[i].nom] = i
+	return habitants_de(rangs[n]) if rangs.has(n) else float(hab.get(n, 0))
 
 ## --- les sponsors ---
 var pb := {}
@@ -1189,7 +1204,7 @@ func sponsors() -> void:
 		L.append(P.titre("Propositions"))
 		for q in o.offres:
 			var m := int(q.m)
-			L.append(P.rangee([P.photo(P.vignette("pub%d" % m), 168, 42, 8.0), P.large(P.colonne([P.texte(pu.MARQUES[m][0], 13, 1), P.texte(pu.MARQUES[m][3], 12, 0, P.S, true)], 1)), P.bouton("Voir l’offre", func(): pb = {"m": m, "l": 0, "f": 1 if m == 6 else 0, "a": 2}; ouvrir("offre_pub"))], 12))
+			L.append(P.rangee([P.photo(P.vignette("pub%d" % m), 168, 42, 8.0), P.large(P.colonne([P.texte(pu.MARQUES[m][0], 13, 1), P.texte(pu.MARQUES[m][3], 12, 0, P.S, true)], 1)), _petit(P.bouton("Voir l’offre", func(): pb = {"m": m, "l": 0, "f": 1 if m == 6 else 0, "a": 2}; ouvrir("offre_pub")))], 12))
 	if L.is_empty(): L.append(P.note("Aucune marque pour l’instant. Avec deux lignes et trois bus, elles commencent à t’écrire."))
 	cadre.montrer("sponsors", "Les sponsors", "%s reçus en tout" % P.eur(o.total), L, {"grand": [600.0, 330.0], "pied": P.bouton("Retour", func(): onglet_co = "gest"; ouvrir("compagnie"), 2)})
 func offre_pub() -> void:

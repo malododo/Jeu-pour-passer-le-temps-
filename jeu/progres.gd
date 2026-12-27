@@ -38,7 +38,7 @@ func allure() -> float: return 1.0 + 0.03 * nombre(1)
 func cout() -> float: return 1.0 - 0.035 * nombre(2)
 func etude(n: int) -> Dictionary:
 	var E: Array = ETUDES[n]
-	return {"id": "etude", "t": "Le bureau d’études, %d" % (1910 + n * 10), "x": "Trois projets sont prêts, un seul sera construit. Les deux autres sont perdus.", "im": "d_bus", "p": [], "c": [
+	return {"id": "etude", "cadre": "Bureau d’études", "t": "Quel projet pour %d ?" % (1910 + n * 10), "x": "Trois projets sont prêts, un seul sera construit. Les deux autres sont perdus.", "im": "d_bus", "p": [], "c": [
 		[E[0], 0.0, "Confort : 3 % de voyageurs en plus, pour toujours", func(): d().etudes.append([n, 0]), "Les voyageurs parlent encore du nouveau confort"],
 		[E[1], 0.0, "Vitesse : 3 % plus rapide, pour toujours", func(): d().etudes.append([n, 1]), "Les trajets ont raccourci"],
 		[E[2], 0.0, "Économies : 3,5 % de dépenses en moins, pour toujours", func(): d().etudes.append([n, 2]), "Les dépenses ont baissé"]]}

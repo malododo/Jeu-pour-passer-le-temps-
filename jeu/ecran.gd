@@ -429,7 +429,7 @@ func _villes() -> void:
 		if not Rect2(0, 60, size.x, size.y - 120).has_point(e): continue
 		var t := 15 if ti == 0 else 13 if ti == 1 else 11
 		var ln := police.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, t).x
-		var h_: String = "%s hab." % P.nb(jeu.panneaux.hab.get(q[0], 0)) if jeu.papier < 0.5 and jeu.dist < 1800.0 else ""
+		var h_: String = "%s hab." % P.nb(jeu.panneaux.habitants_nom(q[0])) if jeu.papier < 0.5 and jeu.dist < 1800.0 else ""
 		var l := ln + 18 + (fine.get_string_size(h_, HORIZONTAL_ALIGNMENT_LEFT, -1, t - 1).x + 6 if h_ else 0.0)
 		var r := Rect2(e - Vector2(l / 2, t * 0.8), Vector2(l, t * 1.6))
 		# un nom ne couvre jamais un arret : il monte juste au-dessus

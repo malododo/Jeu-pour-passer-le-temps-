@@ -332,6 +332,14 @@ static func coche(ok: bool, t: String, d := "") -> HBoxContainer:
 	var i := icone('<circle cx="12" cy="12" r="10" fill="#3f8f5b" stroke="none"/><path d="M7 12.4l3.4 3.4L17 9" stroke="#fff" stroke-width="2.4"/>' if ok else '<circle cx="12" cy="12" r="10" stroke="#8b9089" stroke-width="1.8"/>', 17)
 	return rangee([i, texte(t, 12.5, 0, T, true), texte(d, 12, 1, Color("2c7345") if ok else S) if d else null], 8)
 
+## une etoile de ligne : le rond au-dessus, le mot en dessous, jamais coupe
+static func pastille(ok: bool, t: String) -> Control:
+	var i := icone('<circle cx="12" cy="12" r="10" fill="#3f8f5b" stroke="none"/><path d="M7 12.4l3.4 3.4L17 9" stroke="#fff" stroke-width="2.4"/>' if ok else '<circle cx="12" cy="12" r="10" stroke="#8b9089" stroke-width="1.8"/>', 17)
+	i.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var l := texte(t, 11.5, 1 if ok else 0, Color("2c7345") if ok else S)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return large(colonne([i, l], 2))
+
 static func palette(L: Array, cur: String, f: Callable, t := 26.0) -> HFlowContainer:
 	var h := HFlowContainer.new()
 	# des rangees pleines : 6 et 6 plutot que 7 et 5
