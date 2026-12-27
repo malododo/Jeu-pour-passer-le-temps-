@@ -8,13 +8,13 @@ def sections(LM,nez,haut,larg,bas=.52,coins=(.30,.42),pas=None):
         e=min(d,dm);h=float(H(e))*1.;w=float(W(e));b=float(B(e));f=[(0,.80),(.035,.93),(.10,.985),(.20,1.),(.34,1.),(.42,1.),(.50,1.),(.58,1.),(.66,.99),(.76,.955),(.86,.87),(.94,.70),(.985,.44),(1.,.14)]
         k=np.clip(e/dm,0,1);return np.array([(b+(h-b)*y,w*(z*(k)+(1-k)*np.sqrt(max(0,1-(abs(y-.42)/.62)**2.4)) if y>.42 else w*z)) if not isinstance(z,tuple) else z for y,z in f])[:, :2] if 0 else np.array([(b+(h-b)*y,w*z) for y,z in f])
     return sec
-def bougie(c):return c
+PAL={'se':('#e0622a','#5b6167','#eeebe2','#4a5056','#4a5056'),'atl':('#dfe2e3','#2c4f8f','#f2f1ec','#c3c9cd','#8b9399'),'res':('#d3d8db','#2c4f8f','#2c4f8f','#aeb6bc','#2c4f8f')}   # flancs, bandeau, filet, toit, bas
 def motrice(style):
     m=M();LM=11.05
-    if style=='se':
-        OR='#e0622a';GR='#5b6167';BL='#eeebe2';TO='#4a5056';NZ='#22262b';haut=3.95
+    if style in PAL:
+        OR,GR,BL,TO,BA=PAL[style];NZ='#22262b';haut=3.95
         nez={'h':([0,.10,.35,.8,1.5,2.4,3.4,4.6,6.0],[1.42,1.68,1.95,2.22,2.62,3.16,3.62,3.88,haut]),'w':([0,.10,.35,.8,1.5,2.4,3.6,5,6],[.42,.66,.90,1.08,1.23,1.33,1.39,1.405,1.405]),'b':([0,.3,.9,2,6],[.86,.66,.55,.50,.50])}
-        coul=['#4a5056',OR,OR,OR,OR,BL,GR,BL,OR,OR,OR,TO,TO,TO]
+        coul=[BA,OR,OR,OR,OR,BL,GR,BL,OR,OR,OR,TO,TO,TO]
     else:
         BC='#d9dde0';BU='#2c4f8f';TO='#aab0b6';NZ='#22262b';GR='#7f868d';haut=4.12
         nez={'h':([0,.06,.25,.7,1.5,2.6,3.8,5.0,6.4],[1.36,1.62,1.92,2.24,2.72,3.32,3.80,4.03,haut]),'w':([0,.06,.25,.7,1.5,2.6,3.8,5,6.4],[.46,.74,1.00,1.19,1.32,1.40,1.44,1.448,1.448]),'b':([0,.3,.9,2,6.4],[.80,.60,.50,.46,.46])}
@@ -35,7 +35,7 @@ def motrice(style):
             for w in np.linspace(w0,w1,nw):
                 k=1 if f is None else f(i/(nx-1));p=dessus(d,w*k);t=sec(d);G.append((p[0]+h_*.55,p[1]+h_*.8,p[2]*(1+h_*.25)))
         m.add(G,[t for i in range(nx-1) for j in range(nw-1) for t in((i*nw+j,i*nw+j+1,(i+1)*nw+j+1),(i*nw+j,(i+1)*nw+j+1,(i+1)*nw+j))],co)
-    if style=='se':
+    if style in PAL:
         nappe_haut(1.35,3.02,-.80,.80,.026,NZ,nx=13,nw=15,f=lambda t:.92+.08*np.sin(np.pi*min(1,t+.2)))
         nappe_haut(1.48,2.86,-.70,-.03,.046,VI,nx=13,nw=9);nappe_haut(1.48,2.86,.03,.70,.046,VI,nx=13,nw=9)
         # bloc de phares sous le pare-brise
@@ -73,17 +73,17 @@ def motrice(style):
     return m,LM
 def remorque(style,L=21.8,arriere=True):
     m=M();h=L/2
-    if style=='se':
-        OR='#e0622a';GR='#5b6167';BL='#eeebe2';TO='#4a5056';haut=3.42;w=1.452;coul=['#4a5056',OR,OR,OR,OR,BL,GR,GR,BL,OR,OR,TO,TO,TO];F=[(0,.80),(.035,.93),(.10,.985),(.20,1.),(.34,1.),(.44,1.),(.47,1.),(.62,1.),(.80,1.),(.83,1.),(.88,.95),(.94,.78),(.985,.46),(1.,.14)]
+    if style in PAL:
+        OR,GR,BL,TO,BA=PAL[style];haut=3.42;w=1.452;coul=[BA,OR,OR,OR,OR,BL,GR,GR,BL,OR,OR,TO,TO,TO];F=[(0,.80),(.035,.93),(.10,.985),(.20,1.),(.34,1.),(.44,1.),(.47,1.),(.62,1.),(.80,1.),(.83,1.),(.88,.95),(.94,.78),(.985,.46),(1.,.14)]
     else:
         BC='#d9dde0';BU='#2c4f8f';TO='#aab0b6';GR='#7f868d';haut=4.32;w=1.448;coul=[GR,BC,BC,BC,BC,BU,BU,BU,BC,BC,BC,TO,TO,TO];F=[(0,.80),(.03,.93),(.08,.985),(.14,1.),(.36,1.),(.42,1.),(.46,1.),(.50,1.),(.56,1.),(.80,1.),(.87,.95),(.94,.78),(.985,.46),(1.,.14)]
-    b=.50 if style=='se' else .30
+    b=.50 if style in PAL else .30
     def prof(x):
         p=np.array([(b+(haut-b)*y,w*z) for y,z in F]);e=np.clip((h-abs(x))/.25,0,1);return p*[1,1-.05*(1-e)**2]
     c=Caisse(m,np.r_[-h,-h+.05,-h+.12,-h+.25,np.linspace(-h+1,h-1,9),h-.25,h-.12,h-.05,h],prof,coul)
     for s in(1,-1):
         X=np.linspace(-h+2.6,h-1.6,10)
-        if style=='se':
+        if style in PAL:
             c.nappe(s,-h+1.95,h-.95,1.93,2.62,.010,'#22262b',K=26,r=.08)
             for x in X:c.vitre(s,x-.78,x+.78,1.98,2.57,r=.22,cadre='#22262b',e=.01)
             c.porte(s,-h+1.1,.36,.60,2.75,(1.98,2.55))
@@ -92,14 +92,14 @@ def remorque(style,L=21.8,arriere=True):
             for x in np.linspace(-h+4.2,h-4.2,7):c.vitre(s,x-.80,x+.80,1.02,1.48,r=.22,cadre='#22262b',e=.01)
             for x in np.linspace(-h+1.7,h-1.7,9):c.vitre(s,x-.86,x+.86,2.91,3.39,r=.22,cadre='#22262b',e=.01)
             c.porte(s,-h+2.6,.40,.42,2.45,(1.35,2.05))
-        m.boite((0,.44 if style=='se' else .30,s*1.2),(L-6.5,.36 if style=='se' else .20,.34),.09,NM,2)
+        m.boite((0,.44 if style in PAL else .30,s*1.2),(L-6.5,.36 if style in PAL else .20,.34),.09,NM,2)
     # soufflet et bogie partage
     m.boite((h+.18,(haut+b)/2,0),(.42,haut-b-.35,2.3),.12,'#22262b',2);bogie(m,h+.18,[-1.5,1.5],.46,'#59616a',NM,1);m.boite((h+.18,.62,0),(3.6,.3,1.6),.1,NM,1)
     bogie(m,-h+3.0 if arriere else -h-.2,[-1.5,1.5],.46,'#59616a',NM,1) if arriere else None
     for x in np.linspace(-h+3,h-3,4):m.boite((x,haut-.02,0),(1.6,.09,1.1),.04,TO,2)
     return m
 def rame(style):
-    a,LM=motrice(style);L=21.8 if style=='se' else 21.845;b=remorque(style,L);P,C,I=a.fin();n=len(P);p,q,i=b.fin();h=L/2
+    a,LM=motrice(style);L=21.8 if style in PAL else 21.845;b=remorque(style,L);P,C,I=a.fin();n=len(P);p,q,i=b.fin();h=L/2
     # la remorque suit la motrice, retournee : son bogie d'extremite est sous la motrice cote attelage
     x0=P[P[:,1]>1.2][:,0].min();p=p*[-1,1,-1];p[:,0]+=x0-.35-h
     print('motrice',a.tri(),'tri, long',np.ptp(P[:,0]).round(2),'large',(2*np.abs(P[:,2]).max()).round(2),'remorque',b.tri());return np.r_[P,p],np.r_[C,q],np.r_[I,i+n],(P,C,I)

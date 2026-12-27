@@ -104,6 +104,24 @@ func _note(x: float, z: float, a: float, dm: float) -> Array:
 	if libres == 0: return [1e9, 0.0]
 	return [n + (12.0 if libres == 1 else 0.0), hi]
 
+## ni route, ni pont de route au-dessus des quais : la grille du terrain ne voit pas les ponts, on regarde donc les vraies rues
+func _sans_route(g: Dictionary) -> bool:
+	if not li.re.pret: return true
+	var d := axe(g); var c := Vector2(-d.y, d.x); var dm := demi(g)
+	for u in range(-66, 67, 11):
+		var v := -dm - 6.0
+		while v <= dm + 34.0:
+			if li.re.accrocher(g.x + d.x * u + c.x * v, g.z + d.y * u + c.y * v, 11.0).size(): return false
+			v += 11.0
+	return true
+func _tri_gares(L: Array) -> Array:
+	L.sort_custom(func(u, v): return u[0] < v[0])
+	var O := []
+	for q in L:
+		if _sans_route(q[1]): O.append(q[1])
+		if O.size() == 5: break
+	return O
+
 func _gare(x: float, z: float, a: float, y: float, n: int) -> Dictionary:
 	return {"x": snappedf(x, 0.1), "z": snappedf(z, 0.1), "y": snappedf(y + 0.35, 0.05), "ang": snappedf(a, 0.0001), "n": n, "style": 2 if pa.an() >= 1950 else 1, "pax": 0.0, "servi": false, "niv": 0, "gare": true}
 
@@ -134,8 +152,10 @@ func chercher_gares(t: Dictionary, o: Dictionary, n: int) -> Array:
 				var s: float = q[0] + rf * 55.0 + absf(da) * 14.0 + absf(dp) * 6.0
 				if s < bs: bs = s; best = _gare(x, z, a, q[1], n)
 			if best.size(): L.append([bs, best])
-	if L.is_empty() and n > 2: return chercher_gares(t, o, 2)
-	if L.is_empty():
+	var bonnes := _tri_gares(L)
+	if bonnes.is_empty() and n > 2: return chercher_gares(t, o, 2)
+	if bonnes.is_empty():
+		L = []
 		# ville serree entre mer et collines : on cherche tout autour, pas a pas
 		var rf := 0.7
 		while rf < 3.6 and L.size() < 4:
@@ -151,10 +171,10 @@ func chercher_gares(t: Dictionary, o: Dictionary, n: int) -> Array:
 					if -sin(a) * (t.x - x) + cos(a) * (t.z - z) < 0: continue
 					var q := _note(x, z, a, dm)
 					if q[0] < bs: bs = q[0]; best = _gare(x, z, a, q[1], n)
-				if best.size(): L.append([bs + rf * 55.0, best])
+				if best.size() and _sans_route(best): L.append([bs + rf * 55.0, best])
 			rf += 0.1
-	L.sort_custom(func(u, v): return u[0] < v[0])
-	return L.slice(0, 5).map(func(q): return q[1])
+		bonnes = _tri_gares(L)
+	return bonnes
 
 ## pres d'une industrie, tournee vers son client
 func gares_pres(i: Dictionary, o: Dictionary) -> Array:
@@ -171,14 +191,13 @@ func gares_pres(i: Dictionary, o: Dictionary) -> Array:
 				var s: float = q[0] + rr * 0.1 + absf(da) * 14.0 + absf(dp) * 8.0
 				if s < bs: bs = s; best = _gare(x, z, a, q[1], 2)
 			if best.size(): LL.append([bs, best])
-	LL.sort_custom(func(u, v): return u[0] < v[0])
-	return LL.slice(0, 5).map(func(q): return q[1])
+	return _tri_gares(LL)
 
 ## a la main : la meilleure orientation la ou le doigt a touche
 func gare_ici(x: float, z: float, n: int) -> Dictionary:
 	var t: int = li.ville_en(x, z, 1e9)
 	var v: Dictionary = li.villes[t]
-	var best := {}; var bs := 1e8
+	var L := []
 	for r: float in [0.0, 14.0, 28.0]:
 		for q in (1 if r == 0.0 else 8):
 			var px := x + cos(q * PI / 4) * r; var pz := z + sin(q * PI / 4) * r
@@ -186,8 +205,9 @@ func gare_ici(x: float, z: float, n: int) -> Dictionary:
 				var a := k * TAU / 24.0
 				if -sin(a) * (v.x - px) + cos(a) * (v.z - pz) < 0: continue
 				var o := _note(px, pz, a, quais[n].demi)
-				if o[0] + r < bs: bs = o[0] + r; best = _gare(px, pz, a, o[1], n)
-	return best
+				if o[0] + r < 1e8: L.append([o[0] + r, _gare(px, pz, a, o[1], n)])
+	var B := _tri_gares(L)
+	return B[0] if B.size() else {}
 
 func prix_gare(g: Dictionary) -> float: return roundf((30000.0 + g.n * 20000.0 + LONG * 130.0) * (1.3 if int(g.style) == 1 else 1.6) / 1000.0) * 1000.0
 

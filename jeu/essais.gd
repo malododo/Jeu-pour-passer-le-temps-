@@ -1917,10 +1917,12 @@ func _neufs() -> void:
 	print("NEUFS pre ", c)
 	var L := ["b_dedion", "b_kx", "b_tn4", "b_c23", "b_chausson", "b_s45", "b_pcm", "b_o305g", "b_fr1", "b_citaro"]
 	var T := ["v_pacific", "v_r141", "v_bugatti", "v_x3800", "v_cc7107", "v_bb9200", "v_cc6500", "v_rtg", "v_tgv", "v_tgvdx"]
+	# les voitures refaites, sur une troisieme rangee
+	var W_ := ["v_vinox", "v_vgc", "v_v3", "v_vl", "v_tgva", "v_vta", "v_tgvr", "v_vr", "v_vt", "v_vdd"]
 	var ins := []
-	for r in 2:
+	for r in 3:
 		for i in 10:
-			var id: String = [L, T][r][i]
+			var id: String = [L, T, W_][r][i]
 			var x := RenderingServer.instance_create2(jeu.li._forme(id, 0), jeu.get_world_3d().scenario)
 			RenderingServer.instance_geometry_set_material_override(x, jeu.monde.mat_modele.get_rid())
 			var k := Color("#2f8a4a")
@@ -1933,9 +1935,10 @@ func _neufs() -> void:
 	jeu.ui.visible = false
 	await vue("neufs-bus", c.x, c.z + 13.0, 52.0, 0.0)
 	await vue("neufs-trains", c.x, c.z + 65.0, 66.0, 0.0)
+	await vue("neufs-voitures", c.x, c.z + 117.0, 62.0, 0.0)
 	# les roues et les bielles, de tout pres, a trois moments
 	for t_ in 3:
 		for x in ins: RenderingServer.instance_geometry_set_shader_parameter(x, "tour", 0.001 + t_ * 0.7)
-		await vue("neufs-roues%d" % t_, c.x - 18.0, c.z + 60.0, 24.0, 0.3)
+		await vue("neufs-roues%d" % t_, c.x - 16.0, c.z + 54.0, 15.0, 1.1)
 	jeu.ui.visible = true
 	for x in ins: RenderingServer.free_rid(x)

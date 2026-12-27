@@ -10,7 +10,7 @@ def mobiles(P,I,k,train):
     n,l=cc(coo_matrix((np.ones(len(T)*2),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),shape=(q.max()+1,)*2),directed=False);l=l[q];o=np.argsort(l,kind='stable');b=np.flatnonzero(np.r_[True,np.diff(l[o])>0,True]);G=[o[x:y] for x,y in zip(b[:-1],b[1:])]
     B=np.array([np.r_[P[g].min(0),P[g].max(0)] for g in G]);d=B[:,3:]-B[:,:3];c=(B[:,3:]+B[:,:3])/2;a0=.8/.88 if train else 1;R=[]
     for i,g in enumerate(G):
-        if not(.45<d[i,1]<2.2 and d[i,2]<.62 and B[i,1]<.16 and abs(d[i,0]/d[i,1]/a0-1)<.16 and len(g)>=20):continue
+        if not(.45<d[i,1]<2.2 and d[i,2]<.62 and B[i,1]<.16 and abs(d[i,0]/d[i,1]/a0-1)<.26 and len(g)>=20):continue
         u=(P[g]-c[i])[:,:2]/(d[i,:2]/2);r=np.hypot(*u.T);w=np.unique(np.round(np.arctan2(u[:,1],u[:,0])[r>.95]*4/np.pi).astype(int)%8)
         if len(w)==8:R.append((d[i,1]/2,i))
     R.sort(reverse=True);W=[]

@@ -3,6 +3,7 @@ extends MultiMeshInstance3D
 ## Une seule maille pour tout le jeu, 260 boules au plus.
 var jeu: Node3D
 var li: Node3D
+var pa: Node
 const MAXI := 260
 var B := []                 # [place, elan, age, vie, taille, gris]
 var der := {}               # derniere bouffee de chaque locomotive : [chemin fait, attente]

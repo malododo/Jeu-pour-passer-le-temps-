@@ -6,9 +6,9 @@ from scipy.spatial import cKDTree
 E,O=sys.argv[1:3]
 # forme du jeu : (fichier, trains ou bus)
 BUS={'dedion':'b-dedion','schh':'b-schneider','kx':'b-kx','pn':'b-pn','tn4':'b-tn4','tn4h':'b-tn4h','c23':'b-c23','r4190':'b-r4190','s8':'b-s8','chausson':'b-ap52','aph':'b-aph','s45':'b-s45','pcm':'b-pcm','o305':'b-o305','o305g':'b-o305g','s215':'b-s215','sg220':'b-sg220','fr1':'b-fr1','o405':'b-o405','gx77':'b-gx77','tracer':'b-tracer','a300':'b-a300','o405n':'b-o405n','gx317':'b-gx317','gx217':'b-gx217','citaro':'b-citaro','gx317g':'b-gx317g'}
-TR={'pacific':'pac','bugatti':'bug','r141':'r141','x3800':'pic','cc7107':'cc71','bb9200':'bb92','cc6500':'cc65','rtg':'rtg-m','tgv':'tgvse-m','tgvdx':'tgvdx-m','vt':'tgvse','vdd':'tgvdx','vrtg':'rtg'}
+TR={'pacific':'pac','bugatti':'bug','r141':'r141','x3800':'pic','cc7107':'cc71','bb9200':'bb92','cc6500':'cc65','rtg':'rtg-m','tgv':'tgvse-m','tgvdx':'tgvdx-m','vt':'tgvse','vdd':'tgvdx','vrtg':'rtg','tgva':'tgvatl-m','vta':'tgvatl','tgvr':'tgvres-m','vr':'tgvres','vinox':'w-mistral','vgc':'w-confort','v3':'w-corail','vl':'w-lits'}
 FE={'char1':'b-char1','char2':'b-char2','char3':'b-char3','geants':'b-geants','gp1a':'b-gp1','gp1b':'b-gp1','gp2a':'b-gp2','gp2b':'b-gp2','paille':'b-paille','tribune':'b-tribune'}
-REM={'vt':('tgvse-m',15.7),'vdd':('tgvdx-m',15.7),'vrtg':('rtg-m',20.9)}      # voitures : ce qui suit la motrice, a la longueur du jeu
+REM={'vt':('tgvse-m',15.7),'vdd':('tgvdx-m',15.7),'vrtg':('rtg-m',20.9),'vta':('tgvatl-m',15.7),'vr':('tgvres-m',15.7)}      # voitures : ce qui suit la motrice, a la longueur du jeu
 def orienter(P,I,caisse=True):
     # chaque piece montre son exterieur : des rayons partent des deux cotes, le bon cote est celui d'ou l'on voit le ciel
     from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components as cc
