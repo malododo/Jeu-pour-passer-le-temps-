@@ -197,7 +197,7 @@ func _triangle(t, p: Vector3, d: Vector3, co: Vector3) -> void:
 			for j in 5:
 				var b := a + (j - 2) * 0.26
 				P.append(o + (co * cos(a) + Vector3.UP * sin(a)) * z[0] * 0.80 + (co * cos(b * 1.0 + (j - 2) * 0.26) + Vector3.UP * sin(b * 1.0 + (j - 2) * 0.26)) * z[0] * 0.22 + d * z[1])
-		var ce := o + d * z[1]
+		var ce: Vector3 = o + d * z[1]
 		for i in P.size(): t.nappe(ce, P[i], P[(i + 1) % P.size()], ce, _c(z[2]))
 func _rond_bleu(t, p: Vector3, d: Vector3, co: Vector3) -> void:
 	t.tube(p, p + Vector3(0, 0.9, 0), 0.05, _c("a7aeb2"), 8)
