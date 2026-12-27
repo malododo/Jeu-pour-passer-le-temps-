@@ -59,7 +59,9 @@ func _poser(i: RID, s: float, cote: float) -> void:
 	if av.length() < 0.1: return
 	av = av.normalized()
 	var co := av.cross(Vector3.UP).normalized()
-	RenderingServer.instance_set_transform(i, Transform3D(Basis(av, co.cross(av), co), (a + b) * 0.5 + co * cote + Vector3(0, 0.12, 0)))
+	var m := (a + b) * 0.5 + co * cote + Vector3(0, 0.12, 0)
+	RenderingServer.instance_set_transform(i, Transform3D(Basis(av, co.cross(av), co), m))
+	li._rouler(null, i, m, av)
 func _objet(f: String, n: int) -> RID:
 	var i := RenderingServer.instance_create2(li._forme(f, n), get_world_3d().scenario)
 	RenderingServer.instance_geometry_set_material_override(i, jeu.monde.mat_modele.get_rid())
@@ -136,8 +138,9 @@ func _installer(s: String, o: Dictionary) -> void:
 			fixes.append(i)
 			n += 1
 func ranger() -> void:
-	for q in bouge: RenderingServer.free_rid(q[0])
-	for i in fixes: RenderingServer.free_rid(i)
+	for i in bouge.map(func(q): return q[0]) + fixes:
+		li.tours.erase(i)
+		RenderingServer.free_rid(i)
 	bouge = []; fixes = []; voie = {}; quoi = ""
 	if pluie: pluie.queue_free(); pluie = null
 func _exit_tree() -> void: ranger()
