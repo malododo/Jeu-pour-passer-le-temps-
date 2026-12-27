@@ -255,6 +255,11 @@ static func tuile(tex: Texture2D, t: String, d: String, f: Callable, gris := fal
 	var a := texte(t, 12, 1)
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# un nom long s'ecrit un peu plus petit au lieu d'etre coupe
+	a.resized.connect(func():
+		var n := 12.0
+		while n > 9.0 and F6.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(n * 2)).x * 0.5 > a.size.x - 4.0: n -= 0.5
+		a.add_theme_font_size_override("font_size", int(n)))
 	var L := [i, a]
 	if d:
 		var e := texte(d, 11.5, 0, S, true)

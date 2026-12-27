@@ -185,10 +185,14 @@ func _chantier() -> void:
 		jeu.cadre.fermer()
 		jeu.cible = Vector3(G.x, G.y, G.z); jeu.dist = 170.0; jeu.lacet = 0.3
 		await attendre()
+		jeu.cadre.fermer()
+		await get_tree().process_frame
 		await photo("gare-quatre")
 		var pv: PackedVector3Array = li.rail.points(li.rail.voies_de(l)[0])
 		jeu.cible = pv[pv.size() / 3]; jeu.dist = 60.0
 		await attendre()
+		jeu.cadre.fermer()
+		await get_tree().process_frame
 		await photo("voie-electrique")
 		jeu.panneaux.voie = li.rail.voies_de(l)[0]
 		jeu.panneaux.ouvrir("fiche_voie")
@@ -213,9 +217,10 @@ func _chantier() -> void:
 		for i in tra.P.size(): if tra.S[i] > tra.s0 + 900.0 and tra.S[i] < tra.s1 - 900.0: bas = minf(bas, tra.Y[i] - li.rail.haut(tra.P[i].x, tra.P[i].y))
 		print("AVION %s : %d m, calcul %d ms, au plus bas a %d m du sol" % [q[0], tra.L, ms, bas])
 		li.vol.calcul = false
-		li.vol._ajouter(q[0], tra, tra.s0 + q[2] - 260.0)
-		var pv: Vector3 = li.vol.en(tra, tra.s0 + q[2] - 260.0)[0]
-		jeu.cible = pv; jeu.dist = 90.0; jeu.lacet = 0.6
+		li.vol._ajouter(q[0], tra, tra.s0 + 90.0)
+		var pv: Vector3 = li.vol.en(tra, tra.s0 + 90.0)[0]
+		jeu.cible = pv; jeu.dist = 75.0; jeu.lacet = 0.6
+		jeu.cadre.fermer()
 		jeu.partie.vitesse = 0
 		await attendre()
 		await photo("avion-" + q[0])

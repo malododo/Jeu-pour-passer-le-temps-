@@ -857,15 +857,24 @@ func _dessiner_carte(c: Control, w: float, h: float) -> void:
 		var t := int(q[3])
 		c.draw_circle(p, [4.6, 3.8, 2.4, 1.6][t], P.T, true, -1, true)
 		c.draw_circle(p, [3.0, 2.3, 1.3, 0.8][t], P.C, true, -1, true)
-		if t > 2: continue
-		var n := [12, 11, 9, 9][t] as int
+		if t < 2: pris.append(Rect2(p - Vector2(5, 5), Vector2(10, 10)))
+	# les noms par-dessus tous les points : au-dessus, a droite, a gauche ou dessous, jamais l'un sur l'autre
+	for q in V:
+		var p := Vector2(q[1] * k, q[2] * k)
+		var t := int(q[3])
+		if t > 2: break
+		var n := [12, 11, 10, 9][t] as int
 		var l := P.F6.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
-		var r := Rect2(p.x - l / 2, p.y - 6 - n, l, n)
-		r.position.x = clampf(r.position.x, 3, w - l - 3)
-		var gene := false
-		for o in pris: if o.intersects(r): gene = true; break
-		if gene or r.position.y < 2: continue
-		pris.append(r.grow(1))
+		var r := Rect2()
+		var gene := true
+		for d in [Vector2(-l / 2, -6 - n), Vector2(7, -n * 0.5), Vector2(-l - 7, -n * 0.5), Vector2(-l / 2, 6)]:
+			r = Rect2(p + d, Vector2(l, n))
+			r.position.x = clampf(r.position.x, 3, w - l - 3)
+			gene = r.position.y < 2 or r.end.y > h - 2
+			if not gene: for o in pris: if o.intersects(r.grow(1)): gene = true; break
+			if not gene: break
+		if gene: continue
+		pris.append(r.grow(2))
 		c.draw_string_outline(P.F6, Vector2(r.position.x, r.end.y - 2), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, n, 4, Color("f2ebd5"))
 		c.draw_string(P.F6, Vector2(r.position.x, r.end.y - 2), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, n, P.T)
 	var ou := Vector2(jeu.cible.x * k, jeu.cible.z * k)
