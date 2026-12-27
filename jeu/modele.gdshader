@@ -9,6 +9,9 @@ instance uniform float crasse = 0.0;
 instance uniform vec4 fuseau = vec4(0.0, 0.0, 1.0, 1.0);
 // chemin parcouru : les roues et les bielles suivent (atelier/mobiles.py)
 instance uniform float tour = 0.0;
+// bus et trams articules : place de chaque soufflet (du plus loin au plus pres du milieu) et son angle
+instance uniform vec4 pli_x = vec4(0.0);
+instance uniform vec4 pli_a = vec4(0.0);
 void vertex() {
 	if (tour != 0.0 && UV.x != 0.0) {
 		float t = tour / abs(UV.x);
@@ -28,6 +31,20 @@ void vertex() {
 	// parcelles en biais : les cotes de la maison suivent la rue voisine
 	float t = clamp((fuseau.w * 0.5 - VERTEX.z) / fuseau.w, 0.0, 1.2);
 	VERTEX.x += (VERTEX.x < 0.0 ? fuseau.x : fuseau.y) * t * min(1.0, abs(VERTEX.x) / fuseau.z);
+	if (pli_x.x != 0.0) {
+		float x0 = VERTEX.x;
+		for (int i = 0; i < 4; i++) {
+			float px = pli_x[i];
+			if (px == 0.0) continue;
+			// le soufflet se plie en accordeon sur un metre
+			float s = smoothstep(-0.5, 0.5, (px < 0.0 ? px - x0 : x0 - px));
+			float an = pli_a[i] * s;
+			float ca = cos(an), sa = sin(an);
+			vec2 d = VERTEX.xz - vec2(px, 0.0);
+			VERTEX.xz = vec2(d.x * ca - d.y * sa, d.x * sa + d.y * ca) + vec2(px, 0.0);
+			NORMAL.xz = vec2(NORMAL.x * ca - NORMAL.z * sa, NORMAL.x * sa + NORMAL.z * ca);
+		}
+	}
 	lieu = VERTEX;
 	sens = NORMAL;
 	maison = abs(fuseau.w - 1.0) > 0.001 ? 1.0 : 0.0;      // seules les maisons ont une vraie profondeur de parcelle

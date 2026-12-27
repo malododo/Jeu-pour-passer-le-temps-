@@ -176,12 +176,14 @@ func _draw() -> void:
 	elif jeu.auto and jeu.mode == "auto":
 		_auto(L, H)
 
+var coince := 0.0
 func _auto(L: float, H: float) -> void:
 	var a = jeu.auto
 	# en haut : retour a la carte, vue, remettre sur la route
 	_bouton("carte", Rect2(16, 8, 76, 34), "Carte")
-	_bouton("traits", Rect2(100, 8, 100, 34), "Traits : " + ("oui" if jeu.traits_v else "non"))
-	_bouton("relever", Rect2(L - 176, 8, 104, 34), "Remettre")
+	# « Remettre » n'arrive que si l'auto est coincee ou couchee
+	coince = coince + get_process_delta_time() if a.gaz > 0.3 and absf(a.vitesse()) < 0.8 or a.global_basis.y.y < 0.6 else maxf(0.0, coince - get_process_delta_time() * 0.6)
+	if coince > 1.6: _bouton("relever", Rect2(L - 176, 8, 104, 34), "Remettre")
 	_rond("vue", Vector2(L - 38, 27), 20)
 	draw_arc(Vector2(L - 38, 34), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
@@ -270,7 +272,10 @@ func _auto(L: float, H: float) -> void:
 	draw_set_transform(Vector2.ZERO)
 	# klaxon, phares et clignotants, a portee du pouce
 	var bat: bool = fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.45
+	# phares et clignotants se debrouillent seuls ; on ne les montre qu'en conduite realiste
+	var tout: bool = jeu.partie.reglage("aide", "normal") == "realiste"
 	for q in [["klaxon", 0], ["phares", 1], ["cliD", 2], ["cliG", 3]]:
+		if not tout and q[0] != "klaxon": continue
 		var p := Vector2(mx.call(218.0 + (48 if q[1] % 2 else 0)), H - 34 - 46 * (q[1] / 2))
 		if q[0] == "cliG": p = Vector2(L - 266 if gau else 218.0, H - 80)
 		if q[0] == "cliD": p = Vector2(L - 218 if gau else 266.0, H - 80)
@@ -339,16 +344,17 @@ func _auto(L: float, H: float) -> void:
 		draw_circle(k - Vector2(0, 14), 32, ENCRE, true, -1, true)
 		_txt(k - Vector2(0, 26), str(roundi(v)), 24, CREME, true)
 		_txt(k - Vector2(0, 8), "km/h", 11, CREME, true, true)
-		# reservoir : l'aiguille va de R, reserve, a P, plein
-		var e := Vector2(L / 2 + (-98 if gau else 98), H - 27)
-		var bas_: bool = a.plein < 0.15
-		draw_circle(e, 25, ENCRE, true, -1, true)
-		draw_circle(e, 22.5, VERT, true, -1, true)
-		draw_arc(e + Vector2(0, 5), 17, PI * 1.12, PI * 1.36, 8, ROUGE, 3.0, true)
-		draw_arc(e + Vector2(0, 5), 17, PI * 1.36, PI * 1.88, 16, CREME, 3.0, true)
-		draw_line(e + Vector2(0, 6), e + Vector2(0, 6) + Vector2.RIGHT.rotated(PI * lerpf(1.12, 1.88, a.plein)) * 15.0, Color("f0703a"), 2.6, true)
-		draw_circle(e + Vector2(0, 6), 3, CREME, true, -1, true)
-		_txt(e + Vector2(0, 15), "essence", 8, OR if bas_ and bat else CREME, true, true)
+		# reservoir : visible seulement quand il baisse
+		if a.plein < 0.3:
+			var e := Vector2(L / 2 + (-98 if gau else 98), H - 27)
+			var bas_: bool = a.plein < 0.15
+			draw_circle(e, 25, ENCRE, true, -1, true)
+			draw_circle(e, 22.5, VERT, true, -1, true)
+			draw_arc(e + Vector2(0, 5), 17, PI * 1.12, PI * 1.36, 8, ROUGE, 3.0, true)
+			draw_arc(e + Vector2(0, 5), 17, PI * 1.36, PI * 1.88, 16, CREME, 3.0, true)
+			draw_line(e + Vector2(0, 6), e + Vector2(0, 6) + Vector2.RIGHT.rotated(PI * lerpf(1.12, 1.88, a.plein)) * 15.0, Color("f0703a"), 2.6, true)
+			draw_circle(e + Vector2(0, 6), 3, CREME, true, -1, true)
+			_txt(e + Vector2(0, 15), "essence", 8, OR if bas_ and bat else CREME, true, true)
 	else:
 		_boite(Rect2(L / 2 - 44, H - 34, 88, 26), Color(VERT, 0.8), 13)
 		_txt(Vector2(L / 2, H - 21), "%d km/h" % roundi(absf(a.vitesse()) * 3.6), 14, CREME, true)
@@ -751,6 +757,7 @@ func _input(e: InputEvent) -> void:
 		else:
 			pouce.erase(e.index)
 			doigts.erase(e.index)
+			jeu.sons.taire()
 			if regard == e.index: regard = regard2; regard2 = -1
 			elif regard2 == e.index: regard2 = -1
 	elif e is InputEventScreenDrag and pouce.has(e.index):
@@ -779,7 +786,9 @@ func _action(id: String) -> void:
 		"regl":
 			jeu.panneaux.onglet_re = "cm"
 			jeu.panneaux.ouvrir("reglages")
-		"klaxon": jeu.sons.jouer("klaxon")
+		"klaxon":
+			var yk: int = jeu.auto.fiche.get("y", 1990) if jeu.auto else 1990
+			jeu.sons.avertir("h_poire" if yk < 1925 else "h_bus" if jeu.bus.en_cours() else "h_auto")
 		"phares": jeu.auto.allumer(not jeu.auto.phares)
 		"cliG": jeu.auto.cligne = 0 if jeu.auto.cligne == 1 else 1
 		"cliD": jeu.auto.cligne = 0 if jeu.auto.cligne == -1 else -1

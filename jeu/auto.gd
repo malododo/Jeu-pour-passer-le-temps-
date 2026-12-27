@@ -27,8 +27,32 @@ var chemin := 0.0
 var plein := 1.0            # reservoir : 1 plein, 0 vide
 var bidon := false
 func roues_vues(L: Array) -> void: tournent = L
+## bus articule : la remorque suit, elle coupe un peu les virages comme une vraie
+var plis := []             # [place du soufflet, longueur jusqu'a l'essieu]
+var caps := []             # cap de chaque caisse, dans le monde
+func articuler(L: Array, arriere: float) -> void:
+	plis = []; caps = []
+	var P_ := L.filter(func(x): return x < 0.0)
+	P_.sort(); P_.reverse()
+	for i in P_.size(): plis.append([P_[i], maxf(2.5, (P_[i] - (P_[i + 1] if i < P_.size() - 1 else arriere)) * 0.72)])
+func _plier(d: float) -> void:
+	if plis.is_empty() or corps == null: return
+	var z := global_basis.z; var h := atan2(z.x, z.z)
+	if caps.size() != plis.size():
+		caps = []
+		for q in plis: caps.append(h)
+	var X := Vector4.ZERO; var A := Vector4.ZERO; var n := plis.size()
+	for i in n:
+		var de: float = h if i == 0 else caps[i - 1]
+		caps[i] = wrapf(caps[i] + d / plis[i][1] * sin(de - caps[i]), -PI, PI)
+		var r := clampf(wrapf(caps[i] - de, -PI, PI), -0.9, 0.9)
+		caps[i] = de + r
+		X[n - 1 - i] = plis[i][0]; A[n - 1 - i] = -r
+	corps.set_instance_shader_parameter("pli_x", X)
+	corps.set_instance_shader_parameter("pli_a", A)
 func _tourner_roues(dt: float) -> void:
 	chemin += vitesse() * dt
+	_plier(vitesse() * dt)
 	# un plein fait environ 40 km de la carte : elle est six fois plus petite que la vraie France
 	plein = maxf(0.0, plein - absf(vitesse()) * dt / 40000.0 * (0.8 + 0.6 * gaz))
 	if tournent.is_empty() and corps: corps.set_instance_shader_parameter("tour", fmod(chemin, 4000.0))
