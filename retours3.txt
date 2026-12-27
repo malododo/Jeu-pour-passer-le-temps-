@@ -1,0 +1,48 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+EPOQUE 1920 lampes 10 / 0 / 0
+EPOQUE 1950 lampes 0 / 12 / 0
+EPOQUE 1980 lampes 0 / 0 / 10
+BOITE rapports 5 pointes [41, 74, 105, 134, 173]
+BOITE vitesses atteintes [[1, 47], [2, 0], [3, 0]]
+GESTE depart pente 55.0 dist 700 lacet 0.40 cible 24050 18620
+GESTE incline bas pente 29.8 dist 699 lacet 0.46 cible 24059 18640
+GESTE incline haut pente 88.0 dist 698 lacet 0.40 cible 24045 18607
+GESTE zoom pente 84.3 dist 414 lacet 0.40 cible 24045 18607
+GESTE tourne pente 81.3 dist 289 lacet 1.20 cible 24045 18608
+GESTE nord pente 47.7 dist 289 lacet 0.00 cible 24045 18608
+AIDE Nice 183 habitants en (23860.0, 6.83125, 18476.0)
+AIDE Nice 176 habitants en (24036.0, 7.197443, 18428.0)
+AIDE Nice 163 habitants en (24330.0, 6.47495, 18524.0)
+AIDE Paris 140 habitants en (13230.77, 6.285607, 5251.488)
+AIDE Paris 139 habitants en (14550.86, 7.067413, 4534.068)
+AIDE Paris 136 habitants en (14937.39, 5.789982, 5450.393)
+ROUES trefle : 4 roues, chemin 1.2 m, braquage -0.38
+ROUES traction : 4 roues, chemin 1.2 m, braquage -0.38
+ROUES ds : 4 roues, chemin 1.5 m, braquage -0.38
+ROUES r5 : 4 roues, chemin 1.7 m, braquage -0.38
+ROUES semi : 8 roues, chemin 0.7 m, braquage -0.39
+FIN DES ESSAIS
+ERROR: 2869 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 17 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 802 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1271 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 1445 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 802 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1271 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1271 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 845 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 2542 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134
