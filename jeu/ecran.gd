@@ -520,6 +520,7 @@ func _reseau() -> void:
 	if jeu.panneaux.actuel == "deplacements": _flux(c)
 	if jeu.papier < 0.5 and (jeu.dist < 2600.0 or tous and jeu.dist < 6000.0):
 		for a in jeu.li.tous():
+			if jeu.temps._abri and Vector2(a.x - c.global_position.x, a.z - c.global_position.z).length() > 300.0: continue
 			var p := Vector3(a.x, (jeu.li.rail.ga.sol_y(a) if a.get("sous", false) else float(a.y)) + 1.5, a.z)
 			if c.is_position_behind(p): continue
 			var e := c.unproject_position(p)

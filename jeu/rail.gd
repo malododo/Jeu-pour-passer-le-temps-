@@ -687,7 +687,8 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			if bg > 1e8: continue
 			var e := (base[i] + k) * Q - s
 			var co := 0.0
-			if eau: co = 6.0 if (base[i] + k) * Q > 4.4 else 60.0
+			# une riviere se passe sur un pont ou bien en dessous de son lit, jamais dans l'eau
+			if eau: co = 6.0 if (base[i] + k) * Q > 4.4 else 14.0 if e < -9.0 else 400.0
 			elif e < -9.0: co = 11.0
 			elif e < 0.1: co = 34.0
 			elif rue[i]: co = pn_cout if e < 0.8 else maxf(40.0, pn_cout) if e < 6.4 else 4.0 + (e - 5.0) * 0.3
@@ -1968,7 +1969,7 @@ func _etats(p: PackedVector3Array) -> Array:
 	var E := PackedByteArray(); E.resize(n)
 	for i in n:
 		var c := haut(p[i].x, p[i].z) - p[i].y
-		E[i] = 0 if c < 0.7 else 2 if c > COUVRE or c > 4.2 and drap(p[i].x, p[i].z) & 2 else 1
+		E[i] = 0 if c < 0.7 else 2 if c > COUVRE or c > 4.2 and drap(p[i].x, p[i].z) & 2 or c + p[i].y < 0.5 else 1
 	# ni tunnel de deux pas, ni jour de trois pas au milieu d'un tunnel
 	for tour in [[2, 1, 3], [1, 2, 4]]:
 		var i := 0
