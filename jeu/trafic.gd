@@ -87,6 +87,7 @@ func _choisir(an: int) -> void:
 	L.sort_custom(func(a, b): return a[0] > b[0])
 	L = L.slice(0, TYPES)
 	if L.is_empty(): return
+	li.jeu.monde.garer(L.map(func(q): return q[1]).filter(func(q): return li.sim.formes["a_" + q][0][8] < 2.65 and li.sim.formes["a_" + q][0][8] > 1.2))
 	while parc.size() < L.size():
 		var e := []
 		for d in 2:

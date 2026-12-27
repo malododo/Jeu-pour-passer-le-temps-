@@ -32,6 +32,7 @@ func charger() -> void:
 	var nc := gx * gz
 	cd = b.slice(p, p + (nc + 1) * 4).to_int32_array(); p += (nc + 1) * 4
 	cl = b.slice(p).to_int32_array()
+	frues = rues; fpts = pts; fcd = cd; fcl = cl
 	etoile.reserve_space(nn)
 	for i in nn: etoile.add_point(i, noeuds[i])
 	for i in ne:
@@ -46,6 +47,25 @@ func longueur(e: int) -> float: return ruesf[e * 8 + 6]
 func largeur(e: int) -> float: return ruesf[e * 8 + 5]
 func rang(e: int) -> int: return rues[e * 8 + 4] & 255
 func ligne(e: int) -> PackedVector3Array: return pts.slice(rues[e * 8 + 2], rues[e * 8 + 2] + rues[e * 8 + 3])
+
+## peut-on se garer ici ? il faut laisser libre la voie ou roulent les autos (demi-largeur prise : 2,75 m)
+func garable(x: float, z: float) -> bool:
+	for i in range(maxi(0, int((x - 9.0) / 128.0)), mini(gx - 1, int((x + 9.0) / 128.0)) + 1):
+		for j in range(maxi(0, int((z - 9.0) / 128.0)), mini(gz - 1, int((z + 9.0) / 128.0)) + 1):
+			for k in range(fcd[j * gx + i], fcd[j * gx + i + 1]):
+				var e := fcl[k]
+				var d0 := frues[e * 8 + 2]
+				for q in range(d0, d0 + frues[e * 8 + 3] - 1):
+					var a := fpts[q]; var c := fpts[q + 1]
+					if minf(a.x, c.x) > x + 4.0 or maxf(a.x, c.x) < x - 4.0 or minf(a.z, c.z) > z + 4.0 or maxf(a.z, c.z) < z - 4.0: continue
+					var dx := c.x - a.x; var dz := c.z - a.z
+					var t := clampf(((x - a.x) * dx + (z - a.z) * dz) / maxf(dx * dx + dz * dz, 0.001), 0.0, 1.0)
+					if Vector2(a.x + dx * t - x, a.z + dz * t - z).length() < 3.65: return false
+	return true
+var frues: PackedInt32Array
+var fpts: PackedVector3Array
+var fcd: PackedInt32Array
+var fcl: PackedInt32Array
 
 ## la rue la plus proche : {e, s, p, dir, d}
 func accrocher(x: float, z: float, r: float) -> Dictionary:

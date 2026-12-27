@@ -63,6 +63,7 @@ func _ready() -> void:
 	pop.resize(villes.size())
 	for i in villes.size(): pop[i] = villes[i].pop0
 	ech_mois = pa.DUREE_MOIS / 30.0
+	jeu.monde.rues_fixes = re
 	WorkerThreadPool.add_task(re.charger, true, "reseau")
 	rail = Node3D.new()
 	rail.set_script(load("res://rail.gd"))

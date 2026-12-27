@@ -643,12 +643,39 @@ func _lire_deco(k: int, n: int) -> void:
 			if degage.size():
 				fl = _sans_arbres(fl, k)
 				c = fl.size() / 16
+			if GAREES.has(b.decode_s32(p)):
+				# les rues sont lues au demarrage dans un autre fil
+				var att := 0
+				while att < 300 and (rues_fixes == null or not rues_fixes.pret): OS.delay_msec(20); att += 1
+				fl = _garees(fl, k)
+				c = fl.size() / 16
 			if c: s.append([b.decode_s32(p), c, fl])
 			c = b.decode_s32(p + 4)
 			p += 8 + c * 64
 	verrou.lock()
 	deco_file.append([k, n, s])
 	verrou.unlock()
+
+## les autos garees du decor : jamais dans la voie ou roule la circulation, toujours de leur epoque, et solides
+const GAREES := {3: 0, 4: 1, 5: 2, 6: 3, 7: 4, 8: 5, 9: 6, 10: 7, 11: 8, 12: 9, 16: 10, 17: 11, 18: 12}
+var rues_fixes = null       # les rues d'origine, lisibles depuis les fils
+var garage := []            # modeles de l'annee
+func _garees(fl: PackedFloat32Array, k: int) -> PackedFloat32Array:
+	if rues_fixes == null or not rues_fixes.pret: return PackedFloat32Array()
+	var o := PackedFloat32Array()
+	var ox := ((k / 1000) % 1000) * 256.0; var oz := (k % 1000) * 256.0
+	for i in range(0, fl.size(), 16):
+		if rues_fixes.garable(fl[i + 3] + ox, fl[i + 11] + oz): o.append_array(fl.slice(i, i + 16))
+	return o
+func _garee(i: int, d: int) -> RID:
+	var li: Node = get_parent().li
+	if garage.is_empty() or li == null: return _forme(i, d)
+	return li._forme("a_" + garage[GAREES[i] % garage.size()], d)
+## l'annee a change : les autos garees aussi
+func garer(L: Array) -> void:
+	if L == garage: return
+	garage = L
+	for q in deco_pret.keys(): if q % 8 == 2 and deco_pret[q] is Array: _oter_deco(q)
 
 var formes_t := []
 var formes_m := {}
@@ -738,8 +765,8 @@ func _poser_deco(r: Array) -> void:
 		var e: Array = r[2][g]
 		var mm := RenderingServer.multimesh_create()
 		RenderingServer.multimesh_allocate_data(mm, e[1], RenderingServer.MULTIMESH_TRANSFORM_3D, false, true)
-		var pr := _forme(e[0], 0)
-		var lo := _forme(e[0], 1)
+		var pr := _garee(e[0], 0) if GAREES.has(e[0]) else _forme(e[0], 0)
+		var lo := _garee(e[0], 1) if GAREES.has(e[0]) else _forme(e[0], 1)
 		RenderingServer.multimesh_set_mesh(mm, lo if lo.is_valid() else pr)
 		RenderingServer.multimesh_set_buffer(mm, e[2])
 		RenderingServer.multimesh_set_custom_aabb(mm, r[2][0])
@@ -919,6 +946,24 @@ func _corps(d: Dictionary) -> void:
 			PhysicsServer3D.body_add_shape(c, b, Transform3D(Basis(Vector3.UP, bo[k + 3]), Vector3(bo[k], bo[k + 1], bo[k + 2])))
 			d.fo.append(b)
 			hit.arbres += 1
+	# les autos garees arretent aussi
+	var ga = deco[kd][2] if d.l == 0 and deco.has(kd) else null
+	if ga != null:
+		var f := FileAccess.open(gros[ga[7]], FileAccess.READ)
+		f.seek(ga[0])
+		var b := f.get_buffer(ga[1]).decompress(ga[2], FileAccess.COMPRESSION_DEFLATE)
+		var p := 0
+		for g in ga[3]:
+			var n := b.decode_s32(p + 4)
+			if GAREES.has(b.decode_s32(p)):
+				var fl := _garees(b.slice(p + 8, p + 8 + n * 64).to_float32_array(), kd)
+				for k in range(0, fl.size(), 16):
+					var bx := PhysicsServer3D.box_shape_create()
+					PhysicsServer3D.shape_set_data(bx, Vector3(1.95, 0.7, 0.88))
+					PhysicsServer3D.body_add_shape(c, bx, Transform3D(Basis(Vector3(fl[k], fl[k + 4], fl[k + 8]).normalized(), Vector3(fl[k + 1], fl[k + 5], fl[k + 9]).normalized(), Vector3(fl[k + 2], fl[k + 6], fl[k + 10]).normalized()), Vector3(fl[k + 3], fl[k + 7] + 0.75, fl[k + 11])))
+					d.fo.append(bx)
+					hit.autos = hit.get("autos", 0) + 1
+			p += 8 + n * 64
 	for e in (4 if solides == null else 0):
 		var a: PackedFloat32Array = d.ar[e]
 		for k in range(0, a.size(), 16):
