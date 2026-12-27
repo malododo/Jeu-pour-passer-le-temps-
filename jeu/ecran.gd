@@ -717,7 +717,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["portes", "mini", "carte", "vue", "regl", "relever", "traits", "mD", "mN", "mR", "klaxon", "phares", "cliG", "cliD"]:
+			for id in ["portes", "mini", "carte", "vue", "regl", "relever", "traits", "mD", "mN", "mR", "rapM", "rapP", "klaxon", "phares", "cliG", "cliD"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
