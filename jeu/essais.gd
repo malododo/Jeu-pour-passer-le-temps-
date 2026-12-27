@@ -86,6 +86,7 @@ func _interface() -> void:
 	if est("ui"): await _ecrans()
 	if est("ui"): await _transports()
 	if est("trains"): await _trains()
+	if est("chantier"): await _chantier()
 	if est("vie"): await _vie()
 	jeu.regler_taille(0)
 	DisplayServer.window_set_size(Vector2i(1200, 540))
@@ -115,6 +116,84 @@ func _ecrans() -> void:
 	jeu.panneaux.ouvrir("fiche_ville")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-ville")
+	jeu.cadre.fermer()
+
+## routes, electrification, gare agrandie, lieux
+func _chantier() -> void:
+	var li: Node3D = jeu.li
+	while not li.re.pret or not li.rail.pret or li.ind.L.is_empty(): await get_tree().process_frame
+	g_().argent = 9e7
+	g_().niveau = 5
+	# des routes entre villages voisins, au hasard
+	var ok := 0; var non := {}; var km := 0.0; var pire := 0; var relie := 0
+	seed(7)
+	for k in 60:
+		var a: Dictionary = li.villes[randi() % li.villes.size()]
+		var d := randf() * TAU; var l := randf_range(200.0, 1500.0)
+		var A: Dictionary = li.rou.bout(a.x + cos(d) * a.Rs, a.z + sin(d) * a.Rs)
+		var B: Dictionary = li.rou.bout(clampf(A.x + cos(d + 0.5) * l, 200, 31800), clampf(A.z + sin(d + 0.5) * l, 200, 21800))
+		var t0 := Time.get_ticks_msec()
+		var p: Dictionary = li.rou.plan(A, B)
+		pire = maxi(pire, Time.get_ticks_msec() - t0)
+		if not p.ok: non[p.pourquoi] = non.get(p.pourquoi, 0) + 1; continue
+		ok += 1; km += p.long
+		var r: Dictionary = li.rou.construire(p)
+		if A.e >= 0 and B.e >= 0:
+			var c: PackedVector3Array = li.re.chemin({"e": A.e, "s": A.s}, {"e": r.e, "s": p.long * 0.5})
+			if c.size() and li.rou._long(c) < p.long * 0.5 + 60.0: relie += 1
+		if ok in [1, 3, 5, 7]:
+			var m: Vector3 = li.rou.points(r)[p.pts.size() / 6]
+			jeu.cible = m; jeu.dist = 170.0; jeu.lacet = 0.4
+			await attendre()
+			await photo("route-%d" % ok)
+	print("ROUTES %d construites sur 60, %d m, pire calcul %d ms, reliees au reseau %d ; refus %s" % [ok, km, pire, relie, non])
+	jeu.outils.prendre("road")
+	jeu.outils.route_a = li.rou.bout(14000, 5200)
+	for i in 5: await get_tree().process_frame
+	await photo("ui-route")
+	jeu.cadre.fermer()
+	# une gare agrandie et une ligne electrique
+	g_().mois = 25 * 12
+	var e: Dictionary = li.rail.plan_express(_iv("Lyon"), _iv("Vienne"))
+	print("CHANTIER train ", e.get("ok"), " ", e.get("pourquoi"))
+	if e.get("ok", false):
+		var l: Dictionary = li.rail.construire_express(e)
+		var G: Dictionary = li.arret(l.arrets[0])
+		_couler(2)
+		print("QUATRE VOIES possible ", li.rail.peut_quatre(G))
+		if li.rail.peut_quatre(G): li.rail.passer_quatre(G)
+		li.agrandir(G)
+		for v in li.rail.voies_de(l): li.rail.electrifier(v); li.rail.renforcer(v, 1)
+		_couler(6)
+		print("ELECTRIQUE ", _bilan(l), " etats ", g_().vehicules.map(func(v): return li.vif.get(v.id, {}).get("msg", "")))
+		jeu.cible = Vector3(G.x, G.y, G.z); jeu.dist = 170.0; jeu.lacet = 0.3
+		await attendre()
+		await photo("gare-quatre")
+		var pv: PackedVector3Array = li.rail.points(li.rail.voies_de(l)[0])
+		jeu.cible = pv[pv.size() / 3]; jeu.dist = 60.0
+		await attendre()
+		await photo("voie-electrique")
+		jeu.panneaux.voie = li.rail.voies_de(l)[0]
+		jeu.panneaux.ouvrir("fiche_voie")
+		for i in 5: await get_tree().process_frame
+		await photo("ui-voie")
+		jeu.panneaux.arret = G
+		jeu.panneaux.ouvrir("fiche_arret")
+		for i in 5: await get_tree().process_frame
+		await photo("ui-gare")
+	for m in li.sim.marques:
+		if m[0] == "tour_fer":
+			jeu.panneaux.lieu = m
+			jeu.voir(m[1], m[2], 260.0)
+			jeu.panneaux.ouvrir("fiche_lieu")
+	await attendre()
+	await photo("ui-lieu")
+	jeu.panneaux.ville = _iv("Nice")
+	jeu.panneaux.ouvrir("fiche_ville")
+	for i in 5: await get_tree().process_frame
+	jeu.cadre.defil.scroll_vertical = 260
+	for i in 3: await get_tree().process_frame
+	await photo("ui-a-voir")
 	jeu.cadre.fermer()
 
 func _vie() -> void:

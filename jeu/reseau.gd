@@ -125,6 +125,12 @@ func ajouter(a: int, b: int, L: PackedVector3Array, cache := false) -> void:
 	etoile.connect_points(a, b)
 	var k := mini(a, b) * 65536 + maxi(a, b)
 	if not arete.has(k) or ruesf[arete[k] * 8 + 6] > l: arete[k] = e
+func couper(e: int) -> void:
+	var a := rues[e * 8]; var b := rues[e * 8 + 1]
+	rues[e * 8 + 4] = -1
+	if a == b: return
+	etoile.disconnect_points(a, b)
+	arete.erase(mini(a, b) * 65536 + maxi(a, b))
 ## une nouvelle partie repart des rues d'origine
 func oublier() -> void:
 	if noeuds.size() == nn: return

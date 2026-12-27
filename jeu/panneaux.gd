@@ -533,7 +533,7 @@ func outil() -> void:
 			var K := [["bus", "Bus"]] + ([["rail", "Trains"]] if int(g.niveau) >= 2 else [])
 			var q: Array = li.dep.D[u.depot_k]
 			cadre.montrer("o-depot", "Dépôt", "", [P.op("Pour les", P.choix(K, u.depot_k, func(k): u.depot_k = k; outil())), P.kv([["Prix", P.eur(q[1]), "ne" if g_cher(q[1]) else ""], ["Dépôts posés", str(li.dep.liste().size())]]), P.note("Les lignes qui desservent la ville coûtent 25 % de moins à entretenir."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("d_" + u.depot_k), "h": 60})
-		"demolish": cadre.montrer("o-dem", "Démolir", "", [P.note("Touche l’arrêt ou le dépôt que tu veux enlever."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("t_demolir"), "h": 70})
+		"demolish": cadre.montrer("o-dem", "Démolir", "", [P.note("Touche l’arrêt, le dépôt ou la route que tu veux enlever."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("t_demolir"), "h": 70})
 		"ligne":
 			var L := []
 			var co: String = u.modifie.couleur if u.modifie.size() else li.COULEURS[g.lignes.size() % li.COULEURS.size()]

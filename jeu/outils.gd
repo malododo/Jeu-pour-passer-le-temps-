@@ -166,7 +166,10 @@ func toucher(e: Vector2) -> bool:
 				if d.size():
 					li.dep.enlever(d)
 					jeu.dire("Dépôt démoli", "bon")
-				else: jeu.dire("Touche un arrêt ou un dépôt", "mal")
+				else:
+					var ro: Dictionary = {} if p == Vector3.INF else li.rou.en(p.x, p.z)
+					if ro.size(): jeu.dire("Route démolie" if li.rou.enlever(ro) else "Un arrêt se trouve sur cette route : enlève-le d’abord", "bon")
+					else: jeu.dire("Touche un arrêt, un dépôt ou une de tes routes", "mal")
 			return true
 		"ligne":
 			var a := _arret_sous(e)
@@ -276,9 +279,9 @@ func _calculer(f: Callable) -> void:
 signal calcule
 func _calcule(r: Dictionary) -> void:
 	calcul = false
-	if outil != "link" and outil != "rail": return
+	if not outil in ["link", "rail", "road"]: return
 	plan = r
-	if r.has("a"): _montrer_plan(r.a, r.b)
+	if outil != "road" and r.has("a"): _montrer_plan(r.a, r.b)
 	else:
 		jeu.barre.dire("Vérifie le tracé puis touche <b>Construire</b>." if r.ok else r.pourquoi)
 		if not r.ok and not r.has("voie"): choix = []

@@ -100,9 +100,24 @@ func _brancher(r: Dictionary) -> void:
 	var p := points(r)
 	var a: int = li.re.jonction(int(r.a[0]), float(r.a[1]), p[0])
 	var b: int = li.re.jonction(int(r.b[0]), float(r.b[1]), p[p.size() - 1])
+	r.e = li.re.rues.size() / 8
 	li.re.ajouter(a, b, p)
+	if r.get("mort", false): li.re.couper(int(r.e))
+
+func en(x: float, z: float) -> Dictionary:
+	for r in liste(): if not r.get("mort", false) and li.re._sur(int(r.e), x, z).d < 7.0: return r
+	return {}
+func enlever(r: Dictionary) -> bool:
+	for a in pa.g.arrets: if int(a.e) == int(r.e): return false
+	r.mort = true
+	li.re.couper(int(r.e))
+	_effacer(int(r.id))
+	for l in pa.g.lignes: if l.get("mode", "route") == "route": li._tracer(l)
+	li.ver += 1
+	return true
 
 func _dessiner(r: Dictionary) -> void:
+	if r.get("mort", false): return
 	_effacer(int(r.id))
 	var p := points(r)
 	var R: Node3D = li.rail
@@ -171,3 +186,8 @@ func reprendre() -> void:
 	for r in liste():
 		_brancher(r)
 		_dessiner(r)
+
+func _long(c: PackedVector3Array) -> float:
+	var l := 0.0
+	for i in range(1, c.size()): l += c[i].distance_to(c[i - 1])
+	return l
