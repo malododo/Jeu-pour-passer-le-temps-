@@ -85,5 +85,5 @@ def ville(i):
         e=cv2.getStructuringElement(2,(61,61));k=cv2.morphologyEx(((bat>0)|(rue>0)).astype('u1'),cv2.MORPH_CLOSE,e);k=cv2.morphologyEx(k,cv2.MORPH_OPEN,cv2.getStructuringElement(2,(41,41)));k[(hh<1.0)|(D>.98)]=0
         for n,jx,jz in G['jar']:
             if abs(jx-x0)<W/2+80 and abs(jz-z0)<W/2+80:cv2.circle(k,tuple(int(c) for c in px((jx,jz))),int(n*16),0,-1,8,4)
-        k=cv2.GaussianBlur(k*255,(0,0),4);a0,b0=int(np.ceil(ox/8)),int(np.ceil(oz/8));n=int((W-9)//8);j=np.clip(np.round((np.arange(n)+a0)*8+4-ox).astype(int),0,W-1);i=np.clip(np.round((np.arange(n)+b0)*8+4-oz).astype(int),0,W-1);U=(a0,b0,k[np.ix_(i,j)])
+        k=cv2.GaussianBlur(k*255,(0,0),4);a0,b0=int(np.ceil(ox/8)),int(np.ceil(oz/8));n=int((W-9)//8);j=np.clip(np.round((np.arange(n)+a0)*8+4-ox).astype(int),0,W-1);i=np.clip(np.round((np.arange(n)+b0)*8+4-oz).astype(int),0,W-1);pe=cv2.GaussianBlur(((D<.93)&(hh>.5)).astype('u1')*255,(0,0),6);U=(a0,b0,k[np.ix_(i,j)],pe[np.ix_(i,j)])
     return AJ,PA,U
