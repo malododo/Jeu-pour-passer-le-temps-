@@ -24,11 +24,14 @@ typedef float f; typedef uint8_t u8; typedef uint32_t u32;
 #define URX (LX/2)
 #define URZ (LZ/2)
 static int N=128;/* mailles par tuile */static float CB;/* maille de base du niveau : 2, 4, 8 m... ; N double la ou une petite route passerait entre deux mailles */
+#ifndef UR_
+#define UR_ .04f /* une unite de relief.bin, en metres : 4 cm une fois les sommets poses (bat/sommets.py), 2 cm avant */
+#endif
 static const char*DIR; static int NXR=MX_*2/25+1,NZR=MZ_*2/25+1; static int16_t*REL;
 static void*lis(const char*n,long*sz){char p[500];snprintf(p,500,"%s/%s.bin",DIR,n);FILE*F=fopen(p,"rb");if(!F){fprintf(stderr,"absent %s\n",p);exit(1);}fseek(F,0,2);*sz=ftell(F);rewind(F);void*b=malloc(*sz+8);if(fread(b,1,*sz,F)!=(size_t)*sz)exit(1);fclose(F);return b;}
 static inline f cl(f v,f a,f b){return v<a?a:v>b?b:v;}
 static inline f sst(f a,f b,f v){v=cl((v-a)/(b-a),0,1);return v*v*(3-2*v);}
-static inline f rh(int i,int j){i=i<0?0:i>=NXR?NXR-1:i;j=j<0?0:j>=NZR?NZR-1:j;return REL[j*(long)NXR+i]*.02f;}
+static inline f rh(int i,int j){i=i<0?0:i>=NXR?NXR-1:i;j=j<0?0:j>=NZR?NZR-1:j;return REL[j*(long)NXR+i]*UR_;}
 static inline f cr(f a,f b,f c,f d,f t){return b+.5f*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));}
 static inline f bs(f a,f b,f c,f d,f t){f u=1-t;return(a*u*u*u+b*(3*t*t*t-6*t*t+4)+c*(-3*t*t*t+3*t*t+3*t+1)+d*t*t*t)/6;}
 static f hb0(f x,f z);
@@ -237,7 +240,7 @@ static RG peint(f x,f z,f px){f h=hb0(x,z),e=12,sx=(hb0(x+e,z)-hb0(x-e,z))/(2*e)
   f w=fmaxf(px,.6f);if(cls>2.5f&&cls<3.5f)cr=mx((RG){.2f,.37f,.16f},cr,sst(w,w*2,ed));else if(k<13)cr=mx((RG){.5f,.6f,.33f},cr,sst(w*.7f,w*1.6f,ed));if(cls<6.5f&&k<13&&px<9)cr=mx((RG){.74f,.65f,.48f},cr,sst(fmaxf(1.4f,px*.6f),fmaxf(2.3f,px*1.3f),tr));
   f fa=(1-sst(.16f,.3f,sl))*(1-beach);if(cls>7.5f&&cls<9.5f)fa=1-sst(.45f,.6f,sl);c=mx(c,cr,fa*(1-sst(.05f,.35f,ville)));}
  if(gazon>.01f)c=mx(c,mx((RG){.45f,.65f,.30f},(RG){.53f,.71f,.34f},d1),gazon);/* dans une grande ville, ce qui n'est pas pave est une pelouse, jamais un champ */
- c=mx(c,(RG){.90f,.82f,.62f},beach*(1-sst(.3f,.5f,sl)));f alt=h/3.4f,rk=fmaxf(sst(.42f,.6f,sl)*sst(20,50,alt),sst(120,150,alt));c=mx(c,(RG){.60f,.58f,.54f},rk*.85f);c=mx(c,(RG){.94f,.96f,.98f},sst(135,158,alt)*(1-sst(.55f,.8f,sl)*.5f));
+ c=mx(c,(RG){.90f,.82f,.62f},beach*(1-sst(.3f,.5f,sl)));f alt=h/3.4f,rk=fmaxf(sst(.42f,.6f,sl)*sst(20,50,alt),sst(148,182,alt));c=mx(c,(RG){.60f,.58f,.54f},rk*.85f);c=mx(c,(RG){.94f,.96f,.98f},sst(158,186,alt)*(1-sst(.55f,.8f,sl)*.5f));
  /* villes : sol de dalles couleur sable */{f v[3];if(refait(x,z,v)){f s=v[0]+v[1]+v[2],k=sst(.15f,.6f,s);/* la ville refaite : dalles claires partout, pelouse dans les parcs seulement */RG d=pave(x,z,px),g=mx((RG){.47f,.67f,.31f},(RG){.55f,.73f,.35f},d1),p=mx((RG){.83f,.79f,.72f},(RG){.76f,.74f,.70f},d2);if(s>.01f){RG n={(d.r*v[1]+g.r*v[0]+p.r*v[2])/s,(d.g*v[1]+g.g*v[0]+p.g*v[2])/s,(d.b*v[1]+g.b*v[0]+p.b*v[2])/s};c=mx(c,n,k);}return c;}}c=mx(c,pave(x,z,px),sst(.25f,.75f,ville));for(int i=0;i<NPL;i++){f*q=PC_+PCL[i]*3,d=hypotf(x-q[0],z-q[1]);if(d<q[2]+2)c=mx(c,mx((RG){.47f,.67f,.31f},(RG){.55f,.73f,.35f},d1),1-sst(q[2]-1.5f,q[2]+1,d));}return c;}
 static void image(u8*p0){f px=TT/127;presParcs(TX,TZ,TT);
  #pragma omp parallel for schedule(dynamic,8)
