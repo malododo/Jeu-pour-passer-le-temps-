@@ -94,11 +94,10 @@ jobs:
             gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/villes atelier/villes.c -lz -lm
             /tmp/villes src villes 16384 12288 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
           fi
-          pip install -q numpy; python3 atelier/couper.py villes jeu/donnees donnees/modeles/deco.idx
-          # decor d'origine de toutes les villes, repris par le travail « Decor »
-          mkdir -p decor; cd decor; U=https://github.com/${{ github.repository }}/releases/download/essai-godot; curl -sfLO $U/decor-index.tar; tar xf decor-index.tar; N=$(python3 -c "import numpy as np;print(np.fromfile('deco.idx','<i4').reshape(-1,11)[:,10].max())")
-          for i in $(seq 0 $N); do curl -sfL $U/decor-brut-$i.mp4 -o ../jeu/donnees/deco-$i.mp4; done; cp deco.idx formes.mp4 formes.json objets.idx objets.mp4 ../jeu/donnees/; cd ..; ls -la jeu/donnees/deco*
-          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin,figes.bin,autos_objets.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp nice/{pres.idx,modeles.json,sim.json,batiments.bin,reseau.bin,terrain.bin,cout.bin,eau.bin,occupe.bin,immeubles.mp4,maisons.mp4} jeu/donnees/
+          pip install -q numpy; python3 atelier/couper.py villes jeu/donnees
+          # decor des villes et des villages : fabrique avec les immeubles (atelier/bat/decor_rues.py)
+          cp nice/{deco-0.mp4,deco.idx,formes.mp4,formes.json} jeu/donnees/; : > jeu/donnees/figes.bin; : > jeu/donnees/autos_objets.bin; ls -la jeu/donnees/deco*
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp nice/{pres.idx,modeles.json,sim.json,batiments.bin,reseau.bin,terrain.bin,cout.bin,eau.bin,immeubles.mp4,maisons.mp4} jeu/donnees/
           python3 atelier/peindre.py src loin jeu/donnees/peinture.jpg && mv jeu/donnees/peinture.jpg jeu/donnees/peinture.jpg.bin
           python3 atelier/vignettes.py donnees/vig jeu/donnees
           # circulation et carrefours calcules sur les memes rues

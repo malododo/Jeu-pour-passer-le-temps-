@@ -195,7 +195,7 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     ni.COUV['k']='canal';return m.fin()
 def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
     """le bon batiment selon la region et la taille"""
-    rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);VU[0]=int(coin);co4=int(coin)==3 and k<.45;ni.OPT.clear();TOIT['zz']=0;TOIT['mu']=None
+    rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);VU[0]=int(coin);co4=int(coin)==7 and k<.45;ni.OPT.clear();TOIT['zz']=0;TOIT['mu']=None
     if h<11 and reg!='azu':return maison(reg,w,l,h,gr,niv,com,None,co4)
     if reg=='azu':
         st=('villa' if w>9.5 and h<8 and not com else 'cour' if h<8 and not com else 'vieux' if w<8.5 else 'turin' if k<.35 else 'belle' if k<.7 else 'deco' if k<.88 else 'moderne');return ni.batir(st,w,l,h,gr,niv,False,coin,com)

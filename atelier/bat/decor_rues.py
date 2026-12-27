@@ -127,7 +127,7 @@ def ville(i):
         for u in np.arange(6,T-3,pas/2):       # lampadaires en quinconce
             c,t=at(u);dd=np.hypot(c[0]-x0,c[1]-z0)/R
             if dd>1.03 or not ville_:continue
-            n=np.array([-t[1],t[0]])*sg;q=c+n*(r[3]-1.12);met('lampe2' if large and g.random()<.35 else 'lampe',*q,float(np.arctan2(n[1],-n[0])),1.,.35,.2,.3);sg=-sg
+            n=np.array([-t[1],t[0]])*sg;q=c+n*(r[3]-.95);met('lampe2' if large and g.random()<.35 else 'lampe',*q,float(np.arctan2(n[1],-n[0])),1.,.3,.12,.3);sg=-sg
         for sg in(1,-1):
             u=4+3*g.random()
             while u<T-3:
@@ -154,7 +154,7 @@ def ville(i):
                 c,t=at(u);sg=1 if g.random()<.5 else -1;n=np.array([-t[1],t[0]])*sg;q=c+n*(r[3]+1.25)
                 if np.hypot(c[0]-x0,c[1]-z0)/R<1:met('auto%d'%g.integers(8),*q,float(np.arctan2(-t[1],t[0])),1.,1.0,1.2,2.0)
     # --- les espaces libres
-    lib=np.minimum(dtB,dtR);jj,ii=np.where((lib>1.3)&(DD<1.0));o=g.permutation(len(jj))[:int(R*R*.16)];nc=ne=0
+    lib=np.minimum(dtB,dtR);jj,ii=np.where((lib>1.3)&(DD<1.0));o=g.permutation(len(jj))[:int(R*R*.075)];nc=ne=0
     for k in o:
         j,c=jj[k],ii[k];e=lib[j,c];x,z=ox+(c+g.random())/K,oz+(j+g.random())/K;dd=DD[j,c];a=g.random()*6.28
         if U[j,c]:       # place ou cour pavee
@@ -165,13 +165,13 @@ def ville(i):
                 ne+=1;co,si=np.cos(a),np.sin(a)
                 for q in range(6):met('etal%d'%g.integers(4),x+co*(q%3-1)*3.5+si*(q//3)*4.4,z-si*(q%3-1)*3.5+co*(q//3)*4.4,a+(pi if q>2 else 0),1.,1.2,.8,1.6)
             elif e>2.3:met(J(*grand) if g.random()<.6 else 'petit',x,z,a,.8+.35*g.random(),1.9,1.,2.6)
-            elif g.random()<.35:met(J('pot0','pot1','jardin0','jardin1','jardin2','banc','velo0','velo1','caisses0','tonneaux','wallace','massif0','massif1','linge0','bois','corbeille'),x,z,a)
+            elif g.random()<.35:met(J('pot0','pot1','jardin0','jardin1','jardin2','banc','velo0','velo1','caisses0','tonneaux',*(('wallace','massif0','massif1','linge0','bois','corbeille','banc','banc')[g.integers(8):][:2])),x,z,a)
         else:            # jardin, verger ou pelouse
             q=g.random()
             if e>3.0 and q<.10 and not gv:met('potager%d'%g.integers(2),x,z,a,1.,2.2,1.5)
-            elif e>2.4 and q<.13:met('linge%d'%g.integers(2),x,z,a)
+            elif e>2.4 and q<.12:met('linge%d'%g.integers(2),x,z,a)
             elif q<.16:met(J('puits','bois','niche','charrette','tonneaux','banc','pot0'),x,z,a)
-            elif q<.30:met('massif%d'%g.integers(3),x,z,a,.8+.5*g.random())
+            elif q<.24:met('massif%d'%g.integers(3),x,z,a,.8+.5*g.random())
             elif e>2.0 and q<.85:met(J(*libre),x,z,a,.72+.5*g.random(),1.9,1.4,2.5)
     print(v[0],len(A),flush=True) if R>900 else None
     return np.array(A,'f8').reshape(-1,5)

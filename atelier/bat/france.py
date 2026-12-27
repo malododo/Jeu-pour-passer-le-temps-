@@ -52,16 +52,16 @@ m=big&(dv<co_)&~cour&(ih<mi)&(u[:,0]<.93);ih[m]=mi[m]+((u[m,0]<.25)&(rv[m]>600)&
 com=np.where((ih>=2)&(ih<=5)&(dv<.62)&(u[:,1]<np.where(dv<.3,.72,.42)),1,0)
 # les murs de cote que l'on voit : le voisin manque a droite (1), a gauche (2) ou des deux cotes (3)
 from scipy.spatial import cKDTree
-mai=np.where(p[:,6]>1.5)[0];Q_=p[mai];K_=cKDTree(Q_[:,1:3]);ex=np.zeros(len(p),int)
+HN=np.where(ok,LH[ih],p[:,8]);mai=np.where(p[:,6]>1.5)[0];Q_=p[mai];K_=cKDTree(Q_[:,1:3]);ex=np.zeros(len(p),int)
 for bit,sg in((1,1),(2,-1)):
     for dz,nb in((.30,0),(-.25,0)):
         x=p[:,1]+np.cos(p[:,3])*sg*(p[:,6]/2+1.0)+np.sin(p[:,3])*p[:,7]*dz;z=p[:,2]-np.sin(p[:,3])*sg*(p[:,6]/2+1.0)+np.cos(p[:,3])*p[:,7]*dz;_,n=K_.query(np.c_[x,z],7,workers=-1);pris=np.zeros(len(p),bool)
         for c in range(7):
-            q=Q_[n[:,c]];dx,dz_=x-q[:,1],z-q[:,2];u_=np.abs(dx*np.cos(q[:,3])-dz_*np.sin(q[:,3]));v_=np.abs(dx*np.sin(q[:,3])+dz_*np.cos(q[:,3]));pris|=(u_<q[:,6]/2)&(v_<q[:,7]/2)&(q[:,8]>p[:,8]-3.4)&(mai[n[:,c]]!=np.arange(len(p)))
+            q=Q_[n[:,c]];dx,dz_=x-q[:,1],z-q[:,2];u_=np.abs(dx*np.cos(q[:,3])-dz_*np.sin(q[:,3]));v_=np.abs(dx*np.sin(q[:,3])+dz_*np.cos(q[:,3]));pris|=(u_<q[:,6]/2)&(v_<q[:,7]/2)&(HN[mai[n[:,c]]]>HN-2.0)&(mai[n[:,c]]!=np.arange(len(p)))
         ex|=np.where(pris,0,bit)
-ex[(ih<3)&(reg!='azu')]=0        # les petites maisons ont toujours leurs fenetres de cote
-print('cotes visibles : aucun, droite, gauche, deux',np.bincount(ex[ok],minlength=4))
-cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist(),ex[ok].tolist()));tot=int(os.environ.get('MODELES','3000'));po={k:n**.5 for k,n in cles.items()};s=sum(po.values());NB={k:int(np.clip(round(v/s*tot),1,16)) for k,v in po.items()}
+ex[ex>0]=7;ex[(ih<3)&(reg!='azu')]=0        # les petites maisons ont toujours leurs fenetres de cote
+print('cotes visibles : aucun, droite, gauche, deux',np.bincount(ex[ok],minlength=8))
+cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist(),ex[ok].tolist()));tot=int(os.environ.get('MODELES','2700'));po={k:n**.5 for k,n in cles.items()};s=sum(po.values());NB={k:int(np.clip(round(v/s*tot),1,16)) for k,v in po.items()}
 CO=['boulangerie']*3+['café']*4+['restaurant']*2+['épicerie']*2+['pharmacie','boucherie','librairie','coiffeur','tabac','quincaillerie','fleuriste','tailleur','droguerie','mode','chaussures','photographe','pâtisserie','primeur','bijoutier','chapelier','banque','hôtel','garage','fromager','brasserie']
 print('familles',len(NB),'modeles',sum(NB.values()),'maisons',int(ok.sum()),'gardees',int((~ok&(p[:,0]<NM)).sum()))
 def un(a):
