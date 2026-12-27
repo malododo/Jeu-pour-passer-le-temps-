@@ -283,7 +283,7 @@ func fiche_ville() -> void:
 		jeu.barre.dire("Touche une <b>autre ville</b> à relier.")
 		rafraichir(), 2))
 	if v.rang == 0 or v.rang <= 1 and jeu.partie.an() >= 1975: L.append(P.bouton("Ligne de métro", func(): jeu.outils.prendre("metro"); jeu.outils.plan = li.plan_metro(ville); rafraichir(), 2))
-	L.append(P.bouton("Conduire ici", func(): jeu.conduire(), 2))
+	L.append(P.bouton("Conduire ici", func(): ouvrir("garage"), 2))
 	# tous les lieux de la ville : toucher une image y emmene
 	var vus := {}
 	var M := []
@@ -797,6 +797,23 @@ func reglages() -> void:
 		M.append(L[i])
 	cadre.montrer("reglages", "Réglages", "", M, {"grand": [660.0, 342.0], "onglets": [["im", "Image"], ["cm", "Commandes"], ["so", "Sons"], ["cf", "Confort"], ["pa", "Partie"]], "onglet": onglet_re, "choisir": func(k): onglet_re = k; reglages()})
 	actuel = "reglages"
+
+## --- se promener en voiture : une auto de l'epoque ---
+func garage() -> void:
+	var g: Dictionary = jeu.partie.g
+	var an: int = jeu.partie.an() if jeu.partie.en_jeu else 2000
+	var G: Array = jeu.li.sim.get("garage", []).filter(func(q): return int(q.y) <= an and int(q.fin) >= an)
+	G.sort_custom(func(a, b): return a.y > b.y if a.util == b.util else a.util < b.util)
+	if G.is_empty(): jeu.dire("Aucune automobile avant 1899", "mal"); return
+	var T := []
+	for q in G:
+		T.append(P.tuile(P.vignette("a_" + q.id), q.n, "%d, %d km/h" % [int(q.y), int(q.v)], func():
+			g.auto15 = q.id
+			cadre.fermer()
+			jeu.conduire(), false, 78.0 if G.size() > 6 else 120.0, g.get("auto15", "") == q.id))
+	var n := 5 if G.size() > 6 else 3
+	while T.size() < n: T.append(Control.new())
+	cadre.montrer("garage", "Se promener en voiture", "Départ de %s. Choisis ton auto." % jeu.ville()[0], [P.grille(n, T, 8)], {"grand": [664.0, 366.0]})
 
 func carte() -> void:
 	var ha := minf(374.0, cadre.size.y - 28.0) - 44.0 - 30.0

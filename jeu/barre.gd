@@ -113,7 +113,7 @@ func _ready() -> void:
 	ronds.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(ronds)
 	var y := -46.0
-	for q in [['<path d="M3.500 6.500l5.500-2 6 2 5.500-2v13l-5.500 2-6-2-5.500 2z"/><path d="M9 4.500v13M15 6.500v13"/>', func(): jeu.panneaux.basculer("carte")], ['<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.200" fill="#fbf7ec"/><path d="M4 11h6M14 11h6M12 14.500v6"/>', func(): jeu.conduire()], ['<path d="M12 3l3.500 9h-7z" fill="#e8703a" stroke="none"/><path d="M12 21l-3.500-9h7z" fill="#fbf7ec" stroke="none"/>', func(): jeu.nord()]]:
+	for q in [['<path d="M3.500 6.500l5.500-2 6 2 5.500-2v13l-5.500 2-6-2-5.500 2z"/><path d="M9 4.500v13M15 6.500v13"/>', func(): jeu.panneaux.basculer("carte")], ['<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.200" fill="#fbf7ec"/><path d="M4 11h6M14 11h6M12 14.500v6"/>', func(): jeu.panneaux.ouvrir("garage")], ['<path d="M12 3l3.500 9h-7z" fill="#e8703a" stroke="none"/><path d="M12 21l-3.500-9h7z" fill="#fbf7ec" stroke="none"/>', func(): jeu.nord()]]:
 		var b := P.nu(q[1], P.boite(P.V, 18, P.N, 2, 5), P.boite(Color("35574c"), 18, P.N, 2, 5))
 		b.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 		b.offset_left = -44; b.offset_right = -8; b.offset_top = y; b.offset_bottom = y + 36

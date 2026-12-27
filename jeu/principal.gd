@@ -26,6 +26,9 @@ var doigts := {}
 var auto: VehicleBody3D
 var vue_int := false
 var hab: Node3D
+var auto_an := 1998
+var teinte_auto := Color("f2ecdc")
+const PEINTURES := ["#c8553f", "#2f5d8c", "#f2ecdc", "#3f7d5a", "#e2b04a", "#7fa8b4", "#8a3b34", "#d9cbb0", "#4a5a66", "#b7643a"]
 var bouge := 0.0
 var robot := false
 var trafic: Node3D
@@ -401,7 +404,7 @@ func _cam_auto(dt: float) -> void:
 			hab.jeu = self
 			hab.auto = auto
 			auto.add_child(hab)
-			hab.preparer(1998, Color("f2ecdc"))
+			hab.preparer(auto_an, teinte_auto)
 		hab.visible = true
 		auto.corps.visible = false
 		hab.avancer(dt)
@@ -459,10 +462,24 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	if auto: auto.free()
 	auto = VehicleBody3D.new()
 	auto.set_script(load("res://auto.gd"))
-	var i := 0
-	for a in monde.infos.autos:
-		if a[0] == "p206": i = int(a[1])
-	auto.preparer(monde.auto_mesh(i))
+	# l'auto choisie au garage, a sa couleur
+	var q := {}
+	for a in li.sim.get("garage", []): if a.id == partie.g.get("auto15", "p206"): q = a
+	var fo: Array = li.sim.formes["a_" + String(q.get("id", "p206"))][0]
+	var co := MeshInstance3D.new()
+	add_child(co)
+	remove_child(co)
+	co.material_override = monde.mat_modele
+	RenderingServer.instance_set_base(co.get_instance(), li._forme("a_" + String(q.get("id", "p206")), 0))
+	var ab := AABB(Vector3(fo[5], fo[6], fo[7]), Vector3(fo[8] - fo[5], fo[9] - fo[6], fo[10] - fo[7]))
+	co.custom_aabb = ab
+	teinte_auto = Color(q.get("co", "#ffffff"))
+	if teinte_auto == Color.WHITE: teinte_auto = Color(PEINTURES[(String(q.get("id", "")).hash() + int(partie.g.get("peinture", 0))) % PEINTURES.size()])
+	var te := teinte_auto.srgb_to_linear() if String(q.get("co", "#ffffff")) == "#ffffff" else Color.WHITE
+	co.set_instance_shader_parameter("teinte", Vector4(te.r, te.g, te.b, 1))
+	co.set_instance_shader_parameter("fuseau", Vector4(0, 0, 1, 1))
+	auto.preparer(co, ab, q)
+	auto_an = int(q.get("y", 1998))
 	auto.position = Vector3(p.x, p.y + 0.5, p.z)
 	auto.rotation.y = atan2(dir.x, dir.z)
 	auto.body_entered.connect(func(_b): auto.chocs += 1)

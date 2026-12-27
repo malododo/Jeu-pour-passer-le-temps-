@@ -99,6 +99,13 @@ func _ecrans() -> void:
 		for i in 5: await get_tree().process_frame
 		await photo("ui-" + ("reglages2" if k == "reglages" else k))
 		jeu.cadre.fermer()
+	for q in [1902, 1938, 1972, 1999]:
+		g_().mois = (q - 1900) * 12
+		jeu.panneaux.ouvrir("garage")
+		for i in 5: await get_tree().process_frame
+		await photo("ui-garage-%d" % q)
+		jeu.cadre.fermer()
+	g_().mois = 0
 	jeu.temps.set_process(true)
 	# le ciel : matin, soir, nuit, pluie, neige
 	for q in [["matin", 0.24, "clair"], ["soir", 0.745, "clair"], ["nuit", 0.0, "clair"], ["pluie", 0.5, "pluie"], ["neige", 0.45, "neige"], ["brouillard", 0.5, "brouillard"]]:
@@ -831,7 +838,43 @@ func _controles() -> void:
 	await _robot()
 	await _violent()
 	await _circulation()
+	await _vitesses()
 	print("FIN DES CONTROLES")
+
+## chaque auto atteint-elle la vitesse de sa fiche ? une piste plate, tres loin de la France
+func _vitesses() -> void:
+	var sol := StaticBody3D.new()
+	var c := CollisionShape3D.new(); var b := BoxShape3D.new()
+	b.size = Vector3(400, 2, 12000)
+	c.shape = b
+	sol.add_child(c)
+	jeu.add_child(sol)
+	sol.global_position = Vector3(16000, 2999, 11000)
+	jeu.mode = "piste"
+	var R := []; var pire := 0.0
+	var L: Array = jeu.li.sim.garage
+	for k in range(0, L.size(), 4):
+		var au := VehicleBody3D.new()
+		au.set_script(load("res://auto.gd"))
+		var fo: Array = jeu.li.sim.formes["a_" + L[k].id][0]
+		au.preparer(MeshInstance3D.new(), AABB(Vector3(fo[5], fo[6], fo[7]), Vector3(fo[8] - fo[5], fo[9] - fo[6], fo[10] - fo[7])), L[k])
+		jeu.add_child(au)
+		au.global_position = Vector3(16000, 3001.0, 5200)
+		for i in 60: await get_tree().physics_frame
+		au.gaz = 1.0
+		var t100 := 0.0; var t50 := 0.0; var m := 0.0
+		for i in 60 * 80:
+			await get_tree().physics_frame
+			var v: float = au.vitesse() * 3.6
+			if t50 == 0.0 and v >= 50.0: t50 = i / 60.0
+			if t100 == 0.0 and v >= 100.0: t100 = i / 60.0
+			m = maxf(m, v)
+			if au.global_position.z > 16800: break
+		R.append("%s %d sur %d, 0 a 50 en %.1f s, 0 a 100 en %.1f s, droit %.2f" % [L[k].id, m, L[k].v, t50, t100, au.global_basis.y.y])
+		pire = maxf(pire, absf(m / L[k].v - 1.0))
+		au.free()
+	print("VITESSES ecart le plus grand %.1f %% ; %s" % [pire * 100.0, R])
+	sol.queue_free()
 
 func _violent() -> void:
 	# pleine vitesse et coups de volant : l'auto ne doit pas se retourner

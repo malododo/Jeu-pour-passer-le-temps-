@@ -14,9 +14,19 @@ var catapultes := 0
 var vmax := 185.0 / 3.6
 
 var corps: MeshInstance3D
-func preparer(c_: MeshInstance3D) -> void:
+var force := 4600.0
+var ech := 1.0             # poids par rapport a une petite auto de 1 050 kg
+var fiche := {}
+func preparer(c_: MeshInstance3D, ab: AABB, q := {}) -> void:
 	corps = c_
-	mass = 1050
+	fiche = q
+	mass = clampf(96.0 * ab.size.x * ab.size.y * ab.size.z, 420.0, 6500.0)
+	ech = mass / 1050.0
+	# la vitesse de la fiche est celle qu'on atteint vraiment ; l'acceleration vient de la fiche aussi
+	vmax = q.get("v", 170.0) / 3.6 * 1.015
+	force = mass * 4.4 * pow(q.get("ac", 2.6) / 2.6, 0.62)
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, 0.08, 0.05)
 	continuous_cd = true
@@ -24,7 +34,6 @@ func preparer(c_: MeshInstance3D) -> void:
 	max_contacts_reported = 4
 	corps.rotation.y = -PI / 2
 	add_child(corps)
-	var ab := corps.mesh.get_aabb()
 	var f := BoxShape3D.new()
 	f.size = Vector3(ab.size.z * 0.96, ab.size.y * 0.55, ab.size.x * 0.97)
 	var c := CollisionShape3D.new()
@@ -40,7 +49,7 @@ func preparer(c_: MeshInstance3D) -> void:
 		w.suspension_stiffness = 48
 		w.damping_compression = 0.45 * 2.0 * sqrt(48.0)
 		w.damping_relaxation = 0.6 * 2.0 * sqrt(48.0)
-		w.suspension_max_force = 12000
+		w.suspension_max_force = 12000 * ech
 		w.wheel_friction_slip = 1.75 if q.z > 0 else 1.9
 		w.wheel_roll_influence = 0.015
 		w.use_as_steering = q.z > 0
@@ -56,13 +65,16 @@ func _physics_process(dt: float) -> void:
 	braque = move_toward(braque, -volant * lim, dt * 1.6)
 	steering = braque
 	var pente := 1.0 - pow(clampf(absf(v) / vmax, 0.0, 1.0), 2.0)
-	engine_force = gaz * marche * 4600.0 * pente / (1.0 + absf(v) * 0.035)
+	engine_force = gaz * marche * force * pente / (1.0 + absf(v) * 0.035)
+	if marche < 0 and v < -7.0: engine_force = 0.0
+	# pied leve : l'auto ralentit doucement toute seule
+	if gaz < 0.05 and absf(v) > 0.4: apply_central_force(-global_basis.z * signf(v) * mass * (0.35 + absf(v) * 0.012))
 	# l'auto se tient : elle resiste au basculement et se redresse seule
 	var haut := global_basis.y
 	var axe := haut.cross(Vector3.UP)
 	if haut.y < 0.97:
 		var roulis := angular_velocity - haut * angular_velocity.dot(haut)
-		apply_torque(axe * 17000.0 - roulis * 2600.0)
+		apply_torque((axe * 17000.0 - roulis * 2600.0) * ech)
 	if haut.y < 0.35: couche += dt
 	else: couche = 0.0
 	if couche > 1.2:
@@ -85,7 +97,7 @@ func _physics_process(dt: float) -> void:
 	# jamais projetee en l'air, quoi qu'elle touche
 	if linear_velocity.y > 6.0: linear_velocity.y = 6.0
 	if angular_velocity.length() > 3.5: angular_velocity = angular_velocity.normalized() * 3.5
-	brake = frein * 42.0 + (0.6 if gaz < 0.05 else 0.0)
+	brake = (frein * 42.0) * ech + (0.6 if gaz < 0.05 else 0.0)
 
 ## vitesse donnee de l'exterieur (depart, remise en place) : ce n'est pas un choc
 func relancer(v: Vector3) -> void:
