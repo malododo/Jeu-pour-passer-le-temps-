@@ -83,13 +83,15 @@ func _modele(e: String, robe: String) -> ArrayMesh:
 			t.bloc(Vector3(-0.50, 0.84, 0), Vector3(0.12, 0.18, 0.08), 0.035, k); b.piece(6, -0.46, 0.78)
 		_:
 			var k := _c({"bai": "8a5230", "gris": "b9b4aa", "blanc": "f1ede2"}[robe]); var cr := _c({"bai": "2e211b", "gris": "6d6962", "blanc": "e0d9c8"}[robe])
-			t.bloc(Vector3(0, 1.16, 0), Vector3(1.62, 0.66, 0.60), 0.29, k); t.bloc(Vector3(-0.58, 1.24, 0), Vector3(0.56, 0.60, 0.60), 0.26, k); b.piece(0, 0, 0)
-			t.bloc(Vector3(0.92, 1.58, 0), Vector3(0.36, 0.86, 0.28), 0.13, k, Basis(Vector3(0, 0, 1), -0.62)); t.bloc(Vector3(1.30, 1.90, 0), Vector3(0.58, 0.26, 0.24), 0.11, k); t.bloc(Vector3(1.54, 1.85, 0), Vector3(0.18, 0.20, 0.20), 0.08, cr)
-			t.bloc(Vector3(0.80, 1.72, 0), Vector3(0.12, 0.86, 0.10), 0.05, cr, Basis(Vector3(0, 0, 1), -0.62))
-			for s: float in [-1.0, 1.0]: t.bloc(Vector3(1.10, 2.08, s * 0.08), Vector3(0.09, 0.17, 0.06), 0.03, k); t.bloc(Vector3(1.32, 1.95, s * 0.115), Vector3(0.05, 0.06, 0.03), 0.015, noir)
-			b.piece(1, 0.66, 1.30)
-			_pattes(b, 0.58, 0.94, 0.20, 0.075, k, cr)
-			t.bloc(Vector3(-0.92, 0.98, 0), Vector3(0.14, 0.74, 0.14), 0.06, cr); b.piece(6, -0.86, 1.34)
+			# un cheval trapu et rond : gros ventre, croupe et poitrail bombes, encolure epaisse
+			t.bloc(Vector3(0, 1.10, 0), Vector3(1.50, 0.82, 0.78), 0.38, k); t.bloc(Vector3(-0.50, 1.20, 0), Vector3(0.78, 0.80, 0.80), 0.38, k); t.bloc(Vector3(0.52, 1.14, 0), Vector3(0.66, 0.80, 0.72), 0.34, k); b.piece(0, 0, 0)
+			t.tube(Vector3(0.58, 1.22, 0), Vector3(1.02, 1.80, 0), 0.31, k, 14, 0.19)
+			t.bloc(Vector3(1.04, 1.84, 0), Vector3(0.42, 0.40, 0.36), 0.18, k); t.bloc(Vector3(1.30, 1.74, 0), Vector3(0.50, 0.30, 0.28), 0.14, k); t.bloc(Vector3(1.50, 1.69, 0), Vector3(0.22, 0.26, 0.27), 0.11, cr)
+			for q in [[0.42, 1.56, 0.20], [0.56, 1.74, 0.21], [0.72, 1.92, 0.20], [0.90, 2.04, 0.17], [1.10, 2.02, 0.12]]: t.bloc(Vector3(q[0], q[1], 0), Vector3(q[2] * 1.7, q[2] * 1.9, q[2] * 1.1), q[2] * 0.55, cr)
+			for s: float in [-1.0, 1.0]: t.bloc(Vector3(0.98, 2.09, s * 0.12), Vector3(0.10, 0.20, 0.08), 0.04, k); t.bloc(Vector3(1.20, 1.86, s * 0.155), Vector3(0.07, 0.09, 0.04), 0.02, noir); t.bloc(Vector3(1.56, 1.72, s * 0.09), Vector3(0.05, 0.05, 0.04), 0.02, noir)
+			b.piece(1, 0.58, 1.22)
+			_pattes(b, 0.52, 0.80, 0.24, 0.105, k, cr)
+			t.bloc(Vector3(-0.92, 1.14, 0), Vector3(0.22, 0.46, 0.22), 0.10, cr); t.bloc(Vector3(-0.98, 0.80, 0), Vector3(0.24, 0.52, 0.22), 0.10, cr); b.piece(6, -0.84, 1.36)
 	modeles[cle] = b.fini()
 	return modeles[cle]
 func _pattes(b: Bete, x: float, y: float, z: float, r: float, k: Color, sab: Color) -> void:
