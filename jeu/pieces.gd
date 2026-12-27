@@ -196,7 +196,15 @@ static func kv(L: Array) -> VBoxContainer:
 	var v := colonne([], 5)
 	for q in L:
 		var co: Color = {"po": Color("2c7345"), "ne": R, "ja": Color("a8690a")}.get(q[2] if q.size() > 2 else "", T)
-		var h := rangee([large(texte(q[0], 12.5, 0, S)), texte(q[1], 12.5, 1, co)], 8)
+		# une ligne trop longue passe sur deux lignes : elle n'elargit jamais le cadre
+		var lk: float = F4.get_string_size(String(q[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var lv: float = F6.get_string_size(String(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var serre := lk + lv > 198.0
+		var va := texte(q[1], 12.5, 1, co, serre)
+		if serre:
+			va.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			va.size_flags_stretch_ratio = clampf(lv / maxf(lk, 1.0), 0.6, 1.8)
+		var h := rangee([large(texte(q[0], 12.5, 0, S, serre)), va], 8)
 		if q.size() < 4: v.add_child(h); continue
 		h.add_child(_point())
 		var b := colonne([], 5)
