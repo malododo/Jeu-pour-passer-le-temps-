@@ -627,6 +627,8 @@ func _vie() -> void:
 		var m_: Array = jeu.li.lie.ou[k]
 		print("TAMPON ", k, " ", jeu.li.lie.arret(Vector3(m_[1] + 40.0, 0, m_[2])))
 	jeu.li.car.famille = "Lieux"
+	for k in 8: await get_tree().process_frame
+	jeu.cadre.fermer()
 	for q in [["carnet", "ui-lieux"], ["defis", "ui-defis"], ["legendes", "ui-legendes"]]:
 		if q[0] == "defis": jeu.li.nou.d().etoiles = {"lyon": 3, "repere": 2, "grasse": 1}
 		jeu.panneaux.ouvrir(q[0])

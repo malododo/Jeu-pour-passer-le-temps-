@@ -144,7 +144,7 @@ func defis() -> void:
 		r.alignment = BoxContainer.ALIGNMENT_CENTER
 		c.add_child(r)
 		T.append(b)
-	jeu.cadre.montrer("defis", "Défis de conduite", "%d étoile%s sur %d" % [total(), "s" if total() > 1 else "", D.size() * 3], [P.grille(4, T, 8)], {"grand": [690.0, 366.0], "pied": [P.large(P.note("Étoiles : à l’heure, en douceur, au bon endroit.")), P.bouton("Conduire", lancer.bind(choisi))]})
+	jeu.cadre.montrer("defis", "Défis de conduite", "%d étoile%s sur %d" % [total(), "s" if total() > 1 else "", D.size() * 3], [P.grille(4, T, 8)], {"grand": [690.0, 366.0], "pied": P.rangee([P.large(P.note("Étoiles : à l’heure, en douceur, au bon endroit."), 2.0), P.bouton("Conduire", lancer.bind(choisi))], 12)})
 	jeu.panneaux.actuel = "defis"
 
 ## ---------- les trains de legende ----------
@@ -195,7 +195,7 @@ func legendes() -> void:
 		if x.size() and sel.is_empty(): sel = [q, x]
 	var pied := [P.large(P.note("Un an sans retard donne la médaille et beaucoup de voyageurs."))]
 	if sel.size(): pied.append(P.bouton("Conduire " + String(sel[0][1]).left(1).to_lower() + String(sel[0][1]).substr(1), func(): jeu.cadre.fermer(); jeu.poste.monter(sel[1][1])))
-	jeu.cadre.montrer("legendes", "Les trains de légende", str(pa.an()), [P.grille(4, T, 8)], {"grand": [690.0, 300.0], "pied": pied})
+	jeu.cadre.montrer("legendes", "Les trains de légende", str(pa.an()), [P.grille(4, T, 8)], {"grand": [690.0, 300.0], "pied": P.rangee(pied, 12)})
 	jeu.panneaux.actuel = "legendes"
 
 ## ---------- les grandes vacances ----------
