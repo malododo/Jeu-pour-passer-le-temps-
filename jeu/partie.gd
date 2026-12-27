@@ -253,6 +253,7 @@ func reprendre(p := 0) -> bool:
 ## la carte a grandi : gares, arrets, voies et routes glissent avec leur ville, les voies s'allongent entre elles
 func agrandir(o: Dictionary) -> void:
 	_glisser(o)
+	_renommer(o)
 	for v in o.get("voies", []):
 		var l := 0.0; var p: Array = v.pts
 		for i in range(3, p.size() - 2, 3): l += Vector2(p[i] - p[i - 3], p[i + 2] - p[i - 1]).length()
@@ -263,6 +264,21 @@ func agrandir(o: Dictionary) -> void:
 	if c.size() > 1: var n := Carte.glisse(c[0], c[1]); c[0] = n.x; c[1] = n.y
 	o.rues = -1        # chaque arret retrouve sa rue a l'ouverture
 	o.carte = Carte.VERSION
+## la population, la reputation, les missions et les arrets suivent les villages qui ont change de nom
+func _renommer(o) -> void:
+	if o is Array:
+		for i in o.size():
+			if o[i] is String: o[i] = Carte.renomme(o[i])
+			elif o[i] is Array or o[i] is Dictionary: _renommer(o[i])
+		return
+	var K := {}
+	for k in o:
+		if o[k] is String: o[k] = Carte.renomme(o[k])
+		elif o[k] is Array or o[k] is Dictionary: _renommer(o[k])
+		if k is String and Carte.RENOMS.has(k): K[k] = o[k]
+	# d'abord tout retirer, puis tout remettre : un nom peut prendre la place d'un autre
+	for k in K: o.erase(k)
+	for k in K: o[Carte.RENOMS[k]] = K[k]
 func _glisser(o) -> void:
 	if o is Array:
 		for q in o: if q is Array or q is Dictionary: _glisser(q)

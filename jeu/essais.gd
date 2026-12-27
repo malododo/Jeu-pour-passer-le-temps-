@@ -1411,6 +1411,7 @@ func _ready() -> void:
 			"retoursp9": await _ponts9()
 			"retoursa9": await _autoroutes9()
 			"retourst9": await _ronds9()
+			"retoursn9": await _conversion9()
 			"retoursz10": await _villes10()
 			"retoursu11": await _interface11()
 			"retoursv8":
@@ -2862,6 +2863,62 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	await photo(nom)
 	jeu.barre.visible = true
 	jeu.set_process(true)
+
+## une vraie partie de la V8, sur l'ancienne carte, s'ouvre sur la grande : tout doit suivre
+func _conversion9() -> void:
+	var f := "res://donnees/partie_v8.json"
+	if not FileAccess.file_exists(f): print("ECHEC conversion : pas de partie d'essai"); return
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(f)); j.erase("carte"); j.vu = int(Time.get_unix_time_from_system())
+	var av: Dictionary = j.duplicate(true)
+	DirAccess.make_dir_recursive_absolute(jeu.partie.DOS)
+	var w := FileAccess.open(jeu.partie.DOS + "partie.json", FileAccess.WRITE); w.store_string(JSON.stringify(j)); w.close()
+	var t0 := Time.get_ticks_msec()
+	jeu.continuer(1)
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var R: Node3D = li.rail
+	while not R.pret or not li.re.pret: await get_tree().process_frame
+	print("CONVERSION ouverte en ", Time.get_ticks_msec() - t0, " ms, carte ", pa.g.get("carte"), ", gares ", pa.g.gares.size(), " voies ", pa.g.voies.size(), " arrets ", pa.g.arrets.size(), " lignes ", pa.g.lignes.size(), " vehicules ", pa.g.vehicules.size())
+	pa.vitesse = 1
+	for i in 60: await get_tree().process_frame
+	var pire := 0.0; var mauvais := 0
+	for i in pa.g.gares.size():
+		var g: Dictionary = pa.g.gares[i]; var a: Dictionary = av.gares[i]
+		var de: float = float(g.y) - R.haut(g.x, g.z); var k: int = li.ville_en(g.x, g.z, 1e9)
+		print("CONVERSION gare ", a.nom, " -> ", g.nom, " glisse ", roundi(Vector2(g.x - a.x, g.z - a.z).length()), " m, hauteur au sol ", snappedf(de, 0.1), ", ville ", li.villes[k].nom)
+	for v in pa.g.voies:
+		var P: PackedVector3Array = R.points(v)
+		for q in [[v.a, v.ca, v.get("ea", 0), P[0]], [v.b, v.cb, v.get("eb", 0), P[P.size() - 1]]]:
+			var g: Dictionary = li.arret(int(q[0])); var b: Vector3 = R.bout(g, int(q[1]), 0.0, int(q[2]))
+			var e: float = Vector2(b.x - q[3].x, b.z - q[3].z).length(); pire = maxf(pire, e)
+			if e > 1.5: mauvais += 1
+		var pe := 0.0; var air := 0.0; var fond := 0.0
+		for i in range(1, P.size()):
+			var l := Vector2(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z).length()
+			pe = maxf(pe, absf(P[i].y - P[i - 1].y) / maxf(1.0, l)); var h: float = P[i].y - R.haut(P[i].x, P[i].z); air = maxf(air, h); fond = minf(fond, h)
+		print("CONVERSION voie ", int(v.id), " long ", roundi(v.long), " m, pente ", snappedf(pe * 100.0, 0.1), " %, plus haut ", roundi(air), " m, plus profond ", roundi(fond), " m")
+	print("CONVERSION raccords gare-voie : pire ecart ", snappedf(pire, 0.01), " m, mauvais ", mauvais)
+	var loin := 0
+	for a in pa.g.arrets: if li.re.accrocher(a.x, a.z, 14.0).is_empty(): loin += 1
+	print("CONVERSION arrets loin d'une rue : ", loin, " sur ", pa.g.arrets.size())
+	var pop0 := 0; for n in pa.g.get("pop", {}): if _iv(n) < 0: pop0 += 1
+	print("CONVERSION villes inconnues dans la partie : ", pop0)
+	# les trains roulent-ils encore ?
+	var d0 := {}
+	for v in pa.g.vehicules: d0[v.id] = li.position_de(v)
+	pa.vitesse = 4
+	for i in 900: await get_tree().process_frame
+	var roule := 0; var bloque := []
+	for v in pa.g.vehicules:
+		var q: Array = li.position_de(v)
+		if q.size() and d0[v.id].size() and q[0].distance_to(d0[v.id][0]) > 3.0: roule += 1
+		else: bloque.append([v.id, li.vif.get(v.id, {}).get("etat", ""), li.vif.get(v.id, {}).get("msg", "")])
+	print("CONVERSION vehicules qui roulent ", roule, " sur ", pa.g.vehicules.size(), " ", bloque.slice(0, 6))
+	pa.vitesse = 0
+	for i in mini(5, pa.g.gares.size()):
+		var g: Dictionary = pa.g.gares[i]
+		await _cadrer("n9-gare%d" % i, Vector3(g.x + 90.0, g.y + 110.0, g.z + 150.0), Vector3(g.x, g.y, g.z), 60)
+	for i in mini(4, pa.g.voies.size()):
+		var P: PackedVector3Array = R.points(pa.g.voies[i]); var c := P[P.size() / 2]
+		await _cadrer("n9-voie%d" % i, Vector3(c.x + 120.0, c.y + 70.0, c.z + 120.0), c, 60)
 
 ## V10 : les villes au style de leur pays, vues de haut puis de la rue
 func _villes10() -> void:
