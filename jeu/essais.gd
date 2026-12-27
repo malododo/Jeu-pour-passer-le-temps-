@@ -1407,6 +1407,7 @@ func _ready() -> void:
 		match suite:
 			"retoursg8": await _gares8()
 			"retoursf8": await _funis8()
+			"retoursc8": await _cabines8()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2854,6 +2855,27 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	jeu.set_process(true)
 
 ## V8 : une entree par voie, croisements, passages a niveau, trains qui ne se touchent pas
+## les huit cabines de train, de face puis la tete tournee
+func _cabines8() -> void:
+	jeu.continuer(4)
+	jeu.admin.aller("Nice")
+	for i in 30: await get_tree().process_frame
+	for q in ["pacific", "micheline", "x3800", "bb9200", "cc72", "bb22200", "x72500", "tgv", "tgvdx"]:
+		if not jeu.li.fiches.has(q): print("CABINE absente ", q); continue
+		await jeu.admin.essayer(q, true)
+		jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.45
+		for i in 90: await get_tree().process_frame
+		jeu.temps.heure = 0.45
+		if jeu.mode != "poste": print("CABINE ", q, " mode ", jeu.mode); continue
+		print("CABINE ", q, " genre ", jeu.poste.cab.genre if jeu.poste.cab and is_instance_valid(jeu.poste.cab) else "aucun")
+		await photo("c8-%s" % q)
+		jeu.poste.tete = Vector2(0.0, -0.35); jeu.poste.doigt = 9
+		for i in 20: await get_tree().process_frame
+		await photo("c8-%s-pupitre" % q)
+		jeu.poste.doigt = -1
+		jeu.poste.quitter()
+		for i in 10: await get_tree().process_frame
+
 ## les funiculaires de la V8 : leur couloir, puis des photos a trois epoques
 func _funis8() -> void:
 	jeu.continuer(4)
