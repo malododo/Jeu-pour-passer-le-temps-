@@ -451,13 +451,16 @@ func pente() -> float:
 	return deg_to_rad(clampf(lerpf(38.0, 82.0, k) + incline, lerpf(12.0, 58.0, k), 88.0))
 
 var vie := 0.0
+## quitter ou changer d'appli n'est pas un plantage : la mise a jour deja telechargee reste
+func _notification(n: int) -> void:
+	if n in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_WM_CLOSE_REQUEST] and FileAccess.file_exists("user://maj/essai"): DirAccess.remove_absolute("user://maj/essai")
 var elan_auto := []
 var pauses := 0
 func _process(dt: float) -> void:
-	# quatre secondes sans plantage : la mise a jour est bonne
-	if vie < 4.0:
-		vie += dt
-		if vie >= 4.0 and FileAccess.file_exists("user://maj/essai"): 
+	# une seconde d'images sans plantage : la mise a jour est bonne. Avant, partir trop vite la faisait retelecharger
+	if vie < 1.0:
+		vie += minf(dt, 0.1)
+		if vie >= 1.0 and FileAccess.file_exists("user://maj/essai"): 
 			DirAccess.remove_absolute("user://maj/essai")
 			var gardes: Array = monde.gros.values()
 			for f in DirAccess.get_files_at("user://maj/"):
