@@ -473,23 +473,42 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	cam.position = p + Vector3(0, 60, 40)
 	cam.look_at(p)
 	ui.queue_redraw()
-	while not monde.charge() or not monde.collisions(p, 0.0):
+	var chr := func(n_: String, t_: int) -> void:
+		var ms := Time.get_ticks_msec() - t_
+		if ms > 700: print("  LENT ", n_, " ", ms, " ms, memoire ", OS.get_static_memory_usage() / 1000000, " Mo, ", monde.pire_nom, " ", int(monde.pire_ms)); monde.pire_ms = 0.0
+	while true:
+		var t0 := Time.get_ticks_msec()
+		var ok_: bool = monde.charge() and monde.collisions(p, 0.0)
+		chr.call("collisions", t0)
+		if ok_: break
+		t0 = Time.get_ticks_msec()
 		monde.suivre(p + Vector3(0, 30, 0))
+		chr.call("suivre", t0)
+		t0 = Time.get_ticks_msec()
 		await get_tree().process_frame
+		chr.call("image", t0)
 	# les vrais immeubles et le decor d'abord, le volant ensuite
 	var n := 0
 	var o := p + Vector3(0, 2.5, 0) - dir * 6.0
 	var calmes := 0
 	while calmes < 3 and n < 900:
 		n += 1
+		var t0 := Time.get_ticks_msec()
 		monde.details(o, 150.0)
+		chr.call("details", t0)
 		monde.loin_deco = 330.0
+		t0 = Time.get_ticks_msec()
 		monde.decor(o)
+		chr.call("decor", t0)
+		t0 = Time.get_ticks_msec()
 		calmes = 0 if monde.det_reste > 0 or monde.deco_n > 0 or monde.occupe() else calmes + 1
 		await get_tree().process_frame
+		chr.call("image 2", t0)
 	attente_n = n
+	var t1 := Time.get_ticks_msec()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	chr.call("physique", t1)
 	trafic.degager(p)
 	hab = null
 	if auto: auto.free()
