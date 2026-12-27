@@ -74,6 +74,15 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_add("nuit", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
+	# villes refaites a neuf : leur ancien decor disparait dans ces contours
+	if FileAccess.file_exists("res://donnees/refaits.bin"):
+		var fr := FileAccess.get_file_as_bytes("res://donnees/refaits.bin").to_float32_array()
+		var q := 0
+		while q < fr.size():
+			var c := PackedVector2Array()
+			for i in int(fr[q]): c.append(Vector2(fr[q + 1 + i * 2], fr[q + 2 + i * 2]))
+			refaits.append(c)
+			q += 1 + int(fr[q]) * 2
 	mat_sol = _mat("res://sol.gdshader")
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
@@ -489,7 +498,8 @@ func maille(i: int) -> RID:
 	return me
 
 func _surface(i: int) -> Dictionary:
-	return _tirer("modeles.mp4", tab[i])
+	var t: Array = tab[i]
+	return _tirer(t[11] if t.size() > 11 and t[11] is String else "modeles.mp4", t)
 
 func _tirer(nom: String, t: Array) -> Dictionary:
 	var f := FileAccess.open(gros[nom], FileAccess.READ)
@@ -499,7 +509,7 @@ func _tirer(nom: String, t: Array) -> Dictionary:
 	var nv := int(t[3]); var ni := int(t[4])
 	var a := Vector3(t[5], t[6], t[7])
 	# de pres, les modeles refaits disent aussi autour de quoi tournent roues et bielles
-	var mob: bool = t.size() > 11 and int(t[11]) == 2
+	var mob: bool = t.size() > 11 and not t[11] is String and int(t[11]) == 2
 	var fin := nv * (36 if mob else 20)
 	return {"primitive": 3, "format": FMT | 48 if mob else FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, fin), "vertex_count": nv, "index_data": b.slice(fin), "index_count": ni, "aabb": AABB(a, Vector3(t[8], t[9], t[10]) - a)}
 
@@ -569,7 +579,7 @@ func details(cam: Vector3, rayon: float) -> void:
 				RenderingServer.instance_set_base(m.i, maille(nv))
 				RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
 	for m in monu_vus:
-		if m.i.is_valid() and Vector2(m.t.origin.x - cam.x, m.t.origin.z - cam.z).length() > rm or cam.y >= 1500:
+		if m.i.is_valid() and Vector2(m.t.origin.x - cam.x, m.t.origin.z - cam.z).length() > rm or cam.y >= 1500 or m.i.is_valid() and not _existe(m):
 			if m.i.is_valid():
 				RenderingServer.free_rid(m.i)
 				_tenir(m.m if m.plein else int(infos.leger[m.m]), -1)
@@ -578,12 +588,20 @@ func details(cam: Vector3, rayon: float) -> void:
 	_alleger_memoire()
 	det_n = 1 if fait or det_reste > 0 else 0
 
+## certains lieux n'ouvrent qu'une annee, d'autres disparaissent
+func _existe(m: Dictionary) -> bool:
+	if not infos.has("ans"): return true
+	var a = infos.ans.get(str(m.m))
+	if a == null: return true
+	var pa: Node = get_parent().get("partie")
+	var n: int = pa.an() if pa and pa.g.size() else 1900
+	return n >= int(a[0]) and (int(a[1]) == 0 or n < int(a[1]))
 func _monuments(c: Vector3, ra: float) -> Array:
 	var L := []
 	for a in range(floori((c.x - ra) / 512.0), floori((c.x + ra) / 512.0) + 1):
 		for b in range(floori((c.z - ra) / 512.0), floori((c.z + ra) / 512.0) + 1):
 			for m in monu.get(Vector2i(a, b), []):
-				if Vector2(m.t.origin.x - c.x, m.t.origin.z - c.z).length() < ra: L.append(m)
+				if Vector2(m.t.origin.x - c.x, m.t.origin.z - c.z).length() < ra and _existe(m): L.append(m)
 	return L
 
 ## un modele qui ne sert plus depuis longtemps quitte la memoire
@@ -743,14 +761,24 @@ var autos_obj := {}       # tuile -> [objets en tout, plages, premier, nombre, .
 var avant55 := false
 var figes := {}           # tuile et finesse -> [premier triangle, nombre, ...]
 var terrains := []          # [x, z, cos, sin] de chaque industrie
+var refaits: Array[PackedVector2Array] = []
 func liberer_terrains(L: Array) -> void:
 	for d in L: terrains.append([float(d.x), float(d.z), cos(float(d.ry)), sin(float(d.ry))])
 	for c in monu: monu[c] = monu[c].filter(func(m): return not _dedans(terrains, m.t.origin.x, m.t.origin.z, 8.0))
 func _pres_terrain(k: int) -> Array:
 	var x := ((k / 1000) % 1000) * 256.0 + 128.0; var z := (k % 1000) * 256.0 + 128.0
-	return terrains.filter(func(t): return absf(t[0] - x) < 215.0 and absf(t[1] - z) < 215.0)
+	var L := terrains.filter(func(t): return absf(t[0] - x) < 215.0 and absf(t[1] - z) < 215.0)
+	var bo := Rect2(x - 190, z - 190, 380, 380)
+	for c in refaits:
+		var r := Rect2(c[0], Vector2.ZERO)
+		for p in c: r = r.expand(p)
+		if r.intersects(bo): L.append(c)
+	return L
 func _dedans(T: Array, x: float, z: float, m := 1.5) -> bool:
 	for t in T:
+		if t is PackedVector2Array:
+			if Geometry2D.is_point_in_polygon(Vector2(x, z), t): return true
+			continue
 		var dx: float = x - t[0]; var dz: float = z - t[1]
 		if absf(dx * t[2] - dz * t[3]) < 55.0 + m and absf(dx * t[3] + dz * t[2]) < 47.0 + m: return true
 	return false
@@ -1039,7 +1067,7 @@ func collisions(p: Vector3, r: float) -> bool:
 		hit.monuments += 1
 		return false
 	for m in monu_corps:
-		if Vector2(m.t.origin.x - p.x, m.t.origin.z - p.z).length() > 420.0:
+		if Vector2(m.t.origin.x - p.x, m.t.origin.z - p.z).length() > 420.0 or not _existe(m):
 			PhysicsServer3D.free_rid(m.c)
 			PhysicsServer3D.free_rid(m.f)
 			m.c = RID()

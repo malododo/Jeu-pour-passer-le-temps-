@@ -1377,6 +1377,11 @@ func _ready() -> void:
 		if est("robot"): await _controles()
 		get_tree().quit()
 		return
+	if suite == "nice":
+		await _nice()
+		print("FIN DES ESSAIS")
+		get_tree().quit()
+		return
 	if suite == "retours":
 		await _retours()
 		print("FIN DES ESSAIS")
@@ -2123,3 +2128,31 @@ func _retours() -> void:
 	jeu.panneaux.reglages()
 	for i in 6: await get_tree().process_frame
 	await photo("ui-direction")
+
+## la ville refaite : de haut, puis a hauteur de passant
+func _nice() -> void:
+	jeu.partie.g.mois = 34 * 12
+	jeu.ui.visible = false
+	for q in [["n01-ville", 24060, 18640, 1500.0, 0.0], ["n02-centre", 23900, 18720, 620.0, 0.5], ["n03-vieux", 24130, 18840, 420.0, -0.5], ["n04-port", 24380, 18800, 480.0, 0.4], ["n05-promenade", 23900, 18980, 380.0, 0.3], ["n06-nord", 23920, 18420, 480.0, -0.4], ["n07-magnan", 23640, 18680, 480.0, 0.6], ["n08-mozart", 23830, 18608, 130.0, 0.4], ["n09-massena", 23990, 18828, 170.0, -0.3], ["n10-jetee", 23958, 19000, 260.0, 2.6], ["n11-chateau", 24212, 18860, 330.0, 0.8]]:
+		await vue(q[0], q[1], q[2], q[3], q[4])
+		print("NICE %s images/s %d primitives %d memoire %d Mo" % [q[0], Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), int(OS.get_static_memory_usage() / 1048576)])
+	# [nom, oeil x, z, hauteur, regard x, z, hauteur]
+	for q in [["r1-saleya", 24072, 18922, 3.2, 24110, 18922, 2.6], ["r2-massena", 24012, 18850, 5.0, 23985, 18815, 5.0], ["r3-promenade", 23850, 18992, 4.0, 23900, 18975, 4.5], ["r4-medecin", 23990, 18740, 3.0, 23985, 18680, 4.5], ["r5-garibaldi", 24205, 18634, 4.0, 24186, 18606, 3.0], ["r6-port", 24330, 18712, 5.0, 24364, 18672, 5.0], ["r7-mozart", 23806, 18632, 4.0, 23832, 18606, 1.5], ["r8-albert", 23934, 18958, 4.5, 23958, 18922, 2.0], ["r9-vieux", 24120, 18868, 2.6, 24124, 18830, 4.0], ["r10-france", 23700, 18886, 3.0, 23740, 18886, 4.0], ["r11-gare", 23925, 18345, 4.0, 23925, 18305, 6.0], ["r12-russe", 23706, 18400, 5.0, 23706, 18361, 11.0]]:
+		await vue("x", q[1], q[2], 60.0, 0.0)
+		for i in 60: await get_tree().process_frame
+		jeu.set_process(false)
+		jeu.cam.position = Vector3(q[1], maxf(0.0, jeu.hauteur(q[1], q[2])) + q[3], q[2])
+		jeu.cam.look_at(Vector3(q[4], maxf(0.0, jeu.hauteur(q[4], q[5])) + q[6], q[5]))
+		for i in 4: await get_tree().process_frame
+		await photo(q[0])
+		print("NICE %s primitives %d" % [q[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+		jeu.set_process(true)
+	jeu.ui.visible = true
+	# en voiture, dans la ville
+	jeu.cible = Vector3(23986, 0, 18700)
+	jour()
+	await jeu.conduire()
+	for i in 60: await get_tree().physics_frame
+	await attendre()
+	await photo("n12-auto")
+	jeu.carte()

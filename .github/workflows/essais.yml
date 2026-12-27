@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULR') && '["retours"]' || contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULT') && '["trains"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULN') && '["nice"]' || contains(github.event.head_commit.message, 'SEULR') && '["retours"]' || contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULT') && '["trains"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -55,21 +55,30 @@ jobs:
         id: cf
         with:
           path: france
-          key: "france-${{ hashFiles('atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
       - name: Villes deja fabriquees ?
         uses: actions/cache/restore@v4
         with:
           path: villes
-          key: "villes-${{ hashFiles('atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
       - name: Lointain deja fabrique ?
         uses: actions/cache/restore@v4
         with:
           path: loin
-          key: "loin-${{ hashFiles('atelier/loin.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin') }}"
+          key: "loin-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/loin.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin') }}"
+      - name: Nice deja fabriquee ?
+        uses: actions/cache@v4
+        with:
+          path: nice
+          key: "nice-${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
       - name: Fabriquer la France
         run: |
           set -o pipefail
           mkdir -p src france jeu/donnees && tar xJf donnees/source.tar.xz -C src
+          # les villes refaites : plan, immeubles, lieux, puis tout ce qui depend de leurs rues
+          pip install -q numpy opencv-python-headless pillow
+          if [ ! -f nice/immeubles.mp4 ]; then bash atelier/bat/nice.sh src donnees/tout nice 2>&1 | tee /tmp/photos/nice-atelier.txt; fi
+          cp nice/src/{arbres,maisons,points,relief,routes,peint}.bin src/
           if [ ! -f france/france.mp4 ]; then
             cp donnees/modeles/{couleur.bin,pres.bin,monuments.bin} france/
             gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm
@@ -81,7 +90,7 @@ jobs:
           cp loin/loin.mp4 loin/loin.bin jeu/donnees/
           # toutes les villes : sol detaille, immeubles et monuments
           if [ ! -f villes/villes.mp4 ]; then
-            mkdir -p villes; cp donnees/modeles/couleur.bin donnees/tout/{pres.bin,monuments.bin} villes/
+            mkdir -p villes; cp donnees/modeles/couleur.bin nice/{pres.bin,monuments.bin} villes/
             gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/villes atelier/villes.c -lz -lm
             /tmp/villes src villes 16384 12288 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
           fi
@@ -89,7 +98,8 @@ jobs:
           # decor d'origine de toutes les villes, repris par le travail « Decor »
           mkdir -p decor; cd decor; U=https://github.com/${{ github.repository }}/releases/download/essai-godot; curl -sfLO $U/decor-index.tar; tar xf decor-index.tar; N=$(python3 -c "import numpy as np;print(np.fromfile('deco.idx','<i4').reshape(-1,11)[:,10].max())")
           for i in $(seq 0 $N); do curl -sfL $U/decor-brut-$i.mp4 -o ../jeu/donnees/deco-$i.mp4; done; cp deco.idx formes.mp4 formes.json objets.idx objets.mp4 ../jeu/donnees/; cd ..; ls -la jeu/donnees/deco*
-          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin,figes.bin,autos_objets.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp donnees/tout/peinture.jpg jeu/donnees/peinture.jpg.bin
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin,figes.bin,autos_objets.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp nice/{pres.idx,modeles.json,sim.json,batiments.bin,reseau.bin,terrain.bin,cout.bin,eau.bin,refaits.bin,immeubles.mp4} jeu/donnees/
+          python3 atelier/peindre.py src loin jeu/donnees/peinture.jpg && mv jeu/donnees/peinture.jpg jeu/donnees/peinture.jpg.bin
           python3 atelier/vignettes.py donnees/vig jeu/donnees
           # circulation et carrefours calcules sur les memes rues
           cp villes/ignore.bin jeu/donnees/trafic.bin; python3 atelier/croix.py villes/ignore.bin jeu/donnees/croix.bin | tee -a /tmp/photos/atelier.txt
@@ -105,21 +115,21 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: france
-          key: "france-${{ hashFiles('atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
       - name: Villes gardees
         continue-on-error: true
         if: matrix.suite == 'ui'
         uses: actions/cache/save@v4
         with:
           path: villes
-          key: "villes-${{ hashFiles('atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
       - name: Lointain garde
         continue-on-error: true
         if: matrix.suite == 'ui'
         uses: actions/cache/save@v4
         with:
           path: loin
-          key: "loin-${{ hashFiles('atelier/loin.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin') }}"
+          key: "loin-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/loin.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin') }}"
       - name: Préparer
         run: timeout 600 /tmp/godot --headless --path jeu --import 2>&1 | tee /tmp/photos/import.txt | tail -40
       - name: Essai

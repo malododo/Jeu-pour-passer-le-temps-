@@ -30,7 +30,7 @@ def leger(g):
         pa=q
     lo=np.full((len(P),3),1e9);hi=np.full((len(P),3),-1e9);np.minimum.at(lo,pa,P);np.maximum.at(hi,pa,P);d=np.sort(np.clip(hi-lo,0,None),1);ok=((d[:,2]>.95)&(d[:,1]>.16))[pa];I=I[ok[I[:,0]]];u,inv=np.unique(I,return_inverse=True);return P[u],N[u],C[u],inv.reshape(-1,3)
 def lieu(k):
-    g,a0,a1=ln.LIEU[k]();P,N,C,I=g.fin() if not isinstance(g,tuple) else g;C=C.copy();C[C[:,3]>.5]=(.97,.92,.80,0);C[:,3]=0;return k,a0,a1,[range_(P,N,C,I),range_(*leger((P,N,C,I)))]
+    ln.FIN[0]=True;g,a0,a1=ln.LIEU[k]();P,N,C,I=g.fin() if not isinstance(g,tuple) else g;C=C.copy();C[C[:,3]>.5]=(.97,.92,.80,0);C[:,3]=0;return k,a0,a1,[range_(P,N,C,I),range_(*leger((P,N,C,I)))]
 # un immeuble dont un cote donne sur la rue a des fenetres de ce cote : le cote droit seul est dessine, on retourne au besoin
 def coin(b):
     n=np.array([-np.sin(b[4]),-np.cos(b[4])]);d=np.array([np.cos(b[4]),-np.sin(b[4])]);p=np.array(b[2:4])+d*(b[5]/2+2.2);return not occu(*p) or G['libre'][int((p[1]-Z0)*K),int((p[0]-X0)*K)]>0
@@ -57,7 +57,7 @@ if __name__=='__main__':
         i=ecrit(o);x,z,a,w,l,h=b[2:8];r=[i,x,z,a,1,1,w,l,h,0,0,*b[8:11],*t['c'],t['k'],t['pe'],0];ML.append(r);PL.append(r)
     tri=[np.mean([o[k][1][2]/3 for o,_ in R]) for k in(0,1)];print('immeubles',len(BAT),'triangles',tri,'Mo',off/1e6)
     # ------------------------------------------------ mobilier
-    ob=[];pts=[]
+    ln.FIN[0]=True;ob=[];pts=[]
     def met(f,x,z,*a,dy=0,mini=None,leger=True):ob.append((f,x,z,a,dy,mini,leger));pts.append((x,z))
     def ligne(L,ec,pas,dep=6):
         u=dep
@@ -195,11 +195,14 @@ if __name__=='__main__':
             if len(paq[-1])>=130:paq.append([])
             paq[-1].append(q)
         for L_ in paq:
+            if all(q[0] is mo.arbre for q in L_):continue
             o=[]
             for niv in(0,1):
                 m=M();r2=np.random.default_rng(i*1000+j)
                 for f,x,z,a,y,lg in L_:
                     if niv and not lg:continue
+                    if f is mo.arbre:continue            # les arbres sont ceux du jeu, visibles a toutes les distances
+                    if f is mo.arbre_ville:f,a=mo.fosse,(.75,)
                     a=[r2 if isinstance(v,np.random.Generator) else v for v in a]
                     if f=='ruban':ruban(m,cx,cz,*a)
                     elif f is None:mo.barque(m,x-cx,z-cz,a[0],a[1],r2)
@@ -234,16 +237,16 @@ if __name__=='__main__':
             if nom in dep and nom not in fait:
                 q=dep[nom];a,e=q[3],q[4]/E;fait.add(nom);co,si=np.cos(a)*e,np.sin(a)*e;mn[k,1:13]=[co,0,-si,0,0,e,0,0,si,0,co,0];mn[k,13]=q[1];mn[k,15]=q[2]
             elif nom not in('aero_azur2',):print('monument laisse',nom,mn[k,13:16])
-    mn=np.vstack([mn,np.array(NM)]);mn.astype('<f4').tofile(O+'/monuments.bin');print('monuments deplaces',sorted(fait))
+    mn=np.array([q for q in mn if not(J['noms'][int(q[0])-J['nmod']].split('~')[0] in('jardin','port') and dedans(ZR,[q[13]],[q[15]])[0])]);s['marques']=[q for q in s['marques'] if not(q[7]=='Nice' and q[0] in('jardin','port'))];mn=np.vstack([mn,np.array(NM)]);mn.astype('<f4').tofile(O+'/monuments.bin');print('monuments deplaces',sorted(fait))
     s['villes'][iv][4]=560
     b=open(B+'/batiments.bin','rb').read();gx,gz,nt=struct.unpack('<3i',b[:12]);f=np.frombuffer(b,'<f4',-1,12+(gx*gz+1)*4).reshape(-1,6);f=f[f[:,4]!=iv]
     CAP={'vieux':3.2,'turin':4.2,'belle':5.2,'deco':4.6,'moderne':5.0,'villa':1.4,'atelier':.8,'cour':1.2};ct=np.array([24000,18700]);r=np.array([[q[2],q[3],CAP[q[0]],float(q[1] in('Vieux-Nice','Places','Centre')),iv,0] for q in BAT]);an={'vieux':0,'turin':1,'belle':1.4,'villa':2.2,'deco':3,'moderne':4,'atelier':.6,'cour':.3};o=np.argsort([an[q[0]]+np.hypot(q[2]-24090,q[3]-18780)/420 for q in BAT]);r[o,5]=np.arange(len(r));r[:,2]*=3505/r[:,2].sum();s['villes'][iv][7]=len(r)
     f=np.vstack([f,r]);c=((f[:,1]//100)*gx+f[:,0]//100).astype(int);o=np.argsort(c,kind='stable');f=f[o];d_=np.r_[0,np.cumsum(np.bincount(c,minlength=gx*gz))].astype('<i4');open(O+'/batiments.bin','wb').write(struct.pack('<3i',gx,gz,len(f))+d_.tobytes()+f.astype('<f4').tobytes())
     json.dump(s,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));json.dump(J,open(O+'/modeles.json','w'),separators=(',',':'))
-    json.dump([ZR.tolist()],open(O+'/refaits.json','w'))
+    np.r_[len(ZR),ZR.ravel()].astype('<f4').tofile(O+'/refaits.bin')
     a=np.fromfile(S+'/../src/arbres.bin','<f4').reshape(-1,5);a=a[~dedans(ZR,a[:,0],a[:,1])]
     # les arbres vus de loin : les memes endroits que de pres
-    T=[(x,z,.62*(a_[0] if len(a_)>1 else 1),{0:0,1:1,2:3,3:0}.get(a_[2] if len(a_)>2 else 0,0),rng.random()) for (f_,x,z,a_,dy,mi,lg),(y,dc,dt) in zip(ob,HP) if f_ in(mo.arbre,mo.arbre_ville) and y>.3 and dc>.3];np.vstack([a,np.array(T)]).astype('<f4').tofile(S+'/arbres.bin')
+    T=[(x,z,.62*(a_[0] if len(a_)>1 else 1),{0:0,1:3,2:0,3:2}.get(a_[2] if len(a_)>2 else 0,0),rng.random()) for (f_,x,z,a_,dy,mi,lg),(y,dc,dt) in zip(ob,HP) if f_ in(mo.arbre,mo.arbre_ville) and y>.3 and dc>.3];np.vstack([a,np.array(T)]).astype('<f4').tofile(S+'/arbres.bin')
     # ------------------------------------------------ sol peint : pelouses, places dallees, plage de galets
     n=lambda a_:cv2.GaussianBlur(a_.astype('f4'),(0,0),2.2);W2,H2=W_//2,H_//2;bat=(occ>0)&(G['libre']==0);near=cv2.dilate(((occ>0)).astype('u1'),np.ones((5,5)));urbain=cv2.GaussianBlur((bat*1.).astype('f4'),(0,0),28)>.05
     xx,zz=np.meshgrid(X0+(np.arange(W_)+.5)/K,Z0+(np.arange(H_)+.5)/K);pr=np.interp(xx,PR.P[PR.P[:,0]<24280,0],PR.P[PR.P[:,0]<24280,1]);vert=SO['vert'].copy();dalle=SO['urb']&~vert
