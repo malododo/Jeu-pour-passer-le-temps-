@@ -553,6 +553,7 @@ func _process(dt: float) -> void:
 	var t3 := Time.get_ticks_usec()
 	cout[0] += t1 - t0; cout[1] += t2 - t1; cout[2] += t3 - t2; cout[3] += 1.0
 
+var glisse: Node3D
 var cam_cap := 0.0
 var cam_h := 0.0
 var cam_r := 0.0
@@ -701,6 +702,11 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	ai.jeu = self
 	ai.auto = auto
 	auto.add_child(ai)
+	glisse = Node3D.new()
+	glisse.set_script(load("res://glisse.gd"))
+	glisse.jeu = self
+	glisse.auto = auto
+	auto.add_child(glisse)
 	cam_p = Vector3.ZERO
 	mode = "auto"
 	barre.visible = false

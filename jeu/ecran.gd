@@ -337,6 +337,15 @@ func _auto(L: float, H: float) -> void:
 		draw_circle(k - Vector2(0, 14), 32, ENCRE, true, -1, true)
 		_txt(k - Vector2(0, 26), str(roundi(v)), 24, CREME, true)
 		_txt(k - Vector2(0, 8), "km/h", 11, CREME, true, true)
+		# compte-tours : un arc autour de la vitesse, rouge quand le moteur est a bout ; le rapport a cote
+		var rg: float = clampf(a.regime() if a.marche > 0 else 0.15 + 0.5 * a.gaz, 0.10, 1.0)
+		rg_d = lerpf(rg_d, rg, 1.0 - exp(-9.0 * get_process_delta_time()))
+		draw_arc(k - Vector2(0, 14), 35.5, PI, PI + PI * rg_d, 30, ROUGE if rg_d > 0.92 else Color("e2b04a"), 3.5, true)
+		if not a.manuelle:
+			var pr := k + Vector2(88 if gau else -88, -23)
+			draw_circle(pr, 17, ENCRE, true, -1, true)
+			draw_circle(pr, 14.5, VERT, true, -1, true)
+			_txt(pr, str(a.rapport) if a.marche > 0 else "N" if a.marche == 0 else "R", 16, CREME, true)
 		# reservoir : l'aiguille va de R, reserve, a P, plein
 		var e := Vector2(L / 2 + (-98 if gau else 98), H - 27)
 		var bas_: bool = a.plein < 0.15
@@ -483,6 +492,7 @@ func _flux(c: Camera3D) -> void:
 			draw_circle(q, w + 1.8, CREME, true, -1, true)
 			draw_circle(q, w + 0.3, co, true, -1, true)
 
+var rg_d := 0.1
 var gau_av := false
 var c_vol := Vector2.ZERO
 var rame := P.boite(CREME, 6, ENCRE, 2)

@@ -33,7 +33,7 @@ func _conduite(dt: float) -> void:
 	var a = jeu.auto if jeu.mode == "auto" and jeu.auto and is_instance_valid(jeu.auto) else jeu.poste if jeu.mode == "poste" else null
 	var on: bool = a != null and jeu.partie.reglage("moteur", true)
 	if not on:
-		for k in ["roule", "air", mot, train]: if k and nappes.has(k): _nappe(k, 0.0)
+		for k in ["roule", "air", "pneu", mot, train]: if k and nappes.has(k): _nappe(k, 0.0)
 		return
 	if a == jeu.poste and jeu.poste.fer(): _rail(dt); return
 	if train and nappes.has(train): _nappe(train, 0.0)
@@ -47,7 +47,10 @@ func _conduite(dt: float) -> void:
 	# boite de vitesses : le regime monte, retombe au changement
 	var n := 3 if y < 1950 else 4 if y < 1985 else 5
 	var r := v / maxf(a.vmax, 1.0) * n
-	var main: bool = a == jeu.auto and a.manuelle
+	var main: bool = a == jeu.auto
+	if main and a.clac:
+		a.clac = false
+		if a.rapport > 1: jouer("clac", "moteur", 0.7)
 	if main: rap = a.rapport
 	elif r > rap and rap < n: rap += 1
 	elif r < rap - 1.25 and rap > 1: rap -= 1
@@ -56,7 +59,12 @@ func _conduite(dt: float) -> void:
 	nappes[k].pitch_scale = 0.75 + tour * 1.55
 	var dehors := 1.0 if not jeu.vue_int else 0.7
 	_nappe(k, (0.055 + 0.075 * a.gaz + 0.03 * tour) * dehors)
-	_nappe("roule", 0.10 * clampf(v / 32.0, 0.0, 1.0))
+	if main:
+		if not nappes.has("pneu"): _boucle("pneu", "n_pneu", 44100)
+		var gl: float = jeu.glisse.force if jeu.glisse and is_instance_valid(jeu.glisse) else 0.0
+		_nappe("pneu", 0.085 * gl)
+		nappes["pneu"].pitch_scale = 0.86 + 0.22 * gl
+	_nappe("roule", (0.10 + (0.10 * a.rugueux if main else 0.0)) * clampf(v / 32.0, 0.0, 1.0))
 	nappes["roule"].pitch_scale = 0.8 + minf(v / 50.0, 0.6)
 	_nappe("air", 0.09 * pow(clampf(v / 45.0, 0.0, 1.0), 2.0))
 
