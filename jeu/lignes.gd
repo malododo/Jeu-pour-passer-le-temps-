@@ -24,6 +24,7 @@ var cab: Node3D
 var flu: Node
 var ges: Node
 var chx: Node
+var pub: Node3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -116,7 +117,9 @@ func _ready() -> void:
 	ges.set_script(load("res://gestion.gd"))
 	chx = Node.new()
 	chx.set_script(load("res://choix.gd"))
-	for n in [dep, rou, car, vol, cab, flu, ges, chx]:
+	pub = Node3D.new()
+	pub.set_script(load("res://pub.gd"))
+	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -538,6 +541,7 @@ func reprendre() -> void:
 	while not re.pret or not rail.pret: OS.delay_msec(5)
 	vie.garnir()
 	riv.garnir()
+	pub.poser_decors()
 	for id in vif.keys(): _oter_vif(id)
 	for id in traces.keys(): _effacer_trace(id)
 	chemins.clear()
@@ -1030,6 +1034,8 @@ func _cacher(id) -> void:
 		RenderingServer.free_rid(w.ins)
 		w.erase("ins")
 	for r in w.get("wagons", []): RenderingServer.free_rid(r[0])
+	for r in w.get("pub", []): RenderingServer.free_rid(r)
+	w.erase("pub")
 	w.erase("wagons")
 func _oter_vif(id) -> void:
 	_cacher(id)
@@ -1075,9 +1081,7 @@ func _dessiner(dt: float) -> void:
 		var d := c.distance_to(q[0])
 		var on := vu and d < maxf(1500.0, h * 2.2)
 		if not on:
-			if w.has("ins"):
-				RenderingServer.free_rid(w.ins)
-				w.erase("ins")
+			if w.has("ins"): _cacher(v.id)
 			continue
 		var niv := 0 if d < 130.0 * ech else 1
 		var id := "b_" + String(v.v)
@@ -1096,7 +1100,9 @@ func _dessiner(dt: float) -> void:
 		w.av = av if not w.has("av") or w.av.dot(av) < -0.5 else w.av.lerp(av, minf(1.0, dt * 7.0 * maxf(1.0, pa.vitesse))).normalized()
 		var co: Vector3 = w.av.cross(Vector3.UP).normalized()
 		var up := co.cross(w.av)
-		RenderingServer.instance_set_transform(w.ins, Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0]))
+		var tr := Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0])
+		RenderingServer.instance_set_transform(w.ins, tr)
+		pub.poser(v, w, tr)
 	for b in bulles.duplicate():
 		b[2] += dt
 		if b[2] > 2.2: bulles.erase(b)

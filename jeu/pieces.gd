@@ -181,7 +181,24 @@ static func a_vignette(k: String) -> bool:
 	if vig_ix.is_empty(): vig_ix = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/vig.json"))
 	return vig_ix.has(k)
 
+## les affiches : pub0 a pub7 en entier, pi0 a pi7 le dessin seul
+static func planche_pub() -> Texture2D:
+	if not images.has("planche"):
+		var im: Image = load("res://images/marques.jpg").get_image()
+		if im.is_compressed(): im.decompress()
+		im.generate_mipmaps()
+		images["planche"] = ImageTexture.create_from_image(im)
+	return images["planche"]
 static func vignette(k: String) -> Texture2D:
+	if k.begins_with("pub") or k.begins_with("pi"):
+		if not images.has(k):
+			var n := int(k.right(1))
+			var im: Image = planche_pub().get_image()
+			im.clear_mipmaps()
+			im = im.get_region(Rect2i((n % 2) * 1024, (n / 2) * 256, 1024, 256) if k.begins_with("pub") else Rect2i((n % 2) * 1024 + 22, (n / 2) * 256 + 24, 286, 208))
+			im.generate_mipmaps()
+			images[k] = ImageTexture.create_from_image(im)
+		return images[k]
 	if not a_vignette(k): k = {"m": "m_mairie", "g": "l_gare", "b": "b_bus1", "v": "v_v230", "i": "i_usine", "a": "l_tour"}.get(k.left(1), "l_tour")
 	var q := "vig:" + k
 	if not images.has(q):
@@ -317,7 +334,8 @@ static func coche(ok: bool, t: String, d := "") -> HBoxContainer:
 
 static func palette(L: Array, cur: String, f: Callable, t := 26.0) -> HFlowContainer:
 	var h := HFlowContainer.new()
-	h.custom_minimum_size.x = minf(L.size() * (t + 6.0), 7.0 * (t + 6.0))
+	# des rangees pleines : 6 et 6 plutot que 7 et 5
+	h.custom_minimum_size.x = (L.size() if L.size() <= 7 else ceili(L.size() / 2.0) if L.size() <= 14 else 7) * (t + 6.0) - 5.0
 	h.add_theme_constant_override("h_separation", 6)
 	h.add_theme_constant_override("v_separation", 6)
 	for k in L:

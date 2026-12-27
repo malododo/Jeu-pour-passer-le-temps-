@@ -177,6 +177,71 @@ func _cables() -> void:
 	jeu.cadre.fermer()
 	g_().mois = 0
 
+## les sponsors : les trois affiches sur un bus, les cadres, un contrat tenu, un rate, la lassitude
+func _sponsors() -> void:
+	var li: Node3D = jeu.li
+	var pu: Node3D = li.pub
+	for n in ["Auron", "Isola", "Paris", "Nice", "Lyon", "Grenoble", "Chamonix-Mont-Blanc", "Chamonix"]:
+		if _iv(n) >= 0: print("ALTITUDE ", n, " ", snappedf(li.haut(li.villes[_iv(n)].x, li.villes[_iv(n)].z) if li.has_method("haut") else 0.0, 0.1))
+	var o: Dictionary = pu.d()
+	var l: Dictionary = pu.lignes_ok()[0]
+	var v: Dictionary = li.vehicules_de(l.id)[0]
+	var m0: int = g_().mois; var d0: float = jeu.dist; var c0: Vector3 = jeu.cible; var la: float = jeu.lacet; var h0: float = jeu.temps.heure
+	jeu.partie.vitesse = 0
+	jeu.temps.heure = 0.42; g_().meteo = "clair"
+	var k := 0
+	for q in [[0, 0, "omni"], [1, 1, "omni"], [3, 2, ""], [5, 0, ""], [6, 1, ""], [4, 2, ""], [2, 1, ""], [7, 0, ""]]:
+		v.v = q[2] if q[2] else ["bus1", "tn", "tn4", "s45", "tn6", "sc10", "pcm"].filter(func(x): return li.fiches.has(x))[k % maxi(1, ["bus1", "tn", "tn4", "s45", "tn6", "sc10", "pcm"].filter(func(x): return li.fiches.has(x)).size())]
+		k += 1
+		o.contrats = [{"m": q[0], "l": l.id, "f": q[1], "paye": 100.0, "fin": 9999, "rate": 0, "bon": 0, "tot": 0, "pan": 0, "gagne": 0.0}]
+		li._cacher(v.id)
+		var p: Array = li.position_de(v)
+		if p.is_empty(): print("AFFICHE sans bus"); break
+		jeu.cible = p[0] + Vector3(0, 1.4, 0)
+		jeu.dist = 15.0
+		jeu.lacet = atan2(p[1].x, p[1].z) + PI / 2.0 + 0.35
+		await attendre()
+		await photo("pub-%d" % k)
+		var me: Dictionary = pu.mesures.get(String(v.v), {})
+		print("AFFICHE ", v.v, " ", pu.FORMES[q[1]], " long %.1f demi-largeur %.2f haut %.2f" % [me.get("lo", 0), me.get("la", 0), me.get("ht", 0)])
+	o.contrats = []
+	li._cacher(v.id)
+	v.v = "omni"
+	jeu.dist = d0; jeu.cible = c0; jeu.lacet = la; jeu.temps.heure = h0
+	# les cadres
+	o.offres = [{"m": 0, "fin": 9999}, {"m": 4, "fin": 9999}]
+	o.mois = [4200.0, 4500.0, 3900.0]
+	jeu.panneaux.pb = {"m": 4, "l": 0, "f": 1, "a": 2}
+	jeu.panneaux.ouvrir("offre_pub")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-offre-pub")
+	pu.signer(4, l, 1, 2)
+	jeu.panneaux.ouvrir("sponsors")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-sponsors")
+	jeu.panneaux.onglet_co = "gest"
+	jeu.panneaux.ouvrir("compagnie")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-gestion")
+	jeu.cadre.fermer()
+	# deux ans de contrat tenu, puis un contrat impossible
+	var x0: float = g_().argent
+	for i in 25: g_().mois += 1; pu.mois()
+	print("SPONSOR tenu : gagne %d, contrats restants %d, fidele %s, cadre %s" % [g_().argent - x0, o.contrats.size(), o.fideles, jeu.panneaux.actuel])
+	jeu.cadre.fermer()
+	pu.signer(7, l, 0, 1)
+	for i in 4: g_().mois += 1; pu.mois()
+	print("SPONSOR rate : contrats restants ", o.contrats.size())
+	pu._decorer(1, l)
+	var a: Dictionary = li.arret(l.arrets[0])
+	jeu.cible = Vector3(a.x, a.y + 1.0, a.z); jeu.dist = 22.0; jeu.lacet = atan2(a.dz, -a.dx) + 0.5
+	jeu.temps.heure = 0.42
+	await attendre()
+	await photo("pub-arret")
+	jeu.dist = d0; jeu.cible = c0; jeu.lacet = la; jeu.temps.heure = h0
+	o.offres = []; g_().mois = m0; g_().argent = 90000.0
+	jeu.partie.vitesse = 1
+
 ## les dix arrets, poses cote a cote dans une vraie rue
 func _dix_arrets() -> void:
 	var li: Node3D = jeu.li
@@ -502,6 +567,7 @@ func _transports() -> void:
 		g_().mois = m0
 	print("EVENEMENTS joues ", vusE.keys())
 	jeu.li.chx.d().suites = []; jeu.li.chx.d().malus = []
+	await _sponsors()
 	jeu.partie.sauver()
 	jeu.panneaux.parties()
 	for i in 5: await get_tree().process_frame

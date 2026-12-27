@@ -759,7 +759,7 @@ func compagnie() -> void:
 				for k in K.slice(0, 4): q.append([noms.get(k, "Divers"), P.eur(d[k])])
 				return P.kv(q) if q.size() else P.note("Rien encore cette année.")
 			L = [P.chiffres([[P.eur(g.argent), "en caisse"], [_signe(r), "cette année", "po" if r > 0.5 else "ne" if r < -0.5 else ""], [_signe(r0), "en %d" % (pa.an() - 1), "po" if r0 > 0.5 else "ne" if r0 < -0.5 else ""], [P.eur(g.emprunt), "emprunt à 5 %"]]), P.ligne(),
-				P.rangee([P.large(P.colonne([P.titre("D’où vient l’argent"), ou.call(g.an.plus, {"pax": "Voyageurs", "fret": "Marchandises", "mis": "Missions", "sub": "Aides de l’État", "event": "Événements", "cables": "Funiculaires"})], 7)), P.large(P.colonne([P.titre("Où part l’argent"), ou.call(g.an.moins, {"staff": "Personnel", "energy": "Énergie", "vmaint": "Entretien, véhicules", "track": "Entretien, voies", "stations": "Gares", "stops": "Arrêts", "loan": "Intérêts", "buy": "Achats", "build": "Constructions"})], 7))], 24), P.ligne(),
+				P.rangee([P.large(P.colonne([P.titre("D’où vient l’argent"), ou.call(g.an.plus, {"pax": "Voyageurs", "fret": "Marchandises", "mis": "Missions", "sub": "Aides de l’État", "event": "Événements", "cables": "Funiculaires", "pub": "Publicité"})], 7)), P.large(P.colonne([P.titre("Où part l’argent"), ou.call(g.an.moins, {"staff": "Personnel", "energy": "Énergie", "vmaint": "Entretien, véhicules", "track": "Entretien, voies", "stations": "Gares", "stops": "Arrêts", "loan": "Intérêts", "buy": "Achats", "build": "Constructions"})], 7))], 24), P.ligne(),
 				P.op("Remplacer les véhicules usés chaque année", P.choix([[false, "Non"], [true, "Oui"]], g.renouveler, func(v): g.renouveler = v; compagnie())),
 				P.rangee([P.bouton("Emprunter", func(): g.emprunt += 50000.0; g.argent += 50000.0; pa.change.emit(); compagnie(), 2, g.emprunt + 50000 > niv[2]), P.bouton("Rembourser", func(): var v := minf(minf(50000.0, g.emprunt), g.argent); g.emprunt -= v; g.argent -= v; g.rembourse = g.get("rembourse", false) or g.emprunt <= 0; pa.change.emit(); compagnie(), 2, g.emprunt <= 0 or g.argent <= 0)]),
 				P.op("Couleur", P.palette(pa.COULEURS, g.couleur, func(k): g.couleur = k; compagnie()))]
@@ -774,6 +774,8 @@ func compagnie() -> void:
 				P.op("Révisions des véhicules", P.choix([[0, "Légères"], [1, "Normales"], [2, "Poussées"]], int(o.ent), func(v): o.ent = v; compagnie())),
 				P.note(["Atelier 30 % moins cher, deux fois plus de pannes.", "Le bon équilibre.", "Atelier 40 % plus cher, moitié moins de pannes."][int(o.ent)]),
 				P.op("Petits incidents confiés au chef d’atelier", P.choix([[false, "Non"], [true, "Oui"]], jeu.li.chx.d().chef, func(v): jeu.li.chx.d().chef = v; compagnie())),
+				P.ligne(),
+				P.rangee([P.large(P.colonne([P.texte("Publicité", 13, 1), P.texte(_etat_pub(), 12, 0, P.S, true)], 1)), P.bouton("Les sponsors", func(): ouvrir("sponsors"), 2)], 10),
 				P.ligne(),
 				P.kv([["Charbon et pétrole", "prix normal" if absf(ix - 1.0) < 0.06 else "%+d %%" % roundi((ix - 1.0) * 100.0), "ne" if ix > 1.06 else "po" if ix < 0.94 else ""], ["Électricité", "prix normal" if absf(ix - 1.0) < 0.15 else "%+d %%" % roundi((ix - 1.0) * 33.0)], ["Pannes depuis le début", str(int(o.pannes))]])]
 		"stats":
@@ -1071,6 +1073,51 @@ func evenement(e: Dictionary) -> void:
 	cadre.montrer("evenement", "Événement", "", L, {"grand": [600.0, 268.0]})
 	actuel = "evenement"
 	jeu.partie.retenue = true
+
+## --- les sponsors ---
+var pb := {}
+func _etat_pub() -> String:
+	var o: Dictionary = jeu.li.pub.d()
+	var n: int = o.contrats.size(); var k: int = o.offres.size()
+	return ("%d contrat%s" % [n, "s" if n > 1 else ""] if n else "Aucun contrat") + (", %d proposition%s" % [k, "s" if k > 1 else ""] if k else "")
+func sponsors() -> void:
+	var pu: Node = jeu.li.pub
+	var o: Dictionary = pu.d()
+	var L := []
+	for c in o.contrats:
+		var l: Dictionary = jeu.li.ligne(c.l)
+		if l.is_empty(): continue
+		var t: Array = pu.tenue(int(c.m), l, int(c.f), c)
+		L.append(P.rangee([P.photo(P.vignette("pub%d" % int(c.m)), 168, 42, 8.0), P.large(P.colonne([P.texte("%s, %s" % [l.nom, String(pu.FORMES[int(c.f)]).to_lower()], 13, 1), P.texte("%s par mois, encore %d mois" % [P.eur(c.paye), maxi(0, int(c.fin) - int(jeu.partie.g.mois))], 12, 0, P.S)], 1)), P.coche(t[0], t[1])], 12))
+	if o.contrats.size():
+		L.append(P.jauge("Bus avec affiche", pu.part_bus(), P.R if pu.part_bus() > 0.34 else P.VE))
+		L.append(P.note("Au-delà d’un bus sur trois, les villes se lassent." if pu.part_bus() <= 0.34 else "Trop d’affiches : ta réputation baisse dans les villes traversées."))
+	if o.offres.size():
+		if L.size(): L.append(P.ligne())
+		L.append(P.titre("Propositions"))
+		for q in o.offres:
+			var m := int(q.m)
+			L.append(P.rangee([P.photo(P.vignette("pub%d" % m), 168, 42, 8.0), P.large(P.colonne([P.texte(pu.MARQUES[m][0], 13, 1), P.texte(pu.MARQUES[m][3], 12, 0, P.S, true)], 1)), P.bouton("Voir l’offre", func(): pb = {"m": m, "l": 0, "f": 1 if m == 6 else 0, "a": 2}; ouvrir("offre_pub"))], 12))
+	if L.is_empty(): L.append(P.note("Aucune marque pour l’instant. Avec deux lignes et trois bus, elles commencent à t’écrire."))
+	cadre.montrer("sponsors", "Les sponsors", "%s reçus en tout" % P.eur(o.total), L, {"grand": [600.0, 330.0], "pied": P.bouton("Retour", func(): onglet_co = "gest"; ouvrir("compagnie"), 2)})
+func offre_pub() -> void:
+	var pu: Node = jeu.li.pub
+	var Q: Array = pu.lignes_ok().filter(func(l): return pu.contrat(l.id).is_empty())
+	var m: int = pb.m
+	var L := [P.rangee([P.photo(P.vignette("pub%d" % m), 296, 74, 11.0), P.large(P.colonne([P.texte(pu.MARQUES[m][0], 16, 2), P.texte("Elle demande : %s." % (String(pu.MARQUES[m][3]).left(1).to_lower() + String(pu.MARQUES[m][3]).substr(1)), 12.5, 0, P.T, true)], 3))], 14)]
+	if Q.is_empty():
+		L.append(P.note("Toutes tes lignes de bus ont déjà une affiche."))
+		cadre.montrer("offre_pub", "Proposition", "", L, {"grand": [600.0, 330.0], "pied": P.bouton("Retour", func(): ouvrir("sponsors"), 2)})
+		return
+	pb.l = posmod(int(pb.l), Q.size())
+	var l: Dictionary = Q[pb.l]
+	var t: Array = pu.tenue(m, l, pb.f)
+	L.append(P.op("Ligne", P.rangee([P.bouton("‹", func(): pb.l -= 1; offre_pub(), 2, Q.size() < 2), P.texte(l.nom, 13.5, 1), P.bouton("›", func(): pb.l += 1; offre_pub(), 2, Q.size() < 2)], 10)))
+	L.append(P.op("Affiche", P.choix([[0, "Bandeau"], [1, "Flanc"], [2, "Bus entier"]], pb.f, func(v): pb.f = v; offre_pub())))
+	L.append(P.op("Durée", P.choix([[1, "1 an"], [2, "2 ans"], [3, "3 ans"]], pb.a, func(v): pb.a = v; offre_pub())))
+	L.append(P.coche(t[0], "Condition sur cette ligne", t[1]))
+	L.append(P.rangee([P.large(P.colonne([P.texte(P.eur(pu.offre(m, l, pb.f)) + " par mois", 16, 2), P.texte(["Tant que la condition est tenue", "Seulement l’été", "Seulement l’hiver"][1 if m == 2 else 2 if m == 7 else 0], 12, 0, P.S)], 0)), P.bouton("Signer", func(): pu.signer(m, l, pb.f, pb.a); ouvrir("sponsors"), 1, not t[0])], 12))
+	cadre.montrer("offre_pub", "Proposition", "", L, {"grand": [600.0, 344.0], "pied": P.bouton("Retour", func(): ouvrir("sponsors"), 2)})
 
 ## on rouvre le jeu apres plusieurs heures : ou en etais-tu ?
 func absence(h: float) -> void:
