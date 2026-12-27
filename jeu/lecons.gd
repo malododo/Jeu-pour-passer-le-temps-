@@ -104,6 +104,7 @@ func _process(dt: float) -> void:
 	var on: bool = jeu.partie.en_jeu and jeu.mode == "carte" and n() < NOMS.size()
 	if not on:
 		visible = false
+		jeu.barre.aide.modulate.a = 1.0
 		return
 	var k := n()
 	if k != der:
@@ -118,6 +119,7 @@ func _process(dt: float) -> void:
 	# un grand cadre qui n'est pas celui de la lecon : on se tait
 	var chut: bool = jeu.cadre.grand() and not jeu.panneaux.actuel in ["compagnie", "evenement", "boutique"]
 	visible = e[0] != "" and not chut
+	jeu.barre.aide.modulate.a = 0.0 if visible else 1.0      # une seule consigne a la fois
 	if not visible: return
 	var dedans: bool = jeu.cadre.visible and k in [3, 4, 5, 7] and jeu.panneaux.actuel in ["compagnie", "evenement", "histoire", "fiche_arret", "fiche_ligne"]
 	vu += dt * 4.0 if dedans else 0.0
@@ -125,7 +127,9 @@ func _process(dt: float) -> void:
 	if corps.text != e[0]: corps.text = e[0]; bulle.reset_size()
 	cible = e[1]
 	var l := bulle.size
-	bulle.position = Vector2(clampf((size.x - l.x) * 0.5, 90.0, size.x - l.x - 12.0), size.y - l.y - 12.0)
+	# jamais sur le cadre ouvert : la bulle se centre dans la place qui reste
+	var dr: float = jeu.cadre.boite.global_position.x - 8.0 if jeu.cadre.visible and is_instance_valid(jeu.cadre.boite) else size.x - 12.0
+	bulle.position = Vector2(maxf(86.0, minf((size.x - l.x) * 0.5, dr - l.x)), size.y - l.y - 12.0)
 	queue_redraw()
 
 func _draw() -> void:

@@ -882,7 +882,7 @@ func _dessiner_gare(g: Dictionary) -> void:
 	for u in range(-64, 65, 16):
 		for v in [z0, 0.0, z1 * 0.5, z1]: bas = minf(bas, haut(g.x + d.x * u + S.x * v, g.z + d.y * u + S.z * v))
 	bas = bas - g.y - 1.5
-	var herbe := _c("8fae5d"); var pave := _c("dccfae"); var gravier := _c("b29b7c")
+	var herbe: Color = jeu.monde.teinte(g.x, g.z); var pave := _c("dccfae"); var gravier := _c("b29b7c")
 	var T := func(u: float, v: float, y: float) -> Vector3: return O + D * u + S * v + Vector3(0, y, 0)
 	var e := -bas * 1.1
 	# contour aux coins ronds : le talus suit le meme arrondi, plus large
@@ -1034,6 +1034,7 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 			if rs[i] and e < 0.9 and not plat: m.bande(a, b, ta, tb, [[-3.0, -0.1], [-2.6, 0.22], [2.6, 0.22], [3.0, -0.1]], bois)
 			elif not plat:
 				var ga := maxf(0.4, e0) + 1.6; var gb := maxf(0.4, e1) + 1.6
+				herbe = jeu.monde.teinte((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
 				for s: float in [-1.0, 1.0]:
 					var A := a + ta * 2.6 * s + Vector3(0, -0.62, 0); var B := b + tb * 2.6 * s + Vector3(0, -0.62, 0)
 					var c := a + ta * (2.6 + ga * 1.25) * s + Vector3(0, -ga, 0); var d := b + tb * (2.6 + gb * 1.25) * s + Vector3(0, -gb, 0)

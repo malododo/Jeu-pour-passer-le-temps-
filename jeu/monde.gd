@@ -206,6 +206,14 @@ func _lire(k: int) -> void:
 	file_pretes.append(r)
 	verrou.unlock()
 
+## la couleur du sol a cet endroit : les talus des routes et des voies s'y fondent
+var peint_im: Image = null
+func teinte(x: float, z: float) -> Color:
+	if peint_im == null: return Color("8fae5d").srgb_to_linear()
+	var c := peint_im.get_pixel(clampi(int(x / 16.0), 0, 2047), clampi(int(z / 16.0), 0, 1535)).srgb_to_linear()
+	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
+	return Color(clampf(lerpf(l, c.r, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.g, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.b, 1.18) * 1.13, 0, 1), 1.0)
+
 ## --- rien ne pousse sur ce que le joueur construit ---
 var degage := {}
 func _case(x: float, z: float) -> int: return int(x / 4.0) * 8192 + int(z / 4.0)
@@ -277,6 +285,10 @@ func _poser(r: Dictionary) -> void:
 			im.load_jpg_from_buffer(FileAccess.get_file_as_bytes("res://donnees/peinture.jpg.bin"))
 			im.generate_mipmaps()
 			peinture = ImageTexture.create_from_image(im)
+			im.clear_mipmaps()
+			im.resize(2048, 1536, Image.INTERPOLATE_BILINEAR)
+			im.convert(Image.FORMAT_RGB8)
+			peint_im = im
 		ms.set_shader_parameter("peinture", peinture)
 		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms

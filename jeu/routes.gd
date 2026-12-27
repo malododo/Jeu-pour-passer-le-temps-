@@ -259,7 +259,7 @@ func _dessiner(r: Dictionary) -> void:
 	var lg: PackedFloat32Array = Z[1]
 	var nu: PackedByteArray = Z[2]
 	var m := Rail.Maille.new()
-	var gou := Rail._c("545761"); var bord := Rail._c("d8cdb4"); var herbe := Rail._c("8fae5d"); var pierre := Rail._c("d6c8ac"); var blanc := Rail._c("faf8f0")
+	var gou := Rail._c("545761"); var bord := Rail._c("d8cdb4"); var pierre := Rail._c("d6c8ac"); var blanc := Rail._c("faf8f0")
 	var n := p.size()
 	var fa := PackedVector3Array()
 	var C := []; var pont := []; var tiret := 0
@@ -270,6 +270,7 @@ func _dessiner(r: Dictionary) -> void:
 	for i in n - 1:
 		var a := p[i]; var b := p[i + 1]; var u: Vector3 = C[i]; var v: Vector3 = C[i + 1]
 		var la := lg[i]; var lb := lg[i + 1]
+		var herbe: Color = jeu.monde.teinte((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
 		m.quad(a - u * la, b - v * lb, b + v * lb, a + u * la, gou)
 		fa.append_array(PackedVector3Array([a - u * la, b - v * lb, b + v * lb, a - u * la, b + v * lb, a + u * la]))
 		if a.distance_to(b) > 3.0: tiret += 1
