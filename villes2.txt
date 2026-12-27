@@ -1,0 +1,57 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+  ville 2 Le Havre : depart en 471 ms, 15 images, tuiles 80, en tout 0 s
+  ville 11 Meaux : depart en 428 ms, 16 images, tuiles 288, en tout 2 s
+  ville 20 Vernon : depart en 232 ms, 14 images, tuiles 428, en tout 4 s
+  ville 29 Avignon : depart en 333 ms, 13 images, tuiles 468, en tout 6 s
+  ville 38 Fréjus : depart en 199 ms, 13 images, tuiles 450, en tout 8 s
+  ville 47 Barbizon : depart en 236 ms, 13 images, tuiles 472, en tout 10 s
+  ville 56 Honfleur : depart en 211 ms, 12 images, tuiles 476, en tout 11 s
+  ville 65 Cabourg : depart en 92 ms, 8 images, tuiles 496, en tout 12 s
+  ville 74 Cluny : depart en 228 ms, 12 images, tuiles 536, en tout 14 s
+  ville 83 Saint-Rémy-de-Provence : depart en 172 ms, 11 images, tuiles 540, en tout 16 s
+  ville 92 Villefranche-sur-Mer : depart en 290 ms, 15 images, tuiles 579, en tout 17 s
+  ville 101 Coaraze : depart en 114 ms, 8 images, tuiles 508, en tout 19 s
+  ville 110 Tende : depart en 77 ms, 7 images, tuiles 500, en tout 20 s
+  ville 119 Embrun : depart en 128 ms, 11 images, tuiles 482, en tout 21 s
+  ville 128 Bourges : depart en 298 ms, 14 images, tuiles 492, en tout 23 s
+  ville 137 Clermont-Ferrand : depart en 251 ms, 12 images, tuiles 480, en tout 25 s
+  ville 146 Montrouge : depart en 327 ms, 11 images, tuiles 424, en tout 27 s
+  ville 155 Évry : depart en 237 ms, 13 images, tuiles 348, en tout 29 s
+  ville 164 Villeurbanne : depart en 350 ms, 12 images, tuiles 364, en tout 31 s
+  ville 173 Saint-Priest : depart en 287 ms, 15 images, tuiles 368, en tout 32 s
+  ville 182 Gémenos : depart en 306 ms, 11 images, tuiles 372, en tout 34 s
+  ville 191 Sotteville-lès-Rouen : depart en 374 ms, 15 images, tuiles 404, en tout 36 s
+  ville 200 Harfleur : depart en 307 ms, 15 images, tuiles 384, en tout 38 s
+  ville 209 Le Revest : depart en 232 ms, 13 images, tuiles 360, en tout 40 s
+  ville 218 Tinqueux : depart en 334 ms, 15 images, tuiles 372, en tout 42 s
+  ville 227 Bouzy : depart en 89 ms, 8 images, tuiles 456, en tout 44 s
+  ville 236 Ambonnay : depart en 87 ms, 9 images, tuiles 551, en tout 45 s
+  ville 245 Jausiers : depart en 116 ms, 7 images, tuiles 619, en tout 46 s
+  ville 254 Berre-les-Alpes : depart en 97 ms, 10 images, tuiles 655, en tout 47 s
+  ville 263 Varennes-en-Argonne : depart en 72 ms, 9 images, tuiles 667, en tout 48 s
+  ville 272 Brioude : depart en 79 ms, 9 images, tuiles 648, en tout 49 s
+  ville 281 Mont-Dauphin : depart en 89 ms, 9 images, tuiles 612, en tout 50 s
+  ville 290 Le Vigan : depart en 105 ms, 9 images, tuiles 600, en tout 52 s
+  ville 299 Anduze : depart en 67 ms, 8 images, tuiles 592, en tout 53 s
+  ville 308 Bernay : depart en 111 ms, 8 images, tuiles 640, en tout 54 s
+  ville 317 Touët-sur-Var : depart en 153 ms, 9 images, tuiles 660, en tout 55 s
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1149)
+       [1] collisions (res://monde.gd:1080)
+       [2] conduire (res://principal.gd:574)
+VILLES 108 sur 108 roulent, 3118 m, 56 s ; ratees []
+VILLES depart loin du centre : []
+FIN DES VILLES
+ERROR: 12491 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 110 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 1590 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 1931 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 2914 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+double free or corruption (!prev)
+SORTIE 134
