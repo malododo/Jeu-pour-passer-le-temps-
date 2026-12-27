@@ -17,14 +17,14 @@ var corps: MeshInstance3D
 var force := 4600.0
 var ech := 1.0             # poids par rapport a une petite auto de 1 050 kg
 var fiche := {}
-func preparer(c_: MeshInstance3D, ab: AABB, q := {}) -> void:
+func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 	corps = c_
-	fiche = q
+	fiche = fi
 	mass = clampf(96.0 * ab.size.x * ab.size.y * ab.size.z, 420.0, 6500.0)
 	ech = mass / 1050.0
 	# la vitesse de la fiche est celle qu'on atteint vraiment ; l'acceleration vient de la fiche aussi
-	vmax = q.get("v", 170.0) / 3.6 * 1.015
-	force = mass * 4.4 * pow(q.get("ac", 2.6) / 2.6, 0.62)
+	vmax = fi.get("v", 170.0) / 3.6 * 1.015
+	force = mass * 4.4 * pow(fi.get("ac", 2.6) / 2.6, 0.62)
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	linear_damp = 0.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
