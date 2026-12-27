@@ -47,7 +47,7 @@ func outil_pris(k: String, niv: int) -> void:
 	if int(jeu.partie.g.niveau) < niv:
 		jeu.dire("Débloqué au niveau %d : %s" % [niv, jeu.partie.NIVEAUX[niv - 1][0]], "mal")
 		return
-	if k in ["stop", "link", "demolish", "rail", "station", "metro", "port", "depot"]: jeu.outils.prendre(k)
+	if k in ["stop", "link", "demolish", "rail", "station", "metro", "port", "depot", "road"]: jeu.outils.prendre(k)
 	else: jeu.dire("Pas encore refait dans cette version", "mal")
 
 ## --- lignes, arrets et vehicules ---
@@ -512,6 +512,23 @@ func outil() -> void:
 				if jeu.partie.g.gares.size() < 2: L.append(P.note("Il faut d’abord deux gares."))
 				L.append(P.bouton("Terminer", cadre.fermer, 2))
 			cadre.montrer("o-rail" + ("2" if u.plan.has("voie") else ""), "Voie ferrée", "Départ : " + li.arret(u.choix[0]).nom if u.choix.size() else "", L, {"im": P.vignette("t_voie"), "h": 60})
+		"road":
+			var L := []
+			if u.calcul: L.append(P.note("Calcul du tracé…"))
+			elif u.plan.size():
+				var p: Dictionary = u.plan
+				if p.long > 0: L.append(P.kv([["Longueur", P.nb(p.long) + " m"]] + ([["Dont pont", P.nb(p.pont) + " m"]] if p.pont > 0 else []) + ([["Prix", P.eur(p.prix), "ne" if g_cher(p.prix) else ""]] if p.prix > 0 else [])))
+				if not p.ok: L.append(P.texte(p.pourquoi, 12.5, 1, P.R, true))
+				L.append(P.rangee([P.bouton("Annuler", func(): u.prendre("road"), 2), P.bouton("Construire", func():
+					li.rou.construire(p)
+					jeu.sons.jouer("build")
+					jeu.dire("Route ouverte", "bon")
+					u.prendre("road"), 1, not p.ok)]))
+			else:
+				L.append(P.kv([["Prix", "60 € le mètre"]]))
+				L.append(P.note("La route se colle aux rues proches et contourne les maisons."))
+				L.append(P.bouton("Terminer", cadre.fermer, 2))
+			cadre.montrer("o-route" + ("2" if u.plan.size() else ""), "Route", "Départ choisi" if u.route_a.size() else "", L, {"im": P.vignette("t_route"), "h": 60})
 		"depot":
 			var K := [["bus", "Bus"]] + ([["rail", "Trains"]] if int(g.niveau) >= 2 else [])
 			var q: Array = li.dep.D[u.depot_k]

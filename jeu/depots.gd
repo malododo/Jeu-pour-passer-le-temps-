@@ -74,6 +74,7 @@ func _occuper(g: Dictionary) -> void:
 	var u := Vector2(cos(g.ang), sin(g.ang)); var v := Vector2(-u.y, u.x)
 	for i in range(-int(q[3]), int(q[3]) + 1, 4):
 		for j in range(int(q[4]), int(q[5]) + 1, 4): li.rail.bloquer(g.x + u.x * i + v.x * j, g.z + u.y * i + v.y * j)
+	for j: float in [q[4] + 6.0, q[5] - 7.0]: jeu.monde.degager(PackedVector3Array([Vector3(g.x - u.x * q[3] + v.x * j, 0, g.z - u.y * q[3] + v.y * j), Vector3(g.x + u.x * q[3] + v.x * j, 0, g.z + u.y * q[3] + v.y * j)]), 9.0)
 
 func _effacer(id: int) -> void:
 	for i in objets.get(id, []): RenderingServer.free_rid(i)

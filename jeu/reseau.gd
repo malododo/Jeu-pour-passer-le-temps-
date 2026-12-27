@@ -52,6 +52,12 @@ func accrocher(x: float, z: float, r: float) -> Dictionary:
 	var best := {}
 	var bd := r
 	var vus := {}
+	# routes du joueur
+	for e in range(ne, rues.size() / 8):
+		var b: Rect2 = boites[e - ne]
+		if rues[e * 8 + 4] < 0 or not b.grow(r).has_point(Vector2(x, z)): continue
+		var q := _sur(e, x, z)
+		if q.d < bd: bd = q.d; best = q
 	for i in range(maxi(0, int((x - r) / 128.0)), mini(gx - 1, int((x + r) / 128.0)) + 1):
 		for j in range(maxi(0, int((z - r) / 128.0)), mini(gz - 1, int((z + r) / 128.0)) + 1):
 			var g := j * gx + i
@@ -73,6 +79,61 @@ func accrocher(x: float, z: float, r: float) -> Dictionary:
 						best = {"e": e, "s": s + l * t, "p": a.lerp(c, t), "dir": Vector3(dx, 0, dz) / maxf(l, 0.001), "d": d}
 					s += l
 	return best
+
+## --- routes ajoutees en cours de partie ---
+var boites: Array[Rect2] = []
+func _sur(e: int, x: float, z: float) -> Dictionary:
+	var L := ligne(e)
+	var s := 0.0
+	var b := {"d": 1e9}
+	for q in L.size() - 1:
+		var a := L[q]; var c := L[q + 1]
+		var u := Vector2(a.x, a.z); var v := Vector2(c.x, c.z)
+		var l := u.distance_to(v)
+		var t := clampf((Vector2(x, z) - u).dot(v - u) / maxf(l * l, 0.001), 0.0, 1.0)
+		var d := u.lerp(v, t).distance_to(Vector2(x, z))
+		if d < b.d: b = {"e": e, "s": s + l * t, "p": a.lerp(c, t), "dir": Vector3(v.x - u.x, 0, v.y - u.y) / maxf(l, 0.001), "d": d}
+		s += l
+	return b
+func _noeud(p: Vector3) -> int:
+	noeuds.append(p)
+	etoile.add_point(noeuds.size() - 1, p)
+	return noeuds.size() - 1
+## un carrefour sur la rue e, a la distance s : la rue d'origine reste, deux morceaux relient le carrefour a ses bouts
+func jonction(e: int, s: float, p: Vector3) -> int:
+	if e < 0 or e >= rues.size() / 8: return _noeud(p)
+	for k in 2: if noeuds[rues[e * 8 + k]].distance_to(p) < 9.0: return rues[e * 8 + k]
+	for i in range(nn, noeuds.size()): if noeuds[i].distance_to(p) < 6.0: return i
+	var j := _noeud(p)
+	for f in [false, true]:
+		var L := _bout(e, s, f)
+		ajouter(j, rues[e * 8 + (1 if f else 0)], L, true)
+	return j
+func ajouter(a: int, b: int, L: PackedVector3Array, cache := false) -> void:
+	var e := rues.size() / 8
+	var l := 0.0
+	var bo := Rect2(Vector2(L[0].x, L[0].z), Vector2.ZERO)
+	for i in range(1, L.size()):
+		l += Vector2(L[i].x - L[i - 1].x, L[i].z - L[i - 1].z).length()
+		bo = bo.expand(Vector2(L[i].x, L[i].z))
+	# les morceaux de rue sont caches : on ne s'accroche qu'a la vraie rue
+	rues.append_array(PackedInt32Array([a, b, pts.size(), L.size(), -1 if cache else 2, 0, 0, e]))
+	ruesf.append_array(PackedFloat32Array([0, 0, 0, 0, 0, 3.7, l, 0]))
+	pts.append_array(L)
+	boites.append(bo)
+	if a == b: return
+	etoile.connect_points(a, b)
+	var k := mini(a, b) * 65536 + maxi(a, b)
+	if not arete.has(k) or ruesf[arete[k] * 8 + 6] > l: arete[k] = e
+## une nouvelle partie repart des rues d'origine
+func oublier() -> void:
+	if noeuds.size() == nn: return
+	for i in range(nn, noeuds.size()): etoile.remove_point(i)
+	for k in arete.keys(): if arete[k] >= ne: arete.erase(k)
+	noeuds.resize(nn)
+	var np: int = rues[(ne - 1) * 8 + 2] + rues[(ne - 1) * 8 + 3]
+	rues.resize(ne * 8); ruesf.resize(ne * 8); pts.resize(np)
+	boites.clear()
 
 ## un point de la rue, a la distance s de son debut
 func place(e: int, s: float) -> Dictionary:

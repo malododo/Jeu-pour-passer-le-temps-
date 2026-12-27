@@ -67,6 +67,11 @@ func _occuper(g: Dictionary) -> void:
 		for v in range(-int(demi(g)) - 9, int(demi(g)) + 41, 4):
 			var x: float = g.x + d.x * u + c.x * v; var z: float = g.z + d.y * u + c.y * v
 			bloquer(x, z)
+	var m: float = (demi(g) + 41.0 - demi(g) - 9.0) / 2.0
+	var o := PackedVector3Array()
+	for v in [m - 16.0, m, m + 16.0]:
+		for u in [-68.0, 68.0]: o.append(Vector3(g.x + d.x * u + c.x * v, 0, g.z + d.y * u + c.y * v))
+	for i in range(0, o.size(), 2): jeu.monde.degager(o.slice(i, i + 2), 12.0)
 
 ## --- gares ---
 func axe(g: Dictionary) -> Vector2: return Vector2(cos(g.ang), sin(g.ang))
@@ -931,6 +936,16 @@ func _dessiner_voie(v: Dictionary) -> void:
 				L.append(n)
 			i = j
 	objets[cle] = L
+	# ni arbre ni banc sur les rails ; au-dessus d'un tunnel ou sous un grand pont, tout reste
+	for t in tout:
+		var bande := PackedVector3Array()
+		for p in t[0]:
+			var h := haut(p.x, p.z)
+			if h > p.y + 3.0 or p.y > h + 9.0:
+				if bande.size() > 1: jeu.monde.degager(bande, 4.5)
+				bande = PackedVector3Array()
+			else: bande.append(p)
+		if bande.size() > 1: jeu.monde.degager(bande, 4.5)
 	trav_ou = Vector3(1e9, 0, 0)
 
 func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary) -> void:
@@ -1178,7 +1193,7 @@ func passer_quatre(g: Dictionary) -> void:
 	_dessiner_gare(g)
 	for v in pa.g.voies: if v.a == g.id or v.b == g.id: _dessiner_voie(v)
 	# les trains repartent sur les nouveaux quais
-	for k in occ.keys(): if str(k).begins_with(str(g.id)): occ.erase(k)
+	for k in occ.keys(): if str(k).begins_with("%d:" % int(g.id)): occ.erase(k)
 	for v in pa.g.vehicules: if v.has("cons") and li.vif.get(v.id, {}).get("etat", "") != "route" and int(v.get("cur", -1)) == int(g.id): garer(v)
 	li.ver += 1
 

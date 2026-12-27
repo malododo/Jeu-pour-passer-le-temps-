@@ -191,7 +191,7 @@ func _lire(k: int) -> void:
 		r.arbres = []
 		for e in 4:
 			var n := b.decode_u32(24 + e * 4)
-			r.arbres.append(b.slice(p, p + n * 64).to_float32_array() if n else PackedFloat32Array())
+			r.arbres.append(_sans_arbres(b.slice(p, p + n * 64).to_float32_array(), k) if n else PackedFloat32Array())
 			p += n * 64
 		r.h = b.slice(p, p + nh * 32).to_float32_array() if nh else PackedFloat32Array()
 		p += nh * 32
@@ -201,6 +201,60 @@ func _lire(k: int) -> void:
 	verrou.lock()
 	file_pretes.append(r)
 	verrou.unlock()
+
+## --- rien ne pousse sur ce que le joueur construit ---
+var degage := {}
+func _case(x: float, z: float) -> int: return int(x / 4.0) * 8192 + int(z / 4.0)
+func _sans_arbres(a: PackedFloat32Array, k: int) -> PackedFloat32Array:
+	if degage.is_empty(): return a
+	var tt := float(256 << (k / 1000000))
+	var ox := ((k / 1000) % 1000) * tt; var oz := (k % 1000) * tt
+	var o := PackedFloat32Array()
+	for i in range(0, a.size(), 16):
+		if not degage.has(_case(a[i + 3] + ox, a[i + 11] + oz)): o.append_array(a.slice(i, i + 16))
+	return o if o.size() < a.size() else a
+## libere une bande le long d'un trace, dans les tuiles deja la comme dans celles a venir
+func degager(p: PackedVector3Array, r: float) -> void:
+	var T := {}
+	var neuf := false
+	for i in p.size():
+		var a := p[i]; var b := p[mini(i + 1, p.size() - 1)]
+		for s in range(0, maxi(1, ceili(a.distance_to(b) / 3.5))):
+			var c := a.move_toward(b, s * 3.5)
+			var u := -r
+			while u <= r:
+				var w := -r
+				while w <= r:
+					if u * u + w * w <= r * r + 4.0:
+						var q := _case(c.x + u, c.z + w)
+						if not degage.has(q): degage[q] = true; neuf = true
+					w += 3.5
+				u += 3.5
+			T[Vector2i(int(c.x / 256.0), int(c.z / 256.0))] = true
+	if not neuf: return
+	for k in vis:
+		var l: int = k / 1000000
+		if l > 1 or vis[k].ar == null: continue
+		var i: int = (k / 1000) % 1000; var j: int = k % 1000
+		if not T.keys().any(func(t): return t.x >> l == i and t.y >> l == j): continue
+		var d: Dictionary = vis[k]
+		var n := 0
+		for e in 4:
+			var av: PackedFloat32Array = d.ar[e]
+			if av.is_empty() or l == 0 and deco.has(k): continue
+			var ap := _sans_arbres(av, k)
+			if ap.size() < av.size():
+				d.ar[e] = ap
+				var mm: RID = d.mm[n]
+				RenderingServer.multimesh_allocate_data(mm, maxi(1, ap.size() / 16), RenderingServer.MULTIMESH_TRANSFORM_3D, true)
+				if ap.is_empty(): RenderingServer.multimesh_set_visible_instances(mm, 0)
+				else: RenderingServer.multimesh_set_buffer(mm, ap)
+			n += 1
+	# le decor de ville revient sans ses arbres
+	for t in T:
+		for n in [2, 4, 5]:
+			var q: int = cle(0, t.x, t.y) * 8 + n
+			if deco_pret.has(q) and deco_pret[q] is Array: _oter_deco(q)
 
 func _poser(r: Dictionary) -> void:
 	var k: int = r.k
@@ -557,7 +611,13 @@ func _lire_deco(k: int, n: int) -> void:
 	var ni: int = t[4]
 	var bo := AABB(Vector3(-60, t[5] - 1, -60), Vector3(376, t[6] - t[5] + 2, 376))
 	var s = null
-	if n >= 4: s = _assembler(b, n == 5)
+	if n >= 4:
+		if degage.size():
+			var o := PackedByteArray()
+			var ox := ((k / 1000) % 1000) * 256.0; var oz := (k % 1000) * 256.0
+			for p in range(0, b.size(), 20): if not degage.has(_case(b.decode_float(p + 4) + ox, b.decode_float(p + 12) + oz)): o.append_array(b.slice(p, p + 20))
+			b = o
+		s = _assembler(b, n == 5)
 	elif n < 2:
 		s = {"primitive": 3, "format": FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, nv * 20), "vertex_count": nv, "index_data": b.slice(nv * 20, nv * 20 + (ni * 2 if nv <= 65536 else ni * 4)), "index_count": ni, "aabb": bo}
 	else:
@@ -566,7 +626,12 @@ func _lire_deco(k: int, n: int) -> void:
 		var p := 0
 		for g in nv:
 			var c := b.decode_s32(p + 4)
-			s.append([b.decode_s32(p), c, b.slice(p + 8, p + 8 + c * 64).to_float32_array()])
+			var fl := b.slice(p + 8, p + 8 + c * 64).to_float32_array()
+			if degage.size():
+				fl = _sans_arbres(fl, k)
+				c = fl.size() / 16
+			if c: s.append([b.decode_s32(p), c, fl])
+			c = b.decode_s32(p + 4)
 			p += 8 + c * 64
 	verrou.lock()
 	deco_file.append([k, n, s])

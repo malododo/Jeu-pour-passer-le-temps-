@@ -18,6 +18,7 @@ var vie: Node
 var riv: Node3D
 var his: Node
 var dep: Node3D
+var rou: Node3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -92,9 +93,11 @@ func _ready() -> void:
 	add_child(his)
 	dep = Node3D.new()
 	dep.set_script(load("res://depots.gd"))
+	rou = Node3D.new()
+	rou.set_script(load("res://routes.gd"))
 	car = Node.new()
 	car.set_script(load("res://carnets.gd"))
-	for n in [dep, car]:
+	for n in [dep, rou, car]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -523,6 +526,9 @@ func reprendre() -> void:
 	_maj_arrets()
 	for l in pa.g.lignes: _tracer(l)
 	for v in pa.g.vehicules: if not v.has("cons"): vif[v.id] = {"etat": "quai", "t": 1.0 + hasard.randf() * 6.0, "sp": 0.0, "F": 0.0}
+	jeu.monde.degage.clear()
+	re.oublier()
+	rou.reprendre()
 	rail.reprendre()
 	dep.reprendre()
 	ver += 1
@@ -817,6 +823,11 @@ func _croise(a: Dictionary, b: Dictionary) -> bool:
 			if Vector2(x.x - y.x, x.z - y.z).length() < 250.0: return true
 	return false
 
+## un arret de bus desservi devant la gare : 20 % de voyageurs en plus
+func pole(g: Dictionary) -> float:
+	for a in pa.g.arrets: if a.servi and Vector2(a.x - g.x, a.z - g.z).length() < 150.0: return 1.2
+	return 1.0
+
 ## les voyageurs arrivent au fil du mois, pas tous le premier jour
 func affluer(part: float) -> void:
 	habitants()
@@ -825,7 +836,7 @@ func affluer(part: float) -> void:
 		var m: Dictionary = mob.get(int(a.id), {})
 		if m.is_empty() or m.pop <= 0: continue
 		var q: float = m.pop / 12.0 + m.tou * 0.012
-		a.pax = minf(1500.0, a.pax + q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (1.0 if a.has("gare") else riv.part(a)))
+		a.pax = minf(1500.0, a.pax + q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (pole(a) if a.has("gare") else riv.part(a)))
 
 func mois() -> void:
 	habitants()

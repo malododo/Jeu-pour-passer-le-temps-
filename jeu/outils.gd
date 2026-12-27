@@ -15,6 +15,7 @@ var mode := "bus"
 var calcul := false         # un trace se calcule
 var gare_n := 2
 var depot_k := "bus"
+var route_a := {}
 
 func prendre(k: String) -> void:
 	outil = k
@@ -23,12 +24,14 @@ func prendre(k: String) -> void:
 	ex_a = -1
 	ex_i = {}
 	plan = {}
+	route_a = {}
 	match k:
 		"stop": jeu.barre.dire("Touche une rue pour poser un arrêt.")
 		"link" when mode == "fret": jeu.barre.dire("Fret express : touche une <b>industrie</b> qui produit (mine, forêt, ferme…).")
 		"link": jeu.barre.dire("Liaison express en train : touche la <b>ville de départ</b>." if mode == "rail" else "Liaison express en bus : touche une <b>ville</b>.")
 		"station": jeu.barre.dire("Touche un terrain plat et libre pour poser une gare.")
 		"metro": jeu.barre.dire("Touche une rue de Paris pour poser une station de métro.")
+		"road": jeu.barre.dire("Touche le <b>départ</b> de la route.")
 		"depot": jeu.barre.dire("Touche une ville, près d’une rue, pour poser un dépôt.")
 		"port": jeu.barre.dire("Touche une rive pour poser un port.")
 		"rail": jeu.barre.dire("Touche la <b>gare de départ</b>.")
@@ -106,6 +109,18 @@ func toucher(e: Vector2) -> bool:
 			li.rail.poser_gare(g)
 			jeu.dire(g.nom, "bon")
 			jeu.panneaux.rafraichir()
+			return true
+		"road":
+			var p := _sol(e)
+			if p == Vector3.INF: return true
+			var q: Dictionary = li.rou.bout(p.x, p.z)
+			if route_a.is_empty():
+				route_a = q
+				jeu.barre.dire("Touche le point d’<b>arrivée</b>.")
+				jeu.panneaux.rafraichir()
+			elif plan.is_empty() or not plan.get("ok", false):
+				var a := route_a
+				_calculer(func(): return li.rou.plan(a, q))
 			return true
 		"depot":
 			var p := _sol(e)

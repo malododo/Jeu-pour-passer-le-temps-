@@ -1,0 +1,173 @@
+extends Node3D
+## Routes construites par le joueur : elles se collent aux rues, evitent les maisons, et tout le monde peut y rouler.
+const P := preload("res://pieces.gd")
+const Rail := preload("res://rail.gd")
+const PRIX := 60.0
+const PONT := 350.0
+const LARG := 3.7
+var jeu: Node3D
+var li: Node3D
+var pa: Node
+var objets := {}
+
+func liste() -> Array:
+	if not pa.g.has("routes"): pa.g.routes = []
+	return pa.g.routes
+
+func bout(x: float, z: float) -> Dictionary:
+	var q: Dictionary = li.re.accrocher(x, z, 45.0)
+	if q.size(): return {"x": q.p.x, "y": q.p.y, "z": q.p.z, "e": q.e, "s": q.s}
+	return {"x": x, "y": li.rail.haut(x, z) + 0.2, "z": z, "e": -1, "s": 0.0}
+
+func plan(a: Dictionary, b: Dictionary) -> Dictionary:
+	var R: Node3D = li.rail
+	var r := {"ok": false, "pourquoi": "", "a": a, "b": b, "prix": 0.0, "long": 0.0, "pont": 0.0}
+	var A := Vector2(a.x, a.z); var B := Vector2(b.x, b.z)
+	if A.distance_to(B) < 24.0: r.pourquoi = "Trop court"; return r
+	if A.distance_to(B) > 6000.0: r.pourquoi = "Trop long : fais-la en plusieurs fois"; return r
+	# tout droit si rien ne gene, sinon le meilleur detour
+	var L := PackedVector2Array([A, B])
+	if _murs(R._regulier(L, 8.0)) > 0:
+		R.verrou.lock()
+		var ids: Array = R.grille.get_id_path(Vector2i(int(A.x / 24.0), int(A.y / 24.0)).clamp(Vector2i(3, 3), Vector2i(R.CW - 4, R.CH - 4)), Vector2i(int(B.x / 24.0), int(B.y / 24.0)).clamp(Vector2i(3, 3), Vector2i(R.CW - 4, R.CH - 4)))
+		R.verrou.unlock()
+		L = PackedVector2Array([A])
+		for k in range(1, ids.size() - 1): L.append(Vector2(ids[k].x * 24.0 + 12.0, ids[k].y * 24.0 + 12.0))
+		L.append(B)
+		if L.size() > 6: L = R._assouplir(L, 1)
+	L = R._regulier(L, 8.0)
+	if _murs(L) > 0: r.pourquoi = "Des maisons ou un monument bloquent la route"; return r
+	for i in range(2, L.size() - 2):
+		for d in li.ind.L:
+			if absf(d.x - L[i].x) < 56.0 and absf(d.z - L[i].y) < 56.0: r.pourquoi = "Une industrie bloque la route"; return r
+		for g in pa.g.gares:
+			var u := (L[i] - Vector2(g.x, g.z)).rotated(-g.ang)
+			if absf(u.x) < 68.0 and u.y > -R.demi(g) - 11.0 and u.y < R.demi(g) + 42.0: r.pourquoi = "Une gare bloque la route"; return r
+	# hauteur : le sol le plus haut sous la chaussee, puis un profil doux
+	var n := L.size()
+	var y := PackedFloat32Array(); var eau := PackedByteArray()
+	for i in n:
+		var t := (L[mini(n - 1, i + 1)] - L[maxi(0, i - 1)]).normalized()
+		var c := Vector2(-t.y, t.x) * LARG
+		var h: float = maxf(R.haut(L[i].x, L[i].y), maxf(R.haut(L[i].x + c.x, L[i].y + c.y), R.haut(L[i].x - c.x, L[i].y - c.y)))
+		eau.append(1 if R.haut(L[i].x, L[i].y) < 0.3 else 0)
+		y.append(maxf(h + 0.22, 2.4 if eau[i] else 0.6))
+	y[0] = a.y + 0.03 if a.e >= 0 else y[0]
+	y[n - 1] = b.y + 0.03 if b.e >= 0 else y[n - 1]
+	# jamais plus de 14 % : on remblaie de proche en proche
+	for i in range(n - 2, 0, -1): y[i] = maxf(y[i], y[i + 1] - 8.0 * 0.14)
+	for i in range(1, n - 1): y[i] = maxf(y[i], y[i - 1] - 8.0 * 0.14)
+	for it in 6: for i in range(2, n - 2): y[i] = maxf(y[i], (y[i - 1] + y[i + 1]) * 0.5)
+	if absf(y[1] - y[0]) > 8.0 * 0.2 or absf(y[n - 1] - y[n - 2]) > 8.0 * 0.2: r.pourquoi = "Pente trop forte pour une route"; return r
+	var o := []
+	for i in n:
+		o.append_array([snappedf(L[i].x, 0.05), snappedf(y[i], 0.05), snappedf(L[i].y, 0.05)])
+		if i == 0: continue
+		var l := L[i].distance_to(L[i - 1])
+		r.long += l
+		if eau[i] or y[i] - R.haut(L[i].x, L[i].y) > 5.0: r.pont += l
+	if r.pont > 400.0: r.pourquoi = "Pont routier trop long"; return r
+	r.pts = o
+	r.prix = roundf(((r.long - r.pont) * PRIX + r.pont * PONT) / 100.0) * 100.0
+	r.ok = r.prix <= pa.g.argent
+	if not r.ok: r.pourquoi = "Il manque " + P.eur(r.prix - pa.g.argent)
+	return r
+
+func _murs(L: PackedVector2Array) -> int:
+	var m := 0
+	for i in range(1, L.size() - 1):
+		var t := (L[i + 1] - L[i - 1]).normalized()
+		var c := Vector2(-t.y, t.x) * 4.0
+		for q in [L[i], L[i] + c, L[i] - c]: m += li.rail.drap(q.x, q.y) & 1
+	return m
+
+func construire(p: Dictionary) -> Dictionary:
+	var r := {"id": li.nouvel_id(), "pts": p.pts, "a": [p.a.e, p.a.s], "b": [p.b.e, p.b.s]}
+	liste().append(r)
+	pa.payer(p.prix, "build")
+	_brancher(r)
+	_dessiner(r)
+	li.ver += 1
+	return r
+
+func points(r: Dictionary) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	for i in range(0, r.pts.size(), 3): o.append(Vector3(r.pts[i], r.pts[i + 1], r.pts[i + 2]))
+	return o
+
+## la route entre dans le reseau : bus, tramways et recherche de chemin la connaissent
+func _brancher(r: Dictionary) -> void:
+	var p := points(r)
+	var a: int = li.re.jonction(int(r.a[0]), float(r.a[1]), p[0])
+	var b: int = li.re.jonction(int(r.b[0]), float(r.b[1]), p[p.size() - 1])
+	li.re.ajouter(a, b, p)
+
+func _dessiner(r: Dictionary) -> void:
+	_effacer(int(r.id))
+	var p := points(r)
+	var R: Node3D = li.rail
+	var m := Rail.Maille.new()
+	var gou := Rail._c("545761"); var bord := Rail._c("d8cdb4"); var herbe := Rail._c("8fae5d"); var pierre := Rail._c("d6c8ac"); var blanc := Rail._c("faf8f0")
+	var n := p.size()
+	var fa := PackedVector3Array()
+	var C := []; var pont := []
+	for i in n:
+		var t := p[mini(n - 1, i + 1)] - p[maxi(0, i - 1)]
+		C.append(Vector3(-t.z, 0, t.x).normalized())
+		pont.append(R.haut(p[i].x, p[i].z) < 0.3 or p[i].y - R.haut(p[i].x, p[i].z) > 5.0)
+	for i in n - 1:
+		var a := p[i]; var b := p[i + 1]; var u: Vector3 = C[i]; var v: Vector3 = C[i + 1]
+		m.quad(a - u * LARG, b - v * LARG, b + v * LARG, a + u * LARG, gou)
+		fa.append_array(PackedVector3Array([a - u * LARG, b - v * LARG, b + v * LARG, a - u * LARG, b + v * LARG, a + u * LARG]))
+		if i % 2 == 0 and i > 0 and i < n - 2:
+			var h := Vector3(0, 0.03, 0)
+			var c := a.lerp(b, 0.55)
+			m.quad(a - u * 0.09 + h, c - u * 0.09 + h, c + u * 0.09 + h, a + u * 0.09 + h, blanc)
+		for s: float in [-1.0, 1.0]:
+			var a0 := a + u * LARG * s; var b0 := b + v * LARG * s
+			var a1 := a + u * (LARG + 0.35) * s + Vector3(0, 0.06, 0); var b1 := b + v * (LARG + 0.35) * s + Vector3(0, 0.06, 0)
+			if pont[i] and pont[i + 1]:
+				# pont : parapet arrondi et tablier de pierre
+				var up := Vector3(0, 0.85, 0)
+				var a2 := a1 + u * 0.3 * s; var b2 := b1 + v * 0.3 * s
+				var bas := Vector3(0, -1.3, 0)
+				if s > 0:
+					m.quad(a0, b0, b0 + up, a0 + up, pierre); m.quad(a0 + up, b0 + up, b2 + up * 0.9, a2 + up * 0.9, pierre); m.quad(a2 + up * 0.9, b2 + up * 0.9, b2 + bas, a2 + bas, pierre)
+				else:
+					m.quad(b0, a0, a0 + up, b0 + up, pierre); m.quad(b0 + up, a0 + up, a2 + up * 0.9, b2 + up * 0.9, pierre); m.quad(b2 + up * 0.9, a2 + up * 0.9, a2 + bas, b2 + bas, pierre)
+				continue
+			# accotement clair, puis talus qui descend dans le sol
+			var ha: float = minf(R.haut(a1.x + u.x * 2.0 * s, a1.z + u.z * 2.0 * s), a.y) - 0.6; var hb: float = minf(R.haut(b1.x + v.x * 2.0 * s, b1.z + v.z * 2.0 * s), b.y) - 0.6
+			var a3 := a1 + u * maxf(0.8, (a.y - ha) * 1.2) * s; a3.y = ha
+			var b3 := b1 + v * maxf(0.8, (b.y - hb) * 1.2) * s; b3.y = hb
+			if s > 0:
+				m.quad(a0, b0, b1, a1, bord); m.quad(a1, b1, b3, a3, herbe)
+				fa.append_array(PackedVector3Array([a0, b0, b3, a0, b3, a3]))
+			else:
+				m.quad(b0, a0, a1, b1, bord); m.quad(b1, a1, a3, b3, herbe)
+				fa.append_array(PackedVector3Array([b0, a0, a3, b0, a3, b3]))
+	var am := m.fini()
+	am.surface_set_material(0, jeu.monde.mat_arbre)
+	var i_ := MeshInstance3D.new()
+	i_.mesh = am
+	add_child(i_)
+	# l'auto roule dessus
+	var co := StaticBody3D.new()
+	var sh := CollisionShape3D.new()
+	var f := ConcavePolygonShape3D.new()
+	f.backface_collision = true
+	f.set_faces(fa)
+	sh.shape = f
+	co.add_child(sh)
+	add_child(co)
+	objets[int(r.id)] = [i_, co]
+	jeu.monde.degager(p, 6.5)
+
+func _effacer(id: int) -> void:
+	for n in objets.get(id, []): n.queue_free()
+	objets.erase(id)
+func reprendre() -> void:
+	for k in objets.keys(): _effacer(k)
+	for r in liste():
+		_brancher(r)
+		_dessiner(r)
