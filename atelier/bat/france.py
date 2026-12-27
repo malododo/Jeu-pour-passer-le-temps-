@@ -39,7 +39,10 @@ def pres_ville(q):
     b=np.zeros(len(q),int);d=np.full(len(q),1e18)
     for i,(x,z,r,_) in enumerate(X):e=np.hypot(q[:,0]-x,q[:,1]-z)/max(r,120)*(1 if r>300 else 1.15);m=e<d;d[m]=e[m];b[m]=i
     return b,d
-iv,dv=pres_ville(p[:,1:3]);BOU={'Auxerre','Dijon','Beaune','Vézelay','Semur-en-Auxois','Avallon','Besançon','Chenôve','Talant','Longvic','Quetigny','Fontaine-lès-Dijon','Saint-Apollinaire','Langres','Saulieu'};R_=['cha' if V[i][0] in BOU else r for i,r in enumerate(R_)];reg=np.array([{'mon':'azu'}.get(R_[i],R_[i]) for i in iv])      # la Bourgogne et la Franche-Comte : pierre et tuiles plates, pas le Midi
+iv,dv=pres_ville(p[:,1:3]);BOU={'Auxerre','Dijon','Beaune','Vézelay','Semur-en-Auxois','Avallon','Besançon','Chenôve','Talant','Longvic','Quetigny','Fontaine-lès-Dijon','Saint-Apollinaire','Langres','Saulieu'};R_=['cha' if V[i][0] in BOU else r for i,r in enumerate(R_)];AUV={'Le Puy-en-Velay','Saint-Étienne','Clermont-Ferrand','Meyrueis','Langogne','Saugues','Le Chambon-sur-Lignon','La Chaise-Dieu','Marvejols','Florac','Bagnols-les-Bains','Ambert','Brioude','Yssingeaux','Tence','Villefort','Mende','Les Vans','Saint-Jean-du-Gard','Le Vigan','Anduze'}
+APR={'Sisteron','Digne-les-Bains','Peillon','Sainte-Agnès','Coaraze','Lucéram','Utelle','Saorge','Sospel','Breil-sur-Roya','Tende','Puget-Théniers','Entrevaux','Castellane','Annot','Lantosque','Fontan','L’Escarène','Venanson','Saint-Sauveur-sur-Tinée','Berre-les-Alpes','La Brigue','Moulinet','Thorame','Belvédère','Ilonse','Saint-Dalmas-de-Tende','Roure','Thorenc','La Bollène-Vésubie','Touët-sur-Var','Roquebillière'}
+# les maisons ont la pierre de leur pays : volcans d'Auvergne, arriere-pays nicois et provencal, Bourgogne
+RM=['auv' if v[0] in AUV else 'apr' if v[0] in APR else 'bou' if v[0] in BOU or v[0] in('Clamecy','Corbigny','Lormes','Quarré-les-Tombes','Nevers') else {'mon':'azu'}.get(R_[i],R_[i]) for i,v in enumerate(V)];reg=np.array([RM[i] for i in iv])      # la Bourgogne et la Franche-Comte : pierre et tuiles plates, pas le Midi
 # en montagne, au-dela des Alpes : la hauteur du lieu commande le chalet
 u=np.random.default_rng(1900).random((len(p),4));gr=(p[:,0]<NM)&~ok
 # les grands batiments : au-dessus de 18 m, un immeuble d'apres-guerre qui n'arrive qu'a son epoque ; plus bas, un atelier ou un entrepot
@@ -65,7 +68,12 @@ for bit,sg in((1,1),(2,-1)):
         ex|=np.where(pris,0,bit)
 ex[ex>0]=7;ex[(ih<3)&(reg!='azu')]=0        # les petites maisons ont toujours leurs fenetres de cote
 print('cotes visibles : aucun, droite, gauche, deux',np.bincount(ex[ok],minlength=8))
-cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist(),ex[ok].tolist()));tot=int(os.environ.get('MODELES','2700'));po={k:n**.5 for k,n in cles.items()};s=sum(po.values());NB={k:int(np.clip(round(v/s*tot),1,16)) for k,v in po.items()}
+cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist(),ex[ok].tolist()));tot=int(os.environ.get('MODELES','17900'));po={k:n**.5 for k,n in cles.items()};NB={}
+# au plus une version pour 2 maisons, au plus 90 par format : on repartit jusqu'a tomber sur le total voulu
+def part(f):return {k:int(np.clip(round(v*f),1,max(1,min(90,(cles[k]+1)//2)))) for k,v in po.items()}
+f0,f1=0.,float(tot)
+for _ in range(50):
+    fm=(f0+f1)/2;NB=part(fm);f0,f1=(fm,f1) if sum(NB.values())<tot else (f0,fm)
 CO=['boulangerie']*3+['café']*4+['restaurant']*2+['épicerie']*2+['pharmacie','boucherie','librairie','coiffeur','tabac','quincaillerie','fleuriste','tailleur','droguerie','mode','chaussures','photographe','pâtisserie','primeur','bijoutier','chapelier','banque','hôtel','garage','fromager','brasserie']
 print('familles',len(NB),'modeles',sum(NB.values()),'maisons',int(ok.sum()),'gardees',int((~ok&(p[:,0]<NM)).sum()))
 def un(a):
@@ -76,20 +84,30 @@ if __name__=='__main__':
     L=[(k,j) for k in sorted(NB) for j in range(NB[k])]
     mn=np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17);ty=[J['noms'][int(q)-J['nmod']].split('~')[0] if int(q)-J['nmod']<len(J['noms']) and q>=J['nmod'] else '' for q in mn[:,0]];iw,_=pres_ville(mn[:,[13,15]]);KC={i:(k,{'mon':'azu'}.get(R_[iw[i]],R_[iw[i]]),hash((round(float(mn[i,13])),round(float(mn[i,15]))))%NC.get(k,5)) for i,k in enumerate(ty) if k in cv.C}
     with Pool(int(os.environ.get('COEURS',os.cpu_count()))) as P:Q=P.map(un,L,chunksize=8);KP=sorted({(q[3],q[2],hash((round(q[0]),round(q[1])))%5) for q in PA});QP=P.map(parc_,KP,chunksize=2);QC=P.map(civil_,sorted(set(KC.values())),chunksize=2);QG=P.map(grand_,sorted(set(GR.values()),key=str),chunksize=2)
-    leg=J['leger'];leg+=[0]*(len(t)-len(leg));F=open(O+'/maisons.mp4','wb');off=0;M=defaultdict(list)
+    leg=J['leger'];leg+=[0]*(len(t)-len(leg));off=0;M=defaultdict(list);NF=[];TO=[0]
+    class Fic:      # plusieurs fichiers : aucun ne depasse 700 Mo
+        f=None
+        def write(s,z):
+            global off
+            if s.f is None or off+len(z)>7e8:
+                if s.f:s.f.close()
+                NF.append('maisons-%d.mp4'%len(NF));s.f=open(O+'/'+NF[-1],'wb');off=0
+            s.f.write(z);TO[0]+=len(z)
+        def close(s):s.f.close()
+    F=Fic()
     for k,o,d,T in Q:
         i=len(t)
-        for z,q in o:F.write(z);t.append([off,len(z),*q,'maisons.mp4']);off+=len(z)
+        for z,q in o:F.write(z);t.append([off,len(z),*q,NF[-1]]);off+=len(z)
         leg.extend([0]*(len(t)-len(leg)));leg[i]=i+1;M[k].append((i,d,T))
     MP={}
     for a,o in QP:
         MP[a]=len(t);i=len(t)
-        for z,q in o:F.write(z);t.append([off,len(z),*q,'maisons.mp4']);off+=len(z)
+        for z,q in o:F.write(z);t.append([off,len(z),*q,NF[-1]]);off+=len(z)
         leg.extend([0]*(len(t)-len(leg)));leg[i]=i+1
     print('squares dessines',len(KP));MC={}
     for a,o in QC:
         MC[a]=len(t);i=len(t)
-        for z,q in o:F.write(z);t.append([off,len(z),*q,'maisons.mp4']);off+=len(z)
+        for z,q in o:F.write(z);t.append([off,len(z),*q,NF[-1]]);off+=len(z)
         leg.extend([0]*(len(t)-len(leg)));leg[i]=i+1
         if a[0] in('station_service','cinema','chateau_eau'):J.setdefault('ans',{})[str(i)]=[{'station_service':1922,'cinema':1912,'chateau_eau':1926}[a[0]],0]
     for i,a in KC.items():      # meme place, meme sens, une taille qui tient dans l'ancien terrain
@@ -97,16 +115,16 @@ if __name__=='__main__':
     MG={};NB_=[];fini=np.zeros(len(p),bool)
     for a,o in QG:
         MG[a]=len(t);i=len(t)
-        for z,q in o:F.write(z);t.append([off,len(z),*q,'maisons.mp4']);off+=len(z)
+        for z,q in o:F.write(z);t.append([off,len(z),*q,NF[-1]]);off+=len(z)
         leg.extend([0]*(len(t)-len(leg)));leg[i]=i+1
         if a[0]=='barre':J.setdefault('ans',{})[str(i)]=[1954+(a[3]*5+int(a[1]))%19,0]
     for i,a in GR.items():
         x,z,r=p[i,1:4];w,l=p[i,6:8]
         if a[0]=='barre':k=w/a[1];co,si=np.cos(r),np.sin(r);NB_.append([MG[a],co*k,0,-si*k,0,0,1,0,0,si*(l/11.5),0,co*(l/11.5),0,x,0,z,1]);fini[i]=True
-        else:p[i,0]=MG[a];p[i,4]=w/a[2];p[i,5]=l/a[3];p[i,8]=a[4];p[i,11:14]=gd.MURS[a[1]][0][:3];p[i,14:17]=(.54,.59,.64);p[i,17]=1;p[i,18]=.3;p[i,19]=1
+        else:p[i,0]=MG[a];p[i,4]=w/a[2];p[i,5]=l/a[3];p[i,8]=a[4];p[i,11:14]=gd.MURS.get(a[1],gd.MURS['cen'])[0][:3];p[i,14:17]=(.54,.59,.64);p[i,17]=1;p[i,18]=.3;p[i,19]=1
     print('immeubles longs dates',int(fini.sum()),'ateliers',len(GR)-int(fini.sum()),'modeles',len(MG));mn=np.vstack([mn,np.array(NB_)])
     mn.astype('<f4').tofile(O+'/monuments.bin');print('lieux refaits',len(KC),'en',len(MC),'modeles')
-    F.close();print('modeles',len(Q),'Mo',off/1e6,'triangles',np.mean([o[0][1][2]/3 for _,o,_,_ in Q]),np.mean([o[1][1][2]/3 for _,o,_,_ in Q]))
+    F.close();print('modeles',len(Q),'Mo',TO[0]/1e6,len(NF),'fichiers','triangles',np.mean([o[0][1][2]/3 for _,o,_,_ in Q]),np.mean([o[1][1][2]/3 for _,o,_,_ in Q]))
     n=0;AZ=['#f3c98a','#eeb27c','#e6856c','#f4dcaa','#f5e3c4','#efb9a0','#f7efdc','#e9a07a']
     for i in np.where(ok)[0]:
         c=M[(reg[i],int(ih[i]),int(ib[i]),int(com[i]),int(ex[i]))];m,d,T=c[int(u[i,2]*len(c))];mu=hexa((rg.ST[reg[i]]['mu'] if reg[i] in rg.ST else AZ)[int(u[i,3]*(6 if reg[i] not in('alp','cen') else 3))]);v=.96+.08*u[i,0]
