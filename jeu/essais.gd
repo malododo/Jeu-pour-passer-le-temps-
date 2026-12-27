@@ -182,7 +182,7 @@ func _sponsors() -> void:
 	var li: Node3D = jeu.li
 	var pu: Node3D = li.pub
 	for n in ["Auron", "Isola", "Paris", "Nice", "Lyon", "Grenoble", "Chamonix-Mont-Blanc", "Chamonix"]:
-		if _iv(n) >= 0: print("ALTITUDE ", n, " ", snappedf(li.haut(li.villes[_iv(n)].x, li.villes[_iv(n)].z) if li.has_method("haut") else 0.0, 0.1))
+		if _iv(n) >= 0: print("ALTITUDE ", n, " ", snappedf(jeu.hauteur(li.villes[_iv(n)].x, li.villes[_iv(n)].z), 0.1))
 	var o: Dictionary = pu.d()
 	var l: Dictionary = pu.lignes_ok()[0]
 	var v: Dictionary = li.vehicules_de(l.id)[0]
@@ -190,8 +190,8 @@ func _sponsors() -> void:
 	jeu.partie.vitesse = 0
 	jeu.temps.heure = 0.42; g_().meteo = "clair"
 	var k := 0
-	for q in [[0, 0, "omni"], [1, 1, "omni"], [3, 2, ""], [5, 0, ""], [6, 1, ""], [4, 2, ""], [2, 1, ""], [7, 0, ""]]:
-		v.v = q[2] if q[2] else ["bus1", "tn", "tn4", "s45", "tn6", "sc10", "pcm"].filter(func(x): return li.fiches.has(x))[k % maxi(1, ["bus1", "tn", "tn4", "s45", "tn6", "sc10", "pcm"].filter(func(x): return li.fiches.has(x)).size())]
+	for q in [[0, 0, "omni"], [1, 1, "omnimp"], [3, 2, "bus1"], [5, 0, "tn4"], [6, 1, "chausson"], [4, 2, "pr100"], [2, 1, "saurer"], [7, 0, "tram2"]]:
+		v.v = q[2]
 		k += 1
 		o.contrats = [{"m": q[0], "l": l.id, "f": q[1], "paye": 100.0, "fin": 9999, "rate": 0, "bon": 0, "tot": 0, "pan": 0, "gagne": 0.0}]
 		li._cacher(v.id)
@@ -199,7 +199,7 @@ func _sponsors() -> void:
 		if p.is_empty(): print("AFFICHE sans bus"); break
 		jeu.cible = p[0] + Vector3(0, 1.4, 0)
 		jeu.dist = 15.0
-		jeu.lacet = atan2(p[1].x, p[1].z) + PI / 2.0 + 0.35
+		jeu.lacet = PI / 2.0 - atan2(p[1].x, p[1].z) + 0.35
 		await attendre()
 		await photo("pub-%d" % k)
 		var me: Dictionary = pu.mesures.get(String(v.v), {})
