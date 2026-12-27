@@ -1377,6 +1377,11 @@ func _ready() -> void:
 		if est("robot"): await _controles()
 		get_tree().quit()
 		return
+	if suite == "retours":
+		await _retours()
+		print("FIN DES ESSAIS")
+		get_tree().quit()
+		return
 	if not est("vues"):
 		print("FIN DES ESSAIS")
 		get_tree().quit()
@@ -2018,3 +2023,101 @@ func _neufs() -> void:
 		await vue("neufs-roues%d" % t_, c.x - 16.0, c.z + 54.0, 15.0, 1.1)
 	jeu.ui.visible = true
 	for x in ins: RenderingServer.free_rid(x)
+
+## les retours du 27 decembre : zones, aide, deux doigts, fleches, roues, quoi de neuf
+func _doigts2(a: Vector2, b: Vector2, va: Vector2, vb: Vector2, n: int) -> void:
+	for k in 2:
+		var e := InputEventScreenTouch.new()
+		e.index = k; e.pressed = true; e.position = [a, b][k]
+		jeu._unhandled_input(e)
+	for i in n:
+		for k in 2:
+			var e := InputEventScreenDrag.new()
+			e.index = k; e.relative = [va, vb][k]; e.position = [a, b][k] + e.relative * (i + 1)
+			jeu._unhandled_input(e)
+		await get_tree().process_frame
+	for k in 2:
+		var e := InputEventScreenTouch.new()
+		e.index = k; e.pressed = false
+		jeu._unhandled_input(e)
+func _retours() -> void:
+	jeu.barre.visible = true
+	jeu.regler_taille(0)
+	jeu.cadre.fermer()
+	var d := func(x: String) -> void: print("GESTE %s pente %.1f dist %.0f lacet %.2f cible %.0f %.0f" % [x, rad_to_deg(jeu.pente()), jeu.dist, jeu.lacet, jeu.cible.x, jeu.cible.z])
+	await vue("angle-0", 24050, 18620, 700.0, 0.4)
+	d.call("depart")
+	await _doigts2(Vector2(200, 200), Vector2(340, 200), Vector2(0, -8), Vector2(0, -8), 24)
+	d.call("incline bas")
+	jour(); await attendre(); await photo("angle-1")
+	await _doigts2(Vector2(200, 100), Vector2(340, 100), Vector2(0, 8), Vector2(0, 8), 40)
+	d.call("incline haut")
+	await attendre(); await photo("angle-2")
+	await _doigts2(Vector2(200, 200), Vector2(340, 200), Vector2(-4, 0), Vector2(4, 0), 12)
+	d.call("zoom")
+	await _doigts2(Vector2(200, 200), Vector2(340, 200), Vector2(0, -6), Vector2(0, 6), 12)
+	d.call("tourne")
+	jeu.nord()
+	d.call("nord")
+	# les endroits mal desservis, avant et apres trois arrets
+	jeu.partie.g.argent = 500000.0
+	for q in [["Nice", 24050.0, 18620.0, 1100.0], ["Paris", 14000.0, 5200.0, 2600.0]]:
+		jeu.outils.prendre("stop")
+		await vue("zones-" + q[0], q[1], q[2], q[3], 0.0)
+		for i in 60: await get_tree().process_frame
+		await photo("zones-" + q[0])
+		for k in 3:
+			jeu.des.aider()
+			for i in 100: await get_tree().process_frame
+			if k == 0: await photo("aide-" + q[0])
+			if jeu.des.but.has("p"):
+				var s: Dictionary = jeu.li.re.accrocher(jeu.des.but.p.x, jeu.des.but.p.z, 30.0)
+				jeu.li.poser_arret(s)
+			for i in 60: await get_tree().process_frame
+		await vue("zones2-" + q[0], q[1], q[2], q[3] * 0.7, 0.0)
+		for i in 60: await get_tree().process_frame
+		await photo("zones2-" + q[0])
+	jeu.outils.lacher()
+	jeu.cadre.fermer()
+	# la direction avec deux boutons, et les roues
+	jeu.partie.poser_reglage("volant", "boutons")
+	for q in ["trefle", "ds", "r5", "semi"]:
+		jeu.partie.g.auto15 = q
+		jeu.cible = jeu.NICE
+		jour()
+		await jeu.conduire()
+		jeu.vue_int = false
+		for i in 30: await get_tree().physics_frame
+		await attendre()
+		if q == "trefle": await photo("fleches")
+		var a = jeu.auto
+		jeu.robot = true
+		a.gaz = 0.6
+		var c0: float = a.chemin
+		for i in 60: await get_tree().physics_frame
+		a.volant = 1.0
+		for i in 14: await get_tree().physics_frame
+		a.gaz = 0.0
+		print("ROUES %s : %d roues, chemin %.1f m, braquage %.2f" % [q, a.tournent.size(), a.chemin - c0, a.braque])
+		# une camera de cote, tout pres
+		jeu.set_process(false)
+		var b: Basis = a.global_basis
+		jeu.cam.position = a.global_position + b.z * 3.6 + b.x * 4.2 * (2.2 if q == "semi" else 1.0) + Vector3(0, 1.5, 0)
+		jeu.cam.look_at(a.global_position + Vector3(0, 0.6, 0))
+		jeu.ui.visible = false
+		for i in 3: await get_tree().process_frame
+		await photo("roues-" + q)
+		jeu.ui.visible = true
+		jeu.set_process(true)
+		jeu.robot = false
+		jeu.carte()
+	jeu.partie.poser_reglage("volant", "pouce")
+	jeu.accueillir()
+	preload("res://neuf.gd").montrer(jeu, true)
+	for i in 6: await get_tree().process_frame
+	await photo("ui-neuf")
+	jeu.cadre.fermer()
+	jeu.panneaux.onglet_re = "cm"
+	jeu.panneaux.reglages()
+	for i in 6: await get_tree().process_frame
+	await photo("ui-direction")

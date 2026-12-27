@@ -381,6 +381,7 @@ func fiche_ville() -> void:
 		jeu.barre.dire("Touche une <b>autre ville</b> à relier.")
 		rafraichir(), 2))
 	if jeu.partie.a(13) and (v.rang == 0 or v.rang <= 1 and jeu.partie.an() >= 1975): L.append(P.bouton("Ligne de métro", func(): jeu.outils.prendre("metro"); jeu.outils.plan = li.plan_metro(ville); rafraichir(), 2))
+	L.append(P.bouton("Cacher les endroits mal desservis" if jeu.des.voulu else "Voir les endroits mal desservis", func(): jeu.des.basculer(ville); rafraichir(), 2))
 	L.append(P.bouton("Conduire ici", func(): ouvrir("garage"), 2))
 	# tous les lieux de la ville : toucher une image y emmene
 	var vus := {}
@@ -693,7 +694,7 @@ func outil() -> void:
 	var g: Dictionary = jeu.partie.g
 	match u.outil:
 		"stop":
-			cadre.montrer("o-stop", "Arrêt", "", [P.kv([["Prix", P.eur(li.PRIX_ARRET), "ne" if g.argent < li.PRIX_ARRET else ""], ["Arrêts posés", str(g.arrets.size())]]), P.note("Chaque arrêt dessert les maisons à moins de 100 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("l_arret"), "h": 70})
+			cadre.montrer("o-stop", "Arrêt", "", [P.kv([["Prix", P.eur(li.PRIX_ARRET), "ne" if g.argent < li.PRIX_ARRET else ""], ["Arrêts posés", str(g.arrets.size())]]), _legende(), P.bouton("Aide-moi", func(): jeu.des.aider()), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("l_arret"), "h": 60})
 		"metro":
 			var L := [P.kv([["Prix d’une station", P.eur(li.PRIX_M.metro), "ne" if g_cher(li.PRIX_M.metro) else ""]]), P.note("Une station attire les habitants jusqu’à 480 m à pied. Pose au moins deux stations, puis crée la ligne.")]
 			var t: int = li.ville_en(jeu.cible.x, jeu.cible.z, 900.0)
@@ -949,6 +950,18 @@ func notifications() -> void:
 
 ## service aux heures creuses : 0 tous les bus, 1 deux sur trois, 2 un sur deux (les anciennes parties notaient oui ou non)
 func li_creux(l: Dictionary) -> int: return jeu.li.creux(l)
+## les couleurs des endroits bien ou mal desservis
+func _legende() -> Control:
+	var D: Array = jeu.des.palette()
+	var L := []
+	for q in [[0.0, "Personne n’y passe"], [0.4, "Trop loin d’un arrêt"], [1.0, "Arrêt tout près"]]:
+		var r := Panel.new()
+		r.custom_minimum_size = Vector2(16, 16)
+		r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_theme_stylebox_override("panel", P.boite(jeu.des.teinte(q[0], D), 8, P.N, 1))
+		L.append(P.rangee([r, P.texte(q[1], 12, 0, P.T)], 8))
+	return P.colonne(L, 4)
+
 ## --- grands cadres ---
 func _signe(v: float) -> String: return ("+ " if v > 0.5 else "") + P.eur(v)
 func compagnie() -> void:
@@ -1095,7 +1108,7 @@ func reglages() -> void:
 	var L := []
 	match onglet_re:
 		"im": L = [re.call("Images par seconde", "60 : plus frais. Plus : selon ton écran, chauffe davantage", "images", [[60, "60"], [90, "90"], [120, "120"]], 60), re.call("Traits du dessin", "Le contour noir autour des formes", "traits", ON, true), re.call("Compteur", "Images par seconde, chaleur et blocages, affichés à l’écran", "cpt", ON, true), re.call("Jour et nuit", "La lumière change au fil de la journée", "jour", ON, true), re.call("Durée d’une journée", "En minutes de jeu", "journee", [[4, "4"], [8, "8"], [16, "16"]], 8), re.call("Météo", "Pluie, neige, orages et brouillard à l’écran", "meteo", ON, true), re.call("Zones de desserte", "Force de la couleur sur le sol", "zone", [["leg", "Légère"], ["nor", "Normale"], ["for", "Forte"]], "nor"), re.call("Noms sur la carte", "Villes, arrêts et gares", "noms", ON, true)]
-		"cm": L = [re.call("Aide à la conduite", "Facile garde la voie et freine avant les virages. Réaliste n’aide pas", "aide", [["facile", "Facile"], ["normal", "Normal"], ["realiste", "Réaliste"]], "normal"), re.call("Rétroviseurs", "Ils montrent la rue derrière, assis dans l’auto", "retro", ON, true), re.call("Volant", "Sous le pouce : il vient là où tu touches. Fixe : glisse de côté", "volant", [["pouce", "Sous le pouce"], ["fixe", "Fixe"]], "pouce"), re.call("Volant et pédales", "Volant à gauche, ou à droite pour les gauchers", "main", [["d", "Droitier"], ["g", "Gaucher"]], "d"), re.call("Taille des commandes", "Volant, pédales et boutons, au volant", "cmd", [[0.85, "Petites"], [1.0, "Normales"], [1.2, "Grandes"]], 1.0), re.call("Transparence", "On voit mieux la route à travers les commandes", "voile", [[1.0, "Aucune"], [0.75, "Légère"], [0.5, "Forte"]], 1.0), re.call("Commandes qui s’effacent", "Quand tu ne touches plus l’écran. Elles reviennent aussitôt", "efface", ON, true), re.call("Effet de vitesse", "Les bords de l’image filent au-dessus de 90 km/h", "vitef", ON, true), re.call("Sensibilité du volant", "Plus vif, il tourne avec un petit geste", "sens", [[0.75, "Doux"], [1.0, "Normal"], [1.35, "Vif"]], 1.0), re.call("Tête du conducteur", "Elle tourne vers les virages, assis dans l’auto", "tete", ON, true), re.call("Vibrations", "Petit retour quand tu touches un bouton", "vibre", ON, true), re.call("Taille de l’interface", "Barres, boutons et cadres", "taille", [[0, "Normale"], [1, "Grande"], [2, "Très grande"]], 0), P.rangee([P.bouton("Revoir la prise en main", func(): tuto(), 2), P.bouton("Revoir les leçons", func(): jeu.partie.g.lecon = 0; cadre.fermer(), 2, not jeu.partie.en_jeu), P.bouton("Mode photo", func(): cadre.fermer(); jeu.photo_libre(), 2, not jeu.partie.en_jeu)])]
+		"cm": L = [re.call("Aide à la conduite", "Facile garde la voie et freine avant les virages. Réaliste n’aide pas", "aide", [["facile", "Facile"], ["normal", "Normal"], ["realiste", "Réaliste"]], "normal"), re.call("Rétroviseurs", "Ils montrent la rue derrière, assis dans l’auto", "retro", ON, true), re.call("Direction", "Volant qui vient sous le pouce, volant fixe, ou deux boutons", "volant", [["pouce", "Pouce"], ["fixe", "Fixe"], ["boutons", "Boutons"]], "pouce"), re.call("Volant et pédales", "Volant à gauche, ou à droite pour les gauchers", "main", [["d", "Droitier"], ["g", "Gaucher"]], "d"), re.call("Taille des commandes", "Volant, pédales et boutons, au volant", "cmd", [[0.85, "Petites"], [1.0, "Normales"], [1.2, "Grandes"]], 1.0), re.call("Transparence", "On voit mieux la route à travers les commandes", "voile", [[1.0, "Aucune"], [0.75, "Légère"], [0.5, "Forte"]], 1.0), re.call("Commandes qui s’effacent", "Quand tu ne touches plus l’écran. Elles reviennent aussitôt", "efface", ON, true), re.call("Effet de vitesse", "Les bords de l’image filent au-dessus de 90 km/h", "vitef", ON, true), re.call("Sensibilité du volant", "Plus vif, il tourne avec un petit geste", "sens", [[0.75, "Doux"], [1.0, "Normal"], [1.35, "Vif"]], 1.0), re.call("Tête du conducteur", "Elle tourne vers les virages, assis dans l’auto", "tete", ON, true), re.call("Vibrations", "Petit retour quand tu touches un bouton", "vibre", ON, true), re.call("Taille de l’interface", "Barres, boutons et cadres", "taille", [[0, "Normale"], [1, "Grande"], [2, "Très grande"]], 0), P.rangee([P.bouton("Revoir la prise en main", func(): tuto(), 2), P.bouton("Revoir les leçons", func(): jeu.partie.g.lecon = 0; cadre.fermer(), 2, not jeu.partie.en_jeu), P.bouton("Mode photo", func(): cadre.fermer(); jeu.photo_libre(), 2, not jeu.partie.en_jeu)])]
 		"so": L = [re.call("Sons du jeu", "Boutons, primes et alertes", "son", ON, true), re.call("Ambiance", "Oiseaux, vagues, ville et gares", "amb", ON, true), re.call("Moteur et vent", "Au volant : moteur, pneus et vent", "moteur", ON, true), re.call("Véhicules", "Sifflets, trams et TGV", "sveh", ON, true)]
 		"cf": L = [re.call("Couleurs pour daltoniens", "Des lignes faciles à distinguer", "dalt", ON, false), re.call("Taille du texte", "Dans tous les cadres", "txt", [[1.0, "Normale"], [1.1, "Grande"], [1.2, "Très grande"]], 1.0), re.call("Plan de réseau de très loin", "La carte devient un plan de métro", "plan", ON, true), re.call("Économie de batterie", "Trente images par seconde", "eco", ON, false)]
 		"pa":

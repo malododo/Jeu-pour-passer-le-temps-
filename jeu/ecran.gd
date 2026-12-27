@@ -149,6 +149,15 @@ func _draw() -> void:
 	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and not tard: _villes()
 	if jeu.mode == "carte" and jeu.partie.en_jeu and not sur: _reseau()
 	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and tard and not sur: _villes()
+	# « Aide-moi » : un rond qui bat la ou un arret servirait le plus
+	if jeu.des and jeu.des.but.has("p") and jeu.mode == "carte" and not jeu.cam.is_position_behind(jeu.des.but.p):
+		var e: Vector2 = jeu.cam.unproject_position(jeu.des.but.p)
+		var b := fmod(jeu.des.t, 1.4) / 1.4
+		draw_arc(e, 16.0 + 26.0 * b, 0, TAU, 48, Color(CREME, 1.0 - b), 5, true)
+		draw_circle(e, 15, ENCRE, true, -1, true)
+		draw_circle(e, 12, OR, true, -1, true)
+		draw_line(e + Vector2(-6, 0), e + Vector2(6, 0), ENCRE, 3, true)
+		draw_line(e + Vector2(0, -6), e + Vector2(0, 6), ENCRE, 3, true)
 	if not jeu.partie.reglage("cpt", true) and jeu.mode == "carte": return
 	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
 	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
@@ -188,15 +197,19 @@ func _auto(L: float, H: float) -> void:
 	c_vol = c if c_vol == Vector2.ZERO or gau != gau_av else c_vol.lerp(c, 0.35)
 	c = c_vol
 	gau_av = gau
-	zones.volant = Rect2(L * 0.58 if gau else 0.0, 60, L * 0.42, H - 60)
 	var ech: float = float(jeu.partie.reglage("cmd", 1.0))
+	var bou: bool = jeu.partie.reglage("volant", "pouce") == "boutons"
+	zones.erase("volant"); zones.erase("volG"); zones.erase("volD")
+	if bou: _fleches(a, gau, ech)
+	else: zones.volant = Rect2(L * 0.58 if gau else 0.0, 60, L * 0.42, H - 60)
 	var coin := Vector2(L if gau else 0.0, H)          # le coin du volant, et celui des pedales
 	var coin2 := Vector2(0.0 if gau else L, H)
 	var ra := 70.0
 	# assis dans l'auto, le vrai volant est devant toi : a l'ecran il ne reste qu'un cercle leger
 	draw_set_transform(c * (1.0 - ech), 0.0, Vector2(ech, ech))
 	var leger: bool = jeu.vue_int
-	if leger:
+	if bou: pass
+	elif leger:
 		draw_arc(c, ra, 0, TAU, 72, Color(CREME, 0.5 if pris else 0.28), 7, true)
 		var pt := c + Vector2.UP.rotated(a.volant * 1.66) * ra
 		draw_circle(pt, 13, Color(CREME, 0.9 if pris else 0.5), true, -1, true)
@@ -205,7 +218,7 @@ func _auto(L: float, H: float) -> void:
 		draw_arc(c, ra, 0, TAU, 72, ENCRE, 15, true)
 		draw_arc(c, ra, 0, TAU, 72, CREME, 10, true)
 	var g: float = a.volant * 1.66
-	if not leger:
+	if not leger and not bou:
 		var ux := Vector2.RIGHT.rotated(g)
 		var uy := Vector2.DOWN.rotated(g)
 		var br := PackedVector2Array()
@@ -279,7 +292,7 @@ func _auto(L: float, H: float) -> void:
 	# aide : disparait des que l'auto a roule un peu
 	if conduit > 3.0: aide = maxf(0.0, aide - 0.04)
 	if aide > 0.0:
-		_bulle(Vector2(mx.call(118.0), H - 212), "Tourne le volant avec le pouce", aide)
+		_bulle(Vector2(mx.call(118.0), H - 212), "Flèches : gauche et droite" if jeu.partie.reglage("volant", "pouce") == "boutons" else "Tourne le volant avec le pouce", aide)
 		_bulle(Vector2(250.0 if gau else L - 118, H - 276), "Appuie haut : plus vite", aide)
 		_bulle(Vector2(mx.call(L - 300), H - 205), "D avance, R recule", aide)
 
@@ -364,7 +377,7 @@ func _zones(c: Camera3D, u: Node, g: Dictionary) -> void:
 	if jeu.papier > 0.5 or jeu.dist > 3200.0: return
 	var S := []
 	var ou: String = jeu.panneaux.actuel
-	if u.outil in ["stop", "metro", "station", "port"]: S = jeu.li.tous()
+	if u.outil in ["metro", "station", "port"]: S = jeu.li.tous()
 	elif ou == "fiche_ligne" and jeu.panneaux.ligne.size(): S = jeu.panneaux.ligne.arrets.map(func(i): return jeu.li.arret(i))
 	elif ou == "fiche_arret": S = [jeu.panneaux.arret]
 	var al: float = {"leg": 0.10, "nor": 0.18, "for": 0.30}.get(jeu.partie.reglage("zone", "nor"), 0.18)
@@ -539,6 +552,25 @@ func toucher(p: Vector2) -> void:
 				jeu.panneaux.ouvrir("fiche_ville")
 			return
 
+## deux gros boutons a la place du volant
+func _fleches(a: Node, gau: bool, ech: float) -> void:
+	var coin := Vector2(size.x if gau else 0.0, size.y)
+	for k in 2:
+		var p := Vector2((size.x - 146.0 if gau else 56.0) + 90.0 * k, size.y - 58.0)
+		p = coin + (p - coin) * ech
+		var id: String = ["volG", "volD"][k]
+		var t := Vector2(82, 84) * ech
+		var r := Rect2(p - t * 0.5, t)
+		zones[id] = r.grow(8)
+		var on := false
+		for q in pouce.values(): if q.z == id: on = true
+		if on: r = r.grow(-2)
+		_boite(r, OR if on else VERT, int(24 * ech), ENCRE, 3)
+		var s := (-1.0 if k == 0 else 1.0) * ech
+		var co := ENCRE if on else CREME
+		draw_polyline(PackedVector2Array([p + Vector2(-7 * s, -17 * ech), p + Vector2(9 * s, 0), p + Vector2(-7 * s, 17 * ech)]), co, 8 * ech, true)
+		for e in [Vector2(-7 * s, -17 * ech), Vector2(9 * s, 0), Vector2(-7 * s, 17 * ech)]: draw_circle(p + e, 4 * ech, co, true, -1, true)
+
 var regard := -1
 var regard2 := -1
 var doigts := {}
@@ -552,6 +584,8 @@ func _conduite() -> void:
 		# plus on appuie haut, plus ca pousse
 		if q.z == "gaz": g = clampf(1.0 - (q.p.y - zones.gaz.position.y - 30.0) / (zones.gaz.size.y * 0.72) * 0.65, 0.35, 1.0) if zones.has("gaz") else 1.0
 		elif q.z == "frein": f = clampf(1.0 - (q.p.y - zones.frein.position.y - 22.0) / (zones.frein.size.y * 0.7) * 0.6, 0.4, 1.0) if zones.has("frein") else 1.0
+		elif q.z == "volG": vo -= 1.0
+		elif q.z == "volD": vo += 1.0
 		elif q.z == "volant":
 			tenu = true
 			if jeu.partie.reglage("volant", "pouce") == "fixe": vo = clampf((q.p.x - q.o.x) / 72.0, -1.0, 1.0)
@@ -569,7 +603,10 @@ func _conduite() -> void:
 	a.gaz = move_toward(a.gaz, g, get_process_delta_time() * 3.0)
 	a.frein = f
 	a.sol = {"pluie": 0.72, "orage": 0.65, "neige": 0.55}.get(jeu.partie.g.get("meteo", "clair"), 1.0) if jeu.partie.en_jeu and jeu.partie.reglage("meteo", true) else 1.0
-	a.volant = lerpf(a.volant, signf(vo) * pow(absf(vo), 1.3), 1.0 - exp((-14.0 if tenu else -9.0) * get_process_delta_time()))
+	if jeu.partie.reglage("volant", "pouce") == "boutons":
+		# une pression courte corrige un peu, une pression longue braque a fond
+		a.volant = move_toward(a.volant, vo, get_process_delta_time() * (2.4 if vo else 4.5))
+	else: a.volant = lerpf(a.volant, signf(vo) * pow(absf(vo), 1.3), 1.0 - exp((-14.0 if tenu else -9.0) * get_process_delta_time()))
 
 func _input(e: InputEvent) -> void:
 	# hors de l'auto, ses commandes n'existent plus : elles prenaient les touchers de l'accueil et du menu
@@ -587,7 +624,7 @@ func _input(e: InputEvent) -> void:
 					_action(id)
 					get_viewport().set_input_as_handled()
 					return
-			for id in ["gaz", "frein", "volant"]:
+			for id in ["gaz", "frein", "volG", "volD", "volant"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					pouce[e.index] = {"z": id, "o": e.position, "p": e.position}
 					if id == "volant":
@@ -618,6 +655,9 @@ func _input(e: InputEvent) -> void:
 			elif regard2 == e.index: regard2 = -1
 	elif e is InputEventScreenDrag and pouce.has(e.index):
 		pouce[e.index].p = e.position
+		# le pouce glisse d'une fleche a l'autre sans se lever
+		if pouce[e.index].z in ["volG", "volD"]:
+			for id in ["volG", "volD"]: if zones.has(id) and zones[id].has_point(e.position): pouce[e.index].z = id
 	elif e is InputEventScreenDrag and regard2 >= 0 and e.index in [regard, regard2] and jeu.hab and is_instance_valid(jeu.hab):
 		var av: float = (doigts.get(regard, e.position) as Vector2).distance_to(doigts.get(regard2, e.position))
 		doigts[e.index] = e.position

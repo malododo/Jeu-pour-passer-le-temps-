@@ -342,13 +342,13 @@ func _arrondir(L: PackedVector2Array, mini_r := 90.0) -> PackedVector2Array:
 	var n := L.size()
 	for tour in 5:
 		var pire := mini_r; var k := -1
-		for i in range(4, n - 4):
+		for i in range(3, n - 3):
 			var t := absf((L[i] - L[i - 2]).angle_to(L[i + 2] - L[i]))
 			if t < 0.02: continue
 			var r := L[i].distance_to(L[i - 2]) / t
 			if r < pire: pire = r; k = i
 		if k < 0: break
-		var i0 := maxi(4, k - 14); var i1 := mini(n - 4, k + 15)
+		var i0 := maxi(2, k - 14); var i1 := mini(n - 2, k + 15)
 		for it in 160:
 			var N := L.duplicate()
 			for i in range(i0, i1):

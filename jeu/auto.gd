@@ -22,6 +22,15 @@ var aide_v := 0.0          # l'aide a la conduite tient la voie
 var aide_f := 0.0          # et freine avant les virages
 var tenue := 1.0
 var roues := []
+var tournent := []         # les roues dessinees
+var chemin := 0.0
+func roues_vues(L: Array) -> void: tournent = L
+func _tourner_roues(dt: float) -> void:
+	chemin += vitesse() * dt
+	for w in tournent:
+		var b := Basis(Vector3.UP, braque if w[2] else 0.0) * Basis(Vector3(0, 0, 1), -fposmod(chemin / w[1], TAU))
+		# le beau cote de la roue regarde toujours dehors
+		w[0].basis = b if w[3] > 0.0 else b * Basis(Vector3.UP, PI)
 func adherer(k: float) -> void:
 	for i in roues.size(): roues[i].wheel_friction_slip = (1.75 if i < 2 else 1.9) * k
 func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
@@ -105,8 +114,9 @@ func _feux(ab: AABB) -> void:
 func allumer(v: bool) -> void:
 	phares = v
 	lampe.visible = v
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if lampe == null: return
+	_tourner_roues(dt)
 	var bat := fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.45
 	for f in feux: f[0].visible = cligne == f[1] and bat
 	# le clignotant s'arrete tout seul apres le virage

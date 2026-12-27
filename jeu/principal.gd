@@ -23,6 +23,13 @@ var mode := "carte"
 var cible := Vector3(16400, 0, 11200)
 var dist := 21000.0
 var lacet := 0.0
+var des: Node3D            # les endroits mal desservis
+var incline := 0.0         # angle choisi avec deux doigts, en plus de celui de la distance
+var geste := {}            # deux doigts : on incline, ou on zoome et tourne
+const Neuf := preload("res://neuf.gd")
+const Roues := preload("res://roues.gd")
+const RouesAutos := preload("res://roues_autos.gd")
+var corps_l := {}
 var elan := Vector2.ZERO
 var touche := []
 var doigts := {}
@@ -167,6 +174,11 @@ func _ready() -> void:
 	outils.li = li
 	outils.pa = partie
 	add_child(outils)
+	des = Node3D.new()
+	des.set_script(load("res://desserte.gd"))
+	des.jeu = self
+	des.li = li
+	add_child(des)
 	add_child(panneaux)
 	accueil = Control.new()
 	accueil.set_script(load("res://accueil.gd"))
@@ -192,6 +204,7 @@ func _ready() -> void:
 	# un doigt compte aussi comme un appui de bouton. Dit ici : une mise a jour ne relit pas les reglages de l'appli
 	Input.emulate_mouse_from_touch = true
 	accueillir()
+	Neuf.montrer(self, false)
 	print("PILOTE ", RenderingServer.get_video_adapter_name())
 	if "--photos" in OS.get_cmdline_user_args():
 		var e := Node.new()
@@ -306,6 +319,7 @@ func photo_libre() -> void:
 func interface_visible() -> Array: return [ui, barre, cadre].filter(func(c): return c.visible)
 func nord() -> void:
 	lacet = 0.0
+	incline = 0.0
 	bouge = 1.0
 
 ## petit message en bas de l'ecran
@@ -378,7 +392,8 @@ func hauteur(x: float, z: float) -> float:
 	return clampf((k[0] + k[1]) * 0.5, 0, 400) if k else 0.0
 
 func pente() -> float:
-	return deg_to_rad(lerpf(38.0, 82.0, clampf(log(dist / 90.0) / log(200.0), 0.0, 1.0)))
+	var k := clampf(log(dist / 90.0) / log(200.0), 0.0, 1.0)
+	return deg_to_rad(clampf(lerpf(38.0, 82.0, k) + incline, lerpf(12.0, 58.0, k), 88.0))
 
 var vie := 0.0
 var elan_auto := []
@@ -574,7 +589,10 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	add_child(co)
 	remove_child(co)
 	co.material_override = monde.mat_modele
-	RenderingServer.instance_set_base(co.get_instance(), li._forme("a_" + String(q.get("id", "p206")), 0))
+	var ida := "a_" + String(q.get("id", "p206"))
+	var RW: Array = RouesAutos.R.get(ida, [])
+	if not corps_l.has(ida): corps_l[ida] = Roues.carrosserie(monde, fo, RW) if RW.size() else li._forme(ida, 0)
+	RenderingServer.instance_set_base(co.get_instance(), corps_l[ida])
 	var ab := AABB(Vector3(fo[5], fo[6], fo[7]), Vector3(fo[8] - fo[5], fo[9] - fo[6], fo[10] - fo[7]))
 	co.custom_aabb = ab
 	teinte_auto = Color(q.get("co", "#ffffff"))
@@ -584,6 +602,7 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	co.set_instance_shader_parameter("fuseau", Vector4(0, 0, 1, 1))
 	auto.preparer(co, ab, q)
 	auto_an = int(q.get("y", 1998))
+	auto.roues_vues(Roues.monter(co, RW, auto_an, monde.mat_modele))
 	auto.position = Vector3(p.x, p.y + 0.5, p.z)
 	auto.rotation.y = atan2(dir.x, dir.z)
 	auto.body_entered.connect(func(_b): auto.chocs += 1)
@@ -649,9 +668,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			doigts[e.index] = e.position
 			elan = Vector2.ZERO
 			vol = []
+			geste = {}
 			touche = [e.position, Time.get_ticks_msec()] if doigts.size() == 1 else []
 		else:
 			doigts.erase(e.index)
+			geste = {}
 			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not outils.toucher(e.position): ui.toucher(e.position)
 			touche = []
 		bouge = 2.0
@@ -665,6 +686,22 @@ func _unhandled_input(e: InputEvent) -> void:
 			for k in doigts: if k != e.index: o = doigts[k]
 			var a: Vector2 = doigts[e.index] - o
 			var b: Vector2 = e.position - o
+			# les deux doigts montent ou descendent ensemble : la vue s'incline
+			geste[e.index] = geste.get(e.index, Vector2.ZERO) + e.relative
+			geste.ec = geste.get("ec", 0.0) + b.length() - a.length()
+			geste.an = geste.get("an", 0.0) + a.angle_to(b)
+			var K := doigts.keys()
+			if not geste.has("quoi") and geste.has(K[0]) and geste.has(K[1]):
+				var g0: Vector2 = geste[K[0]]; var g1: Vector2 = geste[K[1]]
+				if absf(geste.ec) > 26.0 or absf(geste.an) > 0.16: geste.quoi = "zoom"
+				elif g0.y * g1.y > 0.0 and minf(absf(g0.y), absf(g1.y)) > 9.0 and absf(g0.y + g1.y) > absf(g0.x + g1.x) * 1.4: geste.quoi = "incline"
+			if geste.get("quoi", "") == "incline":
+				var bas_ := pente()
+				incline = clampf(incline + e.relative.y * 0.14, -70.0, 50.0)
+				# arrive au bout, l'angle ne continue pas a s'accumuler
+				if is_equal_approx(bas_, pente()): incline -= e.relative.y * 0.14
+				doigts[e.index] = e.position
+				return
 			if a.length() > 10 and b.length() > 10:
 				dist = clampf(dist * a.length() / b.length(), 70.0, 24000.0)
 				lacet += a.angle_to(b)
