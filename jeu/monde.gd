@@ -464,7 +464,9 @@ func _lire_modele(i: int) -> void:
 
 ## demande un modele sans faire attendre l'image ; vrai s'il est pret
 func demander(i: int) -> bool:
-	if modeles.has(i): return true
+	if modeles.has(i):
+		mod_t[i] = Time.get_ticks_msec()  # encore attendu : il ne quitte pas la memoire avant d'avoir servi
+		return true
 	if not mod_dem.has(i) and mod_dem.size() < 6:
 		mod_dem[i] = true
 		WorkerThreadPool.add_task(_lire_modele.bind(i), false, "modele")
@@ -481,6 +483,7 @@ func _modeles_prets() -> void:
 		var me := RenderingServer.mesh_create()
 		RenderingServer.mesh_add_surface(me, q[1])
 		modeles[q[0]] = [me, q[1]]
+		mod_t[q[0]] = Time.get_ticks_msec()
 
 func maille(i: int) -> RID:
 	if modeles.has(i): return modeles[i][0]
