@@ -250,7 +250,7 @@ var l_doux := 0.0
 var t_doux := 0.0
 func avancer(dt: float) -> void:
 	t += dt
-	var v := auto.vitesse()
+	var v: float = auto.vitesse()
 	# le volant fait un tour et quart d'une butee a l'autre
 	var a: float = clampf(auto.volant, -1, 1) * 2.1
 	volant.rotation.z = a

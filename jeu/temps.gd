@@ -15,7 +15,7 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	for i in 170: gouttes.append([randf(), randf(), randf_range(0.6, 1.4)])
 
-func pleut() -> bool: return pa.reglage("meteo", true) and pa.g.get("meteo", "") in ["pluie", "orage"]
+func pleut() -> bool: return jeu.partie.reglage("meteo", true) and jeu.partie.g.get("meteo", "") in ["pluie", "orage"]
 func _process(dt: float) -> void:
 	var pa: Node = jeu.partie
 	var on: bool = pa.en_jeu and pa.reglage("meteo", true)

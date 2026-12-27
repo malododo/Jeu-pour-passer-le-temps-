@@ -379,7 +379,7 @@ func _conduite() -> void:
 				# l'angle du pouce autour du centre du volant, sans saut quand il passe en bas
 				var d: Vector2 = q.p - q.c
 				if d.length() > 14.0:
-					var an := Vector2.UP.angle_to(d) - q.a0
+					var an: float = Vector2.UP.angle_to(d) - float(q.a0)
 					q.ang = q.get("ang", 0.0) + wrapf(an - q.get("ang", 0.0), -PI, PI)
 				vo = clampf(q.get("ang", 0.0) / deg_to_rad(95.0 / float(jeu.partie.reglage("sens", 1.0))), -1.0, 1.0)
 				q.ang = clampf(q.get("ang", 0.0), -2.4, 2.4)
