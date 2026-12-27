@@ -39,6 +39,7 @@ var fet: Node3D
 var fum: MultiMeshInstance3D
 var tra: Node3D
 var signaux: Node3D
+var passages: Node3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -163,6 +164,12 @@ func _ready() -> void:
 	fet.set_script(load("res://fetes.gd"))
 	signaux = Node3D.new()
 	signaux.set_script(load("res://signaux.gd"))
+	passages = Node3D.new()
+	passages.set_script(load("res://passages.gd"))
+	passages.li = self
+	passages.jeu = jeu
+	passages.rail = rail
+	add_child(passages)
 	signaux.li = self
 	signaux.jeu = jeu
 	add_child(signaux)
@@ -777,6 +784,11 @@ func _avancer(v: Dictionary, dt: float) -> void:
 		var vb := minf(va, maxf(0.0, w.gene * 0.8))
 		if vb < va - 0.3: w.rt = w.get("rt", 0.0) + dt * (1.0 - vb / maxf(1.0, va))
 		va = vb
+	if passages.fermes.size() and not fiches[v.v].get("m", "") in ["metro", "eau"]:
+		var pos := position_de(v)
+		if pos.size():
+			var g: float = passages.libre(pos[0], pos[1]) - 3.0
+			if g < 60.0: va = minf(va, sqrt(3.0 * maxf(0.0, g)))
 	if bouchon < 1.0 and not fiches[v.v].get("m", "") in ["metro", "eau"] and va > 3.0:
 		va *= bouchon
 		w.rt = w.get("rt", 0.0) + dt * (1.0 - bouchon)

@@ -472,6 +472,7 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 	return {"ok": true, "pourquoi": "", "pts": o, "prix": roundf(prix / 100.0) * 100.0, "pont": pont, "tunnel": tun, "rayon": rm, "ca": ca, "cb": cb, "ea": ea, "eb": eb, "type": type, "long": n * PAS, "croise": _croisements(o)}
 
 ## --- les voies deja posees : le trace les connait ---
+var change := 0            # monte a chaque voie posee, refaite ou retiree
 var rails_l := {}          # case de 12 m -> [[x, y, z, dx, dz, voie]]
 var rails_c := {}          # case de 24 m du chercheur de chemin
 func _ranger_rails() -> void:
@@ -617,7 +618,7 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			if eau: co = 6.0 if (base[i] + k) * Q > 4.4 else 60.0
 			elif e < -9.0: co = 11.0
 			elif e < 0.1: co = 34.0
-			elif rue[i]: co = 0.0 if e < 0.8 else 26.0 if e < 5.4 else 4.0 + (e - 5.0) * 0.3
+			elif rue[i]: co = 1.5 if e < 0.8 else 40.0 if e < 6.4 else 4.0 + (e - 5.0) * 0.3
 			elif e < 5.0: co = e * 0.7
 			else: co = 4.0 + (e - 5.0) * 0.3
 			# une autre voie : on passe bien au-dessus ou bien en dessous, et a plat seulement s'il n'y a pas d'autre moyen
@@ -648,13 +649,34 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 		var e := y[i] - sol[i]
 		if e < 0.22 and e > -2.0: y[i] = sol[i] + 0.22
 	for i in 3: y[i] = ya; y[n - 1 - i] = yb
+	_caler(L, y)
 	return y
+
+## un passage a niveau est vraiment a niveau : les rails arrivent dans la chaussee, sans bosse ni trou
+const ENFONCE := 0.27
+func _caler(L: PackedVector2Array, y: PackedFloat32Array) -> void:
+	if not li.re.pret: return
+	var n := L.size()
+	for i in range(4, n - 5):
+		for q in li.re.croiser(L[i], L[i + 1]):
+			if li.re.rang(q[0]) == 3: continue
+			var h: float = lerpf(y[i], y[i + 1], q[3])
+			var but: float = q[1].y - ENFONCE
+			if absf(h - but) > 2.4: continue
+			var e := but - h
+			# on suit la pente de la voie, et l'ecart s'efface en soixante metres de chaque cote
+			for k in range(-5, 7):
+				var j := i + k
+				if j < 3 or j > n - 4: continue
+				var f := 1.0 if k == 0 or k == 1 else 1.0 - smoothstep(0.0, 6.0, float(-k if k < 0 else k - 1))
+				y[j] += e * f
 
 func poser_voie(p: Dictionary, A: Dictionary, B: Dictionary) -> Dictionary:
 	var t := []
 	for q in p.pts: t.append_array([snappedf(q.x, 0.05), snappedf(q.y, 0.05), snappedf(q.z, 0.05)])
 	var v := {"id": li.nouvel_id(), "a": A.id, "b": B.id, "ca": p.ca, "cb": p.cb, "ea": p.get("ea", 0), "eb": p.get("eb", 0), "type": p.type, "elec": false, "long": snappedf(p.long, 1.0), "pts": t}
 	pa.g.voies.append(v)
+	change += 1
 	pa.payer(p.prix, "build")
 	_dessiner_voie(v)
 	li.ver += 1
@@ -1357,8 +1379,8 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 			m.bande(a, b, ta, tb, [[-2.6, -0.62], [-1.75, -0.02]], gravier)
 			m.bande(a, b, ta, tb, BALLAST, gravier)
 			m.bande(a, b, ta, tb, [[1.75, -0.02], [2.6, -0.62]], gravier)
-			if rs[i] and e < 0.9 and not plat: m.bande(a, b, ta, tb, [[-3.0, -0.1], [-2.6, 0.22], [2.6, 0.22], [3.0, -0.1]], bois)
-			elif not plat:
+			# sur une rue : pas de talus, le passage a niveau pose ses planches (passages.gd)
+			if not plat and not (rs[i] and e < 0.9):
 				var ga := maxf(0.4, e0) + 1.6; var gb := maxf(0.4, e1) + 1.6
 				herbe = jeu.monde.teinte((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
 				for s: float in [-1.0, 1.0]:
@@ -1580,6 +1602,7 @@ func reprendre() -> void:
 	trav_ou = Vector3(1e9, 0, 0)
 	for g in pa.g.gares: _occuper(g); _dessiner_gare(g)
 	_demeler()
+	change += 1
 	for v in pa.g.voies: _dessiner_voie(v)
 	for v in pa.g.vehicules: if v.has("cons"): garer(v)
 
@@ -1703,6 +1726,7 @@ func supprimer_gare(g: Dictionary) -> void:
 func supprimer_voie(v: Dictionary) -> void:
 	_effacer("v%d" % v.id)
 	pa.g.voies.erase(v)
+	change += 1
 	trav_ou = Vector3(1e9, 0, 0)
 	for t in pa.g.vehicules:
 		if t.has("cons") and li.vif.get(t.id, {}).get("etat", "") == "route":

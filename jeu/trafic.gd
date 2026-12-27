@@ -440,6 +440,12 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 					vd = maxf(0.0, jo.linear_velocity.dot(q.a))
 			# nez a nez ou cote a cote : elle s'arrete avant de toucher
 			if l < 8.0 and av > -1.0 and co < 2.5: libre = 0.0
+		# barriere baissee : on attend devant
+		if li != null and li.passages != null and li.passages.fermes.size():
+			var g: float = li.passages.libre(q.p, q.a)
+			if g < libre:
+				libre = g
+				vd = 0.0
 		var vm: float = q.voulu
 		# carrefour : une seule rue passe a la fois, les autres attendent a l'entree
 		if q.cb.is_empty() and ech < 2.0:
