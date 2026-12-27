@@ -1,4 +1,5 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 ## Les avions, dans le decor : du hangar au hangar. Trois au plus, le trajet entier est calcule d'avance.
 ## nom, debut, fin, vitesse, reaction
 const T := {"biplan": [1909, 1931, 0.62, false], "dewoitine": [1936, 1946, 0.8, false], "hydravion": [1936, 1951, 0.75, false], "dc3": [1946, 1963, 0.8, false], "constel": [1946, 1968, 0.92, false], "caravelle": [1959, 1982, 1.1, true], "a300": [1974, 2099, 1.12, true], "concorde": [1976, 2004, 1.6, true]}

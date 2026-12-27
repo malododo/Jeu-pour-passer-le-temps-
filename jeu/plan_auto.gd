@@ -1,4 +1,5 @@
 extends Control
+const Carte := preload("res://carte.gd")
 ## La carte que l'on ouvre au volant : un petit plan centre sur l'auto. Un doigt la deplace, deux doigts l'agrandissent, elle glisse encore un peu quand on lache.
 const P := preload("res://pieces.gd")
 const MONDE := Vector2(Carte.W, Carte.H)

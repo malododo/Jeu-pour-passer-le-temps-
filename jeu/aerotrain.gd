@@ -1,4 +1,5 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 ## Le long rail de beton au nord d'Orleans : un train sur coussin d'air l'essaie de 1969 a 1977. Ensuite, il ne reste que la voie dans les champs.
 var li: Node3D
 var jeu: Node3D

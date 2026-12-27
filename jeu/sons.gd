@@ -230,7 +230,7 @@ func _process(dt: float) -> void:
 	var me: String = jeu.partie.g.get("meteo", "clair") if jeu.partie.en_jeu and jeu.partie.reglage("meteo", true) else "clair"
 	_nappe("pluie", (0.10 if me == "orage" else 0.07 if me == "pluie" else 0.0) * maxf(0.35, pr) * A)
 	var mo: int = int(jeu.partie.g.get("mois", 0)) % 12
-	var sud: bool = c.z > 15500.0 and c.x < 22500.0 or c.z > 18000.0
+	var sud: bool = c.z > 19375.0 and c.x < 28125.0 or c.z > 22500.0
 	_nappe("cigale", 0.035 * camp * (1.0 - mont) * A if sud and mo in [5, 6, 7, 8] and me in ["clair", "nuages"] else 0.0)
 	if t_b > 0.0 or not jeu.partie.en_jeu: return
 	t_b = 2.2 + randf() * 4.0

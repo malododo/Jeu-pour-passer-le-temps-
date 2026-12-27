@@ -1,4 +1,5 @@
 extends Node
+const Carte := preload("res://carte.gd")
 ## Gazette, voyageurs, carnet du cheminot, carte postale, reseau et film : les six carnets de l'histoire.
 const P := preload("res://pieces.gd")
 var jeu: Node3D

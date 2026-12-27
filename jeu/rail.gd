@@ -1,4 +1,5 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 ## Gares, voies ferrees et trains. Le trace contourne les maisons, suit le relief, passe en pont ou en tunnel.
 const P := preload("res://pieces.gd")
 const Reseau := preload("res://reseau.gd")

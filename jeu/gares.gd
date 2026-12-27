@@ -1,4 +1,5 @@
 extends RefCounted
+const Carte := preload("res://carte.gd")
 ## Les gares : les 107 batiments, la pose libre le long d'une rue, les quais de toutes longueurs, les verrieres, les gares souterraines.
 const P := preload("res://pieces.gd")
 const Rail := preload("res://rail.gd")

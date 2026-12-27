@@ -1,4 +1,5 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 ## Les betes des champs : vaches, moutons, chevaux, chevres et taureaux, selon la region. Elles broutent, relevent la tete, font quelques pas.
 ## Un troupeau n'existe que pres de la camera ; il est toujours au meme endroit, et les vaches rentrent a l'etable l'hiver.
 var li: Node3D

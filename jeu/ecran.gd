@@ -1,4 +1,5 @@
 extends Control
+const Carte := preload("res://carte.gd")
 const P := preload("res://pieces.gd")
 ## Ecran : pilule de mesures, boutons ronds, commandes de l'auto. Formes arrondies partout.
 var jeu: Node3D

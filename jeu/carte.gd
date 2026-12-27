@@ -1,4 +1,4 @@
-class_name Carte
+extends RefCounted
 ## La taille du pays, et le glissement des lieux depuis qu'il a ete agrandi : chaque ville a garde sa taille, la campagne s'est etiree entre elles.
 const W := 40000.0
 const H := 27500.0

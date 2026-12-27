@@ -1,4 +1,5 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 ## Le pays continue dehors, sur neuf kilometres : les memes champs refletes a partir du bord, des bois, des villages, les Alpes enneigees a l'est.
 ## Des panneaux disent ce qu'il y a plus loin : la Belgique, la Suisse, l'Italie, l'Espagne, l'Angleterre, la Corse.
 const MW := Carte.W

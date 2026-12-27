@@ -1,4 +1,5 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 ## Les autoroutes : elles s'ouvrent une a une a partir de 1961, contournent les villes, passent au-dessus des routes et des rivieres.
 ## Leur trace est calcule une fois pour toutes par l'essai (donnees/autoroutes.json) ; le jeu ne fait que les dessiner et les faire rouler.
 var li: Node3D

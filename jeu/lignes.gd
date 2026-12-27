@@ -222,7 +222,7 @@ func _mer(a: Dictionary) -> Vector2i:
 		for s in range(-60, 61, 20):
 			var x: float = a.x + a.dx * d - a.dz * s; var z: float = a.z + a.dz * d + a.dx * s
 			var c := Vector2i(int(x / 16.0), int(z / 16.0))
-			if c.x < 0 or c.y < 0 or c.x > 2047 or c.y > 1535 or eaux.is_point_solid(c): continue
+			if c.x < 0 or c.y < 0 or c.x > 2559 or c.y > 2047 or eaux.is_point_solid(c): continue
 			if d + absf(s) * 0.5 < bd: bd = d + absf(s) * 0.5; b = c
 	return b
 

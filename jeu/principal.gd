@@ -1,4 +1,5 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 const P_SON := preload("res://pieces.gd")
 const NICE := Vector3(30050, 0, 23320)
 var monde: Node3D

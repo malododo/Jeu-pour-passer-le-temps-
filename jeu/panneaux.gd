@@ -1,4 +1,5 @@
 extends Node
+const Carte := preload("res://carte.gd")
 ## Le contenu de chaque cadre, dans l'ordre et avec les mots du jeu d'origine.
 const P := preload("res://pieces.gd")
 const Raisons := preload("res://raisons.gd")
