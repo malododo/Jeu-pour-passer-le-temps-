@@ -136,14 +136,14 @@ func _dessiner(q: Dictionary) -> void:
 	var c: Vector3 = q.c
 	jeu.monde.degager(PackedVector3Array([c, c + Vector3(0.5, 0, 0)]), RE + 2.0)
 	# l'ancien croisement s'efface sous le goudron neuf
-	jeu.monde.couper("r%d_%d" % [int(c.x), int(c.z)], [Vector4(c.x - 8.6, c.z - 6.3, c.x - 8.6, c.z + 6.3), Vector4(c.x, c.z - 13.4, c.x, c.z + 13.4), Vector4(c.x + 8.6, c.z - 6.3, c.x + 8.6, c.z + 6.3)])
+	jeu.monde.couper("r%d_%d" % [int(c.x), int(c.z)], [Vector4(c.x - 8.6, c.z - 9.7, c.x - 8.6, c.z + 9.7), Vector4(c.x, c.z - 14.2, c.x, c.z + 14.2), Vector4(c.x + 8.6, c.z - 9.7, c.x + 8.6, c.z + 9.7), Vector4(c.x - 9.7, c.z - 8.6, c.x + 9.7, c.z - 8.6), Vector4(c.x - 14.2, c.z, c.x + 14.2, c.z), Vector4(c.x - 9.7, c.z + 8.6, c.x + 9.7, c.z + 8.6)])
 	var t := Trait.new(); var m = t.m; var f := Trait.new()
 	var gou := _c("4c4f59"); var bor := _c("e6dfcf"); var blanc := _c("f7f4ea"); var pave := _c("b98a72"); var herbe: Color = li.rail._champ(c, Vector3(0, 0, 1)).lerp(_c("7fb24e"), 0.55)
 	# le goudron, puis un accotement qui descend dans l'herbe
 	_anneau(m, q, RI, 0.0, RE, 0.0, gou)
 	for i in 48:
 		var a := i * TAU / 48; var b := (i + 1) * TAU / 48
-		var P := [_pt(q, a, RE), _pt(q, b, RE), _pt(q, b, RE + 1.6), _pt(q, a, RE + 1.6)]
+		var P := [_pt(q, a, RE), _pt(q, b, RE), _pt(q, b, RE + 2.1), _pt(q, a, RE + 2.1)]
 		P[2].y -= 0.35; P[3].y -= 0.35
 		m.quad(P[3], P[2], P[1], P[0], bor.lerp(herbe, 0.55))
 	# le trait du bord, en pointilles
@@ -178,7 +178,7 @@ func _dessiner(q: Dictionary) -> void:
 	var F := PackedVector3Array()
 	for i in 48:
 		var a := i * TAU / 48; var b := (i + 1) * TAU / 48
-		for z in [[RI, 0.02, RE, 0.0], [RE, 0.0, RE + 1.6, -0.35], [RI - 1.3, 0.10, RI, 0.02]]:
+		for z in [[RI, 0.02, RE, 0.0], [RE, 0.0, RE + 2.1, -0.35], [RI - 1.3, 0.10, RI, 0.02]]:
 			var A := _pt(q, a, z[0], z[1]); var B := _pt(q, b, z[0], z[1]); var C := _pt(q, b, z[2], z[3]); var D := _pt(q, a, z[2], z[3])
 			F.append_array(PackedVector3Array([A, B, C, A, C, D]))
 	var co_ := StaticBody3D.new(); var s := CollisionShape3D.new(); var g := ConcavePolygonShape3D.new()
