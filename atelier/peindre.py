@@ -1,12 +1,17 @@
 # La France vue de haut, peinte une fois pour toutes : champs, maisons et routes, a 8 m par point.
-# peindre.py source couleur.bin sortie.jpg
-import numpy as np,cv2,sys
+# peindre.py source dossier-de-loin sortie.jpg
+import numpy as np,cv2,sys,zlib
 S,C,O=sys.argv[1:4]
 W,H,K=8192,6144,4.0      # dessinee deux fois plus fin, puis reduite
-c=np.fromfile(C,'u1').reshape(881,1281,4)[:,:,:3]
-# un point de couleur tous les 25 m
-M=np.float32([[25/K,0,0],[0,25/K,0]])
-im=cv2.warpAffine(c,M,(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+# le fond vient des morceaux du niveau 3 : la couleur est la meme des deux cotes de la frontiere
+ix=np.fromfile(C+'/loin.bin','<i4').reshape(-1,15);F=open(C+'/loin.mp4','rb')
+im=np.zeros((H,W,3),'u1');n=int(2048/K);d=np.float32([[127/n,0,63.5/n],[0,127/n,63.5/n]])
+for t in ix:
+    if t[0]!=3:continue
+    F.seek(np.uint32(t[5]));b=zlib.decompress(F.read(int(t[6])));q=np.frombuffer(b[-49152:],'u1').reshape(128,128,3)
+    x,y=int(t[1])*n,int(t[2])*n
+    if x>=W or y>=H:continue
+    im[y:y+n,x:x+n]=cv2.warpAffine(q,d,(n,n),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE)
 h=np.fromfile(S+'/maisons.bin','<f4').reshape(-1,20)
 co,si=np.cos(h[:,3]),np.sin(h[:,3]);a=np.maximum(h[:,6]*.5,4.0);b=np.maximum(h[:,7]*.5,4.0)
 P=np.empty((len(h),4,2))
