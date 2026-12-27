@@ -1218,6 +1218,15 @@ func _ready() -> void:
 	await photo("08-grandes")
 	jeu.partie.poser_reglage("cmd", 1.0)
 	jeu.partie.poser_reglage("voile", 1.0)
+	var p0: Transform3D = jeu.auto.global_transform
+	for i in 6:
+		jeu.auto.relancer(p0.basis.z * 44.0)
+		await get_tree().physics_frame
+		await get_tree().process_frame
+	await photo("08-vitesse")
+	jeu.auto.global_transform = p0
+	jeu.auto.relancer(Vector3.ZERO)
+	for i in 20: await get_tree().physics_frame
 	jeu.partie.poser_reglage("main", "d")
 	for i in 12: await get_tree().process_frame
 	# meme taille que l'ecran du Xiaomi 15 : on mesure vraiment ce que le joueur verra
