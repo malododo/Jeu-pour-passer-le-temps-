@@ -332,7 +332,7 @@ func reprendre() -> void:
 	if int(pa.g.get("rues", 40704)) != base:
 		for a in pa.g.arrets:
 			if a.has("m") or a.has("gare"): continue
-			var q: Dictionary = li.re.accrocher(a.x, a.z, 25.0)
+			var q: Dictionary = li.re.accrocher(a.x, a.z, 25.0 if int(pa.g.rues) >= 0 else 90.0)
 			if q.size(): a.e = q.e; a.s = q.s
 	pa.g.rues = base
 

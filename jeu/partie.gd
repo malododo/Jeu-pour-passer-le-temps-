@@ -1,4 +1,5 @@
 extends Node
+const Carte := preload("res://carte.gd")
 ## La partie en cours : compagnie, argent, calendrier, niveaux, notifications, sauvegarde.
 signal change            # argent, date, notifications : la barre se met a jour
 signal nouveau_mois
@@ -47,7 +48,7 @@ var der_sauve := -1
 var retenue := false       # une fenetre est ouverte : le temps attend
 
 func vide() -> Dictionary:
-	return {"version": 2, "nom": "Compagnie", "comp": "plm", "couleur": "#2f5a3a", "mode": "histoire", "diff": 1, "argent": 120000.0, "emprunt": 0.0, "mois": 0, "frac": 0.0, "xp": 0.0, "niveau": 1, "voyageurs": 0, "chapitre": 0, "objectifs": {}, "an": {"plus": {}, "moins": {}}, "an_avant": {"plus": {}, "moins": {}}, "hist": [], "notifs": [], "lignes": [], "vehicules": [], "arrets": [], "gares": [], "voies": [], "renouveler": false, "camera": [], "suivant": 1}
+	return {"carte": Carte.VERSION, "version": 2, "nom": "Compagnie", "comp": "plm", "couleur": "#2f5a3a", "mode": "histoire", "diff": 1, "argent": 120000.0, "emprunt": 0.0, "mois": 0, "frac": 0.0, "xp": 0.0, "niveau": 1, "voyageurs": 0, "chapitre": 0, "objectifs": {}, "an": {"plus": {}, "moins": {}}, "an_avant": {"plus": {}, "moins": {}}, "hist": [], "notifs": [], "lignes": [], "vehicules": [], "arrets": [], "gares": [], "voies": [], "renouveler": false, "camera": [], "suivant": 1}
 
 func nouvelle(o: Dictionary) -> void:
 	g = vide()
@@ -243,10 +244,35 @@ func reprendre(p := 0) -> bool:
 		l.id = int(l.id)
 		l.arrets = l.arrets.map(func(x): return int(x))
 	for v in g.vehicules: for k in ["id", "ligne", "k", "cur", "de", "an"]: v[k] = int(v[k])
+	if int(j.get("carte", 1)) < Carte.VERSION: agrandir(g)
 	en_jeu = true
 	vitesse = 1
 	change.emit()
 	return true
+
+## la carte a grandi : gares, arrets, voies et routes glissent avec leur ville, les voies s'allongent entre elles
+func agrandir(o: Dictionary) -> void:
+	_glisser(o)
+	for v in o.get("voies", []):
+		var l := 0.0; var p: Array = v.pts
+		for i in range(3, p.size() - 2, 3): l += Vector2(p[i] - p[i - 3], p[i + 2] - p[i - 1]).length()
+		v.long = snappedf(l, 1.0)
+	o.rues = -1        # chaque arret retrouve sa rue a l'ouverture
+	o.carte = Carte.VERSION
+func _glisser(o) -> void:
+	if o is Array:
+		for q in o: if q is Array or q is Dictionary: _glisser(q)
+		return
+	for k in o:
+		var q = o[k]
+		if k in ["pts", "p"] and q is Array and q.size() >= 3 and q.size() % 3 == 0 and (q[0] is float or q[0] is int):
+			for i in range(0, q.size(), 3):
+				var n := Carte.glisse(q[i], q[i + 2]); q[i] = snappedf(n.x, 0.05); q[i + 2] = snappedf(n.y, 0.05)
+		elif k == "rase" and q is Array:
+			for r in q: var n := Carte.glisse(r[0], r[1]); r[0] = snappedf(n.x, 0.01); r[1] = snappedf(n.y, 0.01)
+		elif q is Array or q is Dictionary: _glisser(q)
+	if o.has("x") and o.has("z") and (o.x is float or o.x is int):
+		var n := Carte.glisse(o.x, o.z); o.x = snappedf(n.x, 0.01); o.z = snappedf(n.y, 0.01)
 
 func quitter() -> void:
 	sauver()
