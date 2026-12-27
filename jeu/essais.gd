@@ -2446,6 +2446,11 @@ func _libre() -> void:
 	pa.effacer(4)
 	for i in 6: await get_tree().process_frame
 	await photo("ui-accueil6")
+	jeu.panneaux.quelle_partie()
+	for i in 40: await get_tree().process_frame
+	await photo("ui-quelle")
+	jeu.cadre.fermer()
+	for i in 20: await get_tree().process_frame
 	A.ans = 1935
 	A.ouvrir()
 	for i in 6: await get_tree().process_frame

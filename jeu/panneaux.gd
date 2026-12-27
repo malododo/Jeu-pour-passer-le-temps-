@@ -1308,6 +1308,19 @@ func _dessiner_carte(c: Control, w: float, h: float) -> void:
 
 ## --- depart d'une partie ---
 var choix := {"comp": "plm", "mode": "histoire", "diff": 1, "nom": "Paris-Lyon-Méditerranée", "k": 2}
+## toutes les facons de commencer, au meme endroit
+func quelle_partie() -> void:
+	var T := []
+	for q in [["boutiques", "Ma compagnie", "De 1900 à 2000, avec ou sans histoire", nouvelle], ["nice", "Monde libre", "Argent illimité, l’année de ton choix", jeu.admin.ouvrir], ["tunnels", "Scénarios", "Des défis courts, et celui du jour", scenarios]]:
+		var b := P.nu(q[3], P.boite(Color("f2ecdc"), 14, P.F, 1), P.boite(Color("fbeecb"), 14, P.G, 2))
+		var t := P.texte(q[1], 15, 1)
+		var d := P.texte(q[2], 12, 0, P.S, true)
+		d.custom_minimum_size.y = 34
+		P.garnir(b, P.colonne([P.photo(load("res://images/neuf/%s.jpg" % q[0]), 0, 104, [13.0, 13.0, 4.0, 4.0]), t, d], 6), [4, 4, 4, 8])
+		b.custom_minimum_size.y = 186
+		T.append(b)
+	cadre.montrer("quelle", "Nouvelle partie", "Comment veux-tu jouer ?", [P.grille(3, T, 9)], {"grand": [560.0, 262.0]})
+
 const TEINTES := ["#e0552b", "#2f6fb5", "#2f8a4a", "#c9a227", "#7a2a50", "#16a2a2", "#8a1c2b", "#2b2b2b"]
 func nouvelle() -> void:
 	var cs := []
@@ -1332,7 +1345,7 @@ func nouvelle() -> void:
 	var nom := _champ(choix.nom)
 	nom.text_changed.connect(func(t): choix.nom = t)
 	var L := [P.titre("Ta compagnie en 1900"), P.grille(6, cs, 5), P.note("%s. %s." % [co.l, co.a]),
-		P.rangee([P.large(P.colonne([P.titre("Mode de jeu"), P.choix([["histoire", "Histoire"], ["libre", "Libre"], ["detente", "Détente"]], choix.mode, func(v): choix.mode = v; nouvelle(), true), P.titre("Nom de ta compagnie"), nom], 6)), P.large(P.colonne([P.titre("Difficulté"), P.choix([[0, "Facile"], [1, "Normal"], [2, "Difficile"]], choix.diff, func(v): choix.diff = v; nouvelle(), true), P.titre("Couleur"), P.palette(TEINTES, TEINTES[choix.k], func(k): choix.k = TEINTES.find(k); nouvelle(), 25.0)], 6))], 24),
+		P.rangee([P.large(P.colonne([P.titre("Mode de jeu"), P.choix([["histoire", "Histoire"], ["libre", "Sans histoire"], ["detente", "Détente"]], choix.mode, func(v): choix.mode = v; nouvelle(), true), P.titre("Nom de ta compagnie"), nom], 6)), P.large(P.colonne([P.titre("Difficulté"), P.choix([[0, "Facile"], [1, "Normal"], [2, "Difficile"]], choix.diff, func(v): choix.diff = v; nouvelle(), true), P.titre("Couleur"), P.palette(TEINTES, TEINTES[choix.k], func(k): choix.k = TEINTES.find(k); nouvelle(), 25.0)], 6))], 24),
 		P.rangee([P.bouton("Retour", cadre.fermer, 2), P.bouton("Commencer", func():
 			var n: String = choix.nom.strip_edges()
 			var pl: int = place_v if place_v else jeu.partie.place_libre()
@@ -1345,7 +1358,7 @@ func nouvelle() -> void:
 			jeu.partie.place = pl
 			cadre.fermer()
 			jeu.commencer({"comp": choix.comp, "nom": n if n else co.l, "couleur": TEINTES[choix.k], "mode": choix.mode, "diff": choix.diff}))])]
-	cadre.montrer("nouvelle", "Nouvelle partie", "", L, {"grand": [560.0, 352.0], "ecart": 8})
+	cadre.montrer("nouvelle", "Ma compagnie", "", L, {"grand": [560.0, 352.0], "ecart": 8})
 
 func scenarios() -> void:
 	var his: Node = jeu.li.his
