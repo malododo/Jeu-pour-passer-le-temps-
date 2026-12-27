@@ -1409,6 +1409,7 @@ func _ready() -> void:
 			"retoursf8": await _funis8()
 			"retoursc8": await _cabines8()
 			"retoursp9": await _ponts9()
+			"retoursa9": await _autoroutes9()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2857,6 +2858,46 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	jeu.set_process(true)
 
 ## V8 : une entree par voie, croisements, passages a niveau, trains qui ne se touchent pas
+## les autoroutes : le trace, ecrit dans le journal pour etre range dans donnees/autoroutes.json, puis des photos
+func _autoroutes9() -> void:
+	jeu.continuer(4)
+	var li: Node3D = jeu.li; var A: Node3D = li.aut
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(1996)
+	var J := []
+	for i in A.PLAN.size():
+		var t0 := Time.get_ticks_msec()
+		var q: Dictionary = A.calculer(i)
+		print("AUTOROUTE ", A.PLAN[i], " ", q.get("pourquoi", "points %d murs %d rayon %d" % [q.p.size() / 3 if q.has("p") else 0, q.get("mur", 0), q.get("r", 0)]), " en ", Time.get_ticks_msec() - t0, " ms")
+		if q.has("p"): J.append(q)
+		await get_tree().process_frame
+	var f := FileAccess.open("/tmp/photos/autoroutes.json", FileAccess.WRITE); f.store_string(JSON.stringify(J)); f.close()
+	A.L.clear()
+	for q in J:
+		var p := PackedVector3Array()
+		for i in range(0, q.p.size(), 3): p.append(Vector3(q.p[i], q.p[i + 1], q.p[i + 2]) * 0.1)
+		A.L.append({"n": q.n, "de": q.de, "a": q.a, "an": int(q.an), "p": p, "cu": A.Rail._cumul(p), "o": [], "vu": false})
+	A.pret = true
+	for i in 1200:
+		await get_tree().process_frame
+		if A.L.all(func(q): return q.vu): break
+	jeu.partie.vitesse = 1
+	var n := 0
+	for k in [0, 3, 7, 10, 14, 17]:
+		if k >= A.L.size(): continue
+		var p: PackedVector3Array = A.L[k].p
+		var hi := 0; var lo := 0
+		for i in range(6, p.size() - 6):
+			if p[i].y - li.rail.haut(p[i].x, p[i].z) > p[hi].y - li.rail.haut(p[hi].x, p[hi].z): hi = i
+			if p[i].y - li.rail.haut(p[i].x, p[i].z) < p[lo].y - li.rail.haut(p[lo].x, p[lo].z): lo = i
+		for z in [p.size() / 3, clampi(hi, 6, p.size() - 7), clampi(lo, 6, p.size() - 7)]:
+			var d := (p[z + 1] - p[z - 1]).normalized(); var c := Vector3(-d.z, 0, d.x)
+			var o: Vector3 = p[z] + c * 34.0 - d * 42.0
+			o.y = maxf(p[z].y + 16.0, li.rail.haut(o.x, o.z) + 6.0)
+			await _cadrer("a9-%02d" % n, o, p[z] + d * 12.0, 50); n += 1
+	print("AUTOROUTES ", A.L.size(), " autos ", A.autos.size())
+
 ## les ponts des routes de la V9 : les plus longs, les plus hauts, puis au hasard
 func _ponts9() -> void:
 	jeu.continuer(4)
