@@ -2887,6 +2887,7 @@ func _ronds9() -> void:
 		var c: Vector3 = q.c; var a: float = q.b[0][0] + 0.5
 		await _cadrer("t9-%d" % n, c + Vector3(cos(a) * 30.0, 17.0, sin(a) * 30.0), c + Vector3(0, 0.5, 0), 90)
 		# les autos : aucune sur l'ilot, et toutes dans le bon sens
+		await photo("t9-%d-route" % n)
 		var ilot := 0; var tour := 0; var envers := 0
 		for i in 700:
 			await get_tree().process_frame

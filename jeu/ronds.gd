@@ -29,19 +29,19 @@ func _choisir() -> void:
 		var mi := 9; var ok := true
 		for b in B:
 			mi = mini(mi, re.rang(b[0]))
-			if re.longueur(b[0]) < 45.0 or re.rues[b[0] * 8 + 4] & 256: ok = false; break
-		if not ok or mi > 2: continue
+			if re.longueur(b[0]) < 36.0 or re.rues[b[0] * 8 + 4] & 256: ok = false; break
+		if not ok or mi > 3 or mi == 3 and absi(hash([i, 5])) % 3: continue
 		var c: Vector3 = re.noeuds[i]
 		if c.y < 1.0: continue
 		var A := []
 		for b in B:
 			var p: Dictionary = re.place(b[0], RE + 3.0 if b[1] == 0 else re.longueur(b[0]) - RE - 3.0)
 			var r := Vector2(p.p.x - c.x, p.p.z - c.z)
-			if r.length() < RE or absf(p.p.y - c.y) > 0.75: ok = false; break
+			if r.length() < RE or absf(p.p.y - c.y) > 1.1: ok = false; break
 			A.append([r.angle(), re.largeur(b[0]), p.p.y])
 		if not ok: continue
 		A.sort_custom(func(x, y): return x[0] < y[0])
-		for k in A.size(): if fposmod(A[(k + 1) % A.size()][0] - A[k][0], TAU) < 0.78: ok = false
+		for k in A.size(): if fposmod(A[(k + 1) % A.size()][0] - A[k][0], TAU) < 0.66: ok = false
 		if ok: C.append([mi * 10 - B.size() + float(absi(hash(i)) % 100) * 0.12, c, A, i])
 	C.sort_custom(func(x, y): return x[0] < y[0])
 	var G := {}
@@ -55,7 +55,7 @@ func _choisir() -> void:
 		for k in 16:
 			var u := Vector2.from_angle(k * TAU / 16.0) * (RE + 1.5)
 			var h: float = li.rail.haut(c.x + u.x, c.z + u.y)
-			if absf(h - c.y) > 0.9 or h < 0.6 or li.rail.drap(c.x + u.x, c.z + u.y) & 1 or jeu.monde.maison_en(c.x + u.x, c.z + u.y, 1.5).size(): ok = false; break
+			if absf(h - c.y) > 1.5 or h < 0.6 or li.rail.drap(c.x + u.x, c.z + u.y) & 1 or jeu.monde.maison_en(c.x + u.x, c.z + u.y, 1.5).size(): ok = false; break
 		if not ok or jeu.monde.maison_en(c.x, c.z, 9.0).size(): continue
 		if not G.has(g): G[g] = []
 		G[g].append(c)
@@ -130,7 +130,7 @@ func _pt(q: Dictionary, a: float, r: float, dy := 0.0) -> Vector3: return Vector
 func _anneau(m, q: Dictionary, r0: float, y0: float, r1: float, y1: float, k: Color, n := 48) -> void:
 	for i in n:
 		var a := i * TAU / n; var b := (i + 1) * TAU / n
-		m.quad(_pt(q, a, r0, y0), _pt(q, b, r0, y0), _pt(q, b, r1, y1), _pt(q, a, r1, y1), k)
+		m.quad(_pt(q, a, r1, y1), _pt(q, b, r1, y1), _pt(q, b, r0, y0), _pt(q, a, r0, y0), k)
 func _dessiner(q: Dictionary) -> void:
 	q.vu = true
 	var c: Vector3 = q.c
@@ -145,12 +145,12 @@ func _dessiner(q: Dictionary) -> void:
 		var a := i * TAU / 48; var b := (i + 1) * TAU / 48
 		var P := [_pt(q, a, RE), _pt(q, b, RE), _pt(q, b, RE + 1.6), _pt(q, a, RE + 1.6)]
 		P[2].y -= 0.35; P[3].y -= 0.35
-		m.quad(P[0], P[1], P[2], P[3], bor.lerp(herbe, 0.55))
+		m.quad(P[3], P[2], P[1], P[0], bor.lerp(herbe, 0.55))
 	# le trait du bord, en pointilles
 	for i in 40:
 		if i % 2: continue
 		var a := i * TAU / 40; var b := a + TAU / 62.0
-		f.m.quad(_pt(q, a, RE - 0.55, 0.03), _pt(q, b, RE - 0.55, 0.03), _pt(q, b, RE - 0.38, 0.03), _pt(q, a, RE - 0.38, 0.03), blanc)
+		f.m.quad(_pt(q, a, RE - 0.38, 0.03), _pt(q, b, RE - 0.38, 0.03), _pt(q, b, RE - 0.55, 0.03), _pt(q, a, RE - 0.55, 0.03), blanc)
 	# la couronne pavee, la bordure ronde, puis la butte d'herbe
 	_anneau(m, q, RI - 1.3, 0.10, RI, 0.02, pave)
 	for z in [[RI - 1.3, 0.10, RI - 1.36, 0.30], [RI - 1.36, 0.30, RI - 1.52, 0.38], [RI - 1.52, 0.38, RI - 1.70, 0.34]]: _anneau(m, q, z[2], z[3], z[0], z[1], bor)
