@@ -616,6 +616,7 @@ func _maj_arrets() -> void:
 
 ## une partie vient d'etre chargee ou commencee
 func reprendre() -> void:
+	partis.clear()
 	while not re.pret or not rail.pret: OS.delay_msec(5)
 	vie.garnir()
 	riv.garnir()
@@ -690,7 +691,7 @@ func _depart(v: Dictionary, w: Dictionary) -> void:
 		var ou := "%d:%d" % [int(l.id), int(v.cur)]
 		var h: float = (pa.g.mois + pa.g.frac) * pa.DUREE_MOIS
 		var der: float = h - float(partis.get(ou, -1e9))
-		if not w.get("regle", false) and vehicules_de(l.id).size() > 1 and der >= 0.0:
+		if not w.get("regle", false) and vehicules_de(l.id).size() > 1 and der > -400.0:
 			var ecart: float = minf(90.0, rythme(l).att * 60.0) * 0.85 - der
 			if ecart > 0.5:
 				w.regle = true
