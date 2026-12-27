@@ -74,15 +74,8 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_add("nuit", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
-	# villes refaites a neuf : leur ancien decor disparait dans ces contours
-	if FileAccess.file_exists("res://donnees/refaits.bin"):
-		var fr := FileAccess.get_file_as_bytes("res://donnees/refaits.bin").to_float32_array()
-		var q := 0
-		while q < fr.size():
-			var c := PackedVector2Array()
-			for i in int(fr[q]): c.append(Vector2(fr[q + 1 + i * 2], fr[q + 2 + i * 2]))
-			refaits.append(c)
-			q += 1 + int(fr[q]) * 2
+	# villes refaites a neuf : la ou elles ont bati, l'ancien decor disparait
+	if FileAccess.file_exists("res://donnees/occupe.bin"): cases_prises = FileAccess.get_file_as_bytes("res://donnees/occupe.bin").decompress(8192 * 6144 / 8, FileAccess.COMPRESSION_DEFLATE)
 	mat_sol = _mat("res://sol.gdshader")
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
@@ -675,6 +668,7 @@ func _lire_deco(k: int, n: int) -> void:
 	var bo := AABB(Vector3(-60, t[5] - 1, -60), Vector3(376, t[6] - t[5] + 2, 376))
 	var s = null
 	var te := _pres_terrain(k)
+	var pr := _tuile_prise(k)
 	var tx := ((k / 1000) % 1000) * 256.0; var tz := (k % 1000) * 256.0
 	if n >= 4:
 		# autos et bus du decor faits de petits objets : pas avant 1955 (liste calculee par atelier/autos_objets.py)
@@ -687,9 +681,9 @@ func _lire_deco(k: int, n: int) -> void:
 				der = ao[q] + ao[q + 1]
 			o.append_array(b.slice(der * 20))
 			b = o
-		if te.size():
+		if te.size() or pr:
 			var o := PackedByteArray()
-			for p in range(0, b.size(), 20): if not _dedans(te, b.decode_float(p + 4) + tx, b.decode_float(p + 12) + tz): o.append_array(b.slice(p, p + 20))
+			for p in range(0, b.size(), 20): if not _hors(te, pr, b.decode_float(p + 4) + tx, b.decode_float(p + 12) + tz): o.append_array(b.slice(p, p + 20))
 			b = o
 		if degage.size():
 			var o := PackedByteArray()
@@ -714,7 +708,7 @@ func _lire_deco(k: int, n: int) -> void:
 			s.index_data = o
 			s.index_count = o.size() / (g / 3)
 			ni = s.index_count
-		if te.size():
+		if te.size() or pr:
 			var ib: PackedByteArray = s.index_data
 			var o := PackedByteArray()
 			var g := 2 if nv <= 65536 else 4
@@ -723,7 +717,7 @@ func _lire_deco(k: int, n: int) -> void:
 				var i0 := ib.decode_u16(p) if g == 2 else ib.decode_u32(p)
 				var i1 := ib.decode_u16(p + g) if g == 2 else ib.decode_u32(p + g)
 				var i2 := ib.decode_u16(p + 2 * g) if g == 2 else ib.decode_u32(p + 2 * g)
-				hors = not _dedans(te, (b.decode_float(i0 * 12) + b.decode_float(i1 * 12) + b.decode_float(i2 * 12)) / 3.0 + tx, (b.decode_float(i0 * 12 + 8) + b.decode_float(i1 * 12 + 8) + b.decode_float(i2 * 12 + 8)) / 3.0 + tz)
+				hors = not _hors(te, pr, (b.decode_float(i0 * 12) + b.decode_float(i1 * 12) + b.decode_float(i2 * 12)) / 3.0 + tx, (b.decode_float(i0 * 12 + 8) + b.decode_float(i1 * 12 + 8) + b.decode_float(i2 * 12 + 8)) / 3.0 + tz)
 				if hors: o.append_array(ib.slice(p, p + 3 * g))
 			if o.is_empty(): o = ib.slice(0, 3 * g)
 			s.index_data = o
@@ -738,9 +732,9 @@ func _lire_deco(k: int, n: int) -> void:
 			if degage.size():
 				fl = _sans_arbres(fl, k)
 				c = fl.size() / 16
-			if te.size():
+			if te.size() or pr:
 				var o := PackedFloat32Array()
-				for i in range(0, fl.size(), 16): if not _dedans(te, fl[i + 3] + tx, fl[i + 11] + tz): o.append_array(fl.slice(i, i + 16))
+				for i in range(0, fl.size(), 16): if not _hors(te, pr, fl[i + 3] + tx, fl[i + 11] + tz): o.append_array(fl.slice(i, i + 16))
 				fl = o
 				c = fl.size() / 16
 			if GAREES.has(b.decode_s32(p)):
@@ -761,24 +755,27 @@ var autos_obj := {}       # tuile -> [objets en tout, plages, premier, nombre, .
 var avant55 := false
 var figes := {}           # tuile et finesse -> [premier triangle, nombre, ...]
 var terrains := []          # [x, z, cos, sin] de chaque industrie
-var refaits: Array[PackedVector2Array] = []
+## une case de 4 m deja prise par la ville refaite : l'ancien decor n'y revient pas
+var cases_prises := PackedByteArray()
+func _pris(x: float, z: float) -> bool:
+	var i := int(z / 4.0) * 8192 + int(x / 4.0)
+	return i >= 0 and i >> 3 < cases_prises.size() and (cases_prises[i >> 3] >> (i & 7)) & 1 == 1
+## la tuile de 256 m touche-t-elle une ville refaite ?
+func _tuile_prise(k: int) -> bool:
+	if cases_prises.is_empty(): return false
+	var o := (k % 1000) * 64 * 1024 + ((k / 1000) % 1000) * 8
+	for j in 64:
+		if cases_prises.decode_u64(o + j * 1024) != 0: return true
+	return false
 func liberer_terrains(L: Array) -> void:
 	for d in L: terrains.append([float(d.x), float(d.z), cos(float(d.ry)), sin(float(d.ry))])
 	for c in monu: monu[c] = monu[c].filter(func(m): return not _dedans(terrains, m.t.origin.x, m.t.origin.z, 8.0))
 func _pres_terrain(k: int) -> Array:
 	var x := ((k / 1000) % 1000) * 256.0 + 128.0; var z := (k % 1000) * 256.0 + 128.0
-	var L := terrains.filter(func(t): return absf(t[0] - x) < 215.0 and absf(t[1] - z) < 215.0)
-	var bo := Rect2(x - 190, z - 190, 380, 380)
-	for c in refaits:
-		var r := Rect2(c[0], Vector2.ZERO)
-		for p in c: r = r.expand(p)
-		if r.intersects(bo): L.append(c)
-	return L
+	return terrains.filter(func(t): return absf(t[0] - x) < 215.0 and absf(t[1] - z) < 215.0)
+func _hors(T: Array, pr: bool, x: float, z: float) -> bool: return pr and _pris(x, z) or T.size() > 0 and _dedans(T, x, z)
 func _dedans(T: Array, x: float, z: float, m := 1.5) -> bool:
 	for t in T:
-		if t is PackedVector2Array:
-			if Geometry2D.is_point_in_polygon(Vector2(x, z), t): return true
-			continue
 		var dx: float = x - t[0]; var dz: float = z - t[1]
 		if absf(dx * t[2] - dz * t[3]) < 55.0 + m and absf(dx * t[3] + dz * t[2]) < 47.0 + m: return true
 	return false

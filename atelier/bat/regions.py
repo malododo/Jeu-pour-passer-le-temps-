@@ -3,7 +3,7 @@ import numpy as np,sys
 sys.path.insert(0,__file__.rsplit('/',1)[0]);from pieces import *;import nice as ni,mobilier as mo
 from boutiques import devanture
 MUR=(1,1,1,1);H=lambda s:hexa(s)+(0,);sb=lambda c,k:tuple(min(1,v*k) for v in c[:3])+(0,)
-BO1=H('#6b452c');BO2=H('#8a5a38');BO3=H('#4f3527');PI1=H('#ece0c4');PI2=H('#d8cbb0');BRI=H('#b8583f');MEU=H('#c99b62');GRA=H('#b9b2a6')
+BO1=H('#6b452c');BO2=H('#8a5a38');BO3=H('#4f3527');PI1=H('#ece0c4');PI2=H('#d8cbb0');BRI=H('#bf6e55');MEU=H('#c99b62');GRA=H('#b9b2a6')
 ARD=[H('#5b6a7a'),H('#66717c'),H('#4f5e6e')];PLA=[H('#9c5a3f'),H('#a9654a'),H('#8b4d39'),H('#b06f4c')];CHA=[H('#b89a62'),H('#a98b57')];LAU=[H('#8d8a82'),H('#7b7a76'),H('#9a8f7e')];BAR=[H('#8a6a4c'),H('#77593f')];ZIN=[H('#8c98a4'),H('#7f8c9a')]
 VO={'nor':['#3f6e8c','#7a2f2c','#5c7f63','#e8e2d2','#4a5a6a'],'cha':['#6b7f8f','#8a3b34','#5f8468','#d9d2c0','#9a6b45'],'idf':['#e9e4d6','#7f97a3','#5f7f72','#9a5a44','#c9c0ae'],'cen':['#e9e4d6','#8fa5ae','#6f8a96','#a8b5a0'],'rho':['#6a8f86','#8a5a3a','#5d7f9a','#a64f3c','#c8b48e'],'alp':['#7a4a2c','#4f7a4f','#a83f32','#3f6a86'],'pro':['#7f9bc0','#8aa06a','#5f9ea0','#b7a3c8','#6f8fae'],'azu':['#3f7050','#5a8f94','#4f6f86']}
 # region : (murs possibles et leur part), couverture, pente, debord, couleurs de murs
@@ -108,7 +108,7 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
         for F,L,X in((av,w,xs),(ar,w,[]))+(((cd,l,[]),(cg,l,[])) if niv<1 else ()):
             for e in range(1 if sc>1 else 0,ne):colombage(F,L-2*r*.55,e*he+(.72 if e==0 else .0),(e+1)*he,list(X),lf,rng,bois,niv+(0 if F is av else 1))
     elif niv<1 and mat in('brique','pierre','meuliere','galets'):
-        pal={'brique':[H('#a24a34'),H('#c96a4e'),H('#9b4632')],'pierre':[H('#d9c9a4'),H('#e8dcc0'),H('#c9b892'),H('#f1e6cc')],'meuliere':[H('#b8854c'),H('#d8ae74'),H('#a87440'),H('#e0bd88')],'galets':[H('#c9c2b4'),H('#a9a498'),H('#d9d0be')]}[mat]
+        pal={'brique':[H('#a85a44'),H('#d08468'),H('#a35540')],'pierre':[H('#d9c9a4'),H('#e8dcc0'),H('#c9b892'),H('#f1e6cc')],'meuliere':[H('#b8854c'),H('#d8ae74'),H('#a87440'),H('#e0bd88')],'galets':[H('#c9c2b4'),H('#a9a498'),H('#d9d0be')]}[mat]
         for F,L in((av,w),(cd,l),(cg,l)):
             for e in range(ne):pierres(F,L,e*he+(.7 if e==0 else 0),(e+1)*he,int(L*(1.5 if mat!='brique' else 1.1)),rng,pal,list(xs) if F is av else list((np.arange(max(1,int(l/3.6)))+.5)*l/max(1,int(l/3.6))-b),lf,mat=='galets')
     if mat in('brique','tuffeau','pierre','meuliere') and niv<1:chaine(m,a,b,.7,h-.3,PI1 if mat!='meuliere' else BRI,niv,.42,tr/2-lf*1.0-.06-r)
@@ -202,7 +202,7 @@ def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
         ni.OPT.update(comble=True,nu=reg=='idf' or k<.3);q=ni.batir('belle',w,l,h,gr,niv,False,coin,com);ni.OPT.clear();return q
     if reg in('rho','pro') and w>8.5 and k<.7:return ni.batir('turin' if k<.35 else 'belle',w,l,h,gr,niv,False,coin,com)
     if k>.93:return ni.batir('deco',w,l,h,gr,niv,False,coin,com)
-    return maison(reg,w,l,h,gr,niv,com,{'nor':'brique','cha':'pierre','idf':'crepi','cen':'tuffeau','alp':'pierre'}.get(reg,'crepi') if k>.4 else None,coin)
+    return maison(reg,w,l,h,gr,niv,com,{'nor':['brique','colombage','pierre','pierre'][gr%4],'cha':'pierre','idf':'crepi','cen':'tuffeau','alp':'pierre'}.get(reg,'crepi') if k>.4 else None,coin)
 if __name__=='__main__':
     sys.path.insert(0,'/tmp');import r3,cv2;from PIL import Image,ImageDraw,ImageFont
     f=ImageFont.truetype(__file__.rsplit('/',3)[0]+'/jeu/polices/fira700.woff',20);NO={'nor':'Normandie','cha':'Champagne et Bourgogne','idf':'Île-de-France','cen':'Val de Loire','rho':'Vallée du Rhône','alp':'Alpes','pro':'Provence'};G=[]
