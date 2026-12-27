@@ -470,7 +470,7 @@ func _cam_auto(dt: float) -> void:
 	if soleil.directional_shadow_mode != DirectionalLight3D.SHADOW_ORTHOGONAL: soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	cam.near = 0.12
 	env.fog_density = 0.00022
-	cam.fov = lerpf(cam.fov, 58.0 + clampf(v / 45.0, 0.0, 1.0) * 14.0, 1.0 - exp(-3.0 * dt))
+	cam.fov = lerpf(cam.fov, 58.0 + clampf(v / 45.0, 0.0, 1.0) * 14.0 - (hab.zoom if vue_int and hab and is_instance_valid(hab) else 0.0), 1.0 - exp((-9.0 if vue_int else -3.0) * dt))
 	if vue_int:
 		if hab == null or not is_instance_valid(hab):
 			hab = Node3D.new()

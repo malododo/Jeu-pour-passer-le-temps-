@@ -1212,6 +1212,12 @@ func _ready() -> void:
 	jeu.partie.poser_reglage("main", "g")
 	for i in 12: await get_tree().process_frame
 	await photo("08-gaucher")
+	jeu.partie.poser_reglage("cmd", 1.2)
+	jeu.partie.poser_reglage("voile", 0.5)
+	for i in 60: await get_tree().process_frame
+	await photo("08-grandes")
+	jeu.partie.poser_reglage("cmd", 1.0)
+	jeu.partie.poser_reglage("voile", 1.0)
 	jeu.partie.poser_reglage("main", "d")
 	for i in 12: await get_tree().process_frame
 	# meme taille que l'ecran du Xiaomi 15 : on mesure vraiment ce que le joueur verra
