@@ -39,7 +39,10 @@ def pres_ville(q):
 iv,dv=pres_ville(p[:,1:3]);reg=np.array([{'mon':'azu'}.get(R_[i],R_[i]) for i in iv])
 # en montagne, au-dela des Alpes : la hauteur du lieu commande le chalet
 u=np.random.default_rng(1900).random((len(p),4));ib=np.argmin(np.abs(p[:,6:7]-LB),1);h=p[:,8].copy();h[h<5]=3.4;ih=np.argmin(np.abs(h[:,None]-LH),1)
-big=X[iv,2]>330;ih[big&(dv<.35)&(ih==2)&(u[:,0]<.45)]=3                       # le coeur des villes un peu plus haut
+# un vrai centre de grande ville : des immeubles, pas des maisonnettes. Plus la ville est grande, plus le coeur est haut et large ; les cours restent basses
+cour=np.zeros(len(p),bool);cour[len(p)-len(AJ):]=AJ[:,6]>.5
+rv=X[iv,2];big=rv>330;co_=np.where(rv>900,.74,np.where(rv>600,.6,np.where(big,.42,0.)));mi=np.where(rv>900,4,3)-(dv>co_*.62)-(p[:,6]<6.2)
+m=big&(dv<co_)&~cour&(ih<mi)&(u[:,0]<.93);ih[m]=mi[m]+((u[m,0]<.25)&(rv[m]>600)&(dv[m]<co_[m]*.5));print('coeurs de ville rehausses',int(m.sum()))
 com=np.where((ih>=2)&(ih<=5)&(dv<.62)&(u[:,1]<np.where(dv<.3,.72,.42)),1,0)
 cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist()));tot=int(os.environ.get('MODELES','3000'));po={k:n**.5 for k,n in cles.items()};s=sum(po.values());NB={k:int(np.clip(round(v/s*tot),1,16)) for k,v in po.items()}
 CO=['boulangerie']*3+['café']*4+['restaurant']*2+['épicerie']*2+['pharmacie','boucherie','librairie','coiffeur','tabac','quincaillerie','fleuriste','tailleur','droguerie','mode','chaussures','photographe','pâtisserie','primeur','bijoutier','chapelier','banque','hôtel','garage','fromager','brasserie']

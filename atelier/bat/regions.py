@@ -92,6 +92,7 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     FIN[0]=niv<1;rng=np.random.default_rng(gr);R=lambda *q:q[rng.integers(len(q))];S=ST[reg];k=list(S['m']);pr=np.array([S['m'][q] for q in k]);mat=mode or k[int(np.searchsorted(np.cumsum(pr)/pr.sum(),rng.random()))]
     ck,cs=S['c'][rng.integers(len(S['c']))]
     if ck=='chaume' and (h>6.4 or com or rng.random()<.35):ck,cs='plate',ARD
+    if h>10 and reg in('idf','nor','cha','cen') and rng.random()<(1 if reg=='idf' else .6):ck,cs='zinc',ZIN
     tc=R(*cs);ni.COUV['k']=ck;pe=S['p'][0]+(S['p'][1]-S['p'][0])*rng.random();o=S['o'];b0=l/2
     if h>11:pe*=.72
     if ck=='zinc':pe=min(pe,.42)
@@ -197,11 +198,12 @@ def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
     if h<11 and reg!='azu':return maison(reg,w,l,h,gr,niv,com,None,coin)
     if reg=='azu':
         st=('villa' if w>9.5 and h<8 and not com else 'cour' if h<8 and not com else 'vieux' if w<8.5 else 'turin' if k<.35 else 'belle' if k<.7 else 'deco' if k<.88 else 'moderne');return ni.batir(st,w,l,h,gr,niv,False,coin,com)
-    if h>19 and k<.5 or w>17:return ni.batir('moderne',w,l,h,gr,niv,False,coin,com)
-    if reg in('idf','cha','cen','nor','alp') and w>8.5 and k<.75:        # immeubles de pierre, comble de zinc ou d'ardoise, garde-corps
+    pa=reg=='idf'   # Paris et ses environs : pierre blonde et zinc, presque partout
+    if h>19 and k<(.06 if pa else .22 if reg not in('rho','pro') else .4) or w>17:return ni.batir('moderne',w,l,h,gr,niv,False,coin,com)
+    if reg in('idf','cha','cen','nor','alp') and w>(6.8 if pa else 7.7) and k<(.95 if pa else .8):        # immeubles de pierre, comble de zinc ou d'ardoise, garde-corps
         ni.OPT.update(comble=True,nu=reg=='idf' or k<.3);q=ni.batir('belle',w,l,h,gr,niv,False,coin,com);ni.OPT.clear();return q
     if reg in('rho','pro') and w>8.5 and k<.7:return ni.batir('turin' if k<.35 else 'belle',w,l,h,gr,niv,False,coin,com)
-    if k>.93:return ni.batir('deco',w,l,h,gr,niv,False,coin,com)
+    if k>(.97 if pa else .93):return ni.batir('deco',w,l,h,gr,niv,False,coin,com)
     return maison(reg,w,l,h,gr,niv,com,{'nor':['brique','colombage','pierre','pierre'][gr%4],'cha':'pierre','idf':'crepi','cen':'tuffeau','alp':'pierre'}.get(reg,'crepi') if k>.4 else None,coin)
 if __name__=='__main__':
     sys.path.insert(0,'/tmp');import r3,cv2;from PIL import Image,ImageDraw,ImageFont
