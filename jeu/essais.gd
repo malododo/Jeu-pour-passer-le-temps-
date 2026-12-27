@@ -613,7 +613,16 @@ func _vie() -> void:
 		if jeu.partie.retenue:
 			vus.append([jeu.partie.date(), jeu.panneaux.actuel, g_().chapitre])
 			var c3: bool = jeu.panneaux.actuel == "chapitre" and g_().chapitre == 3
-			if g_().chapitre == 5: await photo("ui-chapitre6")
+			if g_().chapitre == 5 and jeu.panneaux.actuel == "chapitre":
+				for k in 5: await get_tree().process_frame
+				await photo("ui-chapitre6")
+			if jeu.panneaux.actuel == "evenement":
+				var ev: Dictionary = jeu.li.chx.en_cours
+				if String(ev.id).begins_with("chap"):
+					for k in 5: await get_tree().process_frame
+					await photo("ui-" + ev.id)
+				var cx: int = String(ev.id).unicode_at(String(ev.id).length() - 1) % ev.c.size()
+				if not jeu.li.chx.repondre(ev, cx): jeu.li.chx.repondre(ev, ev.c.size() - 1)
 			jeu.cadre.fermer()
 			if c3:
 				jeu.panneaux.sncf()
@@ -621,6 +630,18 @@ func _vie() -> void:
 				await photo("ui-sncf")
 				jeu.cadre.fermer()
 				jeu.li.his.choisir("region")
+	print("CHAPITRES ", g_().get("cha"), " faits ", g_().objectifs)
+	print("PAGES ", g_().unes.filter(func(u): return u.k in ["Chapitre", "Chantier", "Affaires"]).map(func(u): return [u.t, u.x]))
+	jeu.li.car.numero = 0
+	for k in g_().unes.size(): if "page se tourne" in g_().unes[k].t: jeu.li.car.numero = k; break
+	jeu.panneaux.ouvrir("gazette")
+	for k in 5: await get_tree().process_frame
+	await photo("ui-page-chapitre")
+	jeu.cadre.fermer()
+	jeu.panneaux.ouvrir("histoire")
+	for k in 5: await get_tree().process_frame
+	await photo("ui-histoire-chapitre")
+	jeu.cadre.fermer()
 	print("SIECLE ", vus, " argent ", roundi(g_().argent), " sncf ", g_().get("sncf"), " rivales ", jeu.li.riv.d().liste.map(func(R): return R.nom))
 	for k in ["fin", "stats", "conc", "tro"]:
 		jeu.panneaux.onglet_co = k
