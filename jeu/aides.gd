@@ -253,6 +253,7 @@ func miroirs(hab: Node3D, ouverte: bool) -> void:
 		sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		sv.positional_shadow_atlas_size = 0
 		sv.msaa_3d = Viewport.MSAA_DISABLED
+		sv.mesh_lod_threshold = 5.0
 		sv.world_3d = jeu.get_world_3d()
 		var c := Camera3D.new()
 		c.fov = q[3]
