@@ -91,7 +91,7 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     """une maison ou un immeuble de la region ; h : hauteur de l'egout. rend le maillage ; TOIT garde la couverture pour la vue de loin"""
     FIN[0]=niv<1;rng=np.random.default_rng(gr);R=lambda *q:q[rng.integers(len(q))];S=ST[reg];k=list(S['m']);pr=np.array([S['m'][q] for q in k]);mat=mode or k[int(np.searchsorted(np.cumsum(pr)/pr.sum(),rng.random()))]
     ck,cs=S['c'][rng.integers(len(S['c']))]
-    if h>9.5 and ck=='chaume':ck,cs='plate',ARD
+    if ck=='chaume' and (h>6.4 or com or rng.random()<.35):ck,cs='plate',ARD
     tc=R(*cs);ni.COUV['k']=ck;pe=S['p'][0]+(S['p'][1]-S['p'][0])*rng.random();o=S['o'];b0=l/2
     if h>11:pe*=.72
     if ck=='zinc':pe=min(pe,.42)
@@ -100,6 +100,7 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     lf=R(.95,1.05,1.12);hf=min(he*.56,1.75);tr=R(2.35,2.55,2.75);nb=max(1,int(round(w/tr)));tr=w/nb;xs=(np.arange(nb)+.5)*tr-a;av=Face(m,(0,0,b),(1,0,0),(0,0,1));ar=Face(m,(0,0,-b),(-1,0,0),(0,0,-1));cd=Face(m,(a,0,0),(0,0,-1),(1,0,0));cg=Face(m,(-a,0,0),(0,0,1),(-1,0,0))
     r=.42 if mat in('colombage','chalet') else .5;sc=he*1.0 if mat=='colombage' and ne>1 and rng.random()<.55 else .7
     soc={'colombage':GRA if reg=='nor' else PI2,'chalet':H('#b7aa98'),'brique':sb(BRI,.86),'meuliere':sb(MEU,.86)}.get(mat,sb(PI2,.92));mu0={'brique':sb(BRI,R(.94,1.04,1.14)),'meuliere':sb(MEU,R(.98,1.08))}.get(mat,MUR);ni.murs(m,a,b,-.8,h,r,mu0,(he if mat=='chalet' and ne>1 else sc,soc))
+    TOIT['mu']=bois[:3] if mat=='chalet' and ne>1 else mu0[:3] if mu0 is not MUR else None
     pignon=mat=='chalet' or (mat in('brique','colombage') and w<8.5 and rng.random()<.45 and h<12.5 and not com)
     # --- matiere des murs
     xf=lambda e:xs
@@ -192,7 +193,7 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     ni.COUV['k']='canal';return m.fin()
 def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
     """le bon batiment selon la region et la taille"""
-    rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);ni.OPT.clear()
+    rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);ni.OPT.clear();TOIT['zz']=0;TOIT['mu']=None
     if h<11 and reg!='azu':return maison(reg,w,l,h,gr,niv,com,None,coin)
     if reg=='azu':
         st=('villa' if w>9.5 and h<8 and not com else 'cour' if h<8 and not com else 'vieux' if w<8.5 else 'turin' if k<.35 else 'belle' if k<.7 else 'deco' if k<.88 else 'moderne');return ni.batir(st,w,l,h,gr,niv,False,coin,com)

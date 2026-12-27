@@ -2147,6 +2147,24 @@ func _nice() -> void:
 		await photo(q[0])
 		print("NICE %s primitives %d" % [q[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		jeu.set_process(true)
+	# les autres regions
+	for q in ["Paris", "Rouen", "Dijon", "Tours", "Lyon", "Briançon", "Arles", "Honfleur", "Colmar", "Gordes", "Marseille"]:
+		for v in jeu.li.villes:
+			if v.nom != q: continue
+			await vue("v-" + q, v.x, v.z, 330.0 if v.Rs > 300 else 230.0, 0.5)
+			print("VILLE %s primitives %d" % [q, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+			# une rue : la plus proche du centre
+			var s: Dictionary = jeu.li.re.accrocher(v.x + v.Rs * 0.2, v.z, 120.0)
+			if s.is_empty(): continue
+			await vue("x", s.x, s.z, 60.0, 0.0)
+			for i in 40: await get_tree().process_frame
+			jeu.set_process(false)
+			var h0: float = maxf(0.0, jeu.hauteur(s.x, s.z))
+			jeu.cam.position = Vector3(s.x, h0 + 5.0, s.z)
+			jeu.cam.look_at(Vector3(s.x + s.dx * 20.0, h0 + 5.5, s.z + s.dz * 20.0))
+			for i in 4: await get_tree().process_frame
+			await photo("w-" + q)
+			jeu.set_process(true)
 	jeu.ui.visible = true
 	# en voiture, dans la ville
 	jeu.cible = Vector3(23986, 0, 18700)
