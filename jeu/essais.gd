@@ -2865,6 +2865,16 @@ func _autoroutes9() -> void:
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
 	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
 	jeu.partie.aller_an(1996)
+	# l'Aerotrain d'Orleans
+	jeu.partie.aller_an(1972); jeu.partie.vitesse = 1
+	for i in 10: await get_tree().process_frame
+	li.aer.s = 700.0; li.aer.pause = 0.0
+	var ae: Vector3 = Vector3(li.aer.A.x + li.aer.D.x * 760.0, li.aer._haut(760.0), li.aer.A.y + li.aer.D.y * 760.0)
+	li.aer.pause = 1e9
+	await _cadrer("a9-aero", ae + Vector3(-li.aer.D.y, 0, li.aer.D.x) * 26.0 + Vector3(0, 6.0, 0), Vector3(li.aer.A.x + li.aer.D.x * 700.0, li.aer._haut(700.0) + 1.5, li.aer.A.y + li.aer.D.y * 700.0), 60)
+	await _cadrer("a9-aero-loin", ae + Vector3(-li.aer.D.y, 0, li.aer.D.x) * 170.0 + Vector3(0, 60.0, 0), ae, 40)
+	jeu.partie.vitesse = 0
+	jeu.partie.aller_an(1996)
 	var J := []
 	for i in A.PLAN.size():
 		var t0 := Time.get_ticks_msec()

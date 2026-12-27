@@ -29,6 +29,7 @@ var vol: Node3D
 var cab: Node3D
 var bet: Node3D
 var aut: Node3D
+var aer: Node3D
 var flu: Node
 var ges: Node
 var chx: Node
@@ -146,6 +147,8 @@ func _ready() -> void:
 	bet.set_script(load("res://betes.gd"))
 	aut = Node3D.new()
 	aut.set_script(load("res://autoroutes.gd"))
+	aer = Node3D.new()
+	aer.set_script(load("res://aerotrain.gd"))
 	arr = Arrets.new()
 	arr.jeu = jeu
 	arr.li = self
@@ -183,7 +186,7 @@ func _ready() -> void:
 	add_child(signaux)
 	tra = Node3D.new()
 	tra.set_script(load("res://travaux.gd"))
-	for n in [dep, rou, car, vol, cab, bet, aut, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
+	for n in [dep, rou, car, vol, cab, bet, aut, aer, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
