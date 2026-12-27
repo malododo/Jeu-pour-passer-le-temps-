@@ -171,10 +171,8 @@ func poser_gare(g: Dictionary) -> Dictionary:
 	g.erase("pour")
 	var pris := {}
 	for a in pa.g.gares: pris[a.nom] = true
-	var base: String = "Gare de " + g.nom
-	if g.nom.left(1) in ["A", "E", "I", "O", "U", "É", "Î"]: base = "Gare d’" + g.nom
-	elif g.nom.begins_with("Mine") or g.nom.begins_with("Forêt") or g.nom.begins_with("Scierie") or g.nom.begins_with("Centrale") or g.nom.begins_with("Raffinerie") or g.nom.begins_with("Ferme"): base = "Gare, " + g.nom
-	elif g.nom.begins_with("Le "): base = "Gare du " + g.nom.substr(3)
+	var base: String = "Gare " + P.de(g.nom)
+	if g.nom.begins_with("Mine") or g.nom.begins_with("Forêt") or g.nom.begins_with("Scierie") or g.nom.begins_with("Centrale") or g.nom.begins_with("Raffinerie") or g.nom.begins_with("Ferme"): base = "Gare, " + g.nom
 	g.nom = base
 	var k := 2
 	while pris.has(g.nom):

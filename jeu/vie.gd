@@ -74,10 +74,10 @@ func allure(fer: bool) -> float:
 func texte(m: Dictionary) -> String:
 	match m.t:
 		"relier": return "Relier %s et %s%s" % [nv(m.a), nv(m.b), " par le train" if m.fer else ""]
-		"livrer": return "Livrer %s t de %s à %s" % [P.nb(m.n), li.sim.cargo[m.c].n.to_lower(), ni(m.ind)]
+		"livrer": return "Livrer %s t %s %s" % [P.nb(m.n), P.de(li.sim.cargo[m.c].n.to_lower()), li.ind.phrase(li.ind.L[m.ind], true)]
 		"voyageurs": return "Transporter %s voyageurs depuis %s" % [P.nb(m.n), nv(m.ville)]
-		"desservir": return "Desservir " + ni(m.ind)
-	return "Construire une gare de 4 voies à " + nv(m.ville)
+		"desservir": return "Desservir " + li.ind.phrase(li.ind.L[m.ind])
+	return "Construire une gare de 4 voies " + P.a_(nv(m.ville))
 
 func _dans(a: Dictionary, v: int) -> bool: return a.size() and Vector2(a.x - li.villes[v].x, a.z - li.villes[v].z).length() < li.villes[v].Rs * 1.6 + 200.0
 func couvre(a: int, b: int, fer: bool) -> bool:
@@ -204,7 +204,7 @@ func _evenements() -> void:
 			var I: Array = li.ind.L.filter(func(i): return li.ind.regle(i).has("prod") and (k == "incendie" or li.ind.etat(i).der > 0))
 			if I.is_empty(): return
 			e.ind = I.pick_random().id
-			tx = ("Boom à %s : production doublée pendant 18 mois." if k == "boom" else "Incendie à %s : production arrêtée pendant 6 mois.") % ni(e.ind)
+			tx = ("Boom %s : production doublée pendant 18 mois." if k == "boom" else "Incendie %s : production arrêtée pendant 6 mois.") % li.ind.phrase(li.ind.L[e.ind], true)
 		"greve": tx = "Grève des cheminots : recettes des trains −40 % pendant 3 mois."
 		"crise": tx = "Crise économique : toutes les recettes −20 % pendant un an."
 		"hiver": tx = "Hiver rigoureux : la neige ralentit tous les véhicules de 20 % pendant 3 mois."

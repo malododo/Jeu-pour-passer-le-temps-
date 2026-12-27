@@ -256,7 +256,7 @@ static func tuile(tex: Texture2D, t: String, d: String, f: Callable, gris := fal
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var L := [i, a]
 	if d:
-		var e := texte(d, 11.5, 0, S)
+		var e := texte(d, 11.5, 0, S, true)
 		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		L.append(e)
 	garnir(b, colonne(L, 1), [1, 1, 1, 4])
@@ -357,3 +357,14 @@ static func fermer() -> void:
 	vig_f = null
 	F4 = null; F6 = null; F7 = null; M8 = null
 	ombre_arrondi = null
+
+const VOY := ["A", "E", "I", "O", "U", "É", "È", "Î", "Ï", "Œ", "Â", "Ô", "H", "Y"]
+## « de » accorde : du Havre, des Andelys, d'Antibes, de Nice
+static func de(n: String) -> String:
+	if n.begins_with("Le "): return "du " + n.substr(3)
+	if n.begins_with("Les "): return "des " + n.substr(4)
+	return ("d’" if n.left(1) in VOY else "de ") + n
+static func a_(n: String) -> String:
+	if n.begins_with("Le "): return "au " + n.substr(3)
+	if n.begins_with("Les "): return "aux " + n.substr(4)
+	return "à " + n

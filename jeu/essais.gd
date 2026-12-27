@@ -290,9 +290,9 @@ func _trains() -> void:
 		print("METRO bilan ", _bilan(lm))
 		await vue("metro-ligne", 14000, 5200, 1500)
 		var am: Dictionary = jeu.li.arret(lm.arrets[2])
-		await vue("metro-bouche", am.x, am.z, 60.0, 0.6)
+		await vue("metro-bouche", am.x, am.z, 45.0, PI / 2 - atan2(am.dx, am.dz))
 	var ports := []
-	for v in ["Nice", "Cannes", "Antibes", "Marseille", "Toulon", "Le Havre", "Rouen"]:
+	for v in ["Nice", "Cannes", "Marseille", "Le Havre", "Rouen", "Paris"]:
 		if _iv(v) < 0: continue
 		var V: Dictionary = jeu.li.villes[_iv(v)]
 		var fait := false

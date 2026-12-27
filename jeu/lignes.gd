@@ -181,10 +181,10 @@ func poser_special(m: String, q: Dictionary, gratuit := false) -> Dictionary:
 	a.nom = _nom(q.x, q.z)
 	if m == "eau":
 		var v: String = a.nom.get_slice(" · ", 0)
-		a.nom = "Port de " + v
+		a.nom = "Port " + P.de(v)
 		var k := 2
 		while pa.g.arrets.any(func(o): return o.nom == a.nom):
-			a.nom = "Port de %s %d" % [v, k]
+			a.nom = "Port %s %d" % [P.de(v), k]
 			k += 1
 	pa.g.arrets.append(a)
 	if not gratuit: pa.payer(PRIX_M[m], "build")

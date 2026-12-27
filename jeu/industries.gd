@@ -1,4 +1,5 @@
 extends Node3D
+const P := preload("res://pieces.gd")
 ## Les 64 industries d'origine : production, clients, stocks, fumees.
 var jeu: Node3D
 var li: Node3D
@@ -43,7 +44,14 @@ func _poser() -> void:
 func regle(i: Dictionary) -> Dictionary: return li.sim.indt[i.type]
 func nom(i: Dictionary) -> String:
 	var v: String = i.pres
-	return regle(i).s + (" d’" if v.left(1) in ["A", "E", "I", "O", "U", "É", "Î", "H"] else " de ") + v
+	return regle(i).s + " " + P.de(v)
+## dans une phrase : « à la mine de Gardanne », « l’usine d’Argenteuil »
+func phrase(i: Dictionary, vers := false) -> String:
+	var s: String = String(regle(i).s).to_lower()
+	var v: String = P.de(i.pres)
+	if s == "puits": return ("au " if vers else "le ") + "puits " + v
+	if s.left(1) in ["u", "a"]: return ("à " if vers else "") + "l’" + s + " " + v
+	return ("à " if vers else "") + "la " + s + " " + v
 func etat(i: Dictionary) -> Dictionary:
 	if not pa.g.has("inds"): pa.g.inds = {}
 	var k := str(i.id)
