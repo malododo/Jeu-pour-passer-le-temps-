@@ -1680,6 +1680,7 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 			_rails(m, a, b, ta, tb, f2, noir, v, plus, cu, i)
 			cum += l
 			continue
+		if not plat: _fond(m, a, b, ta, tb, e0, e1)
 		if ru.size() and ru[i] != null:
 			ouv.dessiner(m, a, b, ta, tb, ru[i][1], ru[i][2], ru[i][0])
 			m.bande(a, b, ta, tb, [[-1.7, 0.05], [1.7, 0.05]], gravier)
@@ -1704,6 +1705,22 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 		_rails(m, a, b, ta, tb, fer, noir, v, plus, cu, i)
 		cum += l
 
+func _champ(p: Vector3, t: Vector3) -> Color:
+	for d: float in [15.0, 27.0, 42.0, 60.0]:
+		var c := p + t * d
+		if drap(c.x, c.z) & 3: continue
+		var k: Color = jeu.monde.teinte(c.x, c.z)
+		if k.s > 0.24: return k
+	return _c("8fae5d")
+## sous l'herbe ouverte il y a toujours de la terre : jamais la mer au fond d'un trou
+func _fond(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, e0: float, e1: float) -> void:
+	if minf(e0, e1) > 0.5: return
+	var n := maxi(1, ceili(a.distance_to(b) / 3.0)) if maxf(e0, e1) > 0.5 else 1
+	var k := _c("9c8259")
+	for q in n:
+		var f0 := float(q) / n; var f1 := float(q + 1) / n
+		if maxf(lerpf(e0, e1, f0), lerpf(e0, e1, f1)) > 0.8: continue
+		m.bande(a.lerp(b, f0), a.lerp(b, f1), ta.lerp(tb, f0), ta.lerp(tb, f1), [[-4.8, -1.0], [4.8, -1.0]], k)
 func _talus(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, e0: float, e1: float, ea: Vector2, eb: Vector2, pres: bool) -> void:
 	for s: float in [-1.0, 1.0]:
 		var ua := m.large(2.6 * s, ea); var ub := m.large(2.6 * s, eb)
@@ -1711,8 +1728,7 @@ func _talus(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, e0: flo
 			var q := (a + b) * 0.5; var u := (ta + tb) * 0.5
 			if _sur_rue(q.x, q.z) or _sur_rue(q.x + u.x * (ua + 1.8 * s), q.z + u.z * (ua + 1.8 * s)): continue
 		# la couleur du champ d'a cote, jamais celle de la route ; fondue d'un bout a l'autre
-		var ca := a + ta * s * 15.0; var cb := b + tb * s * 15.0
-		var k0: Color = jeu.monde.teinte(ca.x, ca.z); var k1: Color = jeu.monde.teinte(cb.x, cb.z)
+		var k0 := _champ(a, ta * s); var k1 := _champ(b, tb * s)
 		var A := a + ta * ua + Vector3(0, -0.62, 0); var B := b + tb * ub + Vector3(0, -0.62, 0)
 		var c: Vector3; var d: Vector3
 		# le talus descend jusqu'au vrai sol, de chaque cote

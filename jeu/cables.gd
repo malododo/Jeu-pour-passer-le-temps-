@@ -48,6 +48,7 @@ func _exit_tree() -> void: for k in fixe.size(): _vider(k)
 ## Chaque funiculaire a son couloir a lui : pas de rue qui le coupe, pas de maison dessus, une gare en bas et une en haut.
 const Trait := preload("res://gares.gd").Trait
 const TRACES := {}         # id -> [x, z, x2, z2], relevé une fois pour toutes par l'essai
+const POLICE := ""
 const BAS := -4.6          # du cote gauche (muret, massifs)
 const HAUT := 7.6          # au cote droit (l'escalier et ses lanternes)
 func _sol(c: Dictionary, s: float, v: float) -> float:
@@ -152,7 +153,9 @@ static func _k(h: String, a := 1.0) -> Color:
 	return Color(k.r, k.g, k.b, a)
 func _sous_pont(c: Dictionary, s: float) -> bool: return c.ponts.any(func(q): return s > q[0] and s < q[1])
 ## la voie, ses murs, l'escalier, les lanternes, les massifs et les deux gares ; u = le long, v = de cote
+var enseignes := []
 func _voie(c: Dictionary, an: int) -> Array:
+	enseignes.clear()
 	var t := Trait.new(); var f := Trait.new()
 	var crem: bool = c.k == "crem"
 	var moderne := an >= 1980
@@ -242,6 +245,15 @@ func _voie(c: Dictionary, an: int) -> Array:
 		i.mesh = am; i.transform = tf; i.visibility_range_end = q[1]
 		i.set_instance_shader_parameter("dedans", 0.0)
 		add_child(i); o.append(i)
+	for q in enseignes:
+		var l := Label3D.new()
+		l.text = "FUNICULAIRE" if not crem else "CRÉMAILLÈRE"
+		l.font = load("res://polices/%s" % POLICE) if ResourceLoader.exists("res://polices/%s" % POLICE) else preload("res://pieces.gd").F7
+		l.font_size = 64; l.pixel_size = 0.0085; l.outline_size = 0
+		l.modulate = _k("1f3b34"); l.double_sided = false; l.shaded = false
+		l.visibility_range_end = 260.0
+		l.transform = tf * Transform3D(Basis(Vector3.UP, PI / 2.0 * q[1]), q[0])
+		add_child(l); o.append(l)
 	return o
 ## une petite gare a chaque bout : la voiture entre dessous, les voyageurs attendent sur les marches du quai
 func _gare(c: Dictionary, t, f, an: int, haute: int, g: float, d: float, y: Callable) -> void:
@@ -264,6 +276,7 @@ func _gare(c: Dictionary, t, f, an: int, haute: int, g: float, d: float, y: Call
 	t.bloc(Vector3(bout, hb + maxf(5.4, hf * 0.5 + 2.7), mi), Vector3(0.96, maxf(1.6, hf - 4.3), la + 0.5), 0.3, mu)
 	t.bloc(Vector3(bout + se * 0.52, hb + 5.5, mi), Vector3(0.14, 0.95, la * 0.72), 0.06, fe if an < 1980 else _k("2f6fa8"))
 	f.bloc(Vector3(bout + se * 0.62, hb + 5.5, mi), Vector3(0.08, 0.5, la * 0.6), 0.03, _k("f7efd8"))
+	enseignes.append([Vector3(bout + se * 0.68, hb + 5.5, mi), se])
 	# le portillon au milieu
 	f.bloc(Vector3(bout, hb + 0.8, mi), Vector3(0.3, 1.3, 0.5), 0.12, fe)
 	# les poteaux et le toit

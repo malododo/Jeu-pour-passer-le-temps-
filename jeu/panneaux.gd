@@ -112,7 +112,7 @@ func fiche_ligne() -> void:
 	var r: Dictionary = li.rythme(l)
 	var fer: bool = l.get("mode", "route") == "rail"
 	li.habitants()
-	var L := [P.choix([["b", "Bilan"], ["a", "Arrêts"], ["h", "Horaires"], ["c", "Avis"], ["v", "Flotte"]], vue_l, func(k): vue_l = k; fiche_ligne(), true)]
+	var L := [P.choix([["b", "Bilan"], ["a", "Arrêts"], ["c", "Conseils"], ["v", "Flotte"]], "a" if vue_l == "h" else vue_l, func(k): vue_l = k; fiche_ligne(), true)]
 	var o := {"devant": _pastille(l)}
 	match vue_l:
 		"b":
@@ -155,6 +155,7 @@ func fiche_ligne() -> void:
 				L.append(P.garnir(b, h))
 			L.append(P.ligne())
 			if not fer: L.append(P.op("Parcours", P.choix([[false, "Aller-retour"], [true, "Boucle"]], l.boucle, func(k): li.pro.essayer(l); l.boucle = k; li._tracer(l); li.ver += 1; fiche_ligne())))
+			L.append(P.bouton("Horaires", func(): vue_l = "h"; fiche_ligne(), 2))
 			L.append(P.bouton("Modifier les arrêts", func():
 				jeu.outils.prendre("ligne")
 				jeu.outils.modifie = l
@@ -163,11 +164,12 @@ func fiche_ligne() -> void:
 			o.ecart = 3
 		"h":
 			var pr2: Node = jeu.li.pro
-			L.append(P.op("Minutes entre deux départs", P.choix([[0, "Auto"], [1, "1"], [2, "2"], [4, "4"], [8, "8"]], int(l.get("cad", 0)), func(k): pr2.essayer(l); l.cad = k; fiche_ligne())))
+			L.append(P.texte("Minutes entre deux départs", 12.5, 0, P.S))
+			L.append(P.rangee([P.large(P.choix([[0, "Auto"], [1, "1"], [2, "2"], [4, "4"], [8, "8"]], int(l.get("cad", 0)), func(k): pr2.essayer(l); l.cad = k; fiche_ligne(), true))]))
 			L.append(P.op("La nuit", P.choix([[false, "Roule"], [true, "Se repose"]], l.get("nuit", false), func(k): pr2.essayer(l); l.nuit = k; fiche_ligne())))
 			if l.get("nuit", false): L.append(P.note("Aucun départ entre 0 h et 5 h."))
 			var fa: int = ceili(r.att * maxi(1, r.n) / float(l.cad)) if int(l.get("cad", 0)) > 0 else 0
-			if fa > int(r.n): L.append(P.note("Pour tenir ce rythme il faut %d véhicules, tu en as %d." % [fa, r.n]))
+			if fa > int(r.n): L.append(P.texte("Il faut %d véhicules pour tenir ce rythme, tu en as %d." % [fa, r.n], 12.5, 0, P.S, true))
 			L.append(P.ligne())
 			# le tableau des departs, comme en gare
 			for b in ([0] if l.boucle else [0, l.arrets.size() - 1]):
@@ -177,7 +179,7 @@ func fiche_ligne() -> void:
 				L.append(P.titre("Au départ de " + P.court(a.nom)))
 				var K := []
 				for q in D.slice(0, 3): K.append([q[1].nom, "à l’instant" if q[0] < 2.0 else "dans " + pr2.duree(q[0])])
-				if K.is_empty(): K.append(["Prochain départ", "au retour d’un véhicule" if vs.size() else "aucun véhicule"])
+				if K.is_empty(): K.append(["Prochain départ", "au retour" if vs.size() else "aucun"])
 				L.append(P.kv(K))
 			# combien de temps d'un arret au suivant
 			if vs.size() and l.arrets.size() > 1:
@@ -194,6 +196,7 @@ func fiche_ligne() -> void:
 						if z.size(): s2 += Vector2(a.x - z.x, a.z - z.z).length() / maxf(1.0, le) * r.aller * 60.0
 					K2.append([P.court(a.nom), "départ" if i == 0 else pr2.duree(s2)])
 				L.append(P.kv(K2))
+			L.append(P.bouton("Retour aux arrêts", func(): vue_l = "a"; fiche_ligne(), 2))
 		"c":
 			var hb := 0.0; var A := 0.0; var att := 0.0
 			for i in l.arrets:
