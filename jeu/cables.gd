@@ -51,7 +51,7 @@ const TRACES := {}         # id -> [x, z, x2, z2], relevé une fois pour toutes 
 const BAS := -4.6          # du cote gauche (muret, massifs)
 const HAUT := 7.6          # au cote droit (l'escalier et ses lanternes)
 func _sol(c: Dictionary, s: float, v: float) -> float:
-	var u := Vector2(c.x2 - c.x, c.z2 - c.z) / c.L
+	var u: Vector2 = Vector2(c.x2 - c.x, c.z2 - c.z) / c.L
 	return li.rail.haut(c.x + u.x * s - u.y * v, c.z + u.y * s + u.x * v)
 func maisons(c: Dictionary) -> Dictionary:
 	var H := {}; var mur := 0
@@ -229,7 +229,7 @@ func _voie(c: Dictionary, an: int) -> Array:
 			for k in 4: f.bloc(Vector3(s + cos(k * 1.9) * r * 0.5, ys + r * 0.82, g - 1.7 + sin(k * 1.9) * r * 0.35), Vector3(0.3, 0.26, 0.3), 0.13, [_k("d9624a"), _k("f0c33c"), _k("f5f1e4")][int(s + k) % 3])
 		s += 4.5
 	for b in [0, 1]: _gare(c, t, f, an, b, g, d, y)
-	var u := Vector2(c.x2 - c.x, c.z2 - c.z) / c.L
+	var u: Vector2 = Vector2(c.x2 - c.x, c.z2 - c.z) / c.L
 	var tf := Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(-u.y, 0, u.x)), Vector3(c.x, h0, c.z))
 	var o := []
 	for q in [[t, 5200.0], [f, 700.0]]:
@@ -250,7 +250,7 @@ func _gare(c: Dictionary, t, f, an: int, haute: int, g: float, d: float, y: Call
 	var fe := _k("2f5f4e") if an < 1935 else _k("8a4b32") if an < 1955 else _k("5b6b78") if an < 1980 else _k("e8ecee")
 	var mu := _k("ecd9ae", 0.3) if an < 1980 else _k("eef0ee", 0.3)
 	# le parvis devant la gare, au niveau de la rue
-	var bas := minf(_sol(c, bout + se * 5.0, g), _sol(c, bout + se * 5.0, HAUT)) - c.P[0] - 0.8
+	var bas: float = minf(_sol(c, bout + se * 5.0, g), _sol(c, bout + se * 5.0, HAUT)) - c.P[0] - 0.8
 	t.bloc(Vector3(bout + se * 1.8, (hb + bas) * 0.5, (g + HAUT) * 0.5), Vector3(6.6, hb - bas + 0.1, HAUT - g + 0.6), 0.3, _k("dccfb2", 0.7))
 	# facade : deux piliers, un linteau en arc, le fronton
 	for v: float in [g + 0.45, d - 0.35]: t.bloc(Vector3(bout, hb + 2.2, v), Vector3(1.0, 4.6, 1.1), 0.28, mu); t.bloc(Vector3(bout, hb + 0.4, v), Vector3(1.24, 0.9, 1.34), 0.3, _k("c9b88f", 0.1))
