@@ -991,6 +991,7 @@ func _noeud(cle: String, m: ArrayMesh) -> void:
 	add_child(i)
 	objets[cle] = [i]
 func _effacer(cle: String) -> void:
+	if cle.begins_with("v"): jeu.monde.couper(cle, [])
 	if li.tra and objets.has(cle): li.tra.oublier(objets[cle])
 	for n in objets.get(cle, []):
 		if n is RID: RenderingServer.free_rid(n)
@@ -1082,12 +1083,16 @@ func _dessiner_voie(v: Dictionary) -> void:
 	var L := []
 	for t in tout:
 		var p: PackedVector3Array = t[0]
+		var et := PackedByteArray()
+		if not t[1]:
+			et = _etats(p)
+			_ouvrir_terre(cle, p, et)
 		# morceaux de 40 points : le telephone ne dessine que ce qu'il voit
 		var i := 0
 		while i < p.size() - 1:
 			var j := mini(p.size() - 1, i + 40)
 			var m := Maille.new()
-			_ruban(m, p, i, j, t[1], v)
+			_ruban(m, p, i, j, t[1], v, et)
 			var am := m.fini()
 			if am.get_surface_count():
 				am.surface_set_material(0, jeu.monde.mat_arbre)
@@ -1103,14 +1108,25 @@ func _dessiner_voie(v: Dictionary) -> void:
 		var bande := PackedVector3Array()
 		for p in t[0]:
 			var h := haut(p.x, p.z)
-			if h > p.y + 3.0 or p.y > h + 9.0:
+			if h > p.y + COUVRE or p.y > h + 9.0:
 				if bande.size() > 1: jeu.monde.degager(bande, 4.5)
 				bande = PackedVector3Array()
 			else: bande.append(p)
 		if bande.size() > 1: jeu.monde.degager(bande, 4.5)
 	trav_ou = Vector3(1e9, 0, 0)
 
-func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary) -> void:
+## la terre s'ouvre au-dessus de la tranchee : l'herbe ne passe plus jamais devant les rails
+func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray) -> void:
+	var L := []
+	for i in p.size() - 1:
+		var x: int = maxi(et[i], et[i + 1]); var y: int = mini(et[i], et[i + 1])
+		if x == 0 or y == 2: continue
+		if drap(p[i].x, p[i].z) & 2 or drap(p[i + 1].x, p[i + 1].z) & 2: continue
+		if x == 2: continue       # le dernier pas avant l'arche est deja sous la colline
+		L.append(Vector4(p[i].x, p[i].z, p[i + 1].x, p[i + 1].z))
+	jeu.monde.couper(cle, L)
+
+func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary, et := PackedByteArray()) -> void:
 	# une voie sans train depuis deux ans : rails rouilles, herbe dans le ballast
 	var do_: bool = v.get("dort", false)
 	var gravier := _c("98a268" if do_ else "b29b7c"); var fer := _c("a5623c" if do_ else "d3d9e0"); var herbe := _c("8fae5d"); var pierre := _c("c9bfa8"); var ombre := _c("a89c86"); var noir := _c("17191b"); var bois := _c("a87452")
@@ -1127,11 +1143,26 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 		var l := a.distance_to(b)
 		var e0 := hs[i]; var e1 := hs[i + 1]
 		var e := maxf(e0, e1)
-		if minf(e0, e1) < -0.9 and not plat:
-			# sous la terre : galerie de pierre tant que la colline n'a pas tout recouvert
-			if maxf(e0, e1) > -9.0: _voute(m, a, b, ta, tb, pierre, ombre)
-			if hs[maxi(0, i - 1)] >= -0.9 and i > 0 and e1 < e0: _entree(m, a, ta, (b - a).normalized(), pierre, noir)
-			if i + 2 < n and hs[i + 2] >= -0.9 and e0 < e1: _entree(m, b, tb, (a - b).normalized(), pierre, noir)
+		if not plat and maxi(et[i], et[i + 1]) > 0:
+			var av := (b - a).normalized()
+			var sombre := 1.0
+			if maxi(et[i], et[i + 1]) == 2:
+				# sous la terre : combien de metres jusqu'au jour ?
+				var jour := 1e9
+				for k in range(1, 8):
+					if i - k < 0 or et[i - k] != 2: jour = minf(jour, (k - 0.5) * 12.0)
+					if i + k >= n or et[i + k] != 2: jour = minf(jour, (k - 0.5) * 12.0)
+				_voute(m, a, b, ta, tb, minf(jour, 90.0), i)
+				sombre = clampf(1.0 - minf(jour, 90.0) / 60.0, 0.2, 1.0)
+				if et[i] != 2: _entree(m, a, ta, av)
+				if et[i + 1] != 2: _entree(m, b, tb, -av)
+			else: _tranchee(m, a, b, ta, tb)
+			var g2 := gravier * sombre; g2.a = 1.0
+			var f2 := fer * maxf(0.35, sombre); f2.a = 1.0
+			m.bande(a, b, ta, tb, [[-2.6, -0.62], [-1.75, -0.02], [1.75, -0.02], [2.6, -0.62]], g2)
+			m.bande(a, b, ta, tb, RAIL_G, f2)
+			m.bande(a, b, ta, tb, RAIL_D, f2)
+			if v.elec: m.bande(a, b, ta, tb, [[-0.05, 6.25], [0.05, 6.25]], noir)
 			cum += l
 			continue
 		var pont := not plat and (e > 5.2 or rs[i] and e > 0.9 or a.y - e0 < 0.4 or b.y - e1 < 0.4)
@@ -1190,30 +1221,124 @@ func _cote_de(p: PackedVector3Array, i: int) -> Vector3:
 	d = d.normalized()
 	return Vector3(-d.z, 0, d.x)
 
-func _voute(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, c: Color, c2: Color) -> void:
-	var prof := [[-4.2, -2.0], [-4.2, 2.6]]
-	for q in range(1, 8): prof.append([-4.2 * cos(q * PI / 8), 2.6 + 4.2 * sin(q * PI / 8)])
-	prof.append_array([[4.2, 2.6], [4.2, -2.0]])
-	for q in prof.size() - 1: m.bande(a, b, ta, tb, [prof[q], prof[q + 1]], c if q % 2 else c2)
+## ce que devient la voie quand la colline monte : 0 a l'air libre, 1 en tranchee entre deux murs de pierre, 2 en tunnel
+const COUVRE := 7.4        # il faut cette hauteur de terre au-dessus des rails pour percer un tunnel
+func _etats(p: PackedVector3Array) -> Array:
+	var n := p.size()
+	var E := PackedByteArray(); E.resize(n)
+	for i in n:
+		var c := haut(p[i].x, p[i].z) - p[i].y
+		E[i] = 0 if c < 0.7 else 2 if c > COUVRE or c > 4.2 and drap(p[i].x, p[i].z) & 2 else 1
+	# ni tunnel de deux pas, ni jour de trois pas au milieu d'un tunnel
+	for tour in [[2, 1, 3], [1, 2, 4]]:
+		var i := 0
+		while i < n:
+			var j := i
+			while j < n and E[j] == E[i]: j += 1
+			var v: int = E[i]
+			if v == tour[0] and j - i < tour[2] and i > 0 and j < n and (tour[0] == 2 or E[i - 1] == 2 and E[j] == 2):
+				for k in range(i, j): E[k] = tour[1]
+			i = j
+	return E
 
-func _entree(m: Maille, a: Vector3, t: Vector3, d: Vector3, c: Color, noir: Color) -> void:
-	# mur de tete arrondi, et l'ouverture sombre
-	d.y = 0
-	var o := a - d * 0.6
-	var N := 16
-	for q in N:
-		var u := PI - q * PI / N; var w := PI - (q + 1) * PI / N
-		var ext := func(k: float) -> Vector3: return o + t * cos(k) * 5.6 + Vector3(0, 1.4 + sin(k) * 7.4, 0)
-		var inn := func(k: float) -> Vector3: return o + t * cos(k) * 3.1 + Vector3(0, 2.6 + sin(k) * 3.1, 0)
-		m.quad(inn.call(u), inn.call(w), ext.call(w), ext.call(u), c)
-		m.quad(ext.call(u), ext.call(w), ext.call(w) + d * 1.6, ext.call(u) + d * 1.6, c)
-		m.quad(o + Vector3(0, 2.6, 0) + d * 0.9, o + Vector3(0, 2.6, 0) + d * 0.9, inn.call(w) + d * 0.9, inn.call(u) + d * 0.9, noir)
-		m.quad(inn.call(w), inn.call(u), inn.call(u) + d, inn.call(w) + d, noir)
+func _pan(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, x0: float, ya0: float, yb0: float, x1: float, ya1: float, yb1: float, k: Color) -> void:
+	m.quad(a + ta * x0 + Vector3(0, ya0, 0), b + tb * x0 + Vector3(0, yb0, 0), b + tb * x1 + Vector3(0, yb1, 0), a + ta * x1 + Vector3(0, ya1, 0), k)
+
+## la tranchee : un mur de pierre de chaque cote, plus haut que l'herbe, avec un chaperon arrondi
+func _tranchee(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3) -> void:
+	var p1 := _c("d3c7ad"); var p2 := _c("bfb197"); var cha := _c("e6dcc4"); var sol := _c("a8977b")
+	m.bande(a, b, ta, tb, [[-4.3, -0.60], [-2.55, -0.62]], sol)
+	m.bande(a, b, ta, tb, [[2.55, -0.62], [4.3, -0.60]], sol)
 	for s: float in [-1.0, 1.0]:
-		var x := [o + t * 3.1 * s + Vector3(0, -1.5, 0), o + t * 5.6 * s + Vector3(0, -1.5, 0), o + t * 5.6 * s + Vector3(0, 1.4, 0), o + t * 3.1 * s + Vector3(0, 2.6, 0)]
-		if s > 0: m.quad(x[0], x[1], x[2], x[3], c)
-		else: m.quad(x[1], x[0], x[3], x[2], c)
-	m.quad(o - t * 3.1 + d * 0.9 + Vector3(0, -1.5, 0), o + t * 3.1 + d * 0.9 + Vector3(0, -1.5, 0), o + t * 3.1 + d * 0.9 + Vector3(0, 2.6, 0), o - t * 3.1 + d * 0.9 + Vector3(0, 2.6, 0), noir)
+		var ha := maxf(0.5, haut(a.x + ta.x * 4.7 * s, a.z + ta.z * 4.7 * s) - a.y + 0.45)
+		var hb := maxf(0.5, haut(b.x + tb.x * 4.7 * s, b.z + tb.z * 4.7 * s) - b.y + 0.45)
+		# des rangs de pierre de deux tons
+		var y := -0.7; var q := 0
+		while y < maxf(ha, hb) - 0.01:
+			var z := y + 0.95
+			var a0 := minf(y, ha); var a1 := minf(z, ha); var b0 := minf(y, hb); var b1 := minf(z, hb)
+			if s < 0: _pan(m, a, b, ta, tb, -4.2, a1, b1, -4.2, a0, b0, p1 if q % 2 else p2)
+			else: _pan(m, a, b, ta, tb, 4.2, a0, b0, 4.2, a1, b1, p1 if q % 2 else p2)
+			y = z; q += 1
+		for z in [[4.05, 0.0, 4.10, 0.22], [4.10, 0.22, 4.30, 0.34], [4.30, 0.34, 4.80, 0.34], [4.80, 0.34, 5.00, 0.22], [5.00, 0.22, 5.05, -1.4]]:
+			if s > 0: _pan(m, a, b, ta, tb, z[0], ha + z[1], hb + z[1], z[2], ha + z[3], hb + z[3], cha)
+			else: _pan(m, a, b, ta, tb, -z[2], ha + z[3], hb + z[3], -z[0], ha + z[1], hb + z[1], cha)
+
+const VR := 3.4            # rayon de la voute
+const VY := 3.2            # hauteur ou elle commence
+## la galerie, vue de l'interieur : claire pres de l'entree, sombre au milieu, une lampe de temps en temps
+func _voute(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, jour: float, rang: int) -> void:
+	var f := clampf(1.0 - jour / 60.0, 0.16, 1.0)
+	var c := _c("c9bda2") * f; var c2 := _c("b5a78c") * f
+	c.a = 1.0; c2.a = 1.0
+	var prof := [[VR, -0.7], [VR, 1.2], [VR, VY]]
+	for q in range(1, 10): prof.append([VR * cos(q * PI / 10), VY + VR * sin(q * PI / 10)])
+	prof.append_array([[-VR, VY], [-VR, 1.2], [-VR, -0.7]])
+	for q in prof.size() - 1: m.bande(a, b, ta, tb, [prof[q], prof[q + 1]], c if q % 2 else c2)
+	var so := _c("8d8069") * f; so.a = 1.0
+	m.bande(a, b, ta, tb, [[-VR, -0.6], [VR, -0.6]], so)
+	if rang % 2 == 0:
+		var o := a.lerp(b, 0.5); var d := (b - a).normalized()
+		for s: float in [-1.0, 1.0]:
+			var w := o + ta * (VR - 0.06) * s + Vector3(0, 2.9, 0)
+			var e := d * 0.32 * s; var h := Vector3(0, 0.16, 0)
+			m.quad(w + e - h, w - e - h, w - e + h, w + e + h, Color(1.0, 0.82, 0.45, 1.0))
+			m.quad(w - e - h, w + e - h, w + e + h, w - e + h, Color(1.0, 0.82, 0.45, 1.0))
+
+## l'entree : un grand mur de pierre, une arche a claveaux avec sa clef, deux piliers et une corniche arrondie. d entre dans la colline
+func _entree(m: Maille, a: Vector3, t: Vector3, d: Vector3) -> void:
+	d.y = 0
+	d = d.normalized()
+	t = Vector3(-d.z, 0, d.x)
+	var p1 := _c("dccfb2"); var p2 := _c("c9ba9a"); var cl := _c("efe5cd"); var cl2 := _c("d8c9a8"); var noir := _c("2a2724")
+	var o := a - d * 0.5
+	var L := 6.4
+	var ht := 8.9
+	for x: float in [-6.4, -4.2, 0.0, 4.2, 6.4]: ht = maxf(ht, haut(a.x + t.x * x + d.x * 1.0, a.z + t.z * x + d.z * 1.0) - a.y + 0.8)
+	var V := func(x: float, y: float, z: float) -> Vector3: return o + t * x + Vector3(0, y, 0) + d * z
+	# le mur, vu de face depuis la voie : t est a droite de celui qui entre
+	var face := func(x0: float, y0: float, x1: float, y1: float, z: float, k: Color) -> void: m.quad(V.call(x0, y0, z), V.call(x1, y0, z), V.call(x1, y1, z), V.call(x0, y1, z), k)
+	var N := 14
+	var y := -0.8; var q := 0
+	while y < VY - 0.01:
+		var z := minf(VY, y + 1.0)
+		face.call(-L, y, -VR, z, 0.0, p1 if q % 2 else p2)
+		face.call(VR, y, L, z, 0.0, p1 if q % 2 else p2)
+		y = z; q += 1
+	for i in N:
+		var u := PI - i * PI / N; var w := PI - (i + 1) * PI / N
+		var x0 := VR * cos(u); var x1 := VR * cos(w); var y0 := VY + VR * sin(u); var y1 := VY + VR * sin(w)
+		m.quad(V.call(x0, y0, 0.0), V.call(x1, y1, 0.0), V.call(x1, ht, 0.0), V.call(x0, ht, 0.0), p1 if i % 4 < 2 else p2)
+		# claveaux en saillie, l'un clair, l'autre plus chaud ; la clef depasse
+		var clef: bool = i in [N / 2 - 1, N / 2]
+		var r1 := VR + (1.05 if clef else 0.75); var s := -0.34 if clef else -0.22
+		var X0 := r1 * cos(u); var X1 := r1 * cos(w); var Y0 := VY + r1 * sin(u); var Y1 := VY + r1 * sin(w)
+		var k := cl if i % 2 == 0 or clef else cl2
+		m.quad(V.call(x0, y0, s), V.call(x1, y1, s), V.call(X1, Y1, s), V.call(X0, Y0, s), k)
+		m.quad(V.call(X0, Y0, s), V.call(X1, Y1, s), V.call(X1, Y1, 0.05), V.call(X0, Y0, 0.05), cl2)
+		m.quad(V.call(x1, y1, s), V.call(x0, y0, s), V.call(x0, y0, 1.6), V.call(x1, y1, 1.6), cl2)
+		if clef:
+			var e := X0 if i == N / 2 - 1 else X1; var g := Y0 if i == N / 2 - 1 else Y1
+			var e2 := x0 if i == N / 2 - 1 else x1; var g2 := y0 if i == N / 2 - 1 else y1
+			if i == N / 2 - 1: m.quad(V.call(e, g, s), V.call(e, g, 0.0), V.call(e2, g2, 0.0), V.call(e2, g2, s), cl2)
+			else: m.quad(V.call(e2, g2, s), V.call(e2, g2, 0.0), V.call(e, g, 0.0), V.call(e, g, s), cl2)
+	face.call(-L, VY, -VR, ht, 0.0, p1)
+	face.call(VR, VY, L, ht, 0.0, p1)
+	for s: float in [-1.0, 1.0]:
+		# jambages de l'arche
+		var j0 := VR if s > 0 else -VR - 0.75; var j1 := VR + 0.75 if s > 0 else -VR
+		for i in 4: face.call(j0, -0.8 + i, j1, 0.2 + i, -0.22, cl if i % 2 else cl2)
+		m.quad(V.call(VR * s, -0.8, -0.22), V.call(VR * s, -0.8, 1.6), V.call(VR * s, VY, 1.6), V.call(VR * s, VY, -0.22), cl2) if s > 0 else m.quad(V.call(VR * s, -0.8, 1.6), V.call(VR * s, -0.8, -0.22), V.call(VR * s, VY, -0.22), V.call(VR * s, VY, 1.6), cl2)
+		var w := (VR + 0.75) * s
+		if s > 0: m.quad(V.call(w, -0.8, 0.0), V.call(w, -0.8, -0.22), V.call(w, VY, -0.22), V.call(w, VY, 0.0), cl2)
+		else: m.quad(V.call(w, -0.8, -0.22), V.call(w, -0.8, 0.0), V.call(w, VY, 0.0), V.call(w, VY, -0.22), cl2)
+	# corniche arrondie sur toute la largeur, puis le dessus et le dos
+	var co := [[0.05, -0.55], [-0.28, -0.42], [-0.42, -0.15], [-0.42, 0.10], [-0.28, 0.34], [0.05, 0.42], [1.10, 0.42]]
+	for i in co.size() - 1:
+		m.quad(V.call(-L - 0.3, ht + co[i][1], co[i][0]), V.call(L + 0.3, ht + co[i][1], co[i][0]), V.call(L + 0.3, ht + co[i + 1][1], co[i + 1][0]), V.call(-L - 0.3, ht + co[i + 1][1], co[i + 1][0]), cl)
+	m.quad(V.call(L + 0.3, -2.0, 1.1), V.call(-L - 0.3, -2.0, 1.1), V.call(-L - 0.3, ht + 0.42, 1.1), V.call(L + 0.3, ht + 0.42, 1.1), p2)
+	m.quad(V.call(L, -2.0, 0.0), V.call(L, -2.0, 1.1), V.call(L, ht, 1.1), V.call(L, ht, 0.0), p2)
+	m.quad(V.call(-L, -2.0, 1.1), V.call(-L, -2.0, 0.0), V.call(-L, ht, 0.0), V.call(-L, ht, 1.1), p2)
 
 ## traverses : seulement autour du regard
 func traverser(c: Vector3, dist: float) -> void:

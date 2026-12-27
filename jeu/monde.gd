@@ -290,6 +290,30 @@ func degager(p: PackedVector3Array, r: float) -> void:
 			var q: int = cle(0, t.x, t.y) * 8 + n
 			if deco_pret.has(q) and deco_pret[q] is Array: _oter_deco(q)
 
+## les tranchees : chaque morceau de sol connait celles qui le traversent
+var coupes := {}
+func couper(cle_: String, L: Array) -> void:
+	if L.is_empty() and not coupes.has(cle_): return
+	if L.is_empty(): coupes.erase(cle_)
+	else: coupes[cle_] = L
+	for k in vis: _coupes_de(k, vis[k].ms)
+func _coupes_de(k: int, ms: ShaderMaterial) -> void:
+	var l := k / 1000000
+	var tt := float(256 << l)
+	var r := Rect2(((k / 1000) % 1000) * tt, (k % 1000) * tt, tt, tt).grow(6.0)
+	var o := []
+	if l <= 2:
+		for c in coupes:
+			for q: Vector4 in coupes[c]:
+				if r.has_point(Vector2(q.x, q.y)) or r.has_point(Vector2(q.z, q.w)): o.append(q)
+	if o.is_empty() and not ms.has_meta("coupe"): return
+	ms.set_meta("coupe", true)
+	var n := mini(24, o.size())
+	o.resize(24)
+	for i in range(n, 24): o[i] = Vector4.ZERO
+	ms.set_shader_parameter("coupe", o)
+	ms.set_shader_parameter("coupe_n", n)
+
 func _poser(r: Dictionary) -> void:
 	var k: int = r.k
 	var l := k / 1000000
@@ -314,6 +338,7 @@ func _poser(r: Dictionary) -> void:
 		ms.set_shader_parameter("peinture", peinture)
 		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms
+	if coupes.size(): _coupes_de(k, ms)
 	_inst(d, r.sol, ms, o, false)
 	for s in r.s:
 		var ins := _inst(d, s[1], mat_bati, o, l == 0)

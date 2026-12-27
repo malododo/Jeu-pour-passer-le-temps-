@@ -6,6 +6,9 @@ uniform sampler2D peinture : source_color, filter_linear_mipmap_anisotropic, rep
 uniform float haut = 0.0;
 global uniform float papier;
 uniform vec3 coin = vec3(0.0, 0.0, 256.0);
+// tranchees des voies ferrees : la terre y est ouverte
+uniform int coupe_n = 0;
+uniform vec4 coupe[24];
 varying vec3 mp;
 varying flat float genre;
 void vertex() {
@@ -36,6 +39,12 @@ float couronnes(vec2 p) {
 	return mix(k, 0.93, smoothstep(0.35, 1.0, a));
 }
 void fragment() {
+	for (int i = 0; i < coupe_n; i++) {
+		vec2 ab = coupe[i].zw - coupe[i].xy; vec2 q = mp.xz - coupe[i].xy;
+		float l2 = dot(ab, ab);
+		float t = dot(q, ab) / l2;
+		if (t > -0.03 && t < 1.03 && abs(q.x * ab.y - q.y * ab.x) < 4.35 * sqrt(l2)) discard;
+	}
 	vec3 c;
 	ROUGHNESS = 1.0;
 	if (genre > 0.9) {
