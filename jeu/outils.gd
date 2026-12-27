@@ -247,6 +247,7 @@ func _toucher(e: Vector2) -> bool:
 		var vo: Dictionary = li.rail.voie_en(im.x, im.z)
 		if vo.size():
 			jeu.panneaux.voie = vo
+			jeu.panneaux.voie_s = li.rail.repere(vo, im.x, im.z)
 			jeu.panneaux.ouvrir("fiche_voie")
 			return true
 	if im != Vector3.INF and jeu.dist < 900.0:
@@ -280,7 +281,7 @@ func _voie_seule(a: int, b: int) -> Dictionary:
 	var v: Dictionary = li.rail.tracer(A, B, 1 if pa.an() >= 1920 else 0)
 	if not v.ok: return {"ok": false, "pourquoi": v.pourquoi, "rail": true}
 	var ok: bool = v.prix <= pa.g.argent
-	return {"ok": ok, "pourquoi": "" if ok else "Il manque %s" % P.eur(v.prix - pa.g.argent), "rail": true, "seule": true, "voie": v, "gares": [A, B], "items": [["Voie de %s km" % String.num(v.long / 1000.0, 1).replace(".", ","), v.prix]], "prix": v.prix}
+	return {"ok": ok, "pourquoi": "" if ok else "Il manque %s" % P.eur(v.prix - pa.g.argent), "rail": true, "seule": true, "voie": v, "gares": [A, B], "items": li.rail.devis(v), "prix": v.prix}
 
 ## le calcul se fait a cote : la carte reste fluide
 func _calculer(f: Callable) -> void:

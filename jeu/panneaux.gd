@@ -417,6 +417,25 @@ func fiche_ville() -> void:
 
 ## --- une voie ferree ---
 var voie := {}
+var voie_s := 0.0          # l'endroit touche, le long de la voie
+var port := 0              # portion choisie : 0 autour d'ici, 1 la moitie, 2 toute la voie
+## poser une 2e ou une 3e voie, sur une portion ou partout
+func _doubler(R: Node, L: Array) -> void:
+	var lg: float = voie.long
+	var de := 0.0; var a := lg
+	if port == 0: de = voie_s - 400.0; a = voie_s + 400.0
+	elif port == 1: de = 0.0 if voie_s < lg * 0.5 else lg * 0.5; a = lg * 0.5 if voie_s < lg * 0.5 else lg
+	var p: Dictionary = R.plan_doubler(voie, de, a)
+	L.append(P.op("Ajouter une voie", P.choix([[0, "Ici, 800 m"], [1, "La moitié"], [2, "Partout"]], port, func(k): port = k; fiche_voie())))
+	if not p.get("ok", false): L.append(P.note(p.get("pourquoi", "Pas possible ici"))); return
+	var t := "%s voie sur %s m, %s" % ["2e" if int(p.q.n) == 2 else "3e", P.nb(p.long), P.eur(p.prix)]
+	if p.maisons.size(): L.append(P.note("%d maison%s à racheter, compris dans le prix." % [p.maisons.size(), "s" if p.maisons.size() > 1 else ""]))
+	L.append(P.bouton(t, func():
+		var m: Dictionary = jeu.partie.photo_avant()
+		R.doubler(voie, p)
+		jeu.partie.garder_memo(m)
+		jeu.dire("Les trains peuvent se croiser ici", "bon")
+		fiche_voie(), 1, jeu.partie.g.argent < p.prix))
 func fiche_voie() -> void:
 	var R: Node3D = jeu.li.rail
 	if not voie in jeu.partie.g.voies: cadre.fermer(); return
@@ -432,6 +451,7 @@ func fiche_voie() -> void:
 		if i == 2 and not jeu.partie.a(18): L.append(P.note("Lignes à grande vitesse au niveau 18.")); continue
 		L.append(P.bouton("%s, %s" % [R.VOIES[i][0], P.eur(R.prix_type(voie, i))], func(): R.renforcer(voie, i); jeu.dire("Voie renforcée : %d km/h" % int(R.VOIES[i][1]), "bon"); fiche_voie(), 2, ar < R.prix_type(voie, i)))
 	if jeu.partie.an() < R.ELEC_AN: L.append(P.note("Les voies électriques arrivent en 1920."))
+	_doubler(R, L)
 	if sup == int(voie.id):
 		L.append(P.note("Démolir cette voie ? Elle ne sera pas remboursée."))
 		L.append(P.rangee([P.bouton("Garder", func(): sup = -1; fiche_voie(), 2), P.bouton("Démolir", func(): sup = -1; R.supprimer_voie(voie); cadre.fermer())]))
@@ -549,6 +569,9 @@ func _famille_t(v: Dictionary) -> String:
 var compo := []
 var compo_f := "loco"
 func _vig_v(id: String) -> Texture2D: return P.vignette("x_v_" + id if P.a_vignette("x_v_" + id) else "v_" + id)
+func _plein(l: Dictionary) -> String:
+	var n: Array = jeu.li.rail.places(l)
+	return "%d trains sur %d : la ligne est pleine. Ajoute des quais ou une 2e voie." % [n[0], n[1]]
 func composer() -> void:
 	var li: Node3D = jeu.li
 	var an: int = jeu.partie.an()
@@ -589,7 +612,7 @@ func composer() -> void:
 		elif not place: pq = "Trop long pour les quais : enlève une voiture."
 		elif f.caps.is_empty(): pq = "Ajoute au moins une voiture ou un wagon."
 		elif f.elec and not courant: pq = "Cette machine a besoin de voies électriques."
-		elif not li.rail.place_pour(boutique_l): pq = "Les quais sont pleins : la ligne a déjà assez de trains."
+		elif not li.rail.place_pour(boutique_l): pq = _plein(boutique_l)
 		if pq: L.append(P.texte(pq, 12.5, 1, P.R, true))
 		var cher: bool = f.prix > jeu.partie.g.argent
 		L.append(P.rangee([P.bouton("Tout enlever", func(): compo = []; composer(), 2), P.bouton("Acheter, " + P.eur(f.prix), func():

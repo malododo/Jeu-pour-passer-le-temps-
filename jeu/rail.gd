@@ -673,6 +673,14 @@ func _caler(L: PackedVector2Array, y: PackedFloat32Array) -> void:
 				var f := 1.0 if k == 0 or k == 1 else 1.0 - smoothstep(0.0, 6.0, float(-k if k < 0 else k - 1))
 				y[j] += e * f
 
+## ce que coute une voie, ligne par ligne : on sait avant de payer
+func devis(v: Dictionary) -> Array:
+	var m: Array = v.get("maisons", []); var pm := 0.0
+	for z in m: pm += z.prix
+	var o := [["Voie de %s km" % String.num(v.long / 1000.0, 1).replace(".", ","), v.prix - pm]]
+	if m.size(): o.append(["%d maison%s à racheter" % [m.size(), "s" if m.size() > 1 else ""], pm])
+	return o
+
 func poser_voie(p: Dictionary, A: Dictionary, B: Dictionary) -> Dictionary:
 	var t := []
 	for q in p.pts: t.append_array([snappedf(q.x, 0.05), snappedf(q.y, 0.05), snappedf(q.z, 0.05)])
@@ -790,7 +798,7 @@ func plan_express(ia: int, ib: int, lgv := false) -> Dictionary:
 			p.prix += prix_gare(r.gares[i])
 	if r.has("voie"):
 		p.voie = r.voie
-		p.items.append(["Voie de %s km" % String.num(r.voie.long / 1000.0, 1).replace(".", ","), r.voie.prix])
+		p.items.append_array(devis(r.voie))
 		p.prix += r.voie.prix
 	if lgv and r.has("voie"):
 		var el := roundf((r.voie.long + LONG * 2.0) * ELEC_PRIX / 100.0) * 100.0
@@ -848,7 +856,7 @@ func plan_fret(i: Dictionary, B: Dictionary) -> Dictionary:
 			p.prix += prix_gare(r.gares[k])
 	if r.has("voie"):
 		p.voie = r.voie
-		p.items.append(["Voie de %s km" % String.num(r.voie.long / 1000.0, 1).replace(".", ","), r.voie.prix])
+		p.items.append_array(devis(r.voie))
 		p.prix += r.voie.prix
 	var n := infos(p.cons)
 	p.items.append(["%s et %d wagons" % [lo.n, nw], n.prix])
