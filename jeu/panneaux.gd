@@ -47,7 +47,7 @@ func outil_pris(k: String, niv: int) -> void:
 	if int(jeu.partie.g.niveau) < niv:
 		jeu.dire("Débloqué au niveau %d : %s" % [niv, jeu.partie.NIVEAUX[niv - 1][0]], "mal")
 		return
-	if k in ["stop", "link", "demolish", "rail", "station", "metro", "port"]: jeu.outils.prendre(k)
+	if k in ["stop", "link", "demolish", "rail", "station", "metro", "port", "depot"]: jeu.outils.prendre(k)
 	else: jeu.dire("Pas encore refait dans cette version", "mal")
 
 ## --- lignes, arrets et vehicules ---
@@ -271,6 +271,17 @@ func fiche_ville() -> void:
 	L.append(P.bouton("Conduire ici", func(): jeu.conduire(), 2))
 	cadre.montrer("ville%d" % ville, v.nom, {0: "Capitale", 1: "Grande ville", 2: "Ville", 3: "Bourg"}.get(v.rang, "Village"), L)
 
+## --- depots ---
+var depot := {}
+func fiche_depot() -> void:
+	var q: Array = jeu.li.dep.D[depot.k]
+	var v: Dictionary = jeu.li.villes[int(depot.ville)]
+	var n: int = jeu.partie.g.lignes.filter(func(l): return (l.get("mode", "route") == "rail") == (depot.k == "rail") and l.arrets.any(func(i): var a: Dictionary = jeu.li.arret(i); return a.size() and jeu.li.ville_en(a.x, a.z, 500.0) == int(depot.ville))).size()
+	cadre.montrer("depot%d" % int(depot.id), q[0], v.nom, [P.kv([["Entretien", "25 % de moins", "po"], ["Lignes concernées", str(n)]]), P.note("Toutes les lignes de %s qui passent à %s en profitent." % ["train" if depot.k == "rail" else "bus", v.nom]), P.bouton("Démolir", func():
+		jeu.li.dep.enlever(depot)
+		cadre.fermer()
+		jeu.dire("Dépôt démoli", "bon"), 2)], {"im": P.vignette("d_" + depot.k), "h": 66})
+
 ## --- industries ---
 var industrie := {}
 func fiche_industrie() -> void:
@@ -435,7 +446,11 @@ func outil() -> void:
 				if jeu.partie.g.gares.size() < 2: L.append(P.note("Il faut d’abord deux gares."))
 				L.append(P.bouton("Terminer", cadre.fermer, 2))
 			cadre.montrer("o-rail" + ("2" if u.plan.has("voie") else ""), "Voie ferrée", "Départ : " + li.arret(u.choix[0]).nom if u.choix.size() else "", L, {"im": P.vignette("t_voie"), "h": 60})
-		"demolish": cadre.montrer("o-dem", "Démolir", "", [P.note("Touche l’arrêt que tu veux enlever."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("t_demolir"), "h": 70})
+		"depot":
+			var K := [["bus", "Bus"]] + ([["rail", "Trains"]] if int(g.niveau) >= 2 else [])
+			var q: Array = li.dep.D[u.depot_k]
+			cadre.montrer("o-depot", "Dépôt", "", [P.op("Pour les", P.choix(K, u.depot_k, func(k): u.depot_k = k; outil())), P.kv([["Prix", P.eur(q[1]), "ne" if g_cher(q[1]) else ""], ["Dépôts posés", str(li.dep.liste().size())]]), P.note("Les lignes qui desservent la ville coûtent 25 % de moins à entretenir."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("d_" + u.depot_k), "h": 60})
+		"demolish": cadre.montrer("o-dem", "Démolir", "", [P.note("Touche l’arrêt ou le dépôt que tu veux enlever."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("t_demolir"), "h": 70})
 		"ligne":
 			var L := []
 			var co: String = u.modifie.couleur if u.modifie.size() else li.COULEURS[g.lignes.size() % li.COULEURS.size()]
@@ -472,6 +487,22 @@ func _image_chapitre(k: String) -> Texture2D:
 	return load("res://images/fond.jpg") if k == "fond" else P.vignette(k)
 
 const CARNETS := [["v_pacific", "Gazette"], ["b_omni", "Voyageurs"], ["v_crampton", "Carnet"], ["m_negresco", "Cartes"], ["t_voie", "Réseau"], ["m_tour_fer", "Film"]]
+func gazette() -> void: jeu.li.car.gazette()
+func voyageurs() -> void: jeu.li.car.voyageurs()
+func carnet() -> void: jeu.li.car.carnet()
+func _carnet(n: String) -> void:
+	var c: Node = jeu.li.car
+	match n:
+		"Gazette": c.numero = 0; ouvrir("gazette")
+		"Voyageurs": ouvrir("voyageurs")
+		"Carnet": c.fiche = ""; ouvrir("carnet")
+		"Cartes": c.postale()
+		"Réseau": c.reseau()
+		"Film":
+			c.film()
+			actuel = "film"
+func film() -> void: pass
+func postale_vue() -> void: pass
 func histoire() -> void:
 	var g: Dictionary = jeu.partie.g
 	var L := []
@@ -493,7 +524,7 @@ func histoire() -> void:
 	else: L.append(P.note("Pas de chapitre à suivre : la compagnie grandit à ton rythme."))
 	L.append(P.ligne())
 	var T := []
-	for q in CARNETS: T.append(P.tuile(P.vignette(q[0]), q[1], "", func(): pass, false, 34))
+	for q in CARNETS: T.append(P.tuile(P.vignette(q[0]), q[1], "", _carnet.bind(q[1]), false, 34))
 	L.append(P.grille(3, T, 6))
 	L.append(P.ligne())
 	var of: int = g.missions.filter(func(m): return m.e == "offre").size()

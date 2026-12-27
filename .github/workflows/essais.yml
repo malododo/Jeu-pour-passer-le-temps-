@@ -48,7 +48,7 @@ jobs:
       - name: Vérifier les scripts
         run: |
           mkdir -p jeu/donnees; E=0
-          for s in pieces cadre partie accueil barre reseau sons temps vie histoire rivaux industries rail lignes outils panneaux monde trafic auto ecran essais principal demarrage recherche; do timeout 60 /tmp/godot --headless --path jeu --check-only --script res://$s.gd >> /tmp/photos/scripts.txt 2>&1 || E=1; done
+          for s in pieces cadre partie accueil barre reseau sons temps vie histoire carnets depots rivaux industries rail lignes outils panneaux monde trafic auto ecran essais principal demarrage recherche; do timeout 60 /tmp/godot --headless --path jeu --check-only --script res://$s.gd >> /tmp/photos/scripts.txt 2>&1 || E=1; done
           cat /tmp/photos/scripts.txt; if grep -q "SCRIPT ERROR" /tmp/photos/scripts.txt; then E=1; fi; exit $E
       - name: France deja fabriquee ?
         uses: actions/cache/restore@v4

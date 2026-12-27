@@ -323,6 +323,7 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		if e > 5.0: prix += l * PONT; pont += l
 		elif e < -3.0: prix += l * TUNNEL; tun += l
 	rm = _rayon(L)
+	if rm < 25.0: return {"ok": false, "pourquoi": "Le virage serait trop serré pour un train"}
 	return {"ok": true, "pourquoi": "", "pts": o, "prix": roundf(prix / 100.0) * 100.0, "pont": pont, "tunnel": tun, "rayon": rm, "ca": ca, "cb": cb, "type": type, "long": n * PAS}
 
 func _regulier(L: PackedVector2Array, ecart := PAS) -> PackedVector2Array:
@@ -481,6 +482,7 @@ func _meilleur_couple(U: Array, V: Array) -> Dictionary:
 	var r := {"ok": false, "pourquoi": "Aucun tracé possible entre ces gares"}
 	var bs := 1e18
 	var n := 0
+	var t0 := Time.get_ticks_msec()
 	for som in U.size() + V.size() - 1:
 		for i in U.size():
 			var j: int = som - i
@@ -491,7 +493,7 @@ func _meilleur_couple(U: Array, V: Array) -> Dictionary:
 				r.pourquoi = "Ces deux lieux sont trop proches pour le train"
 				continue
 			n += 1
-			if n > 6: return r
+			if n > 6 or Time.get_ticks_msec() - t0 > (1500 if r.ok else 4000): return r
 			var v := tracer(a, b, 1 if pa.an() >= 1920 else 0)
 			if not v.ok:
 				if not r.ok: r.pourquoi = v.pourquoi

@@ -231,6 +231,8 @@ func voir(x: float, z: float, d: float) -> void:
 	cible = Vector3(x, hauteur(x, z), z)
 	dist = d
 
+## tout ce qui recouvre la 3D, cache le temps d'une photo
+func interface_visible() -> Array: return [ui, barre, cadre].filter(func(c): return c.visible)
 func nord() -> void:
 	lacet = 0.0
 	bouge = 1.0

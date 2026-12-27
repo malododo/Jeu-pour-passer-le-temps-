@@ -14,6 +14,7 @@ var suivi := -1
 var mode := "bus"
 var calcul := false         # un trace se calcule
 var gare_n := 2
+var depot_k := "bus"
 
 func prendre(k: String) -> void:
 	outil = k
@@ -28,10 +29,11 @@ func prendre(k: String) -> void:
 		"link": jeu.barre.dire("Liaison express en train : touche la <b>ville de départ</b>." if mode == "rail" else "Liaison express en bus : touche une <b>ville</b>.")
 		"station": jeu.barre.dire("Touche un terrain plat et libre pour poser une gare.")
 		"metro": jeu.barre.dire("Touche une rue de Paris pour poser une station de métro.")
+		"depot": jeu.barre.dire("Touche une ville, près d’une rue, pour poser un dépôt.")
 		"port": jeu.barre.dire("Touche une rive pour poser un port.")
 		"rail": jeu.barre.dire("Touche la <b>gare de départ</b>.")
 		"ligne": jeu.barre.dire("Touche les arrêts dans l’ordre.")
-		"demolish": jeu.barre.dire("Touche l’arrêt que tu veux enlever.")
+		"demolish": jeu.barre.dire("Touche l’arrêt ou le dépôt que tu veux enlever.")
 		_: jeu.barre.dire("")
 	if k != "": jeu.panneaux.ouvrir("outil")
 
@@ -105,6 +107,17 @@ func toucher(e: Vector2) -> bool:
 			jeu.dire(g.nom, "bon")
 			jeu.panneaux.rafraichir()
 			return true
+		"depot":
+			var p := _sol(e)
+			if p == Vector3.INF: return true
+			var g: Dictionary = li.dep.ici(p.x, p.z, depot_k)
+			if g.has("non"): jeu.dire(g.non, "mal"); return true
+			if li.dep.D[depot_k][1] > pa.g.argent: jeu.dire("Pas assez d’argent", "mal"); return true
+			li.dep.poser(g)
+			jeu.dire("%s de %s construit : 25 %% d’entretien en moins" % [li.dep.D[depot_k][0], li.villes[g.ville].nom], "bon")
+			jeu.sons.jouer("pose")
+			jeu.panneaux.rafraichir()
+			return true
 		"metro", "port":
 			var p := _sol(e)
 			if p == Vector3.INF or not li.eau_pret: return true
@@ -132,7 +145,13 @@ func toucher(e: Vector2) -> bool:
 			if a.size():
 				li.supprimer_arret(a)
 				jeu.dire("Arrêt enlevé", "bon")
-			else: jeu.dire("Touche un arrêt", "mal")
+			else:
+				var p := _sol(e)
+				var d: Dictionary = {} if p == Vector3.INF else li.dep.en(p.x, p.z)
+				if d.size():
+					li.dep.enlever(d)
+					jeu.dire("Dépôt démoli", "bon")
+				else: jeu.dire("Touche un arrêt ou un dépôt", "mal")
 			return true
 		"ligne":
 			var a := _arret_sous(e)
@@ -177,6 +196,11 @@ func toucher(e: Vector2) -> bool:
 			jeu.panneaux.industrie = i
 			jeu.panneaux.ouvrir("fiche_industrie")
 			return true
+	var de: Dictionary = li.dep.en(im.x, im.z) if im != Vector3.INF and jeu.dist < 2000.0 else {}
+	if de.size():
+		jeu.panneaux.depot = de
+		jeu.panneaux.ouvrir("fiche_depot")
+		return true
 	var v := _vehicule_sous(e)
 	if v.size():
 		jeu.panneaux.vehicule = v

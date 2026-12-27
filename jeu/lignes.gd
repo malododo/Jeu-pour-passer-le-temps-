@@ -17,6 +17,8 @@ var ind: Node3D
 var vie: Node
 var riv: Node3D
 var his: Node
+var dep: Node3D
+var car: Node
 var re := Reseau.new()
 var sim := {}
 var fiches := {}
@@ -88,6 +90,15 @@ func _ready() -> void:
 	his.li = self
 	his.pa = pa
 	add_child(his)
+	dep = Node3D.new()
+	dep.set_script(load("res://depots.gd"))
+	car = Node.new()
+	car.set_script(load("res://carnets.gd"))
+	for n in [dep, car]:
+		n.jeu = jeu
+		n.li = self
+		n.pa = pa
+		add_child(n)
 	_poteau()
 
 ## cases d'eau navigables, de 16 m
@@ -484,6 +495,7 @@ func reprendre() -> void:
 	for l in pa.g.lignes: _tracer(l)
 	for v in pa.g.vehicules: if not v.has("cons"): vif[v.id] = {"etat": "quai", "t": 1.0 + hasard.randf() * 6.0, "sp": 0.0, "F": 0.0}
 	rail.reprendre()
+	dep.reprendre()
 	ver += 1
 
 func garder() -> void:
@@ -794,11 +806,14 @@ func mois() -> void:
 		pop[t] = minf(_plein(t) * 0.98, pop[t] * (1.0015 + 0.0065 * c) + 2.0) if c > 0.02 else minf(_plein(t) * 0.98, pop[t] * 1.001)
 	var c := 0.0
 	var d: Dictionary = sim.diff[int(pa.g.diff)]
+	var remise := {}
 	for v in pa.g.vehicules:
 		var r: float = (rail.infos(v.cons).run if v.has("cons") else fiches[v.v].run) / 12.0 * d.run * _age(v) * ech_mois
+		var l := ligne(v.ligne)
+		if not remise.has(v.ligne): remise[v.ligne] = dep.part(l)
+		r *= remise[v.ligne]
 		c += r
 		v.gain -= r
-		var l := ligne(v.ligne)
 		if l.size(): l.gain -= r
 	if c > 0:
 		pa.payer(c * 0.45, "staff"); pa.payer(c * 0.33, "energy"); pa.payer(c * 0.22, "vmaint")

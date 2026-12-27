@@ -175,6 +175,7 @@ func mois() -> void:
 	for e in DATES:
 		if m != (e[0] - 1900) * 12 + e[1]: continue
 		pa.notifier("%s : %s" % [e[3], e[4]], "mal" if e[7] else "bon")
+		li.car.une("Époque", e[3], e[4])
 		if e[0] == 1944:
 			for n in e[5]:
 				for i in li.villes.size(): if li.villes[i].nom == n: li.pop[i] *= 0.55
@@ -182,6 +183,7 @@ func mois() -> void:
 		var c := chapitre_de(pa.an())
 		if c != int(g.chapitre):
 			g.chapitre = c
+			li.car.une("Chapitre", pa.CHAPITRES[c][1], pa.CHAPITRES[c][3], "" if pa.CHAPITRES[c][2] == "fond" else pa.CHAPITRES[c][2])
 			if va.size(): pa.vitesse = 1
 			jeu.panneaux.chapitre(c)
 		juger()
