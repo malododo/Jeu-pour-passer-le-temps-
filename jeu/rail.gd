@@ -78,9 +78,31 @@ func _occuper(g: Dictionary) -> void:
 func axe(g: Dictionary) -> Vector2: return Vector2(cos(g.ang), sin(g.ang))
 func voie_v(g: Dictionary, k: int) -> float: return quais[int(g.n)].v[k]
 func demi(g: Dictionary) -> float: return quais[int(g.n)].demi
-func bout(g: Dictionary, cote: int, dist := LONG / 2.0 + GORGE) -> Vector3:
+## chaque voie qui arrive en gare a sa propre entree, cote a cote : elles ne s'empilent plus en un seul point
+const ENTREES := [0.0, 5.2, -5.2, 10.4, -10.4, 15.6, -15.6, 20.8]
+func entree(k: int) -> float: return ENTREES[clampi(k, 0, ENTREES.size() - 1)]
+func bout(g: Dictionary, cote: int, dist := LONG / 2.0 + GORGE, ent := 0) -> Vector3:
+	var d := axe(g); var w := entree(ent)
+	return Vector3(g.x + d.x * cote * dist - d.y * w, g.y, g.z + d.y * cote * dist + d.x * w)
+func entrees_prises(g: Dictionary, cote: int) -> Dictionary:
+	var o := {}
+	if not g.has("id"): return o
+	for v in pa.g.voies:
+		if int(v.a) == int(g.id) and int(v.ca) == cote: o[int(v.get("ea", 0))] = true
+		if int(v.b) == int(g.id) and int(v.cb) == cote: o[int(v.get("eb", 0))] = true
+	return o
+## l'entree libre la mieux placee pour aller vers ce point ; -1 si ce cote de la gare est plein
+func entree_libre(g: Dictionary, cote: int, vers: Vector2) -> int:
+	var pris := entrees_prises(g, cote)
 	var d := axe(g)
-	return Vector3(g.x + d.x * cote * dist, g.y, g.z + d.y * cote * dist)
+	var s := (vers.x - g.x) * -d.y + (vers.y - g.z) * d.x
+	var b := -1; var bd := 1e9
+	for k in int(g.n):
+		if pris.has(k): continue
+		var n := absf(entree(k) - signf(s) * 5.2)
+		if pris.is_empty(): n = absf(entree(k))
+		if n < bd: bd = n; b = k
+	return b
 
 ## note d'un emplacement : 1e9 si la place est prise, sinon plus petit = plus plat
 func _note(x: float, z: float, a: float, dm: float) -> Array:
@@ -243,13 +265,16 @@ func _cote(g: Dictionary, o: Dictionary) -> Array:
 	for c: int in [s, -s]:
 		var ok := true
 		for u in range(72, 176, 8): if drap(g.x + d.x * u * c, g.z + d.y * u * c) & 1 and u > 80: ok = false
-		if ok: L.append(c)
-	return L if L.size() else [s]
+		if ok and entrees_prises(g, c).size() < int(g.n): L.append(c)
+	return L
 
 func _pourquoi(p: Dictionary) -> int: return 0 if p.ok else 1
 
 func tracer(A: Dictionary, B: Dictionary, type := 0) -> Dictionary:
 	var meilleur := {"ok": false, "pourquoi": "Aucun tracé possible entre ces gares"}
+	for g in [A, B]:
+		if g.has("id") and entrees_prises(g, 1).size() >= int(g.n) and entrees_prises(g, -1).size() >= int(g.n):
+			return {"ok": false, "pourquoi": "%s est pleine : ajoute-lui des voies à quai" % g.nom}
 	for ca in _cote(A, B):
 		for cb in _cote(B, A):
 			var p := _tracer(A, ca, B, cb, type)
@@ -374,13 +399,20 @@ func _arrondir(L: PackedVector2Array, mini_r := 90.0) -> PackedVector2Array:
 	return L
 
 func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dictionary:
-	var a0 := bout(A, ca); var b0 := bout(B, cb)
+	var ea := entree_libre(A, ca, Vector2(B.x, B.z)); var eb := entree_libre(B, cb, Vector2(A.x, A.z))
+	if ea < 0 or eb < 0: return {"ok": false, "pourquoi": "Plus d’entrée libre de ce côté de la gare"}
+	var a0 := bout(A, ca, LONG / 2.0 + GORGE, ea); var b0 := bout(B, cb, LONG / 2.0 + GORGE, eb)
 	var U := _arc(Vector2(a0.x, a0.z), axe(A) * ca, Vector2(b0.x, b0.z))
 	var V := _arc(Vector2(b0.x, b0.z), axe(B) * cb, Vector2(a0.x, a0.z))
 	if U.is_empty() or V.is_empty(): return {"ok": false, "pourquoi": "Pas de place pour sortir de la gare"}
 	verrou.lock()
 	var P0 := []
 	_alourdir(A, P0); _alourdir(B, P0)
+	_ranger_rails()
+	# longer une voie deja posee coute cher, la traverser presque rien : le trace part de son cote
+	for q in rails_c:
+		P0.append([q, grille.get_point_weight_scale(q)])
+		grille.set_point_weight_scale(q, minf(400.0, grille.get_point_weight_scale(q) + 7.0))
 	var ids := grille.get_id_path(Vector2i(int(U[-1].x / 24.0), int(U[-1].y / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)), Vector2i(int(V[-1].x / 24.0), int(V[-1].y / 24.0)).clamp(Vector2i(3, 3), Vector2i(CW - 4, CH - 4)))
 	P0.reverse()
 	for q in P0: grille.set_point_weight_scale(q[0], q[1])
@@ -412,6 +444,10 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		var m0 := 0; var m4 := 0
 		for i in range(1, L.size() - 1): m0 += drap(L[i].x, L[i].y) & 1; m4 += drap(L4[i].x, L4[i].y) & 1
 		if m4 <= maxi(1, m0) and _rayon(L4) > 25.0 and (_sur(A, B, L) or not _sur(A, B, L4)): L = L4
+	var L5 := _ecarter(L)
+	var m5 := 0; var m1 := 0
+	for i in range(1, L.size() - 1): m1 += drap(L[i].x, L[i].y) & 1; m5 += drap(L5[i].x, L5[i].y) & 1
+	if m5 <= maxi(1, m1) and _rayon(L5) > 25.0: L = L5
 	var n := L.size()
 	if n < 12: return {"ok": false, "pourquoi": "Les deux gares sont trop proches"}
 	var maisons := 0
@@ -433,7 +469,66 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		elif e < -3.0: prix += l * TUNNEL; tun += l
 	rm = _rayon(L)
 	if rm < 25.0: return {"ok": false, "pourquoi": "Le virage serait trop serré pour un train"}
-	return {"ok": true, "pourquoi": "", "pts": o, "prix": roundf(prix / 100.0) * 100.0, "pont": pont, "tunnel": tun, "rayon": rm, "ca": ca, "cb": cb, "type": type, "long": n * PAS}
+	return {"ok": true, "pourquoi": "", "pts": o, "prix": roundf(prix / 100.0) * 100.0, "pont": pont, "tunnel": tun, "rayon": rm, "ca": ca, "cb": cb, "ea": ea, "eb": eb, "type": type, "long": n * PAS, "croise": _croisements(o)}
+
+## --- les voies deja posees : le trace les connait ---
+var rails_l := {}          # case de 12 m -> [[x, y, z, dx, dz, voie]]
+var rails_c := {}          # case de 24 m du chercheur de chemin
+func _ranger_rails() -> void:
+	rails_l.clear(); rails_c.clear()
+	for v in pa.g.voies:
+		var p := points(v)
+		for i in p.size() - 1:
+			var d := Vector2(p[i + 1].x - p[i].x, p[i + 1].z - p[i].z)
+			var l := d.length()
+			if l < 0.1: continue
+			d /= l
+			for q in maxi(1, ceili(l / 4.0)):
+				var c := p[i].lerp(p[i + 1], q * 4.0 / l if q * 4.0 < l else 1.0)
+				var k := Vector2i(floori(c.x / 12.0), floori(c.z / 12.0))
+				if not rails_l.has(k): rails_l[k] = []
+				rails_l[k].append([c.x, c.y, c.z, d.x, d.y, int(v.id)])
+				rails_c[Vector2i(clampi(int(c.x / 24.0), 0, CW - 1), clampi(int(c.z / 24.0), 0, CH - 1))] = true
+## la voie posee la plus proche de ce point : [distance, hauteur, x, z, dx, dz, voie]
+func rail_pres(x: float, z: float, r: float) -> Array:
+	var b := []; var bd := r
+	var m := ceili(r / 12.0); var c := Vector2i(floori(x / 12.0), floori(z / 12.0))
+	for i in range(-m, m + 1): for j in range(-m, m + 1):
+		for q in rails_l.get(c + Vector2i(i, j), []):
+			var e := Vector2(x - q[0], z - q[2]).length()
+			if e < bd: bd = e; b = [e, q[1], q[0], q[2], q[3], q[4], q[5]]
+	return b
+## deux voies qui vont dans le meme sens gardent plus de cinq metres entre elles
+func _ecarter(L: PackedVector2Array) -> PackedVector2Array:
+	if rails_l.is_empty(): return L
+	var n := L.size(); var touche := false
+	L = L.duplicate()
+	for tour in 4:
+		for i in range(4, n - 4):
+			var q := rail_pres(L[i].x, L[i].y, 5.4)
+			if q.is_empty(): continue
+			var d := (L[i + 1] - L[i - 1]).normalized()
+			if absf(d.x * q[5] - d.y * q[4]) > 0.35: continue
+			var u := Vector2(-q[5], q[4])
+			var s := signf((L[i] - Vector2(q[2], q[3])).dot(u))
+			if s == 0.0: s = 1.0
+			L[i] = Vector2(q[2], q[3]) + d * (L[i] - Vector2(q[2], q[3])).dot(d) + u * s * 5.6
+			touche = true
+		if touche: L = _relacher(L, 4, n - 4, 3)
+	return L
+## ce que la voie rencontre : au-dessus, au-dessous ou a la meme hauteur
+func _croisements(o: PackedVector3Array) -> Dictionary:
+	var c := {"dessus": 0, "dessous": 0, "plat": 0}
+	var vu := {}
+	for i in range(3, o.size() - 3):
+		var q := rail_pres(o[i].x, o[i].z, 7.0)
+		if q.is_empty(): continue
+		var d := Vector2(o[i + 1].x - o[i - 1].x, o[i + 1].z - o[i - 1].z).normalized()
+		if absf(d.x * q[5] - d.y * q[4]) < 0.35 or i - int(vu.get(q[6], -99)) < 4: vu[q[6]] = i if vu.has(q[6]) else vu.get(q[6], -99); continue
+		vu[q[6]] = i
+		var e: float = o[i].y - q[1]
+		c["dessus" if e > 4.0 else "dessous" if e < -4.0 else "plat"] += 1
+	return c
 
 func _regulier(L: PackedVector2Array, ecart := PAS) -> PackedVector2Array:
 	# des points a ecart regulier
@@ -467,6 +562,13 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 	const Q := 0.5
 	var n := L.size()
 	var sol := PackedFloat32Array(); var rue := PackedByteArray(); var c := PackedFloat32Array()
+	# hauteur de la voie que l'on croise ici, s'il y en a une
+	var fer := PackedFloat32Array(); fer.resize(n); fer.fill(-1e9)
+	for i in range(3, n - 3):
+		var q := rail_pres(L[i].x, L[i].y, 9.0)
+		if q.is_empty(): continue
+		var u := (L[i + 1] - L[i - 1]).normalized()
+		if absf(u.x * q[5] - u.y * q[4]) > 0.3: fer[i] = q[1]
 	for i in n:
 		var d := (L[mini(n - 1, i + 1)] - L[maxi(0, i - 1)]).normalized()
 		var h := -1e9; var r := 0
@@ -518,6 +620,10 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			elif rue[i]: co = 0.0 if e < 0.8 else 26.0 if e < 5.4 else 4.0 + (e - 5.0) * 0.3
 			elif e < 5.0: co = e * 0.7
 			else: co = 4.0 + (e - 5.0) * 0.3
+			# une autre voie : on passe bien au-dessus ou bien en dessous, et a plat seulement s'il n'y a pas d'autre moyen
+			if fer[i] > -1e8:
+				var f := absf((base[i] + k) * Q - fer[i])
+				if f < 7.2: co += 90.0 if f < 0.6 else 400.0
 			if plat: co = 0.0
 			N[k] = bg + co
 			de[i * NB + k] = bk
@@ -547,7 +653,7 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 func poser_voie(p: Dictionary, A: Dictionary, B: Dictionary) -> Dictionary:
 	var t := []
 	for q in p.pts: t.append_array([snappedf(q.x, 0.05), snappedf(q.y, 0.05), snappedf(q.z, 0.05)])
-	var v := {"id": li.nouvel_id(), "a": A.id, "b": B.id, "ca": p.ca, "cb": p.cb, "type": p.type, "elec": false, "long": snappedf(p.long, 1.0), "pts": t}
+	var v := {"id": li.nouvel_id(), "a": A.id, "b": B.id, "ca": p.ca, "cb": p.cb, "ea": p.get("ea", 0), "eb": p.get("eb", 0), "type": p.type, "elec": false, "long": snappedf(p.long, 1.0), "pts": t}
 	pa.g.voies.append(v)
 	pa.payer(p.prix, "build")
 	_dessiner_voie(v)
@@ -801,7 +907,7 @@ func _sur_quai(g: Dictionary, k: int, cote: int) -> Vector3:
 	var d := axe(g); var o := voie_v(g, k)
 	return Vector3(g.x - d.y * o + d.x * cote * LONG / 2.0, g.y, g.z + d.x * o + d.y * cote * LONG / 2.0)
 
-func _gorge(g: Dictionary, k: int, cote: int) -> PackedVector3Array:
+func _gorge(g: Dictionary, k: int, cote: int, ent := 0) -> PackedVector3Array:
 	# du bout du quai a la ligne : une courbe en S
 	var o := PackedVector3Array()
 	var d := axe(g); var v := voie_v(g, k)
@@ -809,7 +915,7 @@ func _gorge(g: Dictionary, k: int, cote: int) -> PackedVector3Array:
 		var t := i / 10.0
 		var s := t * t * (3.0 - 2.0 * t)
 		var u := (LONG / 2.0 + GORGE * t) * cote
-		var w := v * (1.0 - s)
+		var w := lerpf(v, entree(ent), s)
 		o.append(Vector3(g.x + d.x * u - d.y * w, g.y, g.z + d.y * u + d.x * w))
 	return o
 
@@ -854,23 +960,28 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 		return
 	var ka: int = v.quai
 	var pts := PackedVector3Array()
+	var T := []                # voies empruntees : [voie, sens, premier point, dernier point]
 	var x: Dictionary = A
 	for i in it.size():
 		var q: Array = it[i]
 		var t: Dictionary = q[0]
 		var c1: int = t.ca if q[1] else t.cb
 		var c2: int = t.cb if q[1] else t.ca
+		var e1: int = t.get("ea", 0) if q[1] else t.get("eb", 0)
+		var e2: int = t.get("eb", 0) if q[1] else t.get("ea", 0)
 		var y: Dictionary = li.arret(t.b if q[1] else t.a)
 		if i == 0:
 			pts.append(_sur_quai(A, ka, -c1))
 			# le train repart-il a reculons ?
 			if w.get("cote", c1) != c1: v.inv = not v.inv
 		else: pts.append(_sur_quai(x, 0, -c1))
-		pts.append_array(_gorge(x, ka if i == 0 else 0, c1))
+		pts.append_array(_gorge(x, ka if i == 0 else 0, c1, e1))
+		var i0 := pts.size() - 1
 		var L := points(t)
 		if not q[1]: L.reverse()
 		pts.append_array(L.slice(1, L.size() - 1))
-		var go := _gorge(y, kb if i == it.size() - 1 else 0, c2)
+		T.append([int(t.id), q[1], i0, pts.size() - 1])
+		var go := _gorge(y, kb if i == it.size() - 1 else 0, c2, e2)
 		go.reverse()
 		pts.append_array(go)
 		if i == it.size() - 1:
@@ -878,6 +989,11 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 			w.cote = -c2
 		x = y
 	w.merge(Reseau.voie(pts, 0.0), true)
+	# ou commence et finit chaque voie sur ce trajet : deux trains se comparent sur la voie qu'ils partagent
+	var lo := PackedFloat32Array([0.0])
+	for i in range(1, pts.size()): lo.append(lo[i - 1] + pts[i].distance_to(pts[i - 1]))
+	var ra_: float = w.cum[w.cum.size() - 1] / maxf(1.0, lo[lo.size() - 1])
+	w.tron = T.map(func(z): return [z[0], z[1], lo[z[2]] * ra_, lo[z[3]] * ra_])
 	# vitesse permise dans chaque courbe
 	var ty: int = it.map(func(q): return int(q[0].type)).min()
 	var cum: PackedFloat32Array = w.cum
@@ -910,6 +1026,20 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 			v.q = q; v.de = A.id; v.t0 = pa.g.mois + pa.g.frac
 	li.charger_fret(v, A, l, w.inf.caps)
 
+## la place libre devant ce train, a cause d'un autre, quelle que soit sa ligne ; 1e9 s'il ne gene pas
+const ECART := 60.0
+func _jeu_devant(w: Dictionary, z: Dictionary) -> float:
+	for a in w.tron:
+		if w.F - w.inf.long > a[3]: continue
+		for b in z.tron:
+			if a[0] != b[0] or a[1] != b[1]: continue
+			# la queue de l'autre a quitte cette voie : elle est libre
+			if z.F - z.inf.long > b[3]: continue
+			var moi: float = w.F - a[2]; var lui: float = z.F - b[2]
+			if lui < moi or lui == moi and z.rang > w.rang: continue
+			return lui - z.inf.long - ECART - moi
+	return 1e9
+
 func avancer(v: Dictionary, dt: float) -> void:
 	if not li.vif.has(v.id): garer(v)
 	var w: Dictionary = li.vif[v.id]
@@ -931,9 +1061,11 @@ func avancer(v: Dictionary, dt: float) -> void:
 		if vm[k] < 200.0: va = minf(va, sqrt(vm[k] * vm[k] + 1.5 * maxf(0.0, d)))
 	# le train de devant, sur la meme voie
 	for o in pa.g.vehicules:
-		if o.id == v.id or not o.has("cons") or o.ligne != v.ligne: continue
+		if o.id == v.id or not o.has("cons"): continue
 		var z: Dictionary = li.vif.get(o.id, {})
-		if z.get("etat", "") == "route" and z.vers == w.vers and z.rang < w.rang: va = minf(va, sqrt(1.5 * maxf(0.0, z.F - z.inf.long - 60.0 - w.F)))
+		if z.get("etat", "") != "route" or not z.has("tron"): continue
+		var j := _jeu_devant(w, z)
+		if j < 1e8: va = minf(va, sqrt(1.5 * maxf(0.0, j)))
 	var m: float = w.inf.masse + v.q * 0.08
 	var ac := clampf(w.inf.pw / (m * maxf(w.sp, 3.0)), 0.06, 1.1)
 	w.sp = minf(va, w.sp + ac * dt) if w.sp < va else maxf(va, w.sp - 1.5 * dt)
@@ -1077,8 +1209,8 @@ func _dessiner_voie(v: Dictionary) -> void:
 	var A: Dictionary = li.arret(v.a); var B: Dictionary = li.arret(v.b)
 	if A.is_empty() or B.is_empty(): return
 	var tout := []
-	for q in [[A, v.ca], [B, v.cb]]:
-		for k in int(q[0].n): tout.append([_gorge(q[0], k, q[1]), true])
+	for q in [[A, v.ca, v.get("ea", 0)], [B, v.cb, v.get("eb", 0)]]:
+		for k in int(q[0].n): tout.append([_gorge(q[0], k, q[1], q[2]), true])
 	tout.append([points(v), false])
 	var L := []
 	for t in tout:
@@ -1391,7 +1523,7 @@ func traverser(c: Vector3, dist: float) -> void:
 	for v in pa.g.voies:
 		var A: Dictionary = li.arret(v.a); var B: Dictionary = li.arret(v.b)
 		R.append(points(v))
-		for q in [[A, v.ca], [B, v.cb]]: for k in int(q[0].n): R.append(_gorge(q[0], k, q[1]))
+		for q in [[A, v.ca, v.get("ea", 0)], [B, v.cb, v.get("eb", 0)]]: for k in int(q[0].n): R.append(_gorge(q[0], k, q[1], q[2]))
 	for g in pa.g.gares: for k in int(g.n): R.append(PackedVector3Array([_sur_quai(g, k, -1), _sur_quai(g, k, 1)]))
 	for p in R:
 		var reste := 0.4
@@ -1447,8 +1579,34 @@ func reprendre() -> void:
 	occ.clear(); sens.clear()
 	trav_ou = Vector3(1e9, 0, 0)
 	for g in pa.g.gares: _occuper(g); _dessiner_gare(g)
+	_demeler()
 	for v in pa.g.voies: _dessiner_voie(v)
 	for v in pa.g.vehicules: if v.has("cons"): garer(v)
+
+## les parties d'avant : les voies empilees au bout d'une gare prennent chacune leur entree, en douceur sur 170 metres
+func _demeler() -> void:
+	var pris := {}
+	for v in pa.g.voies:
+		for q in [["a", "ca", "ea"], ["b", "cb", "eb"]]:
+			var c := "%d:%d" % [int(v[q[0]]), int(v[q[1]])]
+			if not pris.has(c): pris[c] = {}
+			var k := int(v.get(q[2], 0))
+			if not pris[c].has(k):
+				pris[c][k] = true; v[q[2]] = k
+				continue
+			var g: Dictionary = li.arret(v[q[0]])
+			if g.is_empty(): continue
+			while pris[c].has(k): k += 1
+			pris[c][k] = true
+			var de := entree(int(v.get(q[2], 0)))
+			v[q[2]] = k
+			var d := axe(g); var n: int = v.pts.size() / 3
+			var m := mini(15, n / 2)
+			for i in m:
+				var f := (entree(k) - de) * (1.0 - smoothstep(0.0, 1.0, float(i) / m))
+				var j := i if q[0] == "a" else n - 1 - i
+				v.pts[j * 3] += -d.y * f
+				v.pts[j * 3 + 2] += d.x * f
 
 ## --- agrandir, electrifier, renforcer ---
 const ELEC_AN := 1920
