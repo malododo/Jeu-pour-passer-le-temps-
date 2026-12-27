@@ -50,6 +50,9 @@ cour=np.zeros(len(p),bool);cour[len(p)-len(AJ):]=AJ[:,6]>.5
 rv=X[iv,2];big=rv>330;co_=np.where(rv>900,.74,np.where(rv>600,.6,np.where(big,.42,0.)));mi=np.where(rv>900,4,3)-(dv>co_*.62)-(p[:,6]<6.2)
 m=big&(dv<co_)&~cour&(ih<mi)&(u[:,0]<.93);ih[m]=mi[m]+((u[m,0]<.25)&(rv[m]>600)&(dv[m]<co_[m]*.5));print('coeurs de ville rehausses',int(m.sum()))
 com=np.where((ih>=2)&(ih<=5)&(dv<.62)&(u[:,1]<np.where(dv<.3,.72,.42)),1,0)
+# les faubourgs se batissent peu a peu : plus on s'eloigne du centre, plus la maison arrive tard (0 : deja la en 1900)
+rv_=X[iv,2];seuil=np.where(rv_>330,.60,np.where(rv_>200,.55,.62));tard=(dv>seuil)&ok&(u[:,1]<np.where(rv_>330,.72,.45))&(iv!=NI);AN=np.where(tard,np.clip(6+48*(dv-seuil)/(1.02-seuil)+22*u[:,2]-6,4,72),0).astype(int)
+AN[cour&(u[:,2]<.4)&~tard]=(5+50*u[cour&(u[:,2]<.4)&~tard,3]).astype(int);print('maisons qui arrivent apres 1900',int((AN>0).sum()))
 # les murs de cote que l'on voit : le voisin manque a droite (1), a gauche (2) ou des deux cotes (3)
 from scipy.spatial import cKDTree
 HN=np.where(ok,LH[ih],p[:,8]);mai=np.where(p[:,6]>1.5)[0];Q_=p[mai];K_=cKDTree(Q_[:,1:3]);ex=np.zeros(len(p),int)
@@ -57,7 +60,7 @@ for bit,sg in((1,1),(2,-1)):
     for dz,nb in((.30,0),(-.25,0)):
         x=p[:,1]+np.cos(p[:,3])*sg*(p[:,6]/2+1.0)+np.sin(p[:,3])*p[:,7]*dz;z=p[:,2]-np.sin(p[:,3])*sg*(p[:,6]/2+1.0)+np.cos(p[:,3])*p[:,7]*dz;_,n=K_.query(np.c_[x,z],7,workers=-1);pris=np.zeros(len(p),bool)
         for c in range(7):
-            q=Q_[n[:,c]];dx,dz_=x-q[:,1],z-q[:,2];u_=np.abs(dx*np.cos(q[:,3])-dz_*np.sin(q[:,3]));v_=np.abs(dx*np.sin(q[:,3])+dz_*np.cos(q[:,3]));pris|=(u_<q[:,6]/2)&(v_<q[:,7]/2)&(HN[mai[n[:,c]]]>HN-2.0)&(mai[n[:,c]]!=np.arange(len(p)))
+            q=Q_[n[:,c]];dx,dz_=x-q[:,1],z-q[:,2];u_=np.abs(dx*np.cos(q[:,3])-dz_*np.sin(q[:,3]));v_=np.abs(dx*np.sin(q[:,3])+dz_*np.cos(q[:,3]));pris|=(u_<q[:,6]/2)&(v_<q[:,7]/2)&(HN[mai[n[:,c]]]>HN-2.0)&(AN[mai[n[:,c]]]<=AN)&(mai[n[:,c]]!=np.arange(len(p)))
         ex|=np.where(pris,0,bit)
 ex[ex>0]=7;ex[(ih<3)&(reg!='azu')]=0        # les petites maisons ont toujours leurs fenetres de cote
 print('cotes visibles : aucun, droite, gauche, deux',np.bincount(ex[ok],minlength=8))
@@ -107,7 +110,7 @@ if __name__=='__main__':
     for i in np.where(ok)[0]:
         c=M[(reg[i],int(ih[i]),int(ib[i]),int(com[i]),int(ex[i]))];m,d,T=c[int(u[i,2]*len(c))];mu=hexa((rg.ST[reg[i]]['mu'] if reg[i] in rg.ST else AZ)[int(u[i,3]*(6 if reg[i] not in('alp','cen') else 3))]);v=.96+.08*u[i,0]
         # la parcelle garde sa largeur ; la facade reste a sa place quand la profondeur change
-        w,l=p[i,6],p[i,7];sz=float(np.clip(l/d[1],.86,1.14));p[i,0]=m;p[i,4]=w/d[0];p[i,5]=sz;L_=d[1]*sz;e=(l-L_)/2;p[i,1]+=np.sin(p[i,3])*e;p[i,2]+=np.cos(p[i,3])*e;p[i,7]=L_;p[i,8]=d[2];p[i,11:14]=[min(1,q*v) for q in (T.get('mu') or mu)];p[i,14:17]=T['c'];p[i,17]=T['k'];p[i,18]=T['pe'];p[i,19]=T.get('zz',0);n+=1
+        w,l=p[i,6],p[i,7];sz=float(np.clip(l/d[1],.86,1.14));p[i,0]=m;p[i,4]=w/d[0];p[i,5]=sz;L_=d[1]*sz;e=(l-L_)/2;p[i,1]+=np.sin(p[i,3])*e;p[i,2]+=np.cos(p[i,3])*e;p[i,7]=L_;p[i,8]=d[2];p[i,11:14]=[min(1,q*v) for q in (T.get('mu') or mu)];p[i,14:17]=T['c'];p[i,17]=T['k'];p[i,18]=T['pe'];p[i,19]=T.get('zz',0)+2*AN[i];n+=1
     b=np.zeros((len(PA),20),'f4')
     for i,q in enumerate(PA):b[i]=[MP[(q[3],q[2],hash((round(q[0]),round(q[1])))%5)],q[0],q[1],(i*2.4)%6.28,1,1,2*q[2]*.7,2*q[2]*.7,.05,0,0,1,1,1,.5,.6,.4,-1,0,0]
     p=np.vstack([p[~fini],b])

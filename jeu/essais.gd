@@ -2164,6 +2164,13 @@ func _nice() -> void:
 			await photo("g-" + q)
 			print("LIEU %s primitives %d" % [q, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 			jeu.set_process(true)
+	# la meme ville a quatre epoques
+	for q in ["Dijon", "Honfleur"]:
+		for v in jeu.li.villes:
+			if v.nom != q: continue
+			for an in [0, 30, 60, 95]:
+				jeu.partie.g.mois = an * 12
+				await vue("s-%s-%d" % [q, 1900 + an], v.x + v.Rs * 0.6, v.z + v.Rs * 0.4, 520.0 if v.Rs > 300 else 330.0, 0.5)
 	jeu.partie.g.mois = 34 * 12
 	# les autres regions
 	for q in ["Paris", "Lyon", "Marseille"] if "--lieux" in OS.get_cmdline_user_args() else ["Paris", "Rouen", "Dijon", "Tours", "Lyon", "Briançon", "Arles", "Honfleur", "Colmar", "Gordes", "Marseille"]:
