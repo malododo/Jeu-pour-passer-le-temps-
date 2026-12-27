@@ -1,0 +1,124 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+DOIGT emulation true ecran (857.0, 386.0)
+ERROR: Condition "!is_inside_tree()" is true. Returning: false
+   at: can_process (scene/main/node.cpp:889)
+ERROR: Condition "!is_inside_tree()" is true. Returning: false
+   at: can_process (scene/main/node.cpp:889)
+ERROR: Condition "!is_inside_tree()" is true. Returning: false
+   at: can_process (scene/main/node.cpp:889)
+ERROR: Condition "!is_inside_tree()" is true. Returning: false
+   at: can_process (scene/main/node.cpp:889)
+  LENT image 2 2392 ms, memoire 674 Mo, carte 0
+ERROR: Condition "!is_inside_tree()" is true. Returning: false
+   at: can_process (scene/main/node.cpp:889)
+ERROR: Condition "!is_inside_tree()" is true. Returning: false
+   at: can_process (scene/main/node.cpp:889)
+ERROR: Condition "!is_inside_tree()" is true. Returning: false
+   at: can_process (scene/main/node.cpp:889)
+ERROR: Condition "!is_inside_tree()" is true. Returning: false
+   at: can_process (scene/main/node.cpp:889)
+ERROR: Condition "!is_inside_tree()" is true. Returning: false
+   at: can_process (scene/main/node.cpp:889)
+ERROR: Condition "!is_inside_tree()" is true. Returning: false
+   at: can_process (scene/main/node.cpp:889)
+DOIGT boutons du cadre : ["sans texte", "En route"]
+DOIGT nouvelle partie lancee : carte
+DOIGT barre 0 sans texte : change  vitesse 0 carte bougee false
+DOIGT barre 1 1× : change  vitesse 1 carte bougee false
+DOIGT barre 2 2× : change  vitesse 2 carte bougee false
+DOIGT barre 3 3× : change  vitesse 3 carte bougee false
+DOIGT barre 4 4× : change  vitesse 4 carte bougee false
+DOIGT barre 5 1 : change notifications vitesse 4 carte bougee false
+DOIGT barre 6 sans texte : change reglages vitesse 4 carte bougee false
+DOIGT barre 7 Construire : change construire vitesse 4 carte bougee false
+DOIGT barre 8 Lignes : change lignes vitesse 4 carte bougee false
+DOIGT barre 9 Véhicules : change vehicules vitesse 4 carte bougee false
+DOIGT barre 10 Histoire : change histoire vitesse 4 carte bougee false
+DOIGT barre 11 Compagnie : change compagnie vitesse 4 carte bougee false
+DOIGT barre 12 sans texte : change carte vitesse 4 carte bougee false
+DOIGT barre 13 sans texte : change garage vitesse 4 carte bougee false
+DOIGT barre 14 sans texte : rien  vitesse 4 carte bougee false
+DOIGT 18 bons, rates []
+  ATTENTE 128 images, 26230 ms : carte true, maisons 0, decor 0, tuiles 212, manque 0
+RESEAU pret : 31931 carrefours, 40774 rues, attente 0 ms
+  PREV L 2226 seg 247 v 3.3 tour 739 s passages 0.10 cap 42 habitants [4, 46, 20, 40, 37, 63, 24, 33, 54] billet 14.4 cout 412
+EXPRESS Paris : true  9 arrets, 12300.0
+ARGENT avant 120000 apres 107700
+BILAN 2 mois Ligne 1 : 9 arrets, 2227 m, passage 6 min, voyageurs 8, attendent 720, bilan -460, argent 115016
+RUMEUR 1900 route
+VEHICULE Bus 1 voyageurs 0 km 0.0 record [] sale 0.036
+NEUFS 58 modeles ; triangles de pres au plus 12444
+NEUFS pre (13777.5, 15.3973, 9514.604)
+COMPTES ligne Ligne 1 gain -484.0 postes { "staff": 506.25, "energy": 371.25, "vmaint": 247.5, "pax": 641.0 }
+TRAJETS Paris · Notre-Dame : ["Paris · Hôtel de Ville 4.0 min (a pied 3.4)", "Paris · Centre 5.2 min (a pied 3.2)", "Paris · Institut 8.9 min (a pied 5.1)", "Paris · Centre 3 10.2 min (a pied 5.1)"]
+TRAJETS Paris · Hôtel de Ville : ["Paris · Centre 3 8.9 min (a pied 8.1)", "Paris · Institut 7.7 min (a pied 8.5)", "Paris · Saint-Sulpice 6.5 min (a pied 8.1)", "Paris · Centre 4.0 min (a pied 3.3)"]
+TRAJETS Paris · Centre : ["Paris · Centre 3 7.7 min (a pied 8.2)", "Paris · Institut 6.5 min (a pied 7.3)", "Paris · Halle 8.9 min (a pied 7.5)", "Paris · Saint-Sulpice 5.2 min (a pied 6.1)"]
+TRAJETS Paris · Centre 2 : ["Paris · Centre 3 6.5 min (a pied 7.0)", "Paris · Halle 7.7 min (a pied 7.9)", "Paris · Sainte-Chapelle 8.9 min (a pied 7.2)", "Paris · Institut 5.2 min (a pied 5.0)"]
+BUS [(14371.7, 2.283828, 5279.628), (-0.076635, -0.086458, 0.993304)] route
+BUS [(14368.62, 0.75, 5315.33), (-0.076857, 0.0, 0.997042)] route
+BUS [(14363.82, 1.855647, 5350.759), (-0.238559, 0.067828, 0.968756)] route
+BUS [(14354.94, 2.668396, 5385.51), (-0.250426, 0.000673, 0.968135)] route
+EVENEMENTS joues ["panne", "vol", "pneu", "route", "travaux", "accident", "livraison", "neige", "afflux", "carburant"]
+ALTITUDE Auron 146.3
+ALTITUDE Isola 67.8
+ALTITUDE Paris 3.1
+ALTITUDE Nice 5.7
+ALTITUDE Lyon 3.1
+ALTITUDE Grenoble 1.4
+AFFICHE omni Bandeau long 7.1 demi-largeur 1.02 haut 2.40
+AFFICHE omnimp Flanc long 4.8 demi-largeur 1.12 haut 3.37
+AFFICHE bus1 Bus entier long 8.4 demi-largeur 1.13 haut 2.80
+AFFICHE tn4 Bandeau long 7.2 demi-largeur 1.29 haut 2.84
+AFFICHE chausson Flanc long 9.3 demi-largeur 1.27 haut 2.18
+AFFICHE pr100 Bus entier long 11.4 demi-largeur 1.29 haut 2.50
+AFFICHE saurer Flanc long 8.9 demi-largeur 1.18 haut 2.36
+AFFICHE tram2 Bandeau long 12.1 demi-largeur 1.15 haut 2.56
+SPONSOR tenu : gagne 2768, contrats restants 0, fidele { "4": 1 }, cadre evenement
+SPONSOR rate : contrats restants 0
+MAIRES 20 villes, problemes ["Nice : jardin introuvable"]
+ESSAI revenu a 1.00
+LECONS etape 3 visible true
+PLAN lignes 11 villes 8 visible true
+CHEF vehicules 3 puis 4 puis 3
+ANNULER arrets 22 puis 22, argent 90000 puis 90000
+DEPOTS villes possibles, pire ms : { "bus": [290, 527], "rail": [247, 534] }
+DEPOT ["Nice", "bus", 70] Pas de terrain libre près d’ici
+DEPOT ["Lyon", "rail", 20] Pas de terrain libre près d’ici
+DEPOT ["Nice", "rail", 90] Pas de terrain libre près d’ici
+RUMEUR 1901 route
+FIN DES ESSAIS
+ERROR: 1562 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 7 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+WARNING: 18 RIDs of type "CanvasItem" were leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2678)
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 1690 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1793 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 16 RID allocations of type 'N10RendererRD14TextureStorage7TextureE' were leaked at exit.
+ERROR: 2971 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 1690 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1793 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1793 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1043 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 3586 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 16 RIDs of type "Texture" were leaked.
+     at: finalize (servers/rendering/rendering_device.cpp:7191)
+ERROR: 64 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 2 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2514)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:795)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134
