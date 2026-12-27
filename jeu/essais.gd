@@ -2390,9 +2390,35 @@ func _epoques() -> void:
 		jeu.carte()
 		for i in 20: await get_tree().process_frame
 
+## le guidage vu du siege : tout droit, puis juste avant un virage
+func _fleches_() -> void:
+	jeu.cible = jeu.NICE
+	jeu.temps.heure = 0.45
+	await jeu.conduire()
+	jeu.vue_int = true
+	var v: Dictionary = jeu.li.villes[_iv("Villefranche-sur-Mer")]
+	jeu.guider(Vector3(v.x, 0, v.z), "Villefranche-sur-Mer")
+	var fait := 0
+	for i in range(2, jeu.ai.guide.size() - 2, 2):
+		var gu: PackedVector3Array = jeu.ai.guide
+		if i >= gu.size() - 2 or fait >= 3: break
+		var u := gu[i + 1] - gu[i]; u.y = 0.0
+		if u.length() < 0.3: continue
+		jeu.ai.g_i = i; jeu.ai._virage()
+		var t: Array = jeu.ai.g_tour
+		if fait == 0 or t.size() and t[1] > 18.0 and t[1] < 34.0:
+			u = u.normalized()
+			jeu.auto.global_transform = Transform3D(Basis.looking_at(-u), gu[i] + u.cross(Vector3.UP) * 1.75 + Vector3(0, 0.6, 0))
+			jeu.auto.relancer(Vector3.ZERO)
+			for k in 70: await get_tree().process_frame
+			await photo("bou-guide%d" % fait)
+			fait += 1
+	jeu.carte()
+
 ## les boutons a icones : train a quai puis en route, bus a l'arret puis en route, auto
 func _bou_conduite() -> void:
 	jeu.continuer(4)
+	await _fleches_()
 	jeu.admin.aller("Nice")
 	for i in 30: await get_tree().process_frame
 	jeu.partie.g.meteo = "clair"
