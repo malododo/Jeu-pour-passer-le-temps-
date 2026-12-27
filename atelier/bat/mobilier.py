@@ -18,7 +18,7 @@ def pose(m,b,x,y,z,a):
     P,N,C,I=b.fin();c,s=np.cos(a),np.sin(a);R=np.array([[c,0,s],[0,1,0],[-s,0,c]]);m.add(P@R.T+[x,y,z],N@R.T,C,I)
 def palmier(m,x,y,z,e,rng,niv=0):
     h=(5.2+2.2*rng.random())*e;p=rng.random()*.5-.25;q=6 if niv<1 else 4;xs=[x+p*(t**2) for t in(0,.35,.7,1)]
-    for i in range(3):m.barre((xs[i],y+h*[0,.35,.7][i],z),(xs[i+1],y+h*[.35,.7,1][i],z),.20*e*[1.15,1,.85][i],(.60,.47,.33,0),q)
+    A=np.arange(q)*2*np.pi/q;T=[0,.35,.7,1];P=np.vstack([np.c_[xs[i]+.23*e*(1-.32*T[i])*np.cos(A),np.full(q,y+h*T[i]-(.15 if i==0 else 0)),z+.23*e*(1-.32*T[i])*np.sin(A)] for i in range(4)]);m.add(P,np.tile(np.c_[np.cos(A),0*A,np.sin(A)],(4,1)),(.60,.47,.33,0),[t for i in range(3) for k in range(q) for t in((i*q+k,i*q+(k+1)%q,(i+1)*q+(k+1)%q),(i*q+k,(i+1)*q+(k+1)%q,(i+1)*q+k))])
     X=xs[-1];boule(m,X,y+h-.35,z,.38*e,.7*e,(.66,.50,.28,0),6);n=11 if niv<1 else 6
     for k in range(n):
         a=k*2*np.pi/n+rng.random()*.3;c,s=np.cos(a),np.sin(a);L=(2.5+.4*rng.random())*e;u=.3*rng.random();co=[(.30,.54,.27,0),(.36,.60,.30,0),(.27,.48,.26,0)][k%3]

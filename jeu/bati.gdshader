@@ -33,10 +33,38 @@ void fragment() {
 			float e = fwidth(uvv.x) + fwidth(uvv.y);
 			float f = boite(q, vec2(0.19, 0.29), 0.07);
 			float g = boite(q, vec2(0.33, 0.31), 0.05);
-			vec3 volet = mix(vec3(0.09, 0.24, 0.10), vec3(0.16, 0.26, 0.34), step(0.72, fract(coul.r * 37.0)));
-			c = mix(c, volet, v * (1.0 - smoothstep(-e, e, g)) * (1.0 - smoothstep(0.0, 1.0, e * 1.6)));
-			c = mix(c, vec3(0.80, 0.78, 0.72), v * (1.0 - smoothstep(-e, e, f - 0.03)) * (1.0 - smoothstep(0.2, 1.0, e)));
-			c = mix(c, vec3(0.10, 0.17, 0.24), v * (1.0 - smoothstep(-e, e, f)));
+			// la meme facade que de pres, simplifiee : volets, encadrement rond, petits bois, balcons, et une boutique en bas
+			vec2 ca = floor(uvv);
+			float hc = fract(sin(dot(ca + coul.rg * 71.0, vec2(41.3, 289.1))) * 24634.6);
+			float hv = fract(coul.r * 37.0 + coul.b * 19.0);
+			vec3 volet = hv < 0.28 ? vec3(0.07, 0.20, 0.10) : hv < 0.5 ? vec3(0.13, 0.25, 0.33) : hv < 0.68 ? vec3(0.32, 0.10, 0.07) : hv < 0.84 ? vec3(0.52, 0.50, 0.42) : vec3(0.22, 0.13, 0.07);
+			float net = 1.0 - smoothstep(0.0, 1.0, e * 1.6);
+			bool rez = uvv.y < 1.0 && fract(coul.g * 53.0 + coul.b * 7.0) > 0.45;
+			if (rez) {
+				vec3 bois = hc < 0.25 ? vec3(0.04, 0.17, 0.10) : hc < 0.5 ? vec3(0.05, 0.12, 0.27) : hc < 0.75 ? vec3(0.33, 0.06, 0.05) : vec3(0.18, 0.09, 0.05);
+				float de = boite(q + vec2(0.0, 0.03), vec2(0.44, 0.45), 0.05);
+				float vi = boite(q + vec2(0.0, 0.10), vec2(0.37, 0.27), 0.05);
+				c = mix(c, bois, v * (1.0 - smoothstep(-e, e, de)));
+				c = mix(c, vec3(0.13, 0.20, 0.25), v * (1.0 - smoothstep(-e, e, vi)));
+				float ra = step(0.5, fract(q.x * 6.0));
+				if (hc > 0.35 && q.y > 0.12 && q.y < 0.27) c = mix(c, mix(vec3(0.90, 0.86, 0.74), bois * 1.9 + vec3(0.10, 0.0, 0.0), ra), v * step(abs(q.x), 0.45) * net);
+				f = vi;
+			} else {
+				float ferme = step(0.86, hc);
+				c = mix(c, volet, v * (1.0 - smoothstep(-e, e, g)) * net);
+				c = mix(c, volet * 0.72, v * net * (1.0 - smoothstep(-e, e, g + 0.03)) * step(0.5, fract(q.y * 13.0)) * (1.0 - smoothstep(0.05, 0.25, e)));
+				c = mix(c, vec3(0.80, 0.78, 0.72), v * (1.0 - smoothstep(-e, e, f - 0.035)) * (1.0 - smoothstep(0.2, 1.0, e)));
+				vec3 vitre = mix(vec3(0.09, 0.17, 0.25), vec3(0.17, 0.28, 0.36), smoothstep(-0.25, 0.25, q.y));
+				float bo = min(abs(q.x), abs(q.y - 0.08));
+				vitre = mix(vitre, vec3(0.78, 0.76, 0.70), (1.0 - smoothstep(0.012, 0.02 + e, bo)) * (1.0 - smoothstep(0.04, 0.2, e)));
+				c = mix(c, mix(vitre, volet, ferme), v * (1.0 - smoothstep(-e, e, f)));
+				if (ferme > 0.5) f = 1.0;
+				// un balcon filant de temps en temps
+				if (uvv.y > 1.0 && fract(coul.b * 91.0 + ca.y * 0.381) > 0.74) {
+					c = mix(c, vec3(0.045, 0.05, 0.055), v * net * 0.75 * step(-0.46, q.y) * step(q.y, -0.16) * (0.45 + 0.55 * step(0.55, fract(q.x * 14.0))));
+					c = mix(c, vec3(0.70, 0.67, 0.60), v * net * step(abs(q.y + 0.47), 0.025));
+				}
+			}
 			// le soir, une fenetre sur trois s'allume
 			if (nuit > 0.05) {
 				float h = fract(sin(dot(floor(uvv) + coul.rg * 91.0, vec2(12.9898, 78.233))) * 43758.5453);

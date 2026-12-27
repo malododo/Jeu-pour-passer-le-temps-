@@ -224,7 +224,8 @@ URB=cv2.morphologyEx(((BATI>0)|(RUE>0)).astype('u1'),cv2.MORPH_CLOSE,cv2.getStru
 _n,_l,_s,_c=cv2.connectedComponentsWithStats((~URB).astype('u1'),connectivity=4)
 for _k in range(1,_n):
     if _s[_k,4]<9000*K*K and _s[_k,0]>0 and _s[_k,1]>0:URB|=(_l==_k)&(hh>.6)      # pas de champ oublie au milieu de la ville
-VERT=((PARC|VIL|COLL)>0)|BERGE;VERT&=(BATI==0)&(RUE==0)&(hh>.6)
+QUAI=(xx>24236)&(xx<24484)&(zz>18672)&(zz<18992)&(COLL==0);URB|=QUAI      # les quais du port sont en pierre
+VERT=(((PARC|VIL|COLL)>0)|BERGE)&~QUAI;VERT&=(BATI==0)&(RUE==0)&(hh>.6)
 np.savez_compressed(O+'/nice_sol.npz',vert=VERT,urb=URB,parc=PARC>0,berge=BERGE)
 im=np.full((H_,W_,3),(150,205,175),'u1');im[hh<0]=(170,140,60);im[URB]=(176,205,224);im[VERT]=(110,178,128);im[(PARC>0)&VERT]=(96,186,118);im[(hh>0)&(hh<1.9)&(zz>18950)]=(170,215,240);im=(im*(1+.05*np.clip(np.gradient(hh,axis=1)*K*4-np.gradient(hh,axis=0)*K*4,-6,6))[...,None]).clip(0,255).astype('u1')
 for lv in range(6,100,4):

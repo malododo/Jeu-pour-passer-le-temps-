@@ -23,9 +23,10 @@ def leger(g):
 def lieu(k):
     ln.FIN[0]=True;g,a0,a1=ln.LIEU[k]();P,N,C,I=g.fin() if not isinstance(g,tuple) else g;C=C.copy();C[C[:,3]>.5]=(.97,.92,.80,0);C[:,3]=0;return k,a0,a1,[range_(P,N,C,I),range_(*leger((P,N,C,I)))]
 # un immeuble dont un cote donne sur la rue a des fenetres de ce cote : le cote droit seul est dessine, on retourne au besoin
-def coin(b):
-    n=np.array([-np.sin(b[4]),-np.cos(b[4])]);d=np.array([np.cos(b[4]),-np.sin(b[4])]);p=np.array(b[2:4])+d*(b[5]/2+2.2);return not occu(*p) or G['libre'][int((p[1]-Z0)*K),int((p[0]-X0)*K)]>0
-A=[bool(coin(b)) for b in BAT]
+def coin1(b,s):
+    n=np.array([-np.sin(b[4]),-np.cos(b[4])]);d=np.array([np.cos(b[4]),-np.sin(b[4])]);p=np.array(b[2:4])+d*s*(b[5]/2+2.2);return not occu(*p) or G['libre'][int((p[1]-Z0)*K),int((p[0]-X0)*K)]>0
+def coin(b):return int(coin1(b,1))+2*int(coin1(b,-1))      # 1 : le cote droit se voit, 2 : le gauche
+A=[coin(b) for b in BAT]
 def aire(P):x,y=np.array(P).T;return .5*np.sum(x*np.roll(y,-1)-np.roll(x,-1)*y)
 def doux_(P):
     for _ in range(2):Q=[];[Q.extend([P[i]*.75+P[i+1]*.25,P[i]*.25+P[i+1]*.75]) for i in range(len(P)-1)];P=np.array(Q+[Q[0]])
@@ -142,7 +143,7 @@ if __name__=='__main__':
     print('tables de terrasse',nt)
     bord=np.array([(23960,18990),(24330,18290),(24370,18330),(24050,18990)]);riv=lambda x,z:17<pai.distance((x,z))<34 and not any(np.hypot(x-c[0],z-c[1])<9 for c in((24046,18812),(24080,18750),(24116,18690),(24158,18616),(24220,18518),(24258,18452),(24322,18340),(24030,18872)))
     seme(bord,60,8,lambda x,z,i:met(mo.arbre,x,z,.85,rng,[0,0,3,1][i%4],mini=1.6),riv);seme(bord,40,7,lambda x,z,i:met(mo.massif,x,z,1.5,i,mini=1.6),riv);seme(bord,34,9,lambda x,z,i:met(mo.palmier,x,z,.9,rng,mini=1.6),riv)
-    for c,r,n in(((23990,18828),24,9),((24188,18612),23,8),((24362,18699),14,5)):
+    for c,r,n in(((23990,18828),24,9),((24188,18612),23,8),((24362,18686),8,4)):
         for i in range(n):a=i*2*np.pi/n+.3;met(mo.terrasse_cafe,c[0]+r*.86*np.cos(a),c[1]+r*.86*np.sin(a),i,rng,mini=1.2,leger=False)
         for i in range(n):a=i*2*np.pi/n;met(mo.arbre if c[0]>24100 else mo.palmier,c[0]+r*.62*np.cos(a),c[1]+r*.62*np.sin(a),*((.8,rng,3) if c[0]>24100 else (.85,rng)),mini=1.6)
     k=0
@@ -186,14 +187,11 @@ if __name__=='__main__':
             if len(paq[-1])>=130:paq.append([])
             paq[-1].append(q)
         for L_ in paq:
-            if all(q[0] is mo.arbre for q in L_):continue
             o=[]
             for niv in(0,1):
                 m=M();r2=np.random.default_rng(i*1000+j)
                 for f,x,z,a,y,lg in L_:
                     if niv and not lg:continue
-                    if f is mo.arbre:continue            # les arbres sont ceux du jeu, visibles a toutes les distances
-                    if f is mo.arbre_ville:f,a=mo.fosse,(.75,)
                     a=[r2 if isinstance(v,np.random.Generator) else v for v in a]
                     if f=='ruban':ruban(m,cx,cz,*a)
                     elif f is None:mo.barque(m,x-cx,z-cz,a[0],a[1],r2)

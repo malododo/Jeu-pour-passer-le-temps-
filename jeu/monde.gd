@@ -530,7 +530,7 @@ func details(cam: Vector3, rayon: float) -> void:
 			var bx := maxf(absf(ce.x - cam.x) - 32.0, 0.0)
 			var bz := maxf(absf(ce.y - cam.z) - 32.0, 0.0)
 			var db := sqrt(bx * bx + bz * bz) + cam.y * 0.4
-			var pl: bool = db < (64.0 if detail_plein.get(c, false) else 54.0)
+			var pl: bool = db < (50.0 if detail_plein.get(c, false) else 41.0)
 			if not detail.has(c) or detail_plein.get(c, false) != pl:
 				det_reste += 1
 				if poses >= 2:
@@ -605,7 +605,7 @@ func _tenir(i: int, d: int) -> void:
 	mod_t[i] = Time.get_ticks_msec()
 
 func _alleger_memoire() -> void:
-	if modeles.size() < 260: return
+	if modeles.size() < 620: return
 	var pire := -1; var pt := Time.get_ticks_msec() - 8000
 	for i in modeles:
 		if tenus.get(i, 0) <= 0 and mod_t.has(i) and mod_t[i] < pt:
