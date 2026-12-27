@@ -28,6 +28,8 @@ var trav_ou := Vector3(1e9, 0, 0)
 var verrou := Mutex.new()
 
 func charger() -> void:
+	ouv = load("res://ouvrages.gd").new()
+	ouv.rail = self
 	var im := Image.new()
 	im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://donnees/terrain.bin"))
 	im.convert(Image.FORMAT_LA8)
@@ -684,7 +686,7 @@ func devis(v: Dictionary) -> Array:
 func poser_voie(p: Dictionary, A: Dictionary, B: Dictionary) -> Dictionary:
 	var t := []
 	for q in p.pts: t.append_array([snappedf(q.x, 0.05), snappedf(q.y, 0.05), snappedf(q.z, 0.05)])
-	var v := {"id": li.nouvel_id(), "a": A.id, "b": B.id, "ca": p.ca, "cb": p.cb, "ea": p.get("ea", 0), "eb": p.get("eb", 0), "type": p.type, "elec": false, "long": snappedf(p.long, 1.0), "pts": t}
+	var v := {"id": li.nouvel_id(), "a": A.id, "b": B.id, "ca": p.ca, "cb": p.cb, "ea": p.get("ea", 0), "eb": p.get("eb", 0), "type": p.type, "elec": false, "an": pa.an(), "long": snappedf(p.long, 1.0), "pts": t}
 	pa.g.voies.append(v)
 	if p.get("maisons", []).size(): raser(p.maisons, v.id)
 	change += 1
@@ -1375,6 +1377,7 @@ func _murs(g: Dictionary) -> Array:
 func _dessiner_voie(v: Dictionary) -> void:
 	var cle := "v%d" % v.id
 	_effacer(cle)
+	tr_an = int(v.get("an", 1900))
 	var A: Dictionary = li.arret(v.a); var B: Dictionary = li.arret(v.b)
 	if A.is_empty() or B.is_empty(): return
 	var tout := []
@@ -1386,16 +1389,17 @@ func _dessiner_voie(v: Dictionary) -> void:
 	var L := []
 	for t in tout:
 		var p: PackedVector3Array = t[0]
-		var et := PackedByteArray()
+		var et := PackedByteArray(); var ru := []
 		if not t[1]:
 			et = _etats(p)
 			_ouvrir_terre(cle, p, et, v)
+			ru = _travees(v, p, et)
 		# morceaux de 40 points : le telephone ne dessine que ce qu'il voit
 		var i := 0
 		while i < p.size() - 1:
 			var j := mini(p.size() - 1, i + 40)
 			var m := Maille.new()
-			_ruban(m, p, i, j, t[1], v, et)
+			_ruban(m, p, i, j, t[1], v, et, ru)
 			var am := m.fini()
 			if am.get_surface_count():
 				am.surface_set_material(0, jeu.monde.mat_arbre)
@@ -1452,7 +1456,38 @@ func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray, v :=
 				L.append(Vector4(c.x, c.z, d.x, d.z))
 	jeu.monde.couper(cle, L)
 
-func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary, et := PackedByteArray()) -> void:
+var tr_an := 1900
+var ouv = null             # les styles de ponts et de tunnels
+## les ponts de cette voie : pour chaque morceau, l'ouvrage dont il fait partie et sa place dedans, ou rien
+func _travees(v: Dictionary, p: PackedVector3Array, et: PackedByteArray) -> Array:
+	var n := p.size()
+	var o := []; o.resize(n - 1)
+	var H := PackedFloat32Array(); var K := PackedByteArray()
+	for q in p: H.append(q.y - haut(q.x, q.z)); K.append(drap(q.x, q.z) & 2)
+	var B := PackedByteArray(); B.resize(n - 1)
+	for i in n - 1:
+		if maxi(et[i], et[i + 1]) > 0: continue
+		var e := maxf(H[i], H[i + 1])
+		B[i] = 1 if e > 5.2 or K[i] and e > 1.4 or p[i].y - H[i] < 0.4 or p[i + 1].y - H[i + 1] < 0.4 else 0
+	# deux ponts separes par douze metres de talus n'en font qu'un
+	for i in range(1, n - 3):
+		if B[i] == 0 and B[i - 1] and (B[i + 1] or B[i + 2]) and maxi(et[i], et[i + 1]) == 0: B[i] = 1
+	var i := 0
+	while i < n - 1:
+		if B[i] == 0: i += 1; continue
+		var j := i; var l := 0.0; var h := 0.0
+		while j < n - 1 and B[j]:
+			l += p[j].distance_to(p[j + 1]); h = maxf(h, maxf(H[j], H[j + 1])); j += 1
+		var R: Dictionary = ouv.pont(v, p, i, j, l, h)
+		var u := 0.0
+		for k in range(i, j):
+			var d := p[k].distance_to(p[k + 1])
+			o[k] = [R, u, u + d]
+			u += d
+		i = j
+	return o
+
+func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary, et := PackedByteArray(), ru := []) -> void:
 	# une voie sans train depuis deux ans : rails rouilles, herbe dans le ballast
 	var do_: bool = v.get("dort", false)
 	var gravier := _c("98a268" if do_ else "b29b7c"); var fer := _c("a5623c" if do_ else "d3d9e0"); var herbe := _c("8fae5d"); var pierre := _c("c9bfa8"); var ombre := _c("a89c86"); var noir := _c("17191b"); var bois := _c("a87452")
@@ -1490,11 +1525,11 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 					if et[i] == 2:
 						if a.distance_to(o) > 0.3: _voute(m, a, o, ta, to, 3.0, i)
 						if o.distance_to(b) > 0.3: _tranchee(m, o, b, to, tb)
-						_entree(m, o, to, -av, (m.ea + m.eb) * 0.5)
+						_entree(m, o, to, -av, (m.ea + m.eb) * 0.5, ouv.tunnel(v, o))
 					else:
 						if a.distance_to(o) > 0.3: _tranchee(m, a, o, ta, to)
 						if o.distance_to(b) > 0.3: _voute(m, o, b, to, tb, 3.0, i)
-						_entree(m, o, to, av, (m.ea + m.eb) * 0.5)
+						_entree(m, o, to, av, (m.ea + m.eb) * 0.5, ouv.tunnel(v, o))
 			else: _tranchee(m, a, b, ta, tb)
 			var g2 := gravier * sombre; g2.a = 1.0
 			var f2 := fer * maxf(0.35, sombre); f2.a = 1.0
@@ -1502,38 +1537,9 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 			_rails(m, a, b, ta, tb, f2, noir, v, plus, cu, i)
 			cum += l
 			continue
-		var pont := not plat and (e > 5.2 or rs[i] and e > 0.9 or a.y - e0 < 0.4 or b.y - e1 < 0.4)
-		if pont:
-			m.bande(a, b, ta, tb, [[-2.7, -1.5], [-2.9, 0.75], [-2.55, 0.85], [-2.5, 0.0], [2.5, 0.0], [2.55, 0.85], [2.9, 0.75], [2.7, -1.5]], pierre)
-			m.bande(a, b, ta, tb, [[2.7, -1.5], [-2.7, -1.5]], ombre)
+		if ru.size() and ru[i] != null:
+			ouv.dessiner(m, a, b, ta, tb, ru[i][1], ru[i][2], ru[i][0])
 			m.bande(a, b, ta, tb, [[-1.7, 0.05], [1.7, 0.05]], gravier)
-			if e > 4.0:
-				# arches arrondies tous les 18 m
-				var s0 := fmod(cum, 18.0); var hm := maxf(e, 3.0) - 1.4
-				var mont := minf(hm * 0.75, 7.0)
-				var ar := func(s: float) -> float:
-					var t := clampf(absf(s / 18.0 - 0.5) * 2.0, 0.0, 1.0)
-					return -1.5 - 0.7 - mont * (1.0 - sqrt(maxf(0.0, 1.0 - minf(1.0, t * 1.12) ** 2)))
-				var N := 4
-				for q in N:
-					var u := float(q) / N; var w := float(q + 1) / N
-					var y0: float = ar.call(fmod(s0 + l * u, 18.0)); var y1: float = ar.call(fmod(s0 + l * w, 18.0))
-					var A := a.lerp(b, u); var B := a.lerp(b, w); var tA := ta.lerp(tb, u); var tB := ta.lerp(tb, w)
-					for s: float in [-1.0, 1.0]:
-						var c := A + tA * m.large(2.45 * s, m.ea) ; var d := B + tB * m.large(2.45 * s, m.eb)
-						if s < 0: m.quad(c + Vector3(0, y0, 0), d + Vector3(0, y1, 0), d + Vector3(0, -1.45, 0), c + Vector3(0, -1.45, 0), pierre)
-						else: m.quad(c + Vector3(0, -1.45, 0), d + Vector3(0, -1.45, 0), d + Vector3(0, y1, 0), c + Vector3(0, y0, 0), pierre)
-					m.quad(A + tA * m.large(2.45, m.ea) + Vector3(0, y0, 0), B + tB * m.large(2.45, m.eb) + Vector3(0, y1, 0), B + tB * m.large(-2.45, m.eb) + Vector3(0, y1, 0), A + tA * m.large(-2.45, m.ea) + Vector3(0, y0, 0), ombre)
-				# une pile ronde a chaque pied d'arche
-				if s0 + l >= 18.0 or cum < 0.1:
-					var c := a.lerp(b, clampf((18.0 - s0) / l, 0, 1))
-					var bas := minf(haut(c.x, c.z), c.y - 3.0) - 1.5
-					if not drap(c.x, c.z) & 2 or e > 9.0:
-						for q in 12:
-							var u := q * TAU / 12.0; var w := (q + 1) * TAU / 12.0
-							var f := (b - a).normalized(); f.y = 0
-							var k := func(t: float, r: float, y: float) -> Vector3: return Vector3(c.x, y, c.z) + f * cos(t) * 1.15 * r + ta * Maille.large(sin(t) * 2.5 * r, m.ea)
-							m.quad(k.call(u, 1.18, bas), k.call(w, 1.18, bas), k.call(w, 0.95, c.y - 2.0), k.call(u, 0.95, c.y - 2.0), pierre if q % 2 else ombre)
 		else:
 			m.bande(a, b, ta, tb, [[-2.6, -0.62], [-1.75, -0.02]], gravier)
 			m.bande(a, b, ta, tb, BALLAST, gravier)
@@ -1690,7 +1696,9 @@ func _pan(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, x0: float
 func _haut_cote(a: Vector3, t: Vector3, u: float) -> float: return haut(a.x + t.x * u, a.z + t.z * u)
 ## la tranchee : un mur de pierre de chaque cote, plus haut que l'herbe, avec un chaperon arrondi
 func _tranchee(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3) -> void:
-	var p1 := _c("d3c7ad"); var p2 := _c("c8bba1"); var cha := _c("e6dcc4"); var sol := _c("a8977b")
+	var PI5: Array = ouv.pierre(a.x, a.z)
+	var p1: Color = PI5[0]; var p2: Color = PI5[1]; var cha: Color = PI5[2]; var sol := _c("a8977b")
+	if tr_an >= 1955: p1 = _c("d3cdbf"); p2 = p1.darkened(0.025); cha = p1.lightened(0.12)
 	m.bande(a, b, ta, tb, [[-4.3, -0.60], [-2.55, -0.62]], sol)
 	m.bande(a, b, ta, tb, [[2.55, -0.62], [4.3, -0.60]], sol)
 	for s: float in [-1.0, 1.0]:
@@ -1730,14 +1738,22 @@ func _voute(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, jour: f
 			m.quad(w - e - h, w + e - h, w + e + h, w - e + h, Color(1.0, 0.82, 0.45, 1.0))
 
 ## l'entree : un grand mur de pierre, une arche a claveaux avec sa clef, deux piliers et une corniche arrondie. d entre dans la colline
-func _entree(m: Maille, a: Vector3, _t: Vector3, d: Vector3, large_ := Vector2.ZERO) -> void:
+func _entree(m: Maille, a: Vector3, _t: Vector3, d: Vector3, large_ := Vector2.ZERO, R := {}) -> void:
 	d.y = 0
 	d = d.normalized()
 	var t := Vector3(-d.z, 0, d.x)          # la droite de celui qui entre
 	var h := Vector3.UP
 	# vu de celui qui entre : a droite, le cote droit de la voie, ou son cote gauche s'il la remonte
 	var la := large_ if t.dot(_t) > 0.0 else Vector2(large_.y, large_.x)
-	var p1 := _c("dccfb2"); var p2 := _c("c9ba9a"); var cl := _c("efe5cd"); var cl2 := _c("d8c9a8")
+	var va: int = R.get("var", 0)
+	var P5: Array = R.get("p", [_c("dccfb2"), _c("c9ba9a"), _c("efe5cd"), _c("d8c9a8")])
+	var p1: Color = P5[0]; var p2: Color = P5[1]; var cl: Color = P5[2]; var cl2: Color = P5[3]
+	if va >= 3:
+		# beton : une seule teinte, a peine deux tons
+		p1 = R.beton; p2 = p1.darkened(0.03); cl = p1.lightened(0.10); cl2 = p1.darkened(0.10)
+	if va == 4:
+		_bouche(m, a, t, d, la, p1, cl2)
+		return
 	var o := a - d * 0.5
 	var L := 6.4; var EP := 1.7
 	var ht := 8.9
@@ -1766,7 +1782,7 @@ func _entree(m: Maille, a: Vector3, _t: Vector3, d: Vector3, large_ := Vector2.Z
 		var x0 := VR * cos(u); var x1 := VR * cos(w); var y0 := VY + VR * sin(u); var y1 := VY + VR * sin(w)
 		for c in [[0.0, -d], [EP, d]]: Q.call(V.call(x0, y0, c[0]), V.call(x1, y1, c[0]), V.call(x1, ht, c[0]), V.call(x0, ht, c[0]), p1 if i % 4 < 2 else p2, c[1])
 		# claveaux en saillie, l'un clair, l'autre plus chaud ; la clef depasse
-		var clef: bool = i in [N / 2 - 1, N / 2]
+		var clef: bool = va < 3 and i in [N / 2 - 1, N / 2]
 		var r1 := VR + (1.05 if clef else 0.75); var s := -0.34 if clef else -0.22
 		var X0 := r1 * cos(u); var X1 := r1 * cos(w); var Y0 := VY + r1 * sin(u); var Y1 := VY + r1 * sin(w)
 		Q.call(V.call(x0, y0, s), V.call(x1, y1, s), V.call(X1, Y1, s), V.call(X0, Y0, s), cl if i % 2 == 0 or clef else cl2, -d)
@@ -1789,6 +1805,54 @@ func _entree(m: Maille, a: Vector3, _t: Vector3, d: Vector3, large_ := Vector2.Z
 	for i in co.size() - 1:
 		var z0: float = co[i][0]; var y0: float = co[i][1]; var z1: float = co[i + 1][0]; var y1: float = co[i + 1][1]
 		Q.call(V.call(-L - 0.3, ht + y0, z0), V.call(L + 0.3, ht + y0, z0), V.call(L + 0.3, ht + y1, z1), V.call(-L - 0.3, ht + y1, z1), cl, d * -(y1 - y0) + h * (z1 - z0))
+
+	var ou := func(x: float, y: float, z: float) -> Vector3: return o + t * Maille.large(x, la) + Vector3(0, y, 0) + d * z
+	if va == 1:
+		# un fronton rond, avec son oeil au milieu
+		var n := 16
+		for i in n:
+			var u := PI - i * PI / n; var w := PI - (i + 1) * PI / n
+			var y0 := ht + 0.42
+			for z in [[-0.05, -d], [EP - 0.3, d]]: Q.call(ou.call(4.1 * cos(u), y0, z[0]), ou.call(4.1 * cos(w), y0, z[0]), ou.call(4.1 * cos(w), y0 + 2.5 * sin(w), z[0]), ou.call(4.1 * cos(u), y0 + 2.5 * sin(u), z[0]), p1, z[1])
+			Q.call(ou.call(4.1 * cos(u), y0 + 2.5 * sin(u), -0.3), ou.call(4.1 * cos(w), y0 + 2.5 * sin(w), -0.3), ou.call(4.1 * cos(w), y0 + 2.5 * sin(w), EP - 0.2), ou.call(4.1 * cos(u), y0 + 2.5 * sin(u), EP - 0.2), cl, t * cos(u) + h * sin(u))
+			Q.call(ou.call(4.1 * cos(u), y0 + 2.5 * sin(u), -0.3), ou.call(4.1 * cos(w), y0 + 2.5 * sin(w), -0.3), ou.call(3.6 * cos(w), y0 + 2.05 * sin(w), -0.3), ou.call(3.6 * cos(u), y0 + 2.05 * sin(u), -0.3), cl, -d)
+			var c := Vector2(0.75, 0.75)
+			Q.call(ou.call(0.0, y0 + 1.0, -0.12), ou.call(c.x * cos(u * 2.0), y0 + 1.0 + c.y * sin(u * 2.0), -0.12), ou.call(c.x * cos(w * 2.0), y0 + 1.0 + c.y * sin(w * 2.0), -0.12), ou.call(0.0, y0 + 1.0, -0.12), _c("3b4247"), -d)
+	elif va == 2:
+		# deux tours rondes, coiffees d'un dome
+		for s: float in [-1.0, 1.0]:
+			var c: Vector3 = ou.call(L * s, 0.0, 0.5)
+			ouv.pile(m, c, c.y - 2.0, c.y + ht + 1.3, d, t, 1.35, 1.35, 1.35, p1, p2, 1.08)
+			ouv.pile(m, c, c.y + ht + 1.0, c.y + ht + 1.5, d, t, 1.62, 1.62, 1.62, cl, cl2, 1.0)
+			for i in 4:
+				var u := i * PI / 8.0; var w := (i + 1) * PI / 8.0
+				for q in 14:
+					var x := q * TAU / 14.0; var y := (q + 1) * TAU / 14.0
+					var S := func(f: float, g: float) -> Vector3: return c + Vector3(0, ht + 1.5 + 1.35 * sin(g), 0) + (d * cos(f) + t * sin(f)) * 1.45 * cos(g)
+					Q.call(S.call(x, u), S.call(y, u), S.call(y, w), S.call(x, w), _c("5b6a7a"), (d * cos(x) + t * sin(x)) + h)
+
+## la grande bouche moderne : un tube de beton coupe en biais, sans aucun mur
+func _bouche(m: Maille, a: Vector3, t: Vector3, d: Vector3, la: Vector2, k: Color, k2: Color) -> void:
+	var N := 20; var EPA := 0.55
+	var A := func(r: float, i: int) -> Vector3:
+		# du pied droit au pied gauche, en passant par le haut
+		var u := PI * i / N
+		var x := r * cos(u); var y := VY + r * sin(u)
+		if i == 0 or i == N: y = -0.8
+		return t * Maille.large(x, la) + Vector3(0, y, 0)
+	var Z := func(i: int) -> float: return -8.5 * (1.0 - sin(PI * i / N)) - 0.6
+	var q := func(e: Vector3, f: Vector3, g: Vector3, i: Vector3, c: Color, vers: Vector3) -> void:
+		if (g - e).cross(f - e).dot(vers) >= 0.0: m.quad(e, f, g, i, c)
+		else: m.quad(e, i, g, f, c)
+	for i in N:
+		var u: float = PI * (i + 0.5) / N
+		var ra := t * cos(u) + Vector3.UP * sin(u)
+		var i0: Vector3 = a + A.call(VR, i); var i1: Vector3 = a + A.call(VR, i + 1)
+		var e0: Vector3 = a + A.call(VR + EPA, i); var e1: Vector3 = a + A.call(VR + EPA, i + 1)
+		var z0: Vector3 = d * Z.call(i); var z1: Vector3 = d * Z.call(i + 1); var f := d * 3.0
+		q.call(e0 + z0, e1 + z1, e1 + f, e0 + f, k, ra)
+		q.call(i0 + z0, i1 + z1, i1 + d * 0.1, i0 + d * 0.1, k2, -ra)
+		q.call(i0 + z0, i1 + z1, e1 + z1, e0 + z0, k.lightened(0.12), -d + Vector3.UP * 0.6)
 
 ## traverses : seulement autour du regard
 func traverser(c: Vector3, dist: float) -> void:
