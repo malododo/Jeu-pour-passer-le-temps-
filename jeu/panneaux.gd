@@ -249,6 +249,8 @@ func fiche_vehicule() -> void:
 	if f.get("m", "") in ["", null] or v.has("cons"): L.append(P.bouton("Conduire", func(): jeu.poste.monter(v)))
 	var vie: Node = jeu.li.vie
 	if vie.age(v) >= vie.duree(v) - 3: L.append(P.bouton("Renouveler, " + P.eur(vie.prix_neuf(v)), func(): if vie.renouveler(v): fiche_vehicule(), 1, jeu.partie.g.argent < vie.prix_neuf(v)))
+	L.append(P.titre("Couleur"))
+	L.append(P.palette(jeu.partie.COULEURS + jeu.li.mai.d().teintes, v.couleur, func(k): v.couleur = k; jeu.li._cacher(v.id); fiche_vehicule(), 24.0))
 	if sup == int(v.id):
 		L.append(P.note("Vendre ce véhicule ?"))
 		L.append(P.rangee([P.bouton("Garder", func(): sup = -1; fiche_vehicule(), 2), P.bouton("Vendre", func(): sup = -1; jeu.li.vendre(v); ouvrir("vehicules"))]))
@@ -497,6 +499,72 @@ func _famille_t(v: Dictionary) -> String:
 	if String(v.get("mod", "")).begins_with("steam"): return "Vapeur"
 	return "Diesel"
 
+## --- composer son train, voiture par voiture ---
+var compo := []
+var compo_f := "loco"
+func _vig_v(id: String) -> Texture2D: return P.vignette("x_v_" + id if P.a_vignette("x_v_" + id) else "v_" + id)
+func composer() -> void:
+	var li: Node3D = jeu.li
+	var an: int = jeu.partie.an()
+	var L := []
+	var f: Dictionary = li.rail.infos(compo) if compo.size() else {}
+	var courant: bool = li.rail.voies_de(boutique_l).all(func(q): return q.elec)
+	# le train, tel qu'il roulera : toucher une voiture l'enleve
+	var T := HBoxContainer.new()
+	T.add_theme_constant_override("separation", 4)
+	for i in compo.size():
+		var b := P.nu(func(): compo.remove_at(i); composer(), P.boite(Color("f2ecdc"), 9, P.F, 1), P.boite(Color("fbd9cc"), 9, P.R, 2))
+		b.custom_minimum_size = Vector2(76, 50)
+		P.garnir(b, P.photo(_vig_v(compo[i]), 70, 44, 7.0), [3, 3, 3, 3])
+		T.add_child(b)
+	if compo.is_empty(): T.add_child(P.note("Choisis d’abord une machine, puis ajoute des voitures."))
+	var sc := ScrollContainer.new()
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	sc.custom_minimum_size.y = 52
+	sc.scroll_deadzone = 8
+	sc.add_child(T)
+	L.append(sc)
+	var tete: bool = compo.size() > 0 and li.fiches[compo[0]].k == "loco"
+	var place: bool = f.is_empty() or f.long <= li.rail.LONG - 6.0
+	if compo.size():
+		var ch := ", ".join(f.caps.keys().map(func(c): return "%d %s" % [int(f.caps[c]), "places" if c == "pax" else "t, " + String(li.sim.cargo[c].n).to_lower()]))
+		L.append(P.chiffres([["%d m" % roundi(f.long), "sur %d m de quai" % int(li.rail.LONG), "" if place else "ne"], ["%d km/h" % int(f.vmax), "au plus"], [ch if ch else "aucune place", "à bord", "" if ch else "ne"]]))
+		var pq := ""
+		if not tete: pq = "Il faut une machine en tête."
+		elif not place: pq = "Trop long pour les quais : enlève une voiture."
+		elif f.caps.is_empty(): pq = "Ajoute au moins une voiture ou un wagon."
+		elif f.elec and not courant: pq = "Cette machine a besoin de voies électriques."
+		elif not li.rail.place_pour(boutique_l): pq = "Les quais sont pleins : la ligne a déjà assez de trains."
+		if pq: L.append(P.texte(pq, 12.5, 1, P.R, true))
+		var cher: bool = f.prix > jeu.partie.g.argent
+		L.append(P.rangee([P.bouton("Tout enlever", func(): compo = []; composer(), 2), P.bouton("Acheter, " + P.eur(f.prix), func():
+			li.rail.acheter(boutique_l, compo.duplicate())
+			jeu.dire("Ton train est en gare", "bon")
+			ligne = boutique_l
+			vue_l = "v"
+			ouvrir("fiche_ligne"), 1, pq != "" or cher)]))
+	L.append(P.ligne())
+	L.append(P.choix([["loco", "Machines"], ["pax", "Voitures"], ["fret", "Wagons"]], compo_f, func(k): compo_f = k; composer(), true))
+	var G := []
+	for i in range(li.sim.veh.size() - 1, -1, -1):
+		var v: Dictionary = li.sim.veh[i]
+		if v.has("reg") or v.y > an or v.has("fin") and an > v.fin: continue
+		if (compo_f == "loco") != (v.k == "loco"): continue
+		if compo_f != "loco" and (v.get("cg", "") == "pax") != (compo_f == "pax"): continue
+		if v.k == "loco":
+			var nt := 18 if String(v.get("mod", "")).begins_with("tgv") else 10 if v.vmax >= 110 else 2
+			if not jeu.partie.a(nt): continue
+		var q := ("%d km/h" % int(v.vmax)) if v.k == "loco" else ("%d places" % int(v.get("cap", 0)) if v.get("cg", "") == "pax" else "%d t" % int(v.get("cap", 0))) if v.get("cap", 0) else "décor"
+		G.append(P.tuile(_vig_v(v.id), v.n, "%s, %s" % [q, P.eur(v.p)], func():
+			if v.k == "loco" and compo.size() and li.fiches[compo[0]].k == "loco": compo[0] = v.id
+			elif v.k == "loco": compo.push_front(v.id)
+			else: compo.append(v.id)
+			composer(), false, 46.0))
+	L.append(P.grille(4, G, 7))
+	cadre.montrer("composer", "Composer un train", "pour " + boutique_l.nom, L, {"grand": [640.0, 374.0], "pied": P.bouton("Retour aux trains prêts", func(): ouvrir("boutique"), 2)})
+	actuel = "composer"
+
 func boutique_train() -> void:
 	var li: Node3D = jeu.li
 	var an: int = jeu.partie.an()
@@ -515,6 +583,7 @@ func boutique_train() -> void:
 	var L := []
 	var plein: bool = not li.rail.place_pour(boutique_l)
 	if C.size() > 1: L.append(P.op("Transport", P.choix(C.map(func(c): return [c, li.sim.cargo[c].n]), wag_c, func(k): wag_c = k; boutique_train())))
+	L.append(P.rangee([P.large(P.texte("Compose ton train voiture par voiture", 12.5, 0, P.T, true)), _petit(P.bouton("Composer", func(): ouvrir("composer"), 2))], 10))
 	L.append(P.op("Voitures : " + li.fiches[wag].n, P.choix([[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], voitures, func(k): voitures = k; boutique_train())))
 	var courant: bool = li.rail.voies_de(boutique_l).all(func(q): return q.elec)
 	if fam_t == "Électrique" and not courant: L.append(P.note("Ces trains ont besoin de courant : électrifie d’abord la ligne, depuis sa fiche, onglet Flotte." if an >= li.rail.ELEC_AN else "Les voies électriques arrivent en 1920."))

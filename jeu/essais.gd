@@ -758,6 +758,20 @@ func _meilleur_fret() -> Array:
 			if d < bd and d > 1500.0: bd = d; b = [i, o]
 	return b
 
+## composer un train : trois etapes, puis l'achat
+func _composer(l: Dictionary) -> void:
+	jeu.panneaux.boutique_l = l
+	jeu.panneaux.compo = []
+	jeu.panneaux.ouvrir("composer")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-composer-vide")
+	jeu.panneaux.compo = ["v230", "vfourg", "v1", "v1", "vresto", "v1"].filter(func(x): return jeu.li.fiches.has(x))
+	jeu.panneaux.compo_f = "pax"
+	jeu.panneaux.composer()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-composer")
+	jeu.cadre.fermer()
+
 ## aux commandes d'un train a vapeur, d'un train moderne et d'un bus : un bon conducteur va jusqu'a l'arret suivant
 func _poste() -> void:
 	while not jeu.li.rail.pret: await get_tree().process_frame
@@ -773,6 +787,7 @@ func _poste() -> void:
 			var p: Dictionary = li.rail.plan_express(_iv(q[2][0]), _iv(q[2][1]))
 			if not p.ok: print("POSTE pas de train ", q, p.pourquoi); continue
 			l = li.rail.construire_express(p)
+			if q[0] == "vapeur": await _composer(l)
 		else:
 			var p: Dictionary = li.plan_express(_iv(q[2][0]), _iv(q[2][1]))
 			if not p.ok: print("POSTE pas de bus ", q, p.get("pourquoi", "")); continue
