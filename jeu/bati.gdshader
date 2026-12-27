@@ -6,8 +6,8 @@ varying vec2 uvv;
 varying flat vec4 coul;
 // maisons rachetees pour laisser passer une voie : centre, demi-largeur et demi-profondeur, puis cos et sin
 uniform int rase_n = 0;
-uniform vec4 rase[64];
-uniform vec4 rase_r[64];
+uniform vec4 rase[128];
+uniform vec4 rase_r[128];
 varying vec3 monde;
 varying vec3 dehors;
 void vertex() {
@@ -34,7 +34,9 @@ void fragment() {
 	for (int i = 0; i < rase_n; i++) {
 		vec2 e = monde.xz - rase[i].xy;
 		vec2 l = vec2(e.x * rase_r[i].x - e.y * rase_r[i].y, e.x * rase_r[i].y + e.y * rase_r[i].x);
-		if (abs(l.x) < rase[i].z && abs(l.y) < rase[i].w) discard;
+		// le toit deborde des murs : au-dessus de la gouttiere, on enleve aussi son debord
+		float bo = monde.y > rase_r[i].z ? 0.75 : 0.0;
+		if (abs(l.x) < rase[i].z + bo && abs(l.y) < rase[i].w + bo) discard;
 	}
 	vec3 c = pow(coul.rgb, vec3(2.2));
 	ROUGHNESS = 1.0;

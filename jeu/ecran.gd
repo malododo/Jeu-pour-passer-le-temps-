@@ -130,6 +130,11 @@ func _rond(id: String, c: Vector2, ra := 21.0) -> void:
 	zones[id] = Rect2(c - Vector2(ra + 5, ra + 5), Vector2(ra + 5, ra + 5) * 2)
 	_boite(Rect2(c - Vector2(ra, ra), Vector2(ra, ra) * 2), Color(VERT, 0.88), ra, ENCRE, 2)
 
+const Icones := preload("res://icones.gd")
+func _icone(id: String, c: Vector2, ra: float, nom: String, fond := VERT, k := CREME, bat := false) -> void:
+	zones[id] = Rect2(c - Vector2(ra + 6, ra + 6), Vector2(ra + 6, ra + 6) * 2)
+	Icones.bouton(self, c, ra, fond, nom, k, bat)
+
 func _draw() -> void:
 	zones.clear()
 	var L := size.x
@@ -180,10 +185,10 @@ var coince := 0.0
 func _auto(L: float, H: float) -> void:
 	var a = jeu.auto
 	# en haut : retour a la carte, vue, remettre sur la route
-	_bouton("carte", Rect2(16, 8, 76, 34), "Carte")
+	_icone("carte", Vector2(38, 27), 20, "carte")
 	# « Remettre » n'arrive que si l'auto est coincee ou couchee
 	coince = coince + get_process_delta_time() if a.gaz > 0.3 and absf(a.vitesse()) < 0.8 or a.global_basis.y.y < 0.6 else maxf(0.0, coince - get_process_delta_time() * 0.6)
-	if coince > 1.6: _bouton("relever", Rect2(L - 176, 8, 104, 34), "Remettre")
+	if coince > 1.6: _icone("relever", Vector2(L - 88, 27), 20, "remettre", ROUGE, CREME, true)
 	_rond("vue", Vector2(L - 38, 27), 20)
 	draw_arc(Vector2(L - 38, 34), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
@@ -218,14 +223,15 @@ func _auto(L: float, H: float) -> void:
 		# le bus : le prochain arret, et le grand bouton des portes
 		var bu: Node = jeu.bus
 		var q_: bool = bu.a_quai() or bu.etat == "quai" and (not bu.portes_o or bu.pris <= 0.0)
-		var tb: String = "Fermer et partir" if bu.portes_o else "Ouvrir les portes"
-		zones.portes = Rect2(L / 2 - 92, 96, 184, 44)
-		_boite(zones.portes, OR if q_ else VERT, 22, ENCRE, 2)
-		_txt(zones.portes.get_center(), tb, 16, ENCRE if q_ else CREME, true)
+		# un rond a cote du frein : il n'est la que lorsqu'il sert, et il bat quand c'est le moment
+		if q_ or bu.etat == "quai":
+			var g_: bool = jeu.partie.reglage("main", "d") == "g"; var e_: float = float(jeu.partie.reglage("cmd", 1.0))
+			_icone("portes", Vector2(264.0 * e_ if g_ else L - 264.0 * e_, H - 72.0 * e_), 32.0 * e_, "fermer" if bu.portes_o else "portes", OR if q_ else VERT, ENCRE if q_ else CREME, q_)
 		var ti: String = bu.msg[0] if bu.msg[1] > 0.0 else ("%s, %s, %d à bord" % [preload("res://pieces.gd").court(bu.but.get("nom", "")), jeu.poste.loin(bu.distance()), int(bu.v.q)] if bu.etat == "route" else "À l’arrêt %s" % preload("res://pieces.gd").court(bu.but.get("nom", "")))
 		var lb := police.get_string_size(ti, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 26
-		_boite(Rect2(L / 2 - lb / 2, 64, lb, 27), CREME, 13, ENCRE, 2)
-		_txt(Vector2(L / 2, 77), ti, 13, ENCRE, true)
+		var yb := 64.0 if jeu.partie.reglage("compteur", false) else 13.0
+		_boite(Rect2(L / 2 - lb / 2, yb, lb, 27), CREME, 13, ENCRE, 2)
+		_txt(Vector2(L / 2, yb + 13), ti, 13, ENCRE, true)
 	# volant : il vient sous le pouce ; relache, il reprend sa place
 	var gau: bool = jeu.partie.reglage("main", "d") == "g"
 	var mx := func(x: float) -> float: return L - x if gau else x
@@ -438,10 +444,10 @@ func _pedale(_id: String, r: Rect2, c: Color, t: String, f: float) -> void:
 	_boite(Rect2(r.position + Vector2(0, 4), r.size), ENCRE, 13)
 	r.position.y += f * 5.0
 	_boite(r, c.darkened(snappedf(f, 0.25) * 0.22), 13, ENCRE, 2)
-	var n := int((r.size.y - 36) / 15)
+	var n := int((r.size.y - 44) / 15)
 	for i in n:
 		_boite2(Rect2(r.position.x + 11, r.position.y + 11 + i * 15, r.size.x - 22, 6), Color(1, 1, 1, 0.32))
-	_txt(Vector2(r.get_center().x, r.end.y - 14), t, 13, CREME, true)
+	Icones.dessiner(self, "frein" if t == "Frein" else "gaz", Vector2(r.get_center().x, r.end.y - 18), minf(1.0, r.size.x / 82.0), CREME)
 
 func _boite2(r: Rect2, c: Color) -> void:
 	if not styles.has(c):

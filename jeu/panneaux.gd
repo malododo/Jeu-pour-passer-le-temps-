@@ -784,7 +784,7 @@ func _outil_gare(u: Node, li: Node3D, g: Dictionary) -> void:
 		if not u.plan.ok: L.append(P.texte(u.plan.pourquoi, 12.5, 1, P.R, true))
 		L.append(P.rangee([P.large(P.bouton("Tourner", func(): u.gare_t += 1; u.gare_essai(), 2)), P.large(P.bouton("Autre côté", func(): u.gare_c = -u.gare_c; u.gare_essai(), 2))]))
 		L.append(P.bouton("Changer de bâtiment", choisir_gare, 2))
-		cadre.montrer("o-gare2", nom, "%d voie%s, quais de %d m" % [int(o.n), "s" if int(o.n) > 1 else "", int(o.lq)], L, {"im": P.vignette("g_" + id if P.a_vignette("g_" + id) else "g_h2riviera"), "h": 56, "pied": P.rangee([P.large(P.bouton("Annuler", func(): u.prendre("station"), 2)), P.large(P.bouton("Construire", u.gare_batir, 1, not u.plan.ok))], 5)})
+		cadre.montrer("o-gare2", nom, "%d voie%s, quais de %d m" % [int(o.n), "s" if int(o.n) > 1 else "", int(o.lq)], L, {"im": P.vignette("t_metro" if id == "bouche" else "g_" + id if P.a_vignette("g_" + id) else "g_h2riviera"), "h": 56, "pied": P.rangee([P.large(P.bouton("Annuler", func(): u.prendre("station"), 2)), P.large(P.bouton("Construire", u.gare_batir, 1, not u.plan.ok))], 5)})
 		return
 	var V := [[1, "1"], [2, "2"]]
 	if jeu.partie.a(7): V.append([4, "4"])
@@ -797,7 +797,7 @@ func _outil_gare(u: Node, li: Node3D, g: Dictionary) -> void:
 	L.append(P.op("Où", P.choix([[false, "En surface"], [true, "Sous terre"]], o.sous, func(k): o.sous = k; o.mod = ""; outil())))
 	L.append(P.bouton("Choisir le bâtiment", choisir_gare, 2))
 	L.append(P.note("Des quais longs reçoivent de longs trains. Sous terre, presque rien n’est démoli, mais les quais coûtent bien plus cher." if o.sous else "La gare se pose le long de la rue que tu touches. Les maisons dessous sont rachetées, et rendues si tu annules."))
-	cadre.montrer("o-gare", "Gare", "Automatique, selon la ville" if o.mod == "" else nom, L, {"im": P.vignette("g_" + id if P.a_vignette("g_" + id) else "g_h2riviera"), "h": 56, "pied": P.bouton("Terminer", cadre.fermer, 2)})
+	cadre.montrer("o-gare", "Gare", "Automatique, selon la ville" if o.mod == "" else nom, L, {"im": P.vignette("t_metro" if id == "bouche" else "g_" + id if P.a_vignette("g_" + id) else "g_h2riviera"), "h": 56, "pied": P.bouton("Terminer", cadre.fermer, 2)})
 var famille_g := ""
 func choisir_gare() -> void:
 	var ga = jeu.li.rail.ga; var u: Node = jeu.outils

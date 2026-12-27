@@ -1398,7 +1398,7 @@ func _ready() -> void:
 		print("FIN DES ESSAIS")
 		get_tree().quit()
 		return
-	if suite.begins_with("retours"):
+	if suite.begins_with("retours") or suite == "boutons":
 		# chaque part prepare sa propre partie en monde libre
 		if suite != "retours":
 			await jeu.admin.nouveau()
@@ -1418,6 +1418,8 @@ func _ready() -> void:
 			"retours2":
 				await _cabines()
 				await _tunnels()
+			"boutons":
+				await _bou_conduite()
 			"retours3":
 				await _articules()
 				await _epoques()
@@ -2395,6 +2397,67 @@ func _epoques() -> void:
 		jeu.carte()
 		for i in 20: await get_tree().process_frame
 
+## le guidage vu du siege : tout droit, puis juste avant un virage
+func _fleches_() -> void:
+	jeu.cible = jeu.NICE
+	jeu.temps.heure = 0.45
+	await jeu.conduire()
+	jeu.vue_int = true
+	var v: Dictionary = jeu.li.villes[_iv("Villefranche-sur-Mer")]
+	jeu.guider(Vector3(v.x, 0, v.z), "Villefranche-sur-Mer")
+	var fait := 0
+	for i in range(2, jeu.ai.guide.size() - 2, 2):
+		var gu: PackedVector3Array = jeu.ai.guide
+		if i >= gu.size() - 2 or fait >= 3: break
+		var u := gu[i + 1] - gu[i]; u.y = 0.0
+		if u.length() < 0.3: continue
+		jeu.ai.g_i = i; jeu.ai._virage()
+		var t: Array = jeu.ai.g_tour
+		if fait == 0 or t.size() and t[1] > 18.0 and t[1] < 34.0:
+			u = u.normalized()
+			jeu.auto.global_transform = Transform3D(Basis.looking_at(-u), gu[i] + u.cross(Vector3.UP) * 1.75 + Vector3(0, 0.6, 0))
+			jeu.auto.relancer(Vector3.ZERO)
+			for k in 70: await get_tree().process_frame
+			await photo("bou-guide%d" % fait)
+			fait += 1
+	jeu.carte()
+
+## les boutons a icones : train a quai puis en route, bus a l'arret puis en route, auto
+func _bou_conduite() -> void:
+	jeu.continuer(4)
+	await _fleches_()
+	jeu.admin.aller("Nice")
+	for i in 30: await get_tree().process_frame
+	jeu.partie.g.meteo = "clair"
+	jeu.temps.heure = 0.45
+	for q in [["tgv", true], ["pacific", true], ["cristalis", false]]:
+		await jeu.admin.essayer(q[0], q[1])
+		for i in 700: await get_tree().process_frame
+		jeu.partie.vitesse = 1
+		await photo("bou-%s-quai" % q[0])
+		if jeu.mode == "poste":
+			var po: Node = jeu.poste
+			for i in 400:
+				if po.w().get("etat", "") == "route": break
+				if i % 40 == 0: po.portes()
+				await get_tree().process_frame
+			po.lev = 3
+			for i in 200: await get_tree().process_frame
+			print("BOUTONS ", q[0], " etat ", po.w().get("etat", ""), " ", po.w().get("msg", ""), " ", roundi(po.vitesse() * 3.6), " km/h zones ", po.zones.keys())
+			await photo("bou-%s-route" % q[0])
+			po.quitter()
+		else:
+			jeu.bus.portes()
+			for i in 260: await get_tree().process_frame
+			await photo("bou-%s-ouvert" % q[0])
+			jeu.bus.portes()
+			for i in 90: jeu.auto.gaz = 1.0; await get_tree().physics_frame
+			print("BOUTONS ", q[0], " etat ", jeu.bus.etat, " zones ", jeu.ui.zones.keys())
+			await photo("bou-%s-route" % q[0])
+			jeu.carte()
+		for i in 10: await get_tree().process_frame
+	jeu.accueillir()
+
 func _cabines() -> void:
 	jeu.continuer(4)
 	jeu.admin.aller("Nice")
@@ -3049,7 +3112,7 @@ func _fluide() -> void:
 	jeu.cible = jeu.NICE
 	await jeu.conduire()
 	var a: Node = jeu.auto
-	jeu.ecran.set_process(false)
+	jeu.ui.set_process(false)
 	for etape in [["tout droit", 0.0], ["virage", 0.35], ["virage serre", -1.0]]:
 		a.gaz = 1.0; a.volant = 0.0
 		for i in 160: await get_tree().process_frame

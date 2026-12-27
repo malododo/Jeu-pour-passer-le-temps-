@@ -325,20 +325,24 @@ func raser(L: Array) -> void:
 		var d: Dictionary = vis[k]
 		_rases_de(d, k)
 		if d.corps.is_valid() and T.keys().any(func(c): return Rect2(d.o.origin.x - 64.0, d.o.origin.z - 64.0, (256 << d.l) + 64.0, (256 << d.l) + 64.0).has_point(Vector2(c) * 64.0)): _oter_corps(d)
+## la hauteur ou commence le toit de la maison posee la
+func _gouttiere(x: float, z: float) -> float:
+	var m := maison_en(x, z, 0.0)
+	return get_parent().hauteur(x, z) + (pa[int(m.id) * 20 + 8] if m.size() else 6.0) - 1.1
 func _rases_de(d: Dictionary, _k: int) -> void:
 	if not d.has("bati"): return
 	var tt := float(256 << d.l)
 	var r := Rect2(d.o.origin.x, d.o.origin.z, tt, tt).grow(20.0)
 	var A := []; var B := []
 	for q in rases_l:
-		if A.size() == 64: break
-		if r.has_point(Vector2(q[0], q[1])): A.append(Vector4(q[0], q[1], q[2] + 0.12, q[3] + 0.12)); B.append(Vector4(q[4], q[5], 0, 0))
+		if A.size() == 128: break
+		if r.has_point(Vector2(q[0], q[1])): A.append(Vector4(q[0], q[1], q[2] + 0.12, q[3] + 0.12)); B.append(Vector4(q[4], q[5], _gouttiere(q[0], q[1]), 0))
 	var n := A.size()
 	if n == 0 and not d.has("bati_m"): return
 	if not d.has("bati_m"):
 		d.bati_m = mat_bati.duplicate()
 		for i in d.bati: RenderingServer.instance_geometry_set_material_override(i, d.bati_m.get_rid())
-	for i in 64 - n: A.append(Vector4.ZERO); B.append(Vector4.ZERO)
+	for i in 128 - n: A.append(Vector4.ZERO); B.append(Vector4.ZERO)
 	d.bati_m.set_shader_parameter("rase", A)
 	d.bati_m.set_shader_parameter("rase_r", B)
 	d.bati_m.set_shader_parameter("rase_n", n)

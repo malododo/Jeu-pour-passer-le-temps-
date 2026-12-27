@@ -795,7 +795,7 @@ func _dessous_terre(g: Dictionary, t: Trait, f: Trait) -> void:
 	_rails(g, t); _quais(g, t, f)
 	var an: int = int(g.get("an", pa.an())); var l: float = rail.lo(g) * 0.5; var w: float = rail.demi(g) + 9.2; var F := _fil(an)
 	var mu := _c("f4f0e2", 0.2) if an < 1935 else _c("e6dcc4", 0.2) if an < 1975 else _c("dfe5e8", 0.3); var ba: Color = [_c("3f7a68"), _c("c98a3f"), _c("2f6fa8"), _c("a8553f")][absi(hash([int(g.x), int(g.z)])) % 4]
-	t.m.quad(Vector3(-l - 72.0, -0.32, -w), Vector3(l + 72.0, -0.32, -w), Vector3(l + 72.0, -0.32, w), Vector3(-l - 72.0, -0.32, w), _c("6f675a"))
+	t.nappe(Vector3(-l - 72.0, -0.32, -w), Vector3(l + 72.0, -0.32, -w), Vector3(l + 72.0, -0.32, w), Vector3(-l - 72.0, -0.32, w), _c("6f675a"))
 	var hm := 3.6; var hv := 3.4 + int(g.n) * 0.35
 	var pr := [Vector2(-w, -0.4), Vector2(-w, 1.3), Vector2(-w, 1.9), Vector2(-w, hm)]
 	for i in range(1, 12): var a := PI * i / 12.0; pr.append(Vector2(-cos(a) * w, hm + sin(a) * hv))

@@ -102,7 +102,7 @@ func monter(x: Dictionary) -> void:
 	var W := w()
 	if W.get("etat", "") == "route": _partir(W); lev = 1 if W.sp > 1.0 else 0
 	else: W.t = minf(W.get("t", 0.0), 3.0)
-	dire(v.nom, "Tu as les commandes. Pousse la manette pour avancer, tire-la pour freiner." if W.get("etat", "") == "route" else "Touche « Partir », puis pousse la manette vers le haut.", 6.0)
+	dire(v.nom, "Tu as les commandes. Pousse la manette pour avancer, tire-la pour freiner." if W.get("etat", "") == "route" else "Touche le rond doré, puis pousse la manette vers le haut.", 6.0)
 ## les traits de couleur des lignes servent a la carte : aux commandes, on voit la vraie rue
 func _rubans(o: bool) -> void: for t in jeu.li.traces.values(): if is_instance_valid(t): t.visible = o
 func quitter() -> void:
@@ -231,23 +231,25 @@ func _portions(W: Dictionary) -> Array:
 		for z in PALIERS: if z <= k: p = z
 		q[j] = p if p < vm * 3.6 else floorf(vm * 3.6 / 5.0 + 0.01) * 5.0
 	# une pointe trop courte ne s'affiche pas : on garde le palier du bas
-	for passe in 6:
+	# et un creux trop court s'allonge vers l'avant, au lieu de faire remonter puis redescendre le signal
+	for passe in 400:
 		var S := []
 		for j in n:
 			if S.is_empty() or S[-1][1] != q[j]: S.append([j, q[j]])
+		if S.size() < 2: break
 		var fait := true
 		for s in S.size():
 			var j1: int = S[s + 1][0] if s < S.size() - 1 else n
-			var mini_ := 1500.0 if S[s][1] >= 200.0 else 900.0 if S[s][1] >= 120.0 else 600.0
-			if (j1 - S[s][0]) * PAS_Z >= mini_ or S.size() == 1: continue
+			var mini_ := minf(1500.0 if S[s][1] >= 200.0 else 900.0 if S[s][1] >= 120.0 else 600.0, fin * 0.4)
+			if (j1 - S[s][0]) * PAS_Z >= mini_: continue
 			var g: float = S[s - 1][1] if s > 0 else -1.0; var d: float = S[s + 1][1] if s < S.size() - 1 else -1.0
 			var bas := maxf(g if g < S[s][1] else -1.0, d if d < S[s][1] else -1.0)
-			if bas < 0.0: continue
-			for j in range(S[s][0], j1): q[j] = bas
+			if bas > 0.0: for j in range(S[s][0], j1): q[j] = bas
+			elif j1 < n: q[j1] = S[s][1]
+			else: q[S[s][0] - 1] = S[s][1]
 			fait = false
 			break
 		if fait: break
-		if passe == 5: pass
 	# un creux isole se prolonge un peu, pour ne pas remonter puis redescendre aussitot
 	var Z := []
 	for j in n: if Z.is_empty() or absf(Z[-1][1] - q[j] / 3.6) > 0.1: Z.append([j * PAS_Z, q[j] / 3.6])
@@ -366,6 +368,11 @@ func camera(dt: float) -> void:
 		cam.position = p + Vector3(0, h, 0) - cote * (0.0 if _vapeur() or not fer() else 0.45)
 		var r := av_l.rotated(Vector3.UP, tete.x)
 		cam.look_at(cam.position + r * 20.0 + Vector3(0, -1.5 + tete.y * 16.0, 0))
+	elif fer() and W.has("p") and jeu.hauteur(p.x, p.z) - p.y > 5.0:
+		# sous la montagne : on roule juste devant le train, dans le tunnel
+		var dv: Vector3 = _pos(minf(W.F + 17.0, W.cum[W.cum.size() - 1] - 1.0))
+		cam.position = dv + Vector3(0, 3.0, 0) + cote * 0.9
+		cam.look_at(p + Vector3(0, 2.0, 0))
 	else:
 		var m := p - av_l * minf(tot, 40.0) * 0.4 + Vector3(0, 2.2, 0)
 		# un train se regarde de cote ; en ville on reste dans l'axe de la rue, loin des facades
@@ -449,6 +456,7 @@ func _cadran(c: Vector2, r: float, val: float, mx: float, pas: float, t: String,
 	draw_circle(c, 5, tx, true, -1, true)
 	_t(c + Vector2(0, r * 0.52), t, 10, tx)
 
+const Icones := preload("res://icones.gd")
 func _draw() -> void:
 	zones.clear()
 	if jeu.mode != "poste" or v.is_empty(): return
@@ -519,18 +527,17 @@ func _draw() -> void:
 		_t(Vector2(L * 0.5, y + 18), msg[0], 16, ENCRE, 2)
 		if msg[1]: _t(Vector2(L * 0.5, y + 38), msg[1], 13, Color("56605b"), 0)
 	# boutons ronds, memes places que dans l'auto
-	zones.quitter = Rect2(12, 8, 92, 36)
-	_b(zones.quitter, VERT, 12, ENCRE, 2)
-	_t(zones.quitter.get_center(), "Quitter", 15, CREME)
+	zones.quitter = Rect2(12, 2, 52, 52)
+	Icones.bouton(self, Vector2(38, 28), 21, VERT, "carte", CREME)
 	var cv := Vector2(L - 38, 28)
 	zones.vue = Rect2(cv - Vector2(24, 24), Vector2(48, 48))
 	draw_circle(cv, 21, ENCRE, true, -1, true); draw_circle(cv, 19, VERT, true, -1, true)
 	draw_arc(cv + Vector2(0, 7), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(cv - Vector2(0, 7), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
 	draw_circle(cv, 4, CREME, true, -1, true)
-	zones.siffler = Rect2(16, H - 124, 104, 42)
-	_b(zones.siffler, VERT, 21, ENCRE, 2)
-	_t(zones.siffler.get_center(), "Siffler" if fer() else "Klaxon" if f().y >= 1906 else "Cloche", 15, CREME)
+	var cs := Vector2(134, H - 44)
+	zones.siffler = Rect2(cs - Vector2(32, 32), Vector2(64, 64))
+	Icones.bouton(self, cs, 25, VERT, ("sifflet" if _vapeur() else "klaxon") if fer() else "klaxon" if f().y >= 1906 else "cloche", CREME)
 	# le coup de poing rouge : tout le monde s'accroche
 	if route and kmh > 1.0:
 		var cu := Vector2(L - 180, H - 46)
@@ -538,14 +545,14 @@ func _draw() -> void:
 		draw_circle(cu, 28, ENCRE, true, -1, true); draw_circle(cu, 25.5, Color("e2b04a"), true, -1, true)
 		draw_circle(cu + Vector2(0, 1.5), 20, Color("7d1c10"), true, -1, true); draw_circle(cu - Vector2(0, 1.0 if not secours else -1.0), 19, ROUGE, true, -1, true)
 		draw_arc(cu - Vector2(0, 2), 13, PI * 1.15, PI * 1.6, 12, Color(1, 1, 1, 0.45), 3.0, true)
-		_t(cu, "STOP", 11, CREME, 2)
-	zones.portes = Rect2(16, H - 72, 138, 54)
+		Icones.dessiner(self, "urgence", cu, 1.0, CREME)
+	var cp := Vector2(58, H - 56)
+	zones.portes = Rect2(cp - Vector2(42, 42), Vector2(84, 84))
 	var ok: bool = (W.get("t", 0.0) <= 0.5 and not pret) if not route else reste <= portee() and kmh < 0.4
 	# en pleine voie, ce bouton ne sert a rien : il n'arrive qu'a l'approche de l'arret
 	if route and reste > (400.0 if fer() else 90.0): zones.erase("portes")
 	else:
-		_b(zones.portes, OR if ok else VERT, 27, ENCRE, 2)
-		_t(zones.portes.get_center(), "Ouvrir les portes" if route else "Partir", 15, ENCRE if ok else CREME, 2)
+		Icones.bouton(self, cp, 36, OR if ok else VERT, "portes" if route else "partir", ENCRE if ok else CREME, ok)
 	# la manette : on la glisse, elle reste ou on la laisse
 	var r := Rect2(L - 78, H - 262, 50, 232)
 	zones.levier = r
@@ -559,4 +566,4 @@ func _draw() -> void:
 	var yl := mi - lev * pa_
 	_b(Rect2(r.position.x - 10, yl - 16, r.size.x + 20, 32), ENCRE, 16)
 	_b(Rect2(r.position.x - 8, yl - 14, r.size.x + 16, 28), GAZ if lev > 0 else ROUGE if lev < 0 else CREME, 14)
-	_t(Vector2(r.get_center().x, yl), ("Avance " if lev > 0 else "Frein ") + str(absi(lev)) if lev else "Neutre", 12, CREME if lev else ENCRE, 2)
+	_t(Vector2(r.get_center().x, yl), str(absi(lev)) if lev else "N", 15, CREME if lev else ENCRE, 2)
