@@ -377,7 +377,11 @@ func planifier(a: int, b: int) -> void:
 	_montrer_plan(a, b)
 
 var passe := []            # les points par ou doit passer la voie
-func retracer() -> void: _calculer(func(): return _voie_seule(choix[0], choix[1]))
+func retracer() -> void:
+	# les deux gares sont retenues avant : un refus vide le choix pendant que le calcul tourne
+	if choix.size() < 2: _calcule.call_deferred({"ok": false, "pourquoi": "Choisis les deux gares", "rail": true}); return
+	var a: int = choix[0]; var b: int = choix[1]
+	_calculer(func(): return _voie_seule(a, b))
 func _voie_seule(a: int, b: int) -> Dictionary:
 	li.rail.etapes = passe.duplicate()
 	var r := _voie_seule2(a, b)
@@ -396,8 +400,8 @@ func _calculer(f: Callable) -> void:
 	jeu.barre.dire("Calcul du tracé…")
 	jeu.panneaux.rafraichir()
 	WorkerThreadPool.add_task(func():
-		var r: Dictionary = f.call()
-		_calcule.call_deferred(r))
+		var r = f.call()
+		_calcule.call_deferred(r if r is Dictionary else {"ok": false, "pourquoi": "Aucun tracé trouvé"}))
 
 signal calcule
 func _calcule(r: Dictionary) -> void:

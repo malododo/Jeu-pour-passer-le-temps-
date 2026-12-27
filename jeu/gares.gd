@@ -816,7 +816,7 @@ func _dessous_terre(g: Dictionary, t: Trait, f: Trait) -> void:
 	t.nappe(Vector3(-l - 72.0, -0.32, -w), Vector3(l + 72.0, -0.32, -w), Vector3(l + 72.0, -0.32, w), Vector3(-l - 72.0, -0.32, w), _c("6f675a"))
 	var hm := 3.6; var hv := 3.4 + int(g.n) * 0.35
 	var pr := [Vector2(-w, -0.4), Vector2(-w, 1.3), Vector2(-w, 1.9), Vector2(-w, hm)]
-	for i in range(1, 12): var a := PI * i / 12.0; pr.append(Vector2(-cos(a) * w, hm + sin(a) * hv))
+	for i in range(1, 28): var a := PI * i / 28.0; pr.append(Vector2(-cos(a) * w, hm + sin(a) * hv))
 	pr.append_array([Vector2(w, hm), Vector2(w, 1.9), Vector2(w, 1.3), Vector2(w, -0.4)])
 	for z in [[-l, l, 1.0], [-l - 72.0, -l, 0.16], [l, l + 72.0, 0.16]]:
 		var n := maxi(1, roundi((z[1] - z[0]) / 12.0))
@@ -829,7 +829,7 @@ func _dessous_terre(g: Dictionary, t: Trait, f: Trait) -> void:
 				t.m.quad(Vector3(u0, a.y, a.x), Vector3(u0, b.y, b.x), Vector3(u1, b.y, b.x), Vector3(u1, a.y, a.x), k)
 			if z[2] == 1.0:
 				# un arc et des lampes tous les douze metres
-				for i in range(3, pr.size() - 4): t.tube(Vector3(u0, pr[i].y - 0.05, pr[i].x), Vector3(u0, pr[i + 1].y - 0.05, pr[i + 1].x), 0.16, ba, 6)
+				for i in pr.size() - 1: t.tube(Vector3(u0, pr[i].y - 0.05, pr[i].x), Vector3(u0, pr[i + 1].y - 0.05, pr[i + 1].x), 0.16, ba, 6)
 				for v in rail.quais[int(g.n)].q:
 					var y: float = minf(hm + hv - 0.7, hm + sqrt(maxf(0.0, 1.0 - v * v / (w * w))) * hv - 0.6)
 					f.tube(Vector3((u0 + u1) * 0.5, y, v), Vector3((u0 + u1) * 0.5, y + 1.0, v), 0.03, _c(F[1]), 5); t.bloc(Vector3((u0 + u1) * 0.5, y, v), Vector3(3.2, 0.16, 0.34), 0.07, _c("fff4d6", 0.9))
@@ -843,12 +843,48 @@ func _dessous_terre(g: Dictionary, t: Trait, f: Trait) -> void:
 		while u < l - 6.0: t.bloc(Vector3(u, (hm + hv) * 0.5, v), Vector3(0.9, hm + hv, 0.9), 0.32, mu); t.bloc(Vector3(u, 1.6, v), Vector3(0.98, 0.5, 0.98), 0.32, ba); u += 12.0
 	# tant qu'aucune voie n'arrive de ce cote, le tunnel est mure
 	for s: int in [-1, 1]:
-		if g.has("id") and rail.entrees_prises(g, s).size(): continue
 		var x := s * (l + 70.0)
+		if g.has("id") and rail.entrees_prises(g, s).size(): _arches(g, t, s, x, w, hm + hv + 0.3); continue
 		t.nappe(Vector3(x, -0.4, -w), Vector3(x, hm + hv + 0.3, -w), Vector3(x, hm + hv + 0.3, w), Vector3(x, -0.4, w), _c("23262a"))
 	# l'escalier qui monte vers la ville
 	var h := haut_quai(g); var q0: float = rail.quais[int(g.n)].q[-1]
 	for i in 14: t.bloc(Vector3(6.0 + i * 0.6, h + 0.1 + i * 0.34, q0 + 1.4), Vector3(0.64, 0.24, 2.0), 0.07, _c("c9bda6"))
+
+## le bout de la salle : un mur sombre, ouvert d'une arche ronde autour de chaque voie qui part
+func _arches(g: Dictionary, t: Trait, s: int, x: float, w: float, ht: float) -> void:
+	var T_ := []
+	for v in pa.g.voies:
+		for b in [["a", "ca", "ea"], ["b", "cb", "eb"]]:
+			if int(v[b[0]]) != int(g.id) or int(v[b[1]]) != s: continue
+			var c: float = rail.entree(int(v.get(b[2], 0))) + float(g.get("ev", 0.0)); var z := 0.0
+			if v.get("plus", []).size():
+				var cu: PackedFloat32Array = rail._cumul(rail.points(v)); var e: Vector2 = rail._ecart(v, 0.0 if b[0] == "a" else cu[-1]); z = maxf(absf(e.x), absf(e.y))
+			T_.append([c, 3.4 + z])
+	var haut_ := func(v: float) -> float:
+		var h := -0.4
+		for q in T_:
+			var d: float = absf(v - float(q[0])) - (float(q[1]) - 3.4)
+			if d < 3.4: h = maxf(h, 3.2 + sqrt(maxf(0.0, 3.4 * 3.4 - maxf(d, 0.0) * maxf(d, 0.0))))
+		return h
+	var n := ceili(w * 2.0 / 0.2)
+	for i in n:
+		var a := lerpf(-w, w, float(i) / n); var b := lerpf(-w, w, float(i + 1) / n)
+		var ya: float = haut_.call(a); var yb: float = haut_.call(b)
+		if (ya < 0.0) != (yb < 0.0): ya = minf(ya, yb); yb = ya
+		t.nappe(Vector3(x, ya, a), Vector3(x, ht, a), Vector3(x, ht, b), Vector3(x, yb, b), _c("2b2e33"))
+
+## la plaque du batiment porte le nom de la gare, jamais celui du modele
+func _enseigne(g: Dictionary, tf: Transform3D, nom: String) -> Array:
+	var id := modele(g)
+	if not L.has(id) or not L[id].has("en"): return []
+	var q: Array = L[id].en; var e := Label3D.new()
+	e.text = nom; e.font = P.F7; e.font_size = 96; e.outline_size = 0; e.modulate = Color("fdf8ea")
+	var l: float = P.F7.get_string_size(nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x
+	e.pixel_size = minf(0.0052, (float(q[3]) - 0.24) / maxf(1.0, l))
+	e.double_sided = false; e.shaded = false; e.visibility_range_end = 260.0
+	e.transform = tf * Transform3D(Basis(), Vector3(float(g.get("bu", 0.0)) + q[0], sol_y(g) - g.y + q[1], bz(g) + q[2] + 0.02))
+	rail.add_child(e)
+	return [e]
 
 ## le nom de la ville sur ses grandes plaques bleues
 var police: Font
@@ -858,6 +894,7 @@ func _noms(g: Dictionary, tf: Transform3D) -> Array:
 	var nom := String(g.nom)
 	for q in ["Gare de ", "Gare d’", "Gare du ", "Gare des ", "Gare, "]: nom = nom.trim_prefix(q)
 	nom = nom.to_upper()
+	o.append_array(_enseigne(g, tf, nom))
 	var l: float = rail.lo(g) * 0.5; var B := _larg(g); var h := haut_quai(g)
 	var P_ := []
 	for i in B.size():

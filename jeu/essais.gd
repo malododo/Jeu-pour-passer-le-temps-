@@ -3127,7 +3127,7 @@ func _gares8() -> void:
 		await _cadrer("g8-%s-haut" % q[0], O + S * 125.0 + D * 70.0 + Vector3(0, 115.0 + ys - g.y, 0), O + S * 8.0 + Vector3(0, ys - g.y, 0), 90)
 		await _cadrer("g8-%s-face" % q[0], O + S * (ga.fin_cour(g) + 14.0) + D * 16.0 + Vector3(0, 7.0 + ys - g.y, 0), O + S * ga.bz(g) + Vector3(0, 5.0 + ys - g.y, 0), 40)
 		var qv: float = R.quais[int(g.n)].q[0]
-		await _cadrer("g8-%s-quai" % q[0], O + S * (qv + 0.6) - D * (R.lo(g) * 0.5 - 16.0) + Vector3(0, 2.6, 0), O + S * (qv + 5.0) + D * 20.0 + Vector3(0, 2.4, 0), 40)
+		await _cadrer("g8-%s-quai" % q[0], O + S * (qv + 0.6) - D * (R.lo(g) * 0.5 - (13.0 if q[0] == "paris" else 16.0)) + Vector3(0, 2.6, 0), O + S * (qv + 5.0) + D * 20.0 + Vector3(0, 2.4, 0), 40)
 		if q[0] in ["nice", "paris"]:
 			for z in [[ga.plus_de_voies(g), int(R.lo(g))], [int(g.n), ga.plus_long(g)]]:
 				if z[0] == 0 or z[1] == 0: continue
@@ -3204,6 +3204,11 @@ func _rails8() -> void:
 		jeu.outils.retracer(); await jeu.outils.calcule
 		jeu.voir((Z[0].x + Z[i].x) * 0.5, (Z[0].z + Z[i].z) * 0.5, d * 1.1)
 		for k in 40: await get_tree().process_frame
+		if not jeu.outils.plan.ok:
+			print("TRACE refuse ", Z[i].nom, " ", jeu.outils.plan.pourquoi)
+			jeu.outils.lacher(); jeu.cadre.fermer()
+			if i < Z.size() - 1: continue
+			break
 		print("TRACE direct ok ", jeu.outils.plan.ok, " ", jeu.outils.plan.pourquoi, " ", jeu.outils.plan.get("prix", 0))
 		await photo("ui-v8-trace1")
 		var u := Vector2(Z[i].x - Z[0].x, Z[i].z - Z[0].z)
