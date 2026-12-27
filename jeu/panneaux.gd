@@ -92,6 +92,7 @@ func lignes() -> void:
 	if L.is_empty(): L.append(P.note("Touche les arrêts un par un, ou laisse la liaison express tout faire." if g.arrets.size() >= 2 else "Le plus simple : la liaison express. Touche deux villes, le jeu fait le reste."))
 	L.append(P.ligne())
 	L.append(P.rangee([P.bouton("Nouvelle ligne", jeu.outils.prendre.bind("ligne"), 1, g.arrets.size() < 2), P.bouton("Express", outil_pris.bind("link", 1), 2)]))
+	L.append(P.bouton("Qui veut aller où ?", func(): jeu.voir(jeu.cible.x, jeu.cible.z, maxf(6500.0, jeu.dist)); ouvrir("deplacements"), 2))
 	var n: int = g.lignes.size(); var v: int = g.vehicules.size()
 	cadre.montrer("lignes", "Lignes", "%d ligne%s, %d véhicule%s" % [n, "s" if n > 1 else "", v, "s" if v > 1 else ""] if n else "Aucune pour l’instant", L)
 
@@ -347,6 +348,26 @@ func fiche_depot() -> void:
 		jeu.li.dep.enlever(depot)
 		cadre.fermer()
 		jeu.dire("Dépôt démoli", "bon"), 2)], {"im": P.vignette("d_" + depot.k), "h": 66})
+
+## --- deplacements : ce que les habitants attendent ---
+func deplacements() -> void:
+	var D: Node = jeu.li.flu
+	var V: Array = jeu.li.villes
+	D.montre = true
+	if D.F.is_empty(): D.demander()
+	var L := []
+	var no := func(f): return "%s, %s" % [V[f.a].nom, V[f.b].nom]
+	var A: Array = D.avec().slice(0, 5)
+	if A.size():
+		L.append(P.titre("Avec toi"))
+		for f in A: L.append(P.rang(null, no.call(f), P.nb(f.tot) + " par jour", "%d %%" % roundi(100.0 * f.p / maxf(1.0, f.tot)), Callable()))
+		L.append(P.ligne())
+	L.append(P.titre("Lignes à ouvrir" if D.F.size() else "Les habitants répondent…"))
+	for f in D.sans().slice(0, 7):
+		L.append(P.rangee([P.large(P.colonne([P.texte(no.call(f), 13, 1, P.T, true), P.texte(P.nb(f.tot) + " par jour" + (", vacanciers" if f.tou > f.q * 0.5 else ""), 12, 0, P.S)], 1)), P.bouton("Relier", func(): D.relier(f.a, f.b), 2)], 8))
+	L.append(P.note("Trait plein vert : tu les transportes. Pointillés : personne ne les emmène encore. En bleu : les vacanciers."))
+	if D.voiture() > 0.0: L.append(P.note("%d %% des habitants ont une voiture." % roundi(D.voiture() * 100.0)))
+	cadre.montrer("deplacements", "Déplacements", "Qui veut aller où ?", L)
 
 ## --- funiculaires et telepheriques ---
 var cable := {}

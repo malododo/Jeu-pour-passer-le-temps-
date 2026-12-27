@@ -21,6 +21,7 @@ var dep: Node3D
 var rou: Node3D
 var vol: Node3D
 var cab: Node3D
+var flu: Node
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -103,7 +104,9 @@ func _ready() -> void:
 	vol.set_script(load("res://vols.gd"))
 	cab = Node3D.new()
 	cab.set_script(load("res://cables.gd"))
-	for n in [dep, rou, car, vol, cab]:
+	flu = Node.new()
+	flu.set_script(load("res://flux.gd"))
+	for n in [dep, rou, car, vol, cab, flu]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -639,6 +642,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * _bonus(B) * vie.recette(B, v.has("cons")))
 		pa.g.voyageurs = int(pa.g.voyageurs) + int(v.q)
 		if A.size(): vie.transporte(A, v.q)
+		flu.transporte(A, B, v.q)
 		v.gain += gain
 		l.gain += gain
 		pa.gagner(gain, "pax")

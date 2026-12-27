@@ -324,6 +324,31 @@ func _zones(c: Camera3D, u: Node, g: Dictionary) -> void:
 		p.append(p[0])
 		draw_polyline(p, Color(co, minf(0.9, al * 3.0)), 2.0, true)
 
+## les deplacements voulus, en arcs au-dessus de la carte
+func _flux(c: Camera3D) -> void:
+	var D: Node = jeu.li.flu
+	var V: Array = jeu.li.villes
+	for f in D.sans().slice(0, 46) + D.avec():
+		var a: Dictionary = V[f.a]; var b: Dictionary = V[f.b]
+		var A := Vector3(a.x, 20, a.z); var B := Vector3(b.x, 20, b.z)
+		var h := minf(A.distance_to(B) * 0.16, 900.0)
+		var p := PackedVector2Array()
+		for i in 33:
+			var q := A.lerp(B, i / 32.0) + Vector3(0, sin(i / 32.0 * PI) * h, 0)
+			if c.is_position_behind(q): p.clear(); break
+			p.append(c.unproject_position(q))
+		if p.size() < 33: continue
+		var w := 2.4 + minf(4.0, sqrt(f.tot) / 40.0)
+		var co := Color("2f9e5b") if f.p > 0.0 else Color("2f8fd6") if f.tou > f.q * 0.5 else Color("f0872e")
+		if f.p > 0.0:
+			draw_polyline(p, Color(CREME, 0.9), w + 2.5, true)
+			draw_polyline(p, co, w, true)
+		else:
+			for i in range(0, 32, 2): draw_line(p[i], p[i + 1], co, w * 0.8, true)
+		for q in [p[0], p[32]]:
+			draw_circle(q, w + 1.8, CREME, true, -1, true)
+			draw_circle(q, w + 0.3, co, true, -1, true)
+
 var c_vol := Vector2.ZERO
 var rame := P.boite(CREME, 6, ENCRE, 2)
 func _reseau() -> void:
@@ -333,6 +358,7 @@ func _reseau() -> void:
 	var g: Dictionary = jeu.partie.g
 	var tous: bool = u.outil in ["ligne", "demolish", "stop"]
 	_zones(c, u, g)
+	if jeu.panneaux.actuel == "deplacements": _flux(c)
 	if jeu.papier < 0.5 and (jeu.dist < 2600.0 or tous and jeu.dist < 6000.0):
 		for a in jeu.li.tous():
 			var p := Vector3(a.x, a.y + 1.5, a.z)
