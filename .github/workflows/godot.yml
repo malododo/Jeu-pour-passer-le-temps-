@@ -161,25 +161,8 @@ jobs:
         run: mv /tmp/GrandDepart-Essai.apk /tmp/GrandDepart-Essai-${{ github.run_number }}.apk
       - name: Mettre l'appli à disposition
         if: github.ref == 'refs/heads/godot'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: essai-godot
-          name: Grand Départ, appli de test Godot
-          body: "Appli de TEST, à installer à côté du jeu actuel. Essai ${{ github.run_number }}."
-          files: |
-            /tmp/GrandDepart-Essai-${{ github.run_number }}.apk
-            /tmp/france-*.bin
-            /tmp/loin-*.bin
-            /tmp/retouches-*.bin
-            /tmp/deco-*.bin
-            /tmp/villes-*.bin
-            /tmp/modeles-*.bin
-            /tmp/vehicules-*.bin
-            /tmp/objets-*.bin
-            /tmp/formes-*.bin
-            /tmp/vig-*.bin
-            /tmp/maj-code-*.zip
-            /tmp/version.json
-          prerelease: true
-          make_latest: false
-          overwrite_files: true
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p /tmp/envoi; mv /tmp/GrandDepart-Essai-${{ github.run_number }}.apk /tmp/maj-code-${{ github.run_number }}.zip /tmp/version.json /tmp/envoi/
+          for u in $(python3 -c "import json;print(' '.join(q['url'] for q in json.load(open('/tmp/envoi/version.json'))['gros'].values()))"); do mv /tmp/$u /tmp/envoi/; done
+          python3 atelier/en_ligne.py /tmp/envoi

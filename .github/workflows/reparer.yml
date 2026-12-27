@@ -4,28 +4,24 @@ permissions: { contents: write }
 jobs:
   reparer:
     runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v5
-      - name: Refaire les fichiers oublies
+      - name: Reprendre les morceaux dans l'appli deja en ligne
         run: |
-          pip install --break-system-packages numpy pillow opencv-python-headless >/dev/null
-          U=https://github.com/${{ github.repository }}/releases/download/essai-godot
-          mkdir -p d /tmp/s; cd d; curl -sfLO $U/decor-index.tar; tar xf decor-index.tar; cp formes.mp4 objets.mp4 /tmp/s/; cd ..
-          cp donnees/tout/vehicules.mp4 /tmp/s/; mkdir -p jeu/donnees; python3 atelier/vignettes.py donnees/vig /tmp/s
-          curl -sfL $U/version.json -o /tmp/v.json
+          U=https://github.com/${{ github.repository }}/releases/download/essai-godot; mkdir -p /tmp/s
+          curl -sfL $U/version.json -o /tmp/s/version.json
           python3 - <<'F'
-          import json,hashlib,shutil
-          v=json.load(open('/tmp/v.json'))['gros']
-          for k in ['formes.mp4','objets.mp4','vehicules.mp4','vig.mp4']:
-              h=hashlib.sha256(open('/tmp/s/'+k,'rb').read()).hexdigest();print(k,h==v[k]['sha'])
-              assert h==v[k]['sha'],k
-              shutil.copy('/tmp/s/'+k,'/tmp/'+v[k]['url'])
+          import json,urllib.request,urllib.error,zipfile,hashlib,subprocess
+          v=json.load(open('/tmp/s/version.json'));U='https://github.com/${{ github.repository }}/releases/download/essai-godot/'
+          def la(n):
+              try:
+                  r=urllib.request.Request(U+n,headers={'Range':'bytes=0-0'});return urllib.request.urlopen(r,timeout=60).status in(200,206)
+              except urllib.error.HTTPError:return False
+          M=[k for k,q in v['gros'].items() if not la(q['url'])];print('manquent',M)
+          if M:
+              subprocess.check_call(['curl','-sfL',U+'GrandDepart-Essai-%d.apk'%v['n'],'-o','/tmp/a.apk']);z=zipfile.ZipFile('/tmp/a.apk')
+              for k in M:
+                  d=z.read('assets/donnees/'+k);assert hashlib.sha256(d).hexdigest()==v['gros'][k]['sha'],k;open('/tmp/s/'+v['gros'][k]['url'],'wb').write(d);print(k,len(d))
           F
-          ls -la /tmp/*.bin
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: essai-godot
-          files: /tmp/*.bin
-          prerelease: true
-          make_latest: false
-          overwrite_files: true
+      - run: python3 atelier/en_ligne.py /tmp/s
