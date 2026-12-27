@@ -4,6 +4,10 @@ global uniform float nuit;
 global uniform float annee;
 varying vec2 uvv;
 varying flat vec4 coul;
+// maisons rachetees pour laisser passer une voie : centre, demi-largeur et demi-profondeur, puis cos et sin
+uniform int rase_n = 0;
+uniform vec4 rase[24];
+uniform vec4 rase_r[24];
 varying vec3 monde;
 varying vec3 dehors;
 void vertex() {
@@ -27,6 +31,11 @@ vec3 chaud(vec3 c) {
 	return clamp(mix(vec3(l), c, 1.10) * vec3(1.03, 1.0, 0.95), 0.0, 1.0);
 }
 void fragment() {
+	for (int i = 0; i < rase_n; i++) {
+		vec2 e = monde.xz - rase[i].xy;
+		vec2 l = vec2(e.x * rase_r[i].x - e.y * rase_r[i].y, e.x * rase_r[i].y + e.y * rase_r[i].x);
+		if (abs(l.x) < rase[i].z && abs(l.y) < rase[i].w) discard;
+	}
 	vec3 c = pow(coul.rgb, vec3(2.2));
 	ROUGHNESS = 1.0;
 	float lum = 0.0;

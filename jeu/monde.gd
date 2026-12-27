@@ -293,6 +293,69 @@ func degager(p: PackedVector3Array, r: float) -> void:
 			if deco_pret.has(q) and deco_pret[q] is Array: _oter_deco(q)
 
 ## les tranchees : chaque morceau de sol connait celles qui le traversent
+## --- les maisons rachetees pour une voie : elles disparaissent de pres, de loin et sous les roues ; annuler les rend ---
+var rases := {}            # carre de 64 m -> [[x, z, demi-largeur, demi-profondeur, cos, sin]]
+var rases_l := []
+func est_rase(x: float, z: float) -> bool:
+	if rases_l.is_empty(): return false
+	for i in [-1, 0, 1]: for j in [-1, 0, 1]:
+		for q in rases.get(Vector2i(floori(x / 64.0) + i, floori(z / 64.0) + j), []):
+			var u := Vector2(x - q[0], z - q[1])
+			if absf(u.x * q[4] - u.y * q[5]) < q[2] and absf(u.x * q[5] + u.y * q[4]) < q[3]: return true
+	return false
+func raser(L: Array) -> void:
+	var avant := rases_l
+	if avant == L: return
+	rases_l = L
+	rases.clear()
+	var T := {}
+	for q in L + avant: T[Vector2i(floori(q[0] / 64.0), floori(q[1] / 64.0))] = true
+	for q in L:
+		var c := Vector2i(floori(q[0] / 64.0), floori(q[1] / 64.0))
+		if not rases.has(c): rases[c] = []
+		rases[c].append(q)
+	for c in T:
+		if detail.has(c):
+			_oter_maisons(c)
+			detail.erase(c); detail_plein.erase(c)
+			_groupe(c, true)
+	for k in vis:
+		var d: Dictionary = vis[k]
+		_rases_de(d, k)
+		if d.corps.is_valid() and T.keys().any(func(c): return Rect2(d.o.origin.x - 64.0, d.o.origin.z - 64.0, (256 << d.l) + 64.0, (256 << d.l) + 64.0).has_point(Vector2(c) * 64.0)): _oter_corps(d)
+func _rases_de(d: Dictionary, _k: int) -> void:
+	if not d.has("bati"): return
+	var tt := float(256 << d.l)
+	var r := Rect2(d.o.origin.x, d.o.origin.z, tt, tt).grow(20.0)
+	var A := []; var B := []
+	for q in rases_l:
+		if A.size() == 24: break
+		if r.has_point(Vector2(q[0], q[1])): A.append(Vector4(q[0], q[1], q[2] + 0.12, q[3] + 0.12)); B.append(Vector4(q[4], q[5], 0, 0))
+	var n := A.size()
+	if n == 0 and not d.has("bati_m"): return
+	if not d.has("bati_m"):
+		d.bati_m = mat_bati.duplicate()
+		for i in d.bati: RenderingServer.instance_geometry_set_material_override(i, d.bati_m.get_rid())
+	for i in 24 - n: A.append(Vector4.ZERO); B.append(Vector4.ZERO)
+	d.bati_m.set_shader_parameter("rase", A)
+	d.bati_m.set_shader_parameter("rase_r", B)
+	d.bati_m.set_shader_parameter("rase_n", n)
+## la maison ordinaire posee ici : {id, x, z, l (demi-largeur), p (demi-profondeur), a (angle), prix} ; vide si c'est autre chose
+func maison_en(x: float, z: float, marge: float) -> Dictionary:
+	for i in [-1, 0, 1]: for j in [-1, 0, 1]:
+		var c := Vector2i(floori(x / 64.0) + i, floori(z / 64.0) + j)
+		if not pres.has(c): continue
+		var q: Vector2i = pres[c]
+		for n in q.y:
+			var h := (q.x + n) * 20
+			if pa[h + 6] < 1.5 and pa[h + 7] < 1.5: continue
+			var co := cos(pa[h + 3]); var si := sin(pa[h + 3])
+			var u := Vector2(x - pa[h + 1], z - pa[h + 2])
+			if absf(u.x * co - u.y * si) > pa[h + 6] * 0.5 + marge or absf(u.x * si + u.y * co) > pa[h + 7] * 0.5 + marge: continue
+			var la := int(pa[h + 19]) / 2 <= annee - 1900
+			return {"id": q.x + n, "x": pa[h + 1], "z": pa[h + 2], "l": pa[h + 6] * 0.5, "p": pa[h + 7] * 0.5, "a": pa[h + 3], "prix": roundf(2500.0 + pa[h + 6] * pa[h + 7] * maxf(3.0, pa[h + 8]) * 9.0) if la else 0.0}
+	return {}
+
 var coupes := {}
 func couper(cle_: String, L: Array) -> void:
 	if L.is_empty() and not coupes.has(cle_): return
@@ -344,6 +407,8 @@ func _poser(r: Dictionary) -> void:
 	_inst(d, r.sol, ms, o, false)
 	for s in r.s:
 		var ins := _inst(d, s[1], mat_bati, o, l == 0)
+		if not d.has("bati"): d.bati = []
+		d.bati.append(ins)
 		d.grp[s[0]] = ins
 		d.tri += s[1].index_count / 3
 	for e in 4:
@@ -359,6 +424,7 @@ func _poser(r: Dictionary) -> void:
 		if l > 0: RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		d.inst.append(ins)
 		d.mm.append(mm)
+	if rases_l.size(): _rases_de(d, k)
 	vis[k] = d
 	etat[k] = 1
 
@@ -704,7 +770,7 @@ func _faire(c: Vector2i, plein: bool) -> bool:
 	var tous := true
 	var z: Vector2i = pres[c]
 	for n in z.y:
-		if int(pa[(z.x + n) * 20 + 19]) / 2 > annee - 1900: continue
+		if int(pa[(z.x + n) * 20 + 19]) / 2 > annee - 1900 or est_rase(pa[(z.x + n) * 20 + 1], pa[(z.x + n) * 20 + 2]): continue
 		var mo := int(pa[(z.x + n) * 20])
 		if not demander(mo if plein else int(infos.leger[mo])): tous = false
 	if not tous: return false
@@ -712,7 +778,7 @@ func _faire(c: Vector2i, plein: bool) -> bool:
 	var X := []
 	for n in z.y:
 		var h := (z.x + n) * 20
-		if int(pa[h + 19]) / 2 > annee - 1900:
+		if int(pa[h + 19]) / 2 > annee - 1900 or est_rase(pa[h + 1], pa[h + 2]):
 			L.append(RID())
 			continue
 		var mo := int(pa[h])
@@ -1201,6 +1267,7 @@ func _corps(d: Dictionary) -> void:
 	var o: Vector3 = d.o.origin
 	var h: PackedFloat32Array = d.h
 	for k in range(0, h.size(), 8):
+		if est_rase(h[k], h[k + 2]): continue
 		var b := PhysicsServer3D.box_shape_create()
 		PhysicsServer3D.shape_set_data(b, Vector3(h[k + 4], h[k + 5], h[k + 6]) * 0.5)
 		PhysicsServer3D.body_add_shape(c, b, Transform3D(Basis(Vector3.UP, h[k + 3]), Vector3(h[k], h[k + 1], h[k + 2]) - o))

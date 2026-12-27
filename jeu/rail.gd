@@ -450,9 +450,6 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 	if m5 <= maxi(1, m1) and _rayon(L5) > 25.0: L = L5
 	var n := L.size()
 	if n < 12: return {"ok": false, "pourquoi": "Les deux gares sont trop proches"}
-	var maisons := 0
-	for i in range(1, n - 1): if drap(L[i].x, L[i].y) & 1: maisons += 1
-	if maisons > 1: return {"ok": false, "pourquoi": "Des maisons bloquent le passage"}
 	if _sur(A, B, L): return {"ok": false, "pourquoi": "La voie repasserait par-dessus la gare"}
 	var y := _profil(L, A.y, B.y)
 	if y.is_empty(): return {"ok": false, "pourquoi": "Pente trop forte"}
@@ -467,9 +464,13 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		prix += l * tab[2]
 		if e > 5.0: prix += l * PONT; pont += l
 		elif e < -3.0: prix += l * TUNNEL; tun += l
+	# les maisons ordinaires se rachetent ; un monument ou une gare, jamais
+	var ma := maisons_sous(Array(_doux(o)).slice(2, -2))
+	if ma[1]: return {"ok": false, "pourquoi": "Un monument ou une gare bloque le passage"}
+	for z in ma[0]: prix += z.prix
 	rm = _rayon(L)
 	if rm < 25.0: return {"ok": false, "pourquoi": "Le virage serait trop serré pour un train"}
-	return {"ok": true, "pourquoi": "", "pts": o, "prix": roundf(prix / 100.0) * 100.0, "pont": pont, "tunnel": tun, "rayon": rm, "ca": ca, "cb": cb, "ea": ea, "eb": eb, "type": type, "long": n * PAS, "croise": _croisements(o)}
+	return {"ok": true, "pourquoi": "", "pts": o, "prix": roundf(prix / 100.0) * 100.0, "pont": pont, "tunnel": tun, "rayon": rm, "ca": ca, "cb": cb, "ea": ea, "eb": eb, "type": type, "long": n * PAS, "croise": _croisements(o), "maisons": ma[0]}
 
 ## --- les voies deja posees : le trace les connait ---
 var change := 0            # monte a chaque voie posee, refaite ou retiree
@@ -677,6 +678,7 @@ func poser_voie(p: Dictionary, A: Dictionary, B: Dictionary) -> Dictionary:
 	for q in p.pts: t.append_array([snappedf(q.x, 0.05), snappedf(q.y, 0.05), snappedf(q.z, 0.05)])
 	var v := {"id": li.nouvel_id(), "a": A.id, "b": B.id, "ca": p.ca, "cb": p.cb, "ea": p.get("ea", 0), "eb": p.get("eb", 0), "type": p.type, "elec": false, "long": snappedf(p.long, 1.0), "pts": t}
 	pa.g.voies.append(v)
+	if p.get("maisons", []).size(): raser(p.maisons, v.id)
 	change += 1
 	pa.payer(p.prix, "build")
 	_dessiner_voie(v)
@@ -1050,8 +1052,15 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 			return
 		tr.append(kq)
 	var ka: int = v.quai
+	# meme attente que tout a l'heure : on ne refait pas le trajet, on regarde seulement si la voie s'est liberee
+	var cl := "%d %d %d %d %s %d" % [A.id, B.id, ka, kb, tr, change]
+	if w.get("att_cle", "") == cl and not _peut(w, int(v.id), _groupe(w)):
+		w.etat = "attend"; w.msg = "Attend une voie libre"; w.t = 1.5
+		return
+	w.att_cle = ""
 	var pts := PackedVector3Array()
 	var S := []                # troncons du trajet
+	var demi := false; var cote_f := 1
 	var T := []                # voies empruntees : [voie, sens, premier point, dernier point]
 	var x: Dictionary = A
 	for i in it.size():
@@ -1065,7 +1074,7 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 		if i == 0:
 			pts.append(_sur_quai(A, ka, -c1))
 			# le train repart-il a reculons ?
-			if w.get("cote", c1) != c1: v.inv = not v.inv
+			demi = w.get("cote", c1) != c1
 		else: pts.append(_sur_quai(x, tr[i - 1], -c1))
 		var kx: int = ka if i == 0 else tr[i - 1]
 		var ky: int = kb if i == it.size() - 1 else tr[i]
@@ -1073,6 +1082,7 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 		pts.append_array(_gorge(x, kx, c1, e1))
 		var i0 := pts.size() - 1
 		var L := points(t)
+		var L0 := L.duplicate()
 		var cu := _cumul(L)
 		var tl: float = cu[cu.size() - 1]
 		var TT := _troncons(t, tl)
@@ -1083,9 +1093,9 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 				# chacun sa voie : a gauche comme les vrais trains, la 3e pour ceux qui suivent
 				var dq := doublement_a(t, (z[2] + z[3]) * 0.5)
 				var kv := 0 if q[1] else 1
-				if int(dq.n) > 2 and (int(v.id) % 2 == 0) == bool(q[1]): kv = 2; nt = 1
+				if int(dq.n) > 2 and q[1] and int(v.id) % 2: kv = 2
 				z = z.duplicate(); z[0] = "%s:%d" % [z[0], kv]
-				if kv: for m in L.size(): L[m] += _cote_de(points(t), m) * _deport(dq, kv, cu[m])
+				if kv: for m in L.size(): L[m] += _cote_de(L0, m) * _deport(dq, kv, cu[m])
 				nt = maxi(1, int((z[3] - z[2] - 2.0 * AIGUILLE) / (LONG + ECART + 40.0)))
 			var f0: float = z[2] if q[1] else tl - z[3]
 			var f1: float = z[3] if q[1] else tl - z[2]
@@ -1099,7 +1109,7 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 		pts.append_array(go)
 		if i == it.size() - 1:
 			pts.append(_sur_quai(y, kb, -c2))
-			w.cote = -c2
+			cote_f = -c2
 		x = y
 	var av_p := [w.p, w.cum, w.tour]
 	w.merge(Reseau.voie(pts, 0.0), true)
@@ -1116,7 +1126,7 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 	var fg := _groupe(w)
 	if not _peut(w, int(v.id), fg):
 		w.etat = "attend"; w.msg = "Attend une voie libre"; w.t = 1.5
-		w.merge({"p": av_p[0], "cum": av_p[1], "tour": av_p[2]}, true)
+		w.merge({"p": av_p[0], "cum": av_p[1], "tour": av_p[2], "att_cle": cl}, true)
 		return
 	w.tron = T.map(func(z): return [z[0], z[1], lo[z[2]] * ra_, lo[z[3]] * ra_])
 	# vitesse permise dans chaque courbe
@@ -1139,6 +1149,8 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 	occ.erase("%d:%d" % [A.id, ka])
 	occ["%d:%d" % [B.id, kb]] = v.id
 	v.quai = kb
+	if demi: v.inv = not v.inv
+	w.cote = cote_f
 	for i in tr.size():
 		var G: Dictionary = li.arret(it[i][0].b if it[i][1] else it[i][0].a)
 		occ["%d:%d" % [G.id, tr[i]]] = v.id
@@ -1851,6 +1863,7 @@ func reprendre() -> void:
 	trav_ou = Vector3(1e9, 0, 0)
 	for g in pa.g.gares: _occuper(g); _dessiner_gare(g)
 	_demeler()
+	rases_maj()
 	change += 1
 	for v in pa.g.voies: _dessiner_voie(v)
 	for v in pa.g.vehicules: if v.has("cons"): garer(v)
@@ -1881,8 +1894,30 @@ func _demeler() -> void:
 				v.pts[j * 3 + 2] += d.x * f
 
 ## --- les maisons ordinaires laissent passer les rails, contre un rachat ---
-func maison_en(_x: float, _z: float) -> Dictionary: return {}
-func raser(_L: Array, _voie: int) -> void: pass
+func maison_en(x: float, z: float) -> Dictionary: return jeu.monde.maison_en(x, z, 3.4)
+## toutes les maisons sous une bande de rails ; [liste, vrai si un monument ou une gare gene]
+func maisons_sous(L: Array) -> Array:
+	var o := {}; var mur := 0
+	for q in L:
+		if not drap(q.x, q.z) & 1: continue
+		var h := haut(q.x, q.z)
+		# dans un tunnel ou tres haut au-dessus des toits, rien a racheter
+		if h - q.y > COUVRE or q.y - h > 24.0: continue
+		var m := maison_en(q.x, q.z)
+		if m.is_empty(): mur += 1
+		elif not jeu.monde.est_rase(m.x, m.z): o[m.id] = m
+	return [o.values(), mur > 1]
+func raser(L: Array, voie: int) -> void:
+	for v in pa.g.voies:
+		if int(v.id) != voie: continue
+		var r: Array = v.get("rase", [])
+		for m in L: r.append([snappedf(m.x, 0.01), snappedf(m.z, 0.01), snappedf(m.l, 0.01), snappedf(m.p, 0.01), snappedf(cos(m.a), 0.0001), snappedf(sin(m.a), 0.0001)])
+		if r.size(): v.rase = r
+	rases_maj()
+func rases_maj() -> void:
+	var L := []
+	for v in pa.g.voies: L.append_array(v.get("rase", []))
+	jeu.monde.raser(L)
 
 ## --- agrandir, electrifier, renforcer ---
 const ELEC_AN := 1920
@@ -1979,6 +2014,7 @@ func supprimer_gare(g: Dictionary) -> void:
 func supprimer_voie(v: Dictionary) -> void:
 	_effacer("v%d" % v.id)
 	pa.g.voies.erase(v)
+	rases_maj()
 	change += 1
 	trav_ou = Vector3(1e9, 0, 0)
 	for t in pa.g.vehicules:
