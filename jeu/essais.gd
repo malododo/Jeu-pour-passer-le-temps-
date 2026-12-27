@@ -1317,6 +1317,19 @@ func _reseau() -> void:
 		var a0: float = jeu.partie.g.argent
 		_couler(24)
 		print("FRET deux ans ", _bilan(l), " tonnes ", jeu.partie.g.get("tonnes", 0.0), " argent ", roundi(jeu.partie.g.argent - a0))
+	# trois bus partis ensemble : au bout de quatre mois, ils sont repartis sur la ligne
+	for reg_ in 1:
+		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
+		jeu.li.reprendre()
+		var pp_: Dictionary = jeu.li.plan_express(_iv("Paris"), _iv("Paris"))
+		var lp_: Dictionary = jeu.li.construire_express(pp_)
+		for i in 2: jeu.li.acheter(lp_, pp_.v)
+		var P_ := []
+		for m in 6:
+			_couler(1)
+			var A_: Dictionary = jeu.li.arret(lp_.arrets[2])
+			P_.append(preload("res://raisons.gd").departs(jeu.li, A_).map(func(q): return snappedf(q[0], 0.1)))
+		print("ESPACEMENT ", P_, " passage prevu ", snappedf(jeu.li.rythme(lp_).att, 0.1))
 	# rentable ? deux ans de quelques lignes
 	for v in ["Paris", "Nice", "Lyon", "Rambouillet"]:
 		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})

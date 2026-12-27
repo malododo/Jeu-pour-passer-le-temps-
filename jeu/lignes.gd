@@ -670,6 +670,7 @@ func _process(dt: float) -> void:
 		riv.avancer(minf(t, 0.4))
 	_dessiner(dt)
 
+var partis := {}             # dernier depart de chaque terminus
 func _depart(v: Dictionary, w: Dictionary) -> void:
 	# service reduit : hors des heures de pointe, un vehicule sur deux attend a son arret
 	var lc := ligne(v.ligne)
@@ -684,6 +685,20 @@ func _depart(v: Dictionary, w: Dictionary) -> void:
 	if l.is_empty() or l.arrets.size() < 2:
 		w.etat = "bloque"; w.msg = "Ligne incomplète"; w.t = 3.0
 		return
+	# au terminus, chacun attend son tour : jamais trois bus colles l'un derriere l'autre
+	if int(v.cur) == int(l.arrets[0]) or not l.boucle and int(v.cur) == int(l.arrets[-1]):
+		var ou := "%d:%d" % [int(l.id), int(v.cur)]
+		var h: float = (pa.g.mois + pa.g.frac) * pa.DUREE_MOIS
+		var der: float = h - float(partis.get(ou, -1e9))
+		if not w.get("regle", false) and vehicules_de(l.id).size() > 1 and der >= 0.0:
+			var ecart: float = minf(90.0, rythme(l).att * 60.0) * 0.85 - der
+			if ecart > 0.5:
+				w.regle = true
+				w.t = ecart
+				partis[ou] = h + ecart
+				return
+		if not w.get("regle", false): partis[ou] = h
+	w.regle = false
 	v.k = int(v.k) % l.arrets.size()
 	if int(l.arrets[v.k]) == int(v.cur): v.k = (int(v.k) + 1) % l.arrets.size()
 	var A := arret(v.cur); var B := arret(l.arrets[v.k])
