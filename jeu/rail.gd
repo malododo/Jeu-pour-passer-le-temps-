@@ -1054,7 +1054,7 @@ const ARTICULES := {"vt": [7.85, 14.62], "vta": [7.85, 14.62], "vr": [7.85, 14.6
 ## une rame a grande vitesse a une motrice a chaque bout
 const RAMES := ["tgv", "tgva", "tgvr", "tgvdx", "eurostar", "thalys", "tgvpos", "tgv2n2", "tgvm", "agv", "v150", "tgv001", "rtg", "etg"]
 ## a partir des annees 1950, autorails et automotrices ont aussi une cabine a chaque bout : la meme machine, retournee, ferme le train
-const DOUBLES := RAMES + ["rgp", "z5100", "z2", "z5600", "x2200", "x72500", "ter2n", "x73500", "ter2nng", "agc", "dualis", "regio2n", "regiolis"]
+const DOUBLES := ["tgv", "tgva", "tgvr", "tgvdx", "eurostar", "thalys", "tgvpos", "tgv2n2", "tgvm", "agv", "v150", "tgv001", "rtg", "etg", "rgp", "z5100", "z2", "z5600", "x2200", "x72500", "ter2n", "x73500", "ter2nng", "agc", "dualis", "regio2n", "regiolis"]
 func pas_de(id: String) -> float: return ARTICULES[id][1] if ARTICULES.has(id) else li.fiches[id].len + (0.3 if id in RAMES else 0.6)
 func refermer(cons: Array) -> Array:
 	if cons.size() < 2 or not cons[0] in DOUBLES or li.fiches[cons[-1]].k == "loco": return cons
