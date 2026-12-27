@@ -2898,7 +2898,7 @@ func _interface11() -> void:
 	jeu.nouvelle({"nom": "Essai", "mode": "histoire", "diff": 1}) if jeu.has_method("nouvelle") else jeu.continuer(4)
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
-	pa.g.argent = 5.0e6; pa.g.niveau = 14
+	pa.g.argent = 5.0e6; pa.g.niveau = 14; pa.g.mode = "histoire"
 	var p: Dictionary = li.plan_express(_iv("Nice"), _iv("Nice"))
 	var l: Dictionary = {}
 	if p.get("ok", false): l = li.construire_express(p)
