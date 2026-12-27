@@ -41,7 +41,7 @@ if __name__=='__main__':
         i=ecrit(o);x,z,a,w,l,h=b[2:8];r=[i,x,z,a,1,1,w,l,h,0,0,*b[8:11],*t['c'],t['k'],t['pe'],0];ML.append(r);PL.append(r)
     tri=[np.mean([o[k][1][2]/3 for o,_ in R]) for k in(0,1)];print('immeubles',len(BAT),'triangles',tri,'Mo',off/1e6)
     # ------------------------------------------------ mobilier
-    ln.FIN[0]=True;ob=[];pts=[]
+    ln.FIN[0]=True;ob=[];pts=[];LAM=[]
     def met(f,x,z,*a,dy=0,mini=None,leger=True):ob.append((f,x,z,a,dy,mini,leger));pts.append((x,z))
     def ligne(L,ec,pas,dep=6):
         u=dep
@@ -168,6 +168,7 @@ if __name__=='__main__':
     for (f,x,z,a,dy,mini,lg),(y,dc,dt) in zip(ob,HP):
         if mini is not None and (dc<mini or (mini>1 and dt<mini-1)):continue
         if y<.3:continue
+        if f is mo.lampadaire:LAM.append((x,z,-float(a[0])));continue      # les reverberes suivent leur epoque : ils vont dans le decor du jeu
         nb+=1;cel.setdefault((int(x//64),int(z//64)),[]).append((f,x,z,a,y+dy,lg))
     for i,(x0,sg) in enumerate(((24306,1),(24420,-1))):
         for k,z in enumerate(np.arange(18728,18950,4.2)):
@@ -191,7 +192,7 @@ if __name__=='__main__':
                     else:f(m,x-cx,y,z-cz,*a)
                 o.append(range_(*m.fin()) if m.P else o[0]);tn.append(o[-1][1][2]/3)
             PL.append([ecrit(o),cx,cz,0,1,1,1,1,3,0,0,1,1,1,.8,.6,.5,0,0,0])
-    np.array([(q[1],q[2]) for q in ob],'<f4').tofile(S+'/nice_objets.bin')
+    np.array([(q[1],q[2]) for q in ob],'<f4').tofile(S+'/nice_objets.bin');np.array(LAM,'<f4').reshape(-1,3).tofile(S+'/nice_lampes.bin');print('reverberes de Nice',len(LAM))
     ecrit_l={k:ecrit(o) for k,_,_,o in LI};print('lieux',{k:(o[0][1][2]//3,o[1][1][2]//3) for k,_,_,o in LI})
     F.close();print('mobilier',nb,'objets,',len(cel),'carres, triangles',np.mean(tn[0::2]),np.mean(tn[1::2]),'max',max(tn),'Mo en tout',off/1e6)
     # ------------------------------------------------ fichiers du jeu

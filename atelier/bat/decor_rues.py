@@ -270,6 +270,7 @@ if __name__=='__main__':
     A=np.vstack(Q)
     # deux villes qui se touchent : un seul objet au meme endroit
     k=np.floor(A[:,1:3]/1.6).astype('i8');_,u=np.unique(k[:,0]*1000003+k[:,1],return_index=True);A=A[np.sort(u)]
+    if os.path.exists(S+'/nice_lampes.bin'):q=np.fromfile(S+'/nice_lampes.bin','<f4').reshape(-1,3);A=np.vstack([A,np.c_[np.full(len(q),ID['lampe']),q,np.ones(len(q))]])
     tu=np.unique(np.floor(A[:,1:3]/256).astype(int),axis=0);T={tuple(q) for q in tu};ar=np.fromfile(S+'/arbres.bin','<f4').reshape(-1,5)
     # dans ces tuiles, les arbres du terrain se dessinent ici : memes places, plus ronds
     OC=np.unpackbits(np.frombuffer(zlib.decompress(open(O+'/occupe.bin','rb').read()),'u1'),bitorder='little').reshape(6144,8192);ii=np.array([(int(q[0]//256),int(q[1]//256)) in T for q in ar]);ba=ar[ii]

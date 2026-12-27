@@ -2280,6 +2280,7 @@ func _examen(nom: String) -> void:
 				var me: RID = RenderingServer.multimesh_get_mesh(q[0])
 				print("FANTOME ", nom, " carre ", c, " modele ", q[1], " meme maille ", me == m.modeles[q[1]][0], " surfaces ", RenderingServer.mesh_get_surface_count(me), " boite ", RenderingServer.mesh_get_custom_aabb(me), " porteur ", bu, " visibles ", RenderingServer.multimesh_get_visible_instances(q[0]), " aabb ", RenderingServer.multimesh_get_aabb(q[0]))
 	print("FANTOME ", nom, " an ", m.annee, " partie ", jeu.partie.an(), " carres ", m.detail.size(), " maisons ", n, " auto ", o)
+	if n < 40: print("ECHEC : %d maisons proches seulement en plein Nice, en %d" % [n, m.annee])
 	# les memes maisons, avec la matiere du decor
 	for c in m.detail: for i in m.detail[c]: if (i as RID).is_valid(): RenderingServer.instance_geometry_set_material_override(i, m.mat_decor.get_rid())
 	var B: Image = await _image()
@@ -2312,6 +2313,23 @@ func _fantomes() -> void:
 		await jeu.conduire(t[0], t[1])
 		for i in 40: await get_tree().process_frame
 		await _examen(q[0])
+	for v in ["Grasse", "Grenoble", "Briançon", "Clermont-Ferrand", "Paris", "Nancy"]:
+		if _iv(v) < 0: print("FANTOME absente ", v); continue
+		jeu.partie.aller_an(1900)
+		jeu.admin.aller(v)
+		for i in 10: await get_tree().process_frame
+		await jeu.conduire()
+		await attendre()
+		var m: Node = jeu.monde
+		var nb := 0; var att := 0
+		for c in m.detail:
+			nb += m.detail_mm.get(c, []).size()
+			for k in m.pres[c].y: if int(m.pa[(m.pres[c].x + k) * 20 + 19]) / 2 <= 0: att += 1
+		print("FANTOME ", v, " altitude ", roundi(jeu.auto.global_position.y), " : ", nb, " maisons proches en 1900, ", att, " attendues")
+		if nb < 5: print("ECHEC : rue vide a ", v)
+		await photo("fan-" + v.left(5))
+		jeu.carte()
+		for i in 10: await get_tree().process_frame
 	print("LAMPES ", jeu.monde.noms_f.size(), " lampe ", jeu.monde.noms_f.get("lampe"), " lampe_80 ", jeu.monde.noms_f.get("lampe_80"), " formes ", jeu.monde.formes_t.size())
 
 ## la meme rue en 1920, 1950 et 1980 : les lampadaires suivent, et le vieux kiosque garde ou non
