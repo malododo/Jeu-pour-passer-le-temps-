@@ -542,6 +542,7 @@ func reprendre() -> void:
 	rou.reprendre()
 	rail.reprendre()
 	dep.reprendre()
+	for g in pa.g.gares: rou.acces(g)
 	ver += 1
 
 func garder() -> void:

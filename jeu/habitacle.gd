@@ -152,16 +152,21 @@ func preparer(an: int, teinte: Color) -> void:
 		f.tube(Vector3(s * 0.55, 1.33, -0.12), Vector3(s * 0.55, 1.33, 0.04), 0.012, 0.012, gar)
 	# retroviseurs exterieurs
 	for s: float in [-1.0, 1.0]:
-		f.boite(Vector3(s * 0.90, 1.0, 0.62), Vector3(0.17, 0.12, 0.09), 0.04, car if ep > 1 else met)
-		f.boite(Vector3(s * 0.90, 1.0, 0.57), Vector3(0.14, 0.09, 0.01), 0.005, _c("a9cfdc"))
+		# tournes vers le conducteur, la glace bien au milieu de sa coque
+		var bm := Basis(Vector3.UP, s * 0.42)
+		var om := Vector3(s * 0.90, 1.0, 0.62)
+		f.boite(om, Vector3(0.196, 0.150, 0.09), 0.032, car if ep > 1 else met, bm)
+		f.boite(om + bm * Vector3(0, 0, -0.045), Vector3(0.150, 0.104, 0.008), 0.004, noir, bm)
+		f.boite(om + bm * Vector3(0, 0, -0.047), Vector3(0.138, 0.092, 0.008), 0.004, _c("a9cfdc"), bm)
 	if not ouverte:
 		f.boite(Vector3(0, 1.435, -0.34), Vector3(1.18, 0.05, 1.46), 0.024, _c(E[5]))
 		f.tube(Vector3(-0.57, 1.405, 0.37), Vector3(0.57, 1.405, 0.37), 0.04, 0.04, car)
 		for s: float in [-1.0, 1.0]: f.boite(Vector3(s * 0.30, 1.385, 0.28), Vector3(0.42, 0.03, 0.16), 0.014, _c(E[5]).darkened(0.08), Basis(Vector3.RIGHT, 0.35))
 		# retroviseur du milieu
-		f.tube(Vector3(0, 1.39, 0.33), Vector3(0, 1.32, 0.30), 0.012, 0.012, noir)
-		f.boite(Vector3(0, 1.30, 0.29), Vector3(0.25, 0.075, 0.035), 0.016, noir)
-		f.boite(Vector3(0, 1.30, 0.270), Vector3(0.225, 0.055, 0.01), 0.005, _c("a9cfdc"))
+		var bc := Basis(Vector3.UP, -0.40)
+		var oc := Vector3(0.06, 1.215, 0.30)
+		f.tube(Vector3(0.05, 1.39, 0.34), oc + Vector3(0, 0.02, 0.01), 0.012, 0.012, noir)
+		f.boite(oc, Vector3(0.25, 0.080, 0.036), 0.016, noir, bc)
 		# lunette arriere
 		f.boite(Vector3(0, 0.90, -1.42), Vector3(1.40, 0.08, 0.42), 0.035, gar.darkened(0.1))
 		f.tube(Vector3(-0.56, 1.385, -1.05), Vector3(0.56, 1.385, -1.05), 0.045, 0.045, car)
