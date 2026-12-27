@@ -1,0 +1,15 @@
+PHOTO bou-choc : 1053356 triangles de sol et maisons, dessins 1182, primitives 1725392, memoire video 413 Mo
+PHOTO bou-pente : 1038974 triangles de sol et maisons, dessins 802, primitives 918540, memoire video 461 Mo
+PHOTO bou-carte-42 : 1038974 triangles de sol et maisons, dessins 785, primitives 904215, memoire video 468 Mo
+PHOTO bou-carte-10 : 1038974 triangles de sol et maisons, dessins 805, primitives 863838, memoire video 460 Mo
+PHOTO bou-carte-5 : 1038974 triangles de sol et maisons, dessins 799, primitives 873540, memoire video 460 Mo
+PHOTO bou-guide0 : 1053356 triangles de sol et maisons, dessins 1118, primitives 1425024, memoire video 451 Mo
+PHOTO bou-guide1 : 1053356 triangles de sol et maisons, dessins 1109, primitives 1412808, memoire video 450 Mo
+PHOTO bou-guide2 : 1053356 triangles de sol et maisons, dessins 1510, primitives 2639553, memoire video 449 Mo
+PHOTO bou-tgv-quai : 989333 triangles de sol et maisons, dessins 413, primitives 1544265, memoire video 451 Mo
+PHOTO bou-tgv-route : 1052869 triangles de sol et maisons, dessins 657, primitives 1764085, memoire video 452 Mo
+PHOTO bou-pacific-quai : 998429 triangles de sol et maisons, dessins 401, primitives 1537533, memoire video 456 Mo
+PHOTO bou-pacific-route : 1052869 triangles de sol et maisons, dessins 592, primitives 1466339, memoire video 456 Mo
+PHOTO bou-cristalis-quai : 1095706 triangles de sol et maisons, dessins 1411, primitives 2709784, memoire video 447 Mo
+PHOTO bou-cristalis-ouvert : 1095706 triangles de sol et maisons, dessins 1416, primitives 2712530, memoire video 448 Mo
+PHOTO bou-cristalis-route : 1095706 triangles de sol et maisons, dessins 1379, primitives 2682704, memoire video 448 Mo
