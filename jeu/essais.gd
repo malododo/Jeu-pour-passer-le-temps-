@@ -1390,6 +1390,7 @@ func _ready() -> void:
 		await _tunnels()
 		await _cabines()
 		await _epoques()
+		await _manuelle()
 		await _retours()
 		print("FIN DES ESSAIS")
 		get_tree().quit()
@@ -2195,6 +2196,26 @@ func _tunnels() -> void:
 	jeu.accueillir()
 
 ## chaque cabine, vue de la place du conducteur
+## la boite manuelle : chaque rapport a sa pointe
+func _manuelle() -> void:
+	jeu.continuer(4)
+	jeu.partie.poser_reglage("boite", "main")
+	await jeu.conduire()
+	for i in 40: await get_tree().process_frame
+	var a = jeu.auto
+	print("BOITE rapports ", a.rapports(), " pointes ", range(1, a.rapports() + 1).map(func(r): return roundi(a.pointe(r) * 3.6)))
+	var V := []
+	for r in 3:
+		for i in 200:
+			a.gaz = 1.0
+			await get_tree().physics_frame
+		V.append([a.rapport, roundi(a.vitesse() * 3.6)])
+		if r == 1: await photo("boite")
+		a.passer(1)
+	print("BOITE vitesses atteintes ", V)
+	jeu.partie.poser_reglage("boite", "auto")
+	jeu.carte()
+
 ## la meme rue en 1920, 1950 et 1980 : les lampadaires suivent, et le vieux kiosque garde ou non
 func _epoques() -> void:
 	jeu.continuer(4)

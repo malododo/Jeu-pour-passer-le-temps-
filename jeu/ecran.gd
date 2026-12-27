@@ -303,6 +303,21 @@ func _auto(L: float, H: float) -> void:
 		if on: draw_circle(p, 18 * ech, OR, true, -1, true)
 		_txt(p, ["D", "N", "R"][i], int(17 * ech), ENCRE if on else CREME, true)
 		zones[["mD", "mN", "mR"][i]] = Rect2(p - Vector2(24, 24) * ech, Vector2(48, 48) * ech)
+	# boite manuelle : le rapport au milieu, moins et plus de chaque cote, au-dessus du frein
+	a.manuelle = jeu.partie.reglage("boite", "auto") == "main" and not a.fiche.get("bus", false)
+	if a.manuelle:
+		var bv: Rect2 = gr.call(Rect2(222.0 if gau else L - 334, H - 122, 112, 42))
+		_boite(bv, VERT, 21 * ech, ENCRE, 2)
+		var bc := bv.get_center()
+		var re: float = a.regime()
+		var haut: bool = re > 0.9 and a.rapport < a.rapports()
+		draw_circle(bc, 18 * ech, OR if haut else CREME, true, -1, true)
+		_txt(bc, str(a.rapport) if a.marche > 0 else "N" if a.marche == 0 else "R", int(18 * ech), ENCRE, true)
+		draw_arc(bc, 18 * ech, -PI / 2, -PI / 2 + TAU * clampf(re, 0.0, 1.0), 28, ROUGE if re > 0.95 else Color("2e9e5b"), 3.5, true)
+		_txt(Vector2(bv.position.x + 19 * ech, bc.y), "−", int(22 * ech), CREME, true)
+		_txt(Vector2(bv.end.x - 19 * ech, bc.y), "+", int(22 * ech), CREME, true)
+		zones["rapM"] = Rect2(bv.position - Vector2(6, 6), Vector2(bv.size.x * 0.5 + 6, bv.size.y + 12))
+		zones["rapP"] = Rect2(Vector2(bc.x, bv.position.y - 6), Vector2(bv.size.x * 0.5 + 6, bv.size.y + 12))
 	_pedale("frein", gr.call(Rect2(130.0 if gau else L - 212, H - 122, 82, 100)), FREIN, "Frein", a.frein)
 	_pedale("gaz", gr.call(Rect2(14.0 if gau else L - 94, H - 164, 80, 142)), GAZ, "Gaz", a.gaz)
 	# un vrai vide entre les deux : le doigt ne peut pas se tromper
@@ -768,6 +783,8 @@ func _action(id: String) -> void:
 		"cliD": jeu.auto.cligne = 0 if jeu.auto.cligne == -1 else -1
 		"mD": if jeu.auto.vitesse() > -2.0: jeu.auto.marche = 1
 		"mN": jeu.auto.marche = 0
+		"rapM": if not jeu.auto.passer(-1) and jeu.auto.rapport > 1: jeu.dire("Trop vite pour rétrograder", "mal")
+		"rapP": jeu.auto.passer(1)
 		"mR": if jeu.auto.vitesse() < 2.0: jeu.auto.marche = -1
 		"relever":
 			var q: Array = jeu.trafic.depart(jeu.auto.global_position)
