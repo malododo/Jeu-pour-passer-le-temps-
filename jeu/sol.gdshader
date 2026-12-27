@@ -42,8 +42,9 @@ void fragment() {
 	for (int i = 0; i < coupe_n; i++) {
 		vec2 ab = coupe[i].zw - coupe[i].xy; vec2 q = mp.xz - coupe[i].xy;
 		float l2 = dot(ab, ab);
-		float t = dot(q, ab) / l2;
-		if (t > -0.03 && t < 1.03 && abs(q.x * ab.y - q.y * ab.x) < 4.35 * sqrt(l2)) discard;
+		float ll = sqrt(l2);
+		float t = dot(q, ab) / ll;
+		if (t > -0.25 && t < ll + 0.25 && abs(q.x * ab.y - q.y * ab.x) < 4.35 * ll) discard;
 	}
 	vec3 c;
 	ROUGHNESS = 1.0;

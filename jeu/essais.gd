@@ -2156,6 +2156,8 @@ func _tunnels() -> void:
 	var R: Node = jeu.li.rail
 	while not R.pret: await get_tree().process_frame
 	jeu.partie.vitesse = 0
+	jeu.partie.g.meteo = "clair"
+	jeu.temps.heure = 0.42
 	var faits := 0
 	for q in [["Grenoble", "Chambéry"], ["Nice", "Menton"], ["Digne-les-Bains", "Sisteron"], ["Briançon", "Gap"], ["Nice", "Cannes"], ["Clermont-Ferrand", "Le Puy-en-Velay"], ["Annecy", "Albertville"], ["Sospel", "Breil-sur-Roya"], ["Grenoble", "Gap"]]:
 		if faits >= 3: break

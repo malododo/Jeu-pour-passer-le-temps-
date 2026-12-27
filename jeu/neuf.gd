@@ -3,10 +3,12 @@ extends RefCounted
 const P := preload("res://pieces.gd")
 const VERSION := "7"
 const L := [
-	["lieux", "De vraies villes", "Des pâtés de maisons fermés, avec des cours, des jardins et des portes cochères. Des maisons en pierre en montagne."],
+	["lieux", "De vraies villes", "Pâtés de maisons fermés, cours, jardins, maisons en pierre en montagne. La gare de Nice, et des réverbères de chaque époque."],
 	["parcs", "Chaque rue a ses maisons", "Bien plus de modèles différents, avec perrons, treilles, marquises et cadrans solaires."],
+	["cabines", "Cabines refaites", "Trains, trams et bus ont un vrai intérieur. Le bus se conduit comme une auto, d’arrêt en arrêt, portes comprises."],
+	["tunnels", "Tunnels et bords de carte", "De vraies entrées en pierre. Autour de la carte, le pays continue, avec les pays voisins."],
 	["nice", "Le monde libre", "Sur l’accueil : argent illimité, tous les véhicules, l’année de ton choix. Touche Admin pour tout essayer."],
-	["marche", "Au volant", "Choisis ta rue de départ, bouge le plan avec les doigts, suis les flèches vertes. Les paramètres sont sous l’œil."],
+	["marche", "Au volant", "Choisis ta rue de départ, bouge le plan avec les doigts, suis les flèches vertes. Boîte manuelle en option, dans Réglages."],
 	["boutiques", "Plus doux et plus simple", "La carte glisse et zoome avec de l’élan. L’histoire d’abord, les leçons ensuite, pour la première partie seulement."],
 ]
 

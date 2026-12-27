@@ -1132,9 +1132,11 @@ func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray) -> v
 		if x == 2:
 			# jusqu'a l'arche, pas plus loin
 			var o := _seuil(p[i], p[i + 1], et[i] == 2)
-			if et[i] == 2: a = o
-			else: b = o
-			if a.distance_to(b) < 0.6: continue
+			# un peu sous le mur de l'arche : plus de lisere d'herbe devant la pierre
+			var av := (p[i + 1] - p[i]).normalized() * 0.6
+			if et[i] == 2: a = o - av
+			else: b = o + av
+			if a.distance_to(b) < 0.3: continue
 		L.append(Vector4(a.x, a.z, b.x, b.z))
 	jeu.monde.couper(cle, L)
 
@@ -1268,7 +1270,7 @@ func _pan(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, x0: float
 
 ## la tranchee : un mur de pierre de chaque cote, plus haut que l'herbe, avec un chaperon arrondi
 func _tranchee(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3) -> void:
-	var p1 := _c("d3c7ad"); var p2 := _c("bfb197"); var cha := _c("e6dcc4"); var sol := _c("a8977b")
+	var p1 := _c("d3c7ad"); var p2 := _c("c8bba1"); var cha := _c("e6dcc4"); var sol := _c("a8977b")
 	m.bande(a, b, ta, tb, [[-4.3, -0.60], [-2.55, -0.62]], sol)
 	m.bande(a, b, ta, tb, [[2.55, -0.62], [4.3, -0.60]], sol)
 	for s: float in [-1.0, 1.0]:
@@ -1290,7 +1292,7 @@ const VR := 3.4            # rayon de la voute
 const VY := 3.2            # hauteur ou elle commence
 ## la galerie, vue de l'interieur : claire pres de l'entree, sombre au milieu, une lampe de temps en temps
 func _voute(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, jour: float, rang: int) -> void:
-	var f := clampf(1.0 - jour / 60.0, 0.16, 1.0)
+	var f := clampf(0.62 - jour / 70.0, 0.14, 0.62)
 	var c := _c("c9bda2") * f; var c2 := _c("b5a78c") * f
 	c.a = 1.0; c2.a = 1.0
 	var prof := [[VR, -0.7], [VR, 1.2], [VR, VY]]
@@ -1355,12 +1357,12 @@ func _entree(m: Maille, a: Vector3, t: Vector3, d: Vector3) -> void:
 		if s > 0: m.quad(V.call(w, -0.8, 0.0), V.call(w, -0.8, -0.22), V.call(w, VY, -0.22), V.call(w, VY, 0.0), cl2)
 		else: m.quad(V.call(w, -0.8, -0.22), V.call(w, -0.8, 0.0), V.call(w, VY, 0.0), V.call(w, VY, -0.22), cl2)
 	# corniche arrondie sur toute la largeur, puis le dessus et le dos
-	var co := [[0.05, -0.55], [-0.28, -0.42], [-0.42, -0.15], [-0.42, 0.10], [-0.28, 0.34], [0.05, 0.42], [1.10, 0.42]]
+	var co := [[0.05, -0.55], [-0.28, -0.42], [-0.42, -0.15], [-0.42, 0.10], [-0.28, 0.34], [0.05, 0.42], [1.70, 0.42]]
 	for i in co.size() - 1:
 		m.quad(V.call(-L - 0.3, ht + co[i][1], co[i][0]), V.call(L + 0.3, ht + co[i][1], co[i][0]), V.call(L + 0.3, ht + co[i + 1][1], co[i + 1][0]), V.call(-L - 0.3, ht + co[i + 1][1], co[i + 1][0]), cl)
-	m.quad(V.call(L + 0.3, -2.0, 1.1), V.call(-L - 0.3, -2.0, 1.1), V.call(-L - 0.3, ht + 0.42, 1.1), V.call(L + 0.3, ht + 0.42, 1.1), p2)
-	m.quad(V.call(L, -2.0, 0.0), V.call(L, -2.0, 1.1), V.call(L, ht, 1.1), V.call(L, ht, 0.0), p2)
-	m.quad(V.call(-L, -2.0, 1.1), V.call(-L, -2.0, 0.0), V.call(-L, ht, 0.0), V.call(-L, ht, 1.1), p2)
+	m.quad(V.call(L + 0.3, -2.0, 1.7), V.call(-L - 0.3, -2.0, 1.7), V.call(-L - 0.3, ht + 0.42, 1.7), V.call(L + 0.3, ht + 0.42, 1.7), p2)
+	m.quad(V.call(L, -2.0, 0.0), V.call(L, -2.0, 1.7), V.call(L, ht, 1.7), V.call(L, ht, 0.0), p2)
+	m.quad(V.call(-L, -2.0, 1.7), V.call(-L, -2.0, 0.0), V.call(-L, ht, 0.0), V.call(-L, ht, 1.7), p2)
 
 ## traverses : seulement autour du regard
 func traverser(c: Vector3, dist: float) -> void:
