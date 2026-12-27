@@ -3,13 +3,16 @@ import numpy as np,json,sys,zlib,os
 from multiprocessing import Pool
 D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);S,O=sys.argv[1:3];import regions as rg,nice as ni
 from pieces import hexa,FIN
-from cuisson import range_
+from cuisson import range_,leger
 from collections import Counter,defaultdict
-import remplir as rp,parcs as pq,cv2
+import remplir as rp,parcs as pq,cv2,civils as cv
 J=json.load(open(O+'/modeles.json'));V=json.load(open(O+'/sim.json'))['villes'];p=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);t=J['tab'];NM=J['nmod']
 LB=np.array([4.6,5.6,6.5,7.3,8.1,8.8,9.5,10.2,11,12,13.5,15.5,18,21]);LH=np.array([3.4,5.8,8.9,11.8,14.8,17.8,21.0])
 NI=[v[0] for v in V].index('Nice');rp.prepare(S,O,p,V)
 def comble(i):return rp.ville(i) if i!=NI else ([],[])
+NC={'cathedrale':3,'station_service':3,'chateau_eau':1,'moulin':3,'cinema':1,'kiosque':1,'hdv_simple':2,'statue':6,'fontaine':8}
+def civil_(a):
+    k,r,j=a;FIN[0]=True;P,N,c,I=cv.C[k](r,j*5+2).fin();c=c.copy();c[c[:,3]>.5]=(.97,.92,.80,0);c[:,3]=0;return a,[range_(P,N,c,I),range_(*leger((P,N,c,I)))]
 def parc_(a):r,ra,g=a;return a,[range_(*pq.parc(r,ra,g,n)) for n in(0,1)]
 if __name__=='__main__':
     with Pool(int(os.environ.get('COEURS','2'))) as P:Q=P.map(comble,range(len(V)),chunksize=4)
@@ -43,7 +46,8 @@ def un(a):
     return k,o,[float(w),l,float(H)],dict(ni.TOIT)
 if __name__=='__main__':
     L=[(k,j) for k in sorted(NB) for j in range(NB[k])]
-    with Pool(int(os.environ.get('COEURS','2'))) as P:Q=P.map(un,L,chunksize=8);KP=sorted({(q[3],q[2],hash((round(q[0]),round(q[1])))%5) for q in PA});QP=P.map(parc_,KP,chunksize=2)
+    mn=np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17);ty=[J['noms'][int(q)-J['nmod']].split('~')[0] if int(q)-J['nmod']<len(J['noms']) and q>=J['nmod'] else '' for q in mn[:,0]];iw,_=pres_ville(mn[:,[13,15]]);KC={i:(k,{'mon':'azu'}.get(R_[iw[i]],R_[iw[i]]),hash((round(float(mn[i,13])),round(float(mn[i,15]))))%NC.get(k,5)) for i,k in enumerate(ty) if k in cv.C}
+    with Pool(int(os.environ.get('COEURS','2'))) as P:Q=P.map(un,L,chunksize=8);KP=sorted({(q[3],q[2],hash((round(q[0]),round(q[1])))%5) for q in PA});QP=P.map(parc_,KP,chunksize=2);QC=P.map(civil_,sorted(set(KC.values())),chunksize=2)
     leg=J['leger'];leg+=[0]*(len(t)-len(leg));F=open(O+'/maisons.mp4','wb');off=0;M=defaultdict(list)
     for k,o,d,T in Q:
         i=len(t)
@@ -54,7 +58,15 @@ if __name__=='__main__':
         MP[a]=len(t);i=len(t)
         for z,q in o:F.write(z);t.append([off,len(z),*q,'maisons.mp4']);off+=len(z)
         leg.extend([0]*(len(t)-len(leg)));leg[i]=i+1
-    print('squares dessines',len(KP))
+    print('squares dessines',len(KP));MC={}
+    for a,o in QC:
+        MC[a]=len(t);i=len(t)
+        for z,q in o:F.write(z);t.append([off,len(z),*q,'maisons.mp4']);off+=len(z)
+        leg.extend([0]*(len(t)-len(leg)));leg[i]=i+1
+        if a[0] in('station_service','cinema','chateau_eau'):J.setdefault('ans',{})[str(i)]=[{'station_service':1922,'cinema':1912,'chateau_eau':1926}[a[0]],0]
+    for i,a in KC.items():      # meme place, meme sens, une taille qui tient dans l'ancien terrain
+        q=mn[i];e=t[int(q[0])][5:];n=t[MC[a]][5:];s=float(np.hypot(q[1],q[3]));c=[(e[0]+e[3])/2,(e[2]+e[5])/2];x=q[13]+q[1]*c[0]+q[9]*c[1];z=q[15]+q[3]*c[0]+q[11]*c[1];k=float(np.clip(min((e[3]-e[0])*s/(n[3]-n[0]),(e[5]-e[2])*s/(n[5]-n[2])),.72,1.0));d=[(n[0]+n[3])/2*k,(n[2]+n[5])/2*k];R=[q[1]/s,q[3]/s,q[9]/s,q[11]/s];q[0]=MC[a];q[1:13]=[R[0]*k,0,R[1]*k,0,0,k,0,0,R[2]*k,0,R[3]*k,0];q[13]=x-R[0]*d[0]-R[2]*d[1];q[15]=z-R[1]*d[0]-R[3]*d[1]
+    mn.astype('<f4').tofile(O+'/monuments.bin');print('lieux refaits',len(KC),'en',len(MC),'modeles')
     F.close();print('modeles',len(Q),'Mo',off/1e6,'triangles',np.mean([o[0][1][2]/3 for _,o,_,_ in Q]),np.mean([o[1][1][2]/3 for _,o,_,_ in Q]))
     n=0;AZ=['#f3c98a','#eeb27c','#e6856c','#f4dcaa','#f5e3c4','#efb9a0','#f7efdc','#e9a07a']
     for i in np.where(ok)[0]:

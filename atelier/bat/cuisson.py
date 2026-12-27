@@ -10,3 +10,11 @@ def range_(P,N,C,I):
     # le jeu veut le sens horaire
     g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);d=(g*N[I].sum(1)).sum(1)>0;I[d]=I[d][:,[0,2,1]]
     r=P.astype('<f4').tobytes()+oct(N).tobytes()+np.round(np.clip(C,0,1)*255).astype('u1').tobytes()+I.astype('<u2').tobytes();return zlib.compress(r,9),[len(r),len(P),int(I.size),*[float(v) for v in P.min(0)],*[float(v) for v in P.max(0)]]
+def leger(g):
+    """vu de loin : on enleve les petites pieces (ferronneries, moulures, lattes)"""
+    P,N,C,I=g;pa=np.arange(len(P))
+    while True:
+        m=pa[I].min(1);q=pa.copy();np.minimum.at(q,I.ravel(),np.repeat(m,3));q=q[q]
+        if (q==pa).all():break
+        pa=q
+    lo=np.full((len(P),3),1e9);hi=np.full((len(P),3),-1e9);np.minimum.at(lo,pa,P);np.maximum.at(hi,pa,P);d=np.sort(np.clip(hi-lo,0,None),1);ok=((d[:,2]>.95)&(d[:,1]>.16))[pa];I=I[ok[I[:,0]]];u,inv=np.unique(I,return_inverse=True);return P[u],N[u],C[u],inv.reshape(-1,3)

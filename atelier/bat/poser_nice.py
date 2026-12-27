@@ -12,14 +12,6 @@ def un(a):
     b,ang=a;st='villa' if b[0]=='villa' else b[0];o=[]
     for n in(0,1):o.append(range_(*nice.batir(st,b[5],b[6],b[7],b[11],n,b[0]=='villa',ang,b[-1])))
     return o,dict(nice.TOIT)
-def leger(g):
-    """vu de loin : on enleve les petites pieces (ferronneries, moulures, lattes)"""
-    P,N,C,I=g;pa=np.arange(len(P))
-    while True:
-        m=pa[I].min(1);q=pa.copy();np.minimum.at(q,I.ravel(),np.repeat(m,3));q=q[q]
-        if (q==pa).all():break
-        pa=q
-    lo=np.full((len(P),3),1e9);hi=np.full((len(P),3),-1e9);np.minimum.at(lo,pa,P);np.maximum.at(hi,pa,P);d=np.sort(np.clip(hi-lo,0,None),1);ok=((d[:,2]>.95)&(d[:,1]>.16))[pa];I=I[ok[I[:,0]]];u,inv=np.unique(I,return_inverse=True);return P[u],N[u],C[u],inv.reshape(-1,3)
 def lieu(k):
     ln.FIN[0]=True;g,a0,a1=ln.LIEU[k]();P,N,C,I=g.fin() if not isinstance(g,tuple) else g;C=C.copy();C[C[:,3]>.5]=(.97,.92,.80,0);C[:,3]=0;return k,a0,a1,[range_(P,N,C,I),range_(*leger((P,N,C,I)))]
 # un immeuble dont un cote donne sur la rue a des fenetres de ce cote : le cote droit seul est dessine, on retourne au besoin
