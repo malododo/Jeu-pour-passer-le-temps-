@@ -1,0 +1,67 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+CABINE pacific mode poste genre vapeur
+CABINE micheline mode poste genre autorail
+CABINE cc7107 mode poste genre elec
+CABINE tgv mode poste genre tgv
+CABINE tnl1 mode poste genre tram0
+CABINE tn4h mode auto genre bus1
+BUS etat route vers Saint-Laurent-du-Var · Marché a 140 m, trajet 23 a bord 50.0
+BUS avance de 3.6 m, 17 km/h
+BUS suivi 23 points, reste 0 m
+BUS arret quai : Marché : bon arrêt. Billets 1 098 €, prime 250 €, voyageurs + 50
+CABINE cristalis mode auto genre bus3
+BUS etat route vers Saint-Laurent-du-Var · Marché a 140 m, trajet 23 a bord 80.0
+BUS avance de 3.7 m, 17 km/h
+BUS suivi 23 points, reste 0 m
+BUS arret quai : Marché : bon arrêt. Billets 1 757 €, prime 250 €, voyageurs + 80
+TUNNEL ["Grenoble", "Chambéry"] : 420 pas en tunnel, 17 en tranchee, 2 entrees, coupes [9, 19]
+SIGNAL 1900 ferme false
+SIGNAL 1970 ferme false
+TUNNEL ["Nice", "Menton"] : 397 pas en tunnel, 15 en tranchee, 5 entrees, coupes [9, 19, 20]
+TUNNEL ["Digne-les-Bains", "Sisteron"] aucun, 
+TUNNEL ["Briançon", "Gap"] : 336 pas en tunnel, 8 en tranchee, 2 entrees, coupes [9, 19, 20, 10]
+FIN DES ESSAIS
+ERROR: 5 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 5 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 254 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 787 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 584 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 254 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 787 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 787 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 495 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1574 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+
+================================================================
+handle_crash: Program crashed with signal 11
+Engine version: Godot Engine v4.5.1.stable.official (f62fdbde15035c5576dad93e586201f4d41ef0cb)
+Dumping the backtrace. 
+[1] /usr/lib/x86_64-linux-gnu/libc.so.6(+0x47dd0) [0x7f34bf047dd0] (??:0)
+[2] /usr/lib/x86_64-linux-gnu/libc.so.6(pthread_mutex_lock+0x4) [0x7f34bf0af704] (??:0)
+[3] /tmp/godot() [0x982baa] (??:0)
+[4] /tmp/godot() [0x9a6b9e] (??:0)
+[5] /tmp/godot() [0x49b35b] (??:0)
+[6] /tmp/godot() [0xb041f1] (??:0)
+[7] /tmp/godot() [0x454e1be] (??:0)
+[8] /tmp/godot() [0x47fa9bc] (??:0)
+[9] /tmp/godot() [0x484ee85] (??:0)
+[10] /tmp/godot() [0x42a98bb] (??:0)
+[11] /tmp/godot() [0x4325d41] (??:0)
+[12] /tmp/godot() [0x42ee65] (??:0)
+[13] /usr/lib/x86_64-linux-gnu/libc.so.6(+0x2a8c1) [0x7f34bf02a8c1] (??:0)
+[14] /usr/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x88) [0x7f34bf02a9d8] (??:0)
+[15] /tmp/godot() [0x46ca2a] (??:0)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134
