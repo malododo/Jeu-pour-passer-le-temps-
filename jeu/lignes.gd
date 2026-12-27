@@ -1530,7 +1530,7 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 		var A: Vector3 = rail.point_a(w, fa); var B: Vector3 = rail.point_a(w, fb)
 		var av := (A - B).normalized()
 		# la motrice de queue regarde de l'autre cote
-		if n and n == v.cons.size() - 1 and id_ in rail.RAMES: av = -av
+		if n and n == v.cons.size() - 1 and id_ in rail.DOUBLES: av = -av
 		var co := av.cross(Vector3.UP).normalized()
 		var m := (A + B) * 0.5 + Vector3(0, 0.34, 0)
 		var r: Array = w.wagons[n]
