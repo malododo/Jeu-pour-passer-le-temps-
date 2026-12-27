@@ -518,14 +518,16 @@ func _ecarter(L: PackedVector2Array) -> PackedVector2Array:
 	L = L.duplicate()
 	for tour in 4:
 		for i in range(4, n - 4):
-			var q := rail_pres(L[i].x, L[i].y, 5.4)
+			# cote a cote en gare, puis assez loin pour que chaque voie ait sa tranchee et son tunnel
+			var ec := lerpf(5.6, 8.6, clampf((mini(i, n - 1 - i) - 4) / 12.0, 0.0, 1.0))
+			var q := rail_pres(L[i].x, L[i].y, ec - 0.2)
 			if q.is_empty(): continue
 			var d := (L[i + 1] - L[i - 1]).normalized()
 			if absf(d.x * q[5] - d.y * q[4]) > 0.35: continue
 			var u := Vector2(-q[5], q[4])
 			var s := signf((L[i] - Vector2(q[2], q[3])).dot(u))
 			if s == 0.0: s = 1.0
-			L[i] = Vector2(q[2], q[3]) + d * (L[i] - Vector2(q[2], q[3])).dot(d) + u * s * 5.6
+			L[i] = Vector2(q[2], q[3]) + d * (L[i] - Vector2(q[2], q[3])).dot(d) + u * s * ec
 			touche = true
 		if touche: L = _relacher(L, 4, n - 4, 3)
 	return L
@@ -990,9 +992,10 @@ func _troncons(v: Dictionary, L: float) -> Array:
 	if not v.get("plus", []).size(): return [[v.id, 0, 0.0, L, 1]]
 	var o := []; var s := 0.0; var n := 0
 	for q in v.plus:
-		o.append(["%d:%d" % [int(v.id), n], 0, s, q.a, 1]); n += 1
-		o.append(["%d:%d" % [int(v.id), n], 1, q.a, q.b, int(q.n)]); n += 1
-		s = q.b
+		# les aiguilles font partie de la voie simple : on attend avant, jamais dessus
+		o.append(["%d:%d" % [int(v.id), n], 0, s, q.a + AIGUILLE, 1]); n += 1
+		o.append(["%d:%d" % [int(v.id), n], 1, q.a + AIGUILLE, q.b - AIGUILLE, int(q.n)]); n += 1
+		s = q.b - AIGUILLE
 	o.append(["%d:%d" % [int(v.id), n], 0, s, L, 1])
 	return o
 ## le troncon ou entre celui qui part de ce bout-ci
@@ -1401,6 +1404,8 @@ func _dessiner_voie(v: Dictionary) -> void:
 	var cle := "v%d" % v.id
 	_effacer(cle)
 	tr_an = int(v.get("an", 1900))
+	tr_id = int(v.id)
+	if rails_v != change: _ranger_rails(); rails_v = change
 	var A: Dictionary = li.arret(v.a); var B: Dictionary = li.arret(v.b)
 	if A.is_empty() or B.is_empty(): return
 	var tout := []
@@ -1452,36 +1457,69 @@ func _seuil(a: Vector3, b: Vector3, a_dessous: bool) -> Vector3:
 	if a_dessous: return b.lerp(a, clampf((COUVRE - cb) / maxf(0.1, ca - cb), 0.0, 1.0) if ca > cb else 1.0)
 	return a.lerp(b, clampf((COUVRE - ca) / maxf(0.1, cb - ca), 0.0, 1.0) if cb > ca else 1.0)
 
+## sommes-nous vraiment sur la chaussee ? la grille du terrain est trop large pour le dire
+func _sur_rue(x: float, z: float) -> bool:
+	if not drap(x, z) & 2 and not drap(x + 5.0, z) & 2 and not drap(x - 5.0, z) & 2 and not drap(x, z + 5.0) & 2 and not drap(x, z - 5.0) & 2: return false
+	if not li.re.pret: return true
+	var q: Dictionary = li.re.accrocher(x, z, 9.0)
+	return q.size() > 0 and li.re.rang(q.e) != 3 and q.d < li.re.largeur(q.e) * 0.5 + 0.9
 ## la terre s'ouvre au-dessus de la tranchee : l'herbe ne passe plus jamais devant les rails
 func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray, v := {}) -> void:
 	var L := []
 	var plus: Array = v.get("plus", [])
 	var cu := _cumul(p) if plus.size() else PackedFloat32Array()
-	for i in p.size() - 1:
-		var x: int = maxi(et[i], et[i + 1]); var y: int = mini(et[i], et[i + 1])
-		if y == 2: continue
-		# a peine plus bas que l'herbe : on ouvre la terre aussi, sinon elle recouvre les rails
-		if x == 0 and maxf(haut(p[i].x, p[i].z) - p[i].y, haut(p[i + 1].x, p[i + 1].z) - p[i + 1].y) < -0.35: continue
-		if drap(p[i].x, p[i].z) & 2 or drap(p[i + 1].x, p[i + 1].z) & 2: continue
-		var a := p[i]; var b := p[i + 1]
-		if x == 2:
-			# jusqu'a l'arche, pas plus loin
-			var o := _seuil(p[i], p[i + 1], et[i] == 2)
-			# un peu sous le mur de l'arche : plus de lisere d'herbe devant la pierre
-			var av := (p[i + 1] - p[i]).normalized() * 0.6
-			if et[i] == 2: a = o - av
-			else: b = o + av
-			if a.distance_to(b) < 0.3: continue
-		L.append(Vector4(a.x, a.z, b.x, b.z))
-		for q in plus:
-			for k in range(1, int(q.n)):
-				var u := _deport(q, k, cu[i]); var w := _deport(q, k, cu[i + 1])
-				if maxf(absf(u), absf(w)) < 0.6: continue
-				var c := a + _cote_de(p, i) * u; var d := b + _cote_de(p, i + 1) * w
-				L.append(Vector4(c.x, c.z, d.x, d.z))
+	# des bouts de deux metres : la coupe s'arrete exactement au bord de la chaussee et a l'arche du tunnel
+	var suite := []            # points a la file, pour chaque voie
+	var vider := func() -> void:
+		if suite.size() > 1: L.append_array(_cordes(suite))
+		suite.clear()
+	var lignes := [[0.0, null]]
+	for q in plus: for k in range(1, int(q.n)): lignes.append([float(k), q])
+	for li_ in lignes:
+		for i in p.size() - 1:
+			var x: int = maxi(et[i], et[i + 1]); var y: int = mini(et[i], et[i + 1])
+			var a := p[i]; var b := p[i + 1]
+			if y == 2: vider.call(); continue
+			if li_[1] != null:
+				var u := _deport(li_[1], int(li_[0]), cu[i]); var w := _deport(li_[1], int(li_[0]), cu[i + 1])
+				if maxf(absf(u), absf(w)) < 0.6: vider.call(); continue
+				a += _cote_de(p, i) * u; b += _cote_de(p, i + 1) * w
+			if x == 2:
+				# jusqu'a l'arche, pas plus loin ; un peu sous le mur : plus de lisere d'herbe devant la pierre
+				var o := _seuil(a, b, et[i] == 2)
+				var av := (b - a).normalized() * 0.6
+				if et[i] == 2: a = o - av
+				else: b = o + av
+				if a.distance_to(b) < 0.3: vider.call(); continue
+			var n := maxi(1, ceili(a.distance_to(b) / 2.0))
+			for k in n:
+				var c := a.lerp(b, float(k) / n); var d := a.lerp(b, float(k + 1) / n); var m := (c + d) * 0.5
+				# seulement la ou l'herbe recouvrirait le ballast
+				if (x == 0 and maxf(haut(m.x, m.z), maxf(haut(c.x, c.z), haut(d.x, d.z))) - m.y < -0.10) or _sur_rue(m.x, m.z): vider.call(); continue
+				if suite.is_empty(): suite.append(c)
+				suite.append(d)
+		vider.call()
 	jeu.monde.couper(cle, L)
+## une file de points devient quelques longs traits, a quinze centimetres pres
+func _cordes(P: Array) -> Array:
+	var o := []; var i := 0
+	while i < P.size() - 1:
+		var j := i + 1
+		while j + 1 < P.size() and Vector2(P[i].x - P[j + 1].x, P[i].z - P[j + 1].z).length() < 70.0:
+			var a := Vector2(P[i].x, P[i].z); var b := Vector2(P[j + 1].x, P[j + 1].z)
+			var ok := true
+			for k in range(i + 1, j + 1):
+				var q := Vector2(P[k].x, P[k].z)
+				if Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q) > 0.16: ok = false; break
+			if not ok: break
+			j += 1
+		o.append(Vector4(P[i].x, P[i].z, P[j].x, P[j].z))
+		i = j
+	return o
 
 var tr_an := 1900
+var tr_id := -1
+var rails_v := -1
 var ouv = null             # les styles de ponts et de tunnels
 ## les ponts de cette voie : pour chaque morceau, l'ouvrage dont il fait partie et sa place dedans, ou rien
 func _travees(v: Dictionary, p: PackedVector3Array, et: PackedByteArray) -> Array:
@@ -1570,13 +1608,15 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 			m.bande(a, b, ta, tb, BALLAST, gravier)
 			m.bande(a, b, ta, tb, [[1.75, -0.02], [2.6, -0.62]], gravier)
 			# sur une rue : pas de talus, le passage a niveau pose ses planches (passages.gd)
-			if not plat and not (rs[i] and e < 0.9):
-				herbe = jeu.monde.teinte((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
+			if not plat and not (rs[i] and e < 0.9 and _sur_rue((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)):
 				for s: float in [-1.0, 1.0]:
+					# la couleur du champ d'a cote, jamais celle de la route
+					var ch := (a + b) * 0.5 + ta * s * 15.0
+					herbe = jeu.monde.teinte(ch.x, ch.z)
 					# le talus descend jusqu'au vrai sol, de chaque cote
 					var ua := m.large(2.6 * s, m.ea); var ub := m.large(2.6 * s, m.eb)
 					var za := _haut_cote(a, ta, ua + 2.1 * s); var zb := _haut_cote(b, tb, ub + 2.1 * s)
-					if za > a.y - 0.45 or zb > b.y - 0.45:
+					if za > a.y - 0.12 or zb > b.y - 0.12:
 						# un creux dans l'herbe : la pente remonte jusqu'au vrai sol
 						var A2 := a + ta * ua + Vector3(0, -0.62, 0); var B2 := b + tb * ub + Vector3(0, -0.62, 0)
 						var c2 := a + ta * (ua + 2.1 * s); var d2 := b + tb * (ub + 2.1 * s)
@@ -1727,6 +1767,10 @@ func _etats(p: PackedVector3Array) -> Array:
 func _pan(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, x0: float, ya0: float, yb0: float, x1: float, ya1: float, yb1: float, k: Color) -> void:
 	m.quad(a + ta * m.large(x0, m.ea) + Vector3(0, ya0, 0), b + tb * m.large(x0, m.eb) + Vector3(0, yb0, 0), b + tb * m.large(x1, m.eb) + Vector3(0, yb1, 0), a + ta * m.large(x1, m.ea) + Vector3(0, ya1, 0), k)
 
+func _voisine(a: Vector3, t: Vector3, s: float) -> bool:
+	var c := a + t * 8.0 * s
+	var q := rail_pres(c.x, c.z, 3.4)
+	return q.size() > 0 and int(q[6]) != tr_id and absf(q[1] - a.y) < 2.5
 func _haut_cote(a: Vector3, t: Vector3, u: float) -> float: return haut(a.x + t.x * u, a.z + t.z * u)
 ## la tranchee : un mur de pierre de chaque cote, plus haut que l'herbe, avec un chaperon arrondi
 func _tranchee(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3) -> void:
@@ -1736,6 +1780,10 @@ func _tranchee(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3) -> v
 	m.bande(a, b, ta, tb, [[-4.3, -0.60], [-2.55, -0.62]], sol)
 	m.bande(a, b, ta, tb, [[2.55, -0.62], [4.3, -0.60]], sol)
 	for s: float in [-1.0, 1.0]:
+		# une autre voie juste a cote, a la meme hauteur : une seule grande tranchee, sans mur au milieu
+		if _voisine(a, ta, s) and _voisine(b, tb, s):
+			_pan(m, a, b, ta, tb, 4.3 * s if s > 0.0 else -5.4, -0.60, -0.60, 5.4 if s > 0.0 else -4.3, -0.60, -0.60, sol)
+			continue
 		var ha := maxf(0.5, _haut_cote(a, ta, m.large(4.7 * s, m.ea)) - a.y + 0.45)
 		var hb := maxf(0.5, _haut_cote(b, tb, m.large(4.7 * s, m.eb)) - b.y + 0.45)
 		# des rangs de pierre de deux tons

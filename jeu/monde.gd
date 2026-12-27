@@ -373,9 +373,9 @@ func _coupes_de(k: int, ms: ShaderMaterial) -> void:
 				if r.has_point(Vector2(q.x, q.y)) or r.has_point(Vector2(q.z, q.w)): o.append(q)
 	if o.is_empty() and not ms.has_meta("coupe"): return
 	ms.set_meta("coupe", true)
-	var n := mini(24, o.size())
-	o.resize(24)
-	for i in range(n, 24): o[i] = Vector4.ZERO
+	var n := mini(40, o.size())
+	o.resize(40)
+	for i in range(n, 40): o[i] = Vector4.ZERO
 	ms.set_shader_parameter("coupe", o)
 	ms.set_shader_parameter("coupe_n", n)
 

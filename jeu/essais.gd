@@ -2844,7 +2844,12 @@ func _ouvrages8() -> void:
 			if Q[i][0] == Q[j][0]: continue
 			var d: float = Q[i][1].distance_to(Q[j][1])
 			pire = minf(pire, d)
-			if d < 3.2: pres += 1
+			if d < 3.2:
+				pres += 1
+				if pres < 6:
+					for z in [Q[i][0], Q[j][0]]:
+						var w: Dictionary = jeu.li.vif[z]
+						print("  TOUCHE ", z, " etat ", w.etat, " F ", roundi(w.F), " long ", roundi(w.inf.long), " fin ", roundi(w.get("fin", 0.0)), " sec ", w.get("sec", []).map(func(s): return [s[0], s[1], roundi(s[2]), roundi(s[3])]), " pris ", w.get("isec", 0), " voies ", w.voies.map(func(s): return s[0]), " quai ", pa.g.vehicules.filter(func(v): return v.id == z)[0].get("quai", -1))
 	for v in pa.g.vehicules: if v.has("cons"): arr += int(v.get("km", 0.0) * 10.0)
 	print("TRAINS8 touches ", pres, " plus pres ", snappedf(pire, 0.1), " m, chemin fait ", arr / 10.0, " km, etats ", pa.g.vehicules.filter(func(v): return v.has("cons")).map(func(v): return jeu.li.vif[v.id].etat + " " + jeu.li.vif[v.id].get("msg", "")))
 	if pres > 0: print("ECHEC deux trains au meme endroit ", pres)

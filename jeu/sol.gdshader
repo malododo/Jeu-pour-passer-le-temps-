@@ -15,7 +15,7 @@ global uniform float papier;
 uniform vec3 coin = vec3(0.0, 0.0, 256.0);
 // tranchees des voies ferrees : la terre y est ouverte
 uniform int coupe_n = 0;
-uniform vec4 coupe[24];
+uniform vec4 coupe[40];
 varying vec3 mp;
 varying float plat;
 varying flat float genre;

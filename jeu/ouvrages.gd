@@ -40,7 +40,7 @@ func pont(v: Dictionary, p: PackedVector3Array, i0: int, i1: int, l: float, h: f
 	elif an < 1985: s = "arc" if h > 14.0 and l > 80.0 and t < 0.3 else "poutre"
 	else: s = "haubans" if l > 150.0 and h > 10.0 and t < 0.55 else "poutre"
 	var va := r.randi() % 3
-	if force.size(): s = force[0]; va = force[1]
+	if force.size(): s = force[0]; va = force[1] % 3
 	var sp: float = {"pierre": [18.0, 26.0, 13.0][va], "metal": [36.0, 30.0, 48.0][va], "arc": [44.0, 36.0, 54.0][va], "poutre": [32.0, 26.0, 40.0][va], "haubans": 130.0}[s]
 	# les hautes vallees : des arches plus larges, jamais des allumettes
 	if s == "pierre" and h > 22.0: sp = maxf(sp, 20.0)
@@ -159,7 +159,7 @@ func _pierre(m, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, u0: float, u1:
 				m.quad(c2 + v0 + ep, d2 + v1 + ep, d2 + v1, c2 + v0, p[2] if (q + int(u0)) % 2 else p[3])
 				m.quad(c + v0 + ep, d + v1 + ep, d2 + v1 + ep, c2 + v0 + ep, p[3])
 		m.quad(A + tA * m.large(2.8, eA) + Vector3(0, y0, 0), B + tB * m.large(2.8, eB) + Vector3(0, y1, 0), B + tB * m.large(-2.8, eB) + Vector3(0, y1, 0), A + tA * m.large(-2.8, eA) + Vector3(0, y0, 0), p[4])
-	_piles(m, a, b, ta, tb, u0, u1, R, p[0], p[1], 1.0 + sp * 0.025, 2.55, -2.1 - mont + 0.2)
+	_piles(m, a, b, ta, tb, u0, u1, R, p[0], p[1], 1.05 + sp * 0.032, 2.6, -2.1 - mont + 1.15)
 	if R["var"] == 2:
 		# des contreforts montent jusqu'a la corniche
 		var f := (b - a).normalized(); f.y = 0
