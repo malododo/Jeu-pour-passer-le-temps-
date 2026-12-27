@@ -2302,6 +2302,35 @@ func _examen(nom: String) -> void:
 func _fantomes() -> void:
 	await jeu.admin.nouveau()
 	jeu.partie.sauver()
+	# les fleches vertes du trajet, vues par le conducteur : l'auto est posee sur le trajet, dans le bon sens
+	jeu.partie.aller_an(1950)
+	jeu.partie.g.meteo = "clair"
+	jour()
+	jeu.vue_int = false
+	await jeu.conduire()
+	var but: Vector3 = jeu.auto.global_position + Vector3(330, 0, 260)
+	var ac: Dictionary = jeu.li.re.accrocher(but.x, but.z, 90.0)
+	if ac.size(): but = ac.p
+	jeu.ai.tracer(but, "Essai")
+	for i in 20: await get_tree().process_frame
+	var gu: Array = Array(jeu.ai.guide)
+	print("FLECHES ", gu.size(), " points vers ", but)
+	if gu.size() < 8: print("ECHEC : pas de trajet")
+	else:
+		for k in [4, gu.size() / 2]:
+			var u: Vector3 = gu[k + 2] - gu[k]
+			u.y = 0.0
+			jeu.auto.global_transform = Transform3D(Basis.looking_at(-u.normalized()), gu[k] + Vector3(0, 0.7, 0))
+			jeu.auto.relancer(Vector3.ZERO)
+			for i in 60: await get_tree().process_frame
+			await attendre()
+			await photo("guide-%d" % k)
+		jeu.vue_int = true
+		for i in 30: await get_tree().process_frame
+		await photo("guide-dedans")
+	jeu.vue_int = false
+	jeu.carte()
+	for i in 10: await get_tree().process_frame
 	for q in [["1900", 1900, false], ["1980", 1980, false], ["1900bis", 1900, true]]:
 		if q[2]: jeu.continuer(4)
 		jeu.partie.aller_an(q[1])
