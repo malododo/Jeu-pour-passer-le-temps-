@@ -63,7 +63,7 @@ func haut(c: Dictionary, s: float) -> float:
 	var f := clampf(s / c.L * n, 0.0, n - 0.001)
 	return lerpf(c.P[int(f)], c.P[int(f) + 1], f - int(f))
 func _place(c: Dictionary, s: float, v: float, sens: float, dy: float, penche: bool) -> Transform3D:
-	var u := Vector2(c.x2 - c.x, c.z2 - c.z) / c.L
+	var u: Vector2 = Vector2(c.x2 - c.x, c.z2 - c.z) / c.L
 	var pe: float = (haut(c, s + 2.2) - haut(c, s - 2.2)) / 4.4 if penche else 0.0
 	var x := Vector3(u.x * sens, pe * sens, u.y * sens).normalized()
 	var z := Vector3(-x.z, 0, x.x).normalized()
@@ -87,7 +87,7 @@ func _process(dt: float) -> void:
 			var pas := _pas(vo); var n := I.size() / 2
 			T[k] = fmod(T[k] + dt * go * (2.4 if vo == "perche" else 3.0), pas * n)
 			for j in n:
-				var s := fmod(T[k] + j * pas, pas * n) / (pas * n) * c.L
+				var s: float = fmod(T[k] + j * pas, pas * n) / (pas * n) * c.L
 				var bout: bool = s < 2.5 or s > c.L - 2.5
 				RenderingServer.instance_set_visible(I[j], not bout)
 				RenderingServer.instance_set_visible(I[n + j], not bout)
@@ -101,12 +101,12 @@ func _process(dt: float) -> void:
 		var m0 := 7.0 if tele else 8.5 if c.k == "crem" else 4.2
 		T[k] = fmod(T[k] + dt * go, 2.0 * D)
 		var f := clampf(((T[k] if T[k] < D else 2.0 * D - T[k]) - 4.0) / (D - 8.0), 0.0, 1.0)
-		var s: float = m0 + (c.L - 2.0 * m0) * f * f * (3.0 - 2.0 * f)
-		if c.k == "crem": RenderingServer.instance_set_transform(I[0], _place(c, s, 0.0, 1.0, 0.265, true))
+		var s2: float = m0 + (c.L - 2.0 * m0) * f * f * (3.0 - 2.0 * f)
+		if c.k == "crem": RenderingServer.instance_set_transform(I[0], _place(c, s2, 0.0, 1.0, 0.265, true))
 		else:
 			var ec := 2.6 if tele else 1.75
-			RenderingServer.instance_set_transform(I[0], _place(c, s, ec, 1.0, -0.05 if tele else 0.265, not tele))
-			RenderingServer.instance_set_transform(I[1], _place(c, c.L - s, -ec, 1.0, -0.05 if tele else 0.265, not tele))
+			RenderingServer.instance_set_transform(I[0], _place(c, s2, ec, 1.0, -0.05 if tele else 0.265, not tele))
+			RenderingServer.instance_set_transform(I[1], _place(c, c.L - s2, -ec, 1.0, -0.05 if tele else 0.265, not tele))
 
 ## plus de visiteurs l'ete, et l'hiver au ski
 func recette(c: Dictionary) -> float:
@@ -125,7 +125,7 @@ func mois() -> void:
 func en(x: float, z: float) -> Dictionary:
 	for c in L:
 		if not ouvert(c): continue
-		var u := Vector2(c.x2 - c.x, c.z2 - c.z) / c.L
+		var u: Vector2 = Vector2(c.x2 - c.x, c.z2 - c.z) / c.L
 		var p := Vector2(x - c.x, z - c.z)
 		var s := p.dot(u)
 		if s > -14.0 and s < c.L + 14.0 and absf(p.x * -u.y + p.y * u.x) < 9.0: return c
