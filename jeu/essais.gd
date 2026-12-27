@@ -2883,7 +2883,7 @@ func _autoroutes9() -> void:
 		if q.has("p"): J.append(q)
 		await get_tree().process_frame
 	var f := FileAccess.open("/tmp/photos/autoroutes.json", FileAccess.WRITE); f.store_string(JSON.stringify(J)); f.close()
-	A.L.clear()
+	A.L = A.L.filter(func(z): return z.has("pont"))
 	for q in J:
 		var p := PackedVector3Array()
 		for i in range(0, q.p.size(), 3): p.append(Vector3(q.p[i], q.p[i + 1], q.p[i + 2]) * 0.1)
@@ -2906,6 +2906,11 @@ func _autoroutes9() -> void:
 			var o: Vector3 = p[z] + c * 34.0 - d * 42.0
 			o.y = maxf(p[z].y + 16.0, li.rail.haut(o.x, o.z) + 6.0)
 			await _cadrer("a9-%02d" % n, o, p[z] + d * 12.0, 50); n += 1
+	for q in A.L:
+		if not q.has("pont"): continue
+		var m: Vector3 = q.p[q.p.size() / 2]; var d: Vector3 = (q.p[-1] - q.p[0]).normalized(); var c := Vector3(-d.z, 0, d.x)
+		await _cadrer("a9-" + q.pont, m + c * 330.0 - d * 190.0 + Vector3(0, 60.0, 0), m + Vector3(0, 6.0, 0), 60)
+		await _cadrer("a9-" + q.pont + "-pres", m + c * 3.0 - d * 60.0 + Vector3(0, 5.0, 0), m + d * 60.0 + Vector3(0, 9.0, 0), 40)
 	print("AUTOROUTES ", A.L.size(), " autos ", A.autos.size())
 
 ## les ponts des routes de la V9 : les plus longs, les plus hauts, puis au hasard

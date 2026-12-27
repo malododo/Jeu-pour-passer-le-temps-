@@ -18,6 +18,71 @@ var L := []                # {n, an, p (points), cu, long, o (noeuds), vu}
 var pret := false
 var feu := []
 
+## les deux grands ponts de l'estuaire de la Seine : [nom, rive nord, rive sud, annee, genre, hauteur au milieu]
+const PONTS := [["Pont de Tancarville", Vector2(6520, 3500), Vector2(6480, 4040), 1959, "suspendu", 17.0], ["Pont de Normandie", Vector2(6060, 3270), Vector2(6190, 3890), 1995, "haubans", 19.0]]
+var ponts_faits := false
+func _grands_ponts() -> void:
+	ponts_faits = true
+	for q in PONTS:
+		var B := []
+		for c: Vector2 in [q[1], q[2]]:
+			var s: Dictionary = li.re.accrocher(c.x, c.y, 160.0)
+			B.append(s.p if s.size() else Vector3(c.x, li.rail.haut(c.x, c.y) + 0.3, c.y))
+		var p := PackedVector3Array(); var n := ceili(Vector2(B[0].x - B[1].x, B[0].z - B[1].z).length() / 12.0)
+		for i in n + 1:
+			var t := float(i) / n; var c: Vector3 = B[0].lerp(B[1], t)
+			c.y = lerpf(B[0].y, B[1].y, t) + 0.06 + q[5] * smoothstep(0.0, 0.40, t) * (1.0 - smoothstep(0.60, 1.0, t))
+			p.append(c)
+		L.append({"n": q[0], "de": "Le Havre", "a": q[0], "an": q[3], "p": p, "cu": Rail._cumul(p), "o": [], "vu": false, "pont": q[4]})
+	pret = true
+## les pylones et les cables
+func _pylones(q: Dictionary) -> void:
+	var p: PackedVector3Array = q.p; var n := p.size() - 1
+	var t := Trait.new(); var f := Trait.new()
+	var be := _c("ded8ca"); var cab := _c("f2efe6") if q.pont == "haubans" else _c("6f7a80")
+	var i0 := roundi(n * 0.27); var i1 := roundi(n * 0.73)
+	var ha := 58.0 if q.pont == "haubans" else 46.0
+	var dir := (p[n] - p[0]); dir.y = 0.0; dir = dir.normalized(); var tr := Vector3(-dir.z, 0, dir.x)
+	for i in [i0, i1]:
+		var c := p[i]; var g: float = maxf(li.rail.haut(c.x, c.z), -4.0) - 2.0
+		if q.pont == "haubans":
+			# un grand Y renverse : deux jambes qui se rejoignent, puis une fleche
+			for s: float in [-1.0, 1.0]:
+				t.tube(Vector3(c.x, g, c.z) + tr * s * 15.0, c + tr * s * (DEMI + 1.9), 1.9, be, 14, 1.6)
+				t.tube(c + tr * s * (DEMI + 1.9), Vector3(c.x, c.y + ha * 0.52, c.z) + tr * s * 0.9, 1.6, be, 14, 1.3)
+			t.tube(Vector3(c.x, c.y + ha * 0.50, c.z), Vector3(c.x, c.y + ha, c.z), 1.75, be, 16, 1.2)
+			t.bloc(Vector3(c.x, c.y + ha + 0.4, c.z), Vector3(2.8, 1.6, 2.8), 0.75, be)
+		else:
+			for s: float in [-1.0, 1.0]:
+				t.tube(Vector3(c.x, g, c.z) + tr * s * (DEMI + 2.6), Vector3(c.x, c.y + ha * 0.55, c.z) + tr * s * (DEMI + 1.7), 2.1, be, 14, 1.7)
+				t.bloc(Vector3(c.x, c.y + ha * 0.55 + 0.6, c.z) + tr * s * (DEMI + 1.7), Vector3(4.2, 1.8, 4.2), 0.8, be)
+			for y: float in [-3.4, ha * 0.28, ha * 0.50]: t.tube(Vector3(c.x, c.y + y, c.z) - tr * (DEMI + 1.7), Vector3(c.x, c.y + y, c.z) + tr * (DEMI + 1.7), 1.1, be, 12)
+	if q.pont == "haubans":
+		for i in [i0, i1]:
+			var c := p[i]
+			for k in range(-14, 15):
+				if absi(k) < 2: continue
+				var j := clampi(i + k, 1, n - 1)
+				for s: float in [-1.0, 1.0]: f.tube(Vector3(c.x, c.y + ha * (0.60 + 0.026 * absi(k)), c.z) + tr * s * 0.5, p[j] + tr * s * (DEMI + 0.2) + Vector3(0, 0.6, 0), 0.10, cab, 5)
+	else:
+		for s: float in [-1.0, 1.0]:
+			var av := Vector3.ZERO
+			for i in range(0, n + 1):
+				var dy: float
+				var h: float = ha * 0.55 + 1.4
+				if i <= i0: dy = h * pow(float(i) / i0, 1.2)
+				elif i >= i1: dy = h * pow(float(n - i) / (n - i1), 1.2)
+				else:
+					var x := float(i - i0) / (i1 - i0) * 2.0 - 1.0
+					dy = 2.2 + (h - 2.2) * x * x
+				var o := p[i] + tr * s * (DEMI + 1.7) + Vector3(0, dy, 0)
+				if i: t.tube(av, o, 0.34, cab, 8)
+				if dy > 2.0 and i > 1 and i < n - 1: f.tube(o, p[i] + tr * s * (DEMI + 0.4) + Vector3(0, 0.5, 0), 0.07, cab, 5)
+				av = o
+	for z in [[t, 14000.0], [f, 2600.0]]:
+		var am: ArrayMesh = z[0].m.fini(); am.surface_set_material(0, jeu.monde.mat_arbre)
+		var m := MeshInstance3D.new(); m.mesh = am; m.visibility_range_end = z[1]; add_child(m); q.o.append(m)
+
 func _ready() -> void:
 	var f := "res://donnees/autoroutes.json"
 	if not FileAccess.file_exists(f): return
@@ -74,7 +139,8 @@ func calculer(i: int) -> Dictionary:
 func ouverte(q: Dictionary) -> bool: return pa.en_jeu and pa.an() >= q.an
 var tic := 0
 func _process(dt: float) -> void:
-	if not pret or jeu.monde == null or not li.rail.pret or not li.re.pret: return
+	if jeu == null or jeu.monde == null or not li.rail.pret or not li.re.pret: return
+	if not ponts_faits: _grands_ponts()
 	tic += 1
 	if tic % 40 == 0:
 		for q in L:
@@ -114,6 +180,7 @@ func _dessiner(q: Dictionary) -> void:
 		if bande.size() > 1: jeu.monde.degager(bande, DEMI + 3.0)
 		bande = PackedVector3Array()
 	if bande.size() > 1: jeu.monde.degager(bande, DEMI + 3.0)
+	if q.has("pont"): _pylones(q)
 	for i0 in range(0, p.size() - 1, 30): _morceau(q, H, i0, mini(p.size() - 1, i0 + 30))
 static func _cote(p: PackedVector3Array, i: int) -> Vector3:
 	var d := p[mini(p.size() - 1, i + 1)] - p[maxi(0, i - 1)]; d.y = 0.0; d = d.normalized()
@@ -139,7 +206,7 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 			m.bande(a, b, ta, tb, [[-DEMI, 0.0], [-DEMI - 0.15, 0.85], [-DEMI - 0.45, 0.85], [-DEMI - 0.60, 0.0], [-DEMI - 0.45, -0.75], [-DEMI + 1.6, -1.05]], beton)
 			m.bande(a, b, ta, tb, [[-DEMI + 1.6, -1.05], [-4.6, -2.3], [4.6, -2.3], [DEMI - 1.6, -1.05]], _c("b9b1a0"))
 			m.bande(a, b, ta, tb, [[DEMI - 1.6, -1.05], [DEMI + 0.45, -0.75], [DEMI + 0.60, 0.0], [DEMI + 0.45, 0.85], [DEMI + 0.15, 0.85], [DEMI, 0.0]], beton)
-			if i % 3 == 1:
+			if i % 3 == 1 and not (q.has("pont") and i > p.size() * 0.27 and i < p.size() * 0.73):
 				for u: float in [-4.2, 4.2]:
 					var c := a + ta * u; var s: float = maxf(li.rail.haut(c.x, c.z), -3.0) - 1.0
 					if c.y - 2.2 - s > 1.0 and not _sur_route(c): _pile(m, Vector3(c.x, s, c.z), c.y - 2.0, 1.15, beton)
@@ -165,7 +232,7 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 		n.mesh = am; n.visibility_range_end = z[1]; n.extra_cull_margin = 4.0
 		add_child(n); q.o.append(n)
 	# un panneau bleu de temps en temps
-	if (i0 / 30) % 3 == 1: _panneau(q, p[i0 + 4], _cote(p, i0 + 4))
+	if (i0 / 30) % 3 == 1 and not q.has("pont"): _panneau(q, p[i0 + 4], _cote(p, i0 + 4))
 func _sur_route(c: Vector3) -> bool:
 	var r: Dictionary = li.re.accrocher(c.x, c.z, 9.0)
 	return r.size() > 0 and r.d < li.re.largeur(r.e) + 2.2
