@@ -687,11 +687,16 @@ func _process(dt: float) -> void:
 		riv.avancer(minf(t, 0.4))
 	_dessiner(dt)
 
+func creux(l: Dictionary) -> int:
+	var c = l.get("creux", 0)
+	return (2 if c else 0) if c is bool else clampi(int(c), 0, 2)
 var partis := {}             # dernier depart de chaque terminus
 func _depart(v: Dictionary, w: Dictionary) -> void:
 	# service reduit : hors des heures de pointe, un vehicule sur deux attend a son arret
 	var lc := ligne(v.ligne)
-	if lc.get("creux", false) and not ges.pointe() and vehicules_de(v.ligne).find(v) % 2 == 1:
+	var cr := creux(lc)
+	var rg: int = vehicules_de(v.ligne).find(v) if cr else 0
+	if cr and not ges.pointe() and (rg % 2 == 1 if cr == 2 else rg % 3 == 2):
 		w.t = 1.5
 		w.msg = ""
 		return
@@ -1100,7 +1105,7 @@ func mois() -> void:
 	var remise := {}
 	var ce := 0.0; var cs := 0.0; var cm := 0.0
 	for v in pa.g.vehicules:
-		var r: float = (0.88 if ligne(v.ligne).get("creux", false) else 1.0) * (rail.infos(v.cons).run if v.has("cons") else fiches[v.v].run) / 12.0 * d.run * _age(v) * ech_mois
+		var r: float = [1.0, 0.93, 0.88][creux(ligne(v.ligne))] * (rail.infos(v.cons).run if v.has("cons") else fiches[v.v].run) / 12.0 * d.run * _age(v) * ech_mois
 		var l := ligne(v.ligne)
 		if not remise.has(v.ligne): remise[v.ligne] = dep.part(l)
 		r *= remise[v.ligne] * pro.cout()

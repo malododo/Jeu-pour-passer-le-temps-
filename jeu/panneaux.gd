@@ -123,7 +123,7 @@ func fiche_ligne() -> void:
 			if vs.is_empty(): L.append(P.note("Aucun véhicule : la ligne ne transporte personne."))
 			elif jeu.partie.a(6):
 				L.append(P.op("Billet", P.choix([[0.8, "Bas"], [1.0, "Normal"], [1.25, "Élevé"]], float(l.prix), func(k): jeu.li.pro.essayer(l); l.prix = k; fiche_ligne())))
-				if vs.size() >= 2: L.append(P.op("Heures creuses", P.choix([[false, "Tous"], [true, "Un sur deux"]], l.get("creux", false), func(k): jeu.li.pro.essayer(l); l.creux = k; fiche_ligne())))
+				if vs.size() >= 2: L.append(P.op("Heures creuses", P.choix([[0, "Plein"], [1, "Normal"], [2, "Réduit"]], li_creux(l), func(k): jeu.li.pro.essayer(l); l.creux = k; fiche_ligne())))
 				if jeu.partie.a(11): L.append(P.op("Abonnements", P.choix([[false, "Non"], [true, "Oui"]], l.get("abo", false), func(k): jeu.li.pro.essayer(l); l.abo = k; fiche_ligne())))
 			if l.has("essai"):
 				var pr: Node = jeu.li.pro
@@ -947,6 +947,8 @@ func notifications() -> void:
 	cadre.montrer("notifications", "Notifications", "", L, {"large": 224.0, "ecart": 5, "boutons": [ef] if g.notifs.size() else []})
 	for q in g.notifs: q.lu = true
 
+## service aux heures creuses : 0 tous les bus, 1 deux sur trois, 2 un sur deux (les anciennes parties notaient oui ou non)
+func li_creux(l: Dictionary) -> int: return jeu.li.creux(l)
 ## --- grands cadres ---
 func _signe(v: float) -> String: return ("+ " if v > 0.5 else "") + P.eur(v)
 func compagnie() -> void:
@@ -1096,7 +1098,7 @@ func reglages() -> void:
 		"so": L = [re.call("Sons du jeu", "Boutons, primes et alertes", "son", ON, true), re.call("Ambiance", "Oiseaux, vagues, ville et gares", "amb", ON, true), re.call("Moteur et vent", "Au volant : moteur, pneus et vent", "moteur", ON, true), re.call("Véhicules", "Sifflets, trams et TGV", "sveh", ON, true)]
 		"cf": L = [re.call("Couleurs pour daltoniens", "Des lignes faciles à distinguer", "dalt", ON, false), re.call("Taille du texte", "Dans tous les cadres", "txt", [[1.0, "Normale"], [1.1, "Grande"], [1.2, "Très grande"]], 1.0), re.call("Plan de réseau de très loin", "La carte devient un plan de métro", "plan", ON, true), re.call("Économie de batterie", "Trente images par seconde", "eco", ON, false)]
 		"pa":
-			L = [re.call("Sauvegarde automatique", "Chaque mois de jeu", "autosave", ON, true)]
+			L = [re.call("Sauvegarde automatique", "Chaque mois de jeu", "autosave", ON, true), re.call("Pause pendant les décisions", "Le temps s’arrête quand une fenêtre importante s’ouvre", "pause", ON, true)]
 			if pa.en_jeu:
 				var q := "pas encore"
 				if pa.der_sauve >= 0:
@@ -1328,7 +1330,7 @@ func evenement(e: Dictionary) -> void:
 	L.append(P.rangee(C, 9))
 	cadre.montrer("evenement", e.get("cadre", "Événement"), ("%s, %s" % [Sc.qui(po[0], jeu.partie.an())[1], Sc.qui(po[0], jeu.partie.an())[2]]) if po.size() else "", L, {"grand": [600.0, 236.0 if e.has("court") and e.c.all(func(q): return q[1] <= 0.0) else 268.0]})
 	actuel = "evenement"
-	jeu.partie.retenue = true
+	jeu.partie.retenue = jeu.partie.reglage("pause", true)
 
 func _petit(b: Button) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -1416,7 +1418,7 @@ func bilan_an(b: Dictionary) -> void:
 	L.append(P.rangee(C, 9))
 	cadre.montrer("bilan_an", "Bilan de %d" % int(b.an), g.nom, L, {"grand": [640.0, 344.0]})
 	actuel = "bilan_an"
-	jeu.partie.retenue = true
+	jeu.partie.retenue = jeu.partie.reglage("pause", true)
 
 ## on rouvre le jeu apres plusieurs heures : ou en etais-tu ?
 func absence(h: float) -> void:
@@ -1429,7 +1431,7 @@ func absence(h: float) -> void:
 	L.append(P.bouton("Reprendre", cadre.fermer))
 	cadre.montrer("absence", "Pendant ton absence", "", L, {"grand": [500.0, 232.0 + 26.0 * mini(2, g.missions.filter(func(m): return m.e == "on").size())]})
 	actuel = "absence"
-	jeu.partie.retenue = true
+	jeu.partie.retenue = jeu.partie.reglage("pause", true)
 
 ## les trois parties gardees
 func parties() -> void:
@@ -1495,13 +1497,13 @@ func fin_siecle() -> void:
 	L.append(P.rangee([P.large(P.bouton("Voir le film du siècle", func(): cadre.fermer(); jeu.li.car.film(); actuel = "film", 2)), P.large(P.bouton("Continuer jusqu’en 2070", cadre.fermer))], 9))
 	cadre.montrer("siecle", "Un siècle de voyages", g.nom, L, {"grand": [640.0, 398.0]})
 	actuel = "siecle"
-	jeu.partie.retenue = true
+	jeu.partie.retenue = jeu.partie.reglage("pause", true)
 	jeu.partie.change.emit()
 
 func fin_scenario(ok: bool, s: Array) -> void:
 	var L := [P.texte("Scénario réussi" if ok else "Le temps est écoulé", 21, 2), P.texte("%s, en %s." % [s[1], jeu.partie.date()], 14, 0, P.T, true), P.kv([["Voyageurs", P.nb(jeu.partie.g.voyageurs)], ["En caisse", P.eur(jeu.partie.g.argent)]]), P.rangee([P.bouton("Retour à l’accueil", func(): cadre.fermer(); jeu.accueillir(), 2), P.bouton("Continuer ma partie", cadre.fermer)])]
 	cadre.montrer("fin", s[1], "", L, {"grand": [470.0, 300.0]})
-	jeu.partie.retenue = true
+	jeu.partie.retenue = jeu.partie.reglage("pause", true)
 
 func sncf() -> void:
 	var f := func(k: String): cadre.fermer(); jeu.li.his.choisir(k)
@@ -1510,7 +1512,7 @@ func sncf() -> void:
 		P.texte("Rester indépendant : l’État te verse 900 000 € de dédommagement, sans autre aide.", 13, 0, P.T, true), P.bouton("Garder ma compagnie", f.bind("libre"), 3)]
 	cadre.montrer("sncf", "La création de la SNCF", "", L, {"grand": [520.0, 340.0], "ecart": 7})
 	actuel = "sncf"
-	jeu.partie.retenue = true
+	jeu.partie.retenue = jeu.partie.reglage("pause", true)
 	jeu.partie.change.emit()
 
 func _champ(t: String) -> LineEdit:
@@ -1529,7 +1531,7 @@ func _champ(t: String) -> LineEdit:
 func demande(t: String, d: String, a: String, b: String, f: Callable) -> void:
 	cadre.montrer("demande", t, "", [P.texte(d, 13.5, 0, P.T, true), P.rangee([P.bouton(a, cadre.fermer, 2), P.bouton(b, func(): cadre.fermer(); f.call())])], {"grand": [430.0, 158.0]})
 	actuel = "demande"
-	jeu.partie.retenue = true
+	jeu.partie.retenue = jeu.partie.reglage("pause", true)
 
 func demander_texte(t: String, v: String, f: Callable) -> void:
 	var e := _champ(v)
@@ -1552,5 +1554,5 @@ func chapitre(i: int) -> void:
 		if i == 3 and jeu.partie.g.get("sncf", "") == "": sncf()))
 	cadre.montrer("chapitre", c[1], "Chapitre %d sur 8, en %d" % [i + 1, c[0]], L, {"grand": [500.0, 402.0], "im": _image_chapitre(c[2]), "h": 70, "ecart": 6})
 	actuel = "chapitre"
-	jeu.partie.retenue = true
+	jeu.partie.retenue = jeu.partie.reglage("pause", true)
 	jeu.partie.change.emit()
