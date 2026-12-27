@@ -119,4 +119,6 @@ void fragment() {
 		ALBEDO = mix(c, vec3(0.0), papier);
 		EMISSION = fond * papier;
 	} else ALBEDO = c;
+	// vu par-dessous, depuis une gare souterraine : de la roche sombre, jamais la pelouse
+	if (!FRONT_FACING && CAMERA_POSITION_WORLD.y < mp.y - 0.5) ALBEDO = vec3(0.012, 0.011, 0.010);
 }
