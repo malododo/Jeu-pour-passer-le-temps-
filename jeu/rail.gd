@@ -1073,9 +1073,41 @@ func traverser(c: Vector3, dist: float) -> void:
 				if q.distance_to(c) < 260.0: T.append(Transform3D(Basis(d, s.cross(d), s), q + Vector3(0, 0.12, 0)))
 				reste += 0.9
 			reste -= l
+	_poteaux(c)
 	if traverses.instance_count < T.size(): traverses.instance_count = T.size() + 400
 	for i in T.size(): traverses.set_instance_transform(i, T[i])
 	traverses.visible_instance_count = T.size()
+
+var pot: MultiMesh
+func _poteaux(c: Vector3) -> void:
+	if pot == null:
+		pot = MultiMesh.new()
+		pot.transform_format = MultiMesh.TRANSFORM_3D
+		RenderingServer.multimesh_set_mesh(pot.get_rid(), li._forme("poteau", 1))
+		var i := MultiMeshInstance3D.new()
+		i.material_override = jeu.monde.mat_arbre
+		i.multimesh = pot
+		i.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
+		add_child(i)
+	var T := []
+	for v in pa.g.voies:
+		if not v.elec: continue
+		var p := points(v)
+		var reste := 6.0
+		for i in p.size() - 1:
+			var a: Vector3 = p[i]; var b: Vector3 = p[i + 1]
+			var l := a.distance_to(b)
+			var d := (b - a) / maxf(l, 0.01)
+			var s := Vector3(-d.z, 0, d.x).normalized()
+			while reste < l:
+				var q := a + d * reste
+				# pas de poteau dans un tunnel
+				if q.distance_to(c) < 420.0 and haut(q.x, q.z) < q.y + 2.5: T.append(Transform3D(Basis(Vector3(d.x, 0, d.z).normalized(), Vector3.UP, s), q - s * 0.0 + s * 3.2))
+				reste += 34.0
+			reste -= l
+	if pot.instance_count < T.size(): pot.instance_count = T.size() + 60
+	for i in T.size(): pot.set_instance_transform(i, T[i])
+	pot.visible_instance_count = T.size()
 
 func reprendre() -> void:
 	for k in objets.keys(): _effacer(k)
@@ -1084,6 +1116,71 @@ func reprendre() -> void:
 	for g in pa.g.gares: _occuper(g); _dessiner_gare(g)
 	for v in pa.g.voies: _dessiner_voie(v)
 	for v in pa.g.vehicules: if v.has("cons"): garer(v)
+
+## --- agrandir, electrifier, renforcer ---
+const ELEC_AN := 1920
+const ELEC_PRIX := 95.0
+func prix_elec(v: Dictionary) -> float:
+	var l: float = v.long
+	for i in [v.a, v.b]:
+		var g: Dictionary = li.arret(i)
+		if g.size(): l += LONG * 0.5 * g.n
+	return roundf(l * ELEC_PRIX / 100.0) * 100.0
+func electrifier(v: Dictionary) -> void:
+	pa.payer(prix_elec(v), "build")
+	v.elec = true
+	_dessiner_voie(v)
+	for g in [li.arret(v.a), li.arret(v.b)]: if g.size(): _dessiner_gare(g)
+func voies_de(l: Dictionary) -> Array:
+	var L := []
+	for i in l.arrets.size() - 1:
+		for q in itineraire(l.arrets[i], l.arrets[i + 1]): if not q[0] in L: L.append(q[0])
+	return L
+func prix_type(v: Dictionary, t: int) -> float: return roundf(v.long * (VOIES[t][2] - VOIES[int(v.type)][2]) / 100.0) * 100.0
+func renforcer(v: Dictionary, t: int) -> void:
+	pa.payer(prix_type(v, t), "build")
+	v.type = t
+	_dessiner_voie(v)
+## la voie sous le doigt
+func voie_en(x: float, z: float) -> Dictionary:
+	var b := {}; var bd := 9.0
+	for v in pa.g.voies:
+		var p := points(v)
+		for i in range(0, p.size() - 1):
+			var a: Vector3 = p[i]; var c: Vector3 = p[i + 1]
+			if absf(a.x - x) + absf(a.z - z) > 90.0: continue
+			var q := Geometry2D.get_closest_point_to_segment(Vector2(x, z), Vector2(a.x, a.z), Vector2(c.x, c.z))
+			var d := q.distance_to(Vector2(x, z))
+			if d < bd: bd = d; b = v
+	return b
+func rayon_de(v: Dictionary) -> float:
+	var L := PackedVector2Array()
+	for p in points(v): L.append(Vector2(p.x, p.z))
+	return _rayon(L)
+
+## deux voies a quai de plus, si le terrain a cote est libre
+func peut_quatre(g: Dictionary) -> bool:
+	if int(g.n) != 2: return false
+	var d := axe(g); var c := Vector2(-d.y, d.x)
+	var a: float = quais[2].demi; var b: float = quais[4].demi
+	for u in range(-68, 69, 6):
+		for w: float in [-b - 8.0, -a - 13.0, a + 44.0, b + 38.0]:
+			if absf(w) < absf(a) + 9.0 and w < 0.0: continue
+			var x: float = g.x + d.x * u + c.x * w; var z: float = g.z + d.y * u + c.y * w
+			if drap(x, z): return false
+			if absf(haut(x, z) - g.y) > 7.0: return false
+	return true
+func prix_quatre() -> float: return 2.0 * (9000.0 + LONG * 130.0)
+func passer_quatre(g: Dictionary) -> void:
+	pa.payer(prix_quatre(), "build")
+	g.n = 4
+	_occuper(g)
+	_dessiner_gare(g)
+	for v in pa.g.voies: if v.a == g.id or v.b == g.id: _dessiner_voie(v)
+	# les trains repartent sur les nouveaux quais
+	for k in occ.keys(): if str(k).begins_with(str(g.id)): occ.erase(k)
+	for v in pa.g.vehicules: if v.has("cons") and li.vif.get(v.id, {}).get("etat", "") != "route" and int(v.get("cur", -1)) == int(g.id): garer(v)
+	li.ver += 1
 
 func supprimer_gare(g: Dictionary) -> void:
 	for v in pa.g.voies.duplicate(): if v.a == g.id or v.b == g.id: supprimer_voie(v)

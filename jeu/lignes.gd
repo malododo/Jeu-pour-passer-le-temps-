@@ -224,6 +224,14 @@ func poser_special(m: String, q: Dictionary, gratuit := false) -> Dictionary:
 	ver += 1
 	return a
 
+## un arret plus grand attire de plus loin et garde plus de monde : trois tailles, comme dans l'ancien jeu
+func prix_plus(a: Dictionary) -> float: return (60000.0 if a.has("gare") else 6000.0) * (int(a.niv) + 1)
+func agrandir(a: Dictionary) -> void:
+	pa.payer(prix_plus(a), "build")
+	a.niv = int(a.niv) + 1
+	_maj_arrets()
+	ver += 1
+
 const COUL_M := ["#f2c12e", "#2a6fd6", "#9a5bb5", "#e0762b", "#3aa56a", "#d6457a"]
 ## une ligne de metro entiere, d'un bout a l'autre de la ville
 func plan_metro(t: int) -> Dictionary:

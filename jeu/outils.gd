@@ -211,6 +211,22 @@ func toucher(e: Vector2) -> bool:
 		jeu.panneaux.arret = a
 		jeu.panneaux.ouvrir("fiche_arret")
 		return true
+	if im != Vector3.INF and jeu.dist < 1500.0:
+		var vo: Dictionary = li.rail.voie_en(im.x, im.z)
+		if vo.size():
+			jeu.panneaux.voie = vo
+			jeu.panneaux.ouvrir("fiche_voie")
+			return true
+	if im != Vector3.INF and jeu.dist < 900.0:
+		var b := []; var bd := 42.0
+		for m in li.sim.marques:
+			if absf(m[1] - im.x) > 42.0 or absf(m[2] - im.z) > 42.0: continue
+			var d := Vector2(m[1] - im.x, m[2] - im.z).length()
+			if d < bd and jeu.panneaux.nom_lieu(m) != "" and int(m[5]) <= pa.an(): bd = d; b = m
+		if b.size():
+			jeu.panneaux.lieu = b
+			jeu.panneaux.ouvrir("fiche_lieu")
+			return true
 	return false
 
 func _mode(a: Dictionary) -> String: return "rail" if a.has("gare") else a.get("m", "route")
