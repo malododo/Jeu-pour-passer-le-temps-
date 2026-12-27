@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -89,11 +89,12 @@ jobs:
           # decor d'origine de toutes les villes, repris par le travail « Decor »
           mkdir -p decor; cd decor; U=https://github.com/${{ github.repository }}/releases/download/essai-godot; curl -sfLO $U/decor-index.tar; tar xf decor-index.tar; N=$(python3 -c "import numpy as np;print(np.fromfile('deco.idx','<i4').reshape(-1,11)[:,10].max())")
           for i in $(seq 0 $N); do curl -sfL $U/decor-brut-$i.mp4 -o ../jeu/donnees/deco-$i.mp4; done; cp deco.idx formes.mp4 formes.json objets.idx objets.mp4 ../jeu/donnees/; cd ..; ls -la jeu/donnees/deco*
-          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,terrain.bin,cout.bin,eau.bin,figes.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp donnees/tout/peinture.jpg jeu/donnees/peinture.jpg.bin
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin,figes.bin,autos_objets.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp donnees/tout/peinture.jpg jeu/donnees/peinture.jpg.bin
           python3 atelier/vignettes.py donnees/vig jeu/donnees
           # circulation et carrefours calcules sur les memes rues
           cp villes/ignore.bin jeu/donnees/trafic.bin; python3 atelier/croix.py villes/ignore.bin jeu/donnees/croix.bin | tee -a /tmp/photos/atelier.txt
           echo ${{ github.run_number }} > jeu/numero.txt
+          if [ "${{ matrix.suite }}" = vues ]; then python3 atelier/retouches.py jeu/donnees ${{ github.repository }} | tee -a /tmp/photos/atelier.txt; fi
           (cd jeu/donnees; python3 -c "
           import hashlib,json
           print(json.dumps({n:hashlib.sha256(open(n,'rb').read()).hexdigest() for n in sorted(__import__('glob').glob('*.mp4'))}))" > /tmp/e.json; cat /tmp/e.json; mv /tmp/e.json empreintes.json)
@@ -126,6 +127,10 @@ jobs:
           MSG: ${{ github.event.head_commit.message }}
         run: |
           S=${{ matrix.suite }}; A="--photos --suite=$S"
+          if [[ $S = joueurs* ]]; then
+            for j in 0 1 2; do timeout 2700 /tmp/godot --headless --path jeu --audio-driver Dummy -- --suite=joueurs --diff=${S: -1} --joueur=$j 2>&1 | head -c 400000 > /tmp/photos/joueur$j.txt & done; wait
+            cat /tmp/photos/joueur?.txt > /tmp/photos/$S.txt; exit 0
+          fi
           case $S in villes?) A="--photos --villes --part=${S#villes}/3";; decor) A="--photos --villes --decor";; esac
           case "$MSG" in *SEULV*) LIM=260
             (sudo apt-get install -y -qq gdb >/dev/null 2>&1; for i in 1 2 3; do sleep 45; P=$(pgrep -f "tmp/godot --headless --fixed" | tail -1); top -H -b -n1 -p $P | head -16; free -m | head -2; sudo gdb -p $P -batch -ex "bt 18" 2>/dev/null | grep "^#" ; wc -c /tmp/j.txt; done > /tmp/photos/sonde.txt 2>&1) & ;; esac

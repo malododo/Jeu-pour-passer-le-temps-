@@ -42,3 +42,13 @@ def moteur(k,cyl,grave,mord,souf,irr):
     o=o/np.abs(o).max()+souf*b/np.abs(b).max();o=np.fft.irfft(np.fft.rfft(o)/np.sqrt(1+(np.fft.rfftfreq(R,1/R)/1500)**4),R);ecrit(k,o-o.mean(),.7)
 moteur('m_ancien',11,92,.35,.10,.10);moteur('m_petit',26,104,.5,.10,.03);moteur('m_sport',40,120,.8,.08,.02);moteur('m_lourd',17,62,.7,.18,.05)
 n=R*2;m=R//2;x=passe(bruit(n+m),300,.8);r=np.linspace(0,1,m);x[:m]=x[:m]*np.sqrt(r)+x[n:n+m]*np.sqrt(1-r);ecrit('n_roule',x[:n],.6)
+
+# pluie, cigales, tonnerre et gros bourdon de cathedrale
+n=R*4;m=R//2
+def noue(x):r=np.linspace(0,1,m);x=x.copy();x[:m]=x[:m]*np.sqrt(r)+x[n:n+m]*np.sqrt(1-r);return x[:n]
+g=passe(rg.normal(0,1,n+m),3200,.8);go=np.zeros(n+m)
+for i in rg.integers(0,n+m-400,900):go[i:i+400]+=rg.uniform(.3,1)*np.exp(-np.arange(400)/60)*np.sin(np.arange(400)*rg.uniform(.35,.8))
+ecrit('n_pluie',noue(g/np.abs(g).max()+.35*go/np.abs(go).max()),.5)
+x=np.arange(n+m)/R;b=passe(rg.normal(0,1,n+m),4600,.10);tr=.5+.5*np.sign(np.sin(2*np.pi*88*x))*np.minimum(1,np.abs(np.sin(2*np.pi*88*x))*3);le=.55+.45*np.sin(2*np.pi*.5*x)**2;ecrit('n_cigale',noue(b/np.abs(b).max()*tr*le),.5)
+k=int(R*3.2);x=np.arange(k)/R;b=passe(bruit(k),90,.8);e=np.minimum(1,x*14)*np.exp(-x*1.1)*(1+.6*np.sin(2*np.pi*2.3*x+1)*np.exp(-x));ecrit('tonnerre',b*e,.8)
+k=int(R*3.6);x=np.arange(k)/R;o=sum(a*np.sin(2*np.pi*f*x)*np.exp(-x*d) for f,a,d in((110,1,.7),(220,.7,.9),(262,.55,1.1),(330,.4,1.3),(440,.35,1.8),(587,.2,2.6),(880,.12,3.6)))*np.minimum(1,x*300);ecrit('bourdon',o+np.r_[np.zeros(R*3//2),o[:k-R*3//2]]*.8,.7)

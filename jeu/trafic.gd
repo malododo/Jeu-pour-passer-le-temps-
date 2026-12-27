@@ -55,8 +55,19 @@ func _ready() -> void:
 	mi.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 	add_child(mi)
 	mail = mi
+	# une ombre douce colle chaque auto a la route, meme quand le soleil est voile
+	ombre_m = MultiMesh.new()
+	ombre_m.transform_format = MultiMesh.TRANSFORM_3D
+	ombre_m.use_colors = true
+	ombre_m.mesh = tache(2.5, 5.2)
+	ombre_m.instance_count = NB
+	var mo := MultiMeshInstance3D.new()
+	mo.multimesh = ombre_m
+	mo.custom_aabb = mi.custom_aabb
+	mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mo)
 	tampon.resize(NB * 16)
-	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "cb": [], "no": -1, "att": 0.0, "suite": [], "voulu": 12.0, "c": COUL[i % COUL.size()].srgb_to_linear()})
+	for i in NB: v.append({"t": -1, "s": 0.0, "d": 1, "v": 12.0, "p": Vector3.ZERO, "a": Vector3.FORWARD, "cb": [], "no": -1, "att": 0.0, "suite": [], "voulu": 12.0, "ap": 1.0, "part": false, "c": COUL[i % COUL.size()].srgb_to_linear()})
 	for i in 10:
 		var c := AnimatableBody3D.new()
 		c.sync_to_physics = false
@@ -121,6 +132,20 @@ func _choisir(an: int) -> void:
 			k += 1
 		genre[i] = k
 	mail.visible = false
+
+var ombre_m: MultiMesh
+static var tache_mat: ShaderMaterial
+## un rond sombre aux bords fondus, large de l et long de lo
+static func tache(l: float, lo: float) -> Mesh:
+	if tache_mat == null:
+		tache_mat = ShaderMaterial.new()
+		tache_mat.shader = load("res://tache.gdshader")
+		tache_mat.render_priority = -1
+	var m := PlaneMesh.new()
+	m.size = Vector2(l, lo)
+	m.center_offset = Vector3(0, 0.07, 0)
+	m.material = tache_mat
+	return m
 
 func _dessiner_autos(c: Vector3, dist: float) -> void:
 	if li == null or not li.sim.has("autos"):
@@ -194,8 +219,8 @@ func depart(c: Vector3) -> Array:
 				if maxi(absi(a), absi(b)) != an: continue
 				for x in grille.get(g + Vector2i(a, b), PackedInt32Array()):
 					var t: PackedVector3Array = traits[x >> 12]
-					if t.size() < 40: continue
-					var k := clampi(x & 4095, 10, t.size() - 21)
+					if t.size() < 26: continue      # une petite rue de village suffit pour partir
+					var k := clampi(x & 4095, 7, t.size() - 15)
 					var d: float = Vector2(t[k].x - c.x, t[k].z - c.z).length()
 					if d < best:
 						best = d
@@ -203,7 +228,7 @@ func depart(c: Vector3) -> Array:
 	if r.is_empty(): return r
 	var a: PackedVector3Array = r[0]
 	var m: int = r[1]
-	for k in range(maxi(10, m - 8), mini(a.size() - 20, m + 9)):
+	for k in range(maxi(7, m - 8), mini(a.size() - 14, m + 9)):
 		var d: float = Vector2(a[k].x - c.x, a[k].z - c.z).length()
 		if d < best:
 			best = d
@@ -306,6 +331,16 @@ func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
 	q.voulu = hasard.randf_range(9, 14)
 	q.v = q.voulu * 0.7
 	q.cb = []; q.suite = []; q.no = -1; q.att = 0.0
+	q.ap = 0.02; q.part = false
+
+func densite() -> int:
+	var je = get_parent()
+	if force_nb >= 0: return force_nb
+	if je.li.fet and je.li.fet.ferme(je.cible if je.mode == "carte" else je.cam.global_position): return 0
+	if not je.partie.en_jeu or not je.partie.reglage("jour", true): return NB
+	var h: float = je.temps.heure * 24.0
+	return NB if je.li.ges.pointe() or je.li.nou.nationale() else roundi(NB * 0.3) if h < 5.5 or h > 22.0 else roundi(NB * 0.62)
+var force_nb := -1
 
 func suivre(c: Vector3, dist: float, dt: float) -> void:
 	visible = dist < 4200
@@ -317,12 +352,19 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 	mail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dist < 140 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var pres := []
 	var essais := 0
+	# beaucoup d'autos aux heures de pointe, presque rien la nuit
+	var nb := densite()
 	# les autos rangees par rue et par sens : chacune connait celle qui la precede
 	var files := {}
 	for i in NB:
 		var q: Dictionary = v[i]
 		if q.t >= 0 and Vector2(q.p.x - c.x, q.p.z - c.z).length() > ray * 1.25: _retirer(i)
-		if q.t < 0 and essais < 6:
+		# elles arrivent et repartent en douceur, jamais d'un coup
+		if q.t >= 0 and i >= nb and not q.part and hasard.randf() < dt * 0.5 and not _vue(q.p, jo): q.part = true
+		if q.t >= 0:
+			q.ap = minf(1.0, q.ap + dt * 2.5) if not q.part else q.ap - dt * 2.5
+			if q.ap <= 0.0: _retirer(i)
+		if q.t < 0 and essais < 6 and i < nb:
 			essais += 1
 			_placer(i, c, ray, ech, jo)
 		if q.t < 0: continue
@@ -465,13 +507,15 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 		var cote: Vector3 = Vector3(-q.a.z, 0, q.a.x).normalized()
 		var up: Vector3 = cote.cross(q.a)
 		if up.y < 0: up = -up
-		var gx: Vector3 = up.cross(q.a) * ech
-		var gy := up * ech
-		var gz: Vector3 = q.a * ech
+		var tl: float = ech * (1.0 - pow(1.0 - clampf(q.ap, 0.02, 1.0), 3.0))
+		var gx: Vector3 = up.cross(q.a) * tl
+		var gy := up * tl
+		var gz: Vector3 = q.a * tl
 		tampon[k] = gx.x; tampon[k + 1] = gy.x; tampon[k + 2] = gz.x; tampon[k + 3] = q.p.x
 		tampon[k + 4] = gx.y; tampon[k + 5] = gy.y; tampon[k + 6] = gz.y; tampon[k + 7] = q.p.y
 		tampon[k + 8] = gx.z; tampon[k + 9] = gy.z; tampon[k + 10] = gz.z; tampon[k + 11] = q.p.z
 		tampon[k + 12] = q.c.r; tampon[k + 13] = q.c.g; tampon[k + 14] = q.c.b; tampon[k + 15] = 1.0
+	ombre_m.buffer = tampon
 	_dessiner_autos(c, dist)
 	if jo:
 		pres.sort_custom(func(x, y): return x[0] < y[0])

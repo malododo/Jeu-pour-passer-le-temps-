@@ -2,3 +2,4 @@ source/
 src/
 jeu/donnees/
 .godot/
+__pycache__/

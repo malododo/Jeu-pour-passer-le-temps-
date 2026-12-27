@@ -13,6 +13,7 @@ var lecons: Control
 var cadre: Control
 var panneaux: Node
 var accueil: Control
+var scene: Control
 var li: Node3D
 var outils: Node
 var sons: Node
@@ -177,6 +178,10 @@ func _ready() -> void:
 	cl.add_child(barre)
 	cl.add_child(accueil)
 	cl.add_child(cadre)
+	scene = Control.new()
+	scene.set_script(load("res://scene.gd"))
+	scene.jeu = self
+	cl.add_child(scene)
 	lecons = Control.new()
 	lecons.set_script(load("res://lecons.gd"))
 	lecons.jeu = self
@@ -457,6 +462,7 @@ func _process(dt: float) -> void:
 	monde.ombre_deco = 150.0 if mode == "carte" else 40.0
 	cam.far = 60000.0 if mode == "carte" else 7000.0
 	if tic % 4 == 1 and mode != "attente": monde.decor(cp)
+	monde.monter(dt)
 	monde.noter("decor", t9)
 	var t2 := Time.get_ticks_usec()
 	trafic.suivre(auto.global_position if mode == "auto" and auto else cible, dist if mode == "carte" else 60.0, dt)
@@ -472,7 +478,7 @@ func _cam_auto(dt: float) -> void:
 	if soleil.directional_shadow_mode != DirectionalLight3D.SHADOW_ORTHOGONAL: soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	cam.near = 0.12
 	env.fog_density = 0.00022
-	cam.fov = lerpf(cam.fov, 58.0 + clampf(v / 45.0, 0.0, 1.0) * 14.0, 1.0 - exp(-3.0 * dt))
+	cam.fov = lerpf(cam.fov, 58.0 + clampf(v / 45.0, 0.0, 1.0) * 14.0 - (hab.zoom if vue_int and hab and is_instance_valid(hab) else 0.0), 1.0 - exp((-9.0 if vue_int else -3.0) * dt))
 	if vue_int:
 		if hab == null or not is_instance_valid(hab):
 			hab = Node3D.new()

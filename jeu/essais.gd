@@ -598,7 +598,7 @@ func _vie() -> void:
 	# deux ans de vie : missions, evenements, trophees
 	_couler(24)
 	print("RIVAUX ", jeu.li.riv.d().liste.map(func(R): return [R.nom, roundi(R.argent), R.vivant]), " lignes ", jeu.li.riv.d().lignes.map(func(l): return l.nom), " bus ", jeu.li.riv.d().bus.size())
-	print("VIE missions ", g_().missions.map(func(m): return [m.e, jeu.li.vie.texte(m)]), " trophees ", g_().trophees.keys(), " objectifs ", g_().obj, " evenements ", g_().evenements)
+	print("VIE missions ", g_().missions.map(func(m): return [m.e, jeu.li.vie.texte(m), m.id, m.get("duel"), jeu.li.vie.rivale(m).get("id")]), " trophees ", g_().trophees.keys(), " objectifs ", g_().obj, " evenements ", g_().evenements)
 	for k in ["fin", "stats", "conc", "even", "obj", "tro"]:
 		jeu.panneaux.onglet_co = k
 		jeu.panneaux.ouvrir("compagnie")
@@ -608,14 +608,72 @@ func _vie() -> void:
 	for i in 5: await get_tree().process_frame
 	await photo("ui-missions2")
 	jeu.cadre.fermer()
+	# les nouveautes du point 12
+	while not jeu.li.re.pret or not jeu.li.rail.pret: await get_tree().process_frame
+	for q in [[1922, 1, "Nice", "fete-carnaval"], [1975, 1, "Nice", "fete-carnaval2"], [1932, 4, "Monaco", "fete-prix"], [1968, 4, "Monaco", "fete-prix2"]]:
+		g_().mois = (q[0] - 1900) * 12 + q[1]
+		var o_: Dictionary = jeu.li.villes[_iv(q[2])]
+		jeu.li.fet.ranger()
+		jeu.voir(o_.x, o_.z, 240.0)
+		for k in 20: await get_tree().process_frame
+		print("FETE ", q[3], " ", jeu.li.fet.quoi, " ", jeu.li.fet.bouge.size(), " mobiles, ", jeu.li.fet.fixes.size(), " fixes, boucle ", jeu.li.fet.voie.get("cum", [0])[-1])
+		jeu.partie.retenue = false
+		jeu.cadre.fermer()
+		if jeu.li.fet.bouge.size():
+			jeu.li.fet.t = 60.0
+			var x_: Vector3 = jeu.li.rail.point_a(jeu.li.fet.voie, fposmod(jeu.li.fet.bouge[1][1] + 60.0 * jeu.li.fet.bouge[1][3], jeu.li.fet.voie.cum[-1]))
+			await vue(q[3], x_.x, x_.z, 60.0, 0.5)
+	jeu.li.fet.ranger()
+	g_().mois = 51 * 12
+	for k in ["negresco", "cath_nice", "casino_mc"]:
+		var m_: Array = jeu.li.lie.ou[k]
+		print("TAMPON ", k, " ", jeu.li.lie.arret(Vector3(m_[1] + 40.0, 0, m_[2])))
+	jeu.li.car.famille = "Lieux"
+	for k in 8: await get_tree().process_frame
+	jeu.cadre.fermer()
+	for q in [["carnet", "ui-lieux"], ["defis", "ui-defis"], ["legendes", "ui-legendes"]]:
+		if q[0] == "defis": jeu.li.nou.d().etoiles = {"lyon": 3, "repere": 2, "grasse": 1}
+		jeu.panneaux.ouvrir(q[0])
+		for k in 6: await get_tree().process_frame
+		await photo(q[1])
+		jeu.cadre.fermer()
+	jeu.li.car.famille = "Trains"
+	print("DEFIS note auto ", jeu.li.nou.note_auto(3000.0, 190.0, 0), jeu.li.nou.note_auto(3000.0, 260.0, 0), jeu.li.nou.note_auto(3000.0, 600.0, 9), " foule Nice aout ", jeu.li.nou.foule(jeu.li.nou._ville("Nice")))
+	# les scenes, avec un vrai doigt
+	jeu.scene.forcer = true
+	for i in 8:
+		jeu.partie.g.mois = (jeu.partie.CHAPITRES[i][0] - 1900) * 12
+		jeu.partie.g.erase("scenes")
+		var passe := [false]
+		print("SCENE ", i, " ", jeu.scene.ouvrir(i, func(): passe[0] = true))
+		await attendre()
+		for k in 25: await get_tree().process_frame
+		if i in [0, 2, 5, 6]: await photo("ui-scene-%d" % i)
+		for k in 6: if jeu.scene.visible: await _doigt(Vector2(300, 90))
+		print("SCENE ", i, " finie au doigt : ", passe[0])
+	jeu.scene.forcer = false
+	g_().mois = 0
+	jeu.voir(14000, 5200, 1500.0)
 	# un siecle d'histoire : chaque chapitre s'ouvre a sa date
 	var vus := []
-	for i in 12 * 91:
+	for i in 12 * 101:
 		jeu.partie._mois()
 		if jeu.partie.retenue:
 			vus.append([jeu.partie.date(), jeu.panneaux.actuel, g_().chapitre])
 			var c3: bool = jeu.panneaux.actuel == "chapitre" and g_().chapitre == 3
-			if g_().chapitre == 5: await photo("ui-chapitre6")
+			if g_().chapitre == 5 and jeu.panneaux.actuel == "chapitre":
+				for k in 5: await get_tree().process_frame
+				await photo("ui-chapitre6")
+			if jeu.panneaux.actuel == "siecle":
+				for k in 5: await get_tree().process_frame
+				await photo("ui-siecle")
+			if jeu.panneaux.actuel == "evenement":
+				var ev: Dictionary = jeu.li.chx.en_cours
+				if String(ev.id).begins_with("chap"):
+					for k in 5: await get_tree().process_frame
+					await photo("ui-" + ev.id)
+				var cx: int = String(ev.id).unicode_at(String(ev.id).length() - 1) % ev.c.size()
+				if not jeu.li.chx.repondre(ev, cx): jeu.li.chx.repondre(ev, ev.c.size() - 1)
 			jeu.cadre.fermer()
 			if c3:
 				jeu.panneaux.sncf()
@@ -623,6 +681,18 @@ func _vie() -> void:
 				await photo("ui-sncf")
 				jeu.cadre.fermer()
 				jeu.li.his.choisir("region")
+	print("CHAPITRES ", g_().get("cha"), " faits ", g_().objectifs)
+	print("PAGES ", g_().unes.filter(func(u): return u.k in ["Chapitre", "Chantier", "Affaires"]).map(func(u): return [u.t, u.x]))
+	jeu.li.car.numero = 0
+	for k in g_().unes.size(): if "page se tourne" in g_().unes[k].t: jeu.li.car.numero = k; break
+	jeu.panneaux.ouvrir("gazette")
+	for k in 5: await get_tree().process_frame
+	await photo("ui-page-chapitre")
+	jeu.cadre.fermer()
+	jeu.panneaux.ouvrir("histoire")
+	for k in 5: await get_tree().process_frame
+	await photo("ui-histoire-chapitre")
+	jeu.cadre.fermer()
 	print("SIECLE ", vus, " argent ", roundi(g_().argent), " sncf ", g_().get("sncf"), " rivales ", jeu.li.riv.d().liste.map(func(R): return R.nom))
 	for k in ["fin", "stats", "conc", "tro"]:
 		jeu.panneaux.onglet_co = k
@@ -706,9 +776,42 @@ func _transports() -> void:
 	jeu.panneaux.ouvrir("fiche_arret")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-arret")
+	# « Pourquoi ? » : chaque chiffre deplie, et recalcule
+	var PZ = preload("res://pieces.gd")
+	for k in ["Voyageurs en attente", "Lieux utiles"]:
+		PZ.deplie = {k: true}
+		jeu.panneaux.ouvrir("fiche_arret")
+		for i in 5: await get_tree().process_frame
+		await photo("ui-pourquoi-" + ("attente" if k.begins_with("V") else "trajets"))
+	jeu.panneaux.vue_l = "b"
+	for k in ["cette année", "d’attente"]:
+		PZ.deplie = {k: true}
+		jeu.panneaux.ouvrir("fiche_ligne")
+		for i in 5: await get_tree().process_frame
+		await photo("ui-pourquoi-" + ("gain" if k.begins_with("c") else "passage"))
+	PZ.deplie = {}
+	# la derniere page d'un vehicule, et la salete a trois ages
+	var vx: Dictionary = g.vehicules[0]
+	print("VEHICULE ", vx.nom, " voyageurs ", vx.get("vo", 0), " km ", vx.get("km", 0.0), " record ", vx.get("me", []), " sale ", vx.get("sale", 0.0))
+	var gx: Dictionary = vx.duplicate(true)
+	if int(gx.get("vo", 0)) < 1: gx.vo = 412; gx.km = 386.0; gx.me = [14.0, 2, "Paris · Notre-Dame"]
+	jeu.li.adieu(gx)
+	jeu.panneaux._au_revoir("fiche_ligne")
+	await get_tree().create_timer(1.5).timeout
+	for i in 5: await get_tree().process_frame
+	await photo("ui-adieu")
+	# les modeles refaits : chaque bus et chaque train, dans le jeu, de pres
+	await _neufs()
+	for l_ in g.lignes: print("COMPTES ligne ", l_.nom, " gain ", roundf(l_.gain), " postes ", l_.get("cpt", {}))
+	for a_ in g.arrets.slice(0, 4):
+		var tr_: Array = jeu.li.mob[int(a_.id)].get("traj", [])
+		print("TRAJETS ", a_.nom, " : ", tr_.slice(0, 4).map(func(t): return "%s %.1f min (a pied %.1f)" % [jeu.li.arret(t[1]).nom, t[2], t[5]]))
 	jeu.cadre.fermer()
 	# les bus de pres, sur leur rue
-	for q in [["bus-1", 45.0, 0.0], ["bus-2", 120.0, 0.6], ["bus-3", 900.0, 0.0]]:
+	var vi_: float = jeu.partie.vitesse
+	jeu.partie.vitesse = 0
+	for q in [["bus-1", 45.0, 0.0], ["bus-sale", 30.0, 0.3], ["bus-2", 120.0, 0.6], ["bus-3", 900.0, 0.0]]:
+		g.vehicules[0].sale = 1.0 if q[0] == "bus-sale" else 0.0
 		for i in 600:
 			jeu.li._avancer(g.vehicules[0], 0.05)
 			if i > 150 and jeu.li.vif[g.vehicules[0].id].etat == "route": break
@@ -720,6 +823,7 @@ func _transports() -> void:
 		jeu.lacet = q[2]
 		await attendre()
 		await photo(q[0])
+	jeu.partie.vitesse = vi_
 	jeu.panneaux.ouvrir("lignes")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-lignes2")
@@ -872,13 +976,33 @@ func _poste() -> void:
 	while not jeu.li.rail.pret: await get_tree().process_frame
 	var li: Node3D = jeu.li
 	var po: Control = jeu.poste
-	for q in [["vapeur", 0, ["Nice", "Cannes"]], ["moderne", 85, ["Lyon", "Vienne"]], ["omnibus", 0, ["Nice", "Nice"]], ["bus", 72, ["Lyon", "Lyon"]]]:
+	for q in [["tgv", 85, ["Paris", "Lyon"]], ["vapeur", 0, ["Nice", "Cannes"]], ["moderne", 85, ["Lyon", "Vienne"]], ["omnibus", 0, ["Nice", "Nice"]], ["bus", 72, ["Lyon", "Lyon"]]]:
 		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
 		g_().argent = 5e7; g_().niveau = 20
 		g_().mois = int(q[1]) * 12
 		li.reprendre()
 		var l: Dictionary
-		if q[0] in ["vapeur", "moderne"]:
+		if q[0] == "tgv":
+			# comme au doigt : l'outil, les deux villes, le devis, la construction
+			jeu.outils.mode = "tgv"
+			jeu.outils.prendre("link")
+			for i in 5: await get_tree().process_frame
+			await photo("ui-tgv-choix")
+			jeu.outils.ex_a = _iv(q[2][0])
+			jeu.outils.planifier(_iv(q[2][0]), _iv(q[2][1]))
+			for i in 900:
+				if jeu.outils.plan.size(): break
+				await get_tree().process_frame
+			for i in 8: await get_tree().process_frame
+			await photo("ui-tgv")
+			var p: Dictionary = jeu.outils.plan
+			print("TGV ", p.get("ok"), " ", p.get("pourquoi", ""), " ", p.get("items", []))
+			if not p.get("ok", false): jeu.cadre.fermer(); continue
+			l = li.rail.construire_express(p)
+			jeu.outils.mode = "bus"
+			jeu.outils.prendre("")
+			jeu.cadre.fermer()
+		elif q[0] in ["vapeur", "moderne"]:
 			var p: Dictionary = li.rail.plan_express(_iv(q[2][0]), _iv(q[2][1]))
 			if not p.ok: print("POSTE pas de train ", q, p.pourquoi); continue
 			l = li.rail.construire_express(p)
@@ -1100,6 +1224,13 @@ func _reseau() -> void:
 		else: rk.append("%s-%s : %s" % [jeu.li.villes[i].nom, jeu.li.villes[bv].nom, p.pourquoi])
 	ray.sort()
 	print("RAIL %d liaisons sur %d ; %.0f km, ponts %.1f %%, tunnels %.1f %% ; rayons %s ; %d ms en moyenne, pire %d ; refus %s" % [bon, V.size(), lon / 1000.0, 100.0 * po / maxf(1, lon), 100.0 * tu / maxf(1, lon), ray.slice(0, 12), tt / maxi(1, V.size()), pt, rk.slice(0, 25)])
+	# les lignes a grande vitesse : les grandes villes deux a deux
+	jeu.partie.g.mois = 1200 - 144
+	for q in [["Paris", "Lyon"], ["Lyon", "Valence"], ["Valence", "Marseille"], ["Paris", "Le Mans"], ["Paris", "Reims"], ["Marseille", "Nice"], ["Paris", "Tours"], ["Lyon", "Marseille"]]:
+		var t_ := Time.get_ticks_msec()
+		var p: Dictionary = jeu.li.rail.plan_express(_iv(q[0]), _iv(q[1]), true)
+		print("LGV ", q, " ", p.has("voie"), " ", p.get("pourquoi", ""), " rayon ", int(p.voie.rayon) if p.has("voie") else 0, " long ", int(p.voie.long) if p.has("voie") else 0, " prix ", int(p.get("prix", 0)), " ", Time.get_ticks_msec() - t_, " ms")
+	jeu.partie.g.mois = 0
 	# trois trains sur une voie simple : personne ne reste bloque
 	for q in [["Paris", "Versailles"], ["Nice", "Cannes"]]:
 		jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": 1})
@@ -1153,6 +1284,10 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if DisplayServer.get_name() == "headless":
+		if suite == "joueurs":
+			await _joueurs()
+			get_tree().quit()
+			return
 		if est("lignes"): await _reseau()
 		if est("robot"): await _controles()
 		get_tree().quit()
@@ -1165,6 +1300,7 @@ func _ready() -> void:
 	await vue("02-region-nice", 24050, 17800, 5200)
 	await vue("03-paris", 14000, 5200, 1500)
 	await vue("04-nice", 24050, 18620, 900)
+	await vue("04b-aeroport", 23481, 19200, 700)
 	await vue("05-nice-pres", 24050, 18620, 230, 0.6)
 	await vue("06-nice-rue", 24050, 18620, 95, 0.6)
 	await vue("07-montagne", 25500, 14000, 2600, 0.4)
@@ -1186,6 +1322,33 @@ func _ready() -> void:
 	for i in 40: await get_tree().physics_frame
 	await attendre()
 	await photo("08-auto")
+	await _poids()
+	jeu.partie.poser_reglage("main", "g")
+	for i in 60: await get_tree().process_frame
+	await photo("08-gaucher")
+	jeu.partie.poser_reglage("cmd", 1.2)
+	jeu.partie.poser_reglage("voile", 0.5)
+	for i in 60: await get_tree().process_frame
+	await photo("08-grandes")
+	jeu.partie.poser_reglage("cmd", 1.0)
+	jeu.partie.poser_reglage("voile", 1.0)
+	var p0: Transform3D = jeu.auto.global_transform
+	for i in 6:
+		jeu.auto.relancer(p0.basis.z * 44.0)
+		await get_tree().physics_frame
+		await get_tree().process_frame
+	await photo("08-vitesse")
+	jeu.auto.relancer(Vector3.ZERO)
+	# trois heures de la journee : la rue vide, puis pleine
+	for q in [["nuit", 3.0 / 24.0], ["midi", 0.5], ["pointe", 8.0 / 24.0]]:
+		jeu.temps.heure = q[1]
+		print("CIRCULATION a ", q[0], " : ", jeu.trafic.densite(), " autos au plus")
+	jeu.temps.heure = 0.42
+	jeu.auto.global_transform = p0
+	jeu.auto.relancer(Vector3.ZERO)
+	for i in 20: await get_tree().physics_frame
+	jeu.partie.poser_reglage("main", "d")
+	for i in 12: await get_tree().process_frame
 	# meme taille que l'ecran du Xiaomi 15 : on mesure vraiment ce que le joueur verra
 	DisplayServer.window_set_size(Vector2i(2576, 1158))
 	for t in 3:
@@ -1540,6 +1703,109 @@ func _robot() -> void:
 	print("PAUSES pour laisser charger le sol : %d" % jeu.pauses)
 	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 7), tot, bl, rate, so, ret, sec])
 
+## ce que pese chaque famille d'objets dans l'image : on la cache, on mesure la difference
+func _prim() -> int:
+	jeu.set_process(false)
+	for i in 3: await get_tree().process_frame
+	return int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+func _poids() -> void:
+	var mo = jeu.monde
+	var tout: int = await _prim()
+	var F := {"maisons de pres": [], "batiments": [], "sol": [], "arbres": [], "monuments": []}
+	for c in mo.detail: F["maisons de pres"].append_array(mo.detail[c])
+	for k in mo.vis:
+		var d: Dictionary = mo.vis[k]
+		if not d.vu: continue
+		F.batiments.append_array(d.grp.values())
+		F.sol.append(d.inst[0])
+		F.arbres.append_array(d.inst.slice(1 + d.grp.size()))
+	for m in mo.monu_vus: if m.i.is_valid(): F.monuments.append(m.i)
+	for n in [0, 1, 2, 4, 5]:
+		var L := []
+		for q in mo.deco_pret:
+			if q % 8 != n or not mo.deco_pret[q] is Array or not mo.deco_la.has(q): continue
+			if n == 2: for e in mo.deco_pret[q][0]: L.append(e[0])
+			elif mo.deco_pret[q][0].is_valid(): L.append(mo.deco_pret[q][0])
+		F["decor %d" % n] = L
+	print("POIDS tout : ", tout)
+	for f in F:
+		for i in F[f]: RenderingServer.instance_set_visible(i, false)
+		print("POIDS ", f, " : ", tout - await _prim(), " (", F[f].size(), " objets)")
+		for i in F[f]: RenderingServer.instance_set_visible(i, true)
+	jeu.soleil.shadow_enabled = false
+	print("POIDS ombres : ", tout - await _prim())
+	jeu.soleil.shadow_enabled = true
+	jeu.set_process(true)
+	for i in 3: await get_tree().process_frame
+
+## trois joueurs automatiques jouent chacun un siecle : prudent, moyen, expert
+func _joueurs() -> void:
+	var jo := 1; var di := 1; var ans := 100
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--joueur="): jo = int(a.substr(9))
+		if a.begins_with("--diff="): di = int(a.substr(7))
+	print("ATTENTE debut")
+	var ta := 0
+	while jeu.li.ind.L.is_empty() or not jeu.li.re.pret or not jeu.li.rail.pret:
+		ta += 1
+		if ta % 200 == 0: print("ATTENTE ", ta, " ", jeu.li.ind.L.size(), " ", jeu.li.re.pret, " ", jeu.li.rail.pret)
+		await get_tree().process_frame
+	print("ATTENTE prets")
+	jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": di})
+	print("ATTENTE nouvelle")
+	jeu.li.reprendre()
+	jeu.partie.regl["autosave"] = false
+	var g: Dictionary = jeu.partie.g
+	var li = jeu.li
+	var fait := {}; var refus := {}
+	var t0 := Time.get_ticks_msec()
+	var N: String = ["prudent", "moyen", "expert"][jo]
+	print("JOUEUR ", N, " difficulte ", di, " depart ", roundi(g.argent))
+	# les villes, de la plus grande a la plus petite
+	var V := range(li.villes.size())
+	V.sort_custom(func(a, b): return li.pop[a] > li.pop[b])
+	for m in ans * 12:
+		if m % 6 == 0:
+			var neuves := 0
+			var cap: int = [1 if g.lignes.size() < 4 else 0, 1, 2][jo]
+			if jo == 1 and m % 12: cap = 0
+			var essais_ := 0
+			for k in V:
+				if neuves >= cap or essais_ >= 6: break
+				if fait.has(k) or int(refus.get(k, -99)) > m - 60: continue
+				essais_ += 1
+				var p: Dictionary = li.plan_express(k, k)
+				if not p.has("cout"): refus[k] = m; continue
+				if p.cout > g.argent * [0.6, 0.55, 0.7][jo]: continue
+				var pr: Dictionary = li.ges.prevoir(p, 1)
+				if pr.net <= 0.0 or p.cout / pr.net > [9.0, 7.0, 5.0][jo]: refus[k] = m; continue
+				var l: Dictionary = li.construire_express(p)
+				if l.is_empty(): refus[k] = m; continue
+				fait[k] = true; neuves += 1
+				if jo > 0 and jeu.partie.a(16): l.chef = true
+			# un joueur attentif ajoute un vehicule la ou l'on attend, et renouvelle les vieux
+			if jo > 0:
+				for l in g.lignes:
+					var att := 0.0
+					for i in l.arrets: att += li.arret(i).pax
+					var vs: Array = li.vehicules_de(l.id)
+					if l.get("mode", "route") == "route" and vs.size() < 6 and att > 30.0 * vs.size() and l.gain >= 0.0:
+						var mb: String = li.meilleur_bus(false)
+						if li.fiches[mb].p < g.argent * 0.35: li.acheter(l, mb)
+					for v in vs: if li.vie.age(v) >= li.vie.duree(v) and li.vie.prix_neuf(v) < g.argent * 0.5: li.vie.renouveler(v)
+				if g.emprunt > 0.0 and g.argent > g.emprunt * 2.0: g.argent -= g.emprunt; g.emprunt = 0.0
+			await get_tree().process_frame
+		_couler(1)
+		jeu.partie._mois()
+		if jeu.partie.retenue: jeu.cadre.fermer(); jeu.partie.retenue = false
+		if m < 6: print("ATTENTE mois ", m, " ", Time.get_ticks_msec() - t0, " ms")
+		if m % 60 == 59 or m == 95:
+			var plus := 0.0; var moins := 0.0
+			for k in g.an_avant.plus: plus += g.an_avant.plus[k]
+			for k in g.an_avant.moins: moins += g.an_avant.moins[k]
+			print("JOUEUR %s d%d %s : argent %d, emprunt %d, lignes %d, vehicules %d, voyageurs %d, niveau %d, an passe + %d - %d %s, %d s" % [N, di, jeu.partie.date(), g.argent, g.emprunt, g.lignes.size(), g.vehicules.size(), g.voyageurs, g.niveau, plus, moins, g.an_avant.plus, (Time.get_ticks_msec() - t0) / 1000])
+	print("FIN JOUEUR ", N)
+
 ## un vrai doigt : on touche l'ecran, on n'appelle jamais la page directement
 func _doigt(p: Vector2) -> void:
 	var q: Vector2 = get_viewport().get_screen_transform() * p
@@ -1616,3 +1882,42 @@ func _doigts() -> void:
 	print("DOIGT ", ok, " bons, rates ", ko)
 	jeu.accueillir()
 	for i in 5: await get_tree().process_frame
+
+func _neufs() -> void:
+	var n := 0
+	for k in jeu.li.sim.formes: if jeu.li.sim.formes[k][0].size() > 11: n += 1
+	print("NEUFS ", n, " modeles ; triangles de pres au plus ", jeu.li.sim.formes.values().filter(func(e): return e[0].size() > 11).map(func(e): return int(e[0][4]) / 3).max())
+	jeu.cadre.fermer()
+	# un grand pre plat, loin des villes et des routes
+	var c := Vector3(13000, 0, 6500)
+	var gq := RandomNumberGenerator.new()
+	gq.seed = 5
+	for e in 4000:
+		var x_ := gq.randf_range(9000, 17000); var z_ := gq.randf_range(5000, 11000)
+		if jeu.li.ville_en(x_, z_, 700.0) >= 0 or jeu.li.re.accrocher(x_, z_ + 40.0, 130.0).size(): continue
+		var bas := 1e9; var haut := -1e9
+		for a in 9:
+			var h_: float = jeu.hauteur(x_ + (a % 3 - 1) * 30.0, z_ + (a / 3) * 45.0)
+			bas = minf(bas, h_); haut = maxf(haut, h_)
+		if bas > 2.0 and haut - bas < 1.6: c = Vector3(x_, bas, z_); break
+	print("NEUFS pre ", c)
+	var L := ["b_dedion", "b_kx", "b_tn4", "b_c23", "b_chausson", "b_s45", "b_pcm", "b_o305g", "b_fr1", "b_citaro"]
+	var T := ["v_pacific", "v_r141", "v_bugatti", "v_x3800", "v_cc7107", "v_bb9200", "v_cc6500", "v_rtg", "v_tgv", "v_tgvdx"]
+	var ins := []
+	for r in 2:
+		for i in 10:
+			var id: String = [L, T][r][i]
+			var x := RenderingServer.instance_create2(jeu.li._forme(id, 0), jeu.get_world_3d().scenario)
+			RenderingServer.instance_geometry_set_material_override(x, jeu.monde.mat_modele.get_rid())
+			var k := Color("#2f8a4a")
+			RenderingServer.instance_geometry_set_shader_parameter(x, "teinte", Vector4(k.r, k.g, k.b, 1))
+			RenderingServer.instance_geometry_set_shader_parameter(x, "fuseau", Vector4(0, 0, 1, 1))
+			var p := c + Vector3((i % 5) * 9.0 - 18.0, 0, r * 52.0 + (i / 5) * 26.0)
+			p.y = jeu.hauteur(p.x, p.z) + 0.6
+			RenderingServer.instance_set_transform(x, Transform3D(Basis(Vector3.UP, -PI / 2.0 + 0.5), p))
+			ins.append(x)
+	jeu.ui.visible = false
+	await vue("neufs-bus", c.x, c.z + 13.0, 52.0, 0.0)
+	await vue("neufs-trains", c.x, c.z + 65.0, 66.0, 0.0)
+	jeu.ui.visible = true
+	for x in ins: RenderingServer.free_rid(x)

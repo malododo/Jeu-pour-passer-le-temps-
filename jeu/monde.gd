@@ -26,7 +26,7 @@ var monu_vus := []
 var monu_corps := []
 var modeles := {}
 var deco := {}            # tuile -> [tres pres, plus loin] : [debut, taille, taille reelle, points, indices, bas, haut]
-var deco_vu := {}
+var deco_la := {}
 var deco_pret := {}
 var deco_file := []
 var deco_n := 0
@@ -66,6 +66,10 @@ func _ready() -> void:
 	var iv := FileAccess.get_file_as_bytes("res://donnees/villes.bin")
 	for k in range(0, iv.size(), 32):
 		tuiles[cle(0, iv.decode_s32(k), iv.decode_s32(k + 4))] = [iv.decode_float(k + 8), iv.decode_float(k + 12), iv.decode_u32(k + 16), iv.decode_u32(k + 20), iv.decode_u32(k + 24), "villes-%d.mp4" % iv.decode_s32(k + 28)]
+	# les morceaux refaits depuis : un petit fichier qui passe devant les gros (atelier/retouches.py)
+	var ir := FileAccess.get_file_as_bytes("res://donnees/retouches.bin")
+	for k in range(0, ir.size(), 32):
+		tuiles[cle(ir.decode_s32(k), ir.decode_s32(k + 4), ir.decode_s32(k + 8))] = [ir.decode_float(k + 12), ir.decode_float(k + 16), ir.decode_u32(k + 20), ir.decode_u32(k + 24), ir.decode_u32(k + 28), "retouches.mp4"]
 	RenderingServer.global_shader_parameter_add("papier", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	RenderingServer.global_shader_parameter_add("nuit", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
@@ -93,6 +97,12 @@ func _ready() -> void:
 		var nf := fg.decode_s32(pf + 12)
 		figes[cle(0, fg.decode_s32(pf), fg.decode_s32(pf + 4)) * 2 + fg.decode_s32(pf + 8)] = fg.slice(pf + 16, pf + 20 + nf * 8).to_int32_array()
 		pf += 20 + nf * 8
+	fg = FileAccess.get_file_as_bytes("res://donnees/autos_objets.bin")
+	pf = 0
+	while pf < fg.size():
+		var nf := fg.decode_s32(pf + 12)
+		autos_obj[cle(0, fg.decode_s32(pf), fg.decode_s32(pf + 4))] = fg.slice(pf + 8, pf + 16 + nf * 8).to_int32_array()
+		pf += 16 + nf * 8
 	var m := FileAccess.get_file_as_bytes("res://donnees/monuments.bin").to_float32_array()
 	for k in range(0, m.size(), 17):
 		var t := Transform3D(Vector3(m[k + 1], m[k + 2], m[k + 3]), Vector3(m[k + 5], m[k + 6], m[k + 7]), Vector3(m[k + 9], m[k + 10], m[k + 11]), Vector3(m[k + 13], m[k + 14], m[k + 15]))
@@ -646,6 +656,16 @@ func _lire_deco(k: int, n: int) -> void:
 	var te := _pres_terrain(k)
 	var tx := ((k / 1000) % 1000) * 256.0; var tz := (k % 1000) * 256.0
 	if n >= 4:
+		# autos et bus du decor faits de petits objets : pas avant 1955 (liste calculee par atelier/autos_objets.py)
+		var ao = autos_obj.get(k) if avant55 else null
+		if ao != null and ao[0] == b.size() / 20:
+			var o := PackedByteArray()
+			var der := 0
+			for q in range(2, ao.size(), 2):
+				o.append_array(b.slice(der * 20, ao[q] * 20))
+				der = ao[q] + ao[q + 1]
+			o.append_array(b.slice(der * 20))
+			b = o
 		if te.size():
 			var o := PackedByteArray()
 			for p in range(0, b.size(), 20): if not _dedans(te, b.decode_float(p + 4) + tx, b.decode_float(p + 12) + tz): o.append_array(b.slice(p, p + 20))
@@ -716,6 +736,8 @@ func _lire_deco(k: int, n: int) -> void:
 	verrou.unlock()
 
 ## le decor d'origine montrait deja les usines et les fermes : rien d'autre ne reste sur leur terrain, sinon on voit double
+var autos_obj := {}       # tuile -> [objets en tout, plages, premier, nombre, ...]
+var avant55 := false
 var figes := {}           # tuile et finesse -> [premier triangle, nombre, ...]
 var terrains := []          # [x, z, cos, sin] de chaque industrie
 func liberer_terrains(L: Array) -> void:
@@ -793,6 +815,15 @@ func _objet(i: int) -> Array:
 		var n := objets_ix.decode_u32(p + 12 + d * 4)
 		r.append([b.slice(o, o + n * 12).to_vector3_array(), b.slice(o + n * 12, o + n * 24).to_vector3_array(), b.slice(o + n * 24, o + n * 40).to_color_array()] if n else [])
 		o += n * 40
+	# lettres et dessins d'enseigne : poses a plat, ils entraient dans le panneau et une lettre sur dix disparaissait
+	for q in r:
+		if q.is_empty() or q[0].size() > 90: continue
+		var bo := AABB(q[0][0], Vector3.ZERO)
+		for x in q[0]: bo = bo.expand(x)
+		if minf(bo.size.x, bo.size.z) > 0.02 or bo.size.length() > 1.5 or absf(q[1][0].y) > 0.5: continue
+		var pt: PackedVector3Array = q[0]
+		for i_ in pt.size(): pt[i_] += q[1][i_] * 0.035
+		q[0] = pt
 	verrou_o.lock()
 	if objets_f.size() > 12000: objets_f.clear()
 	objets_f[i] = r
@@ -845,7 +876,7 @@ func _poser_deco(r: Array) -> void:
 	var L := []
 	for g in range(1, r[2].size()):
 		var e: Array = r[2][g]
-		if e[0] in parkings and get_parent().partie.en_jeu and get_parent().partie.an() < 1955: continue
+		if e[0] in parkings and avant55: continue
 		var mm := RenderingServer.multimesh_create()
 		RenderingServer.multimesh_allocate_data(mm, e[1], RenderingServer.MULTIMESH_TRANSFORM_3D, false, true)
 		var pr := _garee(e[0], 0) if GAREES.has(e[0]) else _forme(e[0], 0)
@@ -857,6 +888,8 @@ func _poser_deco(r: Array) -> void:
 	deco_pret[q] = [L, -1]
 
 func _oter_deco(q: int) -> void:
+	deco_la.erase(q)
+	monte.erase(q)
 	var a = deco_pret[q]
 	if q % 8 == 2:
 		for e in a[0]:
@@ -867,7 +900,25 @@ func _oter_deco(q: int) -> void:
 		RenderingServer.free_rid(a[1])
 	deco_pret.erase(q)
 
+var monte := {}
+func _hausser(q: int, t: float) -> void:
+	var k: int = q / 8
+	var o := Transform3D(Basis(), Vector3(((k / 1000) % 1000) * 256.0, -11.0 * pow(1.0 - t, 3.0), (k % 1000) * 256.0))
+	var a: Array = deco_pret[q]
+	if q % 8 == 2: for e in a[0]: RenderingServer.instance_set_transform(e[0], o)
+	else: RenderingServer.instance_set_transform(a[0], o)
+func monter(dt: float) -> void:
+	for q in monte.keys():
+		monte[q] = minf(1.0, monte[q] + dt * 1.8)
+		_hausser(q, monte[q])
+		if monte[q] >= 1.0: monte.erase(q)
+
 func decor(cam: Vector3) -> void:
+	var pp: Node = get_parent().partie
+	var av55: bool = pp != null and pp.en_jeu and pp.an() < 1955
+	if av55 != avant55:
+		avant55 = av55
+		for q in deco_pret.keys(): if q % 8 in [2, 4, 5] and deco_pret[q] is Array: _oter_deco(q)
 	verrou.lock()
 	var r = deco_file.pop_front() if deco_file.size() else null
 	verrou.unlock()
@@ -905,6 +956,13 @@ func _voir_deco(q: int, veut: bool, pres_ok: bool, d: float) -> void:
 	var a: Array = deco_pret[q]
 	var n := q % 8
 	if n != 2 and not a[0].is_valid(): return
+	# rien n'apparait d'un coup : le decor lointain sort doucement du sol
+	if veut and not deco_la.has(q):
+		deco_la[q] = true
+		if d > 60.0 and n in [1, 2, 4]: monte[q] = 0.0; _hausser(q, 0.0)
+	elif not veut and deco_la.has(q):
+		deco_la.erase(q)
+		if monte.has(q): monte.erase(q); _hausser(q, 1.0)
 	if n == 2:
 		var et := (2 if pres_ok else 1 if d < ombre_deco else 0) if veut else -1
 		if a[1] == et: return

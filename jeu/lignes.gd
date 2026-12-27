@@ -17,6 +17,7 @@ var ind: Node3D
 var vie: Node
 var riv: Node3D
 var his: Node
+var cha: Node
 var dep: Node3D
 var rou: Node3D
 var vol: Node3D
@@ -27,6 +28,9 @@ var chx: Node
 var pub: Node3D
 var pro: Node
 var mai: Node
+var lie: Node
+var nou: Node
+var fet: Node3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -50,6 +54,13 @@ var ver := 0
 var hasard := RandomNumberGenerator.new()
 
 func _ready() -> void:
+	tache_mm.transform_format = MultiMesh.TRANSFORM_3D
+	tache_mm.mesh = preload("res://trafic.gd").tache(3.0, 5.2)
+	var tm := MultiMeshInstance3D.new()
+	tm.multimesh = tache_mm
+	tm.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
+	tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(tm)
 	sim = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/sim.json"))
 	for v in sim.rveh: fiches[v.id] = v
 	for v in sim.veh: fiches[v.id] = v
@@ -101,6 +112,12 @@ func _ready() -> void:
 	his.li = self
 	his.pa = pa
 	add_child(his)
+	cha = Node.new()
+	cha.set_script(load("res://chapitres.gd"))
+	cha.jeu = jeu
+	cha.li = self
+	cha.pa = pa
+	add_child(cha)
 	dep = Node3D.new()
 	dep.set_script(load("res://depots.gd"))
 	rou = Node3D.new()
@@ -127,7 +144,13 @@ func _ready() -> void:
 	pro.set_script(load("res://progres.gd"))
 	mai = Node.new()
 	mai.set_script(load("res://maires.gd"))
-	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai]:
+	lie = Node.new()
+	lie.set_script(load("res://lieux.gd"))
+	nou = Node.new()
+	nou.set_script(load("res://nouveautes.gd"))
+	fet = Node3D.new()
+	fet.set_script(load("res://fetes.gd"))
+	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai, lie, nou, fet]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -440,10 +463,33 @@ func vendre(v: Dictionary) -> void:
 		rail.liberer(v)
 	else: pa.g.argent += f.p * maxf(0.15, 0.5 - (pa.an() - v.an) * 0.03)
 	_oter_vif(v.id)
+	adieu(v)
 	pa.g.vehicules.erase(v)
 	mob_cle = ""
 	ver += 1
 	pa.change.emit()
+
+## l'adieu d'un vehicule : ses kilometres, ses voyageurs, son plus beau trajet
+func adieu(v: Dictionary) -> Dictionary:
+	if int(v.get("vo", 0)) < 1: return {}
+	var e := {"nom": v.nom, "v": v.v, "cons": v.has("cons"), "an": int(v.an), "fin": pa.an(), "km": v.get("km", 0.0), "vo": int(v.vo), "me": v.get("me", []), "couleur": v.couleur}
+	if not pa.g.has("adieux"): pa.g.adieux = []
+	pa.g.adieux.push_front(e)
+	pa.g.adieux = pa.g.adieux.slice(0, 24)
+	for k in ["vo", "km", "me"]: v.erase(k)
+	pa.notifier("Adieu %s : %s voyageurs et %s km" % [e.nom, P.nb(e.vo), P.nb(e.km)], "")
+	return e
+## le vehicule se salit en roulant ; un depot de sa ville le rend propre
+func _salir() -> void:
+	var boue := 0.035 if pa.g.get("meteo", "") in ["pluie", "orage", "neige"] else 0.018
+	for v in pa.g.vehicules:
+		var max_ := clampf(0.35 + vie.age(v) * 0.045, 0.35, 1.0)
+		v.sale = minf(max_, v.get("sale", 0.0) + boue) if dep.part(ligne(v.ligne)) >= 1.0 else maxf(vie.age(v) * 0.012, v.get("sale", 0.0) - 0.3)
+func _crasse(v: Dictionary, w: Dictionary, L: Array) -> void:
+	var s: float = snappedf(v.get("sale", 0.0), 0.02)
+	if w.get("cr", -1.0) == s and w.get("crn", -1) == L[0].get_id(): return
+	w.cr = s; w.crn = L[0].get_id()
+	for i in L: RenderingServer.instance_geometry_set_shader_parameter(i, "crasse", s)
 
 func supprimer_ligne(l: Dictionary) -> void:
 	for v in vehicules_de(l.id): vendre(v)
@@ -479,8 +525,13 @@ func supprimer_arret(a: Dictionary) -> void:
 func meilleur_bus(tram := false) -> String:
 	tram = tram and pa.a(5)
 	var r := ""
-	for v in sim.rveh:
-		if v.y <= pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg") and (not v.has("fin") or pa.an() <= v.fin) and (tram or not String(v.id).begins_with("tram")) and v.mod != "tram11": r = v.id
+	# le dernier bus de ville ; les cars, les petits bus et les articules se choisissent a la main
+	for tour in 2:
+		for v in sim.rveh:
+			var n: String = v.n
+			if tour == 0 and not tram and (n.begins_with("Car ") or n.begins_with("Petit") or n.begins_with("Minibus") or n.contains("articulé") or n.contains("étages") or n.contains("bi-") or n.begins_with("Navette")): continue
+			if v.y <= pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg") and (not v.has("fin") or pa.an() <= v.fin) and (tram or not String(v.id).begins_with("tram")) and v.mod != "tram11": r = v.id
+		if r != "": return r
 	return r
 
 ## --- chemins et traces ---
@@ -579,11 +630,13 @@ var reste_a := 0.0
 var allure_r := 1.0
 var allure_m := 1.0
 var allure_f := 1.0
+var bouchon := 1.0         # les rues sont pleines le matin et le soir
 func _process(dt: float) -> void:
 	if not pa.en_jeu: return
 	allure_m = vie.allure(false)
 	allure_r = allure_m * pro.allure()
 	allure_f = vie.allure(true)
+	bouchon = 0.78 if ges.pointe() and pa.reglage("jour", true) else 1.0
 	if pa.vitesse > 0 and not pa.retenue:
 		var t: float = dt * pa.vitesse
 		reste_a += t / pa.DUREE_MOIS
@@ -661,6 +714,9 @@ func _avancer(v: Dictionary, dt: float) -> void:
 		var vb := minf(va, maxf(0.0, w.gene * 0.8))
 		if vb < va - 0.3: w.rt = w.get("rt", 0.0) + dt * (1.0 - vb / maxf(1.0, va))
 		va = vb
+	if bouchon < 1.0 and not fiches[v.v].get("m", "") in ["metro", "eau"] and va > 3.0:
+		va *= bouchon
+		w.rt = w.get("rt", 0.0) + dt * (1.0 - bouchon)
 	if allure_m < 0.99: w.rm = w.get("rm", 0.0) + dt * (1.0 - allure_m)
 	w.sp = minf(va, w.sp + 1.1 * dt) if w.sp < va else maxf(va, w.sp - 4.0 * dt)
 	w.F += w.sp * dt
@@ -676,6 +732,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 	w.sp = 0.0
 	if B.is_empty() or l.is_empty(): return
 	pro.retard(l, "n", 1.0)
+	if w.has("cum") and w.cum.size(): v.km = v.get("km", 0.0) + w.cum[w.cum.size() - 1] / 1000.0
 	if w.get("rt", 0.0) > 0.0: pro.retard(l, "trafic", w.rt); w.rt = 0.0
 	if w.get("rm", 0.0) > 0.0: pro.retard(l, "meteo", w.rm); w.rm = 0.0
 	if au_sol(B) and B.pax > places(B) * 0.8: pro.retard(l, "foule", 5.0)
@@ -688,12 +745,15 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		var d: Dictionary = sim.diff[int(pa.g.diff)]
 		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * (0.92 if l.get("abo", false) else 1.0) * _bonus(B) * vie.recette(B, v.has("cons")) * chx.part(l) * (1.1 if int(l.get("ponct", -1)) >= int(pa.g.mois) else 1.0) * ges.service() * (0.6 if ges.greve() else 1.0))
 		pa.g.voyageurs = int(pa.g.voyageurs) + int(v.q)
+		v.vo = int(v.get("vo", 0)) + int(v.q)
+		if v.q > v.get("me", [0.0, 0])[0]: v.me = [v.q, int(pa.g.mois), B.nom]
 		# un voyageur traine a moins de 8 km/h n'est pas content
 		pa.exper(v.q * 0.1 * clampf(kmh / 16.0, 0.0, 1.0), "Voyageurs satisfaits")
 		if A.size(): vie.transporte(A, v.q)
 		flu.transporte(A, B, v.q)
 		v.gain += gain
 		l.gain += gain
+		compter(l, "pax", gain)
 		pa.gagner(gain, "pax")
 		bulles.append([Vector3(B.x, B.y + 9.0, B.z), "+ " + P.eur(gain), 0.0])
 		v.mvt = v.q
@@ -753,6 +813,7 @@ func _livrer_fret(v: Dictionary, B: Dictionary, l: Dictionary) -> void:
 	tot = roundf(tot)
 	v.gain += tot
 	l.gain += tot
+	compter(l, "fret", tot)
 	pa.gagner(tot, "fret")
 	bulles.append([Vector3(B.x, B.y + 13.0, B.z), "+ " + P.eur(tot), 0.0])
 
@@ -795,6 +856,9 @@ func rythme(l: Dictionary) -> Dictionary:
 	var cyc := len / sp / 60.0 + n * 0.6 * (1.0 if l.boucle else 2.0)
 	return {"len": len, "att": cyc / vs.size() if vs.size() else 999.0, "n": vs.size(), "aller": len / (1.0 if l.boucle else 2.0) / sp / 60.0}
 
+func compter(l: Dictionary, k: String, v: float) -> void:
+	if not l.has("cpt"): l.cpt = {}
+	l.cpt[k] = l.cpt.get(k, 0.0) + v
 func _marche(d: float, r0: float, r1: float) -> float: return 1.0 if d <= r0 else 0.0 if d >= r1 else 1.0 - (d - r0) / (r1 - r0)
 
 func habitants() -> void:
@@ -802,6 +866,7 @@ func habitants() -> void:
 	if cle == mob_cle: return
 	mob_cle = cle
 	mob.clear()
+	changes.clear()
 	var parts := {}
 	var tot := {}
 	for a in tous():
@@ -846,25 +911,67 @@ func habitants() -> void:
 	for a in tous():
 		var m: Dictionary = mob[int(a.id)]
 		var manque := 1.0
+		# le trajet le plus court en temps, attente comprise : [minutes, ligne, deuxieme ligne]
 		var vus := {}
 		for l in pa.g.lignes:
 			if not a.id in l.arrets: continue
-			manque *= 1.0 - maxf(0.15, minf(1.0, 1.3 - ry[l.id].att / 40.0))
-			for i in l.arrets: vus[int(i)] = 1.0
+			var R: Dictionary = ry[l.id]
+			manque *= 1.0 - maxf(0.15, minf(1.0, 1.3 - R.att / 40.0))
+			for i in l.arrets: _mieux(vus, int(i), R.att * 0.5 + _roule(l, R, a, arret(i)), l.id, 0)
 			for o in pa.g.lignes:
 				if o.id == l.id: continue
-				if _croise(l, o): for i in o.arrets: if not vus.has(int(i)): vus[int(i)] = 0.85 if pa.g.get("corr", false) else 0.6
+				var x := _change(l, o)
+				if x.is_empty(): continue
+				var av: float = R.att * 0.5 + _roule(l, R, a, x[0]) + 3.0 + ry[o.id].att * (0.25 if pa.g.get("corr", false) else 0.5)
+				for i in o.arrets: _mieux(vus, int(i), av + _roule(o, ry[o.id], x[1], arret(i)), l.id, o.id)
 		vus.erase(int(a.id))
 		m.q = 1.0 - manque
 		var s := 0.0
+		m.traj = []
 		for i in vus:
 			if not mob.has(i): continue
 			var d: Dictionary = mob[i]
 			var ailleurs := false
 			for t in d.v: if not m.v.has(t): ailleurs = true
-			s += (d.pop * (1.0 + 1.2 * (d.cen / d.pop if d.pop > 0 else 0.0)) + d.tou) * vus[i] * (1.35 if ailleurs else 1.0)
+			var b := arret(i)
+			# sinon, a pied puis en auto : si c'est plus rapide que nous, beaucoup font sans nous
+			var pied := Vector2(a.x - b.x, a.z - b.z).length() * 1.25 / ALLURE_PIED / 60.0
+			var f := clampf(1.3 - 0.4 * vus[i][0] / maxf(1.0, pied), 0.2, 1.1)
+			if vus[i][2]: f *= 0.85
+			var g: float = (d.pop * (1.0 + 1.2 * (d.cen / d.pop if d.pop > 0 else 0.0)) + d.tou) * f * (1.35 if ailleurs else 1.0)
+			s += g
+			m.traj.append([g, i, vus[i][0], vus[i][1], vus[i][2], pied])
+		m.traj.sort_custom(func(x, y): return x[0] > y[0])
 		m.A = 1.0 - exp(-s / 1800.0)
 		m.dest = vus.size()
+
+const ALLURE_PIED := 1.3
+func _mieux(vus: Dictionary, i: int, t: float, l: int, o: int) -> void:
+	if not vus.has(i) or t < vus[i][0]: vus[i] = [t, l, o]
+## minutes a bord entre deux arrets d'une ligne
+func _roule(l: Dictionary, R: Dictionary, a: Dictionary, b: Dictionary) -> float:
+	if a.is_empty() or b.is_empty() or a.id == b.id: return 0.0
+	var i: int = l.arrets.find(a.id); var j: int = l.arrets.find(b.id)
+	var n: int = l.arrets.size()
+	if i < 0 or j < 0: return 0.0
+	var pas := absi(j - i)
+	if l.boucle: pas = posmod(j - i, n)
+	return R.aller * pas / maxf(1.0, n - (0.0 if l.boucle else 1.0))
+## ou l'on change : [arret de la premiere ligne, arret de la seconde]
+func _change(a: Dictionary, b: Dictionary) -> Array:
+	var k := "%d-%d" % [int(a.id), int(b.id)]
+	if not changes.has(k):
+		var r := []; var best := 250.0
+		for i in a.arrets:
+			var x := arret(i)
+			for j in b.arrets:
+				var y := arret(j)
+				if x.is_empty() or y.is_empty(): continue
+				var d := Vector2(x.x - y.x, x.z - y.z).length()
+				if d < best: best = d; r = [x, y]
+		changes[k] = r
+	return changes[k]
+var changes := {}
 
 func _bati(t: int, rang: float) -> float:
 	# les villes grandissent : les premiers batiments d'abord
@@ -895,6 +1002,18 @@ func abonne(a: Dictionary) -> bool:
 	for l in pa.g.lignes: if l.get("abo", false) and a.id in l.arrets: return true
 	return false
 
+## tout ce qui remplit ou vide un arret : le meme calcul sert au jeu et au « Pourquoi ? »
+func facteurs(a: Dictionary, m: Dictionary) -> Array:
+	var v := ville_en(a.x, a.z)
+	var h: float = vie.temps_qui_pousse(v)
+	return [
+		["Les lieux où ils peuvent aller", m.A], ["La fréquence des passages", 0.3 + 0.7 * m.q],
+		["L’heure de la journée", ges.foule()], ["La saison", pro.saison(v)], ["Le temps qu’il fait", h],
+		["Les fêtes et les événements", vie.affluence(v) / h], ["Ta réputation ici", ges.attrait(v)],
+		["Un arrêt de bus devant la gare", pole(a)] if a.has("gare") else ["Les compagnies rivales", riv.part(a)],
+		["Les études de confort", pro.attrait()], ["Les abonnements", 1.15 if abonne(a) else 1.0], ["Ta renommée", 1.1 if pa.a(20) else 1.0],
+		["Les vacances", nou.foule(v)], ["Carnaval ou Grand Prix", fet.foule(v)], ["Un train de légende", nou.elan(a)]]
+
 ## les voyageurs arrivent au fil du mois, pas tous le premier jour
 func affluer(part: float) -> void:
 	habitants()
@@ -902,8 +1021,8 @@ func affluer(part: float) -> void:
 		if not a.servi: continue
 		var m: Dictionary = mob.get(int(a.id), {})
 		if m.is_empty() or m.pop <= 0: continue
-		var q: float = m.pop / 12.0 + m.tou * 0.012
-		var plus: float = (q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (pole(a) if a.has("gare") else riv.part(a))) * ges.foule() * ges.attrait(ville_en(a.x, a.z)) * pro.attrait() * pro.saison(ville_en(a.x, a.z)) * (1.15 if abonne(a) else 1.0) * (1.1 if pa.a(20) else 1.0)
+		var plus: float = (m.pop / 12.0 + m.tou * 0.012) * 1.45 * ech_mois * part
+		for f in facteurs(a, m): plus *= f[1]
 		var pl := places(a)
 		# arret plein : ils renoncent, et on les compte
 		if a.pax + plus > pl: a.perd = a.get("perd", 0.0) + a.pax + plus - pl
@@ -911,6 +1030,7 @@ func affluer(part: float) -> void:
 
 func mois() -> void:
 	habitants()
+	_salir()
 	for a in pa.g.arrets:
 		a.perdus = lerpf(a.get("perdus", 0.0), a.get("perd", 0.0), 0.5)
 		a.perd = 0.0
@@ -936,7 +1056,9 @@ func mois() -> void:
 		r = e + s + m
 		c += r
 		v.gain -= r
-		if l.size(): l.gain -= r
+		if l.size():
+			l.gain -= r
+			compter(l, "staff", s); compter(l, "energy", e); compter(l, "vmaint", m)
 	if c > 0:
 		pa.payer(cs, "staff"); pa.payer(ce, "energy"); pa.payer(cm, "vmaint")
 	if pa.g.arrets.size(): pa.payer(pa.g.arrets.size() * 10.0 * ech_mois, "stops")
@@ -945,6 +1067,7 @@ func mois() -> void:
 		for o in pa.g.vehicules + pa.g.lignes:
 			o.gain_avant = o.gain
 			o.gain = 0.0
+			o.erase("cpt")
 		for v in sim.rveh:
 			if int(v.y) == pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg"): pa.notifier("Nouveau véhicule : " + v.n, "bon")
 
@@ -1077,7 +1200,9 @@ func construire_express(p: Dictionary) -> Dictionary:
 func _forme(id: String, d: int) -> RID:
 	var k := id + str(d)
 	if not formes.has(k):
-		var s: Dictionary = jeu.monde._tirer("vehicules.mp4", sim.formes[id][d])
+		# les modeles refaits a la main ont trois finesses et leur propre fichier
+		var e: Array = sim.formes[id][mini(d, sim.formes[id].size() - 1)]
+		var s: Dictionary = jeu.monde._tirer("neufs.mp4" if e.size() > 11 else "vehicules.mp4", e)
 		var m := RenderingServer.mesh_create()
 		RenderingServer.mesh_add_surface(m, s)
 		formes[k] = m
@@ -1116,6 +1241,8 @@ func position_de(v: Dictionary) -> Array:
 	var u2 := p[mini(i + 2, p.size() - 1)] - p[mini(i + 1, p.size() - 2)]
 	return [p[i] + u * f, u.normalized().lerp(u2.normalized(), f * f).normalized()]
 
+var taches := []
+var tache_mm := MultiMesh.new()
 func _dessiner(dt: float) -> void:
 	var c: Vector3 = jeu.cam.global_position
 	var h: float = jeu.dist if jeu.mode == "carte" else 60.0
@@ -1124,6 +1251,7 @@ func _dessiner(dt: float) -> void:
 	visible = vu
 	riv.dessiner(c, h, vu, dt)
 	rail.traverser(c if jeu.mode != "carte" else jeu.cible, h if vu else 1e9)
+	taches.clear()
 	for v in pa.g.vehicules:
 		if not vif.has(v.id): continue
 		var w: Dictionary = vif[v.id]
@@ -1138,7 +1266,7 @@ func _dessiner(dt: float) -> void:
 		if not on:
 			if w.has("ins"): _cacher(v.id)
 			continue
-		var niv := 0 if d < 130.0 * ech else 1
+		var niv := 0 if d < (70.0 if sim.formes["b_" + String(v.v)].size() > 2 else 130.0) * ech else 1 if d < 420.0 * ech else 2
 		var id := "b_" + String(v.v)
 		if not w.has("ins"):
 			w.ins = RenderingServer.instance_create2(_forme(id, niv), get_world_3d().scenario)
@@ -1157,7 +1285,13 @@ func _dessiner(dt: float) -> void:
 		var up := co.cross(w.av)
 		var tr := Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0])
 		RenderingServer.instance_set_transform(w.ins, tr)
+		var lb: float = maxf(3.0, fiches[v.v].get("len", 8.0)) if fiches[v.v].get("m", "") != "eau" else 0.0
+		if lb > 0.0: taches.append(Transform3D(Basis(co * ech, up * ech, -w.av * ech * lb / 5.2), q[0]))
 		pub.poser(v, w, tr)
+		_crasse(v, w, [w.ins])
+	if tache_mm.instance_count < taches.size(): tache_mm.instance_count = taches.size() + 16
+	tache_mm.visible_instance_count = taches.size()
+	for i in taches.size(): tache_mm.set_instance_transform(i, taches[i])
 	for b in bulles.duplicate():
 		b[2] += dt
 		if b[2] > 2.2: bulles.erase(b)
@@ -1177,6 +1311,7 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 			RenderingServer.instance_geometry_set_shader_parameter(i, "teinte", Vector4(k.r, k.g, k.b, 1))
 			RenderingServer.instance_geometry_set_shader_parameter(i, "fuseau", Vector4(0, 0, 1, 1))
 			w.wagons.append([i, 1])
+	_crasse(v, w, w.wagons.map(func(x): return x[0]))
 	var o := 0.0
 	var L: float = w.inf.long
 	for n in v.cons.size():
@@ -1190,7 +1325,7 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 		var co := av.cross(Vector3.UP).normalized()
 		var m := (A + B) * 0.5 + Vector3(0, 0.34, 0)
 		var r: Array = w.wagons[n]
-		var niv := 0 if c.distance_to(m) < 150.0 else 1
+		var niv := 0 if c.distance_to(m) < (85.0 if sim.formes["v_" + String(v.cons[n])].size() > 2 else 150.0) else 1 if c.distance_to(m) < 520.0 * ech else 2
 		if niv != r[1]:
 			r[1] = niv
 			RenderingServer.instance_set_base(r[0], _forme("v_" + String(v.cons[n]), niv))

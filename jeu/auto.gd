@@ -5,6 +5,7 @@ var frein := 0.0
 var volant := 0.0
 var marche := 1
 var chocs := 0
+var sol := 1.0             # adherence du moment : 1 sec, moins sous la pluie et la neige
 var braque := 0.0
 var couche := 0.0
 var redresse := 0
@@ -40,6 +41,10 @@ func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 	max_contacts_reported = 4
 	corps.rotation.y = -PI / 2
 	add_child(corps)
+	var om := MeshInstance3D.new()
+	om.mesh = preload("res://trafic.gd").tache(ab.size.z * 1.45, ab.size.x * 1.25)
+	om.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(om)
 	_feux(ab)
 	var f := BoxShape3D.new()
 	f.size = Vector3(ab.size.z * 0.96, ab.size.y * 0.55, ab.size.x * 0.97)
@@ -155,7 +160,8 @@ func _physics_process(dt: float) -> void:
 	if angular_velocity.length() > 3.5: angular_velocity = angular_velocity.normalized() * 3.5
 	# les freins d'une auto de 1900 ne sont pas ceux d'une auto de 1990
 	var fr: float = 0.55 if fiche.get("y", 1990) < 1925 else 0.8 if fiche.get("y", 1990) < 1955 else 1.0
-	brake = (maxf(frein, aide_f) * 42.0) * ech * fr + (0.6 if gaz < 0.05 else 0.0)
+	# route mouillee ou enneigee : il faut freiner plus tot
+	brake = (maxf(frein * sol, aide_f) * 42.0) * ech * fr + (0.6 if gaz < 0.05 else 0.0)
 
 ## vitesse donnee de l'exterieur (depart, remise en place) : ce n'est pas un choc
 func relancer(v: Vector3) -> void:

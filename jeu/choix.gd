@@ -139,7 +139,7 @@ func repondre(e: Dictionary, i: int) -> bool:
 	d().vus[e.id] = int(pa.g.mois)
 	if c[1] > 0.0: pa.payer(c[1], "vmaint" if e.get("petit", false) else "event")
 	(c[3] as Callable).call()
-	d().suites.append({"m": int(pa.g.mois) + 6, "t": "%s, six mois après : %s." % [e.t, String(c[4]).left(1).to_lower() + String(c[4]).substr(1)]})
+	d().suites.append({"m": int(pa.g.mois) + 6, "t": "%s, six mois après : %s." % [e.get("court", e.t), String(c[4]).left(1).to_lower() + String(c[4]).substr(1)]})
 	pa.exper(40.0, "Événements bien gérés")
 	en_cours = {}
 	return true

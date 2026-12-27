@@ -198,6 +198,9 @@ func portes() -> void:
 	if not heure: pr = roundf(pr * 0.4)
 	if pr > 0.0: jeu.partie.gagner(pr, "mis"); primes += pr
 	notes.append(note)
+	var iv: int = B.get("ville", -1) if int(B.get("ville", -1)) >= 0 else jeu.li.ville_en(B.x, B.z, 900.0)
+	jeu.li.nou.arret_fait({"reste": reste, "note": note, "heure": heure, "ville": jeu.li.villes[iv].nom if iv >= 0 else ""})
+	jeu.li.lie.arret(Vector3(B.x, 0, B.z))
 	pret = false
 	lev = 0
 	var x: String = ["Arrivée brusque", "Bon arrêt", "Bel arrêt", "Arrêt parfait"][note] + (", à l’heure" if heure and note else "")
@@ -358,8 +361,17 @@ func _draw() -> void:
 	_t(Vector2(L * 0.5, y0 + 30), so + (", %d à bord" % int(v.q) if v.q >= 1.0 else ""), 12, Color("ccd6cc"), 0)
 	_b(Rect2(L * 0.5 - 106, y0 + 40, 212, 5), Color(0, 0, 0, 0.35), 2)
 	if route: _b(Rect2(L * 0.5 - 106, y0 + 40, maxf(5.0, 212.0 * clampf(1.0 - reste / d0, 0.0, 1.0)), 5), OR, 2)
+	# a tres grande vitesse, plus de panneau au bord de la voie : le signal s'affiche en cabine
+	var cabine: bool = route and fer() and W.get("vl", 0.0) * 3.6 > 220.0 and _vmax() * 3.6 > 200.0
+	if cabine:
+		var z := Rect2(L * 0.5 + 132, y0, 132, 52)
+		_b(z, ENCRE, 12, Color("3c5049"), 2)
+		var trop: bool = kmh > rond(lim) + 5
+		_t(z.position + Vector2(12, 11), "Signal en cabine", 10.5, Color("ccd6cc"), 0, false)
+		_t(z.position + Vector2(12, 28), str(rond(lim)), 20, ROUGE if trop else Color("5fd07f"), 2, false)
+		_t(z.position + Vector2(12, 44), "puis %d dans %s" % [rond(suiv[0]), loin(suiv[1])] if suiv.size() else "voie libre", 10.5, CREME, 0, false)
 	# limite de vitesse, comme sur un vrai panneau
-	if route and fer():
+	if route and fer() and not cabine:
 		var c := Vector2(L * 0.5 + 154, y0 + 26)
 		var trop: bool = kmh > rond(lim) + 5
 		draw_circle(c, 25, ENCRE, true, -1, true)

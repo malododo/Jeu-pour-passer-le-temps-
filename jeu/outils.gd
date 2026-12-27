@@ -29,7 +29,7 @@ func prendre(k: String) -> void:
 	match k:
 		"stop": jeu.barre.dire("Touche une rue pour poser un arrêt.")
 		"link" when mode == "fret": jeu.barre.dire("Fret express : touche une <b>industrie</b> qui produit (mine, forêt, ferme…).")
-		"link": jeu.barre.dire("Liaison express en train : touche la <b>ville de départ</b>." if mode == "rail" else "Liaison express en bus : touche une <b>ville</b>.")
+		"link": jeu.barre.dire("Ligne à grande vitesse : touche la <b>ville de départ</b>." if mode == "tgv" else "Liaison express en train : touche la <b>ville de départ</b>." if mode == "rail" else "Liaison express en bus : touche une <b>ville</b>.")
 		"station": jeu.barre.dire("Touche un terrain plat et libre pour poser une gare.")
 		"metro": jeu.barre.dire("Touche une rue de Paris pour poser une station de métro.")
 		"road": jeu.barre.dire("Touche le <b>départ</b> de la route.")
@@ -267,9 +267,10 @@ func _ville(n: String) -> int:
 	return -1
 
 func planifier(a: int, b: int) -> void:
-	if mode == "rail":
+	if mode in ["rail", "tgv"]:
 		if a == b: jeu.dire("Choisis une autre ville", "mal"); return
-		_calculer(func(): return li.rail.plan_express(a, b))
+		var vite: bool = mode == "tgv"
+		_calculer(func(): return li.rail.plan_express(a, b, vite))
 		return
 	plan = li.plan_express(a, b)
 	_montrer_plan(a, b)
