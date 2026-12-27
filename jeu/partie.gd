@@ -54,6 +54,7 @@ func nouvelle(o: Dictionary) -> void:
 	for k in o: g[k] = o[k]
 	g.eco = 2                  # les prix regles apres les parties automatiques
 	g.argent = [250000.0, 120000.0, 70000.0][int(g.diff)] + (20000.0 if g.comp == "libre" else 0.0)
+	if admin(): g.argent = 999999999.0
 	if o.has("scen"):
 		var s: Array = o.scen
 		g.argent = s[4]
@@ -62,7 +63,7 @@ func nouvelle(o: Dictionary) -> void:
 		g.mois = (int(s[2]) - 1900) * 12
 	en_jeu = true
 	vitesse = 1
-	notifier("Bienvenue chez %s ! Commence par poser des arrêts et une ligne d’omnibus." % g.nom, "bon")
+	notifier("Bienvenue dans ton monde libre. Le bouton Admin ouvre tout." if admin() else "Bienvenue chez %s ! Commence par poser des arrêts et une ligne d’omnibus." % g.nom, "bon")
 	sauver()
 	change.emit()
 
@@ -84,10 +85,12 @@ func regler(v: int) -> void:
 	change.emit()
 
 func _process(dt: float) -> void:
+	if en_jeu and admin() and g.get("infini", true): g.argent = 999999999.0; g.emprunt = 0.0
 	if not en_jeu or vitesse == 0 or retenue: return
 	g.frac += dt * vitesse / DUREE_MOIS
 	while g.frac >= 1.0:
 		g.frac -= 1.0
+		if admin() and g.get("fige", false): continue
 		_mois()
 
 func _mois() -> void:
@@ -132,7 +135,21 @@ func exper(n: float, d: String) -> void:
 	if int(g.niveau) > avant:
 		change.emit()
 		niveau_gagne.emit()
-func a(n: int) -> bool: return int(g.get("niveau", 1)) >= n
+func a(n: int) -> bool: return int(g.get("niveau", 1)) >= n or admin()
+## le monde libre : tout est ouvert, dans une partie a part
+func admin() -> bool: return g.get("admin", false)
+func dispo(v: Dictionary) -> bool:
+	if admin() and g.get("tous", true): return true
+	return v.y <= an() and not (v.has("fin") and an() > v.fin)
+func aller_an(y: int) -> void:
+	y = clampi(y, 1900, 2070)
+	g.mois = (y - 1900) * 12 + int(g.mois) % 12
+	g.frac = 0.0
+	g.an = {"plus": {}, "moins": {}}
+	g.an_avant = {"plus": {}, "moins": {}}
+	g.hist = []
+	nouveau_mois.emit()
+	change.emit()
 
 func somme(d: Dictionary) -> float:
 	var s := 0.0

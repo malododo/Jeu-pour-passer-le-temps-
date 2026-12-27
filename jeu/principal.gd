@@ -18,6 +18,11 @@ var li: Node3D
 var outils: Node
 var sons: Node
 var temps: Control
+var admin: Node
+var bus: Node
+var bords: Node3D
+var jeton_bus := {}
+const Cabine := preload("res://cabine.gd")
 const P := preload("res://pieces.gd")
 var mode := "carte"
 var cible := Vector3(16400, 0, 11200)
@@ -158,6 +163,18 @@ func _ready() -> void:
 	add_child(li)
 	trafic.li = li
 	partie.avant_sauver.connect(li.garder)
+	bords = Node3D.new()
+	bords.set_script(load("res://bords.gd"))
+	bords.jeu = self
+	add_child(bords)
+	bus = Node.new()
+	bus.set_script(load("res://bus_libre.gd"))
+	bus.jeu = self
+	add_child(bus)
+	admin = Node.new()
+	admin.set_script(load("res://admin.gd"))
+	admin.jeu = self
+	add_child(admin)
 	sons = Node.new()
 	sons.set_script(load("res://sons.gd"))
 	sons.jeu = self
@@ -198,7 +215,7 @@ func _ready() -> void:
 	lecons.set_script(load("res://lecons.gd"))
 	lecons.jeu = self
 	cl.add_child(lecons)
-	for k in ["images", "traits", "qual", "taille", "eco", "txt"]: appliquer(k, partie.reglage(k, {"qual": "flu", "images": 60, "traits": true, "taille": taille, "eco": false, "txt": 1.0}[k]))
+	for k in ["images", "traits", "qual", "taille", "eco", "txt", "imm"]: appliquer(k, partie.reglage(k, {"imm": true, "qual": "flu", "images": 60, "traits": true, "taille": taille, "eco": false, "txt": 1.0}[k]))
 	P.au_toucher = func(): if partie.reglage("vibre", true): Input.vibrate_handheld(12)
 	regler_traits(true)
 	# un doigt compte aussi comme un appui de bouton. Dit ici : une mise a jour ne relit pas les reglages de l'appli
@@ -253,13 +270,16 @@ func commencer(o: Dictionary) -> void:
 	_entrer()
 	for v in monde.infos.villes: if v[0] == "Paris": voir(v[1], v[2], 650.0)
 	lacet = 0.5
-	if not partie.reglage("tuto", false) and not "--photos" in OS.get_cmdline_user_args():
+	if not partie.admin() and not partie.reglage("tuto", false) and not "--photos" in OS.get_cmdline_user_args():
 		panneaux.tuto()
 		await cadre.ferme
 	var essai: bool = "--photos" in OS.get_cmdline_user_args()
-	if not partie.reglage("lecons", false) and not essai: partie.g.lecon = 0
+	if not partie.reglage("lecons", false) and not essai and not partie.admin():
+		partie.g.lecon = 0
+		# les lecons ne se proposent que pour la toute premiere partie
+		partie.poser_reglage("lecons", true)
 	if o.mode == "histoire": panneaux.chapitre(0)
-	elif partie.g.get("lecon", 99) > 7: barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
+	elif partie.g.get("lecon", 99) > 7 and not partie.admin(): barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
 
 func continuer(p := 0) -> void:
 	if not partie.reprendre(p): return
@@ -351,6 +371,7 @@ func appliquer(k: String, v) -> void:
 			var n := 30 if partie.reglage("eco", false) else int(partie.reglage("images", 60))
 			regler_images(n)
 		"traits": regler_traits(v)
+		"imm": monde.detaille = bool(v)
 		"qual": regler_qualite(String(v))
 		"taille": regler_taille(int(v))
 		"txt": cadre.gros_texte = float(v)
@@ -409,6 +430,9 @@ func ville() -> Array:
 
 ## la camera glisse jusqu'a la ville touchee sur la carte
 var vol := []
+var elan_z := 0.0
+var elan_l := 0.0
+var der_glisse := 0
 func aller(v: Array) -> void:
 	vol = [cible, dist, Vector3(v[1], 0, v[2]), clampf(float(v[4]) * 1.5, 420.0, 1600.0), 0.0]
 	elan = Vector2.ZERO
@@ -437,10 +461,21 @@ func _process(dt: float) -> void:
 				if f.ends_with(".bin") and not ("user://maj/" + f) in gardes: DirAccess.remove_absolute("user://maj/" + f)
 	if mode == "accueil": return
 	bouge = maxf(0.0, bouge - dt)
+	if not bords.lance and tic % 30 == 0:
+		bords.R = li.rail
+		bords.preparer()
 	if mode == "carte":
+		if doigts.is_empty() and vol.is_empty(): bords.freiner(dt)
 		if doigts.is_empty() and elan.length() > 2.0:
 			_glisser(elan * dt)
-			elan *= exp(-4.0 * dt)
+			elan *= exp(-2.8 * dt)
+			bouge = 1.0
+		# le zoom et la rotation continuent un peu, puis se posent en douceur
+		if doigts.size() < 2 and absf(elan_z) + absf(elan_l) > 0.02:
+			dist = clampf(dist * exp(elan_z * dt), 70.0, 24000.0)
+			lacet += elan_l * dt
+			elan_z *= exp(-4.2 * dt)
+			elan_l *= exp(-5.0 * dt)
 			bouge = 1.0
 		if vol.size():
 			vol[4] = minf(1.0, vol[4] + dt / 1.1)
@@ -525,12 +560,17 @@ func _cam_auto(dt: float) -> void:
 	if vue_int:
 		if hab == null or not is_instance_valid(hab):
 			hab = Node3D.new()
-			hab.set_script(load("res://habitacle.gd"))
+			var gb: String = Cabine.genre_de(li.fiches[bus.v.v], false, false) if bus.en_cours() else ""
+			hab.set_script(load("res://cabine.gd" if gb else "res://habitacle.gd"))
 			hab.jeu = self
 			hab.auto = auto
 			auto.add_child(hab)
-			hab.preparer(auto_an, teinte_auto)
-			ai.miroirs(hab, hab.ouverte)
+			if gb:
+				hab.position = Vector3(0, 0.62, auto.fiche.lon - 1.62)
+				hab.preparer(gb, teinte_auto)
+			else:
+				hab.preparer(auto_an, teinte_auto)
+				ai.miroirs(hab, hab.ouverte)
 		hab.visible = true
 		auto.corps.visible = false
 		hab.avancer(dt)
@@ -543,7 +583,8 @@ func _cam_auto(dt: float) -> void:
 	var av := b.z
 	av.y = 0
 	av = av.normalized()
-	var vou := auto.global_position - av * (6.0 + absf(v) * 0.05) + Vector3(0, 2.7, 0)
+	var lo: float = maxf(0.0, auto.fiche.get("lon", 2.0) - 2.6)
+	var vou := auto.global_position - av * (6.0 + absf(v) * 0.05 + lo * 1.5) + Vector3(0, 2.7 + lo * 0.55, 0)
 	if cam_p == Vector3.ZERO: cam_p = vou
 	cam_p = cam_p.lerp(vou, 1.0 - exp(-7.0 * dt))
 	var de := auto.global_position + Vector3(0, 1.4, 0)
@@ -612,12 +653,14 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	# l'auto choisie au garage, a sa couleur
 	var q := {}
 	for a in li.sim.get("garage", []): if a.id == partie.g.get("auto15", "p206"): q = a
-	var fo: Array = li.sim.formes["a_" + String(q.get("id", "p206"))][0]
+	var bus_: bool = jeton_bus.size() > 0
+	if bus_: q = jeton_bus
+	var ida: String = q.id if bus_ else "a_" + String(q.get("id", "p206"))
+	var fo: Array = li.sim.formes[ida][0]
 	var co := MeshInstance3D.new()
 	add_child(co)
 	remove_child(co)
 	co.material_override = monde.mat_modele
-	var ida := "a_" + String(q.get("id", "p206"))
 	var RW: Array = RouesAutos.R.get(ida, [])
 	if not corps_l.has(ida): corps_l[ida] = Roues.carrosserie(monde, fo, RW) if RW.size() else li._forme(ida, 0)
 	RenderingServer.instance_set_base(co.get_instance(), corps_l[ida])
@@ -626,6 +669,7 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	teinte_auto = Color(q.get("co", "#ffffff"))
 	if teinte_auto == Color.WHITE: teinte_auto = Color(PEINTURES[(String(q.get("id", "")).hash() + int(partie.g.get("peinture", 0))) % PEINTURES.size()])
 	var te := teinte_auto.srgb_to_linear() if String(q.get("co", "#ffffff")) == "#ffffff" else Color.WHITE
+	if bus_: te = teinte_auto        # comme sur la carte
 	co.set_instance_shader_parameter("teinte", Vector4(te.r, te.g, te.b, 1))
 	co.set_instance_shader_parameter("fuseau", Vector4(0, 0, 1, 1))
 	auto.preparer(co, ab, q)
@@ -654,6 +698,12 @@ func guider(p: Vector3, n: String) -> void:
 	else: dire("Aucune route ne va jusque-là", "mal")
 
 ## partir de n'importe quel point du pays : la rue la plus proche, dans le bon sens
+## l'endroit touche devient le point de depart de l'auto
+func _depart_ici(e: Vector2) -> bool:
+	if panneaux.actuel != "depart_auto": return false
+	var p: Vector3 = outils._sol(e)
+	if p != Vector3.INF: conduire_a(p)
+	return true
 func conduire_a(p: Vector3) -> void:
 	if auto: dernier = auto.global_position
 	var q: Array = trafic.depart(p)
@@ -666,6 +716,7 @@ func carte() -> void:
 	if auto:
 		cible = auto.global_position
 		dernier = cible
+		bus.quitter()
 		dist = 420
 		auto.queue_free()
 		auto = null
@@ -696,20 +747,27 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.pressed:
 			doigts[e.index] = e.position
 			elan = Vector2.ZERO
+			elan_z = 0.0
+			elan_l = 0.0
 			vol = []
 			geste = {}
 			touche = [e.position, Time.get_ticks_msec()] if doigts.size() == 1 else []
 		else:
 			doigts.erase(e.index)
+			# le doigt s'est arrete avant de se lever : rien ne glisse
+			if Time.get_ticks_msec() - der_glisse > 90: elan = Vector2.ZERO; elan_z = 0.0; elan_l = 0.0
 			geste = {}
-			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not outils.toucher(e.position): ui.toucher(e.position)
+			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not _depart_ici(e.position) and not outils.toucher(e.position): ui.toucher(e.position)
 			touche = []
 		bouge = 2.0
 	elif e is InputEventScreenDrag and doigts.has(e.index):
 		bouge = 2.0
+		var dt_ := maxf(0.004, (Time.get_ticks_msec() - der_glisse) / 1000.0)
+		der_glisse = Time.get_ticks_msec()
 		if doigts.size() == 1:
 			_glisser(e.relative)
-			elan = e.velocity
+			elan = e.velocity.limit_length(3200.0)
+			if absf(elan_z) > 0.1: elan = Vector2.ZERO       # fin d'un zoom a deux doigts
 		elif doigts.size() == 2:
 			var o: Vector2 = Vector2.ZERO
 			for k in doigts: if k != e.index: o = doigts[k]
@@ -734,6 +792,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if a.length() > 10 and b.length() > 10:
 				dist = clampf(dist * a.length() / b.length(), 70.0, 24000.0)
 				lacet += a.angle_to(b)
+				elan_z = clampf(lerpf(elan_z, log(a.length() / b.length()) / dt_, 0.35), -5.0, 5.0)
+				elan_l = clampf(lerpf(elan_l, a.angle_to(b) / dt_, 0.3), -3.0, 3.0)
 			_glisser(e.relative * 0.5)
 			elan = Vector2.ZERO
 		doigts[e.index] = e.position

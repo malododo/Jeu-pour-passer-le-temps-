@@ -116,6 +116,7 @@ func _temoins() -> Dictionary:
 	var j = JSON.parse_string(FileAccess.get_file_as_string(TEMOINS)) if FileAccess.file_exists(TEMOINS) else {}
 	return j if j is Dictionary else {}
 func noter() -> void:
+	if pa.admin(): return
 	var T := _temoins()
 	var k: String = d().id
 	if not T.has(k): T[k] = {"nom": pa.g.nom, "b": {}}
@@ -187,6 +188,9 @@ func mois() -> void:
 		noter()
 		if mo >= 12: d().bilan = _dresser()
 	if mo >= 120 and mo % 120 == 0 and mo / 120 <= ETUDES.size(): d().du = mo / 120
+	if pa.admin():        # dans le monde libre, rien ne coupe le jeu
+		d().bilan = {}
+		d().du = 0
 	if d().get("bilan", {}).size() and jeu.mode == "carte" and not jeu.cadre.visible and jeu.outils.outil == "":
 		jeu.panneaux.bilan_an(d().bilan)
 		d().bilan = {}

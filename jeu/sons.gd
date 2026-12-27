@@ -47,9 +47,11 @@ func _conduite(dt: float) -> void:
 	# boite de vitesses : le regime monte, retombe au changement
 	var n := 3 if y < 1950 else 4 if y < 1985 else 5
 	var r := v / maxf(a.vmax, 1.0) * n
-	if r > rap and rap < n: rap += 1
+	var main: bool = a == jeu.auto and a.manuelle
+	if main: rap = a.rapport
+	elif r > rap and rap < n: rap += 1
 	elif r < rap - 1.25 and rap > 1: rap -= 1
-	var reg := clampf(v / maxf(a.vmax, 1.0) * n / rap, 0.0, 1.0)
+	var reg: float = minf(1.0, a.regime()) if main else clampf(v / maxf(a.vmax, 1.0) * n / rap, 0.0, 1.0)
 	tour = lerpf(tour, maxf(reg, a.gaz * 0.25 if v < 1.5 else 0.0), 1.0 - exp(-7.0 * dt))
 	nappes[k].pitch_scale = 0.75 + tour * 1.55
 	var dehors := 1.0 if not jeu.vue_int else 0.7

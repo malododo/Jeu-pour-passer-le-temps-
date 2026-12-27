@@ -61,7 +61,27 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 
+const Cabine := preload("res://cabine.gd")
+var cab: Node3D
+func _tram(x: Dictionary) -> bool: return not x.has("cons") and jeu.panneaux._famille(jeu.li.fiches[x.v]) == "Trams"
+func dedans(x: Dictionary) -> bool: return cab != null and is_instance_valid(cab) and not dehors and actif(x)
 func monter(x: Dictionary) -> void:
+	var fi: Dictionary = jeu.li.fiches[x.cons[0] if x.has("cons") else x.v]
+	var g: String = Cabine.genre_de(fi, x.has("cons"), _tram(x))
+	# un bus se conduit comme une auto, dans les rues
+	if g.begins_with("bus") and fi.get("m", "") in ["", null]:
+		jeu.outils.suivi = -1
+		jeu.cadre.fermer()
+		jeu.bus.monter(x)
+		return
+	if cab and is_instance_valid(cab): cab.queue_free()
+	cab = null
+	if g:
+		cab = Node3D.new()
+		cab.set_script(Cabine)
+		cab.jeu = jeu
+		jeu.add_child(cab)
+		cab.preparer(g, Color(x.couleur))
 	v = x
 	jeu.cadre.fermer()
 	jeu.barre.visible = false
@@ -82,6 +102,8 @@ func monter(x: Dictionary) -> void:
 func _rubans(o: bool) -> void: for t in jeu.li.traces.values(): if is_instance_valid(t): t.visible = o
 func quitter() -> void:
 	_rubans(true)
+	if cab and is_instance_valid(cab): cab.queue_free()
+	cab = null
 	var q: Array = jeu.li.position_de(v)
 	v = {}
 	visible = false
@@ -255,7 +277,24 @@ func camera(dt: float) -> void:
 	jeu.soleil.shadow_enabled = true
 	jeu.soleil.directional_shadow_max_distance = 110
 	cam.fov = lerpf(cam.fov, 60.0 + clampf(vitesse() / 60.0, 0.0, 1.0) * 10.0, 1.0 - exp(-3.0 * dt))
-	if not dehors:
+	if cab and is_instance_valid(cab): cab.visible = not dehors
+	if not dehors and cab and is_instance_valid(cab):
+		# dans la cabine : le plancher suit la voie, l'oeil est a la place du conducteur
+		var ha: float = 1.52 if fer() else 0.62
+		var pl := p
+		if W.has("p") and fer(): pl = _pos(maxf(0.0, W.F - (lg * 0.60 if _vapeur() else 1.55))) + Vector3(0, 0.34, 0)
+		elif not fer(): pl = p - av_l * 1.25
+		var gx := Vector3.UP.cross(av_l).normalized()
+		cab.global_transform = Transform3D(Basis(gx, av_l.cross(gx), av_l), pl + Vector3(0, ha, 0))
+		cab.lacet = tete.x
+		cab.tangage = tete.y * 1.4
+		cab.manettes(lev)
+		cab.portes = 0.0 if W.get("etat", "") == "route" else 1.0
+		cab.asseoir(ceili(v.q / maxf(1.0, float(f().get("cap", 40))) * 22.0) if not fer() and v.q >= 1.0 else 0)
+		cab.vivre(dt, vitesse(), _vmax(), 0.0, gaz)
+		cam.near = 0.05
+		cam.global_transform = cab.camera()
+	elif not dehors:
 		# place du conducteur : dans l'abri pour la vapeur, au bout avant pour les autres
 		var h: float = 3.95 if _vapeur() else 2.75 if fer() else 3.1 if _attelage() else 2.05
 		cam.position = p + Vector3(0, h, 0) - cote * (0.0 if _vapeur() or not fer() else 0.45)
@@ -348,15 +387,19 @@ func _draw() -> void:
 	var route: bool = W.get("etat", "") == "route"
 	var kmh := vitesse() * 3.6
 	# le tableau de bord : une seule planche aux bouts ronds
-	if not dehors:
+	var c3: bool = cab != null and is_instance_valid(cab) and not dehors
+	if not dehors and not c3:
 		var bo := Color("5b3a22") if _vapeur() else Color("2c3b40") if f().get("y", 1900) >= 1950 else Color("6b4a2f")
 		_b(Rect2(-20, H - 62, L + 40, 100), ENCRE, 40)
 		_b(Rect2(-20, H - 58, L + 40, 100), bo, 38)
 		draw_line(Vector2(20, H - 50), Vector2(L - 20, H - 50), Color(1, 1, 1, 0.10), 4.0, true)
 	var mx := ceilf((_vmax() * 3.6 + 5.0) / 20.0) * 20.0 if _vmax() > 12.0 else 40.0
-	_cadran(Vector2(L * 0.5, H - 64), 58, kmh, mx, 40.0 if mx > 200.0 else 20.0 if mx > 60.0 else 10.0, "km/h", rond(lim) if route and fer() else -1.0)
+	if c3:
+		_b(Rect2(L * 0.5 - 52, H - 36, 104, 28), Color(VERT, 0.85), 14)
+		_t(Vector2(L * 0.5, H - 22), "%d km/h" % roundi(kmh), 15, CREME)
+	else: _cadran(Vector2(L * 0.5, H - 64), 58, kmh, mx, 40.0 if mx > 200.0 else 20.0 if mx > 60.0 else 10.0, "km/h", rond(lim) if route and fer() else -1.0)
 	pousse = lerpf(pousse, (-lev * 1.7 if lev < 0 else 0.0 if route else 3.5), 0.2)
-	if fer():
+	if fer() and not c3:
 		_cadran(Vector2(L * 0.5 - 104, H - 46), 41, pousse, 6.0, 2.0, "frein")
 		_cadran(Vector2(L * 0.5 + 104, H - 46), 41, 12.5 - maxi(0, lev) * 0.8 if _vapeur() else 1.2 + maxi(0, lev) * 3.8, 16.0, 4.0, "bar" if _vapeur() else "A ×100")
 	# prochain arret

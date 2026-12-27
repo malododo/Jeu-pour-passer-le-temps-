@@ -31,6 +31,7 @@ func _tourner_roues(dt: float) -> void:
 	chemin += vitesse() * dt
 	# un plein fait environ 40 km de la carte : elle est six fois plus petite que la vraie France
 	plein = maxf(0.0, plein - absf(vitesse()) * dt / 40000.0 * (0.8 + 0.6 * gaz))
+	if tournent.is_empty() and corps: corps.set_instance_shader_parameter("tour", fmod(chemin, 4000.0))
 	for w in tournent:
 		var b := Basis(Vector3.UP, braque if w[2] else 0.0) * Basis(Vector3(0, 0, 1), -fposmod(chemin / w[1], TAU))
 		# le beau cote de la roue regarde toujours dehors
@@ -137,19 +138,41 @@ func _process(dt: float) -> void:
 		if absf(volant) > 0.35 and signf(volant) == -float(cligne): tourne = true
 		elif tourne and absf(volant) < 0.08: tourne = false; cligne = 0
 
+## boite manuelle, en option : trois, quatre ou cinq rapports selon l'epoque
+var manuelle := false
+var rapport := 1
+func rapports() -> int:
+	var y := int(fiche.get("y", 1990))
+	return 3 if y < 1950 else 4 if y < 1985 else 5
+## la vitesse la plus haute de ce rapport
+func pointe(r: int) -> float: return vmax * pow(float(r) / rapports(), 0.85) * (1.0 if r == rapports() else 0.94)
+func regime() -> float: return clampf(absf(vitesse()) / pointe(rapport), 0.0, 1.15)
+func passer(d: int) -> bool:
+	var r := clampi(rapport + d, 1, rapports())
+	# trop vite pour ce rapport : il ne rentre pas, le moteur est protege
+	if r == rapport or (d < 0 and absf(vitesse()) > pointe(r) * 1.08): return false
+	rapport = r
+	return true
+
 func vitesse() -> float:
 	return linear_velocity.dot(global_basis.z)
 
 func _physics_process(dt: float) -> void:
 	var v := vitesse()
-	var lim := deg_to_rad(lerpf(34.0, 5.0, clampf(absf(v) / 38.0, 0.0, 1.0)))
+	var lim := deg_to_rad(lerpf(44.0 if fiche.get("bus", false) else 34.0, 5.0, clampf(absf(v) / 38.0, 0.0, 1.0)))
 	braque = move_toward(braque, -clampf(volant + aide_v, -1.0, 1.0) * lim, dt * 1.6)
 	steering = braque
 	var pente := 1.0 - pow(clampf(absf(v) / vmax, 0.0, 1.0), 2.0)
 	engine_force = gaz * (1.0 - minf(1.0, aide_f * 3.0)) * marche * force * pente / (1.0 + absf(v) * 0.035)
+	var tire := 1.0
+	if manuelle and marche > 0:
+		var re := regime()
+		# au bout du rapport le moteur ne pousse plus ; trop haut trop tot, il peine
+		tire = lerpf(0.22 if rapport > 1 else 1.0, 1.0, clampf(re / 0.38, 0.0, 1.0)) * (1.0 + 0.10 * (rapports() - rapport)) * (1.0 - smoothstep(0.95, 1.04, re))
+		engine_force *= tire
 	# en cote, le moteur force un peu plus : aucune auto ne reste plantee dans une montee
 	var mon := global_basis.z.y * marche
-	if mon > 0.0 and pente > 0.05: engine_force += gaz * marche * mass * 9.8 * mon * 0.85
+	if mon > 0.0 and pente > 0.05: engine_force += gaz * marche * mass * 9.8 * mon * 0.85 * minf(1.0, tire)
 	if marche < 0 and v < -7.0: engine_force = 0.0
 	# pied leve : l'auto ralentit doucement toute seule
 	if gaz < 0.05 and absf(v) > 0.4: apply_central_force(-global_basis.z * signf(v) * mass * (0.35 + absf(v) * 0.012))

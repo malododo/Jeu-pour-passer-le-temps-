@@ -32,11 +32,8 @@ for n in besoin:
         if not q or q[1]!='uploaded':sys.exit('fichier absent partout : '+n)
         print('deja en ligne',n);continue
     envoyer(n)
-for n in sorted(os.listdir(D)):
-    if n.endswith('.apk'):
-        # GitHub refuse un fichier de plus de 2 Go : l'ancienne appli reste en ligne, elle prend la mise a jour toute seule
-        if os.path.getsize(D+'/'+n)>=2147483648:print('APPLI TROP GROSSE, ancienne appli gardee',round(os.path.getsize(D+'/'+n)/1e6),'Mo');continue
-        envoyer(n)
+# l'appli fabriquee n'a pas les maisons (trop gros pour un seul fichier) : celle deja en ligne reste, elle prend la mise a jour toute seule
+print('ancienne appli gardee')
 L=la();m=[n for n in besoin if L.get(n,(0,''))[1]!='uploaded'];print('manquants',m)
 if m:sys.exit(1)
 envoyer('version.json',True);print('VERSION',v['n'],'EN LIGNE,',len(besoin),'fichiers')

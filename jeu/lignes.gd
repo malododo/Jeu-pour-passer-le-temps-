@@ -234,7 +234,7 @@ func place_speciale(m: String, x: float, z: float) -> Dictionary:
 		var t := ville_en(x, z)
 		if t < 0: return {"non": "Le métro se construit dans une ville"}
 		var v: Dictionary = villes[t]
-		if not (v.rang == 0 or v.rang <= 1 and pa.an() >= 1975): return {"non": "Métro possible à %s à partir de 1975" % v.nom if v.rang <= 1 else "Il faut une grande ville pour un métro"}
+		if not (v.rang == 0 or v.rang <= 1 and (pa.an() >= 1975 or pa.admin())): return {"non": "Métro possible à %s à partir de 1975" % v.nom if v.rang <= 1 else "Il faut une grande ville pour un métro"}
 		var q := re.accrocher(x, z, 90.0)
 		if q.is_empty(): return {"non": "Place l’entrée au bord d’une rue"}
 		var c := Vector3(-q.dir.z, 0, q.dir.x)
@@ -318,7 +318,7 @@ const COUL_M := ["#f2c12e", "#2a6fd6", "#9a5bb5", "#e0762b", "#3aa56a", "#d6457a
 func plan_metro(t: int) -> Dictionary:
 	var v: Dictionary = villes[t]
 	var r := {"ok": false, "pourquoi": "", "S": [], "prix": 0.0}
-	if not (v.rang == 0 or v.rang <= 1 and pa.an() >= 1975):
+	if not (v.rang == 0 or v.rang <= 1 and (pa.an() >= 1975 or pa.admin())):
 		r.pourquoi = "Métro possible dans les grandes villes à partir de 1975"
 		return r
 	var k := 0
@@ -421,7 +421,7 @@ func ville_en(x: float, z: float, marge := 220.0) -> int:
 		if d < bd: bd = d; b = i
 	return b
 
-const NOMS := {"notredame": "Notre-Dame", "cathedrale": "Cathédrale", "eglise": "Église", "chapelle": "Chapelle", "mairie": "Mairie", "beffroi": "Beffroi", "halle": "Halle", "chateau_eau": "Château d’eau", "moulin": "Moulin", "chateau": "Château", "phare": "Phare", "tour_fer": "Tour Eiffel", "arc": "Étoile", "kiosque": "Kiosque", "fontaine": "Fontaine", "statue": "Statue", "theatre": "Théâtre", "marche": "Marché", "grande_roue": "Grande roue", "arenes": "Arènes", "abbaye": "Abbaye", "ecole": "École", "poste": "Poste", "cinema": "Cinéma", "jardin": "Jardin", "jardin2": "Square", "basilique": "Sacré-Cœur", "opera": "Opéra", "louvre": "Louvre", "pantheon": "Panthéon", "invalides": "Invalides", "concorde": "Concorde", "trocadero": "Trocadéro", "madeleine": "Madeleine", "pompidou": "Beaubourg", "gare": "Gare", "nice_gare_sud": "Gare du Sud", "nice_russe": "Cathédrale russe", "nice_massena": "Villa Masséna", "nice_westend": "Grand hôtel", "nice_mediterranee": "Palais de la mer", "nice_jetee": "Casino de la Jetée", "nice_prefecture": "Préfecture", "nice_gesu": "Le Gesù", "nice_justice": "Palais de justice", "nice_port_eglise": "Église du Port", "nice_morts": "Monument aux morts", "nice_garibaldi": "Garibaldi", "nice_lycee": "Lycée", "nice_mamac": "Musée d’art", "nice_anglais": "Château de l’Anglais", "nice_cascade": "Cascade du Château", "nice_kiosque": "Kiosque", "nice_misericorde": "Miséricorde", "nice_augustin": "Saint-Augustin", "nice_hopital": "Hôpital", "nice_jeanne": "Sainte-Jeanne-d’Arc", "nice_cinema": "Cinéma", "nice_magasin": "Grand magasin", "nice_pompiers": "Pompiers", "nice_gazometre": "Usine à gaz", "nice_tram": "Dépôt des trams", "nice_entrepot": "Docks du port", "nice_synagogue": "Synagogue", "nice_ecole2": "École du port", "gv_gare_lyon": "Gare de Lyon", "gv_gare_nord": "Gare du Nord", "gv_hdv_paris": "Hôtel de Ville", "gv_conciergerie": "Conciergerie", "gv_ste_chapelle": "Sainte-Chapelle", "gv_vendome": "Colonne Vendôme", "gv_bastille": "Bastille", "gv_st_jacques": "Tour Saint-Jacques", "gv_porte_denis": "Porte Saint-Denis", "gv_st_sulpice": "Saint-Sulpice", "gv_st_germain": "Saint-Germain-des-Prés", "gv_val_grace": "Val-de-Grâce", "gv_orsay": "Gare d’Orsay", "gv_institut": "Institut", "gv_cabaret": "Cabaret du Moulin", "gv_bazar": "Grand Bazar", "gv_bourse_paris": "Bourse", "gv_cirque": "Cirque", "gv_vosges": "Place des Vosges", "gv_opera_bastille": "Opéra Bastille", "gv_arche": "Grande Arche", "gv_bibliotheque": "Bibliothèque", "gv_st_charles": "Gare Saint-Charles", "gv_longchamp": "Palais Longchamp", "gv_reformes": "Les Réformés", "gv_porte_aix": "Porte d’Aix", "gv_charite": "Vieille Charité", "gv_bourse_marseille": "Bourse", "gv_radieuse": "Cité radieuse", "gv_pharo": "Palais du Pharo", "gv_savonnerie": "Savonnerie", "gv_fourviere": "Fourvière", "gv_tour_metal": "Tour de Fourvière", "gv_opera_lyon": "Opéra", "gv_opera_verriere": "Opéra", "gv_hotel_dieu": "Hôtel-Dieu", "gv_brotteaux": "Gare des Brotteaux", "gv_perrache": "Gare de Perrache", "gv_colonnes24": "Palais de justice", "gv_crayon": "Le Crayon", "gv_bourse_lyon": "Palais de la Bourse", "gv_hdv_lyon": "Hôtel de Ville", "gv_antique": "Théâtre antique", "gv_halle_lyon": "Grande Halle", "gv_cavalier": "Place Bellecour", "gv_fontaine_lyon": "Fontaine des Terreaux"}
+const NOMS := {"notredame": "Notre-Dame", "cathedrale": "Cathédrale", "eglise": "Église", "chapelle": "Chapelle", "mairie": "Mairie", "beffroi": "Beffroi", "halle": "Halle", "chateau_eau": "Château d’eau", "moulin": "Moulin", "chateau": "Château", "phare": "Phare", "tour_fer": "Tour Eiffel", "arc": "Étoile", "kiosque": "Kiosque", "fontaine": "Fontaine", "statue": "Statue", "theatre": "Théâtre", "marche": "Marché", "grande_roue": "Grande roue", "arenes": "Arènes", "abbaye": "Abbaye", "ecole": "École", "poste": "Poste", "cinema": "Cinéma", "jardin": "Jardin", "jardin2": "Square", "basilique": "Sacré-Cœur", "opera": "Opéra", "louvre": "Louvre", "pantheon": "Panthéon", "invalides": "Invalides", "concorde": "Concorde", "trocadero": "Trocadéro", "madeleine": "Madeleine", "pompidou": "Beaubourg", "gare": "Gare", "nice_gare_nice": "Gare de Nice", "nice_gare_sud": "Gare du Sud", "nice_russe": "Cathédrale russe", "nice_massena": "Villa Masséna", "nice_westend": "Grand hôtel", "nice_mediterranee": "Palais de la mer", "nice_jetee": "Casino de la Jetée", "nice_prefecture": "Préfecture", "nice_gesu": "Le Gesù", "nice_justice": "Palais de justice", "nice_port_eglise": "Église du Port", "nice_morts": "Monument aux morts", "nice_garibaldi": "Garibaldi", "nice_lycee": "Lycée", "nice_mamac": "Musée d’art", "nice_anglais": "Château de l’Anglais", "nice_cascade": "Cascade du Château", "nice_kiosque": "Kiosque", "nice_misericorde": "Miséricorde", "nice_augustin": "Saint-Augustin", "nice_hopital": "Hôpital", "nice_jeanne": "Sainte-Jeanne-d’Arc", "nice_cinema": "Cinéma", "nice_magasin": "Grand magasin", "nice_pompiers": "Pompiers", "nice_gazometre": "Usine à gaz", "nice_tram": "Dépôt des trams", "nice_entrepot": "Docks du port", "nice_synagogue": "Synagogue", "nice_ecole2": "École du port", "gv_gare_lyon": "Gare de Lyon", "gv_gare_nord": "Gare du Nord", "gv_hdv_paris": "Hôtel de Ville", "gv_conciergerie": "Conciergerie", "gv_ste_chapelle": "Sainte-Chapelle", "gv_vendome": "Colonne Vendôme", "gv_bastille": "Bastille", "gv_st_jacques": "Tour Saint-Jacques", "gv_porte_denis": "Porte Saint-Denis", "gv_st_sulpice": "Saint-Sulpice", "gv_st_germain": "Saint-Germain-des-Prés", "gv_val_grace": "Val-de-Grâce", "gv_orsay": "Gare d’Orsay", "gv_institut": "Institut", "gv_cabaret": "Cabaret du Moulin", "gv_bazar": "Grand Bazar", "gv_bourse_paris": "Bourse", "gv_cirque": "Cirque", "gv_vosges": "Place des Vosges", "gv_opera_bastille": "Opéra Bastille", "gv_arche": "Grande Arche", "gv_bibliotheque": "Bibliothèque", "gv_st_charles": "Gare Saint-Charles", "gv_longchamp": "Palais Longchamp", "gv_reformes": "Les Réformés", "gv_porte_aix": "Porte d’Aix", "gv_charite": "Vieille Charité", "gv_bourse_marseille": "Bourse", "gv_radieuse": "Cité radieuse", "gv_pharo": "Palais du Pharo", "gv_savonnerie": "Savonnerie", "gv_fourviere": "Fourvière", "gv_tour_metal": "Tour de Fourvière", "gv_opera_lyon": "Opéra", "gv_opera_verriere": "Opéra", "gv_hotel_dieu": "Hôtel-Dieu", "gv_brotteaux": "Gare des Brotteaux", "gv_perrache": "Gare de Perrache", "gv_colonnes24": "Palais de justice", "gv_crayon": "Le Crayon", "gv_bourse_lyon": "Palais de la Bourse", "gv_hdv_lyon": "Hôtel de Ville", "gv_antique": "Théâtre antique", "gv_halle_lyon": "Grande Halle", "gv_cavalier": "Place Bellecour", "gv_fontaine_lyon": "Fontaine des Terreaux"}
 func _nom(x: float, z: float) -> String:
 	var t: Dictionary = villes[0]; var bd := 1e9
 	for o in villes:
@@ -746,6 +746,7 @@ func _avancer(v: Dictionary, dt: float) -> void:
 	if not vif.has(v.id): vif[v.id] = {"etat": "quai", "t": 1.0, "sp": 0.0, "F": 0.0}
 	var w: Dictionary = vif[v.id]
 	if jeu.poste and jeu.poste.actif(v): jeu.poste.mener(v, w, dt); return
+	if jeu.bus and jeu.bus.actif(v): jeu.bus.mener(v, w, dt); return
 	if w.get("panne", 0.0) > 0.0:
 		w.panne -= dt
 		w.sp = 0.0
@@ -1068,6 +1069,10 @@ func billet_ete(a: Dictionary, m: Dictionary) -> float:
 	for l in pa.g.lignes: if l.get("ete", false) and a.id in l.arrets: return 1.10 + 0.20 * clampf(float(m.tou) / 2500.0, 0.0, 1.0)
 	return 1.0
 
+## un kiosque de 1900 garde en bon etat attire les promeneurs, surtout dans les villes que l'on visite
+func kiosque_ancien(a: Dictionary, v: int) -> float:
+	if a.has("gare") or a.get("garde", "") == "" or pa.an() < 1955: return 1.0
+	return 1.12 if v >= 0 and float(villes[v].tou) > 0.0 else 1.06
 ## tout ce qui remplit ou vide un arret : le meme calcul sert au jeu et au « Pourquoi ? »
 func facteurs(a: Dictionary, m: Dictionary) -> Array:
 	var v := ville_en(a.x, a.z)
@@ -1078,7 +1083,7 @@ func facteurs(a: Dictionary, m: Dictionary) -> Array:
 		["Les fêtes et les événements", vie.affluence(v) / h], ["Ta réputation ici", ges.attrait(v)],
 		["Un arrêt de bus devant la gare", pole(a)] if a.has("gare") else ["Les compagnies rivales", riv.part(a)],
 		["Les études de confort", pro.attrait()], ["Les abonnements", 1.15 if abonne(a) else 1.0], ["Le billet réduit", 1.12 if reduit(a) else 1.0], ["Le billet d’été", billet_ete(a, m)], ["Ta renommée", 1.1 if pa.a(20) else 1.0],
-		["Les vacances", nou.foule(v)], ["Carnaval ou Grand Prix", fet.foule(v)], ["Un train de légende", nou.elan(a)]]
+		["Le vieux kiosque, que l’on vient voir", kiosque_ancien(a, v)], ["Les vacances", nou.foule(v)], ["Carnaval ou Grand Prix", fet.foule(v)], ["Un train de légende", nou.elan(a)]]
 
 ## les voyageurs arrivent au fil du mois, pas tous le premier jour
 func affluer(part: float) -> void:
@@ -1338,6 +1343,9 @@ func _dessiner(dt: float) -> void:
 	var ech := clampf(h / 420.0, 1.0, 7.0)
 	var vu: bool = jeu.papier < 0.5 and h < 7000.0
 	visible = vu
+	# au volant et aux commandes, seules les fleches vertes restent au sol
+	var au_sol_vu: bool = not jeu.mode in ["auto", "poste"]
+	for m in traces.values(): if m.visible != au_sol_vu: m.visible = au_sol_vu
 	riv.dessiner(c, h, vu, dt)
 	rail.traverser(c if jeu.mode != "carte" else jeu.cible, h if vu else 1e9)
 	taches.clear()
@@ -1348,6 +1356,7 @@ func _dessiner(dt: float) -> void:
 			_dessiner_train(v, w, c, h, vu)
 			continue
 		if fiches[v.v].get("m", "") == "metro": continue
+		if jeu.bus and jeu.bus.actif(v): _cacher(v.id); continue
 		var q := position_de(v)
 		if q.is_empty(): continue
 		var d := c.distance_to(q[0])
@@ -1374,6 +1383,8 @@ func _dessiner(dt: float) -> void:
 		var up := co.cross(w.av)
 		var tr := Transform3D(Basis(w.av * ech, up * ech, co * ech), q[0])
 		RenderingServer.instance_set_transform(w.ins, tr)
+		# depuis la cabine, le vehicule vu de dehors s'efface
+		if jeu.poste: RenderingServer.instance_set_visible(w.ins, not jeu.poste.dedans(v))
 		if w.niv == 0: _rouler(w, w.ins, q[0], w.av)
 		var lb: float = maxf(3.0, fiches[v.v].get("len", 8.0)) if fiches[v.v].get("m", "") != "eau" else 0.0
 		if lb > 0.0: taches.append(Transform3D(Basis(co * ech, up * ech, -w.av * ech * lb / 5.2), q[0]))
@@ -1440,6 +1451,7 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 			RenderingServer.instance_set_base(r[0], _forme("v_" + String(v.cons[n]), niv))
 			RenderingServer.instance_geometry_set_material_override(r[0], jeu.monde.mat_modele.get_rid())
 		RenderingServer.instance_set_transform(r[0], Transform3D(Basis(av, co.cross(av) * ech, co * ech), m))
+		if jeu.poste: RenderingServer.instance_set_visible(r[0], not (n == (v.cons.size() - 1 if v.inv else 0) and jeu.poste.dedans(v)))
 		var pas := _rouler(r, r[0], m, av)
 		if fume and v.cons[n] in fumeurs: fum.souffler(r[0], "v_" + String(v.cons[n]), Transform3D(Basis(av, co.cross(av) * ech, co * ech), m), pas, dt_vue)
 		o += lg + 0.6

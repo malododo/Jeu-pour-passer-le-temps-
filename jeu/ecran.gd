@@ -59,6 +59,7 @@ func _process(dt: float) -> void:
 
 ## transparence des commandes, effacement quand on ne touche plus, et bords qui filent a grande vitesse
 var flou: ColorRect
+const VERTE := Color("1fa653")
 var der_doigt := 0.0
 func _voile(dt: float) -> void:
 	var on: bool = jeu.mode == "auto" and jeu.auto != null and is_instance_valid(jeu.auto)
@@ -147,8 +148,10 @@ func _draw() -> void:
 		noms.clear()
 		plan.dessiner()
 	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and not tard: _villes()
+	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and not tard: _voisins()
 	if jeu.mode == "carte" and jeu.partie.en_jeu and not sur: _reseau()
 	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and tard and not sur: _villes()
+	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and tard and not sur: _voisins()
 	# « Aide-moi » : un rond qui bat la ou un arret servirait le plus
 	if jeu.des and jeu.des.but.has("p") and jeu.mode == "carte" and not jeu.cam.is_position_behind(jeu.des.but.p):
 		var e: Vector2 = jeu.cam.unproject_position(jeu.des.but.p)
@@ -162,7 +165,7 @@ func _draw() -> void:
 	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
 	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
 	_boite(Rect2(L / 2 - 105, 41, 210, 16), Color(VERT, 0.75), 8)
-	_txt(Vector2(L / 2, 49), "mini %s   blocages %d%s" % [str(roundi(mini)) if mini < 900 else "-", gels, "  (%d ms, %s)" % [roundi(pire * 1000), cause] if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
+	_txt(Vector2(L / 2, 49), "imm %d/%d   mini %s   blocages %d%s" % [jeu.monde.detail_mm.size(), jeu.monde.modeles.size(), str(roundi(mini)) if mini < 900 else "-", gels, " (%s)" % cause if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
 	if jeu.mode == "carte":
 		pass
 	elif jeu.mode == "attente":
@@ -181,13 +184,44 @@ func _auto(L: float, H: float) -> void:
 	draw_arc(Vector2(L - 38, 34), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
 	draw_circle(Vector2(L - 38, 27), 4, CREME, true, -1, true)
+	# les parametres, sous l'oeil
+	var rg := Vector2(L - 38, 74)
+	_rond("regl", rg, 20)
+	for i in 8:
+		var dr := Vector2.RIGHT.rotated(i * TAU / 8.0)
+		draw_line(rg + dr * 7.0, rg + dr * 11.0, CREME, 4.0, true)
+	draw_circle(rg, 8.5, CREME, true, -1, true)
+	draw_circle(rg, 3.8, VERT, true, -1, true)
 	_mini_carte(Vector2(60, 98), 44.0)
 	if jeu.ai and is_instance_valid(jeu.ai) and jeu.ai.guide.size():
 		# ou l'on va, et combien il reste
 		var tg: String = "%s, %s" % [jeu.ai.g_nom, jeu.poste.loin(jeu.ai.g_reste)] if jeu.ai.g_nom else jeu.poste.loin(jeu.ai.g_reste)
 		var lg := police.get_string_size(tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 24
-		_boite(Rect2(112, 84, lg, 28), Color("e0552b"), 14, ENCRE, 2)
-		_txt(Vector2(112 + lg * 0.5, 98), tg, 13, CREME, true)
+		_boite(Rect2(112, 84, lg, 28), VERTE, 14, ENCRE, 2)
+		_txt(Vector2(112 + lg * 0.5, 98), tg, 13, Color.WHITE, true)
+		# le prochain virage, en grand
+		var tv: Array = jeu.ai.g_tour
+		if tv.size():
+			var tt: String = "%s dans %d m" % ["À gauche" if tv[0] < 0 else "À droite", maxi(10, roundi(tv[1] / 10.0) * 10)] if tv[1] > 14.0 else "À gauche" if tv[0] < 0 else "À droite"
+			var lt := police.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 62
+			_boite(Rect2(112, 118, lt, 38), VERTE, 19, ENCRE, 2)
+			var s: float = signf(tv[0]); var fl := Vector2(134, 137)
+			draw_polyline(PackedVector2Array([fl + Vector2(-5 * s, 11), fl + Vector2(-5 * s, -2), fl + Vector2(3 * s, -2)]), Color.WHITE, 5.0, true)
+			draw_colored_polygon(PackedVector2Array([fl + Vector2(12 * s, -2), fl + Vector2(2 * s, -11), fl + Vector2(2 * s, 7)]), Color.WHITE)
+			_txt(Vector2(112 + 40 + (lt - 54) * 0.5, 137), tt, 16, Color.WHITE, true)
+	zones.erase("portes")
+	if jeu.bus.en_cours():
+		# le bus : le prochain arret, et le grand bouton des portes
+		var bu: Node = jeu.bus
+		var q_: bool = bu.a_quai() or bu.etat == "quai" and (not bu.portes_o or bu.pris <= 0.0)
+		var tb: String = "Fermer et partir" if bu.portes_o else "Ouvrir les portes"
+		zones.portes = Rect2(L / 2 - 92, 96, 184, 44)
+		_boite(zones.portes, OR if q_ else VERT, 22, ENCRE, 2)
+		_txt(zones.portes.get_center(), tb, 16, ENCRE if q_ else CREME, true)
+		var ti: String = bu.msg[0] if bu.msg[1] > 0.0 else ("%s, %s, %d à bord" % [preload("res://pieces.gd").court(bu.but.get("nom", "")), jeu.poste.loin(bu.distance()), int(bu.v.q)] if bu.etat == "route" else "À l’arrêt %s" % preload("res://pieces.gd").court(bu.but.get("nom", "")))
+		var lb := police.get_string_size(ti, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 26
+		_boite(Rect2(L / 2 - lb / 2, 64, lb, 27), CREME, 13, ENCRE, 2)
+		_txt(Vector2(L / 2, 77), ti, 13, ENCRE, true)
 	# volant : il vient sous le pouce ; relache, il reprend sa place
 	var gau: bool = jeu.partie.reglage("main", "d") == "g"
 	var mx := func(x: float) -> float: return L - x if gau else x
@@ -269,6 +303,21 @@ func _auto(L: float, H: float) -> void:
 		if on: draw_circle(p, 18 * ech, OR, true, -1, true)
 		_txt(p, ["D", "N", "R"][i], int(17 * ech), ENCRE if on else CREME, true)
 		zones[["mD", "mN", "mR"][i]] = Rect2(p - Vector2(24, 24) * ech, Vector2(48, 48) * ech)
+	# boite manuelle : le rapport au milieu, moins et plus de chaque cote, au-dessus du frein
+	a.manuelle = jeu.partie.reglage("boite", "auto") == "main" and not a.fiche.get("bus", false)
+	if a.manuelle:
+		var bv: Rect2 = gr.call(Rect2(222.0 if gau else L - 334, H - 122, 112, 42))
+		_boite(bv, VERT, 21 * ech, ENCRE, 2)
+		var bc := bv.get_center()
+		var re: float = a.regime()
+		var haut: bool = re > 0.9 and a.rapport < a.rapports()
+		draw_circle(bc, 18 * ech, OR if haut else CREME, true, -1, true)
+		_txt(bc, str(a.rapport) if a.marche > 0 else "N" if a.marche == 0 else "R", int(18 * ech), ENCRE, true)
+		draw_arc(bc, 18 * ech, -PI / 2, -PI / 2 + TAU * clampf(re, 0.0, 1.0), 28, ROUGE if re > 0.95 else Color("2e9e5b"), 3.5, true)
+		_txt(Vector2(bv.position.x + 19 * ech, bc.y), "−", int(22 * ech), CREME, true)
+		_txt(Vector2(bv.end.x - 19 * ech, bc.y), "+", int(22 * ech), CREME, true)
+		zones["rapM"] = Rect2(bv.position - Vector2(6, 6), Vector2(bv.size.x * 0.5 + 6, bv.size.y + 12))
+		zones["rapP"] = Rect2(Vector2(bc.x, bv.position.y - 6), Vector2(bv.size.x * 0.5 + 6, bv.size.y + 12))
 	_pedale("frein", gr.call(Rect2(130.0 if gau else L - 212, H - 122, 82, 100)), FREIN, "Frein", a.frein)
 	_pedale("gaz", gr.call(Rect2(14.0 if gau else L - 94, H - 164, 80, 142)), GAZ, "Gaz", a.gaz)
 	# un vrai vide entre les deux : le doigt ne peut pas se tromper
@@ -332,7 +381,8 @@ func _mini_carte(c: Vector2, ra: float) -> void:
 	for t in 3:
 		for q in (L if t < 2 else ai.trait_guide()):
 			var w: float = maxf(2.2, q[1] * 2.0 * k) + (2.0 if t == 0 else 0.0)
-			var coul := Color("8d8674") if t == 0 else CREME if t == 1 else Color("e0552b")
+			var coul := Color("8d8674") if t == 0 else CREME if t == 1 else VERTE
+			if t == 2: w = maxf(w, 6.0)
 			var m := PackedVector2Array()
 			var av := Vector2.ZERO; var dedans := false
 			for i in q[0].size():
@@ -545,6 +595,34 @@ func _villes() -> void:
 				_txt(Vector2(r.position.x + 9, e.y), q[0], t, CREME)
 				draw_string(fine, Vector2(r.position.x + 15 + ln, e.y + (t - 1) * 0.36), h_, HORIZONTAL_ALIGNMENT_LEFT, -1, t - 1, CREME)
 
+## au bord de la carte, un panneau dit ce qu'il y a plus loin
+func _voisins() -> void:
+	var c: Camera3D = jeu.cam
+	if jeu.dist < 160.0: return
+	for q in jeu.bords.PANNEAUX:
+		var ou := Vector3(q[1], 0.0, q[2])
+		if jeu.papier < 0.5 and Vector2(ou.x - jeu.cible.x, ou.z - jeu.cible.z).length() > 1500.0 + jeu.dist * 1.6: continue
+		# le panneau se tient un peu dehors
+		var d := Vector3(-1.0 if q[1] <= 0.0 else 1.0 if q[1] >= 32000.0 else 0.0, 0.0, -1.0 if q[2] <= 0.0 else 1.0 if q[2] >= 22000.0 else 0.0)
+		ou += d * (260.0 if jeu.papier < 0.5 else 700.0)
+		ou.y = maxf(3.0, jeu.bords.haut(ou.x, ou.z) if jeu.bords.lance else 3.0) + 24.0 + jeu.dist * 0.012
+		if c.is_position_behind(ou): continue
+		var e := c.unproject_position(ou)
+		if not Rect2(-60, 40, size.x + 120, size.y - 50).has_point(e): continue
+		var n: String = q[0]
+		var l := police.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		e.x = clampf(e.x, l * 0.5 + 84.0, size.x - l * 0.5 - 30.0)
+		e.y = clampf(e.y, 70.0, size.y - 40.0)
+		var r := Rect2(e - Vector2(l * 0.5 + 12, 13), Vector2(l + 44, 26))
+		_boite(r, Color("1f7a4d"), 9, CREME, 2)
+		_txt(Vector2(r.position.x + 12, e.y), n, 13, CREME)
+		# la fleche pointe dehors, dans le vrai sens
+		var f := (c.unproject_position(ou + d * maxf(40.0, jeu.dist * 0.05)) - c.unproject_position(ou)).normalized()
+		if f.length() < 0.5: f = Vector2.RIGHT
+		var o := Vector2(r.end.x - 15, e.y); var s := f.orthogonal()
+		draw_line(o - f * 6.0, o + f * 2.0, CREME, 3.0, true)
+		draw_colored_polygon(PackedVector2Array([o + f * 8.0, o + f * 0.5 + s * 5.0, o + f * 0.5 - s * 5.0]), CREME)
+
 ## « au Havre », « aux Sables », « à Lyon »
 func _a(n: String) -> String:
 	if n.begins_with("Le "): return "au " + n.substr(3)
@@ -639,7 +717,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["mini", "carte", "vue", "relever", "traits", "mD", "mN", "mR", "klaxon", "phares", "cliG", "cliD"]:
+			for id in ["portes", "mini", "carte", "vue", "regl", "relever", "traits", "mD", "mN", "mR", "rapM", "rapP", "klaxon", "phares", "cliG", "cliD"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
@@ -693,14 +771,20 @@ func _action(id: String) -> void:
 		"traits":
 			jeu.partie.poser_reglage("traits", not jeu.traits_v)
 			jeu.regler_traits(not jeu.traits_v)
+		"portes": jeu.bus.portes()
 		"vue": jeu.vue_int = not jeu.vue_int
-		"mini": jeu.panneaux.ouvrir("carte")
+		"mini": jeu.panneaux.ouvrir("plan_auto")
+		"regl":
+			jeu.panneaux.onglet_re = "cm"
+			jeu.panneaux.ouvrir("reglages")
 		"klaxon": jeu.sons.jouer("klaxon")
 		"phares": jeu.auto.allumer(not jeu.auto.phares)
 		"cliG": jeu.auto.cligne = 0 if jeu.auto.cligne == 1 else 1
 		"cliD": jeu.auto.cligne = 0 if jeu.auto.cligne == -1 else -1
 		"mD": if jeu.auto.vitesse() > -2.0: jeu.auto.marche = 1
 		"mN": jeu.auto.marche = 0
+		"rapM": if not jeu.auto.passer(-1) and jeu.auto.rapport > 1: jeu.dire("Trop vite pour rétrograder", "mal")
+		"rapP": jeu.auto.passer(1)
 		"mR": if jeu.auto.vitesse() < 2.0: jeu.auto.marche = -1
 		"relever":
 			var q: Array = jeu.trafic.depart(jeu.auto.global_position)

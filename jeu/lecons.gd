@@ -101,7 +101,7 @@ func _etape(k: int) -> Array:
 	return ["", Rect2(), true]
 
 func _process(dt: float) -> void:
-	var on: bool = jeu.partie.en_jeu and jeu.mode == "carte" and n() < NOMS.size()
+	var on: bool = jeu.partie.en_jeu and jeu.mode == "carte" and n() < NOMS.size() and not jeu.scene.visible and not jeu.panneaux.actuel in ["chapitre", "niveau"]
 	if not on:
 		visible = false
 		jeu.barre.aide.modulate.a = 1.0

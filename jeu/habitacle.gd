@@ -2,6 +2,9 @@ extends Node3D
 ## La place du conducteur, en 3D : tableau, volant qui tourne avec les mains, portes, sieges, plafond et capot.
 ## Repere de l'auto : avant = +z, haut = +y, gauche = +x. Le conducteur est a gauche.
 const Rail := preload("res://rail.gd")
+const Cabine := preload("res://cabine.gd")
+var lampes := []
+func creux() -> Vector4: return Vector4(0.92, -2.4, 1.25, 1.75)
 ## six interieurs, un par epoque : [premiere annee, garnissage, tableau, volant, sieges, plafond, cuivre ou chrome]
 const EPOQUES := [
 	[1900, "7a4a2c", "8a5a35", "6b4226", "5a3322", "", "d9ac3a"],
@@ -99,6 +102,7 @@ class Forme:
 		var i := MeshInstance3D.new()
 		i.mesh = m
 		i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		i.layers = 1 | Cabine.COUCHE
 		return i
 
 func preparer(an: int, teinte: Color) -> void:
@@ -109,6 +113,7 @@ func preparer(an: int, teinte: Color) -> void:
 	var gar := _c(E[1]); var tab := _c(E[2]); var vol := _c(E[3]); var sie := _c(E[4]); var met := _c(E[6])
 	var car := Color(teinte.srgb_to_linear(), 1.0); var noir := _c("1c1f21"); var creme := _c("fbf7ec")
 	ouverte = ep == 0
+	lampes = [Cabine.lampe(self, Vector3(0.30, 1.32, 0.10), 1.7)]
 	var f := Forme.new()
 	# tableau de bord, plus haut devant le conducteur
 	f.boite(Vector3(0, 0.80, 0.74), Vector3(1.44, 0.30, 0.44), 0.09, tab)
@@ -280,6 +285,7 @@ func avancer(dt: float) -> void:
 		bras[i].transform = Transform3D(Basis(x, z.cross(x), z * d.length()), o + z * 0.035)
 	aig_v.rotation.z = -PI * 0.2 + PI * 1.4 * clampf(absf(v) * 3.6 / 200.0, 0.0, 1.0)
 	aig_e.rotation.z = -PI * 0.2 + PI * 1.4 * clampf(0.12 + auto.gaz * 0.45 + fmod(absf(v) * 3.6, 38.0) / 38.0 * 0.35, 0.0, 1.0)
+	Cabine.eclairer(lampes, jeu.temps.nuit, 0.6)
 	var pluie: bool = jeu.temps.has_method("pleut") and jeu.temps.pleut()
 	for m in essuie: m.rotation.z = (-0.5 + 0.5 * cos(t * 4.2)) * 1.9 if pluie else lerpf(m.rotation.z, 0.0, minf(1.0, dt * 4.0))
 	# la tete tourne vers le virage, avance au freinage et bouge un peu sur la route

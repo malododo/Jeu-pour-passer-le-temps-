@@ -34,7 +34,7 @@ def barre_(w,h,g,niv=1):
 MURS={'nor':(BRI,BLA),'idf':(h_('#c98a5f'),BLA),'cha':(BRI,CRE),'cen':(h_('#e8d6b4'),BRI),'rho':(h_('#e6b987'),CRE),'pro':(h_('#ecb98c'),CRE),'azu':(h_('#f0c49a'),BLA),'alp':(h_('#dccbb0'),BRI)}
 def usine(reg,w,l,h,g):
     """atelier ou entrepot : 0 nefs rondes, 1 toits en dents de scie vitres, 2 grande halle voutee"""
-    t=g%3;m=M();mu,en=MURS[reg];sud=reg in('pro','azu','rho');a,b=w/2,l/2;rg=np.random.default_rng(g);co=ni.TUI if sud and g%2 else ZIN;bo=[h_('#3f7f74'),h_('#3f6f96'),h_('#a8483a'),h_('#6b7f52')][g%4]
+    t=g%3;m=M();mu,en=MURS.get(reg,MURS['cen']);sud=reg in('pro','azu','rho');a,b=w/2,l/2;rg=np.random.default_rng(g);co=ni.TUI if sud and g%2 else ZIN;bo=[h_('#3f7f74'),h_('#3f6f96'),h_('#a8483a'),h_('#6b7f52')][g%4]
     ni.murs(m,a,b,-1.2,h,.55,mu,(.9,sombre(en,.88)));Fs=faces(m,a,b)
     for k,F in enumerate(Fs):
         L=w if k%2==0 else l;n=max(2,int(round(L/4.6)))

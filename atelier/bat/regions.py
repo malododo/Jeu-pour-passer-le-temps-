@@ -14,6 +14,27 @@ ST={'nor':dict(m=dict(colombage=.55,brique=.28,pierre=.17),c=[('plate',ARD),('pl
 'rho':dict(m=dict(crepi=.68,galets=.18,pierre=.14),c=[('canal',[ni.TUI,ni.TUI2,ni.TUI3])],p=(.36,.50),o=.55,luc=.1,mu=['#efc98e','#e8b67a','#f3dcae','#e6a07a','#f0d2b4','#d9b48a']),
 'alp':dict(m=dict(chalet=.78,pierre=.22),c=[('plate',LAU),('plate',BAR),('plate',ARD)],p=(.42,.56),o=1.05,luc=.0,mu=['#f7efe0','#f3e4c8','#f0ead8']),
 'pro':dict(m=dict(crepi=.70,pierre=.30),c=[('canal',[ni.TUI,ni.TUI3,ni.TUI2])],p=(.28,.38),o=.35,luc=.0,mu=['#f2c98a','#ecb27a','#f6e0b4','#e99f7c','#f4d3b2','#f7ecd0','#e6b56a'])}
+# la pierre de chaque pays : (joint, pierres, hauteur d'un rang, regularite)
+PIE={'alp':(H('#cfc8ba'),[H('#9a9c9c'),H('#adaaa2'),H('#878c92'),H('#bdb6a8'),H('#a39a8c')],.40,.30),'apr':(H('#e6d8bd'),[H('#cdbd9e'),H('#bcae94'),H('#ddcfb2'),H('#c9b08a'),H('#b3a899')],.38,.30),'auv':(H('#b9b2a6'),[H('#5f6166'),H('#737070'),H('#4f5258'),H('#86807a'),H('#6d6a72')],.40,.40),
+'pro':(H('#efe0bf'),[H('#e0c592'),H('#d2b27c'),H('#ecd6a8'),H('#c9a870'),H('#e6cda0')],.38,.34),'bou':(H('#efe4cc'),[H('#e3d2ac'),H('#d8c49a'),H('#ecdfc0'),H('#cfba90')],.46,.75),'cha':(H('#f0e6d0'),[H('#e6d8b8'),H('#dac9a4'),H('#efe4ca')],.48,.80),'nor':(H('#d9cfbd'),[H('#7c8088'),H('#969590'),H('#b7b0a4'),H('#666b74'),H('#c66f55')],.30,.20),'rho':(H('#e9d9b9'),[H('#cfb78e'),H('#bfa67c'),H('#ddc9a2')],.38,.35)}
+VO['auv']=VO['cen'];VO['apr']=VO['pro'];VO['bou']=VO['cha']
+ST['alp']['m']=dict(chalet=.44,moellon=.46,crepi=.10);ST['pro']['m']=dict(crepi=.52,moellon=.40,pierre=.08);ST['rho']['m']=dict(crepi=.62,galets=.14,moellon=.24);ST['cha']['m']=dict(colombage=.38,crepi=.28,moellon=.22,pierre=.12);ST['nor']['m']=dict(colombage=.50,brique=.26,moellon=.24)
+ST['auv']=dict(m=dict(moellon=.70,crepi=.30),c=[('plate',LAU),('canal',[ni.TUI2,ni.TUI3]),('plate',ARD)],p=(.55,.75),o=.45,luc=.3,mu=['#efe3cb','#e6d6b8','#f2e9d6','#e2cfae','#eadcc4','#dccbb0'])
+ST['apr']=dict(m=dict(moellon=.62,crepi=.38),c=[('canal',[ni.TUI,ni.TUI3,ni.TUI2]),('canal',[ni.TUI2,ni.TUI3]),('plate',LAU)],p=(.32,.44),o=.45,luc=.0,mu=['#eecb98','#e8b98c','#f3dfb8','#e3a67e','#f0d6b0','#e9c79a'])
+ST['bou']=dict(m=dict(moellon=.58,colombage=.14,crepi=.28),c=[('plate',PLA),('plate',PLA),('plate',LAU)],p=(.80,1.0),o=.40,luc=.45,mu=ST['cha']['mu'])
+def moellons(F,L,y0,y1,rng,pal,ht,reg_,r,xs=(),lf=1.,fin=True):
+    """un vrai mur de pierres : des rangs a peu pres droits de pierres aux coins ronds, toutes differentes"""
+    g=M();y=y0
+    while y<y1-.12:
+        h_=min(y1-y,ht*(1+(1-reg_)*(.7*rng.random()-.35)));x=-L/2+r*.75-rng.random()*.3
+        while x<L/2-r*.75:
+            w=ht*(1.35+(1.5 if reg_>.6 else 1.1)*rng.random());x0,x1=max(-L/2+r*.7,x),min(L/2-r*.7,x+w);j=.035+.03*(1-reg_)*rng.random()
+            if x1-x0>.16 and h_>.12:
+                a,b=(x1-x0)/2-j,h_/2-j;c=pal[rng.integers(len(pal))];c=sb(c,.94+.12*rng.random());cx,cy=(x0+x1)/2,y+h_/2+(1-reg_)*.03*rng.normal();k=min(a,b)*.42
+                q=[(a-k,-b),(a,-b+k),(a,b-k),(a-k,b),(-a+k,b),(-a,b-k),(-a,-b+k),(-a+k,-b)] if fin else [(a,-b),(a,b),(-a,b),(-a,-b)];poly(g,[(cx+u,cy+v) for u,v in q],.012,c)
+            x+=w
+        y+=h_
+    if g.P:F.pose(g)
 def coller(m,g,x=0,y=0,z=0,a=0):
     P,N,C,I=g.fin();c,s=np.cos(a),np.sin(a);R=np.array([[c,0,s],[0,1,0],[-s,0,c]]);m.add(P@R.T+[x,y,z],N@R.T,C,I)
 def poutre(F,p,q,l,co,d=.07):
@@ -88,6 +109,46 @@ def balcon_bois(F,L,y,p,co,niv,fleurs):
     o=F.o.copy();F.o=o+[0,y,0];F.pose(g);F.o=o
 TOIT=ni.TOIT
 VU=[0]       # un cote se voit de la rue : il a toujours ses fenetres
+def ornements(av,xp,w,h,he,ne,xs,tr,reg,rng,enc,tc,bois,com,mat,nb):
+    """ce qui rend chaque maison unique : perron, auvent, marquise, treille, cadran solaire, lanterne, frise, banc"""
+    R=lambda *q:q[rng.integers(len(q))];sud=reg in('pro','apr','azu','rho');g=M();FER=H('#2f4a44')
+    if rng.random()<.45:        # perron aux marches arrondies
+        for i in range(R(1,2,2)):g.boite(xp-.85+i*.14,xp+.85-i*.14,-.05,.10+i*.09,.02,.62-i*.26,sb(enc if enc is not BO2 else PI2,.96),.05)
+    k=rng.random()
+    if not com and k<.26:       # petit auvent couvert comme le toit
+        y=min(he-.05,2.95)
+        for i in range(5):g.barre((xp-.95,y+.34-i*.085,.10+i*.17),(xp+.95,y+.34-i*.085,.10+i*.17),.085,tc if i%2 else sb(tc,1.08),6)
+        for s in(-1,1):g.barre((xp+s*.78,y-.62,.05),(xp+s*.78,y-.02,.62),.055,bois,6)
+    elif not com and k<.40 and not sud:   # marquise en verre et fer
+        y=min(he-.02,2.95);poly(g,[(xp-.95,y),(xp+.95,y),(xp+.95,y+.05),(xp-.95,y+.05)],.05,FER)
+        for i in range(5):x=xp-.9+i*.45;g.barre((x,y+.32,.04),(x,y,.85),.03,FER,5)
+        for q in((.04,.32),(.45,.17),(.85,.0)):g.barre((xp-.95,y+q[1],q[0]),(xp+.95,y+q[1],q[0]),.035,FER,5)
+        for s in(-1,1):g.barre((xp+s*.9,y-.4,.04),(xp+s*.9,y,.75),.03,FER,5)
+        for i in range(4):
+            x=xp-.9+i*.45;g.quad((x+.03,y+.30,.06),(x+.42,y+.30,.06),(x+.42,y,.83),(x+.03,y,.83),H('#a9d3d6'),(0,.9,.4))
+    elif not com and sud and k<.58:       # treille : poutres rondes et feuilles
+        y=min(he-.1,2.75);X0,X1=max(-w/2+.3,xp-2.0),min(w/2-.3,xp+2.0)
+        for x in(X0,X1):g.barre((x,0,1.7),(x,y,1.7),.07,bois,6)
+        g.barre((X0-.15,y,1.7),(X1+.15,y,1.7),.07,bois,6)
+        for x in np.arange(X0,X1+.01,.55):g.barre((x,y+.08,.05),(x,y+.08,1.9),.045,sb(bois,1.1),5)
+        for _ in range(int((X1-X0)*5)):mo.boule(g,X0+(X1-X0)*rng.random(),y+.16+.1*rng.random(),.2+1.6*rng.random(),.26,.17,R(H('#6fa04f'),H('#86ad58'),H('#5c8f45')),6)
+    if rng.random()<.30:        # lanterne pres de la porte
+        x=xp+R(-1,1)*.95;y=2.15;g.barre((x,y+.3,.03),(x,y+.36,.32),.025,FER,5);g.tour(x,.32,[(.05,y-.16),(.10,y-.10),(.13,y+.16)],H('#ffe6a0'),8);g.tour(x,.32,[(.17,y+.16),(.04,y+.30)],FER,8)
+    if ne>1 and nb>1 and mat in('crepi','moellon','pierre') and reg in('pro','apr','alp','azu','rho','auv') and rng.random()<.22:
+        i=rng.integers(nb-1);x=(xs[i]+xs[i+1])/2;y=(ne-1)*he+he*.45;q=min(.62,tr/2-.72)     # cadran solaire
+        if q>.28:
+            v=np.linspace(0,2*np.pi,20,endpoint=False);poly(g,[(x+q*np.cos(z),y+q*1.15*np.sin(z)) for z in v],.05,R(H('#e2a03f'),H('#c9694a'),H('#6f93b5')));poly(g,[(x+q*.84*np.cos(z),y+q*.97*np.sin(z)) for z in v],.07,H('#fbf1d8'))
+            for z in np.linspace(np.pi*1.08,np.pi*1.92,7):g.barre((x,y+q*.25,.08),(x+q*.7*np.cos(z),y+q*.25+q*.85*np.sin(z),.08),.015,H('#6a5140'),4)
+            g.barre((x,y+q*.25,.08),(x,y-q*.12,.30),.02,FER,5)
+    if mat=='crepi' and rng.random()<.24:   # frise peinte sous le toit
+        c=R(H('#b5664a'),H('#5f8a8c'),H('#d9a441'),H('#7f9a5a'));y=h-.42
+        for x in np.arange(-w/2+.75,w/2-.7,.42):poly(g,[(x,y-.11),(x+.13,y),(x,y+.11),(x-.13,y)],.03,c)
+    if not com and rng.random()<.22 and nb>2:     # banc contre le mur
+        i=int(rng.integers(nb));x=xs[i]
+        if abs(x-xp)>1.6:
+            g.boite(x-.75,x+.75,.42,.52,.16,.56,bois,.05)
+            for s in(-1,1):g.boite(x+s*.55-.07,x+s*.55+.07,0,.44,.2,.52,sb(PI2,.9),.03)
+    if g.P:av.pose(g)
 def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     """une maison ou un immeuble de la region ; h : hauteur de l'egout. rend le maillage ; TOIT garde la couverture pour la vue de loin"""
     FIN[0]=niv<1;rng=np.random.default_rng(gr);R=lambda *q:q[rng.integers(len(q))];S=ST[reg];k=list(S['m']);pr=np.array([S['m'][q] for q in k]);mat=mode or k[int(np.searchsorted(np.cumsum(pr)/pr.sum(),rng.random()))]
@@ -97,11 +158,13 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     tc=R(*cs);ni.COUV['k']=ck;pe=S['p'][0]+(S['p'][1]-S['p'][0])*rng.random();o=S['o'];b0=l/2
     if h>11:pe*=.72
     if ck=='zinc':pe=min(pe,.42)
-    vo=H(R(*VO[reg]));m=M();a,b=w/2,l/2;ne=max(1,int(round(h/3.05)));he=h/ne;enc={'brique':PI1,'tuffeau':H('#fffaf0'),'pierre':PI1,'meuliere':BRI,'galets':BRI}.get(mat,R(PI1,BLANC,PI2) if mat!='colombage' and mat!='chalet' else BO2)
+    vo=H(R(*VO[reg]));m=M();a,b=w/2,l/2;ne=max(1,int(round(h/3.05)));he=h/ne;enc={'brique':PI1,'tuffeau':H('#fffaf0'),'pierre':PI1,'meuliere':BRI,'galets':BRI,'moellon':PI1 if reg not in('auv','nor') else BRI if reg=='nor' else PI2}.get(mat,R(PI1,BLANC,PI2) if mat!='colombage' and mat!='chalet' else BO2)
     bois=R(BO1,BO3,BO2) if reg!='nor' else R(BO3,BO1,H('#5a3a34'),H('#6f4c3a'))
     lf=R(.95,1.05,1.12);hf=min(he*.56,1.75);tr=R(2.35,2.55,2.75);nb=max(1,int(round(w/tr)));tr=w/nb;xs=(np.arange(nb)+.5)*tr-a;av=Face(m,(0,0,b),(1,0,0),(0,0,1));ar=Face(m,(0,0,-b),(-1,0,0),(0,0,-1));cd=Face(m,(a,0,0),(0,0,-1),(1,0,0));cg=Face(m,(-a,0,0),(0,0,1),(-1,0,0))
     r=.42 if mat in('colombage','chalet') else .5;sc=he*1.0 if mat=='colombage' and ne>1 and rng.random()<.55 else .7
-    soc={'colombage':GRA if reg=='nor' else PI2,'chalet':H('#b7aa98'),'brique':sb(BRI,.86),'meuliere':sb(MEU,.86)}.get(mat,sb(PI2,.92));mu0={'brique':sb(BRI,R(.94,1.04,1.14)),'meuliere':sb(MEU,R(.98,1.08))}.get(mat,MUR);ni.murs(m,a,b,-.8,h,r,mu0,(he if mat=='chalet' and ne>1 else sc,soc))
+    soc={'colombage':GRA if reg=='nor' else PI2,'chalet':H('#b7aa98'),'brique':sb(BRI,.86),'meuliere':sb(MEU,.86)}.get(mat,sb(PI2,.92));mu0={'brique':sb(BRI,R(.94,1.04,1.14)),'meuliere':sb(MEU,R(.98,1.08))}.get(mat,MUR)
+    if mat=='moellon':mu0=PIE.get(reg,PIE['pro'])[0];soc=sb(PIE.get(reg,PIE['pro'])[1][0],.95)
+    ni.murs(m,a,b,-.8,h,r,mu0,(he if mat=='chalet' and ne>1 else sc,soc))
     TOIT['mu']=bois[:3] if mat=='chalet' and ne>1 else mu0[:3] if mu0 is not MUR else None
     pignon=mat=='chalet' or (mat in('brique','colombage') and w<8.5 and rng.random()<.45 and h<12.5 and not com)
     # --- matiere des murs
@@ -113,6 +176,9 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
         pal={'brique':[H('#a85a44'),H('#d08468'),H('#a35540')],'pierre':[H('#d9c9a4'),H('#e8dcc0'),H('#c9b892'),H('#f1e6cc')],'meuliere':[H('#b8854c'),H('#d8ae74'),H('#a87440'),H('#e0bd88')],'galets':[H('#c9c2b4'),H('#a9a498'),H('#d9d0be')]}[mat]
         for F,L in((av,w),(cd,l),(cg,l)):
             for e in range(ne):pierres(F,L,e*he+(.7 if e==0 else 0),(e+1)*he,int(L*(1.5 if mat!='brique' else 1.1)),rng,pal,list(xs) if F is av else list((np.arange(max(1,int(l/3.6)))+.5)*l/max(1,int(l/3.6))-b),lf,mat=='galets')
+    if niv<1 and (mat=='moellon' or mat=='chalet'):
+        jo,pal,ht,rl=PIE.get(reg,PIE['pro']);y1=(he-.12 if mat=='chalet' and ne>1 else h-.05)
+        for F,L in((av,w),(cd,l),(cg,l),(ar,w)):moellons(F,L,.02,y1,rng,pal,ht,rl,r,fin=F is av)
     if mat in('brique','tuffeau','pierre','meuliere') and niv<1:chaine(m,a,b,.7,h-.3,PI1 if mat!='meuliere' else BRI,niv,.42,tr/2-lf*1.0-.06-r)
     if mat in('brique','tuffeau','meuliere') or (mat=='crepi' and rng.random()<.5):
         for e in range(1,ne):ni.bandeau(m,a,b,e*he-.09,.18,.07,PI1 if mat!='meuliere' else BRI)
@@ -190,13 +256,14 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
         if not com:
             for s in(-1,1):
                 if rng.random()<.5:x=xs[ip]+s*.95;m.tour(x,b+.32,[(.17,0),(.22,.36),(.16,.36)],H('#c4694a'),8);mo.boule(m,x,.3,b+.32,.26,.5,H('#6fa04f'),7);[mo.boule(m,x+.16*np.cos(q),.52,b+.32+.16*np.sin(q),.08,.15,H('#e2607a'),5) for q in(0,2.1,4.2)]
+        ornements(av,xs[ip],w,h,he,ne,xs,tr,reg,np.random.default_rng(gr+77),enc,tc,bois,com,mat,nb)
         if reg=='alp' and rng.random()<.5:
             x0=-a+.25;g=M();[g.barre((x0+.15+i*.26,.14+j*.25,b+.05),(x0+.15+i*.26,.14+j*.25,b+.5),.12,[H('#b98a58'),H('#a5774a'),H('#c99c6a')][(i+j)%3],6) for i in range(5) for j in range(4) if abs(x0+.15+i*.26-xs[ip])>.9];m.P+=g.P;m.N+=g.N;m.C+=g.C;m.I+=[q+m.n for q in g.I];m.n+=g.n
     ni.COUV['k']='canal';return m.fin()
 def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
     """le bon batiment selon la region et la taille"""
-    rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);VU[0]=int(coin);co4=int(coin)==7 and k<.45;ni.OPT.clear();TOIT['zz']=0;TOIT['mu']=None
-    if h<11 and reg!='azu':return maison(reg,w,l,h,gr,niv,com,None,co4)
+    rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);r0=reg;reg={'auv':'cen','apr':'pro','bou':'cha'}.get(reg,reg);VU[0]=int(coin);co4=int(coin)==7 and k<.45;ni.OPT.clear();TOIT['zz']=0;TOIT['mu']=None
+    if h<11 and reg!='azu':return maison(r0,w,l,h,gr,niv,com,None,co4)
     if reg=='azu':
         st=('villa' if w>9.5 and h<8 and not com else 'cour' if h<8 and not com else 'vieux' if w<8.5 else 'turin' if k<.35 else 'belle' if k<.7 else 'deco' if k<.88 else 'moderne');return ni.batir(st,w,l,h,gr,niv,False,coin,com)
     pa=reg=='idf'   # Paris et ses environs : pierre blonde et zinc, presque partout
@@ -205,10 +272,10 @@ def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
         ni.OPT.update(comble=True,nu=reg=='idf' or k<.3);q=ni.batir('belle',w,l,h,gr,niv,False,coin,com);ni.OPT.clear();return q
     if reg in('rho','pro') and w>8.5 and k<.7:return ni.batir('turin' if k<.35 else 'belle',w,l,h,gr,niv,False,coin,com)
     if k>(.97 if pa else .93):return ni.batir('deco',w,l,h,gr,niv,False,coin,com)
-    return maison(reg,w,l,h,gr,niv,com,{'nor':['brique','colombage','pierre','pierre'][gr%4],'cha':'pierre','idf':'crepi','cen':'tuffeau','alp':'pierre'}.get(reg,'crepi') if k>.4 else None,co4)
+    return maison(r0,w,l,h,gr,niv,com,{'nor':['brique','colombage','pierre','moellon'][gr%4],'cha':'pierre','bou':'moellon','auv':'moellon','apr':'crepi','idf':'crepi','cen':'tuffeau','alp':'moellon'}.get(r0,'crepi') if k>.4 else None,co4)
 if __name__=='__main__':
     sys.path.insert(0,'/tmp');import r3,cv2;from PIL import Image,ImageDraw,ImageFont
-    f=ImageFont.truetype(__file__.rsplit('/',3)[0]+'/jeu/polices/fira700.woff',20);NO={'nor':'Normandie','cha':'Champagne et Bourgogne','idf':'Île-de-France','cen':'Val de Loire','rho':'Vallée du Rhône','alp':'Alpes','pro':'Provence'};G=[]
+    f=ImageFont.truetype(__file__.rsplit('/',3)[0]+'/jeu/polices/fira700.woff',20);NO={'nor':'Normandie','cha':'Champagne et Bourgogne','idf':'Île-de-France','cen':'Val de Loire','rho':'Vallée du Rhône','alp':'Alpes','pro':'Provence','auv':'Auvergne','apr':'Arrière-pays','bou':'Bourgogne'};G=[]
     for reg in(sys.argv[2:] or list(NO)):
         L=[]
         for i,(w,l,h,c) in enumerate(((8.6,8.6,5.7,''),(9.6,9,6.0,''),(8.0,9,8.9,'boulangerie'),(11,10,10.2,'café'),(12.5,11,17,'librairie'))):

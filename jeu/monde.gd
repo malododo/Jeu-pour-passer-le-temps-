@@ -13,6 +13,8 @@ var mat_bati: ShaderMaterial
 var mat_arbre: ShaderMaterial
 var peinture: ImageTexture
 var mat_modele: ShaderMaterial
+var mat_decor: ShaderMaterial
+var mat_maison: ShaderMaterial
 var scen: RID
 var espace: RID
 var vis := {}
@@ -81,6 +83,8 @@ func _ready() -> void:
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
 	mat_modele = _mat("res://modele.gdshader")
+	mat_decor = _mat("res://decor.gdshader")
+	mat_maison = _mat("res://maison.gdshader")
 	for e in 4:
 		arbres_pres.append(_arbre(e, true))
 		arbres_loin.append(_arbre(e, false))
@@ -288,6 +292,30 @@ func degager(p: PackedVector3Array, r: float) -> void:
 			var q: int = cle(0, t.x, t.y) * 8 + n
 			if deco_pret.has(q) and deco_pret[q] is Array: _oter_deco(q)
 
+## les tranchees : chaque morceau de sol connait celles qui le traversent
+var coupes := {}
+func couper(cle_: String, L: Array) -> void:
+	if L.is_empty() and not coupes.has(cle_): return
+	if L.is_empty(): coupes.erase(cle_)
+	else: coupes[cle_] = L
+	for k in vis: _coupes_de(k, vis[k].ms)
+func _coupes_de(k: int, ms: ShaderMaterial) -> void:
+	var l := k / 1000000
+	var tt := float(256 << l)
+	var r := Rect2(((k / 1000) % 1000) * tt, (k % 1000) * tt, tt, tt).grow(6.0)
+	var o := []
+	if l <= 2:
+		for c in coupes:
+			for q: Vector4 in coupes[c]:
+				if r.has_point(Vector2(q.x, q.y)) or r.has_point(Vector2(q.z, q.w)): o.append(q)
+	if o.is_empty() and not ms.has_meta("coupe"): return
+	ms.set_meta("coupe", true)
+	var n := mini(24, o.size())
+	o.resize(24)
+	for i in range(n, 24): o[i] = Vector4.ZERO
+	ms.set_shader_parameter("coupe", o)
+	ms.set_shader_parameter("coupe_n", n)
+
 func _poser(r: Dictionary) -> void:
 	var k: int = r.k
 	var l := k / 1000000
@@ -312,6 +340,7 @@ func _poser(r: Dictionary) -> void:
 		ms.set_shader_parameter("peinture", peinture)
 		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms
+	if coupes.size(): _coupes_de(k, ms)
 	_inst(d, r.sol, ms, o, false)
 	for s in r.s:
 		var ins := _inst(d, s[1], mat_bati, o, l == 0)
@@ -513,6 +542,7 @@ func _tirer(nom: String, t: Array) -> Dictionary:
 var det_n := 0
 var detail_plein := {}
 var det_reste := 0
+var detaille := true        # reglage du joueur
 ## --- les villes s'etendent : chaque maison des faubourgs arrive a son annee ---
 var annee := 1900
 func _annee() -> void:
@@ -532,6 +562,7 @@ func _annee() -> void:
 				detail_plein.erase(c)
 				_groupe(c, true)
 				break
+	for q in lampe_de.keys(): if lampe_de[q] != _epoque_lampe(q / 8) and deco_pret.get(q) is Array: _oter_deco(q)
 	for k in vis:
 		var d: Dictionary = vis[k]
 		if not d.corps.is_valid(): continue
@@ -540,6 +571,7 @@ func _annee() -> void:
 func details(cam: Vector3, rayon: float) -> void:
 	_modeles_prets()
 	_annee()
+	if not detaille: rayon = -1.0
 	det_reste = 0
 	var poses := 0
 	var c0 := Vector2i(floori(cam.x / 64.0), floori(cam.z / 64.0))
@@ -591,7 +623,7 @@ func details(cam: Vector3, rayon: float) -> void:
 				m.i = RenderingServer.instance_create2(maille(l), scen)
 				_tenir(l, 1)
 				RenderingServer.instance_set_transform(m.i, m.t)
-				RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
+				RenderingServer.instance_geometry_set_material_override(m.i, mat_decor.get_rid())
 			elif m.plein != ((o - cam).length() < (150.0 if m.plein else 130.0)):
 				var nv: int = m.m if not m.plein else int(infos.leger[m.m])
 				if not demander(nv): continue
@@ -599,7 +631,7 @@ func details(cam: Vector3, rayon: float) -> void:
 				_tenir(nv, 1)
 				m.plein = not m.plein
 				RenderingServer.instance_set_base(m.i, maille(nv))
-				RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
+				RenderingServer.instance_geometry_set_material_override(m.i, mat_decor.get_rid())
 	for m in monu_vus:
 		if m.i.is_valid() and Vector2(m.t.origin.x - cam.x, m.t.origin.z - cam.z).length() > rm or cam.y >= 1500 or m.i.is_valid() and not _existe(m):
 			if m.i.is_valid():
@@ -608,6 +640,7 @@ func details(cam: Vector3, rayon: float) -> void:
 			m.i = RID()
 	monu_vus = vus
 	_alleger_memoire()
+	_veiller()
 	det_n = 1 if fait or det_reste > 0 else 0
 
 ## certains lieux n'ouvrent qu'une annee, d'autres disparaissent
@@ -643,6 +676,22 @@ func _alleger_memoire() -> void:
 		RenderingServer.free_rid(modeles[pire][0])
 		modeles.erase(pire)
 
+## a chaque tour, un carre est controle : chaque maison dessinee doit encore avoir son modele
+var veille := 0
+var repares := 0
+func _veiller() -> void:
+	if detail_mm.is_empty(): return
+	veille = (veille + 1) % detail_mm.size()
+	var c: Vector2i = detail_mm.keys()[veille]
+	for q in detail_mm[c]:
+		if modeles.has(q[1]): continue
+		repares += 1
+		_oter_maisons(c)
+		detail.erase(c)
+		detail_plein.erase(c)
+		_groupe(c, true)
+		return
+
 func _groupe(c: Vector2i, v: bool) -> void:
 	var kt := cle(0, floori(c.x / 4.0), floori(c.y / 4.0))
 	if not vis.has(kt): return
@@ -660,6 +709,7 @@ func _faire(c: Vector2i, plein: bool) -> bool:
 		if not demander(mo if plein else int(infos.leger[mo])): tous = false
 	if not tous: return false
 	var L := []
+	var X := []
 	for n in z.y:
 		var h := (z.x + n) * 20
 		if int(pa[h + 19]) / 2 > annee - 1900:
@@ -667,28 +717,33 @@ func _faire(c: Vector2i, plein: bool) -> bool:
 			continue
 		var mo := int(pa[h])
 		if not plein: mo = int(infos.leger[mo])
-		var ins := RenderingServer.instance_create2(maille(mo), scen)
+		var mm := RenderingServer.multimesh_create()
+		RenderingServer.multimesh_allocate_data(mm, 1, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true)
+		RenderingServer.multimesh_set_mesh(mm, maille(mo))
+		RenderingServer.multimesh_instance_set_transform(mm, 0, Transform3D.IDENTITY)
+		RenderingServer.multimesh_instance_set_custom_data(mm, 0, Color(pa[h + 9] / pa[h + 4], pa[h + 10] / pa[h + 4], roundf(pa[h + 6] / pa[h + 4] * 50.0) * 4096.0 + minf(4095.0, roundf(pa[h + 7] / pa[h + 5] * 100.0)), roundf(clampf(pa[h + 11], 0.0, 1.0) * 255.0) * 65536.0 + roundf(clampf(pa[h + 12], 0.0, 1.0) * 255.0) * 256.0 + roundf(clampf(pa[h + 13], 0.0, 1.0) * 255.0)))
+		var ins := RenderingServer.instance_create2(mm, scen)
 		_tenir(mo, 1)
 		var b := Basis(Vector3.UP, pa[h + 3]) * Basis.from_scale(Vector3(pa[h + 4], 1, pa[h + 5]))
 		RenderingServer.instance_set_transform(ins, Transform3D(b, Vector3(pa[h + 1], pa[h + 18], pa[h + 2])))
-		RenderingServer.instance_geometry_set_material_override(ins, mat_modele.get_rid())
+		RenderingServer.instance_geometry_set_material_override(ins, mat_maison.get_rid())
 		RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_OFF)
-		RenderingServer.instance_geometry_set_shader_parameter(ins, "teinte", Vector4(pa[h + 11], pa[h + 12], pa[h + 13], 1))
-		RenderingServer.instance_geometry_set_shader_parameter(ins, "fuseau", Vector4(pa[h + 9] / pa[h + 4], pa[h + 10] / pa[h + 4], pa[h + 6] / pa[h + 4] * 0.5, pa[h + 7] / pa[h + 5]))
+		X.append([mm, mo])
 		L.append(ins)
 	if detail.has(c): _oter_maisons(c)
 	detail[c] = L
+	detail_mm[c] = X
 	detail_plein[c] = plein
 	return true
 
+var detail_mm := {}        # cle de carre -> [porteur, modele] de chaque maison dessinee de pres
 func _oter_maisons(c: Vector2i) -> void:
-	var z: Vector2i = pres[c]
-	var pl: bool = detail_plein.get(c, false)
-	for n in detail[c].size():
-		if not (detail[c][n] as RID).is_valid(): continue
-		RenderingServer.free_rid(detail[c][n])
-		var mo := int(pa[(z.x + n) * 20])
-		_tenir(mo if pl else int(infos.leger[mo]), -1)
+	for i in detail[c]: if (i as RID).is_valid(): RenderingServer.free_rid(i)
+	# chacun rend exactement le modele qu'il tenait
+	for q in detail_mm.get(c, []):
+		RenderingServer.free_rid(q[0])
+		_tenir(q[1], -1)
+	detail_mm.erase(c)
 
 ## --- decor du jeu : cours, parcs, clotures, mobilier, arbres d'origine ---
 func _lire_deco(k: int, n: int) -> void:
@@ -921,7 +976,7 @@ func _assembler(b: PackedByteArray, pres_: bool) -> RID:
 func _instance_deco(k: int, base: RID) -> RID:
 	var ins := RenderingServer.instance_create2(base, scen)
 	RenderingServer.instance_set_transform(ins, Transform3D(Basis(), Vector3(((k / 1000) % 1000) * 256.0, 0, (k % 1000) * 256.0)))
-	RenderingServer.instance_geometry_set_material_override(ins, mat_modele.get_rid())
+	RenderingServer.instance_geometry_set_material_override(ins, mat_decor.get_rid())
 	RenderingServer.instance_set_visible(ins, false)
 	return ins
 
@@ -936,8 +991,10 @@ func _poser_deco(r: Array) -> void:
 		deco_pret[q] = [_instance_deco(r[0], me), me]
 		return
 	var L := []
+	lampe_de[q] = _epoque_lampe(r[0])
 	for g in range(1, r[2].size()):
 		var e: Array = r[2][g]
+		e[0] = _lampe(int(e[0]), r[0])
 		if e[0] in parkings and avant55: continue
 		var mm := RenderingServer.multimesh_create()
 		RenderingServer.multimesh_allocate_data(mm, e[1], RenderingServer.MULTIMESH_TRANSFORM_3D, false, true)
@@ -949,7 +1006,22 @@ func _poser_deco(r: Array) -> void:
 		L.append([_instance_deco(r[0], mm), mm, pr, lo])
 	deco_pret[q] = [L, -1]
 
+## les lampadaires suivent leur epoque : lanterne a gaz, globe laiteux, mat d'acier. Chaque rue change a son tour, sur une dizaine d'annees
+var noms_f := {}
+var lampe_de := {}         # tuile de decor -> epoque de ses lampadaires
+func _epoque_lampe(k: int) -> int:
+	var d := posmod(k * 7919, 11) - 5
+	return 0 if annee < 1932 + d else 1 if annee < 1966 + d else 2
+func _lampe(i: int, k: int) -> int:
+	if noms_f.is_empty(): noms_f = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes_noms.json")) if FileAccess.file_exists("res://donnees/formes_noms.json") else {"rien": -1}
+	var e := _epoque_lampe(k)
+	if e == 0: return i
+	for n in ["lampe", "lampe2"]:
+		if int(noms_f.get(n, -1)) == i: return int(noms_f.get(n + ["", "_50", "_80"][e], i))
+	return i
+
 func _oter_deco(q: int) -> void:
+	lampe_de.erase(q)
 	deco_la.erase(q)
 	monte.erase(q)
 	var a = deco_pret[q]

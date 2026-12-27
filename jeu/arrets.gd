@@ -249,7 +249,7 @@ func maj() -> void:
 		if a.has("m"): continue
 		var v: int = li.ville_en(a.x, a.z, 500.0)
 		# un vieux kiosque garde en bon etat reste la : le joueur choisit
-		var k: String = a.get("mod", modele(int(a.niv), an, int(li.villes[v].rang) if v >= 0 else 4, int(a.id)))
+		var k: String = a.get("garde", "") if a.get("garde", "") else modele(int(a.niv), an, int(li.villes[v].rang) if v >= 0 else 4, int(a.id))
 		var d := Vector3(a.dx, 0, a.dz)
 		var c := Vector3(-d.z, 0, d.x)
 		if not L.has(k): L[k] = []

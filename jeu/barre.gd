@@ -30,6 +30,7 @@ const IC := {
 
 func _chip() -> StyleBoxFlat: return P.boite(P.V, 10, P.N, 2, 5, [12, 0, 12, 0])
 
+var adm: Button
 func _ready() -> void:
 	P.preparer()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -119,6 +120,15 @@ func _ready() -> void:
 		hd.add_child(b)
 	droite.add_child(hd)
 	add_child(droite)
+	# le monde libre : un bouton Admin sous la pilule
+	adm = P.nu(func(): jeu.panneaux.basculer("admin"), P.boite(P.G, 10, P.N, 2, 4), P.boite(P.G.lightened(0.15), 10, P.N, 2, 4))
+	adm.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+	adm.offset_left = -86; adm.offset_right = -8; adm.offset_top = 50; adm.offset_bottom = 80
+	var ta := P.texte("Admin", 13, 1, P.N)
+	ta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	P.garnir(adm, ta)
+	add_child(adm)
 	# menu de cote
 	dock_b = PanelContainer.new()
 	var ds := P.boite(P.V, 10, P.N, 2, 5, [0, 4, 0, 4])
@@ -236,7 +246,8 @@ func _dessiner_niv() -> void:
 func maj() -> void:
 	if not jeu.partie.en_jeu: return
 	var g: Dictionary = jeu.partie.g
-	argent.text = P.eur(g.argent)
+	argent.text = "Illimité" if jeu.partie.admin() and g.get("infini", true) else P.eur(g.argent)
+	adm.visible = jeu.partie.admin()
 	argent.add_theme_color_override("font_color", Color("ffb49c") if g.argent < 0 else P.C)
 	date.text = jeu.partie.date()
 	voyag.text = P.nb(g.voyageurs)
@@ -265,3 +276,4 @@ func maj() -> void:
 		for e in ["normal", "hover", "pressed", "hover_pressed"]: dock[k].add_theme_stylebox_override(e, s)
 	# des qu'un cadre est ouvert, les boutons ronds laissent la place
 	ronds.visible = a == ""
+	adm.visible = adm.visible and a == ""

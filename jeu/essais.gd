@@ -1383,6 +1383,14 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if suite == "retours":
+		await _libre()
+		await _limites()
+		await _promenade()
+		await _reserve()
+		await _tunnels()
+		await _cabines()
+		await _epoques()
+		await _manuelle()
 		await _retours()
 		print("FIN DES ESSAIS")
 		get_tree().quit()
@@ -2045,6 +2053,289 @@ func _doigts2(a: Vector2, b: Vector2, va: Vector2, vb: Vector2, n: int) -> void:
 		var e := InputEventScreenTouch.new()
 		e.index = k; e.pressed = false
 		jeu._unhandled_input(e)
+## combien d'objets prennent une place dans la reserve de 4 096 du telephone : avant et apres
+func _places(n: String) -> void:
+	var m: Node = jeu.monde
+	var dec := 0
+	for q in m.deco_pret:
+		if not m.deco_pret[q] is Array: continue
+		if q % 8 == 2: dec += m.deco_pret[q][0].size()
+		else: dec += 1
+	var ma := 0
+	for c in m.detail: ma += m.detail[c].size()
+	var mo: int = m.monu_vus.filter(func(x): return x.i.is_valid()).size()
+	print("PLACES ", n, " : avant ", dec + ma + mo, " sur 4096 (decor ", dec, ", maisons ", ma, ", lieux ", mo, "), maintenant ", ma)
+## les bords de la carte : le pays continue, les panneaux disent ou
+func _limites() -> void:
+	jeu.continuer(4)
+	var t := Time.get_ticks_msec()
+	while not jeu.bords.pret and Time.get_ticks_msec() - t < 90000: await get_tree().process_frame
+	print("BORDS prets ", jeu.bords.pret, " en ", Time.get_ticks_msec() - t, " ms, morceaux ", jeu.bords.get_child_count())
+	jeu.barre.visible = true
+	for q in [["belgique", 18500, 500, 1500, 0.0], ["suisse", 31500, 9900, 1500, -PI / 2.0], ["italie", 31500, 16800, 1300, -PI / 2.0], ["espagne", 500, 18600, 1500, PI / 2.0], ["corse", 24000, 21500, 1800, PI], ["france", 16000, 11000, 21000, 0.0]]:
+		jeu.voir(q[1], q[2], q[3]); jeu.lacet = q[4]; jeu.incline = -28.0 if q[3] < 9000 else 0.0
+		for i in 110: await get_tree().process_frame
+		await photo("bord-" + String(q[0]))
+	jeu.lacet = 0.0; jeu.incline = 0.0
+	jeu.accueillir()
+
+## une longue promenade : assez de rues pour que la memoire se vide et se remplisse, puis retour au depart. Aucun immeuble ne doit manquer
+func _promenade() -> void:
+	jeu.continuer(4)
+	var m: Node = jeu.monde
+	await jeu.conduire()
+	var o: Vector3 = jeu.auto.global_position
+	await photo("prom-avant")
+	jeu.set_process(false)
+	var trous := 0; var tous := 0; var maxi_ := 0
+	var pts := []
+	for k in 60: pts.append(o + Vector3(sin(k * 0.55) * (60.0 + k * 13.0), 2.0, cos(k * 0.55) * (60.0 + k * 13.0)))
+	pts.append(o)
+	for p: Vector3 in pts:
+		jeu.cam.position = p + Vector3(0, 2.0, 0)
+		for i in 45:
+			m.suivre(p); m.details(p, 105.0)
+			if i % 3 == 0: m.decor(p)
+			await get_tree().process_frame
+		for c in m.detail_mm:
+			for q in m.detail_mm[c]:
+				tous += 1
+				if not m.modeles.has(q[1]): trous += 1
+		maxi_ = maxi(maxi_, m.modeles.size())
+	print("PROMENADE immeubles vus ", tous, ", modele perdu ", trous, ", repares ", m.repares, ", modeles en memoire au plus ", maxi_, ", comptes negatifs ", m.tenus.values().filter(func(x): return x < 0).size())
+	jeu.set_process(true)
+	for i in 30: await get_tree().process_frame
+	await photo("prom-apres")
+	_places("apres la promenade")
+	jeu.carte()
+	jeu.accueillir()
+
+func _reserve() -> void:
+	jeu.continuer(4)
+	for q in [["Paris", 500.0], ["Paris", 1500.0], ["Lyon", 700.0], ["Marseille", 700.0], ["Nice", 600.0]]:
+		for v in jeu.monde.infos.villes: if v[0] == q[0]: jeu.voir(v[1], v[2], q[1])
+		for i in 160: await get_tree().process_frame
+		_places("carte " + String(q[0]) + " " + str(q[1]))
+	jeu.panneaux.depart_auto()
+	for i in 8: await get_tree().process_frame
+	await photo("ui-depart")
+	await jeu.conduire()
+	for k in 5:
+		for i in 40: await get_tree().process_frame
+		_places("volant Nice")
+	await photo("libre-volant")
+	jeu.panneaux.ouvrir("plan_auto")
+	for i in 20: await get_tree().process_frame
+	await photo("ui-plan1")
+	var pl: Control = jeu.panneaux.plan_a
+	pl._toucher(pl.size * Vector2(0.78, 0.25))
+	pl.elan_z = -2.6
+	for i in 60: await get_tree().process_frame
+	print("PLAN but ", pl.but, " ", pl.but_nom, " echelle ", pl.k)
+	await photo("ui-plan2")
+	var bu: Vector3 = pl.but
+	pl.aller(Vector2(16000, 11000), 0.001)
+	for i in 90: await get_tree().process_frame
+	await photo("ui-plan3")
+	jeu.cadre.fermer()
+	jeu.guider(bu, "Nice")
+	for i in 40: await get_tree().process_frame
+	print("GUIDE ", jeu.ai.guide.size(), " points, virage ", jeu.ai.g_tour)
+	await photo("libre-guide")
+	jeu.ui._action("regl")
+	for i in 8: await get_tree().process_frame
+	await photo("ui-regl-auto")
+	jeu.cadre.fermer()
+	jeu.carte()
+	jeu.accueillir()
+
+## les entrees de tunnel, vues de la voie, d'en haut et de l'interieur
+func _tunnels() -> void:
+	jeu.continuer(4)
+	var pa: Node = jeu.partie
+	var R: Node = jeu.li.rail
+	while not R.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 0
+	jeu.partie.g.meteo = "clair"
+	jeu.temps.heure = 0.42
+	var faits := 0
+	for q in [["Grenoble", "Chambéry"], ["Nice", "Menton"], ["Digne-les-Bains", "Sisteron"], ["Briançon", "Gap"], ["Nice", "Cannes"], ["Clermont-Ferrand", "Le Puy-en-Velay"], ["Annecy", "Albertville"], ["Sospel", "Breil-sur-Roya"], ["Grenoble", "Gap"]]:
+		if faits >= 3: break
+		if _iv(q[0]) < 0 or _iv(q[1]) < 0: continue
+		var p: Dictionary = R.plan_express(_iv(q[0]), _iv(q[1]), false)
+		if not p.get("ok", false) or not p.has("voie") or p.voie.tunnel < 40.0: print("TUNNEL ", q, " aucun, ", p.get("pourquoi", "")); continue
+		R.construire_express(p)
+		await get_tree().process_frame
+		var V: Dictionary = pa.g.voies[-1]
+		var L: PackedVector3Array = R.points(V)
+		var E: PackedByteArray = R._etats(L)
+		var n1 := 0; var n2 := 0
+		for e in E: n1 += int(e == 1); n2 += int(e == 2)
+		var P := []
+		for i in range(3, L.size() - 4): if (E[i] == 2) != (E[i + 1] == 2): P.append(i)
+		print("TUNNEL ", q, " : ", n2, " pas en tunnel, ", n1, " en tranchee, ", P.size(), " entrees, coupes ", jeu.monde.coupes.values().map(func(c): return c.size()))
+		if P.is_empty(): continue
+		faits += 1
+		var i: int = P[0]
+		var av: Vector3 = (L[i + 1] - L[i]).normalized() * (1.0 if E[i + 1] == 2 else -1.0)
+		var o: Vector3 = R._seuil(L[i], L[i + 1], E[i] == 2)
+		var co := av.cross(Vector3.UP).normalized()
+		jeu.voir(o.x, o.z, 160.0)
+		for k in 60: await get_tree().process_frame
+		jeu.set_process(false)
+		jeu.barre.visible = false
+		var S := [["voie", o - av * 26.0 + Vector3(0, 3.0, 0), o + Vector3(0, 3.6, 0)], ["haut", o - av * 34.0 + co * 20.0 + Vector3(0, 24, 0), o + Vector3(0, 3, 0)], ["dedans", o + av * 22.0 + Vector3(0, 3.0, 0), o + Vector3(0, 3.0, 0)]]
+		for s in S:
+			jeu.cam.position = s[1]
+			jeu.cam.look_at(s[2])
+			jeu.cam.near = 0.1
+			for k in 40:
+				jeu.monde.suivre(s[1])
+				await get_tree().process_frame
+			await photo("tun-%s-%s" % [q[0].left(5), s[0]])
+		jeu.barre.visible = true
+		jeu.set_process(true)
+	jeu.accueillir()
+
+## chaque cabine, vue de la place du conducteur
+## la boite manuelle : chaque rapport a sa pointe
+func _manuelle() -> void:
+	jeu.continuer(4)
+	jeu.partie.poser_reglage("boite", "main")
+	await jeu.conduire()
+	for i in 40: await get_tree().process_frame
+	var a = jeu.auto
+	print("BOITE rapports ", a.rapports(), " pointes ", range(1, a.rapports() + 1).map(func(r): return roundi(a.pointe(r) * 3.6)))
+	var V := []
+	for r in 3:
+		for i in 200:
+			a.gaz = 1.0
+			await get_tree().physics_frame
+		V.append([a.rapport, roundi(a.vitesse() * 3.6)])
+		if r == 1: await photo("boite")
+		a.passer(1)
+	print("BOITE vitesses atteintes ", V)
+	jeu.partie.poser_reglage("boite", "auto")
+	jeu.carte()
+
+## la meme rue en 1920, 1950 et 1980 : les lampadaires suivent, et le vieux kiosque garde ou non
+func _epoques() -> void:
+	jeu.continuer(4)
+	for y in [1920, 1950, 1980]:
+		jeu.partie.aller_an(y)
+		jeu.partie.g.meteo = "clair"
+		jeu.temps.heure = 0.42
+		jeu.vue_int = false
+		await jeu.conduire()
+		for i in 150: await get_tree().process_frame
+		await photo("epoque-%d" % y)
+		print("EPOQUE ", y, " lampes ", jeu.monde.lampe_de.values().count(0), " / ", jeu.monde.lampe_de.values().count(1), " / ", jeu.monde.lampe_de.values().count(2))
+		jeu.carte()
+		for i in 20: await get_tree().process_frame
+
+func _cabines() -> void:
+	jeu.continuer(4)
+	jeu.admin.aller("Nice")
+	for i in 30: await get_tree().process_frame
+	for q in [["pacific", true], ["micheline", true], ["cc7107", true], ["tgv", true], ["tnl1", false], ["tn4h", false], ["cristalis", false]]:
+		if not jeu.li.fiches.has(q[0]): print("CABINE absente ", q[0]); continue
+		await jeu.admin.essayer(q[0], q[1])
+		# le jour au sec, puis la nuit sous la pluie
+		var mouille: bool = q[0] in ["micheline", "tn4h"]
+		jeu.partie.g.meteo = "pluie" if mouille else "clair"
+		jeu.temps.pluie = 0.6 if mouille else 0.0
+		jeu.temps.heure = 0.0 if q[0] == "micheline" else 0.45
+		for i in 80: await get_tree().process_frame
+		var c = jeu.poste.cab if jeu.mode == "poste" else jeu.hab
+		print("CABINE ", q[0], " mode ", jeu.mode, " genre ", c.genre if c and is_instance_valid(c) and "genre" in c else "aucun")
+		await photo("cab-" + String(q[0]))
+		if jeu.mode == "poste":
+			jeu.poste.tete = Vector2(2.4, 0.0); jeu.poste.doigt = 9
+			for i in 50: await get_tree().process_frame
+			await photo("cab-" + String(q[0]) + "-cote")
+			jeu.poste.doigt = -1
+			jeu.poste.quitter()
+		else:
+			# le bus : portes, depart, volant, puis l'arret suivant
+			jeu.bus.portes()
+			for i in 260: await get_tree().process_frame
+			await photo("cab-" + String(q[0]) + "-portes")
+			jeu.hab.lacet = 2.7
+			for i in 40: await get_tree().process_frame
+			await photo("cab-" + String(q[0]) + "-salle")
+			jeu.hab.lacet = 0.0
+			jeu.bus.portes()
+			print("BUS etat ", jeu.bus.etat, " vers ", jeu.bus.but.get("nom", ""), " a ", roundi(jeu.bus.distance()), " m, trajet ", jeu.ai.guide.size(), " a bord ", jeu.bus.v.q)
+			var p0: Vector3 = jeu.auto.global_position
+			jeu.auto.gaz = 1.0
+			for i in 90: jeu.auto.gaz = 1.0; await get_tree().physics_frame
+			print("BUS avance de ", snappedf(p0.distance_to(jeu.auto.global_position), 0.1), " m, ", roundi(jeu.auto.vitesse() * 3.6), " km/h")
+			jeu.vue_int = false
+			for i in 40: await get_tree().process_frame
+			await photo("cab-" + String(q[0]) + "-dehors")
+			# pose a l'arret suivant, arrete : les portes doivent s'ouvrir
+			var B: Dictionary = jeu.bus.but
+			var r: Dictionary = jeu.li.re.accrocher(B.x, B.z, 40.0)
+			jeu.auto.relancer(Vector3.ZERO)
+			# on suit les fleches vertes, point par point, comme un vrai trajet
+			var gu: Array = Array(jeu.ai.guide)
+			for i in gu.size():
+				var u: Vector3 = gu[mini(i + 1, gu.size() - 1)] - gu[maxi(i - 1, 0)]
+				u.y = 0.0
+				if u.length() > 0.1: jeu.auto.global_transform = Transform3D(Basis.looking_at(-u.normalized()), gu[i] + Vector3(0, 0.7, 0))
+				jeu.auto.relancer(Vector3.ZERO)
+				await get_tree().physics_frame
+				await get_tree().physics_frame
+			print("BUS suivi ", gu.size(), " points, reste ", roundi(jeu.bus.distance()), " m")
+			for i in 60: jeu.auto.gaz = 0.0; jeu.auto.frein = 1.0; await get_tree().physics_frame
+			var v0: int = jeu.partie.g.voyageurs
+			jeu.bus.portes()
+			print("BUS arret ", jeu.bus.etat, " : ", jeu.bus.msg[0], ", voyageurs + ", jeu.partie.g.voyageurs - v0)
+			jeu.carte()
+		for i in 10: await get_tree().process_frame
+	jeu.accueillir()
+
+func _libre() -> void:
+	var pa: Node = jeu.partie
+	var A: Node = jeu.admin
+	jeu.accueillir()
+	pa.effacer(4)
+	for i in 6: await get_tree().process_frame
+	await photo("ui-accueil6")
+	A.ans = 1935
+	A.ouvrir()
+	for i in 6: await get_tree().process_frame
+	await photo("ui-libre")
+	await A.nouveau()
+	for i in 30: await get_tree().process_frame
+	await photo("ui-libre-jeu")
+	print("LIBRE an ", pa.an(), " argent ", pa.g.argent, " place ", pa.place, " niveau 18 ", pa.a(18))
+	for q in [["essai", "Vapeur"], ["essai", "Électrique"], ["essai", "route"], ["essai", "autos"], ["monde", ""], ["villes", ""]]:
+		A.onglet = q[0]
+		if q[1]: A.famille = q[1]
+		jeu.panneaux.ouvrir("admin")
+		for i in 6: await get_tree().process_frame
+		await photo("ui-admin-" + q[0] + q[1].left(3).replace("É", "E"))
+	jeu.cadre.fermer()
+	A.changer_an(1981)
+	jeu.cadre.fermer()
+	print("LIBRE an ", pa.an(), " habitants a Nice ", roundi(jeu.li.pop[A._pres()]))
+	for q in [["pacific", true], ["tgv", true], ["micheline", true], ["cristalis", false], ["tnl1", false]]:
+		var t := Time.get_ticks_msec()
+		await A.essayer(q[0], q[1])
+		for i in 90: await get_tree().process_frame
+		print("LIBRE essai ", q[0], " mode ", jeu.mode, " en ", Time.get_ticks_msec() - t, " ms ", jeu.poste.v.get("nom", "-"), " ", jeu.poste.v.get("cons", []))
+		await photo("libre-" + String(q[0]))
+		if jeu.mode == "poste": jeu.poste.quitter()
+		for i in 5: await get_tree().process_frame
+	var n: int = pa.g.vehicules.size()
+	jeu.accueillir()
+	print("LIBRE vehicules ", n, " garde ", FileAccess.file_exists(pa.DOS + pa.nom_f(4)), " derniere partie normale ", pa.recente())
+	jeu.continuer(4)
+	for i in 20: await get_tree().process_frame
+	print("LIBRE relue ", pa.admin(), " ", pa.an(), " ", pa.g.vehicules.size())
+	jeu.accueillir()
+
 func _retours() -> void:
 	jeu.barre.visible = true
 	jeu.regler_taille(0)
@@ -2176,6 +2467,7 @@ func _nice() -> void:
 	for q in ["Paris", "Lyon", "Marseille"] if "--lieux" in OS.get_cmdline_user_args() else ["Paris", "Rouen", "Dijon", "Tours", "Lyon", "Briançon", "Arles", "Honfleur", "Colmar", "Gordes", "Marseille"]:
 		for v in jeu.li.villes:
 			if v.nom != q: continue
+			await vue("p-" + q, v.x + v.Rs * 0.25, v.z + v.Rs * 0.1, 150.0, 0.5)
 			await vue("v-" + q, v.x, v.z, 330.0 if v.Rs > 300 else 230.0, 0.5)
 			print("VILLE %s primitives %d" % [q, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 			# une rue : la plus proche du centre
