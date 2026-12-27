@@ -768,6 +768,7 @@ func compagnie() -> void:
 				P.ligne(),
 				P.op("Révisions des véhicules", P.choix([[0, "Légères"], [1, "Normales"], [2, "Poussées"]], int(o.ent), func(v): o.ent = v; compagnie())),
 				P.note(["Atelier 30 % moins cher, deux fois plus de pannes.", "Le bon équilibre.", "Atelier 40 % plus cher, moitié moins de pannes."][int(o.ent)]),
+				P.op("Petits incidents confiés au chef d’atelier", P.choix([[false, "Non"], [true, "Oui"]], jeu.li.chx.d().chef, func(v): jeu.li.chx.d().chef = v; compagnie())),
 				P.ligne(),
 				P.kv([["Charbon et pétrole", "prix normal" if absf(ix - 1.0) < 0.06 else "%+d %%" % roundi((ix - 1.0) * 100.0), "ne" if ix > 1.06 else "po" if ix < 0.94 else ""], ["Électricité", "prix normal" if absf(ix - 1.0) < 0.15 else "%+d %%" % roundi((ix - 1.0) * 33.0)], ["Pannes depuis le début", str(int(o.pannes))]])]
 		"stats":
@@ -879,7 +880,7 @@ func reglages() -> void:
 				L.append(P.ligne())
 				L.append(P.reglage("Dernière sauvegarde", q, b))
 				L.append(P.ligne())
-				L.append(P.rangee([P.bouton("Retour à l’accueil", jeu.accueillir, 2), P.bouton("Nouvelle partie", func(): demande("Commencer une nouvelle partie ?", "Ta partie actuelle, %s, sera remplacée. Tu ne pourras pas la retrouver." % pa.g.nom, "Garder ma partie", "Recommencer", func(): jeu.accueillir(); nouvelle()))]))
+				L.append(P.rangee([P.bouton("Retour à l’accueil", jeu.accueillir, 2), P.bouton("Nouvelle partie", func(): demande("Commencer une nouvelle partie ?", "Ta partie actuelle, %s, est gardée : tu la retrouveras dans Mes parties." % pa.g.nom, "Rester ici", "Nouvelle partie", func(): jeu.accueillir(); nouvelle()))]))
 	var M := []
 	for i in L.size():
 		if i and onglet_re != "pa": M.append(P.ligne())
@@ -1005,6 +1006,14 @@ func nouvelle() -> void:
 		P.rangee([P.large(P.colonne([P.titre("Mode de jeu"), P.choix([["histoire", "Histoire"], ["libre", "Libre"], ["detente", "Détente"]], choix.mode, func(v): choix.mode = v; nouvelle(), true), P.titre("Nom de ta compagnie"), nom], 6)), P.large(P.colonne([P.titre("Difficulté"), P.choix([[0, "Facile"], [1, "Normal"], [2, "Difficile"]], choix.diff, func(v): choix.diff = v; nouvelle(), true), P.titre("Couleur"), P.palette(TEINTES, TEINTES[choix.k], func(k): choix.k = TEINTES.find(k); nouvelle(), 25.0)], 6))], 24),
 		P.rangee([P.bouton("Retour", cadre.fermer, 2), P.bouton("Commencer", func():
 			var n: String = choix.nom.strip_edges()
+			var pl: int = place_v if place_v else jeu.partie.place_libre()
+			if pl == 0:
+				# les trois places sont prises : on ne remplace jamais une partie sans le dire
+				parties()
+				jeu.dire("Efface d’abord une partie : les trois places sont prises", "mal")
+				return
+			place_v = 0
+			jeu.partie.place = pl
 			cadre.fermer()
 			jeu.commencer({"comp": choix.comp, "nom": n if n else co.l, "couleur": TEINTES[choix.k], "mode": choix.mode, "diff": choix.diff}))])]
 	cadre.montrer("nouvelle", "Nouvelle partie", "", L, {"grand": [560.0, 352.0], "ecart": 8})
@@ -1013,7 +1022,10 @@ func scenarios() -> void:
 	var his: Node = jeu.li.his
 	var L := []
 	var im := {"nice": "v_pacific", "tende": "v_v230", "bains": "l_paq1", "metro": "b_met1", "vesubie": "b_tram"}
-	for q in his.SCEN + [his.du_jour()]: L.append(P.rang(P.vignette(im.get(q[0], "l_tour")), q[1], q[6], true, func(): jeu.commencer({"comp": "libre", "nom": "Compagnie du Grand Départ", "couleur": "#e0552b", "mode": "scenario", "diff": 1, "scen": q}), 44, "%d à %d" % [q[2], q[3]]))
+	for q in his.SCEN + [his.du_jour()]: L.append(P.rang(P.vignette(im.get(q[0], "l_tour")), q[1], q[6], true, func():
+		if jeu.partie.place_libre() == 0: parties(); jeu.dire("Efface d’abord une partie : les trois places sont prises", "mal"); return
+		jeu.partie.place = jeu.partie.place_libre()
+		jeu.commencer({"comp": "libre", "nom": "Compagnie du Grand Départ", "couleur": "#e0552b", "mode": "scenario", "diff": 1, "scen": q}), 44, "%d à %d" % [q[2], q[3]]))
 	cadre.montrer("scenarios", "Scénarios et défi du jour", "", L, {"grand": [560.0, 396.0], "ecart": 12})
 
 ## --- prise en main : six images, une seule fois ---
@@ -1033,6 +1045,51 @@ func tuto(i := 0) -> void:
 	var t := P.colonne([P.texte("Prise en main, %d sur %d" % [i + 1, LECONS.size()], 12.5, 0, P.S), P.texte(q[1], 21, 2, P.T, true), P.texte(q[2], 14, 0, P.T, true), po], 10)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cadre.montrer("tuto", "Bienvenue", "", [P.rangee([P.photo(P.vignette(q[0]), 270, 190, 10.0), P.large(t)], 18), P.rangee([P.bouton("Passer", fin, 2), P.bouton("Suivant" if i < LECONS.size() - 1 else "C’est parti", func(): if i < LECONS.size() - 1: tuto(i + 1) else: fin.call())])], {"grand": [640.0, 306.0], "fixe": true})
+
+## un evenement : rien ne disparait tout seul, on repond ou on verra plus tard
+func evenement(e: Dictionary) -> void:
+	var L := [P.rangee([P.photo(P.vignette(e.im), 118, 74), P.large(P.colonne([P.texte(e.t, 17, 2, P.T, true), P.texte(e.x, 13, 0, P.T, true)], 3))], 13)]
+	var C := []
+	for i in e.c.size():
+		var c: Array = e.c[i]
+		var cher: bool = c[1] > jeu.partie.g.argent and c[1] > 0.0
+		var b := P.nu(func():
+			if jeu.li.chx.repondre(e, i): cadre.fermer(), P.boite(Color("f2ecdc"), 10, P.F, 1), P.boite(Color("efe0bd"), 10, P.G, 2))
+		b.disabled = cher
+		var q := P.colonne([P.texte(c[0], 13.5, 2, P.T, true), P.texte("Gratuit" if c[1] <= 0.0 else P.eur(c[1]), 14, 1, P.R if cher else Color("2c7345") if c[1] <= 0.0 else P.T), P.texte(c[2], 12, 0, P.S, true)], 3)
+		P.garnir(b, q, [11, 9, 11, 9])
+		b.custom_minimum_size.y = 104
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_stretch_ratio = 1.0
+		C.append(b)
+	L.append(P.rangee(C, 9))
+	cadre.montrer("evenement", "Événement", "", L, {"grand": [600.0, 268.0]})
+	actuel = "evenement"
+	jeu.partie.retenue = true
+
+## les trois parties gardees
+func parties() -> void:
+	var pa: Node = jeu.partie
+	var L := []
+	var Q: Array = pa.parties()
+	for i in 3:
+		var j: Dictionary = Q[i]
+		if i: L.append(P.ligne())
+		if j.is_empty():
+			L.append(P.rangee([P.large(P.colonne([P.texte("Partie %d" % (i + 1), 14, 1, P.S), P.texte("Libre", 12, 0, P.S)], 1)), P.bouton("Commencer", func(): place_v = i + 1; nouvelle(), 2, false, 34)], 10))
+			continue
+		var an := 1900 + int(j.mois) / 12
+		var b := P.bouton("Continuer", func(): cadre.fermer(); jeu.continuer(i + 1), 1, false, 34)
+		var e := P.bouton("Effacer", func(): demande("Effacer cette partie ?", "%s, %d. Tu ne pourras pas la retrouver." % [j.nom, an], "La garder", "Effacer", func(): pa.effacer(i + 1); jeu.accueil.menu(); parties()), 2, false, 34)
+		for x in [b, e]: x.size_flags_horizontal = Control.SIZE_SHRINK_END; x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var c := Panel.new()
+		c.add_theme_stylebox_override("panel", P.boite(Color(j.get("couleur", "#2f5a3a")), 8))
+		c.custom_minimum_size = Vector2(30, 30)
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		L.append(P.rangee([c, P.large(P.colonne([P.texte(j.nom, 14, 1, P.T, true), P.texte("%d, niveau %d, %s, %s voyageurs" % [an, int(j.get("niveau", 1)), P.eur(j.argent), P.nb(j.get("voyageurs", 0))], 12, 0, P.S, true)], 1)), b, e], 10))
+	cadre.montrer("parties", "Mes parties", "", L, {"grand": [600.0, 262.0]})
+	actuel = "parties"
+var place_v := 0
 
 ## la caisse est vide : la banque propose
 func sauvetage() -> void:

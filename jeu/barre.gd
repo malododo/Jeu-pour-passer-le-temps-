@@ -17,6 +17,8 @@ var aide_fin := 0.0
 var droite: PanelContainer
 var rond_niv: Control
 var but: PanelContainer
+var recul: Button
+var recul_t: Label
 var but_t: Label
 var but_f := 0.0
 const IC := {
@@ -66,6 +68,14 @@ func _ready() -> void:
 	but.add_child(but_t)
 	but.draw.connect(func(): if but_f > 0.01: but.draw_rect(Rect2(9, but.size.y - 4, (but.size.x - 18) * but_f, 2), P.G))
 	add_child(but)
+	# revenir en arriere, trente secondes
+	recul = P.nu(func(): jeu.annuler(), P.boite(P.V, 12, P.N, 2, 5), P.boite(Color("2c5147"), 12, P.N, 2, 5))
+	recul.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
+	recul.offset_left = 76; recul.offset_right = 196; recul.offset_top = -44; recul.offset_bottom = -10
+	recul_t = P.texte("Annuler", 13, 1, P.C)
+	P.garnir(recul, P.rangee([P.icone('<path d="M8 5L3.500 9.500 8 14" /><path d="M4 9.500h9a6 6 0 0 1 0 12h-3"/>', 16), recul_t], 7), [11, 0, 11, 0])
+	recul.visible = false
+	add_child(recul)
 	# a droite : 224 de large, comme demande
 	droite = PanelContainer.new()
 	droite.add_theme_stylebox_override("panel", P.boite(P.V, 10, P.N, 2, 5, [3, 0, 3, 0]))
@@ -206,6 +216,9 @@ func _caler() -> void:
 	aide.position = Vector2((z + d - aide.size.x) / 2.0, size.y - aide.size.y - 10)
 
 func _process(_dt: float) -> void:
+	var re: int = jeu.partie.memo_reste()
+	if recul.visible != (re > 0): recul.visible = re > 0
+	if re > 0: recul_t.text = "Annuler, %d s" % re
 	if aide.visible and aide_fin > 0 and Time.get_ticks_msec() / 1000.0 > aide_fin: aide.visible = false
 
 ## le niveau dans un rond, et l'anneau qui se remplit

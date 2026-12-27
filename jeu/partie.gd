@@ -160,22 +160,46 @@ func sauver() -> bool:
 	if f == null: return false
 	f.store_string(JSON.stringify(g))
 	f.close()
-	if FileAccess.file_exists(DOS + "partie.json"): DirAccess.rename_absolute(DOS + "partie.json", DOS + "partie.avant.json")
-	DirAccess.rename_absolute(DOS + "partie.tmp", DOS + "partie.json")
+	if FileAccess.file_exists(DOS + nom_f()): DirAccess.rename_absolute(DOS + nom_f(), DOS + nom_f(0, true))
+	DirAccess.rename_absolute(DOS + "partie.tmp", DOS + nom_f())
 	der_sauve = Time.get_ticks_msec()
 	return true
 
-func _lire() -> Dictionary:
-	for n in ["partie.json", "partie.avant.json"]:
+## trois parties separees, chacune avec sa copie de secours
+var place := 1
+func nom_f(p := 0, avant := false) -> String: return "partie%s%s.json" % ["" if (p if p else place) == 1 else str(p if p else place), ".avant" if avant else ""]
+func parties() -> Array:
+	var L := []
+	for p in [1, 2, 3]: L.append(_lire(p))
+	return L
+## la derniere partie jouee
+func recente() -> int:
+	var b := 0; var bt := -1
+	for p in [1, 2, 3]:
+		if not FileAccess.file_exists(DOS + nom_f(p)): continue
+		var t := FileAccess.get_modified_time(DOS + nom_f(p))
+		if int(t) > bt: bt = int(t); b = p
+	return b
+func place_libre() -> int:
+	for p in [1, 2, 3]: if not FileAccess.file_exists(DOS + nom_f(p)): return p
+	return 0
+func effacer(p: int) -> void:
+	for a in [false, true]: if FileAccess.file_exists(DOS + nom_f(p, a)): DirAccess.remove_absolute(DOS + nom_f(p, a))
+
+func _lire(p := 0) -> Dictionary:
+	for n in [nom_f(p), nom_f(p, true)]:
 		if not FileAccess.file_exists(DOS + n): continue
 		var j = JSON.parse_string(FileAccess.get_file_as_string(DOS + n))
 		if j is Dictionary and j.has("argent") and j.has("mois"): return j
 	return {}
 
-func apercu() -> Dictionary: return _lire()
+func apercu() -> Dictionary:
+	var p := recente()
+	return _lire(p) if p else {}
 
-func reprendre() -> bool:
-	var j := _lire()
+func reprendre(p := 0) -> bool:
+	place = p if p else maxi(1, recente())
+	var j := _lire(place)
 	if j.is_empty(): return false
 	g = vide()
 	for k in j: g[k] = j[k]
@@ -217,3 +241,29 @@ func poser_reglage(k: String, v) -> void:
 func _notification(n: int) -> void:
 	# l'appli passe en arriere-plan : on garde la partie
 	if n == NOTIFICATION_APPLICATION_PAUSED or n == NOTIFICATION_WM_CLOSE_REQUEST: sauver()
+
+## --- revenir en arriere : la derniere construction s'annule pendant trente secondes, remboursee en entier ---
+const CLES := ["lignes", "vehicules", "arrets", "gares", "voies", "routes", "depots", "cables"]
+var memo := {}
+var memo_t := -1e9
+func photo_avant() -> Dictionary:
+	var m := {"argent": g.argent}
+	for k in CLES: if g.has(k): m[k] = g[k].duplicate(true)
+	return m
+func garder_memo(m: Dictionary) -> void:
+	for k in CLES:
+		if m.get(k, []).size() != g.get(k, []).size():
+			m.cout = m.argent - g.argent
+			memo = m
+			memo_t = Time.get_ticks_msec()
+			change.emit()
+			return
+func memo_reste() -> int: return 0 if memo.is_empty() else maxi(0, 30 - int((Time.get_ticks_msec() - memo_t) / 1000.0))
+func annuler() -> void:
+	if memo_reste() == 0: return
+	for k in CLES:
+		if memo.has(k): g[k] = memo[k]
+		else: g.erase(k)
+	g.argent += memo.cout
+	memo = {}
+	change.emit()

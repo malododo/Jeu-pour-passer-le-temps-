@@ -229,8 +229,8 @@ func commencer(o: Dictionary) -> void:
 	if o.mode == "histoire": panneaux.chapitre(0)
 	else: barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
 
-func continuer() -> void:
-	if not partie.reprendre(): return
+func continuer(p := 0) -> void:
+	if not partie.reprendre(p): return
 	li.reprendre()
 	_entrer()
 	var c: Array = partie.g.camera
@@ -242,6 +242,15 @@ func voir(x: float, z: float, d: float) -> void:
 	vol = []
 	cible = Vector3(x, hauteur(x, z), z)
 	dist = d
+
+## la derniere construction s'efface, comme si elle n'avait jamais eu lieu
+func annuler() -> void:
+	partie.annuler()
+	outils.lacher()
+	cadre.fermer()
+	li.reprendre()
+	partie.change.emit()
+	dire("Annulé et remboursé", "bon")
 
 ## mode photo : plus rien devant le decor, juste deux boutons discrets
 var libre: Control

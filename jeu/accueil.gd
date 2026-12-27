@@ -42,7 +42,9 @@ func menu() -> void:
 	bas = P.colonne([], 0)
 	var L := []
 	var ap: Dictionary = jeu.partie.apercu()
-	if not ap.is_empty(): L.append(["Continuer", jeu.continuer])
+	if not ap.is_empty():
+		L.append(["Continuer", jeu.continuer])
+		L.append(["Mes parties", jeu.panneaux.parties])
 	L.append(["Nouvelle partie", jeu.panneaux.nouvelle])
 	L.append(["Scénarios et défi du jour", jeu.panneaux.scenarios])
 	L.append(["Réglages", jeu.panneaux.reglages])
