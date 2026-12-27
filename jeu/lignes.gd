@@ -708,6 +708,7 @@ func reprendre() -> void:
 	rail.reprendre()
 	dep.reprendre()
 	for g in pa.g.gares: rou.acces(g)
+	jeu.monde.soigner(tous().filter(func(a): return a.get("soin", 0.0) > 0.02).map(func(a): return [a.x, a.z, a.soin]))
 	ver += 1
 
 func garder() -> void:
@@ -1198,9 +1199,19 @@ func affluer(part: float) -> void:
 
 ## une ligne avec au moins un vehicule passe-t-elle ici ?
 func cou(a: Dictionary) -> bool: return pa.g.lignes.any(func(l): return a.id in l.arrets and vehicules_de(l.id).size() > 0)
+## les quartiers ou l'on attend peu et ou personne ne renonce repeignent leurs volets, un peu plus chaque mois
+func soigner() -> void:
+	var L := []
+	for a in tous():
+		if not a.servi: a.erase("soin"); continue
+		var but: float = clampf(1.15 - a.get("perdus", 0.0) / maxf(1.0, places(a)), 0.0, 1.0) * clampf(mob.get(int(a.id), {}).get("q", 0.0) * 1.25, 0.0, 1.0)
+		a.soin = snappedf(move_toward(float(a.get("soin", 0.0)), but, 0.05), 0.01)
+		if a.soin > 0.02: L.append([a.x, a.z, a.soin])
+	jeu.monde.soigner(L)
 func mois() -> void:
 	habitants()
 	_salir()
+	soigner()
 	for a in pa.g.arrets:
 		a.perdus = lerpf(a.get("perdus", 0.0), a.get("perd", 0.0), 0.5)
 		a.perd = 0.0
