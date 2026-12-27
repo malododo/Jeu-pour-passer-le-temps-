@@ -53,6 +53,7 @@ func _process(dt: float) -> void:
 	if brume > 0.02 and jeu.papier < 0.5:
 		var d: float = jeu.dist if jeu.mode == "carte" else 60.0
 		env.fog_density = maxf(env.fog_density, brume * 0.9 / maxf(700.0, d * 3.2))
+	_dehors()
 	if pluie > 0.02 or neige > 0.02 or eclair > 0.0:
 		for g in gouttes:
 			g[1] += dt * g[2] * (0.14 if neige > pluie else 1.7)
@@ -63,7 +64,48 @@ func _process(dt: float) -> void:
 		visible = true
 	else: visible = false
 
+## dans une cabine, la pluie tombe dehors : de vraies gouttes derriere les vitres
+var averse: MultiMeshInstance3D
+func _cabine() -> Node3D:
+	if jeu.mode == "poste":
+		var c = jeu.poste.cab
+		return c if c != null and is_instance_valid(c) and c.visible else null
+	if jeu.mode == "auto" and jeu.hab != null and is_instance_valid(jeu.hab) and jeu.hab.visible and jeu.vue_int: return jeu.hab
+	return null
+func _dehors() -> bool:
+	var c := _cabine()
+	var f := maxf(pluie, neige)
+	if c == null or f < 0.02:
+		if averse: averse.visible = false
+		return c != null
+	if averse == null:
+		averse = MultiMeshInstance3D.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		var q := QuadMesh.new()
+		mm.mesh = q
+		mm.instance_count = 620
+		for i in 620: mm.set_instance_transform(i, Transform3D())
+		averse.multimesh = mm
+		var m := ShaderMaterial.new()
+		m.shader = load("res://averse.gdshader")
+		averse.material_override = m
+		averse.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		averse.custom_aabb = AABB(Vector3(-1e6, -1e4, -1e6), Vector3(2e6, 2e4, 2e6))
+		averse.layers = 512
+		jeu.add_child(averse)
+	averse.visible = true
+	averse.multimesh.visible_instance_count = int(620 * clampf(f, 0.0, 1.0))
+	var mt: ShaderMaterial = averse.material_override
+	mt.set_shader_parameter("oeil", jeu.cam.global_position)
+	mt.set_shader_parameter("vers", c.global_transform.affine_inverse())
+	mt.set_shader_parameter("creux", c.creux())
+	mt.set_shader_parameter("neige", 1.0 if neige > pluie else 0.0)
+	mt.set_shader_parameter("teinte", Color(1, 1, 1, 0.9) if neige > pluie else Color(0.80, 0.88, 0.96, 0.5))
+	return true
+
 func _draw() -> void:
+	if jeu.vue_int or jeu.mode == "poste": if _cabine() != null: return
 	if jeu.papier > 0.5 or jeu.mode == "carte" and jeu.dist > 5000.0: return
 	var bl := neige > pluie
 	var n := int(gouttes.size() * maxf(pluie, neige))

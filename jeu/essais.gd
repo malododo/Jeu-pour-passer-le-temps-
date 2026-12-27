@@ -1389,6 +1389,7 @@ func _ready() -> void:
 		await _reserve()
 		await _tunnels()
 		await _cabines()
+		await _epoques()
 		await _retours()
 		print("FIN DES ESSAIS")
 		get_tree().quit()
@@ -2194,6 +2195,21 @@ func _tunnels() -> void:
 	jeu.accueillir()
 
 ## chaque cabine, vue de la place du conducteur
+## la meme rue en 1920, 1950 et 1980 : les lampadaires suivent, et le vieux kiosque garde ou non
+func _epoques() -> void:
+	jeu.continuer(4)
+	for y in [1920, 1950, 1980]:
+		jeu.partie.aller_an(y)
+		jeu.partie.g.meteo = "clair"
+		jeu.temps.heure = 0.42
+		jeu.vue_int = false
+		await jeu.conduire()
+		for i in 150: await get_tree().process_frame
+		await photo("epoque-%d" % y)
+		print("EPOQUE ", y, " lampes ", jeu.monde.lampe_de.values().count(0), " / ", jeu.monde.lampe_de.values().count(1), " / ", jeu.monde.lampe_de.values().count(2))
+		jeu.carte()
+		for i in 20: await get_tree().process_frame
+
 func _cabines() -> void:
 	jeu.continuer(4)
 	jeu.admin.aller("Nice")
@@ -2201,6 +2217,11 @@ func _cabines() -> void:
 	for q in [["pacific", true], ["micheline", true], ["cc7107", true], ["tgv", true], ["tnl1", false], ["tn4h", false], ["cristalis", false]]:
 		if not jeu.li.fiches.has(q[0]): print("CABINE absente ", q[0]); continue
 		await jeu.admin.essayer(q[0], q[1])
+		# le jour au sec, puis la nuit sous la pluie
+		var mouille: bool = q[0] in ["micheline", "tn4h"]
+		jeu.partie.g.meteo = "pluie" if mouille else "clair"
+		jeu.temps.pluie = 0.6 if mouille else 0.0
+		jeu.temps.heure = 0.0 if q[0] == "micheline" else 0.45
 		for i in 80: await get_tree().process_frame
 		var c = jeu.poste.cab if jeu.mode == "poste" else jeu.hab
 		print("CABINE ", q[0], " mode ", jeu.mode, " genre ", c.genre if c and is_instance_valid(c) and "genre" in c else "aucun")
@@ -2233,7 +2254,16 @@ func _cabines() -> void:
 			var B: Dictionary = jeu.bus.but
 			var r: Dictionary = jeu.li.re.accrocher(B.x, B.z, 40.0)
 			jeu.auto.relancer(Vector3.ZERO)
-			if r.size(): jeu.auto.global_position = r.p + Vector3(0, 0.6, 0)
+			# on suit les fleches vertes, point par point, comme un vrai trajet
+			var gu: Array = Array(jeu.ai.guide)
+			for i in gu.size():
+				var u: Vector3 = gu[mini(i + 1, gu.size() - 1)] - gu[maxi(i - 1, 0)]
+				u.y = 0.0
+				if u.length() > 0.1: jeu.auto.global_transform = Transform3D(Basis.looking_at(-u.normalized()), gu[i] + Vector3(0, 0.7, 0))
+				jeu.auto.relancer(Vector3.ZERO)
+				await get_tree().physics_frame
+				await get_tree().physics_frame
+			print("BUS suivi ", gu.size(), " points, reste ", roundi(jeu.bus.distance()), " m")
 			for i in 60: jeu.auto.gaz = 0.0; jeu.auto.frein = 1.0; await get_tree().physics_frame
 			var v0: int = jeu.partie.g.voyageurs
 			jeu.bus.portes()

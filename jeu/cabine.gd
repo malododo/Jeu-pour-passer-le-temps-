@@ -25,6 +25,26 @@ var portes := 0.0          # 0 fermees, 1 ouvertes
 var portes_v := 0.0
 var t := 0.0
 var teinte := Color.WHITE
+## la nuit, les plafonniers eclairent la cabine et la salle, et elles seules
+const COUCHE := 1024
+var lampes := []
+static func lampe(ou: Node3D, p: Vector3, portee: float) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.position = p
+	l.omni_range = portee
+	l.omni_attenuation = 0.8
+	l.light_color = Color(1.0, 0.88, 0.68)
+	l.light_cull_mask = COUCHE
+	l.shadow_enabled = false
+	l.visible = false
+	ou.add_child(l)
+	return l
+static func eclairer(L: Array, nuit: float, e: float) -> void:
+	for l in L:
+		l.visible = nuit > 0.05
+		l.light_energy = nuit * e
+## la place que prend le vehicule, ou il ne pleut pas : demi-largeur, arriere, avant, haut
+func creux() -> Vector4: return Vector4(1.45, -24.0, oeil.z + (1.9 if genre != "vapeur" else 1.2), 2.7)
 
 ## la cabine qui va avec ce vehicule ; vide pour une voiture a chevaux, qui garde le siege du cocher
 static func genre_de(f: Dictionary, fer: bool, tram: bool) -> String:
@@ -61,6 +81,7 @@ func _objet(e: Array, ou: Node3D) -> MeshInstance3D:
 	m.custom_aabb = AABB(a, Vector3(e[8], e[9], e[10]) - a)
 	m.material_override = jeu.monde.mat_modele
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.layers = 1 | COUCHE
 	var k := teinte.srgb_to_linear()
 	m.set_instance_shader_parameter("teinte", Vector4(k.r, k.g, k.b, 1))
 	m.set_instance_shader_parameter("fuseau", Vector4(0, 0, 1, 1))
@@ -84,6 +105,8 @@ func preparer(g: String, coul: Color) -> void:
 		if not bouge.has(q[0]): bouge[q[0]] = []
 		bouge[q[0]].append(x)
 	places = c.places.duplicate()
+	lampes = [lampe(self, Vector3(0, 2.25, oeil.z - 0.25), 4.2)]
+	if places.size(): lampes.append(lampe(self, Vector3(0, 2.2, -4.2), 6.5))
 	var h := RandomNumberGenerator.new()
 	h.seed = 7
 	for i in range(places.size() - 1, 0, -1):
@@ -104,7 +127,7 @@ func asseoir(n: int) -> void:
 
 func _tourne(n: String, axe: String, v: float) -> void:
 	for x in bouge.get(n, []): x.rotation[axe] = v
-func aiguille(n: String, v: float) -> void: _tourne(n, "z", -PI * 0.2 + PI * 1.4 * clampf(v, 0.0, 1.0))
+func aiguille(n: String, v: float) -> void: _tourne(n, "z", PI * 0.8 + PI * 1.4 * clampf(v, 0.0, 1.0))
 func manettes(lev: int) -> void:
 	var g := maxi(0, lev) / 3.0; var f := maxi(0, -lev) / 3.0
 	match genre:
@@ -128,6 +151,7 @@ func pencher(d: Vector2) -> void: penche = Vector2(clampf(penche.x - d.x * 0.001
 ## v en m/s, vm la vitesse la plus haute, vo le volant de -1 a 1
 func vivre(dt: float, v: float, vm: float, vo := 0.0, gaz := 0.0) -> void:
 	t += dt
+	eclairer(lampes, jeu.temps.nuit, 0.85)
 	aiguille("aig_v", absf(v) / maxf(8.0, vm * 1.15))
 	aiguille("aig_p", 0.55 + 0.05 * sin(t * 0.7) + gaz * 0.25)
 	aiguille("aig_f", 0.25)
