@@ -223,11 +223,13 @@ func _caler() -> void:
 	aide.size = Vector2.ZERO
 	var z := 66.0
 	var d := size.x - (248.0 if jeu.panneaux.petit() else 0.0)
-	aide.position = Vector2((z + d - aide.size.x) / 2.0, size.y - aide.size.y - 10)
+	# jamais par-dessus le bouton « Annuler »
+	aide.position = Vector2((z + d - aide.size.x) / 2.0, size.y - aide.size.y - 10 - (recul.size.y + 8.0 if recul.visible else 0.0))
+	if mots: mots.offset_bottom = -52.0 - (recul.size.y + 8.0 if recul.visible else 0.0)
 
 func _process(_dt: float) -> void:
 	var re: int = jeu.partie.memo_reste()
-	if recul.visible != (re > 0): recul.visible = re > 0
+	if recul.visible != (re > 0): recul.visible = re > 0; _caler.call_deferred()
 	if re > 0: recul_t.text = "Annuler, %d s" % re
 	if aide.visible and aide_fin > 0 and Time.get_ticks_msec() / 1000.0 > aide_fin: aide.visible = false
 

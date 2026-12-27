@@ -728,6 +728,7 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	co.set_instance_shader_parameter("teinte", Vector4(te.r, te.g, te.b, 1))
 	co.set_instance_shader_parameter("fuseau", Vector4(0, 0, 1, 1))
 	auto.preparer(co, ab, q)
+	if bus_ and li.PLIS.has(ida.trim_prefix("b_")): auto.articuler(li.PLIS[ida.trim_prefix("b_")], fo[5])
 	auto_an = int(q.get("y", 1998))
 	auto.roues_vues(Roues.monter(co, RW, auto_an, monde.mat_modele))
 	Roues.ouvrir(co, ida, RW, auto_an, monde.mat_modele)

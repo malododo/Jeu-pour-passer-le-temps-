@@ -12,6 +12,7 @@ var jeu: Node3D
 var pa: Node
 var L := {}                # modele -> sa fiche
 var ordre := []
+var places := {}           # chaque batiment, et ou il est pose
 
 func charger() -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/gares.json"))
@@ -198,7 +199,11 @@ func plan(x: float, z: float, o: Dictionary) -> Dictionary:
 		if de[1] != "": non = de[1]; continue
 		var ru := rues(g)
 		var gros := 0
-		for e in ru: if li.re.rang(e) <= 1: gros += 1
+		var mienne := false
+		for e in ru:
+			if e >= li.re.ne: mienne = true
+			elif li.re.rang(e) <= 1: gros += 1
+		if mienne: non = "Une de tes routes passe ici"; continue
 		var s: float = c[2] + de[0].size() * 1.2 + ru.size() * 5.0 + gros * 30.0 + ec * 1.4
 		if s < bs:
 			bs = s
@@ -208,10 +213,11 @@ func plan(x: float, z: float, o: Dictionary) -> Dictionary:
 	m.items = [["Gare et quais", prix(m.g)]]
 	var ma := 0.0
 	for h in m.maisons: ma += h.prix
-	if m.maisons.size(): m["items"].append(["%d bâtiment%s racheté%s" % [m.maisons.size(), P.s(m.maisons.size()), P.s(m.maisons.size())], ma])
+	if m.maisons.size(): m["items"].append(["%d bâtiment%s racheté%s" % [m.maisons.size(), ("s" if m.maisons.size() > 1 else ""), ("s" if m.maisons.size() > 1 else "")], ma])
 	if m.terre > 2.5: m["items"].append(["Terrassement", roundf(m.terre * rail.lo(m.g) * 14.0 / 100.0) * 100.0])
 	m.prix = 0.0
 	for i in m["items"]: m.prix += i[1]
+	m.g.achats = {"maisons": m.maisons, "rues": m.rues, "prix": m.prix - m["items"][0][1]}
 	if m.prix > pa.g.argent: m.ok = false; m.pourquoi = "Il manque %s" % P.eur(m.prix - pa.g.argent)
 	return m
 func prix(g: Dictionary) -> float:
@@ -220,14 +226,11 @@ func prix(g: Dictionary) -> float:
 	var q: float = int(g.n) * (9000.0 + rail.lo(g) * 130.0)
 	return roundf((b + q * (3.6 if g.get("sous", false) else 1.0)) / 1000.0) * 1000.0
 ## enregistre maisons et rues avec la gare : supprimer ou annuler les rend
-func inscrire(p: Dictionary) -> Dictionary:
-	var g: Dictionary = p.g
-	g.rase = p.maisons.map(func(m): return [snappedf(m.x, 0.01), snappedf(m.z, 0.01), snappedf(m.l, 0.01), snappedf(m.p, 0.01), snappedf(cos(m.a), 0.0001), snappedf(sin(m.a), 0.0001)])
-	g.ru = p.rues
-	var reste := 0.0
-	for i in p["items"].slice(1): reste += i[1]
-	if reste > 0.0: pa.payer(reste, "build")
-	return rail.poser_gare(g)
+func inscrire(g: Dictionary) -> void:
+	var a: Dictionary = g.get("achats", {})
+	g.erase("achats")
+	g.rase = a.get("maisons", []).map(func(m): return [snappedf(m.x, 0.01), snappedf(m.z, 0.01), snappedf(m.l, 0.01), snappedf(m.p, 0.01), snappedf(cos(m.a), 0.0001), snappedf(sin(m.a), 0.0001)])
+	g.ru = a.get("rues", [])
 var fermees := {}          # rue -> son rang d'origine
 func fermer_rues() -> void:
 	for e in fermees: li.re.rouvrir(e, fermees[e])
@@ -430,6 +433,7 @@ func dessiner(g: Dictionary, reve := 0) -> Array:
 				RenderingServer.instance_geometry_set_shader_parameter(i, "reve", float(reve))
 				RenderingServer.instance_geometry_set_visibility_range(i, q[1], q[2], 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 				RenderingServer.instance_set_transform(i, t2)
+				places[i] = t2
 				o.append(i)
 	if reve == 0: o.append_array(_noms(g, tf))
 	return o

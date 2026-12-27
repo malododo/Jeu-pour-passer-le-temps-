@@ -200,6 +200,15 @@ func couper(e: int) -> void:
 	if a == b: return
 	etoile.disconnect_points(a, b)
 	arete.erase(mini(a, b) * 65536 + maxi(a, b))
+## la rue qu'une gare recouvrait rouvre quand la gare s'en va
+func rouvrir(e: int, rang_: int) -> void:
+	if e * 8 + 4 >= rues.size(): return
+	var a := rues[e * 8]; var b := rues[e * 8 + 1]
+	rues[e * 8 + 4] = rang_
+	if a == b or not etoile.has_point(a) or not etoile.has_point(b): return
+	etoile.connect_points(a, b)
+	var k := mini(a, b) * 65536 + maxi(a, b)
+	if not arete.has(k): arete[k] = e
 ## une nouvelle partie repart des rues d'origine
 func oublier() -> void:
 	carref.clear()

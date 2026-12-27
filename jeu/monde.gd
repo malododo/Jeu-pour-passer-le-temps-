@@ -13,6 +13,7 @@ var mat_bati: ShaderMaterial
 var mat_arbre: ShaderMaterial
 var peinture: ImageTexture
 var mat_modele: ShaderMaterial
+var mat_gare: ShaderMaterial
 var mat_decor: ShaderMaterial
 var mat_maison: ShaderMaterial
 var scen: RID

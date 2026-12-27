@@ -346,6 +346,7 @@ func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
 		if s > cr[k] - 4 and s < cr[k + 1] + 4: return
 	var d := 1 if hasard.randf() < 0.5 else -1
 	var pl := _voie(t, s, d, voie * minf(ech, 2.0))
+	if li and li.rail.ga.ici(pl[0].x, pl[0].z, 10.0).size(): return
 	for o in v:
 		if o.t >= 0 and o.p.distance_to(pl[0]) < 14.0 * ech: return
 	if jo and (pl[0].distance_to(jo.global_position) < 60.0 or _vue(pl[0], jo)): return
@@ -381,6 +382,8 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 	for i in NB:
 		var q: Dictionary = v[i]
 		if q.t >= 0 and Vector2(q.p.x - c.x, q.p.z - c.z).length() > ray * 1.25: _retirer(i)
+		# une rue coupee par une gare : l'auto s'efface avant la barriere
+		if q.t >= 0 and not q.part and li and Engine.get_process_frames() % 6 == i % 6 and li.rail.ga.ici(q.p.x + q.a.x * 7.0, q.p.z + q.a.z * 7.0, 2.0).size(): q.part = true
 		# elles arrivent et repartent en douceur, jamais d'un coup
 		if q.t >= 0 and i >= nb and not q.part and hasard.randf() < dt * 0.5 and not _vue(q.p, jo): q.part = true
 		if q.t >= 0:

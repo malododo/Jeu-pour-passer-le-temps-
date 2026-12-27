@@ -153,6 +153,39 @@ func jouer(k: String, genre := "son", fort := 1.0) -> void:
 		p.play()
 		return
 
+## l'avertisseur : il sonne tant que le doigt appuie, et au moins le temps d'un vrai coup
+const AVERTISSEURS := {"h_tgv": [12127, 34177], "h_loco": [6615, 28665], "h_autorail": [6615, 28665], "h_vapeur": [12127, 34177], "h_bus": [3969, 26019], "h_auto": [2646, 24696], "h_tram": [2205, 24255], "h_poire": [0, 0], "h_gong": [0, 0]}
+var corne: AudioStreamPlayer
+var corne_t := 0.0
+var corne_on := false
+func avertir(k: String) -> void:
+	if not jeu.partie.reglage("moteur", true): return
+	if corne == null:
+		corne = AudioStreamPlayer.new()
+		add_child(corne)
+	if not pris.has(k):
+		var s: AudioStreamWAV = load("res://sons/%s.wav" % k)
+		var b: Array = AVERTISSEURS[k]
+		if b[1] > 0:
+			s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			s.loop_begin = b[0]; s.loop_end = b[1]
+		pris[k] = s
+	corne.stream = pris[k]
+	corne.volume_linear = 0.42 if k in ["h_tgv", "h_loco", "h_autorail", "h_vapeur"] else 0.30
+	corne.play()
+	corne_on = true
+	corne_t = 0.0
+func taire() -> void: corne_on = false
+func _corne(dt: float) -> void:
+	if corne == null or not corne.playing: return
+	corne_t += dt
+	if AVERTISSEURS.has("h_poire") and corne.stream.loop_mode == AudioStreamWAV.LOOP_DISABLED: return
+	# relache trop vite, il finit quand meme son coup
+	if not corne_on and corne_t > 0.55:
+		corne.volume_linear = move_toward(corne.volume_linear, 0.0, dt * 4.0)
+		if corne.volume_linear <= 0.005: corne.stop()
+	elif corne_t > 6.0: corne_on = false
+
 func _nappe(k: String, v: float) -> void:
 	var p: AudioStreamPlayer = nappes[k]
 	p.volume_linear = lerpf(p.volume_linear, v * 2.0, 0.35)
@@ -162,6 +195,7 @@ func _nappe(k: String, v: float) -> void:
 
 func _process(dt: float) -> void:
 	_conduite(dt)
+	_corne(dt)
 	t_a += dt
 	t_b -= dt
 	if t_a < 0.25: return

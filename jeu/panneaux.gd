@@ -330,7 +330,18 @@ func fiche_arret() -> void:
 	elif int(a.niv) < li.niv_max(a): L.append(P.bouton((li.Arrets.NOMS[int(a.niv) + 1] + ", ") if li.au_sol(a) else "Agrandir, " + P.eur(jeu.li.prix_plus(a)), func(): jeu.li.agrandir(a); jeu.dire("Arrêt agrandi" if li.au_sol(a) else "Plus grand : il attire de plus loin", "bon"); fiche_arret(), 1, arg < jeu.li.prix_plus(a)))
 	else: L.append(P.note("Il est à sa plus grande taille."))
 	if a.has("gare"):
-		if jeu.partie.a(7) and jeu.li.rail.peut_quatre(a): L.append(P.bouton("+ 2 voies à quai, " + P.eur(jeu.li.rail.prix_quatre()), func(): jeu.li.rail.passer_quatre(a); jeu.dire("La gare a quatre voies", "bon"); fiche_arret(), 2, arg < jeu.li.rail.prix_quatre()))
+		# plus de voies, ou des quais plus longs : le jeu dit pourquoi quand ce n'est pas possible
+		var ga = jeu.li.rail.ga
+		L.append(P.kv([["Voies à quai", str(int(a.n))], ["Longueur des quais", "%d m" % int(jeu.li.rail.lo(a))]]))
+		var pv: int = ga.plus_de_voies(a); var pl: int = ga.plus_long(a)
+		for q in [[pv, "Passer à %d voies" % pv, pv, int(jeu.li.rail.lo(a)), 7 if pv <= 4 else 10], [pl, "Quais de %d m" % pl, int(a.n), pl, 4 if pl <= 160 else 7 if pl <= 200 else 12]]:
+			if q[0] <= 0: continue
+			if not jeu.partie.a(q[4]): L.append(P.note("%s au niveau %d." % [q[1], q[4]])); continue
+			var es: Dictionary = ga.essai(a, q[2], q[3])
+			var ma: int = es.get("maisons", []).size()
+			L.append(P.bouton(q[1] + (", " + P.eur(es.prix) if es.has("prix") else ""), func(): ga.agrandir(a, es); jeu.dire("La gare s’agrandit", "bon"); fiche_arret(), 2, not es.ok))
+			if es.pourquoi: L.append(P.note(es.pourquoi))
+			elif ma: L.append(P.note("%d bâtiment%s racheté%s." % [ma, "s" if ma > 1 else "", "s" if ma > 1 else ""]))
 		L.append(P.note("Un arrêt de bus devant la gare amène 20 % de voyageurs en plus."))
 	if a.pax >= 1.0 and jeu.partie.g.lignes.any(func(l): return a.id in l.arrets and li.vehicules_de(l.id).size() > 0): L.append(P.bouton("Suivre un voyageur", func(): suivi = li.pro.voyageur(a); ouvrir("trajet"), 2))
 	L.append(P.bouton("Démolir la gare" if a.has("gare") else "Enlever l’arrêt", func(): jeu.li.supprimer_arret(a); cadre.fermer(), 2))
@@ -595,10 +606,10 @@ func composer() -> void:
 	sc.add_child(T)
 	L.append(sc)
 	var tete: bool = compo.size() > 0 and li.fiches[compo[0]].k == "loco"
-	var place: bool = f.is_empty() or f.long <= li.rail.LONG - 6.0
+	var place: bool = f.is_empty() or f.long <= li.rail.quai_min(boutique_l) - 6.0
 	if compo.size():
 		var ch := ", ".join(f.caps.keys().map(func(c): return "%d %s" % [int(f.caps[c]), "places" if c == "pax" else "t, " + String(li.sim.cargo[c].n).to_lower()]))
-		L.append(P.chiffres([["%d m" % roundi(f.long), "sur %d m de quai" % int(li.rail.LONG), "" if place else "ne"], ["%d km/h" % int(f.vmax), "au plus"], [ch if ch else "aucune place", "à bord", "" if ch else "ne"]]))
+		L.append(P.chiffres([["%d m" % roundi(f.long), "sur %d m de quai" % int(li.rail.quai_min(boutique_l)), "" if place else "ne"], ["%d km/h" % int(f.vmax), "au plus"], [ch if ch else "aucune place", "à bord", "" if ch else "ne"]]))
 		# autorails et TGV roulent aussi a deux rames accrochees, comme les vrais
 		var m0: Dictionary = li.fiches[compo[0]]
 		if tete and (m0.get("cap", 0) > 0 or String(m0.get("mod", "")).begins_with("tgv")):
@@ -725,6 +736,53 @@ func boutique() -> void:
 		return
 	cadre.montrer("boutique" + fam, "Acheter un véhicule", "pour " + boutique_l.nom, L, {"grand": [620.0, 342.0], "onglets": FAM, "onglet": fam, "choisir": func(k): fam = k; boutique()})
 
+## --- poser une gare : ses voies, ses quais, son batiment, puis l'endroit ---
+func _outil_gare(u: Node, li: Node3D, g: Dictionary) -> void:
+	var ga = li.rail.ga; var o: Dictionary = u.gare; var L := []
+	var id: String = o.mod
+	if u.plan.has("g"): id = ga.modele(u.plan.g)
+	elif id == "": id = "bouche" if o.sous else (ga.proposer(jeu.cible.x, jeu.cible.z, int(o.n)) + ["h2plm"])[0]
+	var nom: String = "Bouche d’entrée" if id == "bouche" else ga.L[id].n
+	if u.plan.size():
+		if u.plan.has("items"):
+			for q in u.plan["items"]: L.append(P.kv([[q[0], P.eur(q[1])]]))
+			L.append(P.kv([["Total", P.eur(u.plan.prix), "ne" if g_cher(u.plan.prix) else ""]]))
+			if u.plan.rues.size(): L.append(P.note("%d rue%s coupée%s par la gare." % [u.plan.rues.size(), "s" if u.plan.rues.size() > 1 else "", "s" if u.plan.rues.size() > 1 else ""]))
+		if not u.plan.ok: L.append(P.texte(u.plan.pourquoi, 12.5, 1, P.R, true))
+		L.append(P.rangee([P.large(P.bouton("Tourner", func(): u.gare_t += 1; u.gare_essai(), 2)), P.large(P.bouton("Autre côté", func(): u.gare_c = -u.gare_c; u.gare_essai(), 2))]))
+		L.append(P.bouton("Changer de bâtiment", choisir_gare, 2))
+		cadre.montrer("o-gare2", nom, "%d voie%s, quais de %d m" % [int(o.n), "s" if int(o.n) > 1 else "", int(o.lq)], L, {"im": P.vignette("g_" + id if P.a_vignette("g_" + id) else "g_h2riviera"), "h": 56, "pied": P.rangee([P.large(P.bouton("Annuler", func(): u.prendre("station"), 2)), P.large(P.bouton("Construire", u.gare_batir, 1, not u.plan.ok))], 5)})
+		return
+	var V := [[1, "1"], [2, "2"]]
+	if jeu.partie.a(7): V.append([4, "4"])
+	if jeu.partie.a(10): V.append_array([[6, "6"], [8, "8"]])
+	L.append(P.op("Voies", P.choix(V, int(o.n), func(k): o.n = k; outil())))
+	var Q := [[120, "120"], [160, "160"]]
+	if jeu.partie.a(7): Q.append([200, "200"])
+	if jeu.partie.a(12): Q.append_array([[280, "280"], [400, "400"]])
+	L.append(P.op("Quais, en m", P.choix(Q, int(o.lq), func(k): o.lq = k; outil())))
+	L.append(P.op("Où", P.choix([[false, "En surface"], [true, "Sous terre"]], o.sous, func(k): o.sous = k; o.mod = ""; outil())))
+	L.append(P.bouton("Choisir le bâtiment", choisir_gare, 2))
+	L.append(P.note("Des quais longs reçoivent de longs trains. Sous terre, presque rien n’est démoli, mais les quais coûtent bien plus cher." if o.sous else "La gare se pose le long de la rue que tu touches. Les maisons dessous sont rachetées, et rendues si tu annules."))
+	cadre.montrer("o-gare", "Gare", "Automatique, selon la ville" if o.mod == "" else nom, L, {"im": P.vignette("g_" + id if P.a_vignette("g_" + id) else "g_h2riviera"), "h": 56, "pied": P.bouton("Terminer", cadre.fermer, 2)})
+var famille_g := ""
+func choisir_gare() -> void:
+	var ga = jeu.li.rail.ga; var u: Node = jeu.outils
+	var p: Vector3 = u.gare_p if u.gare_p != Vector3.INF else jeu.cible
+	var L := []
+	var G := []
+	if famille_g == "":
+		G.append(P.tuile(P.vignette("t_hall") if P.a_vignette("t_hall") else P.vignette("g_h2riviera"), "Automatique", "Selon la ville et l’année", func(): u.gare.mod = ""; _gare_choisie(), false, 62.0, u.gare.mod == ""))
+		if u.gare.sous: G.append(P.tuile(P.vignette("t_metro"), "Bouche d’entrée", "Un simple escalier", func(): u.gare.mod = "bouche"; _gare_choisie(), false, 62.0, u.gare.mod == "bouche"))
+	for id in ga.proposer(p.x, p.z, int(u.gare.n), famille_g):
+		var f: Dictionary = ga.L[id]
+		G.append(P.tuile(P.vignette("g_" + id if P.a_vignette("g_" + id) else "g_h2riviera"), f.n, "Style de %d" % int(f.y0), func(): u.gare.mod = id; _gare_choisie(), false, 62.0, u.gare.mod == id))
+	L.append(P.grille(4, G, 7))
+	cadre.montrer("choix-gare" + famille_g, "Choisir le bâtiment", "%d modèles en %d" % [G.size() - (1 if famille_g == "" else 0), jeu.partie.an()], L, {"grand": [640.0, 374.0], "onglets": [["", "Toutes"], ["pet", "Petites"], ["gra", "Grandes"], ["mod", "Modernes"]], "onglet": famille_g, "choisir": func(k): famille_g = k; choisir_gare(), "pied": P.bouton("Retour", func(): _gare_choisie(), 2)})
+func _gare_choisie() -> void:
+	jeu.outils.gare_essai()
+	outil()
+
 ## --- le cadre de l'outil en main ---
 func g_cher(v: float) -> bool: return v > jeu.partie.g.argent
 func admin() -> void: jeu.admin.panneau()
@@ -752,8 +810,7 @@ func outil() -> void:
 			cadre.montrer("o-metro", "Métro", "", L, {"im": P.vignette("t_metro"), "h": 60})
 		"port": cadre.montrer("o-port", "Port", "", [P.kv([["Prix", P.eur(li.PRIX_M.eau), "ne" if g_cher(li.PRIX_M.eau) else ""]]), P.note("Un port relie les villes au bord de l’eau et dessert les industries à moins de 420 m."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("t_port"), "h": 60})
 		"station":
-			var ga := {"n": u.gare_n, "style": u.gare_s if jeu.partie.an() >= 1950 else 1}
-			cadre.montrer("o-gare", "Gare", "", [P.op("Voies à quai", P.choix([[2, "2"], [4, "4"]] if jeu.partie.a(7) else [[2, "2"]], u.gare_n, func(k): u.gare_n = k; outil())), P.op("Style", P.choix([[1, "Ancien"], [2, "Moderne"]], u.gare_s, func(k): u.gare_s = k; outil())) if jeu.partie.an() >= 1950 else null, P.kv([["Prix", P.eur(li.rail.prix_gare(ga)), "ne" if g_cher(li.rail.prix_gare(ga)) else ""], ["Gares posées", str(jeu.partie.g.gares.size())]]), P.note("Une gare attire les habitants jusqu’à 700 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("g_h2riviera"), "h": 60})
+			_outil_gare(u, li, g)
 		"rail":
 			var L := []
 			if u.calcul: L.append(P.note("Calcul du tracé…"))

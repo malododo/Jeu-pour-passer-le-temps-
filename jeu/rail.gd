@@ -65,26 +65,33 @@ func bloquer(x: float, z: float) -> void:
 	grille.set_point_weight_scale(Vector2i(clampi(int(x / 24.0), 0, CW - 1), clampi(int(z / 24.0), 0, CH - 1)), 400.0)
 func _occuper(g: Dictionary) -> void:
 	# le terrain d'une gare n'est plus libre
-	var d := axe(g); var c := Vector2(-d.y, d.x)
-	for u in range(-68, 69, 4):
-		for v in range(-int(demi(g)) - 9, int(demi(g)) + 41, 4):
-			var x: float = g.x + d.x * u + c.x * v; var z: float = g.z + d.y * u + c.y * v
-			bloquer(x, z)
-	var m: float = (demi(g) + 41.0 - demi(g) - 9.0) / 2.0
-	var o := PackedVector3Array()
-	for v in [m - 16.0, m, m + 16.0]:
-		for u in [-68.0, 68.0]: o.append(Vector3(g.x + d.x * u + c.x * v, 0, g.z + d.y * u + c.y * v))
-	for i in range(0, o.size(), 2): jeu.monde.degager(o.slice(i, i + 2), 12.0)
+	for r in ga.rects(g):
+		var u: float = r[0]
+		while u <= r[1]:
+			var v: float = r[2]
+			while v <= r[3]:
+				var p: Vector2 = ga.lieu(g, u, v)
+				bloquer(p.x, p.y)
+				v += 4.0
+			u += 4.0
+		var v2: float = r[2] + 6.0
+		while v2 < r[3] + 8.0:
+			var a: Vector2 = ga.lieu(g, r[0], minf(v2, r[3] - 4.0)); var b: Vector2 = ga.lieu(g, r[1], minf(v2, r[3] - 4.0))
+			jeu.monde.degager(PackedVector3Array([Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y)]), 9.0)
+			v2 += 13.0
 
 ## --- gares ---
+var ga := preload("res://gares.gd").new()
+func lo(g: Dictionary) -> float: return float(g.get("lq", LONG))
 func axe(g: Dictionary) -> Vector2: return Vector2(cos(g.ang), sin(g.ang))
 func voie_v(g: Dictionary, k: int) -> float: return quais[int(g.n)].v[k]
 func demi(g: Dictionary) -> float: return quais[int(g.n)].demi
 ## chaque voie qui arrive en gare a sa propre entree, cote a cote : elles ne s'empilent plus en un seul point
 const ENTREES := [0.0, 5.2, -5.2, 10.4, -10.4, 15.6, -15.6, 20.8]
 func entree(k: int) -> float: return ENTREES[clampi(k, 0, ENTREES.size() - 1)]
-func bout(g: Dictionary, cote: int, dist := LONG / 2.0 + GORGE, ent := 0) -> Vector3:
-	var d := axe(g); var w := entree(ent)
+func bout(g: Dictionary, cote: int, dist := 0.0, ent := 0) -> Vector3:
+	if dist == 0.0: dist = lo(g) / 2.0 + GORGE
+	var d := axe(g); var w: float = entree(ent) + float(g.get("ev", 0.0))
 	return Vector3(g.x + d.x * cote * dist - d.y * w, g.y, g.z + d.y * cote * dist + d.x * w)
 func entrees_prises(g: Dictionary, cote: int) -> Dictionary:
 	var o := {}
@@ -97,9 +104,9 @@ func entrees_prises(g: Dictionary, cote: int) -> Dictionary:
 func entree_libre(g: Dictionary, cote: int, vers: Vector2) -> int:
 	var pris := entrees_prises(g, cote)
 	var d := axe(g)
-	var s: float = (vers.x - g.x) * -d.y + (vers.y - g.z) * d.x
+	var s: float = (vers.x - g.x) * -d.y + (vers.y - g.z) * d.x - float(g.get("ev", 0.0))
 	var b := -1; var bd := 1e9
-	for k in int(g.n):
+	for k in mini(ENTREES.size(), int(g.n)):
 		if pris.has(k): continue
 		var n := absf(entree(k) - signf(s) * 5.2)
 		if pris.is_empty(): n = absf(entree(k))
@@ -199,6 +206,16 @@ func chercher_gares(t: Dictionary, o: Dictionary, n: int) -> Array:
 				if best.size() and _sans_route(best): L.append([bs + rf * 55.0, best])
 			rf += 0.1
 		bonnes = _tri_gares(L)
+	if bonnes.is_empty():
+		# aucun terrain libre : la gare s'installe le long d'une rue, les maisons sont rachetees
+		var C := []
+		for rf: float in [0.9, 0.65, 1.15, 0.45]:
+			for dp: float in [0.0, 0.6, -0.6, 1.3, -1.3, 2.2, -2.2, 3.1]:
+				var q: Dictionary = ga.plan(t.x + cos(by + dp) * t.Rs * rf, t.z + sin(by + dp) * t.Rs * rf, {"n": n})
+				if q.has("g"): C.append([q.maisons.size() + absf(dp) * 3.0, q.g])
+			if C.size() >= 3: break
+		C.sort_custom(func(u, v): return u[0] < v[0])
+		bonnes = C.slice(0, 4).map(func(u): return u[1])
 	return bonnes
 
 ## pres d'une industrie, tournee vers son client
@@ -234,7 +251,7 @@ func gare_ici(x: float, z: float, n: int) -> Dictionary:
 	var B := _tri_gares(L)
 	return B[0] if B.size() else {}
 
-func prix_gare(g: Dictionary) -> float: return roundf((30000.0 + g.n * 20000.0 + LONG * 130.0) * (1.3 if int(g.style) == 1 else 1.6) / 1000.0) * 1000.0
+func prix_gare(g: Dictionary) -> float: return ga.prix(g) + float(g.get("achats", {}).get("prix", 0.0))
 
 func poser_gare(g: Dictionary) -> Dictionary:
 	g.id = li.nouvel_id()
@@ -249,12 +266,18 @@ func poser_gare(g: Dictionary) -> Dictionary:
 	while pris.has(g.nom):
 		g.nom = "%s %d" % [base, k]
 		k += 1
-	pa.g.gares.append(g)
+	g.mod = ga.modele(g)
+	g.an = pa.an()
 	pa.payer(prix_gare(g), "build")
+	ga.inscrire(g)
+	pa.g.gares.append(g)
+	rases_maj()
+	ga.fermer_rues()
 	_occuper(g)
 	_dessiner_gare(g)
 	chantier(g)
 	li.rou.acces(g)
+	change += 1
 	li.ver += 1
 	return g
 
@@ -266,8 +289,9 @@ func _cote(g: Dictionary, o: Dictionary) -> Array:
 	var L := []
 	for c: int in [s, -s]:
 		var ok := true
-		for u in range(72, 176, 8): if drap(g.x + d.x * u * c, g.z + d.y * u * c) & 1 and u > 80: ok = false
-		if ok and entrees_prises(g, c).size() < int(g.n): L.append(c)
+		if not g.get("sous", false):
+			for u in range(int(lo(g) / 2.0) + 20, int(lo(g) / 2.0) + 116, 8): if _dur(g.x + d.x * u * c, g.z + d.y * u * c): ok = false
+		if ok and entrees_prises(g, c).size() < mini(ENTREES.size(), int(g.n)): L.append(c)
 	return L
 
 func _pourquoi(p: Dictionary) -> int: return 0 if p.ok else 1
@@ -286,7 +310,9 @@ func tracer(A: Dictionary, B: Dictionary, type := 0) -> Dictionary:
 	return meilleur
 
 ## sort de la gare tout droit, puis tourne jusqu'a regarder l'arrivee
-func _arc(p: Vector2, h: Vector2, b: Vector2) -> PackedVector2Array:
+## un obstacle que l'on ne rachete pas : monument, usine, gare. Une maison, si
+func _dur(x: float, z: float) -> bool: return drap(x, z) & 1 and maison_en(x, z).is_empty()
+func _arc(p: Vector2, h: Vector2, b: Vector2, libre := false) -> PackedVector2Array:
 	var best := PackedVector2Array()
 	for r: float in [170.0, 120.0, 85.0, 60.0]:
 		for s: float in [-1.0, 1.0]:
@@ -301,7 +327,7 @@ func _arc(p: Vector2, h: Vector2, b: Vector2) -> PackedVector2Array:
 				if tot > 4.2: ok = false; break
 				c += u * PAS
 				var n := Vector2(-u.y, u.x) * 5.0
-				if (drap(c.x, c.y) | drap(c.x + n.x, c.y + n.y) | drap(c.x - n.x, c.y - n.y)) & 1: ok = false; break
+				if not libre and (_dur(c.x, c.y) or _dur(c.x + n.x, c.y + n.y) or _dur(c.x - n.x, c.y - n.y)): ok = false; break
 				o.append(c)
 			if ok and o.size() < 150 and (best.is_empty() or o.size() < best.size()): best = o
 		if best.size(): break
@@ -311,9 +337,10 @@ func _arc(p: Vector2, h: Vector2, b: Vector2) -> PackedVector2Array:
 func _alourdir(g: Dictionary, L: Array) -> void:
 	var d := axe(g); var c := Vector2(-d.y, d.x); var dm := demi(g)
 	var vu := {}
-	for u in range(-140, 141, 8):
-		var w := -14.0 if absi(u) > 64 else -dm - 14.0
-		while w <= (14.0 if absi(u) > 64 else dm + 44.0):
+	var dl := int(lo(g) / 2.0) + 4
+	for u in range(-dl - 76, dl + 77, 8):
+		var w := -14.0 if absi(u) > dl else -dm - 14.0
+		while w <= (14.0 if absi(u) > dl else dm + 44.0):
 			var q := Vector2i(clampi(int((g.x + d.x * u + c.x * w) / 24.0), 0, CW - 1), clampi(int((g.z + d.y * u + c.y * w) / 24.0), 0, CH - 1))
 			w += 8.0
 			if vu.has(q): continue
@@ -351,7 +378,7 @@ func _sur_gare(g: Dictionary, p: Vector2) -> bool:
 	var d := axe(g)
 	var q := p - Vector2(g.x, g.z)
 	var u := q.dot(d); var v := q.dot(Vector2(-d.y, d.x))
-	return absf(u) < LONG / 2.0 + 2.0 and v > -demi(g) - 8.0 and v < demi(g) + 36.0
+	return absf(u) < lo(g) / 2.0 + 2.0 and v > -demi(g) - 8.0 and v < (demi(g) + 8.0 if g.get("sous", false) else demi(g) + 36.0)
 
 func _sur(A: Dictionary, B: Dictionary, L: PackedVector2Array) -> bool:
 	for g in [A, B]:
@@ -414,12 +441,20 @@ func _arrondir(L: PackedVector2Array, mini_r := 90.0) -> PackedVector2Array:
 func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dictionary:
 	var ea := entree_libre(A, ca, Vector2(B.x, B.z)); var eb := entree_libre(B, cb, Vector2(A.x, A.z))
 	if ea < 0 or eb < 0: return {"ok": false, "pourquoi": "Plus d’entrée libre de ce côté de la gare"}
-	var a0 := bout(A, ca, LONG / 2.0 + GORGE, ea); var b0 := bout(B, cb, LONG / 2.0 + GORGE, eb)
-	var U := _arc(Vector2(a0.x, a0.z), axe(A) * ca, Vector2(b0.x, b0.z))
-	var V := _arc(Vector2(b0.x, b0.z), axe(B) * cb, Vector2(a0.x, a0.z))
+	var a0 := bout(A, ca, 0.0, ea); var b0 := bout(B, cb, 0.0, eb)
+	var U := _arc(Vector2(a0.x, a0.z), axe(A) * ca, Vector2(b0.x, b0.z), A.get("sous", false))
+	var V := _arc(Vector2(b0.x, b0.z), axe(B) * cb, Vector2(a0.x, a0.z), B.get("sous", false))
 	if U.is_empty() or V.is_empty(): return {"ok": false, "pourquoi": "Pas de place pour sortir de la gare"}
 	verrou.lock()
 	var P0 := []
+	# sous une ville, les maisons ne comptent pas : la voie remonte plus loin
+	for q in [[A, a0], [B, b0]]:
+		if not q[0].get("sous", false): continue
+		var ci := Vector2i(int(q[1].x / 24.0), int(q[1].z / 24.0))
+		for i in range(-14, 15): for j in range(-14, 15):
+			var z := ci + Vector2i(i, j)
+			if Vector2(i, j).length() > 14.0 or not grille.is_in_boundsv(z): continue
+			P0.append([z, grille.get_point_weight_scale(z)]); grille.set_point_weight_scale(z, 1.6)
 	_alourdir(A, P0); _alourdir(B, P0)
 	_ranger_rails()
 	# longer une voie deja posee coute cher, la traverser presque rien : le trace part de son cote
@@ -813,7 +848,7 @@ func plan_express(ia: int, ib: int, lgv := false) -> Dictionary:
 		p.items.append_array(devis(r.voie))
 		p.prix += r.voie.prix
 	if lgv and r.has("voie"):
-		var el := roundf((r.voie.long + LONG * 2.0) * ELEC_PRIX / 100.0) * 100.0
+		var el := roundf((r.voie.long + lo(r.gares[0]) + lo(r.gares[1])) * ELEC_PRIX / 100.0) * 100.0
 		p["items"].append(["Fils électriques", el]); p.prix += el
 	p.cons = rame_tgv() if lgv else meilleur_train()
 	if p.cons.is_empty():
@@ -970,11 +1005,11 @@ func garer(v: Dictionary) -> void:
 	occ["%d:%d" % [g.id, k]] = v.id
 	var a := _sur_quai(g, k, -1); var b := _sur_quai(g, k, 1)
 	w.merge(Reseau.voie(PackedVector3Array([a, b]), 0.0), true)
-	w.F = LONG / 2.0 + w.inf.long / 2.0
+	w.F = lo(g) / 2.0 + w.inf.long / 2.0
 
 func _sur_quai(g: Dictionary, k: int, cote: int) -> Vector3:
 	var d := axe(g); var o := voie_v(g, k)
-	return Vector3(g.x - d.y * o + d.x * cote * LONG / 2.0, g.y, g.z + d.x * o + d.y * cote * LONG / 2.0)
+	return Vector3(g.x - d.y * o + d.x * cote * lo(g) / 2.0, g.y, g.z + d.x * o + d.y * cote * lo(g) / 2.0)
 
 func _gorge(g: Dictionary, k: int, cote: int, ent := 0) -> PackedVector3Array:
 	# du bout du quai a la ligne : une courbe en S
@@ -983,8 +1018,8 @@ func _gorge(g: Dictionary, k: int, cote: int, ent := 0) -> PackedVector3Array:
 	for i in 11:
 		var t := i / 10.0
 		var s := t * t * (3.0 - 2.0 * t)
-		var u := (LONG / 2.0 + GORGE * t) * cote
-		var w := lerpf(v, entree(ent), s)
+		var u := (lo(g) / 2.0 + GORGE * t) * cote
+		var w := lerpf(v, entree(ent) + float(g.get("ev", 0.0)), s)
 		o.append(Vector3(g.x + d.x * u - d.y * w, g.y, g.z + d.y * u + d.x * w))
 	return o
 
@@ -1180,8 +1215,9 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 	for i in range(1, vm.size() - 1): vs[i] = maxf(vm[i], minf(vm[i - 1], vm[i + 1]))
 	w.vm = vs
 	w.vl = VOIES[int(it[0][0].type)][1] / 3.6
-	w.F = LONG / 2.0 + w.inf.long / 2.0
-	w.fin = cum[cum.size() - 1] - LONG / 2.0 + w.inf.long / 2.0
+	w.F = lo(A) / 2.0 + w.inf.long / 2.0
+	w.qlo = lo(A)
+	w.fin = cum[cum.size() - 1] - lo(B) / 2.0 + w.inf.long / 2.0
 	w.i = 0; w.sp = 0.0; w.etat = "route"; w.msg = ""; w.vers = B.id; w.rang = Time.get_ticks_usec()
 	# le quai de depart n'est rendu que lorsque la queue en est sortie : plus jamais un train pose sur un autre
 	w.rendre = "%d:%d" % [A.id, ka]
@@ -1240,7 +1276,7 @@ func _au_depot(t: Dictionary) -> void:
 	li.vif[t.id] = {"etat": "depot", "t": 2.0, "sp": 0.0, "F": 0.0, "inf": infos(t.cons), "voies": [], "msg": "Attend un quai libre"}
 
 func rendre_quai(v: Dictionary, w: Dictionary) -> void:
-	if w.get("rendre", "") == "" or w.F - w.inf.long <= LONG + 4.0: return
+	if w.get("rendre", "") == "" or w.F - w.inf.long <= float(w.get("qlo", LONG)) + 4.0: return
 	if int(occ.get(w.rendre, -1)) == int(v.id): occ.erase(w.rendre)
 	w.rendre = ""
 func avancer(v: Dictionary, dt: float) -> void:
@@ -1343,84 +1379,50 @@ func _noeud(cle: String, m: ArrayMesh) -> void:
 	objets[cle] = [i]
 func _effacer(cle: String) -> void:
 	if cle.begins_with("v"): jeu.monde.couper(cle, [])
+	elif cle.begins_with("g"): jeu.monde.aplanir(cle, [])
 	if li.tra and objets.has(cle): li.tra.oublier(objets[cle])
 	for n in objets.get(cle, []):
-		if n is RID: RenderingServer.free_rid(n)
+		if n is RID: ga.places.erase(n); RenderingServer.free_rid(n)
 		else: n.queue_free()
 	objets.erase(cle)
 
 func _dessiner_gare(g: Dictionary) -> void:
-	var m := Maille.new()
+	var cle := "g%d" % int(g.id)
+	_effacer(cle)
+	objets[cle] = ga.dessiner(g)
+	jeu.monde.aplanir(cle, _emprise(g))
+	if li.tra: li.tra.reprendre(cle, _murs(g))
+func _emprise(g: Dictionary) -> Array:
 	var d := axe(g)
-	var D := Vector3(d.x, 0, d.y); var S := Vector3(-d.y, 0, d.x)
-	var O := Vector3(g.x, g.y, g.z)
-	var dm := demi(g)
-	# terre-plein aux bords adoucis
-	var x1 := LONG / 2.0 + 4.0; var z0 := -dm - 9.0; var z1 := dm + 40.0
-	var bas := g.y as float
-	for u in range(-64, 65, 16):
-		for v in [z0, 0.0, z1 * 0.5, z1]: bas = minf(bas, haut(g.x + d.x * u + S.x * v, g.z + d.y * u + S.z * v))
-	bas = bas - g.y - 1.5
-	var herbe: Color = jeu.monde.teinte(g.x, g.z); var pave := _c("dccfae"); var gravier := _c("b29b7c")
-	var T := func(u: float, v: float, y: float) -> Vector3: return O + D * u + S * v + Vector3(0, y, 0)
-	var e := -bas * 1.1
-	# contour aux coins ronds : le talus suit le meme arrondi, plus large
-	var tour := func(r: float, el: float) -> PackedVector2Array:
-		var o := PackedVector2Array()
-		for q in 4:
-			var c: Vector2 = [Vector2(x1 - r, z1 - r), Vector2(-x1 + r, z1 - r), Vector2(-x1 + r, z0 + r), Vector2(x1 - r, z0 + r)][q]
-			for k in 9: o.append(c + Vector2.from_angle(PI / 2.0 * (q + k / 8.0)) * (r + el))
-		return o
-	var RI: PackedVector2Array = tour.call(8.0, 0.0); var RE: PackedVector2Array = tour.call(8.0, e)
-	var lim := dm + 5.5
-	for part in 2:
-		# gravier cote voies, pave cote ville : le contour est coupe le long du quai
-		var Q := PackedVector2Array()
-		for k in RI.size():
-			var a := RI[k]; var b := RI[(k + 1) % RI.size()]
-			var da := (a.y - lim) * (1.0 if part else -1.0); var db := (b.y - lim) * (1.0 if part else -1.0)
-			if da >= 0.0: Q.append(a)
-			if da * db < 0.0: Q.append(a.lerp(b, da / (da - db)))
-		var yy := -0.1 if part else -0.06
-		var ce := Vector2.ZERO
-		for q in Q: ce += q / Q.size()
-		for k in Q.size():
-			var a := Q[k]; var b := Q[(k + 1) % Q.size()]
-			m.quad(T.call(ce.x, ce.y, yy), T.call(a.x, a.y, yy), T.call(b.x, b.y, yy), T.call(ce.x, ce.y, yy), pave if part else gravier)
-	for k in RI.size():
-		var k2: int = (k + 1) % RI.size()
-		var h1 := -0.1 if RI[k].y > lim else -0.06; var h2 := -0.1 if RI[k2].y > lim else -0.06
-		m.quad(T.call(RE[k].x, RE[k].y, bas), T.call(RE[k2].x, RE[k2].y, bas), T.call(RI[k2].x, RI[k2].y, h2), T.call(RI[k].x, RI[k].y, h1), herbe)
-	for k in int(g.n):
-		var a := _sur_quai(g, k, -1); var b := _sur_quai(g, k, 1)
-		for q in 10:
-			var u := a.lerp(b, q / 10.0); var v := a.lerp(b, (q + 1) / 10.0)
-			m.bande(u, v, S, S, RAIL_G, _c("d3d9e0"))
-			m.bande(u, v, S, S, RAIL_D, _c("d3d9e0"))
-	_noeud("g%d" % g.id, m.fini())
-	# le batiment et les quais d'origine
-	var reg: String = li.villes[li.ville_en(g.x, g.z, 1e9)].reg
-	var f := "g_%s%d%d" % [reg if li.sim.formes.has("g_" + reg + "21") else "idf", int(g.n), int(g.style)]
-	for q in [[0, 0.0, 700.0], [1, 700.0, 0.0]]:
-		var i := RenderingServer.instance_create2(li._forme(f, q[0]), get_world_3d().scenario)
-		RenderingServer.instance_geometry_set_material_override(i, jeu.monde.mat_modele.get_rid())
-		RenderingServer.instance_geometry_set_shader_parameter(i, "teinte", Vector4(1, 1, 1, 1))
-		RenderingServer.instance_geometry_set_shader_parameter(i, "fuseau", Vector4(0, 0, 1, 1))
-		RenderingServer.instance_geometry_set_visibility_range(i, q[1], q[2], 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
-		RenderingServer.instance_set_transform(i, Transform3D(Basis(D, Vector3.UP, S), O))
-		objets["g%d" % g.id].append(i)
-	if li.tra: li.tra.reprendre("g%d" % g.id, _murs(g))
+	return ga.rects(g).map(func(r): return [Vector4(g.x, g.z, d.x, d.y), Vector4(r[0], r[1], r[2], r[3])])
+## la gare que l'on s'apprete a poser, en transparence : verte si c'est possible, rouge sinon
+func apercu(g: Dictionary, bon := true) -> void:
+	_effacer("gplan")
+	jeu.monde.aplanir("gplan", [])
+	if g.is_empty(): return
+	objets["gplan"] = ga.dessiner(g, 1 if bon else 2)
+## quais plus longs ou voies en plus : tout ce qui touche la gare se redessine
+func refaire_gare(g: Dictionary) -> void:
+	rases_maj(); ga.fermer_rues()
+	_occuper(g)
+	_dessiner_gare(g)
+	chantier(g)
+	change += 1
+	for v in pa.g.voies: if int(v.a) == int(g.id) or int(v.b) == int(g.id): _dessiner_voie(v)
+	for k in occ.keys(): if str(k).begins_with("%d:" % int(g.id)): occ.erase(k)
+	for v in pa.g.vehicules: if v.has("cons") and li.vif.get(v.id, {}).get("etat", "") != "route" and int(v.get("cur", -1)) == int(g.id): garer(v)
+	trav_ou = Vector3(1e9, 0, 0)
+	li.ver += 1
 
 ## palissade et grue autour du batiment, qui monte par etages
 func chantier(g: Dictionary) -> void:
 	var d := axe(g)
 	var D := Vector3(d.x, 0, d.y); var S := Vector3(-d.y, 0, d.x)
-	var O := Vector3(g.x, g.y, g.z)
-	li.tra.ouvrir(O, D, S, Rect2(-37.0, demi(g) + 5.0, 74.0, 34.0), true, _murs(g), 11.0, "g%d" % g.id)
+	var O := Vector3(g.x, ga.sol_y(g), g.z)
+	var r: Array = ga.rects(g)[-1]
+	li.tra.ouvrir(O, D, S, Rect2(r[0], r[2], r[1] - r[0], r[3] - r[2]), true, _murs(g), 11.0, "g%d" % g.id)
 func _murs(g: Dictionary) -> Array:
-	var d := axe(g)
-	var t := Transform3D(Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(-d.y, 0, d.x)), Vector3(g.x, g.y, g.z))
-	return objets.get("g%d" % g.id, []).filter(func(q): return q is RID).map(func(q): return [q, t])
+	return objets.get("g%d" % g.id, []).filter(func(q): return q is RID).map(func(q): return [q, ga.places.get(q, Transform3D())])
 
 func _dessiner_voie(v: Dictionary) -> void:
 	var cle := "v%d" % v.id
@@ -2037,6 +2039,7 @@ func reprendre() -> void:
 	for k in objets.keys(): _effacer(k)
 	occ.clear(); sens.clear(); gorges.clear()
 	trav_ou = Vector3(1e9, 0, 0)
+	ga.fermer_rues()
 	for g in pa.g.gares: _occuper(g); _dessiner_gare(g)
 	_demeler()
 	rases_maj()
@@ -2093,6 +2096,7 @@ func raser(L: Array, voie: int) -> void:
 func rases_maj() -> void:
 	var L := []
 	for v in pa.g.voies: L.append_array(v.get("rase", []))
+	for g in pa.g.gares: L.append_array(g.get("rase", []))
 	jeu.monde.raser(L)
 
 ## --- agrandir, electrifier, renforcer ---
@@ -2102,7 +2106,7 @@ func prix_elec(v: Dictionary) -> float:
 	var l: float = v.long
 	for i in [v.a, v.b]:
 		var g: Dictionary = li.arret(i)
-		if g.size(): l += LONG * 0.5 * g.n
+		if g.size(): l += lo(g) * 0.5 * g.n
 	return roundf(l * ELEC_PRIX / 100.0) * 100.0
 func electrifier(v: Dictionary) -> void:
 	pa.payer(prix_elec(v), "build")
@@ -2157,35 +2161,19 @@ func rayon_de(v: Dictionary) -> float:
 	for p in points(v): L.append(Vector2(p.x, p.z))
 	return _rayon(L)
 
-## deux voies a quai de plus, si le terrain a cote est libre
-func peut_quatre(g: Dictionary) -> bool:
-	if int(g.n) != 2: return false
-	var d := axe(g); var c := Vector2(-d.y, d.x)
-	var a: float = quais[2].demi; var b: float = quais[4].demi
-	for u in range(-68, 69, 6):
-		for w: float in [-b - 8.0, -a - 13.0, a + 44.0, b + 38.0]:
-			if absf(w) < absf(a) + 9.0 and w < 0.0: continue
-			var x: float = g.x + d.x * u + c.x * w; var z: float = g.z + d.y * u + c.y * w
-			if drap(x, z): return false
-			if absf(haut(x, z) - g.y) > 7.0: return false
-	return true
-func prix_quatre() -> float: return 2.0 * (9000.0 + LONG * 130.0)
-func passer_quatre(g: Dictionary) -> void:
-	pa.payer(prix_quatre(), "build")
-	g.n = 4
-	_occuper(g)
-	_dessiner_gare(g)
-	chantier(g)
-	for v in pa.g.voies: if v.a == g.id or v.b == g.id: _dessiner_voie(v)
-	# les trains repartent sur les nouveaux quais
-	for k in occ.keys(): if str(k).begins_with("%d:" % int(g.id)): occ.erase(k)
-	for v in pa.g.vehicules: if v.has("cons") and li.vif.get(v.id, {}).get("etat", "") != "route" and int(v.get("cur", -1)) == int(g.id): garer(v)
-	li.ver += 1
+## la longueur du quai le plus court de la ligne
+func quai_min(l: Dictionary) -> float:
+	var m := 1e9
+	for i in l.get("arrets", []):
+		var g: Dictionary = li.arret(i)
+		if g.has("gare"): m = minf(m, lo(g))
+	return m if m < 1e8 else LONG
 
 func supprimer_gare(g: Dictionary) -> void:
 	for v in pa.g.voies.duplicate(): if v.a == g.id or v.b == g.id: supprimer_voie(v)
 	_effacer("g%d" % g.id)
 	pa.g.gares.erase(g)
+	rases_maj(); ga.fermer_rues()
 	li.rou.sans_gare(int(g.id))
 func supprimer_voie(v: Dictionary) -> void:
 	_effacer("v%d" % v.id)

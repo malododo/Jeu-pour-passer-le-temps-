@@ -522,8 +522,9 @@ func _chantier() -> void:
 		var l: Dictionary = li.rail.construire_express(e)
 		var G: Dictionary = li.arret(l.arrets[0])
 		_couler(2)
-		print("QUATRE VOIES possible ", li.rail.peut_quatre(G))
-		if li.rail.peut_quatre(G): li.rail.passer_quatre(G)
+		var es4: Dictionary = li.rail.ga.essai(G, 4, 120)
+		print("QUATRE VOIES possible ", es4.ok, " ", es4.pourquoi)
+		if es4.ok: li.rail.ga.agrandir(G, es4)
 		li.agrandir(G)
 		for v in li.rail.voies_de(l): li.rail.electrifier(v); li.rail.renforcer(v, 1)
 		_couler(6)
@@ -1416,6 +1417,7 @@ func _ready() -> void:
 				await _cabines()
 				await _tunnels()
 			"retours3":
+				await _articules()
 				await _epoques()
 				await _manuelle()
 				await _retours()
@@ -2489,6 +2491,23 @@ func _libre() -> void:
 		for i in 90: await get_tree().process_frame
 		print("LIBRE essai ", q[0], " mode ", jeu.mode, " en ", Time.get_ticks_msec() - t, " ms ", jeu.poste.v.get("nom", "-"), " ", jeu.poste.v.get("cons", []))
 		await photo("libre-" + String(q[0]))
+		if q[0] == "tgv" and jeu.mode == "poste":
+			var W: Dictionary = jeu.poste.w()
+			jeu.poste.portes()
+			for i in 200: await get_tree().process_frame
+			W = jeu.poste.w()
+			if W.get("etat", "") == "route":
+				print("PORTIONS ", jeu.poste._portions(W).map(func(z): return [roundi(z[0]), roundi(z[1] * 3.6)]), " trajet ", roundi(W.cum[W.cum.size() - 1]))
+				jeu.poste.lev = 3
+				for i in 260: await get_tree().process_frame
+				await photo("libre-tgv-route")
+				jeu.poste.dehors = true
+				for i in 40: await get_tree().process_frame
+				await photo("libre-tgv-dehors")
+				jeu.poste.dehors = false
+				jeu.poste.urgence()
+				for i in 200: await get_tree().process_frame
+				print("URGENCE vitesse ", snappedf(jeu.poste.vitesse(), 0.1), " secours ", jeu.poste.secours)
 		if jeu.mode == "poste": jeu.poste.quitter()
 		for i in 5: await get_tree().process_frame
 	var n: int = pa.g.vehicules.size()
@@ -2498,6 +2517,30 @@ func _libre() -> void:
 	for i in 20: await get_tree().process_frame
 	print("LIBRE relue ", pa.admin(), " ", pa.an(), " ", pa.g.vehicules.size())
 	jeu.accueillir()
+
+## bus et trams articules : tous dans un virage, vus de haut
+func _articules() -> void:
+	var c := Vector3(24100, 0, 17100)
+	var ins := []; var n := 0
+	for id in jeu.li.PLIS:
+		var x := RenderingServer.instance_create2(jeu.li._forme("b_" + id, 0), jeu.get_world_3d().scenario)
+		RenderingServer.instance_geometry_set_material_override(x, jeu.monde.mat_modele.get_rid())
+		RenderingServer.instance_geometry_set_shader_parameter(x, "teinte", Vector4(0.05, 0.3, 0.1, 1))
+		RenderingServer.instance_geometry_set_shader_parameter(x, "fuseau", Vector4(0, 0, 1, 1))
+		var P0: Array = jeu.li.PLIS[id]
+		var X := Vector4.ZERO; var A := Vector4.ZERO
+		for k in P0.size(): X[k] = P0[k]; A[k] = 0.42 * signf(P0[k]) * (0.7 if P0.size() > 2 else 1.0)
+		RenderingServer.instance_geometry_set_shader_parameter(x, "pli_x", X)
+		RenderingServer.instance_geometry_set_shader_parameter(x, "pli_a", A)
+		var p := c + Vector3((n % 2) * 40.0 - 20.0, 0, (n / 2) * 15.0 - 30.0)
+		p.y = jeu.hauteur(p.x, p.z) + 1.2
+		RenderingServer.instance_set_transform(x, Transform3D(Basis(), p))
+		ins.append(x); n += 1
+	jeu.ui.visible = false
+	await vue("articules", c.x, c.z, 95.0, 0.0)
+	await vue("articules-pres", c.x - 20.0, c.z - 22.0, 30.0, 0.3)
+	jeu.ui.visible = true
+	for x in ins: RenderingServer.free_rid(x)
 
 func _retours() -> void:
 	jeu.barre.visible = true
@@ -2863,6 +2906,7 @@ func _fluide() -> void:
 	jeu.cible = jeu.NICE
 	await jeu.conduire()
 	var a: Node = jeu.auto
+	jeu.ecran.set_process(false)
 	for etape in [["tout droit", 0.0], ["virage", 0.35], ["virage serre", -1.0]]:
 		a.gaz = 1.0; a.volant = 0.0
 		for i in 160: await get_tree().process_frame
