@@ -115,7 +115,7 @@ func toucher(e: Vector2) -> bool:
 			if li.dep.D[depot_k][1] > pa.g.argent: jeu.dire("Pas assez d’argent", "mal"); return true
 			li.dep.poser(g)
 			jeu.dire("%s de %s construit : 25 %% d’entretien en moins" % [li.dep.D[depot_k][0], li.villes[g.ville].nom], "bon")
-			jeu.sons.jouer("pose")
+			jeu.sons.jouer("build")
 			jeu.panneaux.rafraichir()
 			return true
 		"metro", "port":

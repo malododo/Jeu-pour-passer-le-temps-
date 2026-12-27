@@ -58,7 +58,7 @@ func gazette() -> void:
 ## --- six vies suivies d'annee en annee ---
 func _creer() -> Dictionary:
 	for essai in 40:
-		var a := randi() % li.villes.size(); var b := randi() % li.villes.size()
+		var a: int = randi() % int(li.villes.size()); var b: int = randi() % int(li.villes.size())
 		var A: Dictionary = li.villes[a]; var B: Dictionary = li.villes[b]
 		var d := Vector2(A.x - B.x, A.z - B.z).length()
 		if a == b or d < 900.0 or d > 6500.0 or B.rang >= A.rang and essai < 30: continue
