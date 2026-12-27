@@ -10,6 +10,21 @@ def lampadaire(m,x,y,z,a,niv=0,double=False):
     c,s=np.cos(a),np.sin(a)
     for k in((1,-1) if double else (1,)):
         X,Z=x+c*.55*k,z+s*.55*k;m.barre((x,y+3.75,z),(X,y+4.05,Z),.035,FE,4);m.tour(X,Z,[(.0,y+4.22),(.17,y+4.10),(.15,y+3.72),(.0,y+3.62)],(1,.93,.70,0),7 if niv<1 else 4);m.tour(X,Z,[(0,y+4.36),(.21,y+4.12),(.19,y+4.08)],FE,7 if niv<1 else 4)
+def lampe_50(m,double=False):
+    """1930-1965 : un mat de fonte clair et un globe laiteux, deux sur les grandes rues"""
+    G=(.52,.60,.56,0);LU=(1,.96,.82,0);m.tour(0,0,[(.20,0),(.20,.30),(.13,.42),(.13,1.0),(.09,1.15),(.065,4.6),(0,4.7)],G,10)
+    for y in(.42,1.08,4.5):m.tour(0,0,[(.0,y-.05),(.12,y-.03),(.14,y),(.12,y+.03),(0,y+.05)],G,10)
+    if double:
+        m.barre((-.62,4.55,0),(.62,4.55,0),.04,G,7)
+        for s in(-1,1):boule(m,s*.62,4.58,0,.24,.46,LU,10);m.tour(s*.62,0,[(.10,4.52),(.12,4.60),(0,4.66)],G,8)
+    else:boule(m,0,4.62,0,.28,.54,LU,11);m.tour(0,0,[(.12,4.58),(.14,4.67),(0,4.74)],G,9)
+def lampe_80(m,double=False):
+    """depuis 1965 : un grand mat d'acier courbe et une lanterne plate et ronde"""
+    A=(.70,.74,.76,0);LU=(1,.90,.66,0);m.tour(0,0,[(.17,0),(.17,.9),(.10,1.0),(.075,5.4),(.05,5.5)],A,10)
+    for s in((1,-1) if double else (1,)):
+        P=[(s*.0,5.4),(s*.10,5.95),(s*.42,6.35),(s*.95,6.52)]
+        for (x0,y0),(x1,y1) in zip(P[:-1],P[1:]):m.barre((x0,y0,0),(x1,y1,0),.055,A,7)
+        b=M();b.tour(0,0,[(0,.10),(.16,.09),(.24,.02),(.22,-.04)],A,12);b.tour(0,0,[(.21,-.03),(.15,-.09),(0,-.11)],LU,12);P_,N,C,I=b.fin();m.add(P_*[1.7,1,.8]+[s*1.25,6.50,0],N,C,I)
 def banc(m,x,y,z,a):
     c,s=np.cos(a),np.sin(a);b=M();b.boite(-.85,.85,.40,.47,-.22,.22,BO,.02);b.boite(-.85,.85,.62,.92,-.27,-.22,BO,.02)
     for u in(-.65,.65):b.boite(u-.05,u+.05,0,.6,-.25,.2,FE,0)

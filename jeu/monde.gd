@@ -562,6 +562,7 @@ func _annee() -> void:
 				detail_plein.erase(c)
 				_groupe(c, true)
 				break
+	for q in lampe_de.keys(): if lampe_de[q] != _epoque_lampe(q / 8) and deco_pret.get(q) is Array: _oter_deco(q)
 	for k in vis:
 		var d: Dictionary = vis[k]
 		if not d.corps.is_valid(): continue
@@ -990,8 +991,10 @@ func _poser_deco(r: Array) -> void:
 		deco_pret[q] = [_instance_deco(r[0], me), me]
 		return
 	var L := []
+	lampe_de[q] = _epoque_lampe(r[0])
 	for g in range(1, r[2].size()):
 		var e: Array = r[2][g]
+		e[0] = _lampe(int(e[0]), r[0])
 		if e[0] in parkings and avant55: continue
 		var mm := RenderingServer.multimesh_create()
 		RenderingServer.multimesh_allocate_data(mm, e[1], RenderingServer.MULTIMESH_TRANSFORM_3D, false, true)
@@ -1003,7 +1006,22 @@ func _poser_deco(r: Array) -> void:
 		L.append([_instance_deco(r[0], mm), mm, pr, lo])
 	deco_pret[q] = [L, -1]
 
+## les lampadaires suivent leur epoque : lanterne a gaz, globe laiteux, mat d'acier. Chaque rue change a son tour, sur une dizaine d'annees
+var noms_f := {}
+var lampe_de := {}         # tuile de decor -> epoque de ses lampadaires
+func _epoque_lampe(k: int) -> int:
+	var d := posmod(k * 7919, 11) - 5
+	return 0 if annee < 1932 + d else 1 if annee < 1966 + d else 2
+func _lampe(i: int, k: int) -> int:
+	if noms_f.is_empty(): noms_f = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes_noms.json")) if FileAccess.file_exists("res://donnees/formes_noms.json") else {"rien": -1}
+	var e := _epoque_lampe(k)
+	if e == 0: return i
+	for n in ["lampe", "lampe2"]:
+		if int(noms_f.get(n, -1)) == i: return int(noms_f.get(n + ["", "_50", "_80"][e], i))
+	return i
+
 func _oter_deco(q: int) -> void:
+	lampe_de.erase(q)
 	deco_la.erase(q)
 	monte.erase(q)
 	var a = deco_pret[q]

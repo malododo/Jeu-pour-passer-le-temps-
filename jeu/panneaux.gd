@@ -316,6 +316,16 @@ func fiche_arret() -> void:
 			# une fiche honnete : ce que l'on gagne vraiment
 			if pe < 1.0: L.append(P.note("Personne ne renonce ici : agrandir ne servirait à rien pour le moment."))
 			else: L.append(P.note("Des voyageurs renoncent, faute de place. %s en garde %s. Il faut aussi assez de bus pour les emmener." % [["Un abri", "Un grand abri", "Une station", "Un pôle d’échanges"][i], P.nb(li.Arrets.PLACES[i + 1])]))
+			if pe >= 1.0:
+				# en combien de temps l'agrandissement se paie, avec le billet moyen d'ici
+				var c: Dictionary = li.sim.cargo.pax
+				var g1: float = minf(pe, li.Arrets.PLACES[i + 1] - li.places(a)) * li.tarif(false) * (c.b + c.r * 0.8) * li.sim.diff[int(jeu.partie.g.diff)].rev
+				var mo := ceili(li.prix_plus(a) / maxf(0.01, g1))
+				L.append(P.kv([["Gagné en plus par mois", P.eur(g1), "po"], ["Remboursé en", "%d mois" % mo if mo < 24 else "%d ans" % roundi(mo / 12.0), "po" if mo < 60 else "ne"]]))
+	if li.au_sol(a) and int(a.niv) == 2 and jeu.partie.an() >= 1955:
+		# garder le vieux kiosque, ou le remplacer par un abri de son temps
+		L.append(P.op("Kiosque de 1900", P.choix([[true, "Le garder"], [false, "Moderniser"]], a.get("garde", "") != "", func(k): a.garde = "kiosque" if k else ""; li.arr.maj(); fiche_arret())))
+		L.append(P.note("Gardé en bon état, il attire les promeneurs." if a.get("garde", "") else "Un abri moderne, sans charme particulier."))
 	if int(a.niv) < li.niv_max(a) and not jeu.partie.a(np): L.append(P.note("Plus grand au niveau %d." % np))
 	elif int(a.niv) < li.niv_max(a): L.append(P.bouton((li.Arrets.NOMS[int(a.niv) + 1] + ", ") if li.au_sol(a) else "Agrandir, " + P.eur(jeu.li.prix_plus(a)), func(): jeu.li.agrandir(a); jeu.dire("Arrêt agrandi" if li.au_sol(a) else "Plus grand : il attire de plus loin", "bon"); fiche_arret(), 1, arg < jeu.li.prix_plus(a)))
 	else: L.append(P.note("Il est à sa plus grande taille."))

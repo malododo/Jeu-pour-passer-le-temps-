@@ -81,6 +81,7 @@ def _sta(m):import lieux_nice as ln;ln.dalle(m,1.5,1.5,.2);galet(m,-.8,.8,0,2.3,
 def _fon(m):
     import civils as cv;g=cv.C['fontaine']('idf',2);P,N,C,I=g if isinstance(g,tuple) else g.fin();m.add(P,N,C,I)
 F+=[('grille',lambda m:mo.grille(m,0,0,0,0),None,.5),('pilier',lambda m:mo.pilier(m,0,0,0),.3,.5),('bassin',lambda m:mo.bassin(m,0,0,0,2.6),1.8,2.9),('kiosque',_kio,2.2,4.4),('statue',_sta,.8,1.6),('fontaine',_fon,1.4,2.6),('manege',lambda m:mo.manege(m,0,0,0,4.0),2.6,4.6),('toboggan',lambda m:mo.toboggan(m,0,0,0,0),None,1.8),('balancoire',lambda m:mo.balancoire(m,0,0,0,0),None,1.8),('porche',_porche,None,1.5),('portail',_portail,None,1.6),('buis',lambda m:(mo.boule(m,0,-.05,0,.55,1.15,(.30,.48,.26,0),12),None)[1],None,.55)]
+F+=[('lampe_50',lambda m:mo.lampe_50(m),None,.3),('lampe2_50',lambda m:mo.lampe_50(m,True),None,.3),('lampe_80',lambda m:mo.lampe_80(m),None,.3),('lampe2_80',lambda m:mo.lampe_80(m,True),None,.3)]      # memes places que 'lampe' : le jeu choisit selon l'annee
 ID={q[0]:i for i,q in enumerate(F)}
 def forme(i):
     FIN[0]=True;m=M();F[i][1](m);P,N,C,I=m.fin();C=C.copy();C[:,3]=0;o=[range_(P,N,C,I)]
@@ -288,7 +289,7 @@ if __name__=='__main__':
             if c is None:e.append(0);continue
             e.append([off,len(c[0]),*c[1]]);B.append(c[0]);off+=len(c[0])
         tab.append(e)
-    open(O+'/formes.mp4','wb').write(b''.join(B));json.dump(tab,open(O+'/formes.json','w'))
+    open(O+'/formes.mp4','wb').write(b''.join(B));json.dump(tab,open(O+'/formes.json','w'));json.dump({q[0]:i for i,q in enumerate(F)},open(O+'/formes_noms.json','w'))
     co,si=np.cos(A[:,3])*A[:,4],np.sin(A[:,3])*A[:,4];o=np.zeros_like(co);X,Z=A[:,1]%256,A[:,2]%256;M_=np.c_[co,o,si,X,o,A[:,4],o,H[:,0],-si,o,co,Z,o+1,o+1,o+1,o].astype('<f4');M_=np.round(M_*512)/512
     ti,tj=(A[:,1]//256).astype(int),(A[:,2]//256).astype(int);k=np.lexsort((A[:,0],tj,ti));A,H,M_,ti,tj,X,Z=A[k],H[k],M_[k],ti[k],tj[k],X[k],Z[k];cle=ti*1000+tj;_,de=np.unique(cle,return_index=True);fi=np.r_[de[1:],len(A)];f=open(O+'/deco-0.mp4','wb');off=0;ix=[];mx=0
     for a,b in zip(de,fi):

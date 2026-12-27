@@ -1069,6 +1069,10 @@ func billet_ete(a: Dictionary, m: Dictionary) -> float:
 	for l in pa.g.lignes: if l.get("ete", false) and a.id in l.arrets: return 1.10 + 0.20 * clampf(float(m.tou) / 2500.0, 0.0, 1.0)
 	return 1.0
 
+## un kiosque de 1900 garde en bon etat attire les promeneurs, surtout dans les villes que l'on visite
+func kiosque_ancien(a: Dictionary, v: int) -> float:
+	if a.has("gare") or a.get("garde", "") == "" or pa.an() < 1955: return 1.0
+	return 1.12 if v >= 0 and float(villes[v].tou) > 0.0 else 1.06
 ## tout ce qui remplit ou vide un arret : le meme calcul sert au jeu et au « Pourquoi ? »
 func facteurs(a: Dictionary, m: Dictionary) -> Array:
 	var v := ville_en(a.x, a.z)
@@ -1079,7 +1083,7 @@ func facteurs(a: Dictionary, m: Dictionary) -> Array:
 		["Les fêtes et les événements", vie.affluence(v) / h], ["Ta réputation ici", ges.attrait(v)],
 		["Un arrêt de bus devant la gare", pole(a)] if a.has("gare") else ["Les compagnies rivales", riv.part(a)],
 		["Les études de confort", pro.attrait()], ["Les abonnements", 1.15 if abonne(a) else 1.0], ["Le billet réduit", 1.12 if reduit(a) else 1.0], ["Le billet d’été", billet_ete(a, m)], ["Ta renommée", 1.1 if pa.a(20) else 1.0],
-		["Les vacances", nou.foule(v)], ["Carnaval ou Grand Prix", fet.foule(v)], ["Un train de légende", nou.elan(a)]]
+		["Le vieux kiosque, que l’on vient voir", kiosque_ancien(a, v)], ["Les vacances", nou.foule(v)], ["Carnaval ou Grand Prix", fet.foule(v)], ["Un train de légende", nou.elan(a)]]
 
 ## les voyageurs arrivent au fil du mois, pas tous le premier jour
 func affluer(part: float) -> void:
