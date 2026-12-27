@@ -1384,6 +1384,7 @@ func _ready() -> void:
 		return
 	if suite == "retours":
 		await _libre()
+		await _promenade()
 		await _reserve()
 		await _tunnels()
 		await _cabines()
@@ -2061,6 +2062,37 @@ func _places(n: String) -> void:
 	for c in m.detail: ma += m.detail[c].size()
 	var mo: int = m.monu_vus.filter(func(x): return x.i.is_valid()).size()
 	print("PLACES ", n, " : avant ", dec + ma + mo, " sur 4096 (decor ", dec, ", maisons ", ma, ", lieux ", mo, "), maintenant ", ma)
+## une longue promenade : assez de rues pour que la memoire se vide et se remplisse, puis retour au depart. Aucun immeuble ne doit manquer
+func _promenade() -> void:
+	jeu.continuer(4)
+	var m: Node = jeu.monde
+	await jeu.conduire()
+	var o: Vector3 = jeu.auto.global_position
+	await photo("prom-avant")
+	jeu.set_process(false)
+	var trous := 0; var tous := 0; var maxi_ := 0
+	var pts := []
+	for k in 60: pts.append(o + Vector3(sin(k * 0.55) * (60.0 + k * 13.0), 2.0, cos(k * 0.55) * (60.0 + k * 13.0)))
+	pts.append(o)
+	for p: Vector3 in pts:
+		jeu.cam.position = p + Vector3(0, 2.0, 0)
+		for i in 45:
+			m.suivre(p); m.details(p, 105.0)
+			if i % 3 == 0: m.decor(p)
+			await get_tree().process_frame
+		for c in m.detail_mm:
+			for q in m.detail_mm[c]:
+				tous += 1
+				if not m.modeles.has(q[1]): trous += 1
+		maxi_ = maxi(maxi_, m.modeles.size())
+	print("PROMENADE immeubles vus ", tous, ", modele perdu ", trous, ", repares ", m.repares, ", modeles en memoire au plus ", maxi_, ", comptes negatifs ", m.tenus.values().filter(func(x): return x < 0).size())
+	jeu.set_process(true)
+	for i in 30: await get_tree().process_frame
+	await photo("prom-apres")
+	_places("apres la promenade")
+	jeu.carte()
+	jeu.accueillir()
+
 func _reserve() -> void:
 	jeu.continuer(4)
 	for q in [["Paris", 500.0], ["Paris", 1500.0], ["Lyon", 700.0], ["Marseille", 700.0], ["Nice", 600.0]]:

@@ -97,6 +97,7 @@ func _draw() -> void:
 
 ## les rues : dessinees une fois en metres, puis seulement deplacees et agrandies
 func _rues() -> void:
+	if fait.is_empty(): return
 	if pays: terre.draw_texture_rect(pays, pays_r, false)
 	var re: RefCounted = jeu.li.re
 	if not re.pret or k < 0.02: return
