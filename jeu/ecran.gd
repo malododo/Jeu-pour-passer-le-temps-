@@ -834,3 +834,4 @@ func _action(id: String) -> void:
 			a.linear_velocity = Vector3.ZERO
 			a.angular_velocity = Vector3.ZERO
 			a.global_transform = Transform3D(Basis(Vector3.UP, atan2(q[1].x, q[1].z)), q[0] + Vector3(0, 0.6, 0))
+			jeu.monde.mollir()

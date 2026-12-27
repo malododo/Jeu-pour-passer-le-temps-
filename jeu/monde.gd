@@ -1262,7 +1262,11 @@ func _oter_barre(c: Vector2i) -> void:
 	for i in barres.get(c, []): PhysicsServer3D.free_rid(i)
 	barres.erase(c)
 ## autour de l'auto, les objets deviennent durs ; plus loin, ils ne coutent rien
-func durcir(p: Vector3) -> void:
+## on repose un vehicule : tout redevient mou, puis durcit autour de sa nouvelle place
+func mollir() -> void:
+	for c in barres.keys(): _oter_barre(c)
+## boite : [place du vehicule, demi-largeur, demi-longueur]. Un objet deja dans sa caisse reste mou, sinon il le jetterait contre un mur
+func durcir(p: Vector3, boite := []) -> void:
 	var ce := Vector2i(floori(p.x / 32.0), floori(p.z / 32.0))
 	for c in barres.keys(): if absi(c.x - ce.x) > 3 or absi(c.y - ce.y) > 3: _oter_barre(c)
 	for r in 3:
@@ -1279,6 +1283,9 @@ func durcir(p: Vector3) -> void:
 				PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC)
 				var o := [b]
 				for z in L:
+					if boite.size():
+						var u: Vector3 = (boite[0] as Transform3D).affine_inverse() * (z[0] as Transform3D).origin; var ra := maxf(z[1].x, z[1].z)
+						if absf(u.x) < boite[1] + ra + 0.15 and absf(u.z) < boite[2] + ra + 0.15: continue
 					var f := PhysicsServer3D.box_shape_create()
 					PhysicsServer3D.shape_set_data(f, z[1])
 					PhysicsServer3D.body_add_shape(b, f, z[0])

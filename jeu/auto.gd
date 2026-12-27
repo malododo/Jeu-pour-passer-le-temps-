@@ -70,6 +70,7 @@ func _poser_corps(dt: float) -> void:
 	if n: corps.position.y = lerpf(corps.position.y, clampf(s / n + 0.01, -0.15, 0.30), 1.0 - exp(-8.0 * dt))
 func adherer(k: float) -> void:
 	for i in roues.size(): roues[i].wheel_friction_slip = (1.75 if i < 2 else 1.9) * k
+var demi := Vector2(0.9, 2.1)      # demi-largeur, demi-longueur
 func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 	corps = c_
 	fiche = fi.duplicate()
@@ -121,7 +122,11 @@ func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 		add_child(w)
 		roues.append(w)
 	fiche["lon"] = ab.size.x * 0.5 + 0.1
+<<<<<<< HEAD
 	_caractere()
+=======
+	demi = Vector2(ab.size.z * 0.5, ab.size.x * 0.5)
+>>>>>>> godot-lot3
 
 ## phares et clignotants
 var phares := false
