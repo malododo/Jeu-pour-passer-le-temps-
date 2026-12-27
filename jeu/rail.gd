@@ -1115,6 +1115,12 @@ func _dessiner_voie(v: Dictionary) -> void:
 		if bande.size() > 1: jeu.monde.degager(bande, 4.5)
 	trav_ou = Vector3(1e9, 0, 0)
 
+## l'endroit exact ou la colline est assez haute pour l'arche
+func _seuil(a: Vector3, b: Vector3, a_dessous: bool) -> Vector3:
+	var ca := haut(a.x, a.z) - a.y; var cb := haut(b.x, b.z) - b.y
+	if a_dessous: return b.lerp(a, clampf((COUVRE - cb) / maxf(0.1, ca - cb), 0.0, 1.0) if ca > cb else 1.0)
+	return a.lerp(b, clampf((COUVRE - ca) / maxf(0.1, cb - ca), 0.0, 1.0) if cb > ca else 1.0)
+
 ## la terre s'ouvre au-dessus de la tranchee : l'herbe ne passe plus jamais devant les rails
 func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray) -> void:
 	var L := []
@@ -1122,8 +1128,14 @@ func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray) -> v
 		var x: int = maxi(et[i], et[i + 1]); var y: int = mini(et[i], et[i + 1])
 		if x == 0 or y == 2: continue
 		if drap(p[i].x, p[i].z) & 2 or drap(p[i + 1].x, p[i + 1].z) & 2: continue
-		if x == 2: continue       # le dernier pas avant l'arche est deja sous la colline
-		L.append(Vector4(p[i].x, p[i].z, p[i + 1].x, p[i + 1].z))
+		var a := p[i]; var b := p[i + 1]
+		if x == 2:
+			# jusqu'a l'arche, pas plus loin
+			var o := _seuil(p[i], p[i + 1], et[i] == 2)
+			if et[i] == 2: a = o
+			else: b = o
+			if a.distance_to(b) < 0.6: continue
+		L.append(Vector4(a.x, a.z, b.x, b.z))
 	jeu.monde.couper(cle, L)
 
 func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary, et := PackedByteArray()) -> void:
@@ -1152,10 +1164,20 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 				for k in range(1, 8):
 					if i - k < 0 or et[i - k] != 2: jour = minf(jour, (k - 0.5) * 12.0)
 					if i + k >= n or et[i + k] != 2: jour = minf(jour, (k - 0.5) * 12.0)
-				_voute(m, a, b, ta, tb, minf(jour, 90.0), i)
 				sombre = clampf(1.0 - minf(jour, 90.0) / 60.0, 0.2, 1.0)
-				if et[i] != 2: _entree(m, a, ta, av)
-				if et[i + 1] != 2: _entree(m, b, tb, -av)
+				if et[i] == 2 and et[i + 1] == 2: _voute(m, a, b, ta, tb, minf(jour, 90.0), i)
+				else:
+					# l'arche se pose la ou la terre la recouvre ; avant elle, la tranchee
+					var o := _seuil(a, b, et[i] == 2)
+					var to := ta.lerp(tb, clampf(a.distance_to(o) / maxf(0.01, l), 0.0, 1.0)).normalized()
+					if et[i] == 2:
+						if a.distance_to(o) > 0.3: _voute(m, a, o, ta, to, 3.0, i)
+						if o.distance_to(b) > 0.3: _tranchee(m, o, b, to, tb)
+						_entree(m, o, to, -av)
+					else:
+						if a.distance_to(o) > 0.3: _tranchee(m, a, o, ta, to)
+						if o.distance_to(b) > 0.3: _voute(m, o, b, to, tb, 3.0, i)
+						_entree(m, o, to, av)
 			else: _tranchee(m, a, b, ta, tb)
 			var g2 := gravier * sombre; g2.a = 1.0
 			var f2 := fer * maxf(0.35, sombre); f2.a = 1.0

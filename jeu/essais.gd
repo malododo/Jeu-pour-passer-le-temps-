@@ -1385,6 +1385,7 @@ func _ready() -> void:
 	if suite == "retours":
 		await _libre()
 		await _reserve()
+		await _tunnels()
 		await _cabines()
 		await _retours()
 		print("FIN DES ESSAIS")
@@ -2097,6 +2098,52 @@ func _reserve() -> void:
 	await photo("ui-regl-auto")
 	jeu.cadre.fermer()
 	jeu.carte()
+	jeu.accueillir()
+
+## les entrees de tunnel, vues de la voie, d'en haut et de l'interieur
+func _tunnels() -> void:
+	jeu.continuer(4)
+	var pa: Node = jeu.partie
+	var R: Node = jeu.li.rail
+	while not R.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 0
+	var faits := 0
+	for q in [["Grenoble", "Chambéry"], ["Nice", "Menton"], ["Digne-les-Bains", "Sisteron"], ["Briançon", "Gap"], ["Nice", "Cannes"], ["Clermont-Ferrand", "Le Puy-en-Velay"], ["Annecy", "Albertville"], ["Sospel", "Breil-sur-Roya"], ["Grenoble", "Gap"]]:
+		if faits >= 3: break
+		if _iv(q[0]) < 0 or _iv(q[1]) < 0: continue
+		var p: Dictionary = R.plan_express(_iv(q[0]), _iv(q[1]), false)
+		if not p.get("ok", false) or not p.has("voie") or p.voie.tunnel < 40.0: print("TUNNEL ", q, " aucun, ", p.get("pourquoi", "")); continue
+		R.construire_express(p)
+		await get_tree().process_frame
+		var V: Dictionary = pa.g.voies[-1]
+		var L: PackedVector3Array = R.points(V)
+		var E: PackedByteArray = R._etats(L)
+		var n1 := 0; var n2 := 0
+		for e in E: n1 += int(e == 1); n2 += int(e == 2)
+		var P := []
+		for i in range(3, L.size() - 4): if (E[i] == 2) != (E[i + 1] == 2): P.append(i)
+		print("TUNNEL ", q, " : ", n2, " pas en tunnel, ", n1, " en tranchee, ", P.size(), " entrees, coupes ", jeu.monde.coupes.values().map(func(c): return c.size()))
+		if P.is_empty(): continue
+		faits += 1
+		var i: int = P[0]
+		var av: Vector3 = (L[i + 1] - L[i]).normalized() * (1.0 if E[i + 1] == 2 else -1.0)
+		var o: Vector3 = R._seuil(L[i], L[i + 1], E[i] == 2)
+		var co := av.cross(Vector3.UP).normalized()
+		jeu.voir(o.x, o.z, 160.0)
+		for k in 60: await get_tree().process_frame
+		jeu.set_process(false)
+		jeu.barre.visible = false
+		var S := [["voie", o - av * 26.0 + Vector3(0, 3.0, 0), o + Vector3(0, 3.6, 0)], ["haut", o - av * 34.0 + co * 20.0 + Vector3(0, 24, 0), o + Vector3(0, 3, 0)], ["dedans", o + av * 22.0 + Vector3(0, 3.0, 0), o + Vector3(0, 3.0, 0)]]
+		for s in S:
+			jeu.cam.position = s[1]
+			jeu.cam.look_at(s[2])
+			jeu.cam.near = 0.1
+			for k in 40:
+				jeu.monde.suivre(s[1])
+				await get_tree().process_frame
+			await photo("tun-%s-%s" % [q[0].left(5), s[0]])
+		jeu.barre.visible = true
+		jeu.set_process(true)
 	jeu.accueillir()
 
 ## chaque cabine, vue de la place du conducteur
