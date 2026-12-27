@@ -340,7 +340,8 @@ func aller(v: Array) -> void:
 	elan = Vector2.ZERO
 
 func hauteur(x: float, z: float) -> float:
-	# hauteur approchee pour la camera de carte
+	# le vrai relief des qu'il est charge ; avant, une moyenne grossiere laissait la camera sous les montagnes
+	if li and li.rail and li.rail.pret: return maxf(0.0, li.rail.haut(clampf(x, 0, 32000), clampf(z, 0, 22000)))
 	var k = monde.tuiles.get(monde.cle(2, floori(clampf(x, 0, 32767) / 1024), floori(clampf(z, 0, 24575) / 1024)))
 	return clampf((k[0] + k[1]) * 0.5, 0, 400) if k else 0.0
 
