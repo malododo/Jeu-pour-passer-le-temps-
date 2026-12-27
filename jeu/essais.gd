@@ -1187,6 +1187,7 @@ func _ready() -> void:
 	await vue("02-region-nice", 24050, 17800, 5200)
 	await vue("03-paris", 14000, 5200, 1500)
 	await vue("04-nice", 24050, 18620, 900)
+	await vue("04b-aeroport", 23481, 19200, 700)
 	await vue("05-nice-pres", 24050, 18620, 230, 0.6)
 	await vue("06-nice-rue", 24050, 18620, 95, 0.6)
 	await vue("07-montagne", 25500, 14000, 2600, 0.4)
@@ -1208,6 +1209,11 @@ func _ready() -> void:
 	for i in 40: await get_tree().physics_frame
 	await attendre()
 	await photo("08-auto")
+	jeu.partie.poser_reglage("main", "g")
+	for i in 12: await get_tree().process_frame
+	await photo("08-gaucher")
+	jeu.partie.poser_reglage("main", "d")
+	for i in 12: await get_tree().process_frame
 	# meme taille que l'ecran du Xiaomi 15 : on mesure vraiment ce que le joueur verra
 	DisplayServer.window_set_size(Vector2i(2576, 1158))
 	for t in 3:
