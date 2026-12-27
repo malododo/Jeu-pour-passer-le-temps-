@@ -126,6 +126,10 @@ func _fichier(u: String, c: String, sha: String, quoi: String) -> bool:
 	if fin.is_empty() or fin[0][0] != HTTPRequest.RESULT_SUCCESS or fin[0][1] != 200: return false
 	return FileAccess.get_sha256(c) == sha
 
+## quitter pendant la recherche n'est pas un plantage
+func _notification(n: int) -> void:
+	if n in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_WM_CLOSE_REQUEST] and FileAccess.file_exists(DOS + "essai"): DirAccess.remove_absolute(DOS + "essai")
+
 func _input(e: InputEvent) -> void:
 	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and bouton.has_point(make_input_local(e).position): passer = true
 
