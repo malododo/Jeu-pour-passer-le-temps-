@@ -248,6 +248,7 @@ func fermer_rues() -> void:
 	for e in fermees: li.re.rouvrir(e, fermees[e])
 	fermees.clear()
 	for g in pa.g.gares:
+		if g.get("refaire", false): g.ru = rues(g).keys(); g.erase("refaire")
 		for e in g.get("ru", []):
 			var i := int(e)
 			if fermees.has(i) or i >= li.re.rues.size() / 8: continue

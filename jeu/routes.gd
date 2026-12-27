@@ -195,6 +195,12 @@ func points(r: Dictionary) -> PackedVector3Array:
 ## la route entre dans le reseau : bus, tramways et recherche de chemin la connaissent
 func _brancher(r: Dictionary) -> void:
 	var p := points(r)
+	if r.get("refaire", false):
+		# les numeros des rues ont change : on retrouve celles que touchent les deux bouts
+		for z in [["a", p[0]], ["b", p[p.size() - 1]]]:
+			var q: Dictionary = li.re.accrocher(z[1].x, z[1].z, 30.0)
+			r[z[0]] = [q.e, q.s] if q.size() else [-1, 0.0]
+		r.erase("refaire")
 	var a: int = li.re.jonction(int(r.a[0]), float(r.a[1]), p[0])
 	var b: int = li.re.jonction(int(r.b[0]), float(r.b[1]), p[p.size() - 1])
 	r.e = li.re.rues.size() / 8

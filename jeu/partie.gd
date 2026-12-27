@@ -257,6 +257,10 @@ func agrandir(o: Dictionary) -> void:
 		var l := 0.0; var p: Array = v.pts
 		for i in range(3, p.size() - 2, 3): l += Vector2(p[i] - p[i - 3], p[i + 2] - p[i - 1]).length()
 		v.long = snappedf(l, 1.0)
+	for r in o.get("routes", []): r.refaire = true
+	for q in o.get("gares", []): q.refaire = true
+	var c: Array = o.get("camera", [])
+	if c.size() > 1: var n := Carte.glisse(c[0], c[1]); c[0] = n.x; c[1] = n.y
 	o.rues = -1        # chaque arret retrouve sa rue a l'ouverture
 	o.carte = Carte.VERSION
 func _glisser(o) -> void:
