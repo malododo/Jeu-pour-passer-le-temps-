@@ -410,7 +410,7 @@ func _draw() -> void:
 	# prochain arret
 	var l: Dictionary = jeu.li.ligne(v.ligne)
 	var B: Dictionary = jeu.li.arret(W.vers) if route else jeu.li.arret(l.arrets[int(v.k) % l.arrets.size()]) if l.size() else {}
-	var y0 := 62.0 if jeu.partie.reglage("cpt", true) else 8.0
+	var y0 := 62.0 if jeu.partie.reglage("compteur", false) else 8.0
 	_b(Rect2(L * 0.5 - 122, y0, 244, 52), VERT, 14, ENCRE, 2)
 	_t(Vector2(L * 0.5, y0 + 14), P.court(B.get("nom", "Aucun arrêt")).left(30), 14, CREME, 2)
 	var so: String = ("À l’arrêt : ouvre les portes" if reste <= portee() and kmh < 0.4 else loin(reste)) if route else ("Les voyageurs montent" if W.get("t", 0.0) > 0.5 else W.msg if W.get("msg", "") != "" and pret else "Prêt à partir")
@@ -468,8 +468,11 @@ func _draw() -> void:
 	_t(zones.siffler.get_center(), "Siffler" if fer() else "Klaxon" if f().y >= 1906 else "Cloche", 15, CREME)
 	zones.portes = Rect2(16, H - 72, 138, 54)
 	var ok: bool = (W.get("t", 0.0) <= 0.5 and not pret) if not route else reste <= portee() and kmh < 0.4
-	_b(zones.portes, OR if ok else VERT, 27, ENCRE, 2)
-	_t(zones.portes.get_center(), "Ouvrir les portes" if route else "Partir", 15, ENCRE if ok else CREME, 2)
+	# en pleine voie, ce bouton ne sert a rien : il n'arrive qu'a l'approche de l'arret
+	if route and reste > (400.0 if fer() else 90.0): zones.erase("portes")
+	else:
+		_b(zones.portes, OR if ok else VERT, 27, ENCRE, 2)
+		_t(zones.portes.get_center(), "Ouvrir les portes" if route else "Partir", 15, ENCRE if ok else CREME, 2)
 	# la manette : on la glisse, elle reste ou on la laisse
 	var r := Rect2(L - 78, H - 262, 50, 232)
 	zones.levier = r
