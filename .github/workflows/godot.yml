@@ -153,7 +153,7 @@ jobs:
           F
           U=$(echo ~/.local/share/godot/app_userdata/*); mkdir -p "$U/maj"; cp /tmp/maj-code-*.zip "$U/maj/code.zip"; cp /tmp/version.json "$U/maj/etat.json"
           echo 1 > jeu/numero.txt
-          timeout 300 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos > /tmp/maj.txt 2>&1 || true
+          timeout 600 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --suite=robot > /tmp/maj.txt 2>&1 || true
           grep -E "MAJ|ROBOT|SCRIPT ERROR|FIN" /tmp/maj.txt | head; grep -q "MAJ chargee" /tmp/maj.txt && grep -q "FIN DES CONTROLES" /tmp/maj.txt && ! grep -q "SCRIPT ERROR" /tmp/maj.txt
       - name: Nommer
         if: github.ref == 'refs/heads/godot'
