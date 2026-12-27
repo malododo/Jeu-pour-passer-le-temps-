@@ -384,16 +384,32 @@ func _poteau() -> void:
 	add_child(mi)
 
 ## --- acces ---
+## des tables pour retrouver tout de suite un arret, une ligne ou ses vehicules : avec cent lignes, chercher un par un freinait le jeu
+var tab_a := {}; var tab_l := {}; var tab_v := {}
+var sig := [null, null, null, null, -1, -1, -1, -1, -1]
+func _tables() -> void:
+	var g: Dictionary = pa.g
+	if is_same(sig[0], g.arrets) and is_same(sig[1], g.gares) and is_same(sig[2], g.lignes) and is_same(sig[3], g.vehicules) and sig[4] == g.arrets.size() and sig[5] == g.gares.size() and sig[6] == g.lignes.size() and sig[7] == g.vehicules.size() and sig[8] == int(g.suivant): return
+	sig = [g.arrets, g.gares, g.lignes, g.vehicules, g.arrets.size(), g.gares.size(), g.lignes.size(), g.vehicules.size(), int(g.suivant)]
+	tab_a.clear(); tab_l.clear(); tab_v.clear()
+	for a in g.gares: tab_a[int(a.id)] = a
+	for a in g.arrets: tab_a[int(a.id)] = a
+	for l in g.lignes: tab_l[int(l.id)] = l
+	for v in g.vehicules:
+		var k := int(v.ligne)
+		if not tab_v.has(k): tab_v[k] = []
+		tab_v[k].append(v)
 func arret(id) -> Dictionary:
-	for a in pa.g.arrets: if int(a.id) == int(id): return a
-	for a in pa.g.gares: if int(a.id) == int(id): return a
-	return {}
+	_tables()
+	return tab_a.get(int(id), {})
 func tous() -> Array: return pa.g.arrets + pa.g.gares
 func cap_de(v: Dictionary) -> float: return rail.infos(v.cons).cap if v.has("cons") else fiches[v.v].cap
 func ligne(id) -> Dictionary:
-	for l in pa.g.lignes: if int(l.id) == int(id): return l
-	return {}
-func vehicules_de(id) -> Array: return pa.g.vehicules.filter(func(v): return int(v.ligne) == int(id))
+	_tables()
+	return tab_l.get(int(id), {})
+func vehicules_de(id) -> Array:
+	_tables()
+	return tab_v.get(int(id), []).duplicate()
 func nouvel_id() -> int:
 	pa.g.suivant = int(pa.g.suivant) + 1
 	return pa.g.suivant - 1
