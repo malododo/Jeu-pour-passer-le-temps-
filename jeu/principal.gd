@@ -25,6 +25,7 @@ var touche := []
 var doigts := {}
 var auto: VehicleBody3D
 var vue_int := false
+var hab: Node3D
 var bouge := 0.0
 var robot := false
 var trafic: Node3D
@@ -362,6 +363,7 @@ func _process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	tic += 1
 	var cp := cam.global_position
+	monde.portee = 1.0 if mode == "auto" or mode == "attente" else monde.PORTEE
 	if tic % 4 == 0 and (cp.distance_to(der_cam) > maxf(4.0, cp.y * 0.02) or monde.occupe() or tic % 60 == 0):
 		der_cam = cp
 		monde.suivre(cp)
@@ -393,8 +395,22 @@ func _cam_auto(dt: float) -> void:
 	env.fog_density = 0.00022
 	cam.fov = lerpf(cam.fov, 58.0 + clampf(v / 45.0, 0.0, 1.0) * 14.0, 1.0 - exp(-3.0 * dt))
 	if vue_int:
-		cam.global_transform = Transform3D(b * Basis(Vector3.UP, PI), auto.global_position + b * Vector3(0.0, 1.22, 0.95))
+		if hab == null or not is_instance_valid(hab):
+			hab = Node3D.new()
+			hab.set_script(load("res://habitacle.gd"))
+			hab.jeu = self
+			hab.auto = auto
+			auto.add_child(hab)
+			hab.preparer(1998, Color("f2ecdc"))
+		hab.visible = true
+		auto.corps.visible = false
+		hab.avancer(dt)
+		cam.near = 0.05
+		cam.global_transform = hab.camera()
+		cam_p = Vector3.ZERO
 		return
+	auto.corps.visible = true
+	if hab and is_instance_valid(hab): hab.visible = false
 	var av := b.z
 	av.y = 0
 	av = av.normalized()
@@ -439,6 +455,7 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	trafic.degager(p)
+	hab = null
 	if auto: auto.free()
 	auto = VehicleBody3D.new()
 	auto.set_script(load("res://auto.gd"))

@@ -1,6 +1,8 @@
 extends Node3D
 ## La France, chargee par morceaux en arriere-plan. Rien n'est calcule pendant l'affichage : tout est pret dans le fichier.
 const PORTEE := 1.45
+## au volant, le sol tres fin s'arrete plus pres : au ras de la rue, on ne voit pas la difference a 200 m
+var portee := PORTEE
 var tuiles := {}          # cle -> Dictionary
 var etat := {}            # cle -> 0 demande, 1 pret
 var file_pretes := []
@@ -384,7 +386,7 @@ func _choisir(l: int, i: int, j: int, cam: Vector3) -> void:
 	voulu[k] = true
 	if not _pret(k):
 		manque.append([d * 0.2 if l > 3 else d, k])
-	if l > 0 and tuiles.has(cle(l - 1, i * 2, j * 2)) and tuiles.has(cle(l - 1, i * 2 + 1, j * 2 + 1)) and tuiles.has(cle(l - 1, i * 2, j * 2 + 1)) and tuiles.has(cle(l - 1, i * 2 + 1, j * 2)) and d < PORTEE * float(128 << l):
+	if l > 0 and tuiles.has(cle(l - 1, i * 2, j * 2)) and tuiles.has(cle(l - 1, i * 2 + 1, j * 2 + 1)) and tuiles.has(cle(l - 1, i * 2, j * 2 + 1)) and tuiles.has(cle(l - 1, i * 2 + 1, j * 2)) and d < portee * float(128 << l):
 		var ok := true
 		for q in 4:
 			var c := cle(l - 1, i * 2 + (q & 1), j * 2 + (q >> 1))

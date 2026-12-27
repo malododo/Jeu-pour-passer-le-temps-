@@ -133,24 +133,37 @@ func _auto(L: float, H: float) -> void:
 	draw_arc(Vector2(L - 38, 34), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(Vector2(L - 38, 20), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
 	draw_circle(Vector2(L - 38, 27), 4, CREME, true, -1, true)
-	# volant : toujours au meme endroit, il tourne sur place
+	# volant : il vient sous le pouce ; relache, il reprend sa place
 	var c := Vector2(112, H - 104)
+	var pris := false
+	for k in pouce: if pouce[k].z == "volant": pris = true; if pouce[k].has("c") and jeu.partie.reglage("volant", "pouce") != "fixe": c = pouce[k].c
+	c_vol = c if c_vol == Vector2.ZERO else c_vol.lerp(c, 0.35)
+	c = c_vol
 	zones.volant = Rect2(0, 60, L * 0.42, H - 60)
 	var ra := 70.0
-	draw_circle(c, ra + 6, Color(VERT, 0.25), true, -1, true)
-	draw_arc(c, ra, 0, TAU, 72, ENCRE, 15, true)
-	draw_arc(c, ra, 0, TAU, 72, CREME, 10, true)
-	var g: float = a.volant * 1.9
-	var ux := Vector2.RIGHT.rotated(g)
-	var uy := Vector2.DOWN.rotated(g)
-	var br := PackedVector2Array()
-	for q in [[-64, -5], [-20, -9], [20, -9], [64, -5], [64, 4], [20, 12], [-20, 12], [-64, 4]]: br.append(c + ux * q[0] + uy * q[1])
-	draw_colored_polygon(br, Color("c9d3d6"))
-	br.append(br[0])
-	draw_polyline(br, ENCRE, 2, true)
-	draw_circle(c, 23, ENCRE, true, -1, true)
-	draw_circle(c, 20, VERT, true, -1, true)
-	draw_line(c - uy * (ra + 5), c - uy * (ra - 5), ROUGE, 7, true)
+	# assis dans l'auto, le vrai volant est devant toi : a l'ecran il ne reste qu'un cercle leger
+	draw_set_transform(Vector2.ZERO)
+	var leger: bool = jeu.vue_int
+	if leger:
+		draw_arc(c, ra, 0, TAU, 72, Color(CREME, 0.5 if pris else 0.28), 7, true)
+		var pt := c + Vector2.UP.rotated(a.volant * 1.66) * ra
+		draw_circle(pt, 13, Color(CREME, 0.9 if pris else 0.5), true, -1, true)
+	else:
+		draw_circle(c, ra + 6, Color(VERT, 0.25), true, -1, true)
+		draw_arc(c, ra, 0, TAU, 72, ENCRE, 15, true)
+		draw_arc(c, ra, 0, TAU, 72, CREME, 10, true)
+	var g: float = a.volant * 1.66
+	if not leger:
+		var ux := Vector2.RIGHT.rotated(g)
+		var uy := Vector2.DOWN.rotated(g)
+		var br := PackedVector2Array()
+		for q in [[-64, -5], [-20, -9], [20, -9], [64, -5], [64, 4], [20, 12], [-20, 12], [-64, 4]]: br.append(c + ux * q[0] + uy * q[1])
+		draw_colored_polygon(br, Color("c9d3d6"))
+		br.append(br[0])
+		draw_polyline(br, ENCRE, 2, true)
+		draw_circle(c, 23, ENCRE, true, -1, true)
+		draw_circle(c, 20, VERT, true, -1, true)
+		draw_line(c - uy * (ra + 5), c - uy * (ra - 5), ROUGE, 7, true)
 	# levier D N R
 	var lv := Rect2(L - 178, H - 226, 144, 42)
 	_boite(lv, VERT, 21, ENCRE, 2)
@@ -165,24 +178,28 @@ func _auto(L: float, H: float) -> void:
 	# un vrai vide entre les deux : le doigt ne peut pas se tromper
 	zones.gaz = Rect2(L - 102, H - 176, 102, 176)
 	zones.frein = Rect2(L - 224, H - 134, 104, 134)
-	# compteur rond
-	var k := Vector2(L / 2, H - 4)
-	draw_circle(k, 70, ENCRE, true, -1, true)
-	draw_circle(k, 67, VERT, true, -1, true)
-	for i in 21:
-		var d := Vector2.LEFT.rotated(PI * i / 20.0)
-		draw_line(k + d * 63, k + d * (54.0 if i % 5 == 0 else 58.0), CREME, 2.0 if i % 5 == 0 else 1.2, true)
-	var v: float = absf(a.vitesse()) * 3.6
-	var ai := Vector2.LEFT.rotated(PI * clampf(v / 200.0, 0, 1))
-	draw_line(k + ai * 40, k + ai * 57, Color("f0703a"), 3, true)
-	draw_circle(k - Vector2(0, 14), 32, ENCRE, true, -1, true)
-	_txt(k - Vector2(0, 26), str(roundi(v)), 24, CREME, true)
-	_txt(k - Vector2(0, 8), "km/h", 11, CREME, true, true)
+	if not leger:
+		# compteur rond
+		var k := Vector2(L / 2, H - 4)
+		draw_circle(k, 70, ENCRE, true, -1, true)
+		draw_circle(k, 67, VERT, true, -1, true)
+		for i in 21:
+			var d := Vector2.LEFT.rotated(PI * i / 20.0)
+			draw_line(k + d * 63, k + d * (54.0 if i % 5 == 0 else 58.0), CREME, 2.0 if i % 5 == 0 else 1.2, true)
+		var v: float = absf(a.vitesse()) * 3.6
+		var ai := Vector2.LEFT.rotated(PI * clampf(v / 200.0, 0, 1))
+		draw_line(k + ai * 40, k + ai * 57, Color("f0703a"), 3, true)
+		draw_circle(k - Vector2(0, 14), 32, ENCRE, true, -1, true)
+		_txt(k - Vector2(0, 26), str(roundi(v)), 24, CREME, true)
+		_txt(k - Vector2(0, 8), "km/h", 11, CREME, true, true)
+	else:
+		_boite(Rect2(L / 2 - 44, H - 34, 88, 26), Color(VERT, 0.8), 13)
+		_txt(Vector2(L / 2, H - 21), "%d km/h" % roundi(absf(a.vitesse()) * 3.6), 14, CREME, true)
 	# aide : disparait des que l'auto a roule un peu
 	if conduit > 3.0: aide = maxf(0.0, aide - 0.04)
 	if aide > 0.0:
-		_bulle(Vector2(118, H - 212), "Glisse le pouce pour tourner", aide)
-		_bulle(Vector2(L - 118, H - 276), "Reste appuyé sur Gaz pour avancer", aide)
+		_bulle(Vector2(118, H - 212), "Tourne le volant avec le pouce", aide)
+		_bulle(Vector2(L - 118, H - 276), "Appuie haut : plus vite", aide)
 		_bulle(Vector2(L - 300, H - 205), "D avance, R recule", aide)
 
 func _bulle(c: Vector2, t: String, o: float) -> void:
@@ -232,6 +249,7 @@ func _zones(c: Camera3D, u: Node, g: Dictionary) -> void:
 		p.append(p[0])
 		draw_polyline(p, Color(co, minf(0.9, al * 3.0)), 2.0, true)
 
+var c_vol := Vector2.ZERO
 var rame := P.boite(CREME, 6, ENCRE, 2)
 func _reseau() -> void:
 	# arrets et argent gagne, par-dessus la carte
@@ -344,16 +362,27 @@ func toucher(p: Vector2) -> void:
 				jeu.panneaux.ouvrir("fiche_ville")
 			return
 
+var regard := -1
+var der_touche := 0
 func _conduite() -> void:
 	var a = jeu.auto
 	var g := 0.0; var f := 0.0; var vo := 0.0; var tenu := false
 	for k in pouce:
 		var q: Dictionary = pouce[k]
-		if q.z == "gaz": g = 1.0
-		elif q.z == "frein": f = 1.0
+		# plus on appuie haut, plus ca pousse
+		if q.z == "gaz": g = clampf(1.0 - (q.p.y - zones.gaz.position.y - 30.0) / (zones.gaz.size.y * 0.72) * 0.65, 0.35, 1.0) if zones.has("gaz") else 1.0
+		elif q.z == "frein": f = clampf(1.0 - (q.p.y - zones.frein.position.y - 22.0) / (zones.frein.size.y * 0.7) * 0.6, 0.4, 1.0) if zones.has("frein") else 1.0
 		elif q.z == "volant":
 			tenu = true
-			vo = clampf((q.p.x - q.o.x) / 72.0, -1.0, 1.0)
+			if jeu.partie.reglage("volant", "pouce") == "fixe": vo = clampf((q.p.x - q.o.x) / 72.0, -1.0, 1.0)
+			else:
+				# l'angle du pouce autour du centre du volant, sans saut quand il passe en bas
+				var d: Vector2 = q.p - q.c
+				if d.length() > 14.0:
+					var an := Vector2.UP.angle_to(d) - q.a0
+					q.ang = q.get("ang", 0.0) + wrapf(an - q.get("ang", 0.0), -PI, PI)
+				vo = clampf(q.get("ang", 0.0) / deg_to_rad(95.0 / float(jeu.partie.reglage("sens", 1.0))), -1.0, 1.0)
+				q.ang = clampf(q.get("ang", 0.0), -2.4, 2.4)
 	if Input.is_key_pressed(KEY_UP): g = 1.0
 	if Input.is_key_pressed(KEY_DOWN): f = 1.0
 	if absf(a.vitesse()) > 1.0: conduit += get_process_delta_time()
@@ -372,11 +401,28 @@ func _input(e: InputEvent) -> void:
 			for id in ["gaz", "frein", "volant"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					pouce[e.index] = {"z": id, "o": e.position, "p": e.position}
+					if id == "volant":
+						# le pouce prend la jante la ou il se pose
+						var c := Vector2(112, size.y - 104)
+						var d: Vector2 = e.position - c
+						if d.length() < 34.0 or d.length() > 104.0:
+							c = (e.position + Vector2(0, 70)).clamp(Vector2(80, 130), Vector2(size.x * 0.42 - 30, size.y - 80))
+							d = e.position - c
+						pouce[e.index].merge({"c": c, "a0": Vector2.UP.angle_to(d)})
 					get_viewport().set_input_as_handled()
 					return
-		else: pouce.erase(e.index)
+			if jeu.mode == "auto" and jeu.vue_int and jeu.hab and regard < 0 and e.position.y > 50:
+				regard = e.index
+				var ms := Time.get_ticks_msec()
+				if ms - der_touche < 320: jeu.hab.droit()
+				der_touche = ms
+		else:
+			pouce.erase(e.index)
+			if regard == e.index: regard = -1
 	elif e is InputEventScreenDrag and pouce.has(e.index):
 		pouce[e.index].p = e.position
+	elif e is InputEventScreenDrag and e.index == regard and jeu.hab and is_instance_valid(jeu.hab):
+		jeu.hab.regarder(e.relative)
 
 func _action(id: String) -> void:
 	match id:

@@ -693,7 +693,14 @@ func _ready() -> void:
 	for i in 3: await get_tree().process_frame
 	jeu.vue_int = true
 	for i in 3: await get_tree().process_frame
+	jeu.ui.aide = 0.0
 	await photo("09-interieur")
+	jeu.auto.volant = 0.6
+	for q in [["droite", -0.9, 0.0], ["gauche", 1.0, 0.0], ["derriere", 3.0, 0.0], ["haut", 0.0, 0.5], ["bas", 0.0, -0.45]]:
+		jeu.hab.lacet = q[1]; jeu.hab.tangage = q[2]
+		for i in 25: await get_tree().process_frame
+		await photo("int-" + q[0])
+	jeu.hab.droit()
 	jeu.vue_int = false
 	await attendre()
 	await _peser("Nice")

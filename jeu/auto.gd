@@ -13,7 +13,9 @@ var v_avant_ok := false
 var catapultes := 0
 var vmax := 185.0 / 3.6
 
-func preparer(corps: MeshInstance3D) -> void:
+var corps: MeshInstance3D
+func preparer(c_: MeshInstance3D) -> void:
+	corps = c_
 	mass = 1050
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, 0.08, 0.05)
