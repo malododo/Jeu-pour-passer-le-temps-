@@ -460,6 +460,7 @@ func supprimer_arret(a: Dictionary) -> void:
 
 ## le meilleur bus disponible cette annee
 func meilleur_bus(tram := false) -> String:
+	tram = tram and pa.a(5)
 	var r := ""
 	for v in sim.rveh:
 		if v.y <= pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg") and (not v.has("fin") or pa.an() <= v.fin) and (tram or not String(v.id).begins_with("tram")) and v.mod != "tram11": r = v.id
@@ -644,7 +645,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		var secs := maxf(5.0, (pa.g.mois + pa.g.frac - v.t0) * pa.DUREE_MOIS)
 		var kmh := dist / (secs / 3600.0)
 		var d: Dictionary = sim.diff[int(pa.g.diff)]
-		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * _bonus(B) * vie.recette(B, v.has("cons")))
+		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * (0.92 if l.get("abo", false) else 1.0) * _bonus(B) * vie.recette(B, v.has("cons")))
 		pa.g.voyageurs = int(pa.g.voyageurs) + int(v.q)
 		# un voyageur traine a moins de 8 km/h n'est pas content
 		pa.exper(v.q * 0.1 * clampf(kmh / 16.0, 0.0, 1.0), "Voyageurs satisfaits")
@@ -657,7 +658,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		v.mvt = v.q
 		v.q = 0.0
 	_livrer_fret(v, B, l)
-	w.t = 6.0 * (Arrets.MONTEE[clampi(int(B.niv), 0, 4)] if not B.has("gare") and not B.has("m") else 1.0)
+	w.t = 6.0 * (Arrets.MONTEE[clampi(int(B.niv), 0, 4)] if au_sol(B) else 1.0) + (2.0 if pa.g.get("corr", false) else 0.0)
 	v.k = (int(v.k) + 1) % l.arrets.size()
 	if not l.boucle and l.arrets.size() > 2:
 		# aller puis retour
@@ -810,7 +811,7 @@ func habitants() -> void:
 			for i in l.arrets: vus[int(i)] = 1.0
 			for o in pa.g.lignes:
 				if o.id == l.id: continue
-				if _croise(l, o): for i in o.arrets: if not vus.has(int(i)): vus[int(i)] = 0.6
+				if _croise(l, o): for i in o.arrets: if not vus.has(int(i)): vus[int(i)] = 0.85 if pa.g.get("corr", false) else 0.6
 		vus.erase(int(a.id))
 		m.q = 1.0 - manque
 		var s := 0.0
@@ -847,6 +848,11 @@ func pole(g: Dictionary) -> float:
 	for a in pa.g.arrets: if a.servi and Vector2(a.x - g.x, a.z - g.z).length() < 150.0: return 1.2
 	return 1.0
 
+## des abonnes passent par cet arret : ils prennent la ligne plus souvent
+func abonne(a: Dictionary) -> bool:
+	for l in pa.g.lignes: if l.get("abo", false) and a.id in l.arrets: return true
+	return false
+
 ## les voyageurs arrivent au fil du mois, pas tous le premier jour
 func affluer(part: float) -> void:
 	habitants()
@@ -855,7 +861,7 @@ func affluer(part: float) -> void:
 		var m: Dictionary = mob.get(int(a.id), {})
 		if m.is_empty() or m.pop <= 0: continue
 		var q: float = m.pop / 12.0 + m.tou * 0.012
-		var plus: float = (q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (pole(a) if a.has("gare") else riv.part(a)))
+		var plus: float = (q * m.A * (0.3 + 0.7 * m.q) * 1.45 * ech_mois * part * vie.affluence(ville_en(a.x, a.z)) * (pole(a) if a.has("gare") else riv.part(a))) * (1.15 if abonne(a) else 1.0) * (1.1 if pa.a(20) else 1.0)
 		var pl := places(a)
 		# arret plein : ils renoncent, et on les compte
 		if a.pax + plus > pl: a.perd = a.get("perd", 0.0) + a.pax + plus - pl
@@ -871,6 +877,7 @@ func mois() -> void:
 	for t in villes.size():
 		var c := couv[t]
 		pop[t] = minf(_plein(t) * 0.98, pop[t] * (1.0015 + 0.0065 * c) + 2.0) if c > 0.02 else minf(_plein(t) * 0.98, pop[t] * 1.001)
+	if pa.g.get("directeurs", false): _directeur()
 	var c := 0.0
 	var d: Dictionary = sim.diff[int(pa.g.diff)]
 	var remise := {}
@@ -892,6 +899,24 @@ func mois() -> void:
 			o.gain = 0.0
 		for v in sim.rveh:
 			if int(v.y) == pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg"): pa.notifier("Nouveau véhicule : " + v.n, "bon")
+
+## le directeur de region : une decision prudente par mois
+func _directeur() -> void:
+	var L := []
+	for l in pa.g.lignes:
+		var vs := vehicules_de(l.id)
+		if vs.is_empty() or l.get("mode", "route") != "route": continue
+		var att := 0.0; var pl := 0.0
+		for i in l.arrets:
+			var a := arret(i)
+			if a.size(): att += a.pax; pl += places(a)
+		if l.gain > 0.0 and att / maxf(1.0, pl) > 0.7 and vs.size() < l.arrets.size(): L.append([l.gain / vs.size(), l, vs[0].v])
+	if L.is_empty(): return
+	L.sort_custom(func(a, b): return a[0] > b[0])
+	var q: Array = L[0]
+	if pa.g.argent < fiches[q[2]].p * 4.0: return
+	acheter(q[1], q[2])
+	pa.notifier("Ton directeur ajoute un véhicule : ligne %s" % String(q[1].nom).trim_prefix("Ligne "), "bon")
 
 func _age(v: Dictionary) -> float: return 1.0 + maxf(0.0, (pa.an() - v.an) - vie.duree(v)) * 0.07
 

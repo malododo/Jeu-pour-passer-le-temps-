@@ -327,13 +327,13 @@ func mois() -> void:
 		if not g.xpv.has(nv(v)):
 			g.xpv[nv(v)] = 1
 			pa.exper(60.0, "Villes reliées")
-	var n := 0
+	var nl := 0
 	for l in g.lignes:
-		if n >= 10: break
+		if nl >= 10: break
 		if li.vehicules_de(l.id).is_empty() or li.rythme(l).att > 20.0: continue
 		if li.vehicules_de(l.id).any(func(w): return String(li.vif.get(w.id, {}).get("msg", "")) != ""): continue
-		n += 1
-	pa.exper(n * 5.0, "Lignes à l’heure")
+		nl += 1
+	pa.exper(nl * 5.0, "Lignes à l’heure")
 	if g.emprunt > 0.0: pa.payer(g.emprunt * 0.05 / 12.0 * li.ech_mois, "loan")
 	while int(g.obj) < OBJ.size() and _fait(g.obj):
 		pa.gagner(OBJ[g.obj][1], "mis")

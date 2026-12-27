@@ -221,7 +221,7 @@ func _chantier() -> void:
 	var li: Node3D = jeu.li
 	while not li.re.pret or not li.rail.pret or li.ind.L.is_empty(): await get_tree().process_frame
 	g_().argent = 9e7
-	g_().niveau = 5
+	g_().niveau = 20
 	# des routes entre villages voisins, au hasard
 	var ok := 0; var non := {}; var km := 0.0; var pire := 0; var relie := 0; var faits := 0
 	seed(7)
@@ -551,7 +551,7 @@ func _trains() -> void:
 	# une liaison en train, comme le joueur la fait
 	var g: Dictionary = jeu.partie.g
 	while not jeu.li.rail.pret: await get_tree().process_frame
-	g.niveau = 3
+	g.niveau = 20
 	g.argent = 9e7
 	for q in [["Paris", "Versailles"], ["Nice", "Cannes"], ["Lyon", "Vienne"], ["Grenoble", "Chambéry"]]:
 		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("VILLE absente ", q); continue

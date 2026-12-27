@@ -128,6 +128,7 @@ func toucher(e: Vector2) -> bool:
 			var g: Dictionary = li.dep.ici(p.x, p.z, depot_k)
 			if g.has("non"): jeu.dire(g.non, "mal"); return true
 			if li.dep.D[depot_k][1] > pa.g.argent: jeu.dire("Pas assez d’argent", "mal"); return true
+			if li.dep.liste().size() >= 1 and not pa.a(4): jeu.dire("Le deuxième dépôt arrive au niveau 4", "mal"); return true
 			li.dep.poser(g)
 			jeu.dire("%s de %s construit : 25 %% d’entretien en moins" % [li.dep.D[depot_k][0], li.villes[g.ville].nom], "bon")
 			jeu.sons.jouer("build")

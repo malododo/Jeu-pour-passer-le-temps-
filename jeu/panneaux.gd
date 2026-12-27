@@ -35,7 +35,7 @@ func _refaire() -> void:
 	if actuel != "": call(actuel)
 
 ## --- petits cadres ---
-const OUTILS := [["link", "Express", "v_v230", 1], ["rail", "Voie", "t_voie", 2], ["station", "Gare", "g_h2riviera", 2], ["depot", "Dépôt", "d_rail", 1], ["road", "Route", "t_route", 1], ["port", "Port", "t_port", 3], ["metro", "Métro", "t_metro", 1], ["stop", "Arrêt", "t_arret", 1], ["demolish", "Démolir", "t_demolir", 1]]
+const OUTILS := [["link", "Express", "v_v230", 1], ["rail", "Voie", "t_voie", 2], ["station", "Gare", "g_h2riviera", 2], ["depot", "Dépôt", "d_rail", 1], ["road", "Route", "t_route", 1], ["port", "Port", "t_port", 9], ["metro", "Métro", "t_metro", 13], ["stop", "Arrêt", "t_arret", 1], ["demolish", "Démolir", "t_demolir", 1]]
 func construire() -> void:
 	var L := []
 	for q in OUTILS:
@@ -45,7 +45,7 @@ func construire() -> void:
 
 func outil_pris(k: String, niv: int) -> void:
 	if int(jeu.partie.g.niveau) < niv:
-		jeu.dire("Débloqué au niveau %d : %s" % [niv, jeu.partie.NIVEAUX[niv - 1][0]], "mal")
+		jeu.dire("Débloqué au niveau %d : %s" % [niv, jeu.partie.NIVEAUX[niv - 1][3]], "mal")
 		return
 	if k in ["stop", "link", "demolish", "rail", "station", "metro", "port", "depot", "road"]: jeu.outils.prendre(k)
 	else: jeu.dire("Pas encore refait dans cette version", "mal")
@@ -118,7 +118,9 @@ func fiche_ligne() -> void:
 			L.append(P.chiffres([[_signe(l.gain), "cette année", _coul(l.gain)], ["%d %%" % roundi(100 * q / cap) if cap > 0 else "—", "remplissage"], [("< 1" if r.att < 1 else str(roundi(r.att))) + " min" if r.n else "—", "d’attente"]]))
 			L.append(P.ligne())
 			if vs.is_empty(): L.append(P.note("Aucun véhicule : la ligne ne transporte personne."))
-			else: L.append(P.op("Billet", P.choix([[0.8, "Bas"], [1.0, "Normal"], [1.25, "Élevé"]], float(l.prix), func(k): l.prix = k; fiche_ligne())))
+			elif jeu.partie.a(6):
+				L.append(P.op("Billet", P.choix([[0.8, "Bas"], [1.0, "Normal"], [1.25, "Élevé"]], float(l.prix), func(k): l.prix = k; fiche_ligne())))
+				if jeu.partie.a(11): L.append(P.op("Abonnements", P.choix([[false, "Non"], [true, "Oui"]], l.get("abo", false), func(k): l.abo = k; fiche_ligne())))
 			L.append(P.rangee([P.bouton("Ajouter un véhicule" if vs.size() else "Acheter un véhicule", func(): boutique_l = l; ouvrir("boutique"))]))
 			o.im = _im(vs[0]) if vs.size() else P.vignette({"rail": "v_v230", "metro": "t_metro", "eau": "b_vap1"}.get(l.get("mode", "route"), "b_omni"))
 			o.h = 44
@@ -249,11 +251,22 @@ func fiche_arret() -> void:
 	if L.size() == 1: L.append(P.note("Aucune ligne ne passe ici."))
 	for c in a.get("fret", {}): if a.fret[c] >= 1: L.append(P.kv([[jeu.li.sim.cargo[c].n, "%d t" % int(a.fret[c])]]))
 	var arg: float = jeu.partie.g.argent
-	L.append(P.jauge("Affluence", a.pax / (1500.0 * (int(a.niv) + 1))))
-	if int(a.niv) < 2: L.append(P.bouton("Agrandir, " + P.eur(jeu.li.prix_plus(a)), func(): jeu.li.agrandir(a); jeu.dire("Plus grand : il attire des habitants de plus loin", "bon"); fiche_arret(), 1, arg < jeu.li.prix_plus(a)))
+	var li: Node3D = jeu.li
+	L.append(P.jauge("Affluence", a.pax / li.places(a)))
+	var np: int = li.niveau_pour(a)
+	var pe: float = a.get("perdus", 0.0)
+	if li.au_sol(a):
+		var i := clampi(int(a.niv), 0, 4)
+		L.append(P.kv([["Taille", li.Arrets.NOMS[i]], ["Places", P.nb(li.places(a))], ["Perdus par mois", P.nb(pe), "ne" if pe >= 1.0 else "po"]]))
+		if i < 4 and jeu.partie.a(np):
+			# une fiche honnete : ce que l'on gagne vraiment
+			if pe < 1.0: L.append(P.note("Personne ne renonce ici : agrandir ne servirait à rien pour le moment."))
+			else: L.append(P.note("Des voyageurs renoncent, faute de place. %s en garde %s. Il faut aussi assez de bus pour les emmener." % [["Un abri", "Un grand abri", "Une station", "Un pôle d’échanges"][i], P.nb(li.Arrets.PLACES[i + 1])]))
+	if int(a.niv) < li.niv_max(a) and not jeu.partie.a(np): L.append(P.note("Plus grand au niveau %d." % np))
+	elif int(a.niv) < li.niv_max(a): L.append(P.bouton((li.Arrets.NOMS[int(a.niv) + 1] + ", ") if li.au_sol(a) else "Agrandir, " + P.eur(jeu.li.prix_plus(a)), func(): jeu.li.agrandir(a); jeu.dire("Arrêt agrandi" if li.au_sol(a) else "Plus grand : il attire de plus loin", "bon"); fiche_arret(), 1, arg < jeu.li.prix_plus(a)))
 	else: L.append(P.note("Il est à sa plus grande taille."))
 	if a.has("gare"):
-		if jeu.li.rail.peut_quatre(a): L.append(P.bouton("+ 2 voies à quai, " + P.eur(jeu.li.rail.prix_quatre()), func(): jeu.li.rail.passer_quatre(a); jeu.dire("La gare a quatre voies", "bon"); fiche_arret(), 2, arg < jeu.li.rail.prix_quatre()))
+		if jeu.partie.a(7) and jeu.li.rail.peut_quatre(a): L.append(P.bouton("+ 2 voies à quai, " + P.eur(jeu.li.rail.prix_quatre()), func(): jeu.li.rail.passer_quatre(a); jeu.dire("La gare a quatre voies", "bon"); fiche_arret(), 2, arg < jeu.li.rail.prix_quatre()))
 		L.append(P.note("Un arrêt de bus devant la gare amène 20 % de voyageurs en plus."))
 	L.append(P.bouton("Démolir la gare" if a.has("gare") else "Enlever l’arrêt", func(): jeu.li.supprimer_arret(a); cadre.fermer(), 2))
 	cadre.montrer("arret%d" % a.id, P.court(a.nom), ("%d voies" % int(a.n)) if a.has("gare") else a.nom.get_slice(" · ", 0), L, {"im": P.vignette("g_h2riviera" if a.has("gare") else "l_arret"), "h": 50})
@@ -283,7 +296,7 @@ func fiche_ville() -> void:
 		jeu.outils.ex_a = ville
 		jeu.barre.dire("Touche une <b>autre ville</b> à relier.")
 		rafraichir(), 2))
-	if v.rang == 0 or v.rang <= 1 and jeu.partie.an() >= 1975: L.append(P.bouton("Ligne de métro", func(): jeu.outils.prendre("metro"); jeu.outils.plan = li.plan_metro(ville); rafraichir(), 2))
+	if jeu.partie.a(13) and (v.rang == 0 or v.rang <= 1 and jeu.partie.an() >= 1975): L.append(P.bouton("Ligne de métro", func(): jeu.outils.prendre("metro"); jeu.outils.plan = li.plan_metro(ville); rafraichir(), 2))
 	L.append(P.bouton("Conduire ici", func(): ouvrir("garage"), 2))
 	# tous les lieux de la ville : toucher une image y emmene
 	var vus := {}
@@ -310,9 +323,11 @@ func fiche_voie() -> void:
 	var ar: float = jeu.partie.g.argent
 	var r: float = R.rayon_de(voie)
 	var L := [P.kv([["Longueur", P.nb(voie.long) + " m"], ["Vitesse limite", "%d km/h" % int(R.VOIES[t][1])], ["Virage le plus serré", "ligne droite" if r > 5000.0 else P.nb(r) + " m"], ["Électrique", "oui" if voie.elec else "non"]])]
-	if not voie.elec and jeu.partie.an() >= R.ELEC_AN: L.append(P.bouton("Électrifier, " + P.eur(R.prix_elec(voie)), func(): R.electrifier(voie); jeu.dire("Voie électrifiée", "bon"); fiche_voie(), 1, ar < R.prix_elec(voie)))
+	if not voie.elec and jeu.partie.an() >= R.ELEC_AN and not jeu.partie.a(12): L.append(P.note("Voies électriques au niveau 12."))
+	elif not voie.elec and jeu.partie.an() >= R.ELEC_AN: L.append(P.bouton("Électrifier, " + P.eur(R.prix_elec(voie)), func(): R.electrifier(voie); jeu.dire("Voie électrifiée", "bon"); fiche_voie(), 1, ar < R.prix_elec(voie)))
 	for i in range(t + 1, R.VOIES.size()):
 		if jeu.partie.an() < R.VOIES[i][3]: continue
+		if i == 2 and not jeu.partie.a(18): L.append(P.note("Lignes à grande vitesse au niveau 18.")); continue
 		L.append(P.bouton("%s, %s" % [R.VOIES[i][0], P.eur(R.prix_type(voie, i))], func(): R.renforcer(voie, i); jeu.dire("Voie renforcée : %d km/h" % int(R.VOIES[i][1]), "bon"); fiche_voie(), 2, ar < R.prix_type(voie, i)))
 	if jeu.partie.an() < R.ELEC_AN: L.append(P.note("Les voies électriques arrivent en 1920."))
 	if sup == int(voie.id):
@@ -399,7 +414,7 @@ func fiche_industrie() -> void:
 	var servie: bool = jeu.li.tous().any(func(a): return a.servi and Vector2(a.x - i.x, a.z - i.z).length() < 270.0)
 	var L := [P.kv(K), P.note("Desservie : sa production augmente avec le temps." if servie else "Pas encore desservie. Il faut une gare à moins de 270 m.")]
 	if I.produit(i) != "" and not servie: L.append(P.bouton("Fret express", func():
-		if int(jeu.partie.g.niveau) < 3: jeu.dire("Débloqué au niveau 3 : Réseau régional", "mal"); return
+		if int(jeu.partie.g.niveau) < 4: jeu.dire("Débloqué au niveau 4 : les marchandises", "mal"); return
 		jeu.outils.mode = "fret"
 		jeu.outils.prendre("link")
 		jeu.outils.ex_i = i
@@ -462,6 +477,8 @@ func boutique_train() -> void:
 			ligne = boutique_l
 			vue_l = "v"
 			ouvrir("fiche_ligne"), 1, cher or plein or f.elec and not courant, 30)
+		var nt := 18 if String(v.get("mod", "")).begins_with("tgv") else 10 if v.vmax >= 110 else 2
+		if not jeu.partie.a(nt): b = P.bouton("Niveau %d" % nt, Callable(), 2, true, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte(("%d places" % int(f.cap) if wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, depuis %d" % [int(f.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)], 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
@@ -494,6 +511,8 @@ func boutique() -> void:
 			ligne = boutique_l
 			vue_l = "v"
 			ouvrir("fiche_ligne"), 1, cher, 30)
+		var nv: int = {"Trams": 5, "Cars": 8, "Trolleys": 15}.get(_famille(v), 1) if mo == "route" else 1
+		if not jeu.partie.a(nv): b = P.bouton("Niveau %d" % nv, Callable(), 2, true, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		L.append(P.rangee([P.photo(P.vignette("x_b_" + v.id if P.a_vignette("x_b_" + v.id) else "b_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte("%d places, %d km/h, depuis %d" % [int(v.cap), int(v.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)], 1)), P.colonne([P.texte(P.eur(v.p), 13, 2, P.R if cher else P.T), b], 3)], 12))
@@ -533,7 +552,7 @@ func outil() -> void:
 		"port": cadre.montrer("o-port", "Port", "", [P.kv([["Prix", P.eur(li.PRIX_M.eau), "ne" if g_cher(li.PRIX_M.eau) else ""]]), P.note("Un port relie les villes au bord de l’eau et dessert les industries à moins de 420 m."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("t_port"), "h": 60})
 		"station":
 			var ga := {"n": u.gare_n, "style": 2 if jeu.partie.an() >= 1950 else 1}
-			cadre.montrer("o-gare", "Gare", "", [P.op("Voies à quai", P.choix([[2, "2"], [4, "4"]], u.gare_n, func(k): u.gare_n = k; outil())), P.kv([["Prix", P.eur(li.rail.prix_gare(ga)), "ne" if g_cher(li.rail.prix_gare(ga)) else ""], ["Gares posées", str(jeu.partie.g.gares.size())]]), P.note("Une gare attire les habitants jusqu’à 700 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("g_h2riviera"), "h": 60})
+			cadre.montrer("o-gare", "Gare", "", [P.op("Voies à quai", P.choix([[2, "2"], [4, "4"]] if jeu.partie.a(7) else [[2, "2"]], u.gare_n, func(k): u.gare_n = k; outil())), P.kv([["Prix", P.eur(li.rail.prix_gare(ga)), "ne" if g_cher(li.rail.prix_gare(ga)) else ""], ["Gares posées", str(jeu.partie.g.gares.size())]]), P.note("Une gare attire les habitants jusqu’à 700 m à pied."), P.bouton("Terminer", cadre.fermer, 2)], {"im": P.vignette("g_h2riviera"), "h": 60})
 		"rail":
 			var L := []
 			if u.calcul: L.append(P.note("Calcul du tracé…"))
@@ -595,7 +614,7 @@ func outil() -> void:
 				cadre.montrer("o-link2", "Liaison express", ", ".join(p.noms) if p.has("noms") else li.villes[u.ex_a].nom if p.get("a", 0) == p.get("b", 1) else "%s, %s" % [li.villes[p.get("a", u.ex_a)].nom, li.villes[p.get("b", u.ex_a)].nom], L, {"im": P.vignette("v_" + p.cons[0] if p.get("cons", []).size() else "b_" + p.get("v", "omni")), "h": 66})
 			else:
 				if u.calcul: L.append(P.note("Calcul du tracé…"))
-				if int(g.niveau) >= 2: L.append(P.choix([["bus", "Bus"], ["rail", "Train"]] + ([["fret", "Fret"]] if int(g.niveau) >= 3 else []), u.mode, func(k): u.mode = k; u.prendre("link"), true))
+				if int(g.niveau) >= 2: L.append(P.choix([["bus", "Bus"], ["rail", "Train"]] + ([["fret", "Fret"]] if int(g.niveau) >= 4 else []), u.mode, func(k): u.mode = k; u.prendre("link"), true))
 				L.append(P.note("Le jeu pose les arrêts, trace la ligne et achète le premier véhicule. Tu vois le prix avant."))
 				if u.ex_a >= 0 and u.mode == "bus": L.append(P.bouton("Ligne dans " + li.villes[u.ex_a].nom, func(): u.planifier(u.ex_a, u.ex_a)))
 				L.append(P.bouton("Annuler", cadre.fermer, 2))
@@ -712,7 +731,7 @@ func compagnie() -> void:
 	var g: Dictionary = pa.g
 	var niv: Array = pa.NIVEAUX[int(g.niveau) - 1]
 	var suiv := "au plus haut niveau"
-	if int(g.niveau) < 5:
+	if int(g.niveau) < pa.NIVEAUX.size():
 		var n: Array = pa.NIVEAUX[int(g.niveau)]
 		suiv = "%d %% du suivant" % int(clampf((g.xp - niv[1]) / (n[1] - niv[1]), 0, 1) * 100)
 	var L := []
@@ -747,6 +766,20 @@ func compagnie() -> void:
 			L.append(P.titre("Journal"))
 			for q in g.notifs.slice(0, 14): L.append(P.rangee([P.large(P.texte(q.t, 12.5, 0, P.T, true)), P.texte(q.d, 12, 0, P.S)], 12))
 		"obj":
+			var i := int(g.niveau)
+			var n: Array = pa.NIVEAUX[mini(i, pa.NIVEAUX.size() - 1)]
+			var S := []
+			var D: Dictionary = g.get("xpd", {})
+			var K := D.keys()
+			K.sort_custom(func(a, b): return D[a] > D[b])
+			for k in K: S.append([k, P.nb(D[k])])
+			L.append(P.rangee([P.photo(P.vignette(n[4]), 150, 92), P.large(P.colonne([P.texte("Niveau %d" % i, 21, 2), P.jauge("%s sur %s" % [P.nb(g.xp - niv[1]), P.nb(n[1] - niv[1])] if i < 20 else "Tout est débloqué", clampf((g.xp - niv[1]) / maxf(1.0, n[1] - niv[1]), 0, 1)), P.texte("Au niveau %d : %s" % [i + 1, String(n[3])] if i < 20 else "Tu as tout gagné.", 13, 1, P.T, true)], 7))], 14))
+			L.append(P.titre("D’où vient ton expérience"))
+			L.append(P.kv(S) if S.size() else P.note("Transporte tes premiers voyageurs."))
+			L.append(P.ligne())
+			if pa.a(14): L.append(P.op("Correspondances garanties : les bus s’attendent", P.choix([[false, "Non"], [true, "Oui"]], g.get("corr", false), func(v): g.corr = v; jeu.li.ver += 1; compagnie())))
+			if pa.a(16): L.append(P.op("Directeurs : ils ajoutent les bus qui manquent", P.choix([[false, "Non"], [true, "Oui"]], g.get("directeurs", false), func(v): g.directeurs = v; compagnie())))
+			L.append(P.titre("Objectifs"))
 			for i in jeu.li.vie.OBJ.size(): L.append(P.coche(i < int(g.obj), jeu.li.vie.OBJ[i][0], P.eur(jeu.li.vie.OBJ[i][1])))
 		"tro":
 			var T := []
@@ -781,7 +814,7 @@ func compagnie() -> void:
 	var ed := P.nu(func(): demander_texte("Nom de ta compagnie", g.nom, func(t): g.nom = t; compagnie()), P.boite(Color(1, 1, 1, 0), 9), P.boite(Color(1, 1, 1, 0.12), 9))
 	ed.custom_minimum_size = Vector2(40, 44)
 	P.garnir(ed, P.icone(P.CRAYON, 14))
-	cadre.montrer("compagnie", g.nom, "Niveau %d, %s, %s" % [g.niveau, String(niv[0]).to_lower(), suiv], L, {"grand": [662.0, 356.0], "onglets": [["fin", "Finances"], ["stats", "Statistiques"], ["conc", "Concurrence"], ["even", "Événements"], ["obj", "Objectifs"], ["tro", "Trophées"]], "onglet": onglet_co, "choisir": func(k): onglet_co = k; compagnie(), "boutons": [ed]})
+	cadre.montrer("compagnie", g.nom, "Niveau %d, %s, %s" % [g.niveau, String(niv[0]).to_lower(), suiv], L, {"grand": [662.0, 356.0], "onglets": [["fin", "Finances"], ["stats", "Statistiques"], ["conc", "Concurrence"], ["even", "Événements"], ["obj", "Niveau"], ["tro", "Trophées"]], "onglet": onglet_co, "choisir": func(k): onglet_co = k; compagnie(), "boutons": [ed]})
 
 func _courbe(h: Array) -> Control:
 	if h.size() < 2: return P.note("Encore trop tôt : reviens après quelques mois.")
@@ -980,6 +1013,15 @@ func tuto(i := 0) -> void:
 	var t := P.colonne([P.texte("Prise en main, %d sur %d" % [i + 1, LECONS.size()], 12.5, 0, P.S), P.texte(q[1], 21, 2, P.T, true), P.texte(q[2], 14, 0, P.T, true), po], 10)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cadre.montrer("tuto", "Bienvenue", "", [P.rangee([P.photo(P.vignette(q[0]), 270, 190, 10.0), P.large(t)], 18), P.rangee([P.bouton("Passer", fin, 2), P.bouton("Suivant" if i < LECONS.size() - 1 else "C’est parti", func(): if i < LECONS.size() - 1: tuto(i + 1) else: fin.call())])], {"grand": [640.0, 306.0], "fixe": true})
+
+## un niveau gagne : une seule chose nouvelle, montree en image
+func niveau() -> void:
+	var i := int(jeu.partie.g.niveau)
+	var n: Array = jeu.partie.NIVEAUX[i - 1]
+	var ch := P.colonne([P.texte("Niveau %d" % i, 12.5, 0, P.S), P.texte(n[0], 21, 2, P.T, true), P.texte("Tu gagnes : %s." % (String(n[3]).left(1).to_lower() + String(n[3]).substr(1)), 14, 0, P.T, true), P.bouton("Continuer", cadre.fermer)], 11)
+	ch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cadre.montrer("niveau", "Niveau gagné", "", [P.rangee([P.photo(P.vignette(n[4]), 230, 170, 10.0), P.large(ch)], 18)], {"grand": [560.0, 246.0]})
+	actuel = "niveau"
 
 func fin_scenario(ok: bool, s: Array) -> void:
 	var L := [P.texte("Scénario réussi" if ok else "Le temps est écoulé", 21, 2), P.texte("%s, en %s." % [s[1], jeu.partie.date()], 14, 0, P.T, true), P.kv([["Voyageurs", P.nb(jeu.partie.g.voyageurs)], ["En caisse", P.eur(jeu.partie.g.argent)]]), P.rangee([P.bouton("Retour à l’accueil", func(): cadre.fermer(); jeu.accueillir(), 2), P.bouton("Continuer ma partie", cadre.fermer)])]
