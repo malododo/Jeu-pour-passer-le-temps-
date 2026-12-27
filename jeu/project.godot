@@ -24,5 +24,7 @@ lights_and_shadows/directional_shadow/size=2048
 3d/physics_engine="Jolt Physics"
 common/physics_ticks_per_second=60
 [input_devices]
+
+sensors/enable_accelerometer=true
 pointing/emulate_touch_from_mouse=true
 pointing/emulate_mouse_from_touch=true

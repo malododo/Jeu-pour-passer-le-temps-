@@ -15,7 +15,7 @@ def civil_(a):
     k,r,j=a;FIN[0]=True;P,N,c,I=cv.C[k](r,j*5+2).fin();c=c.copy();c[c[:,3]>.5]=(.97,.92,.80,0);c[:,3]=0;return a,[range_(P,N,c,I),range_(*leger((P,N,c,I)))]
 def parc_(a):r,ra,g=a;return a,[range_(*pq.parc(r,ra,g,n)) for n in(0,1)]
 if __name__=='__main__':
-    with Pool(int(os.environ.get('COEURS','2'))) as P:Q=P.map(comble,range(len(V)),chunksize=4)
+    with Pool(int(os.environ.get('COEURS',os.cpu_count()))) as P:Q=P.map(comble,range(len(V)),chunksize=4)
     AJ=np.array([q for a,_,_ in Q for q in a],'f8').reshape(-1,7);PA=[(*q,{'mon':'azu'}.get(V[i][9],V[i][9])) for i,(_,b,_) in enumerate(Q) for q in b];print('batiments ajoutes',len(AJ),'dont cours',int(AJ[:,6].sum()),'squares',len(PA))
     z=np.zeros((len(AJ),20),'f4');z[:,1:4]=AJ[:,:3];z[:,4:6]=1;z[:,6:9]=AJ[:,3:6];z[:,17]=1;z[:,18]=.4;p=np.vstack([p,z])
     UR=np.zeros((3072,4096,2),'u1')
@@ -54,7 +54,7 @@ def un(a):
 if __name__=='__main__':
     L=[(k,j) for k in sorted(NB) for j in range(NB[k])]
     mn=np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17);ty=[J['noms'][int(q)-J['nmod']].split('~')[0] if int(q)-J['nmod']<len(J['noms']) and q>=J['nmod'] else '' for q in mn[:,0]];iw,_=pres_ville(mn[:,[13,15]]);KC={i:(k,{'mon':'azu'}.get(R_[iw[i]],R_[iw[i]]),hash((round(float(mn[i,13])),round(float(mn[i,15]))))%NC.get(k,5)) for i,k in enumerate(ty) if k in cv.C}
-    with Pool(int(os.environ.get('COEURS','2'))) as P:Q=P.map(un,L,chunksize=8);KP=sorted({(q[3],q[2],hash((round(q[0]),round(q[1])))%5) for q in PA});QP=P.map(parc_,KP,chunksize=2);QC=P.map(civil_,sorted(set(KC.values())),chunksize=2)
+    with Pool(int(os.environ.get('COEURS',os.cpu_count()))) as P:Q=P.map(un,L,chunksize=8);KP=sorted({(q[3],q[2],hash((round(q[0]),round(q[1])))%5) for q in PA});QP=P.map(parc_,KP,chunksize=2);QC=P.map(civil_,sorted(set(KC.values())),chunksize=2)
     leg=J['leger'];leg+=[0]*(len(t)-len(leg));F=open(O+'/maisons.mp4','wb');off=0;M=defaultdict(list)
     for k,o,d,T in Q:
         i=len(t)

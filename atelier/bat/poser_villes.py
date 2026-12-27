@@ -13,7 +13,7 @@ FIXE={'fourviere':(13928,13204,np.pi/2),'antique':(13864,13204,np.pi/2)}      # 
 def cuit(k):
     lv.FIN[0]=True;g,a0,a1=lv.LIEUX[k]();P,N,C,I=g if isinstance(g,tuple) else g.fin();C=C.copy();C[C[:,3]>.5]=(.97,.92,.80,0);C[:,3]=0;return k,a0,a1,[P[:,0].min(),P[:,0].max(),P[:,2].min(),P[:,2].max()],[range_(P,N,C,I),range_(*leger((P,N,C,I)))]
 if __name__=='__main__':
-    with get_context('fork').Pool(int(os.environ.get('COEURS','2'))) as p_:R=p_.map(cuit,list(lv.LIEUX),chunksize=1)
+    with get_context('fork').Pool(int(os.environ.get('COEURS',os.cpu_count()))) as p_:R=p_.map(cuit,list(lv.LIEUX),chunksize=1)
     J=json.load(open(O+'/modeles.json'));s=json.load(open(O+'/sim.json'));t=J['tab'];leg=J['leger'];mn=np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17);p=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);V={v[0]:v for v in s['villes']}
     ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);H=(np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561)*.02).astype('f4');F=open(O+'/immeubles.mp4','ab');off=F.tell();NM=[];ou={k:v for v,l in lv.VILLES.items() for k in l};DIM={r[0]:r[3] for r in R};ID={};ote=np.zeros(len(p),bool);poses={}
     for k,a0,a1,_,o in R:

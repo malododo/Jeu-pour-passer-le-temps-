@@ -24,9 +24,13 @@ var tenue := 1.0
 var roues := []
 var tournent := []         # les roues dessinees
 var chemin := 0.0
+var plein := 1.0            # reservoir : 1 plein, 0 vide
+var bidon := false
 func roues_vues(L: Array) -> void: tournent = L
 func _tourner_roues(dt: float) -> void:
 	chemin += vitesse() * dt
+	# un plein fait environ 40 km de la carte : elle est six fois plus petite que la vraie France
+	plein = maxf(0.0, plein - absf(vitesse()) * dt / 40000.0 * (0.8 + 0.6 * gaz))
 	for w in tournent:
 		var b := Basis(Vector3.UP, braque if w[2] else 0.0) * Basis(Vector3(0, 0, 1), -fposmod(chemin / w[1], TAU))
 		# le beau cote de la roue regarde toujours dehors

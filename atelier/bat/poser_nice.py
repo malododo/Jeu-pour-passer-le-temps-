@@ -29,7 +29,7 @@ def ruban(m,cx,cz,X0_,Y0_,X1_,Y1_,co):
     bo=tuple(c*.86 for c in co)
     for k,s in((0,-1),(3,1)):a,b=p(X0_,Y0_,k),p(X1_,Y1_,k);m.quad(a,b,(b[0],b[1]-.3,b[2]),(a[0],a[1]-.3,a[2]),(*bo,0))
 if __name__=='__main__':
-    with Pool(2) as p:R=p.map(un,list(zip(BAT,A)),chunksize=16);LI=p.map(lieu,list(ln.LIEU),chunksize=1)
+    with Pool(os.cpu_count()) as p:R=p.map(un,list(zip(BAT,A)),chunksize=16);LI=p.map(lieu,list(ln.LIEU),chunksize=1)
     J=json.load(open(B+'/modeles.json'));tab=J['tab'];leg=J['leger'];leg+=[0]*(len(tab)-len(leg));off=0;F=open(O+'/immeubles.mp4','wb');ids=[]
     def ecrit(o):
         global off
