@@ -39,7 +39,7 @@ const SCENES := [
 	["mi", "c", "En 1998, le monde entier vient jouer au football chez nous. Il faudra les transporter !", "Paris", 1300.0],
 	["jo", "c", "Bientôt cent ans… Joséphine serait fière. Quel cadeau vas-tu laisser au pays ?", "Paris", 2600.0]]]
 ## qui apporte la nouvelle
-const PORTE := {"panne": ["em", "p"], "pneu": ["em", "p"], "livraison": ["em", "f"], "vol": ["em", "f"], "afflux": ["jo", "c"], "neige": ["jo", "p"], "equipe": ["jo", "p"], "route": ["jo", "p"], "travaux": ["jo", "p"], "accident": ["jo", "f"], "greve": ["jo", "f"], "cheminots": ["mi", "f"], "carburant": ["mi", "p"],
+const PORTE := {"panne": ["em", "p"], "pneu": ["em", "p"], "livraison": ["em", "f"], "vol": ["em", "f"], "afflux": ["jo", "c"], "neige": ["jo", "p"], "equipe": ["jo", "p"], "route": ["jo", "p"], "travaux": ["jo", "p"], "accident": ["jo", "f"], "greve": ["jo", "f"], "cheminots": ["mi", "f"], "carburant": ["mi", "p"], "vacances": ["jo", "c"],
 	"chap0": ["de", "p"], "chap1": ["jo", "p"], "chap2": ["de", "c"], "chap4": ["mi", "p"], "chap5": ["jo", "f"], "chap6": ["mi", "p"], "chap7": ["mi", "c"]}
 
 func _ready() -> void:

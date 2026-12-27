@@ -338,7 +338,7 @@ func densite() -> int:
 	if force_nb >= 0: return force_nb
 	if not je.partie.en_jeu or not je.partie.reglage("jour", true): return NB
 	var h: float = je.temps.heure * 24.0
-	return NB if je.li.ges.pointe() else roundi(NB * 0.3) if h < 5.5 or h > 22.0 else roundi(NB * 0.62)
+	return NB if je.li.ges.pointe() or je.li.nou.nationale() else roundi(NB * 0.3) if h < 5.5 or h > 22.0 else roundi(NB * 0.62)
 var force_nb := -1
 
 func suivre(c: Vector3, dist: float, dt: float) -> void:

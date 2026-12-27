@@ -789,7 +789,7 @@ func outil() -> void:
 func _image_chapitre(k: String) -> Texture2D:
 	return load("res://images/fond.jpg") if k == "fond" else P.vignette(k)
 
-const CARNETS := [["v_pacific", "Gazette"], ["b_omni", "Voyageurs"], ["v_crampton", "Carnet"], ["m_negresco", "Cartes"], ["t_voie", "Réseau"], ["m_tour_fer", "Film"]]
+const CARNETS := [["v_pacific", "Gazette"], ["b_omni", "Voyageurs"], ["v_crampton", "Carnet"], ["m_negresco", "Cartes"], ["t_voie", "Réseau"], ["m_tour_fer", "Film"], ["b_cam2", "Défis"], ["v_vl", "Légendes"], ["m_falaises", "Lieux"]]
 func gazette() -> void: jeu.li.car.gazette()
 func voyageurs() -> void: jeu.li.car.voyageurs()
 func carnet() -> void: jeu.li.car.carnet()
@@ -801,10 +801,15 @@ func _carnet(n: String) -> void:
 		"Carnet": c.fiche = ""; ouvrir("carnet")
 		"Cartes": c.postale()
 		"Réseau": c.reseau()
+		"Défis": defis()
+		"Légendes": legendes()
+		"Lieux": c.fiche = ""; c.famille = "Lieux"; ouvrir("carnet")
 		"Film":
 			c.film()
 			actuel = "film"
 func film() -> void: pass
+func defis() -> void: jeu.li.nou.defis()
+func legendes() -> void: jeu.li.nou.legendes()
 func postale_vue() -> void: pass
 func histoire() -> void:
 	var g: Dictionary = jeu.partie.g

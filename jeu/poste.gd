@@ -198,6 +198,9 @@ func portes() -> void:
 	if not heure: pr = roundf(pr * 0.4)
 	if pr > 0.0: jeu.partie.gagner(pr, "mis"); primes += pr
 	notes.append(note)
+	var iv: int = B.get("ville", -1) if int(B.get("ville", -1)) >= 0 else jeu.li.ville_en(B.x, B.z, 900.0)
+	jeu.li.nou.arret_fait({"reste": reste, "note": note, "heure": heure, "ville": jeu.li.villes[iv].nom if iv >= 0 else ""})
+	jeu.li.lie.arret(Vector3(B.x, 0, B.z))
 	pret = false
 	lev = 0
 	var x: String = ["Arrivée brusque", "Bon arrêt", "Bel arrêt", "Arrêt parfait"][note] + (", à l’heure" if heure and note else "")

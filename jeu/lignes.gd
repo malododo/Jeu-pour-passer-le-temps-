@@ -28,6 +28,8 @@ var chx: Node
 var pub: Node3D
 var pro: Node
 var mai: Node
+var lie: Node
+var nou: Node
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -141,7 +143,11 @@ func _ready() -> void:
 	pro.set_script(load("res://progres.gd"))
 	mai = Node.new()
 	mai.set_script(load("res://maires.gd"))
-	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai]:
+	lie = Node.new()
+	lie.set_script(load("res://lieux.gd"))
+	nou = Node.new()
+	nou.set_script(load("res://nouveautes.gd"))
+	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai, lie, nou]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -1002,7 +1008,8 @@ func facteurs(a: Dictionary, m: Dictionary) -> Array:
 		["L’heure de la journée", ges.foule()], ["La saison", pro.saison(v)], ["Le temps qu’il fait", h],
 		["Les fêtes et les événements", vie.affluence(v) / h], ["Ta réputation ici", ges.attrait(v)],
 		["Un arrêt de bus devant la gare", pole(a)] if a.has("gare") else ["Les compagnies rivales", riv.part(a)],
-		["Les études de confort", pro.attrait()], ["Les abonnements", 1.15 if abonne(a) else 1.0], ["Ta renommée", 1.1 if pa.a(20) else 1.0]]
+		["Les études de confort", pro.attrait()], ["Les abonnements", 1.15 if abonne(a) else 1.0], ["Ta renommée", 1.1 if pa.a(20) else 1.0],
+		["Les vacances", nou.foule(v)], ["Un train de légende", nou.elan(a)]]
 
 ## les voyageurs arrivent au fil du mois, pas tous le premier jour
 func affluer(part: float) -> void:

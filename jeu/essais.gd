@@ -608,6 +608,20 @@ func _vie() -> void:
 	for i in 5: await get_tree().process_frame
 	await photo("ui-missions2")
 	jeu.cadre.fermer()
+	# les nouveautes du point 12
+	g_().mois = 51 * 12
+	for k in ["negresco", "cath_nice", "casino_mc"]:
+		var m_: Array = jeu.li.lie.ou[k]
+		print("TAMPON ", k, " ", jeu.li.lie.arret(Vector3(m_[1] + 40.0, 0, m_[2])))
+	jeu.li.car.famille = "Lieux"
+	for q in [["carnet", "ui-lieux"], ["defis", "ui-defis"], ["legendes", "ui-legendes"]]:
+		if q[0] == "defis": jeu.li.nou.d().etoiles = {"lyon": 3, "repere": 2, "grasse": 1}
+		jeu.panneaux.ouvrir(q[0])
+		for k in 6: await get_tree().process_frame
+		await photo(q[1])
+		jeu.cadre.fermer()
+	jeu.li.car.famille = "Trains"
+	print("DEFIS note auto ", jeu.li.nou.note_auto(3000.0, 190.0, 0), jeu.li.nou.note_auto(3000.0, 260.0, 0), jeu.li.nou.note_auto(3000.0, 600.0, 9), " foule Nice aout ", jeu.li.nou.foule(jeu.li.nou._ville("Nice")))
 	# les scenes, avec un vrai doigt
 	jeu.scene.forcer = true
 	for i in 8:
