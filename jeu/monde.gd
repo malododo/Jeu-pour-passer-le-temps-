@@ -1,4 +1,5 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 ## La France, chargee par morceaux en arriere-plan. Rien n'est calcule pendant l'affichage : tout est pret dans le fichier.
 const PORTEE := 1.45
 ## au volant, le sol tres fin s'arrete plus pres : au ras de la rue, on ne voit pas la difference a 200 m
