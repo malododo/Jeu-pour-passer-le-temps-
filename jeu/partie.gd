@@ -265,15 +265,6 @@ func _notification(n: int) -> void:
 	# l'appli passe en arriere-plan : on garde la partie
 	if n == NOTIFICATION_APPLICATION_PAUSED or n == NOTIFICATION_WM_CLOSE_REQUEST:
 		sauver()
-		derniere_image()
-
-## la derniere image du jeu : l'appli la montre des l'ouverture suivante, pendant que le reste se charge
-func derniere_image() -> void:
-	if not en_jeu or DisplayServer.get_name() == "headless": return
-	var im := get_viewport().get_texture().get_image()
-	if im == null or im.is_empty(): return
-	im.resize(1280, roundi(1280.0 * im.get_height() / im.get_width()), Image.INTERPOLATE_BILINEAR)
-	im.save_jpg("user://derniere.jpg", 0.85)
 
 ## --- revenir en arriere : la derniere construction s'annule pendant trente secondes, remboursee en entier ---
 const CLES := ["lignes", "vehicules", "arrets", "gares", "voies", "routes", "depots", "cables"]

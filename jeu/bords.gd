@@ -17,6 +17,26 @@ static func _mi(v: float, m: float) -> float:
 	return 2.0 * m - v if v > m else v
 func _bruit(x: float, z: float, p: float) -> float: return n1.get_noise_2d(x / p, z / p) * 0.5 + 0.5
 
+func _sec(x: float, z: float) -> bool:
+	return R._h(int(clampf(x, 0.0, MW - 9.0) / 8.0), int(clampf(z, 0.0, MD - 9.0) / 8.0)) >= 0.4
+## la profondeur de la mer ici : 3 metres au bord de l'eau, 27 a neuf cents metres de la cote
+func _fond(x: float, z: float) -> float:
+	var r0 := 0.0
+	for r: float in [70.0, 160.0, 280.0, 420.0, 580.0, 750.0, 920.0]:
+		var m := 1e9
+		for k in 12:
+			var u := Vector2(cos(k * TAU / 12.0), sin(k * TAU / 12.0))
+			if not _sec(x + u.x * r, z + u.y * r): continue
+			var a := r0; var b := r
+			for q in 4:
+				var c := (a + b) * 0.5
+				if _sec(x + u.x * c, z + u.y * c): b = c
+				else: a = c
+			m = minf(m, b)
+		if m < 1e8: return -2.0 - m * 0.0272
+		r0 = r
+	return -27.0
+
 ## la hauteur dehors : celle du dedans, refletee ; la mer au bord reste la mer jusqu'a l'horizon
 func haut(x: float, z: float) -> float:
 	var cx := clampf(x, 0.0, MW); var cz := clampf(z, 0.0, MD)
@@ -25,8 +45,8 @@ func haut(x: float, z: float) -> float:
 	var s := 0.0
 	for q in [[0, 0], [-260, 0], [260, 0], [0, -260], [0, 260], [-600, 0], [600, 0], [0, -600], [0, 600]]:
 		if R.haut(clampf(cx + q[0], 1.0, MW - 1.0), clampf(cz + q[1], 1.0, MD - 1.0)) < 0.4: s += 1.0 / 9.0
-	# le relief du jeu ne connait pas les fonds : au large, la mer est profonde des le bord, comme dedans
-	if h < 0.4: h = minf(h, -28.0 * smoothstep(0.35, 0.95, s))
+	# le relief du jeu ne connait pas les fonds : ils descendent avec la distance a la cote, exactement comme dedans
+	if h < 0.4: h = _fond(clampf(_mi(x, MW), 1.0, MW - 1.0), clampf(_mi(z, MD), 1.0, MD - 1.0))
 	if d < 0.01: return h
 	if h < 1.4 and s < 0.12: h = 1.4 + _bruit(x, z, 3.0) * 2.0
 	var terre := 1.0 - smoothstep(0.3, 0.75, s)

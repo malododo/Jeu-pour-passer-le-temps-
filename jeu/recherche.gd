@@ -29,10 +29,8 @@ func _ready() -> void:
 	P6 = load("res://polices/fira600.woff")
 	P4 = load("res://polices/fira400.woff")
 	fond = load("res://images/accueil.jpg")
-	# la derniere image de ta partie, si elle existe
-	if FileAccess.file_exists("user://derniere.jpg") and not "--photos" in OS.get_cmdline_user_args():
-		var im := Image.load_from_file("user://derniere.jpg")
-		if im and not im.is_empty(): fond = ImageTexture.create_from_image(im)
+	# toujours la vraie affiche, jamais une capture de la partie avec ses boutons
+	if FileAccess.file_exists("user://derniere.jpg"): DirAccess.remove_absolute("user://derniere.jpg")
 	logo = load("res://images/logo.webp")
 	if demo:
 		await _demo()
@@ -156,10 +154,11 @@ func _draw() -> void:
 	draw_texture_rect_region(fond, a, Rect2((ti - co) / 2, co))
 	draw_rect(Rect2(0, 0, 252, z.y), CREME)
 	draw_rect(Rect2(251, 0, 1, z.y), ENCRE)
-	draw_texture_rect(logo, Rect2(18, 20, 50, 50), false)
-	draw_string(P7, Vector2(18, 112), "GRAND", HORIZONTAL_ALIGNMENT_LEFT, -1, 38, VERT)
-	draw_string(P7, Vector2(18, 150), "DÉPART", HORIZONTAL_ALIGNMENT_LEFT, -1, 38, VERT)
-	draw_string(P4, Vector2(18, 176), "Cent ans de voyages, 1900 à 2000", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, GRIS)
+	# le meme titre qu'a l'accueil : a cote du logo, loin du cadre meme en grand texte
+	draw_texture_rect(logo, Rect2(18, 26, 52, 52), false)
+	draw_string(P7, Vector2(80, 49), "GRAND", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, VERT)
+	draw_string(P7, Vector2(80, 76), "DÉPART", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, VERT)
+	draw_string(P4, Vector2(18, 102), "Cent ans de voyages, 1900 à 2000", HORIZONTAL_ALIGNMENT_LEFT, 226, 13, GRIS)
 	# le cadre de la mise a jour
 	var r := Rect2(16, z.y - 164, 220, 148)
 	_boite(Rect2(r.position + Vector2(0, 3), r.size), Color(ENCRE, 0.18), 16)
