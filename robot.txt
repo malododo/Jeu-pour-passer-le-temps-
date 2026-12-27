@@ -1,0 +1,51 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+LIGNES 324 villes : 31 sans ligne ["Provins", "Milly-la-Forêt", "Giverny", "Lyons-la-Forêt", "Cabourg", "Orange", "Cavaillon", "Moustiers-Sainte-Marie", "Sainte-Agnès", "Gourdon", "Valberg", "Auron", "Limonest", "Bezannes", "Bellême", "Brienne-le-Château", "Le Chambon-sur-Lignon", "Marvejols", "Les Vans", "L’Aigle"] ; 0 sans liaison [] ; 2 ms en moyenne, pire 82
+RAIL 132 liaisons sur 153 ; 413 km, ponts 7.9 %, tunnels 3.7 % ; rayons [8, 8, 14, 41, 57, 61, 61, 67, 71, 73, 75, 75] ; 413 ms en moyenne, pire 6954 ; refus ["Nice-Saint-Laurent-du-Var : Pas de place pour une gare à Nice", "Antibes-Nice : Pas de place pour une gare à Nice", "Menton-La Trinité : Pas de place pour une gare à La Trinité", "Briançon-Gap : Pente trop forte", "Fécamp-Sainte-Adresse : Pas de place pour une gare à Sainte-Adresse", "Hyères-Le Revest : Pas de place pour sortir de la gare", "Besançon-Chambéry : Pente trop forte", "Chambéry-Besançon : Pente trop forte", "Pantin-Sarcelles : Pas de place pour une gare à Pantin", "Allauch-Six-Fours : Pas de place pour une gare à Allauch", "Saint-Laurent-du-Var-Nice : Pas de place pour une gare à Nice", "Cimiez-Carros : Pas de place pour une gare à Cimiez", "Contes-Carros : Pas de place pour une gare à Contes", "Carros-Contes : Pas de place pour une gare à Contes", "Sainte-Adresse-Harfleur : Pas de place pour une gare à Harfleur", "Harfleur-Sainte-Adresse : Pas de place pour une gare à Harfleur", "La Garde-Ollioules : Pas de place pour une gare à Ollioules", "La Valette-du-Var-Le Pradet : Pente trop forte", "Ollioules-La Garde : Pas de place pour une gare à Ollioules", "Six-Fours-Allauch : Pas de place pour une gare à Allauch", "Le Pradet-La Valette-du-Var : Pente trop forte"]
+TRAINS ["Paris", "Versailles"] Ligne 1 : 2 arrets, 3929 m, passage 3 min, voyageurs 3651, attendent 2883, bilan 383914, argent 49530956 ; deux ans : 768157 ; etats [["route", ""], ["route", ""], ["attend", "Attend une voie libre"]]
+TRAINS ["Nice", "Cannes"] Ligne 1 : 2 arrets, 5393 m, passage 4 min, voyageurs 1876, attendent 2898, bilan 277766, argent 47954334 ; deux ans : 416435 ; etats [["route", ""], ["attend", "Attend une voie libre"], ["route", ""]]
+FRET aucun client
+FRET <null> false aucun client
+RENTABLE Paris Ligne 1 : 9 arrets, 2227 m, passage 7 min, voyageurs 1207, attendent 11670, bilan 50350, argent 117656
+RENTABLE Nice Ligne 1 : 8 arrets, 1516 m, passage 6 min, voyageurs 1207, attendent 11943, bilan 57959, argent 109478
+RENTABLE Lyon Ligne 1 : 9 arrets, 2552 m, passage 8 min, voyageurs 1180, attendent 6510, bilan 54838, argent 104696
+RENTABLE Rambouillet Ligne 1 : 3 arrets, 709 m, passage 7 min, voyageurs 859, attendent 482, bilan 40868, argent 148850
+HITBOX maisons solides 789, traversables 0 ; coins controles 3156, coins qui flottent 0 ; { "maisons": 789, "arbres": 187, "monuments": 9 }
+  route 0 : 363 m au total ; fin (24195.0, 2.0, 18641.0) repere 76/138 ; par image 1.9 ms en tout, carte 0.03, details 0.09, circulation 1.30
+  route 1 : 621 m au total ; fin (24073.0, 1.0, 18587.0) repere 59/63 ; par image 1.8 ms en tout, carte 0.03, details 0.09, circulation 1.28
+  route 2 : 966 m au total ; fin (24017.0, 1.0, 18463.0) repere 71/125 ; par image 1.8 ms en tout, carte 0.03, details 0.09, circulation 1.27
+  route 3 : 1267 m au total ; fin (23951.0, 1.0, 18495.0) repere 63/67 ; par image 1.9 ms en tout, carte 0.03, details 0.10, circulation 1.29
+  route 4 : 1572 m au total ; fin (23765.0, 1.0, 18560.0) repere 64/106 ; par image 1.9 ms en tout, carte 0.03, details 0.10, circulation 1.29
+  route 5 : 1912 m au total ; fin (23052.0, 82.0, 18257.0) repere 73/166 ; par image 2.0 ms en tout, carte 0.03, details 0.09, circulation 1.38
+  route 6 : 2189 m au total ; fin (24964.0, 83.0, 17732.0) repere 63/188 ; par image 2.0 ms en tout, carte 0.03, details 0.08, circulation 1.32
+PAUSES pour laisser charger le sol : 0
+ROBOT 7 routes, 2189 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 3.1 m/s
+VIRAGES VIOLENTS 4 fois 25 s, vitesse max 110 km/h, tonneaux 0, redressee seule 0, inclinaison max 13 degres
+CIRCULATION Nice : 44 autos en moyenne, 8.9 m/s, a l'arret 2 %, qui tournent 5 %, traversees 0, sauts 0, bloquees 0 ; []
+  saut de 43.0 m : (14184.0, 7.0, 4765.0) -> (14141.0, 7.0, 4761.0), rue 33 repere 154.0/178 sens 1, virage false, avant [43, 162.0, 1, false, []]
+  saut de 40.3 m : (14187.0, 7.0, 4762.0) -> (14159.0, 7.0, 4733.0), rue 43 repere 154.0/170 sens 1, virage false, avant [43, 162.0, -1, false, []]
+  saut de 35.6 m : (14071.0, 7.0, 4738.0) -> (14105.0, 7.0, 4748.0), rue 33 repere 162.0/178 sens 1, virage false, avant [33, 170.0, -1, false, []]
+  saut de 3.6 m : (13854.0, 6.0, 4698.0) -> (13858.0, 6.0, 4699.0), rue 27 repere 146.0/205 sens -1, virage false, avant [27, 146.0, 1, false, []]
+  saut de 3.6 m : (14332.0, 6.0, 5155.0) -> (14331.0, 6.0, 5158.0), rue 30 repere 114.0/163 sens -1, virage false, avant [30, 114.0, 1, false, []]
+CIRCULATION Paris : 44 autos en moyenne, 9.4 m/s, a l'arret 2 %, qui tournent 5 %, traversees 0, sauts 12, bloquees 0 ; []
+  saut de 41.7 m : (14824.0, 3.0, 13534.0) -> (14783.0, 3.0, 13535.0), rue 137 repere 282.0/294 sens -1, virage false, avant [137, 274.0, 1, false, []]
+  saut de 3.6 m : (14030.0, 3.0, 12861.0) -> (14034.0, 3.0, 12860.0), rue 138 repere 3.0/31 sens -1, virage false, avant [138, 3.0, 1, false, []]
+  saut de 40.5 m : (14749.0, 3.0, 13030.0) -> (14747.0, 3.0, 12989.0), rue 115 repere 378.0/602 sens 1, virage false, avant [115, 386.0, -1, false, []]
+  saut de 43.3 m : (14756.0, 3.0, 12908.0) -> (14754.0, 3.0, 12951.0), rue 115 repere 370.0/602 sens -1, virage false, avant [115, 362.0, 1, false, []]
+  saut de 49.2 m : (14743.0, 3.0, 13503.0) -> (14783.0, 3.0, 13531.0), rue 137 repere 282.0/294 sens 1, virage false, avant [115, 474.0, 1, false, [-2]]
+CIRCULATION Lyon : 44 autos en moyenne, 10.1 m/s, a l'arret 0 %, qui tournent 3 %, traversees 0, sauts 5, bloquees 0 ; []
+FIN DES CONTROLES
+ERROR: 972 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 18 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 296 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 731 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 835 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2514)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:795)
+corrupted size vs. prev_size while consolidating
+SORTIE ANORMALE
