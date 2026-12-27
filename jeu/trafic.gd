@@ -70,6 +70,93 @@ func _ready() -> void:
 		add_child(c)
 		ombres.append(c)
 
+## le parc change avec les annees : caleches et de Dion en 1900, 2 CV en 1950, 205 en 1990
+var li: Node3D
+var annee := -1
+var parc := []             # [multimesh pres, multimesh loin, tampon pres, tampon loin]
+var genre := PackedInt32Array()
+var place_ := PackedInt32Array()
+const TYPES := 9
+func _choisir(an: int) -> void:
+	var L := []
+	for q in li.sim.autos:
+		if an < q[1] or an > q[2]: continue
+		var w: float = q[4] * minf(1.0, 0.25 + (an - q[1]) * 0.14) * minf(1.0, 0.15 + (q[2] - an) * 0.09)
+		if q[5] and q[4] > 0.5: w *= 3.2 if an < 1912 else 0.9 if an < 1925 else 0.2
+		if w > 0.02: L.append([w * hasard.randf_range(0.5, 1.5), q[0], w])
+	L.sort_custom(func(a, b): return a[0] > b[0])
+	L = L.slice(0, TYPES)
+	if L.is_empty(): return
+	while parc.size() < L.size():
+		var e := []
+		for d in 2:
+			var m := MultiMesh.new()
+			m.transform_format = MultiMesh.TRANSFORM_3D
+			m.use_custom_data = true
+			m.instance_count = NB
+			m.visible_instance_count = 0
+			var i := MultiMeshInstance3D.new()
+			i.multimesh = m
+			i.material_override = li.jeu.monde.mat_modele
+			i.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
+			add_child(i)
+			e.append(m)
+			e.append(i)
+		for d in 2:
+			var t := PackedFloat32Array(); t.resize(NB * 16)
+			e.append(t)
+		parc.append(e)
+	var tot := 0.0
+	for k in L.size():
+		RenderingServer.multimesh_set_mesh(parc[k][0].get_rid(), li._forme("a_" + L[k][1], 0))
+		RenderingServer.multimesh_set_mesh(parc[k][2].get_rid(), li._forme("a_" + L[k][1], 1))
+		tot += L[k][2]
+	genre.resize(NB)
+	for i in NB:
+		var x := hasard.randf() * tot
+		var k := 0
+		while k < L.size() - 1 and x > L[k][2]:
+			x -= L[k][2]
+			k += 1
+		genre[i] = k
+	mail.visible = false
+
+func _dessiner_autos(c: Vector3, dist: float) -> void:
+	if li == null or not li.sim.has("autos"):
+		mm.buffer = tampon
+		return
+	var pa: Node = li.pa
+	var an: int = pa.an() if pa.en_jeu else 1995
+	if annee < 0 or absi(an - annee) >= 3:
+		annee = an
+		_choisir(an)
+	if parc.is_empty():
+		mm.buffer = tampon
+		return
+	var o := dist < 140.0
+	var n := PackedInt32Array(); n.resize(parc.size() * 2)
+	for i in NB:
+		if v[i].t < 0: continue
+		var g := genre[i]
+		if g >= parc.size(): continue
+		var pr := 0 if o and v[i].p.distance_to(c) < 42.0 else 1
+		var e: Array = parc[g]
+		var s := i * 16
+		var d := n[g * 2 + pr] * 16
+		n[g * 2 + pr] += 1
+		var t: PackedFloat32Array = e[4 + pr]
+		for w in 3:
+			var b := s + w * 4; var a := d + w * 4
+			t[a] = tampon[b + 2]; t[a + 1] = tampon[b + 1]; t[a + 2] = -tampon[b]; t[a + 3] = tampon[b + 3]
+		t[d + 12] = tampon[s + 12]; t[d + 13] = tampon[s + 13]; t[d + 14] = tampon[s + 14]; t[d + 15] = 1.0
+		e[4 + pr] = t
+	for g in parc.size():
+		for d in 2:
+			var m: MultiMesh = parc[g][d * 2]
+			if n[g * 2 + d]: m.buffer = parc[g][4 + d]
+			m.visible_instance_count = n[g * 2 + d]
+			parc[g][d * 2 + 1].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if o else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func _bloc(st: SurfaceTool, c: Vector3, t: Vector3, r: float, coul: Color) -> void:
 	# boite aux coins arrondis
 	var s := SphereMesh.new()
@@ -377,7 +464,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 		tampon[k + 4] = gx.y; tampon[k + 5] = gy.y; tampon[k + 6] = gz.y; tampon[k + 7] = q.p.y
 		tampon[k + 8] = gx.z; tampon[k + 9] = gy.z; tampon[k + 10] = gz.z; tampon[k + 11] = q.p.z
 		tampon[k + 12] = q.c.r; tampon[k + 13] = q.c.g; tampon[k + 14] = q.c.b; tampon[k + 15] = 1.0
-	mm.buffer = tampon
+	_dessiner_autos(c, dist)
 	if jo:
 		pres.sort_custom(func(x, y): return x[0] < y[0])
 		for i in 10:

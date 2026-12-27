@@ -141,6 +141,7 @@ func _ready() -> void:
 	li.jeu = self
 	li.pa = partie
 	add_child(li)
+	trafic.li = li
 	partie.avant_sauver.connect(li.garder)
 	sons = Node.new()
 	sons.set_script(load("res://sons.gd"))
