@@ -6,6 +6,26 @@ varying vec3 sens;
 varying flat float maison;
 // boue et poussiere, surtout en bas : 0 sort du depot, 1 n'a jamais ete lave
 instance uniform float crasse = 0.0;
+// les voyageurs derriere les vitres : part des places prises, hauteur des tetes, numero du vehicule
+instance uniform vec4 voyageurs = vec4(0.0);
+float hz(float x) { return fract(sin(x * 91.7 + 4.1) * 4373.13); }
+vec3 passager(vec3 c, vec3 p, float cote) {
+	float g = p.x / 0.66;
+	float n = floor(g) * 7.0 + (cote > 0.0 ? 3.0 : 0.0) + voyageurs.z * 13.0;
+	if (hz(n) >= voyageurs.x) return c;
+	float t = hz(n + 0.31), u = hz(n + 0.67);
+	vec2 q = vec2((fract(g) - 0.5) * 0.66 + (u - 0.5) * 0.12, p.y - voyageurs.y - (t - 0.5) * 0.10);
+	vec3 peau = mix(vec3(0.80, 0.52, 0.37), vec3(0.30, 0.16, 0.09), t * t);
+	vec3 poil = t < 0.35 ? vec3(0.07, 0.04, 0.03) : t < 0.6 ? vec3(0.22, 0.10, 0.04) : t < 0.8 ? vec3(0.55, 0.36, 0.12) : vec3(0.42, 0.40, 0.38);
+	vec3 habit = u < 0.2 ? vec3(0.55, 0.08, 0.06) : u < 0.4 ? vec3(0.07, 0.16, 0.38) : u < 0.55 ? vec3(0.75, 0.62, 0.36) : u < 0.7 ? vec3(0.10, 0.30, 0.15) : u < 0.85 ? vec3(0.16, 0.14, 0.17) : vec3(0.70, 0.66, 0.60);
+	float e = max(fwidth(q.x), 0.004);
+	float corps = 1.0 - smoothstep(-e, e, length(max(abs(q - vec2(0.0, -0.40)) - vec2(0.10, 0.14), 0.0)) - 0.12);
+	float tete = 1.0 - smoothstep(-e, e, length(q / vec2(1.0, 1.16)) - 0.115);
+	float cheveu = tete * smoothstep(0.0, e * 2.0, q.y - 0.025 - 0.35 * abs(q.x)) ;
+	c = mix(c, habit, 0.82 * corps);
+	c = mix(c, peau, 0.86 * tete);
+	return mix(c, poil, 0.88 * cheveu);
+}
 instance uniform vec4 fuseau = vec4(0.0, 0.0, 1.0, 1.0);
 // chemin parcouru : les roues et les bielles suivent (atelier/mobiles.py)
 instance uniform float tour = 0.0;
@@ -70,6 +90,7 @@ void fragment() {
 			c *= 1.0 - 0.10 * vt * (1.0 - smoothstep(0.25, 0.7, fwidth(cl))) * (1.0 - smoothstep(0.04, 0.16, abs(fract(cl) - 0.5)));
 		} else if (sens.y < 0.2) c *= 1.0 - 0.15 * vt * (1.0 - smoothstep(0.0, 1.1 + 0.2 * ta, lieu.y));
 	}
+	if (voyageurs.x > 0.0 && maison < 0.5 && abs(sens.z) > 0.7 && vm > 0.0 && COLOR.b > 0.60 && COLOR.b - COLOR.r > 0.15 && COLOR.g - COLOR.r > 0.08 && COLOR.b - COLOR.g < 0.18) c = mix(c, passager(c, lieu, sens.z), vm);
 	if (crasse > 0.01) {
 		float tb = sin(lieu.x * 2.3 + 1.9 * sin(lieu.y * 1.7)) * sin(lieu.z * 2.9 + 1.4 * sin(lieu.x * 1.1));
 		float bas = 1.0 - smoothstep(0.35, 1.7 + 0.35 * tb, lieu.y);

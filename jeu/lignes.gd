@@ -553,6 +553,32 @@ func _crasse(v: Dictionary, w: Dictionary, L: Array) -> void:
 	w.cr = s; w.crn = L[0].get_id()
 	for i in L: RenderingServer.instance_geometry_set_shader_parameter(i, "crasse", s)
 
+## les voyageurs se voient derriere les vitres : on cherche une fois par modele la hauteur de ses vitres de cote
+var vitres := {}
+func _vitre(id: String) -> float:
+	if vitres.has(id): return vitres[id]
+	var y := []
+	var a := RenderingServer.mesh_surface_get_arrays(_forme(id, 1), 0)
+	if a.size() > Mesh.ARRAY_COLOR and a[Mesh.ARRAY_COLOR] != null and a[Mesh.ARRAY_NORMAL] != null:
+		var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var C: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		for i in V.size():
+			var c := C[i]
+			if absf(N[i].z) > 0.7 and c.b > 0.60 and c.b - c.r > 0.15 and c.g - c.r > 0.08 and c.b - c.g < 0.18: y.append(V[i].y)
+	y.sort()
+	var h := 0.0
+	if y.size() >= 8:
+		var bas: float = y[y.size() / 8]; var haut_: float = y[y.size() * 7 / 8]
+		h = bas + clampf((haut_ - bas) * 0.60, 0.20, 0.44)
+	vitres[id] = h
+	return h
+func _voyageurs(w: Dictionary, L: Array, ids: Array, plein: float) -> void:
+	var s := snappedf(clampf(plein, 0.0, 1.0), 0.05)
+	if w.get("vy", -1.0) == s and w.get("vyn", -1) == L[0].get_id(): return
+	w.vy = s; w.vyn = L[0].get_id()
+	for i in L.size():
+		var h := _vitre(ids[i]) if s > 0.0 else 0.0
+		RenderingServer.instance_geometry_set_shader_parameter(L[i], "voyageurs", Vector4(s * 0.92 if h > 0.0 else 0.0, h, float(i % 17) + float(w.vyn % 11), 0))
+
 func supprimer_ligne(l: Dictionary) -> void:
 	for v in vehicules_de(l.id): vendre(v)
 	pa.g.lignes.erase(l)
@@ -1489,6 +1515,7 @@ func _dessiner(dt: float) -> void:
 		if lb > 0.0: taches.append(Transform3D(Basis(co * ech, up * ech, -w.av * ech * lb / 5.2), q[0]))
 		pub.poser(v, w, tr)
 		_crasse(v, w, [w.ins])
+		if w.niv < 2 and not fiches[v.v].has("cg"): _voyageurs(w, [w.ins], ["b_" + String(v.v)], v.q / maxf(1.0, fiches[v.v].cap))
 	if tache_mm.instance_count < taches.size(): tache_mm.instance_count = taches.size() + 16
 	tache_mm.visible_instance_count = taches.size()
 	for i in taches.size(): tache_mm.set_instance_transform(i, taches[i])
@@ -1528,6 +1555,10 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 			RenderingServer.instance_geometry_set_shader_parameter(i, "fuseau", Vector4(0, 0, 1, 1))
 			w.wagons.append([i, 1])
 	_crasse(v, w, w.wagons.map(func(x): return x[0]))
+	if v.get("q", 0.0) > 0.0 or w.get("vy", 0.0) > 0.0:
+		var pl := 0.0
+		for id in v.cons: if fiches[id].get("cg", "") == "pax" or fiches[id].k != "loco": pl += float(fiches[id].get("cap", 0.0))
+		if pl > 0.0 and c.distance_to(rail.point_a(w, w.F)) < 600.0: _voyageurs(w, w.wagons.map(func(x): return x[0]), v.cons.map(func(x): return "v_" + String(x)), v.q / pl if v.cons.any(func(x): return fiches[x].get("cg", "pax") == "pax") else 0.0)
 	if fumeurs.is_empty(): for k_ in sim.chem: fumeurs[String(k_).substr(2)] = true
 	# a l'arret, un petit souffle ; en pause, rien ne bouge
 	var fume: bool = pa.vitesse > 0 or jeu.mode == "poste"
