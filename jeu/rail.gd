@@ -110,6 +110,8 @@ func chercher_gares(t: Dictionary, o: Dictionary, n: int) -> Array:
 	var loin := Vector2(o.x - t.x, o.z - t.z).length()
 	for rf: float in [0.35, 0.5, 0.65, 0.8, 0.95, 1.1, 1.3, 1.5, 1.8, 2.2]:
 		if L.size() >= 6 and rf > 1.2: break
+		# une grande ville garde son centre : la gare se pose en bordure
+		if t.rang <= 1 and rf < 0.75: continue
 		for dp: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.14]:
 			var x: float = t.x + cos(by + dp) * t.Rs * rf; var z: float = t.z + sin(by + dp) * t.Rs * rf
 			if drap(x, z): continue
@@ -493,7 +495,7 @@ func _meilleur_couple(U: Array, V: Array) -> Dictionary:
 				r.pourquoi = "Ces deux lieux sont trop proches pour le train"
 				continue
 			n += 1
-			if n > 6 or Time.get_ticks_msec() - t0 > (1500 if r.ok else 4000): return r
+			if n > (6 if r.ok else 12) or Time.get_ticks_msec() - t0 > (1500 if r.ok else 5000): return r
 			var v := tracer(a, b, 1 if pa.an() >= 1920 else 0)
 			if not v.ok:
 				if not r.ok: r.pourquoi = v.pourquoi
