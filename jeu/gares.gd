@@ -115,9 +115,9 @@ func dessous(g: Dictionary) -> Array:
 				var p := lieu(g, u, v)
 				if p.x < 100.0 or p.y < 100.0 or p.x > Carte.W - 100.0 or p.y > Carte.H - 100.0: return [[], "C’est au bord de la carte"]
 				if rail.haut(p.x, p.y) < 0.7: eau += 1
-				var m: Dictionary = jeu.monde.maison_en(p.x, p.y, 1.2)
-				if m.size():
-					if not jeu.monde.est_rase(m.x, m.z): H[m.id] = m
+				var M: Array = jeu.monde.maisons_en(p.x, p.y, 1.2)
+				if M.size():
+					for m in M: if not jeu.monde.est_rase(m.x, m.z): H[m.id] = m
 				elif rail.drap(p.x, p.y) & 1 and not jeu.monde.est_rase(p.x, p.y) and (vieille.is_empty() or not dans(vieille, p.x, p.y, 14.0)):
 					var pres: Dictionary = jeu.monde.maison_en(p.x, p.y, 7.0)
 					if pres.is_empty(): mur += 1
@@ -194,6 +194,14 @@ func plan(x: float, z: float, o: Dictionary) -> Dictionary:
 					hi = maxf(hi, h); lo = minf(lo, h); mo += h; nb += 1
 		if y > 1e8: y = lerpf(mo / nb, hi, 0.35)
 		y = maxf(y, 1.4)
+		if g.get("sous", false):
+			# la voute reste sous le point le plus bas au-dessus des quais : le lit d'une riviere, par exemple
+			var d_: Vector2 = rail.axe(g); var ln: float = rail.lo(g) * 0.5 + 60.0
+			for a in 13:
+				for b: float in [-1.0, 0.0, 1.0]:
+					var u := lerpf(-ln, ln, a / 12.0); var v: float = b * (rail.demi(g) + 9.0)
+					y = minf(y, rail.haut(g.x + d_.x * u - d_.y * v, g.z + d_.y * u + d_.x * v) + 2.5)
+			y = maxf(y, -9.0)
 		g.y = snappedf(y + 0.15 - (FOND if g.get("sous", false) else 0.0), 0.05)
 		var ec := maxf(hi - y, y - lo)
 		if ec > 15.0:
@@ -827,6 +835,11 @@ func _dessous_terre(g: Dictionary, t: Trait, f: Trait) -> void:
 		if absf(v) > rail.demi(g) + 3.0: continue
 		var u := -l + 8.0
 		while u < l - 6.0: t.bloc(Vector3(u, (hm + hv) * 0.5, v), Vector3(0.9, hm + hv, 0.9), 0.32, mu); t.bloc(Vector3(u, 1.6, v), Vector3(0.98, 0.5, 0.98), 0.32, ba); u += 12.0
+	# tant qu'aucune voie n'arrive de ce cote, le tunnel est mure
+	for s: int in [-1, 1]:
+		if g.has("id") and rail.entrees_prises(g, s).size(): continue
+		var x := s * (l + 70.0)
+		t.nappe(Vector3(x, -0.4, -w), Vector3(x, hm + hv + 0.3, -w), Vector3(x, hm + hv + 0.3, w), Vector3(x, -0.4, w), _c("23262a"))
 	# l'escalier qui monte vers la ville
 	var h := haut_quai(g); var q0: float = rail.quais[int(g.n)].q[-1]
 	for i in 14: t.bloc(Vector3(6.0 + i * 0.6, h + 0.1 + i * 0.34, q0 + 1.4), Vector3(0.64, 0.24, 2.0), 0.07, _c("c9bda6"))

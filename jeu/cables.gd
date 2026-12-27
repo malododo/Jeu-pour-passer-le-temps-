@@ -61,8 +61,8 @@ func maisons(c: Dictionary) -> Dictionary:
 		var v := BAS - 1.5
 		while v <= HAUT + 1.5:
 			var x: float = c.x + u.x * s - u.y * v; var z: float = c.z + u.y * s + u.x * v
-			var m: Dictionary = jeu.monde.maison_en(x, z, 1.0)
-			if m.size(): H[m.id] = m
+			var M: Array = jeu.monde.maisons_en(x, z, 1.0)
+			if M.size(): for m in M: H[m.id] = m
 			elif li.rail.drap(x, z) & 1 and jeu.monde.maison_en(x, z, 7.0).is_empty(): mur += 1
 			v += 3.5
 		s += 3.5

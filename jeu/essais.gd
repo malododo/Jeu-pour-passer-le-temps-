@@ -3168,12 +3168,27 @@ func _rails8() -> void:
 		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("RAILS8 inconnu ", q); continue
 		var t0 := Time.get_ticks_msec()
 		var p: Dictionary = R.plan_express(_iv(q[0]), _iv(q[1]), false)
-		if not p.get("ok", false) or not p.has("voie"): print("RAILS8 ", q, " refuse : ", p.get("pourquoi", "")); continue
+		if not p.get("ok", false) or not (p.has("voie") or p.has("voies")): print("RAILS8 ", q, " refuse : ", p.get("pourquoi", "")); continue
 		R.construire_express(p)
 		await get_tree().process_frame
 		var V: Dictionary = pa.g.voies[-1]
 		fait.append(q)
-		print("RAILS8 ", q, " entrees ", V.get("ea", -1), " ", V.get("eb", -1), " croise ", p.voie.get("croise", {}), " en ", Time.get_ticks_msec() - t0, " ms")
+		print("RAILS8 ", q, " entrees ", V.get("ea", -1), " ", V.get("eb", -1), " croise ", p.get("voie", {}).get("croise", {}), " en ", Time.get_ticks_msec() - t0, " ms")
+	# une ligne express reprend les voies deja posees et ne construit que le bout manquant
+	for q in [["Menton", "Cannes"], ["Menton", "Grasse"], ["Beaune", "Besançon"], ["Dijon", "Auxerre"], ["Cannes", "Fréjus"], ["Menton", "Fréjus"], ["Nice", "Fréjus"]]:
+		if _iv(q[0]) < 0 or _iv(q[1]) < 0: continue
+		var nv: int = pa.g.voies.size(); var t0 := Time.get_ticks_msec()
+		var p: Dictionary = R.plan_express(_iv(q[0]), _iv(q[1]), false)
+		var neuf := 0.0; var vieux := 0.0
+		for z in p.get("voies", []): neuf += z[0].long
+		if p.has("voie"): neuf += p.voie.long
+		for v in p.get("vieux", []): vieux += float(v.long)
+		print("REPRISE8 ", q, " ok ", p.get("ok", false), " ", p.get("pourquoi", ""), " neuf ", roundi(neuf), " m, repris ", roundi(vieux), " m, voies en plus ", p.get("voies", []).size() + int(p.has("voie")), " en ", Time.get_ticks_msec() - t0, " ms")
+		if p.get("ok", false) and q[0] == "Menton":
+			var l: Dictionary = R.construire_express(p)
+			var tr: Dictionary = jeu.li.vehicules_de(l.id)[0]
+			print("REPRISE8 construite, voies ", nv, " puis ", pa.g.voies.size(), " trajet ", R.itineraire(l.arrets[0], l.arrets[-1]).size(), " troncons, train ", tr.cons)
+	for id in ["tgv", "tgva", "tgvdx", "tgv2n2", "agc", "regiolis", "bb22200"]: print("MOTRICES8 ", id, " ", R.refermer([id, "vdd" if id.begins_with("tgv") else "v3", "vdd" if id.begins_with("tgv") else "v3"]))
 	for i in 3: await get_tree().process_frame
 	# un trace que l'on fait passer ailleurs, d'un doigt
 	var Z: Array = pa.g.gares.filter(func(q): return not q.get("sous", false))
@@ -3222,6 +3237,9 @@ func _rails8() -> void:
 			for u in [-1, 0, 1]: for w in [-1, 0, 1]:
 				for b in g.get(Vector2i(int(a.x / 12.0) + u, int(a.z / 12.0) + w), []):
 					if Vector2(a.x - b.x, a.z - b.z).length() < 3.0 and absf(a.y - b.y) < 4.0: mal += 1; ou = a
+	var sous := 0
+	for v in pa.g.voies: sous += R.maisons_sous(R.points(v))[0].size()
+	print("RAILS8 maisons encore debout sur les voies ", sous, ", effacees ", jeu.monde.parties.size())
 	print("RAILS8 recouvrements ", mal, " vers ", ou.round())
 	if mal > 6: print("ECHEC voies empilees ", mal)
 	var X: Node = jeu.li.passages
