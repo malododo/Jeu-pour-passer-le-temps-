@@ -1291,7 +1291,7 @@ func evenement(e: Dictionary) -> void:
 		b.size_flags_stretch_ratio = 1.0
 		C.append(b)
 	L.append(P.rangee(C, 9))
-	cadre.montrer("evenement", e.get("cadre", "Événement"), "", L, {"grand": [600.0, 268.0]})
+	cadre.montrer("evenement", e.get("cadre", "Événement"), "", L, {"grand": [600.0, 236.0 if e.has("court") and e.c.all(func(q): return q[1] <= 0.0) else 268.0]})
 	actuel = "evenement"
 	jeu.partie.retenue = true
 
@@ -1453,7 +1453,7 @@ func fin_siecle() -> void:
 		var c: Array = jeu.partie.CHAPITRES[i]
 		var f: Dictionary = g.objectifs.get(str(i), {})
 		var n: int = range(5).filter(func(k): return f.has(str(k))).size()
-		T.append(P.tuile(_image_chapitre(c[2]), c[1], "%d sur 5" % n, func(): pass, n == 0, 50))
+		T.append(P.tuile(_image_chapitre(c[2]), c[1], "%d sur 5" % n, func(): pass, n == 0, 42))
 	var L := [P.chiffres([[P.nb(g.voyageurs), "voyageurs", P.T], [str(jeu.li.his.nb_villes()), "villes desservies" if jeu.li.his.nb_villes() > 1 else "ville desservie", P.T], [str(g.lignes.size()), "lignes" if g.lignes.size() > 1 else "ligne", P.T], [P.eur(g.argent), "en caisse", P.T]]), P.grille(4, T, 7)]
 	var pj: String = jeu.li.cha.projet()
 	if pj: L.append(P.texte(pj, 13, 0, P.T, true))
