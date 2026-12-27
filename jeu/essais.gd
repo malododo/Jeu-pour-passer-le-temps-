@@ -714,15 +714,37 @@ func _ready() -> void:
 	DisplayServer.window_set_size(Vector2i(1200, 540))
 	for i in 3: await get_tree().process_frame
 	jeu.vue_int = true
-	for i in 3: await get_tree().process_frame
+	for i in 24: await get_tree().process_frame
 	jeu.ui.aide = 0.0
+	jeu.auto.allumer(true)
+	jeu.auto.cligne = 1
+	for i in 12: await get_tree().process_frame
 	await photo("09-interieur")
+	jeu.auto.allumer(false)
+	jeu.auto.cligne = 0
+	jeu.panneaux.ouvrir("carte")
+	for i in 5: await get_tree().process_frame
+	await photo("carte-au-volant")
+	jeu.cadre.fermer()
 	jeu.auto.volant = 0.6
 	for q in [["droite", -0.9, 0.0], ["gauche", 1.0, 0.0], ["derriere", 3.0, 0.0], ["haut", 0.0, 0.5], ["bas", 0.0, -0.45]]:
 		jeu.hab.lacet = q[1]; jeu.hab.tangage = q[2]
 		for i in 25: await get_tree().process_frame
 		await photo("int-" + q[0])
 	jeu.hab.droit()
+	for q in ["vis", "trefle", "traction", "cv2", "ds19", "r5"]:
+		if jeu.li.sim.garage.filter(func(x): return x.id == q).is_empty(): print("GARAGE sans ", q); continue
+		g_().auto15 = q
+		jeu.vue_int = false
+		var po: Vector3 = jeu.auto.global_position; var av: Vector3 = jeu.auto.global_basis.z
+		await jeu.conduire(po, av)
+		jeu.ui.aide = 0.0
+		for i in 40: await get_tree().process_frame
+		await photo("auto-%s" % q)
+		jeu.vue_int = true
+		for i in 24: await get_tree().process_frame
+		await photo("autoi-%s" % q)
+	g_().auto15 = "p206"
 	jeu.vue_int = false
 	await attendre()
 	await _peser("Nice")
