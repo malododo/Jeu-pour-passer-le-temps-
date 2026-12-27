@@ -886,7 +886,7 @@ func compagnie() -> void:
 			T.sort_custom(func(x, y): return x[0] > y[0])
 			for i in T.size():
 				var R: Dictionary = T[i][1]
-				var h := [_pastille({"couleur": R.couleur, "nom": "Ligne %d" % (i + 1)}), P.large(P.colonne([P.texte(R.nom, 13, 1, P.T, true), P.texte("Valeur %s, %d ligne%s, %d véhicule%s" % [P.eur(T[i][0]), T[i][2], "s" if T[i][2] > 1 else "", T[i][3], "s" if T[i][3] > 1 else ""], 12, 0, P.S)], 1))]
+				var h := [_pastille({"couleur": R.couleur, "nom": "Ligne %d" % (i + 1)}), P.large(P.colonne([P.texte(R.nom, 13, 1, P.T, true), P.texte("Valeur %s, %d ligne%s, %d véhicule%s" % [P.eur(T[i][0]), T[i][2], "s" if T[i][2] > 1 else "", T[i][3], "s" if T[i][3] > 1 else ""] + (". " + riv.CARACTERE[R.style][0] if R.id >= 0 else ""), 12, 0, P.S)], 1))]
 				if R.id >= 0:
 					var A: Array = riv.d().arrets.filter(func(q): return q.own == R.id)
 					for b in [P.bouton("Voir", func(): cadre.fermer(); jeu.voir(A[0].x, A[0].z, 700.0), 2, A.is_empty(), 32), P.bouton("Racheter, " + P.eur(riv.prix(R)), func(): if riv.racheter(R): jeu.dire(R.nom + " est à toi", "bon"); compagnie(), 2, g.argent < riv.prix(R), 32)]:
@@ -1182,7 +1182,7 @@ func absence(h: float) -> void:
 	if b.size(): L.append(P.jauge("Ton but : " + String(b[0]), b[1]))
 	for m in g.missions.filter(func(m): return m.e == "on").slice(0, 2): L.append(P.note("Mission : %s, reste %d mois." % [jeu.li.vie.texte(m), maxi(1, int(m.fin) - int(g.mois))]))
 	L.append(P.bouton("Reprendre", cadre.fermer))
-	cadre.montrer("absence", "Pendant ton absence", "", L, {"grand": [500.0, 292.0]})
+	cadre.montrer("absence", "Pendant ton absence", "", L, {"grand": [500.0, 232.0 + 26.0 * mini(2, g.missions.filter(func(m): return m.e == "on").size())]})
 	actuel = "absence"
 	jeu.partie.retenue = true
 
