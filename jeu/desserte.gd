@@ -41,7 +41,7 @@ func visible_() -> bool: return jeu.mode == "carte" and jeu.partie.en_jeu and je
 
 func _process(dt: float) -> void:
 	t += dt
-	var on := visible_() and li.re.pret and li.rail.pret
+	var on: bool = visible_() and li.re.pret and li.rail.pret
 	if on and not calcul:
 		var v: int = li.ville_en(jeu.cible.x, jeu.cible.z, 700.0)
 		if v < 0: v = ville
