@@ -403,6 +403,12 @@ func _transports() -> void:
 	jeu.panneaux.ouvrir("lignes")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-lignes2")
+	var dv: float = jeu.dist
+	jeu.dist = 7000.0
+	jeu.panneaux.ouvrir("deplacements")
+	for i in 60: await get_tree().process_frame
+	await photo("ui-deplacements")
+	jeu.dist = dv
 	jeu.panneaux.ouvrir("vehicules")
 	for i in 5: await get_tree().process_frame
 	await photo("ui-vehicules2")

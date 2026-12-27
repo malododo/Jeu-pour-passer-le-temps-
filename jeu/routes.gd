@@ -41,7 +41,15 @@ func plan(a: Dictionary, b: Dictionary) -> Dictionary:
 				L = R._assouplir(brut, depart)
 				if _murs(R._regulier(L, 8.0)) == 0: break
 	L = R._regulier(L, 8.0)
+	if _murs(L) > 0: L = _ecarter(L)
 	if _murs(L) > 0: r.pourquoi = "Des maisons ou un monument bloquent la route"; return r
+	# jamais collee contre une route qui existe deja
+	var cote := 0
+	for i in range(6, L.size() - 6):
+		var q: Dictionary = li.re.accrocher(L[i].x, L[i].y, 13.0)
+		var t := (L[i + 1] - L[i - 1]).normalized()
+		cote = cote + 1 if q.size() and absf(t.dot(Vector2(q.dir.x, q.dir.z))) > 0.8 else 0
+		if cote >= 5: r.pourquoi = "Une route passe déjà par là"; return r
 	for i in range(2, L.size() - 2):
 		for d in li.ind.L:
 			if absf(d.x - L[i].x) < 56.0 and absf(d.z - L[i].y) < 56.0: r.pourquoi = "Une industrie bloque la route"; return r
@@ -57,7 +65,7 @@ func plan(a: Dictionary, b: Dictionary) -> Dictionary:
 		var h: float = maxf(R.haut(L[i].x, L[i].y), maxf(R.haut(L[i].x + c.x, L[i].y + c.y), R.haut(L[i].x - c.x, L[i].y - c.y)))
 		eau.append(1 if R.haut(L[i].x, L[i].y) < 0.3 else 0)
 		y.append(maxf(h + 0.22, 2.4 if eau[i] else 0.6))
-	y[0] = a.y + 0.03 if a.e >= 0 else y[0]
+	y[0] = a.y + 0.03 if a.e >= 0 or a.has("fixe") else y[0]
 	y[n - 1] = b.y + 0.03 if b.e >= 0 else y[n - 1]
 	# jamais plus de 14 % : on remblaie de proche en proche
 	for i in range(n - 2, 0, -1): y[i] = maxf(y[i], y[i + 1] - 8.0 * 0.14)
@@ -78,6 +86,55 @@ func plan(a: Dictionary, b: Dictionary) -> Dictionary:
 	if not r.ok: r.pourquoi = "Il manque " + P.eur(r.prix - pa.g.argent)
 	return r
 
+## une rue frole une maison : elle s'ecarte juste ce qu'il faut
+func _ecarter(L: PackedVector2Array) -> PackedVector2Array:
+	var R: Node3D = li.rail
+	for it in 10:
+		var bouge := false
+		var N := L.duplicate()
+		for i in range(2, L.size() - 2):
+			var t := (L[i + 1] - L[i - 1]).normalized()
+			var c := Vector2(-t.y, t.x)
+			var libre := func(p: Vector2) -> bool: return not ((R.drap(p.x, p.y) | R.drap(p.x + c.x * 5.0, p.y + c.y * 5.0) | R.drap(p.x - c.x * 5.0, p.y - c.y * 5.0)) & 1)
+			if libre.call(L[i]): continue
+			for d: float in [4.0, -4.0, 8.0, -8.0, 12.0, -12.0, 18.0, -18.0, 26.0, -26.0]:
+				if libre.call(L[i] + c * d): N[i] = L[i] + c * d; bouge = true; break
+		L = N
+		# les voisins suivent, pour rester une courbe
+		for k in 2:
+			N = L.duplicate()
+			for i in range(2, L.size() - 2):
+				var m := (L[i - 1] + L[i] * 2.0 + L[i + 1]) * 0.25
+				if not R.drap(m.x, m.y) & 1: N[i] = m
+			L = N
+		if not bouge or _murs(L) == 0: break
+	return R._regulier(L, 8.0)
+
+## la rue qui mene a une gare posee a l'ecart : gratuite, faite avec la gare
+func acces(g: Dictionary) -> void:
+	if liste().any(func(r): return int(r.get("gare", -1)) == int(g.id)): return
+	var c := Vector2(-sin(g.ang), cos(g.ang))
+	var p: Vector2 = Vector2(g.x, g.z) + c * (li.rail.demi(g) + 43.0)
+	var q: Dictionary = li.re.accrocher(p.x, p.y, 26.0)
+	if q.size(): return
+	var a := {"x": p.x, "y": g.y + 0.05, "z": p.y, "e": -1, "s": 0.0, "fixe": true}
+	var vus := []
+	for ra: float in [90.0, 220.0, 450.0, 900.0]:
+		for d in 7:
+			# d'abord droit devant la gare, puis de plus en plus sur les cotes
+			var u := c.rotated([0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5][d])
+			var b: Dictionary = li.re.accrocher(p.x + u.x * ra, p.y + u.y * ra, ra * 0.6)
+			if b.is_empty() or vus.has(b.e): continue
+			vus.append(b.e)
+			var pl := plan(a, {"x": b.p.x, "y": b.p.y, "z": b.p.z, "e": b.e, "s": b.s})
+			if pl.get("pts", []).is_empty() or pl.long > ra * 3.0 + 120.0: continue
+			pl.prix = 0.0
+			var r := construire(pl)
+			r.gare = g.id
+			return
+func sans_gare(id: int) -> void:
+	for r in liste(): if int(r.get("gare", -1)) == id and not r.get("mort", false): enlever(r)
+
 func _murs(L: PackedVector2Array) -> int:
 	# les premiers metres sont dans la rue de depart, entre ses maisons
 	var m := 0
@@ -90,7 +147,7 @@ func _murs(L: PackedVector2Array) -> int:
 func construire(p: Dictionary) -> Dictionary:
 	var r := {"id": li.nouvel_id(), "pts": p.pts, "a": [p.a.e, p.a.s], "b": [p.b.e, p.b.s]}
 	liste().append(r)
-	pa.payer(p.prix, "build")
+	if p.prix > 0.0: pa.payer(p.prix, "build")
 	_brancher(r)
 	_dessiner(r)
 	li.ver += 1

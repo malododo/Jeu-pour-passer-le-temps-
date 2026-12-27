@@ -82,6 +82,7 @@ func accrocher(x: float, z: float, r: float) -> Dictionary:
 
 ## --- routes ajoutees en cours de partie ---
 var boites: Array[Rect2] = []
+var carref := {}            # rue -> carrefours ajoutes dessus : [distance, noeud]
 func _sur(e: int, x: float, z: float) -> Dictionary:
 	var L := ligne(e)
 	var s := 0.0
@@ -105,6 +106,8 @@ func jonction(e: int, s: float, p: Vector3) -> int:
 	for k in 2: if noeuds[rues[e * 8 + k]].distance_to(p) < 9.0: return rues[e * 8 + k]
 	for i in range(nn, noeuds.size()): if noeuds[i].distance_to(p) < 6.0: return i
 	var j := _noeud(p)
+	if not carref.has(e): carref[e] = []
+	carref[e].append([s, j])
 	for f in [false, true]:
 		var L := _bout(e, s, f)
 		ajouter(j, rues[e * 8 + (1 if f else 0)], L, true)
@@ -133,6 +136,7 @@ func couper(e: int) -> void:
 	arete.erase(mini(a, b) * 65536 + maxi(a, b))
 ## une nouvelle partie repart des rues d'origine
 func oublier() -> void:
+	carref.clear()
 	if noeuds.size() == nn: return
 	for i in range(nn, noeuds.size()): etoile.remove_point(i)
 	for k in arete.keys(): if arete[k] >= ne: arete.erase(k)
@@ -169,6 +173,23 @@ func _bout(e: int, s: float, fin: bool) -> PackedVector3Array:
 		o.append_array(PackedVector3Array(av))
 	return o
 
+## par ou quitter une rue : ses deux bouts, et les carrefours ajoutes dessus
+func _sorties(e: int, s: float) -> Array:
+	var o := [[rues[e * 8], s, 0.0], [rues[e * 8 + 1], longueur(e) - s, longueur(e)]]
+	for c in carref.get(e, []): if etoile.has_point(c[1]) and etoile.get_point_connections(c[1]).size() > 2: o.append([c[1], absf(c[0] - s), c[0]])
+	return o
+func _entre(e: int, s: float, t: float) -> PackedVector3Array:
+	var L := ligne(e)
+	var o := PackedVector3Array()
+	var c := 0.0
+	for q in L.size():
+		if q: c += Vector2(L[q].x - L[q - 1].x, L[q].z - L[q - 1].z).length()
+		if c > minf(s, t) + 0.5 and c < maxf(s, t) - 0.5: o.append(L[q])
+	if s > t: o.reverse()
+	o.insert(0, place(e, s).p)
+	o.append(place(e, t).p)
+	return o
+
 ## chemin d'un arret a l'autre, par les rues ; vide s'il n'y en a pas
 func chemin(a: Dictionary, b: Dictionary) -> PackedVector3Array:
 	if a.e == b.e:
@@ -185,27 +206,27 @@ func chemin(a: Dictionary, b: Dictionary) -> PackedVector3Array:
 		return o
 	var best := 1e18
 	var bi: PackedInt64Array
-	var bk := 0
-	for k in 4:
-		var na := rues[a.e * 8 + (k & 1)]
-		var nb := rues[b.e * 8 + (k >> 1)]
-		var l: float = (a.s if (k & 1) == 0 else longueur(a.e) - a.s) + (b.s if (k >> 1) == 0 else longueur(b.e) - b.s)
-		var ids := etoile.get_id_path(na, nb)
+	var SA := _sorties(a.e, a.s); var SB := _sorties(b.e, b.s)
+	var bk := [0, 0]
+	for k in SA.size() * SB.size():
+		var ka := k % SA.size(); var kb := k / SA.size()
+		var l: float = SA[ka][1] + SB[kb][1]
+		var ids := etoile.get_id_path(SA[ka][0], SB[kb][0])
 		if ids.is_empty(): continue
 		for q in ids.size() - 1: l += noeuds[ids[q]].distance_to(noeuds[ids[q + 1]])
 		# pas de demi-tour sur la rue de depart
-		if ids.size() > 1 and ids[1] == rues[a.e * 8 + 1 - (k & 1)]: l += 400.0
-		if ids.size() > 1 and ids[ids.size() - 2] == rues[b.e * 8 + 1 - (k >> 1)]: l += 400.0
+		if ka < 2 and ids.size() > 1 and ids[1] == rues[a.e * 8 + 1 - ka]: l += 400.0
+		if kb < 2 and ids.size() > 1 and ids[ids.size() - 2] == rues[b.e * 8 + 1 - kb]: l += 400.0
 		if l < best:
-			best = l; bi = ids; bk = k
+			best = l; bi = ids; bk = [SA[ka][2], SB[kb][2]]
 	if best > 1e17: return PackedVector3Array()
-	var o := _bout(a.e, a.s, (bk & 1) == 1)
+	var o := _entre(a.e, a.s, bk[0])
 	for q in bi.size() - 1:
 		var e: int = arete[mini(bi[q], bi[q + 1]) * 65536 + maxi(bi[q], bi[q + 1])]
 		var L := ligne(e)
 		if rues[e * 8] != bi[q]: L.reverse()
 		o.append_array(L.slice(1))
-	var f := _bout(b.e, b.s, (bk >> 1) == 1)
+	var f := _entre(b.e, b.s, bk[1])
 	f.reverse()
 	o.append_array(f.slice(1))
 	return o

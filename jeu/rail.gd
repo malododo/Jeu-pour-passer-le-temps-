@@ -189,6 +189,7 @@ func poser_gare(g: Dictionary) -> Dictionary:
 	pa.payer(prix_gare(g), "build")
 	_occuper(g)
 	_dessiner_gare(g)
+	li.rou.acces(g)
 	li.ver += 1
 	return g
 
@@ -1201,6 +1202,7 @@ func supprimer_gare(g: Dictionary) -> void:
 	for v in pa.g.voies.duplicate(): if v.a == g.id or v.b == g.id: supprimer_voie(v)
 	_effacer("g%d" % g.id)
 	pa.g.gares.erase(g)
+	li.rou.sans_gare(int(g.id))
 func supprimer_voie(v: Dictionary) -> void:
 	_effacer("v%d" % v.id)
 	pa.g.voies.erase(v)
