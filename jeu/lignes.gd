@@ -1344,8 +1344,8 @@ func _dessiner(dt: float) -> void:
 	var vu: bool = jeu.papier < 0.5 and h < 7000.0
 	visible = vu
 	# au volant et aux commandes, seules les fleches vertes restent au sol
-	var tr: bool = not jeu.mode in ["auto", "poste"]
-	for m in traces.values(): if m.visible != tr: m.visible = tr
+	var au_sol_vu: bool = not jeu.mode in ["auto", "poste"]
+	for m in traces.values(): if m.visible != au_sol_vu: m.visible = au_sol_vu
 	riv.dessiner(c, h, vu, dt)
 	rail.traverser(c if jeu.mode != "carte" else jeu.cible, h if vu else 1e9)
 	taches.clear()
