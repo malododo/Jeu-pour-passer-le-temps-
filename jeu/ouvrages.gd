@@ -241,17 +241,19 @@ func _piles_beton(m, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, u0: float
 	_aux_piles(a, b, ta, tb, u0, u1, R, func(c: Vector3, t: Vector3, q: float):
 		if rail.drap(c.x, c.z) & 2 and c.y - rail.haut(c.x, c.z) < 9.0: return
 		var e: Vector2 = m.ea.lerp(m.eb, q)
-		var bas := _sol(c); var h := c.y - 2.3
-		match int(R["var"]):
-			0: pile(m, c, bas, h, f, t, 0.75, 1.35 + e.x, 1.35 + e.y, k, k2, 1.05)
-			1:
-				for s: float in [-1.0, 1.0]: barre(m, Vector3(c.x, bas, c.z) + t * m.large(1.3 * s, e), Vector3(c.x, h, c.z) + t * m.large(1.3 * s, e), 0.55, k, 12)
-				barre(m, Vector3(c.x, h - 0.1, c.z) + t * m.large(-1.9, e), Vector3(c.x, h - 0.1, c.z) + t * m.large(1.9, e), 0.5, k2, 10)
-			_:
-				# la pile s'ouvre en Y vers le tablier
-				var y := maxf(bas + 1.0, h - 4.2)
-				pile(m, c, bas, y, f, t, 0.7, 1.0, 1.0, k, k2, 1.25)
-				for s: float in [-1.0, 1.0]: barre(m, Vector3(c.x, y - 0.5, c.z) + t * 0.35 * s, Vector3(c.x, h + 0.2, c.z) + t * m.large(1.7 * s, e), 0.52, k, 10))
+		_pile_beton(m, c, t, f, e, int(R["var"]), k, k2))
+
+func _pile_beton(m, c: Vector3, t: Vector3, f: Vector3, e: Vector2, va: int, k: Color, k2: Color) -> void:
+	var bas := _sol(c); var h := c.y - 2.3
+	if va == 0: pile(m, c, bas, h, f, t, 0.75, 1.35 + e.x, 1.35 + e.y, k, k2, 1.05)
+	elif va == 1:
+		for s: float in [-1.0, 1.0]: barre(m, Vector3(c.x, bas, c.z) + t * m.large(1.3 * s, e), Vector3(c.x, h, c.z) + t * m.large(1.3 * s, e), 0.55, k, 12)
+		barre(m, Vector3(c.x, h - 0.1, c.z) + t * m.large(-1.9, e), Vector3(c.x, h - 0.1, c.z) + t * m.large(1.9, e), 0.5, k2, 10)
+	else:
+		# la pile s'ouvre en Y vers le tablier
+		var y := maxf(bas + 1.0, h - 4.2)
+		pile(m, c, bas, y, f, t, 0.7, 1.0, 1.0, k, k2, 1.25)
+		for s: float in [-1.0, 1.0]: barre(m, Vector3(c.x, y - 0.5, c.z) + t * 0.35 * s, Vector3(c.x, h + 0.2, c.z) + t * m.large(1.7 * s, e), 0.52, k, 10)
 
 func _haubans(m, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, u0: float, u1: float, R: Dictionary) -> void:
 	var k: Color = R.beton.lightened(0.2); var bl := _c("f2f0e8")
