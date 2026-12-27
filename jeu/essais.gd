@@ -1718,8 +1718,15 @@ func _joueurs() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--joueur="): jo = int(a.substr(9))
 		if a.begins_with("--diff="): di = int(a.substr(7))
-	while jeu.li.ind.L.is_empty() or not jeu.li.re.pret or not jeu.li.rail.pret: await get_tree().process_frame
+	print("ATTENTE debut")
+	var ta := 0
+	while jeu.li.ind.L.is_empty() or not jeu.li.re.pret or not jeu.li.rail.pret:
+		ta += 1
+		if ta % 200 == 0: print("ATTENTE ", ta, " ", jeu.li.ind.L.size(), " ", jeu.li.re.pret, " ", jeu.li.rail.pret)
+		await get_tree().process_frame
+	print("ATTENTE prets")
 	jeu.partie.nouvelle({"nom": "Essai", "mode": "libre", "diff": di})
+	print("ATTENTE nouvelle")
 	jeu.li.reprendre()
 	jeu.partie.regl["autosave"] = false
 	var g: Dictionary = jeu.partie.g
@@ -1765,6 +1772,7 @@ func _joueurs() -> void:
 		_couler(1)
 		jeu.partie._mois()
 		if jeu.partie.retenue: jeu.cadre.fermer(); jeu.partie.retenue = false
+		if m < 6: print("ATTENTE mois ", m, " ", Time.get_ticks_msec() - t0, " ms")
 		if m % 60 == 59 or m == 95:
 			var plus := 0.0; var moins := 0.0
 			for k in g.an_avant.plus: plus += g.an_avant.plus[k]
