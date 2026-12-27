@@ -1711,12 +1711,16 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 		cum += l
 
 func _champ(p: Vector3, t: Vector3) -> Color:
-	for d: float in [15.0, 27.0, 42.0, 60.0]:
-		var c := p + t * d
-		if drap(c.x, c.z) & 3: continue
-		var k: Color = jeu.monde.teinte(c.x, c.z)
-		if k.s > 0.24: return k
-	return _c("8fae5d")
+	# la moyenne du champ, loin de la route et de son ombre grise
+	var u := Vector3(-t.z, 0, t.x); var s := Color(0, 0, 0); var n := 0.0
+	for d: float in [24.0, 36.0, 50.0]:
+		for e: float in [-14.0, 0.0, 14.0]:
+			var c := p + t * d + u * e
+			if drap(c.x, c.z) & 3: continue
+			var k: Color = jeu.monde.teinte(c.x, c.z)
+			if k.s < 0.30: continue
+			s += k; n += 1.0
+	return Color(s.r / n, s.g / n, s.b / n) if n > 0.0 else _c("8fae5d")
 ## sous l'herbe ouverte il y a toujours de la terre : jamais la mer au fond d'un trou
 func _fond(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, e0: float, e1: float) -> void:
 	if minf(e0, e1) > 0.5: return

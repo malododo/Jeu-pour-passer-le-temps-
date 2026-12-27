@@ -493,6 +493,8 @@ func _notification(n: int) -> void:
 var elan_auto := []
 var pauses := 0
 func _process(dt: float) -> void:
+	# sous la terre, la mer du dehors ne noie plus les quais
+	if mer: mer.position.y = -60.0 if cam.global_position.y < 6.0 and hauteur(cam.global_position.x, cam.global_position.z) > cam.global_position.y + 2.0 else -6.0
 	# une seconde d'images sans plantage : la mise a jour est bonne. Avant, partir trop vite la faisait retelecharger
 	if vie < 1.0:
 		vie += minf(dt, 0.1)

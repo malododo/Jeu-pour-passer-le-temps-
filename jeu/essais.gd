@@ -2848,6 +2848,7 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	jeu.cam.position = o
 	jeu.cam.look_at(v)
 	jeu.cam.near = 0.1
+	if jeu.mer: jeu.mer.position.y = -60.0 if o.y < 6.0 and jeu.hauteur(o.x, o.z) > o.y + 2.0 else -6.0
 	for k in n:
 		jeu.monde.suivre(o)
 		await get_tree().process_frame

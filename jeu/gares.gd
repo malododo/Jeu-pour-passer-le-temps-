@@ -102,6 +102,9 @@ func ici(x: float, z: float, m := 0.0) -> Dictionary:
 ## les maisons sous l'emprise, et ce qui bloque vraiment : [maisons, raison]
 func dessous(g: Dictionary) -> Array:
 	var H := {}; var mur := 0; var eau := 0
+	# une gare que l'on agrandit ne se gene pas elle-meme
+	var vieille: Dictionary = {}
+	for o in pa.g.gares: if g.has("id") and int(o.id) == int(g.id): vieille = o
 	var y := sol_y(g)
 	for r in rects(g):
 		var u: float = r[0]
@@ -114,7 +117,7 @@ func dessous(g: Dictionary) -> Array:
 				var m: Dictionary = jeu.monde.maison_en(p.x, p.y, 1.2)
 				if m.size():
 					if not jeu.monde.est_rase(m.x, m.z): H[m.id] = m
-				elif rail.drap(p.x, p.y) & 1 and not jeu.monde.est_rase(p.x, p.y):
+				elif rail.drap(p.x, p.y) & 1 and not jeu.monde.est_rase(p.x, p.y) and (vieille.is_empty() or not dans(vieille, p.x, p.y, 14.0)):
 					var pres: Dictionary = jeu.monde.maison_en(p.x, p.y, 7.0)
 					if pres.is_empty(): mur += 1
 				v += 5.0
