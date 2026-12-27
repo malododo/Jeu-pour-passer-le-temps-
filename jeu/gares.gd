@@ -396,7 +396,7 @@ class Trait:
 func _fil(an: int) -> Array:
 	var o: Array = FIL[0]
 	for f in FIL: if an >= f[0]: o = f
-	return o
+	return o.slice(1)
 ## l'annee du decor : celle ou la gare a ete batie, rajeunie quand on l'agrandit
 func an_de(g: Dictionary) -> int: return int(g.get("an", int(L[modele(g)].y0) if L.has(modele(g)) else pa.an()))
 func haut_quai(g: Dictionary) -> float: return 0.62 if an_de(g) < 1970 else 0.86

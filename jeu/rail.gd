@@ -622,6 +622,13 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 	const Q := 0.5
 	var n := L.size()
 	var sol := PackedFloat32Array(); var rue := PackedByteArray(); var c := PackedFloat32Array()
+	# une rue deja en l'air sur son pont ne se coupe jamais a plat
+	var haute := PackedFloat32Array(); haute.resize(n); haute.fill(-1e9)
+	if li.re.pret:
+		for i in range(3, n - 4):
+			for q in li.re.croiser(L[i], L[i + 1]):
+				if li.re.rang(q[0]) == 3 or q[1].y - haut(q[1].x, q[1].z) < 1.7: continue
+				haute[i] = q[1].y; haute[i + 1] = q[1].y
 	# hauteur de la voie que l'on croise ici, s'il y en a une
 	var fer := PackedFloat32Array(); fer.resize(n); fer.fill(-1e9)
 	for i in range(3, n - 3):
@@ -684,6 +691,9 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			if fer[i] > -1e8:
 				var f := absf((base[i] + k) * Q - fer[i])
 				if f < 7.2: co += 90.0 if f < 0.6 else 400.0
+			if haute[i] > -1e8:
+				var f := (base[i] + k) * Q - haute[i]
+				if f > -6.4 and f < 6.4: co += 500.0
 			if plat: co = 0.0
 			N[k] = bg + co
 			de[i * NB + k] = bk
@@ -1072,7 +1082,31 @@ func _groupe(w: Dictionary) -> int:
 	for i in range(int(w.isec), w.sec.size()):
 		if w.sec[i][1] == 1 or i == w.sec.size() - 2: return i
 	return w.sec.size() - 1
+## les voies qui se croisent a plat ou se serrent a moins de quatre metres : jamais deux trains en meme temps
+var gene := {}             # voie -> [voies]
+var gene_v := -1
+func _ranger_gene() -> void:
+	gene_v = change
+	gene.clear()
+	_ranger_rails(); rails_v = change
+	for k: Vector2i in rails_l:
+		for q in rails_l[k]:
+			for i in 2: for j in range(-1, 2):
+				if i == 0 and j < 0: continue
+				for z in rails_l.get(k + Vector2i(i, j), []):
+					if z[5] == q[5] or gene.has(q[5]) and z[5] in gene[q[5]]: continue
+					if absf(z[1] - q[1]) > 4.6 or Vector2(z[0] - q[0], z[2] - q[2]).length() > 4.0: continue
+					for t in [[q[5], z[5]], [z[5], q[5]]]:
+						if not gene.has(t[0]): gene[t[0]] = []
+						gene[t[0]].append(t[1])
+static func _voie_de(cle) -> int: return int(cle) if cle is int or cle is float else int(String(cle).get_slice(":", 0))
 func _peut(w: Dictionary, id: int, fin: int) -> bool:
+	if gene_v != change: _ranger_gene()
+	if gene.size():
+		for i in range(int(w.isec), fin + 1):
+			if w.sec[i][1] == 2: continue
+			var ge: Array = gene.get(_voie_de(w.sec[i][0]), [])
+			if ge.size(): for c in sens: if sens[c][1] > 0 and _voie_de(c) in ge: return false
 	for i in range(int(w.isec), fin + 1):
 		var q: Array = w.sec[i]
 		if q[1] == 2:
