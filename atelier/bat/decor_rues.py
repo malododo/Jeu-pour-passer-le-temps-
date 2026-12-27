@@ -69,10 +69,18 @@ F+=[('haie%d'%k,(lambda k:lambda m:mo.haie(m,k*1.1,0,0,0))(0) if k==0 else (lamb
 for n,f,k,s,r in(('jardin',jardiniere,3,None,.6),('pot',pot,2,None,.4),('velo',velo,3,None,.7),('lettres',lettres,1,None,.35),('borne',borne,1,None,.2),('wallace',wallace,1,.4,.7),('corbeille',corbeille,1,None,.35),('tonneaux',tonneaux,1,None,.8),('caisses',caisses,2,None,.8),('potager',potager,2,None,2.3),('linge',linge,2,None,1.9),('puits',puits,1,.7,1.1),('bois',bois,1,.6,.9),('charrette',charrette,1,None,1.6),('niche',niche,1,None,.8),('buisson',lambda m,k:(mo.boule(m,0,-.05,0,.85,1.05,(.40,.58,.32,0),11),mo.boule(m,.5,-.05,.3,.6,.8,(.45,.63,.35,0),10)),1,None,.6),('auto',auto_,8,None,1.7)):
     F+=[(n+(str(q) if k>1 else ''),(lambda f,q:lambda m:f(m,q))(f,q),s,r) for q in range(k)]
 def _kio(m):import lieux_nice as ln;ln.coller(m,ln.kiosque()[0],0,0,0,0)
+def _porche(m):
+    g=M();L=arc(-1.45,1.45,0,3.7,1.45,13);poly(g,L,.10,(.36,.22,.15,0));cadre(g,L,.34,-.05,.28,PI2);k=(.27,.16,.11,0)
+    for s in(-1,1):
+        for y0,y1 in((.25,1.25),(1.4,2.3)):g.boite(*sorted((s*.16,s*1.22)),y0,y1,.09,.17,k,.05)
+        g.boite(*sorted((s*1.42,s*1.72)),-.2,.55,-.05,.34,PI2,.06)
+    g.boite(-.03,.03,0,3.6,.1,.16,k,0);g.boite(-1.45,1.45,2.42,2.56,.1,.18,k,.03);galet(g,-.22,.22,3.6,4.12,0,.34,PI2,.08,2);P,N,C,I=g.fin();m.add(P,N,C,I)
+def _portail(m):
+    for s in(-1,1):mo.pilier(m,s*1.5,0,0);[m.barre((s*x,.12,0),(s*x,1.35+.25*(1.3-x),0),.03,FE,5) for x in(.15,.4,.65,.9,1.15)];m.barre((s*.1,.3,0),(s*1.3,.3,0),.035,FE,5);m.barre((s*.1,1.2,0),(s*1.3,1.2,0),.035,FE,5)
 def _sta(m):import lieux_nice as ln;ln.dalle(m,1.5,1.5,.2);galet(m,-.8,.8,0,2.3,-.8,.8,PI2,.3);ln.heros(m,0,2.3,0,2.5,(.31,.50,.44,0),True)
 def _fon(m):
     import civils as cv;g=cv.C['fontaine']('idf',2);P,N,C,I=g if isinstance(g,tuple) else g.fin();m.add(P,N,C,I)
-F+=[('grille',lambda m:mo.grille(m,0,0,0,0),None,.5),('pilier',lambda m:mo.pilier(m,0,0,0),.3,.5),('bassin',lambda m:mo.bassin(m,0,0,0,2.6),1.8,2.9),('kiosque',_kio,2.2,4.4),('statue',_sta,.8,1.6),('fontaine',_fon,1.4,2.6),('manege',lambda m:mo.manege(m,0,0,0,4.0),2.6,4.6),('toboggan',lambda m:mo.toboggan(m,0,0,0,0),None,1.8),('balancoire',lambda m:mo.balancoire(m,0,0,0,0),None,1.8),('buis',lambda m:(mo.boule(m,0,-.05,0,.55,1.15,(.30,.48,.26,0),12),None)[1],None,.55)]
+F+=[('grille',lambda m:mo.grille(m,0,0,0,0),None,.5),('pilier',lambda m:mo.pilier(m,0,0,0),.3,.5),('bassin',lambda m:mo.bassin(m,0,0,0,2.6),1.8,2.9),('kiosque',_kio,2.2,4.4),('statue',_sta,.8,1.6),('fontaine',_fon,1.4,2.6),('manege',lambda m:mo.manege(m,0,0,0,4.0),2.6,4.6),('toboggan',lambda m:mo.toboggan(m,0,0,0,0),None,1.8),('balancoire',lambda m:mo.balancoire(m,0,0,0,0),None,1.8),('porche',_porche,None,1.5),('portail',_portail,None,1.6),('buis',lambda m:(mo.boule(m,0,-.05,0,.55,1.15,(.30,.48,.26,0),12),None)[1],None,.55)]
 ID={q[0]:i for i,q in enumerate(F)}
 def forme(i):
     FIN[0]=True;m=M();F[i][1](m);P,N,C,I=m.fin();C=C.copy();C[:,3]=0;o=[range_(P,N,C,I)]
@@ -98,7 +106,10 @@ def prep():
     ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);b=np.array([[*pt[int(q[0]):int(q[0]+q[1]),:2].min(0),*pt[int(q[0]):int(q[0]+q[1]),:2].max(0)] if q[1]>1 else [1e9]*4 for q in ro]);z=np.fromfile(O+'/refaits.bin','<f4')[1:].reshape(-1,2)
     n_=np.load(S+'/nice_sol.npz');G['nice']=n_['vert']|~n_['urb'];G['nob']=np.fromfile(S+'/nice_objets.bin','<f4').reshape(-1,2)
     jd={}
-    for j in json.load(open(S+'/jardins.json')):jd.setdefault(j['v'],[]).append(j)
+    G['po']={}
+    for j in json.load(open(S+'/jardins.json')):
+        if j['g']=='porches':G['po'][j['v']]=j['p'];continue
+        jd.setdefault(j['v'],[]).append(j)
     G['jd']=jd
     G.update(V=s['villes'],ind=s['industries'],E=E,p=p,ro=ro,pt=pt,b=b,ZN=z,h=(np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561)*.02).astype('f4'),U=np.fromfile(S+'/urbain.bin','u1').reshape(12288,16384,2),sq=np.fromfile(S+'/parcs.bin','<f4').reshape(-1,3))
 SUD=('pro','azu','mon')
@@ -192,6 +203,7 @@ def ville(i):
     J=lambda*q:q[g.integers(len(q))]
     grand={'azu':('palmier0','palmier1','ville0'),'mon':('palmier0','palmier1'),'pro':('ville0','ville1','ville0','palmier0')}.get(reg,('ville0','ville1'));libre={'azu':('pin','cypres','rond0','palmier0','petit','rond2'),'mon':('pin','palmier0'),'pro':('cypres','pin','rond1','rond2','petit','cypres'),'alp':('sapin','sapin','rond0','fruit0','sapin'),'nor':('fruit0','fruit1','rond0','rond1'),'cen':('rond0','rond1','peuplier','fruit0'),'rho':('rond0','rond2','peuplier','fruit1','cypres')}.get(reg,('rond0','rond1','rond2','fruit0','peuplier'))
     gv=R>=290
+    for q in G['po'].get(i,[]):A.append((ID['porche'],*q,1.))
     for j in G['jd'].get(i,[]):jardin(j,A,reg,g,grand,libre)
     for r,s,ville_ in ([] if nic else L):
         d=np.diff(s,axis=0);l=np.hypot(*d.T);cu=np.r_[0,np.cumsum(l)];T=cu[-1]
@@ -212,11 +224,11 @@ def ville(i):
                 if large and ville_:met(J(*grand),*(c+n*(r[3]-.75)),g.random()*6.28,.9+.2*g.random(),.55,.45,.8);u+=11.5+g.random();continue
                 if ville_ and esp>1.7 and g.random()<.55 and dd<.95:met(J('petit',*grand) if esp>2.6 else 'petit',*(c+n*(r[3]+.15)),g.random()*6.28,.85+.25*g.random(),.9,.5,.8);u+=7+3*g.random();continue
                 if esp>3.0 and dd>.45 and not gv or esp>3.0 and dd>.7:       # une haie, un muret de verdure devant le jardin
-                    hx=J('haie0','haie1');ln=g.integers(3,9);u1=u
-                    for _ in range(ln):
+                    hx=J('haie0','haie1');ln=g.integers(9,22);u1=u;po=int(g.integers(2,6))
+                    for h_ in range(ln):
                         if u1>T-3:break
-                        c,t=at(u1);n=np.array([-t[1],t[0]])*sg;met(hx,*(c+n*(r[3]+.45)),float(np.arctan2(-t[1],t[0])),1.,.4,.4,.55);u1+=2.3
-                    u=u1+3+5*g.random();continue
+                        c,t=at(u1);n=np.array([-t[1],t[0]])*sg;met('portail' if h_%7==po else hx,*(c+n*(r[3]+.45)),float(np.arctan2(-t[1],t[0])),1.,.4,.4,.55);u1+=2.3 if h_%7 not in(po-1,po) else 2.75
+                    u=u1+.6;continue
                 if ville_ and g.random()<(.62 if dd<.6 else .3):
                     k=g.random();o='jardin%d'%g.integers(3) if k<.30 else 'pot%d'%g.integers(2) if k<.48 else 'velo%d'%g.integers(3) if k<.60 else 'borne' if k<.66 else 'caisses%d'%g.integers(2) if k<.74 else 'banc' if k<.82 else 'corbeille' if k<.88 else 'lettres' if k<.92 else 'tonneaux'
                     met(o,*(c+n*(r[3]-.42)),a+(pi if o=='banc' else pi/2 if o[:4]=='velo' else 0),1.,.18,.5,.4)

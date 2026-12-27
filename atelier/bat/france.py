@@ -19,7 +19,7 @@ def parc_(a):r,ra,g=a;return a,[range_(*pq.parc(r,ra,g,n)) for n in(0,1)]
 if __name__=='__main__':
     with Pool(int(os.environ.get('COEURS',os.cpu_count()))) as P:Q=P.map(comble,range(len(V)),chunksize=4)
     AJ=np.array([q for a,_,_,_,_ in Q for q in a],'f8').reshape(-1,7);PA=[(*q,{'mon':'azu'}.get(V[i][9],V[i][9])) for i,(_,b,_,_,_) in enumerate(Q) for q in b];print('batiments ajoutes',len(AJ),'dont cours',int(AJ[:,6].sum()),'squares',len(PA))
-    ot=np.unique([k for q in Q for k in q[3]]).astype(int);json.dump([dict(j,v=i) for i,q in enumerate(Q) for j in q[4]],open(S+'/jardins.json','w'));print('maisons isolees retirees du coeur des villes',len(ot),'jardins et cours',sum(len(q[4]) for q in Q));p=np.delete(p,ot,0)
+    ot=np.unique([k for q in Q for k in q[3]]).astype(int);json.dump([dict(j,v=i) for i,q in enumerate(Q) for j in q[4]],open(S+'/jardins.json','w'));tr=np.array([j['t'] for q in Q for j in q[4] if j['g']=='porches']);print('facades',int(tr[:,2].sum()),'m, trous',int(tr[:,0].sum()),'soit',int(tr[:,1].sum()),'m');print('maisons isolees retirees du coeur des villes',len(ot),'jardins et cours',sum(len(q[4]) for q in Q));p=np.delete(p,ot,0)
     z=np.zeros((len(AJ),20),'f4');z[:,1:4]=AJ[:,:3];z[:,4:6]=1;z[:,6:9]=AJ[:,3:6];z[:,17]=1;z[:,18]=.4;p=np.vstack([p,z])
     UR=np.zeros((12288,16384,2),'u1')
     for _,_,k,_,_ in Q:

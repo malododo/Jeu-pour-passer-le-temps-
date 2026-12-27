@@ -56,7 +56,7 @@ def coeur(i,rng):
         if len(PK)>=npa:break
         if f>0 or not(520<S<9000) or any(np.hypot(*(c-B[q][3]))<(170 if big else 90) for q in PK) or cv2.distanceTransform(cv2.copyMakeBorder(m,1,1,1,1,cv2.BORDER_CONSTANT,value=0),cv2.DIST_L2,5).max()/K<7.5:continue
         PK.append(k)
-    s.rue=rue;ote=[];fait=np.zeros((W,W),'u1');occ=rue|fix|eau
+    s.rue=rue;s.dur=(rue|fix|eau).astype('u1');ote=[];fait=np.zeros((W,W),'u1');occ=rue|fix|eau
     for k,(j,S,d,c,m,f,z) in enumerate(B):
         s.pate(m&(1-fix[z]),st[j,1],st[j,0],occ,H,k in PK);ote+=dans[j];fait[z]|=m
     return s,ote,fait
@@ -133,4 +133,4 @@ def ville(i):
     a0,b0=int(np.ceil(ox/2)),int(np.ceil(oz/2));n=int((W-5)//2);xx,zz=np.meshgrid(((np.arange(n)+a0)*2+1.).astype('f4'),((np.arange(n)+b0)*2+1.).astype('f4'));u1,v1=xx-ox-.5,zz-oz-.5;u2,v2=((xx-s_.ox)*K-.5).astype('f4'),((zz-s_.oz)*K-.5).astype('f4')
     s_.dalle=((fait>0)&(s_.vert==0)).astype('u1')      # au pied des facades : des paves, jamais d'herbe
     k[fa>0]=0;pa_=np.maximum(f(k*255,u1,v1),f(s_.dalle*255,u2,v2));pe=np.maximum(f((((D<.98)&(hh>.5)&(fa==0))*255).astype('u1') if R>=290 else np.zeros_like(k),u1,v1),f(s_.vert*255,u2,v2))
-    return AJ,PA,(a0,b0,pa_,pe),ote,s_.J
+    return AJ,PA,(a0,b0,pa_,pe),ote,s_.J+[dict(g='porches',p=s_.PO,t=[s_.nt,round(float(s_.lt)),round(float(s_.lf))])]
