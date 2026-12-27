@@ -1707,6 +1707,8 @@ func _joueurs() -> void:
 				if g.emprunt > 0.0 and g.argent > g.emprunt * 2.0: g.argent -= g.emprunt; g.emprunt = 0.0
 			await get_tree().process_frame
 		_couler(1)
+		jeu.partie._mois()
+		if jeu.partie.retenue: jeu.cadre.fermer(); jeu.partie.retenue = false
 		if m % 60 == 59 or m == 95:
 			var plus := 0.0; var moins := 0.0
 			for k in g.an_avant.plus: plus += g.an_avant.plus[k]
