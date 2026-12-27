@@ -496,6 +496,8 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 	var n := L.size()
 	if n < 12: return {"ok": false, "pourquoi": "Les deux gares sont trop proches"}
 	if _sur(A, B, L): return {"ok": false, "pourquoi": "La voie repasserait par-dessus la gare"}
+	# les passages a niveau disparaissent peu a peu : une voie neuve passe au-dessus des rues, toujours en grande vitesse
+	pn_cout = 300.0 if type == 2 else 1.5 if pa.an() < 1960 else 22.0 if pa.an() < 1980 else 60.0
 	var y := _profil(L, A.y, B.y)
 	if y.is_empty(): return {"ok": false, "pourquoi": "Pente trop forte"}
 	var o := PackedVector3Array()
@@ -603,6 +605,7 @@ func _regulier(L: PackedVector2Array, ecart := PAS) -> PackedVector2Array:
 
 ## hauteur des rails : programmation dynamique, 160 hauteurs possibles autour du sol
 ## profil en long ; en montagne, un second essai perce la colline au lieu de suivre sa pente
+var pn_cout := 1.5
 func _profil(L: PackedVector2Array, ya: float, yb: float) -> PackedFloat32Array:
 	var o := _profil_sur(L, ya, yb, false)
 	return o if o.size() else _profil_sur(L, ya, yb, true)
@@ -667,7 +670,7 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			if eau: co = 6.0 if (base[i] + k) * Q > 4.4 else 60.0
 			elif e < -9.0: co = 11.0
 			elif e < 0.1: co = 34.0
-			elif rue[i]: co = 1.5 if e < 0.8 else 40.0 if e < 6.4 else 4.0 + (e - 5.0) * 0.3
+			elif rue[i]: co = pn_cout if e < 0.8 else maxf(40.0, pn_cout) if e < 6.4 else 4.0 + (e - 5.0) * 0.3
 			elif e < 5.0: co = e * 0.7
 			else: co = 4.0 + (e - 5.0) * 0.3
 			# une autre voie : on passe bien au-dessus ou bien en dessous, et a plat seulement s'il n'y a pas d'autre moyen
