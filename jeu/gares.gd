@@ -719,6 +719,8 @@ func _passerelle(g: Dictionary, t: Trait, f: Trait, u: float, an: int, F: Array)
 		for s: float in [-1.0, 1.0]:
 			t.tube(Vector3(u + 1.3, y - 0.2, c + s), Vector3(u + 1.6 + pas * n, h + 0.05, c + s), 0.10, fe, 6); t.tube(Vector3(u + 1.3, y + 1.1, c + s), Vector3(u + 1.6 + pas * n, h + 1.15, c + s), 0.06, fe, 6)
 			for j in range(0, n + 1, 3): var w := float(j) / n; f.tube(Vector3(u + 1.4 + pas * j, lerpf(y, h, w), c + s), Vector3(u + 1.4 + pas * j, lerpf(y + 1.1, h + 1.15, w), c + s), 0.045, fe, 5)
+## les halles posees : demi-longueur, bord de devant, bord du fond, hauteur (la pluie n'y tombe pas)
+var halles := {}
 func _couvert(g: Dictionary, t: Trait, f: Trait) -> void:
 	var an := an_de(g); var F := _fil(an); var id := modele(g); var lq: float = rail.lo(g); var niv := int(g.get("niv", 0)); var h := haut_quai(g)
 	var B := _larg(g); var bu: float = g.get("bu", 0.0); var w := large(id)
@@ -729,7 +731,10 @@ func _couvert(g: Dictionary, t: Trait, f: Trait) -> void:
 		lh = minf(lq * 0.82, maxf(70.0, float(hal.L) if hal is Dictionary else 60.0) * lq / 120.0 * 0.85)
 		var fc := F.duplicate()
 		if hal is Dictionary: fc[1] = String(hal.c).trim_prefix("#")
-		_verriere(g, t, f, an, fc, lh, (float(hal.h) * 0.62 if hal is Dictionary else 5.2) + int(g.n) * 0.25)
+		var hh: float = (float(hal.h) * 0.62 if hal is Dictionary else 5.2) + int(g.n) * 0.25
+		_verriere(g, t, f, an, fc, lh, hh)
+		if g.has("id"): halles[int(g.id)] = Vector4(lh * 0.5, -rail.demi(g) - 7.4, bz(g) + 0.2, 4.4 + h + hh)
+	elif g.has("id"): halles.erase(int(g.id))
 	# des marquises sur chaque quai, plus longues dans une gare agrandie
 	var part: float = [0.34, 0.55, 0.7][clampi(niv, 0, 2)]
 	for i in B.size():

@@ -735,6 +735,10 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	auto_an = int(q.get("y", 1998))
 	auto.roues_vues(Roues.monter(co, RW, auto_an, monde.mat_modele))
 	Roues.ouvrir(co, ida, RW, auto_an, monde.mat_modele)
+	monde.mollir()
+	if ab.size.x > 6.0:
+		var li_: Array = _place_libre(p, dir, ab)
+		p = li_[0]; dir = li_[1]
 	auto.position = Vector3(p.x, p.y + 0.5, p.z)
 	auto.rotation.y = atan2(dir.x, dir.z)
 	auto.body_entered.connect(func(_b): auto.chocs += 1)
@@ -754,6 +758,27 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	voiler()
 	mode = "auto"
 	barre.visible = false
+
+## un bus est long : dans une rue etroite, on le pose un peu plus loin s'il touche une facade
+func _place_libre(p: Vector3, dir: Vector3, ab: AABB) -> Array:
+	var r: Dictionary = li.re.accrocher(p.x, p.z, 12.0)
+	if r.is_empty(): return [p, dir]
+	var q := PhysicsShapeQueryParameters3D.new()
+	var b := BoxShape3D.new(); b.size = Vector3(ab.size.z + 0.1, ab.size.y * 0.5, ab.size.x + 0.4); q.shape = b
+	var es := get_world_3d().direct_space_state
+	var bon := [p, dir]; var moins := 99
+	for s: float in [0.0, 3.0, -3.0, 6.0, -6.0, 10.0, -10.0, 15.0, -15.0, 21.0, -21.0, 28.0, -28.0, 36.0, -36.0]:
+		var x: float = r.s + s
+		if x < 0.0 or x > li.re.longueur(r.e): continue
+		var z: Dictionary = li.re.place(r.e, x)
+		var d: Vector3 = z.dir if z.dir.dot(dir) >= 0.0 else -z.dir
+		for c: float in [1.5, 0.6]:
+			var o: Vector3 = z.p + Vector3(-d.z, 0, d.x) * c
+			q.transform = Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), o + Vector3(0, ab.size.y * 0.72, 0))
+			var n := es.intersect_shape(q, 8).size()
+			if n == 0: return [o, d]
+			if n < moins: moins = n; bon = [o, d]
+	return bon
 
 ## un trajet a suivre jusqu'a l'endroit choisi, sur la petite carte et sur la route
 var dernier := Vector3(-1, 0, 0)
@@ -791,7 +816,7 @@ func carte() -> void:
 func _physics_process(_d: float) -> void:
 	if mode == "auto" and auto:
 		monde.collisions(auto.global_position, 0.0)
-		monde.durcir(auto.global_position)
+		monde.durcir(auto.global_position, [auto.global_transform, auto.demi.x, auto.demi.y])
 		# le sol n'est pas encore charge devant : l'auto attend une fraction de seconde au lieu de tomber
 		var tient: bool = monde.porte(auto.global_position) and monde.porte(auto.global_position + auto.linear_velocity * 0.25)
 		if auto.freeze == tient:
