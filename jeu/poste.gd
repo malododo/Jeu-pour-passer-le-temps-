@@ -74,6 +74,8 @@ func monter(x: Dictionary) -> void:
 		jeu.cadre.fermer()
 		jeu.bus.monter(x)
 		return
+	# on descend d'abord de l'auto ou du bus : rien ne reste dans la rue
+	if jeu.auto: jeu.carte()
 	if cab and is_instance_valid(cab): cab.queue_free()
 	cab = null
 	if g:
