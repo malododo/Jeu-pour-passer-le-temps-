@@ -14,6 +14,9 @@ func _ready() -> void:
 	cadre.ferme.connect(func():
 		actuel = ""
 		sup = -1
+		if retour_auto:        # la ville est choisie : on revient au choix de la rue
+			retour_auto = false
+			depart_auto.call_deferred()
 		if jeu.outils.outil != "": jeu.outils.lacher()
 		jeu.partie.retenue = false
 		jeu.partie.change.emit())
@@ -1159,9 +1162,9 @@ func garage() -> void:
 ## ou partir : la rue que l'on touche, le centre, ou le dernier endroit
 func depart_auto() -> void:
 	cadre.fermer()
-	if jeu.dist > 1400.0:
-		var v: Array = jeu.ville()
-		jeu.aller(v)
+	if jeu.dist > 1400.0 and jeu.vol.is_empty(): jeu.aller(jeu.ville())
+	while jeu.vol.size(): await get_tree().process_frame
+	if jeu.mode != "carte": return
 	var L := [P.texte("Touche une rue sur la carte : ton auto s’y pose.", 13, 1, P.T, true), P.bouton("Centre de " + jeu.ville()[0], func(): cadre.fermer(); jeu.conduire(), 2)]
 	if jeu.dernier.x >= 0.0: L.append(P.bouton("Mon dernier endroit", func(): jeu.conduire_a(jeu.dernier), 2))
 	L.append(P.bouton("Une autre ville", func(): ouvrir("carte"); retour_auto = true, 2))
