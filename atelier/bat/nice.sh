@@ -1,6 +1,6 @@
 #!/bin/bash
 # nice.sh source tout sortie : dessine le plan de Nice, fabrique ses immeubles et refait tout ce qui en depend (rues, relief, couts des voies)
-set -e
+set -e; export PYTHONDONTWRITEBYTECODE=1
 A=$(cd $(dirname $0)/..; pwd); S=$1; T=$2; O=$3; mkdir -p $O/src /tmp/lot; cp $S/*.bin $O/src/
 G="gcc -O3 -march=${MARCH:-x86-64-v3} -ffast-math -fopenmp -w"
 $G -o /tmp/hauteurs $A/hauteurs.c -lz -lm; $G -o /tmp/reseau $A/reseau.c -lz -lm; $G -o /tmp/terrain $A/terrain.c -lz -lm
