@@ -166,11 +166,11 @@ func carnet() -> void:
 		if q.f != famille: continue
 		var vu: bool = C.has(q.id)
 		var n: String = q.n
-		if " «" in n: n = n.split(" «")[0]
 		T.append(P.tuile(P.vignette(q.k), n if vu or q.y <= pa.an() else "Inconnu", str(q.y), func(): fiche = q.id; carnet(), not vu, 54))
 	var on := []
 	for f in FAMS: on.append([f, "%s %d/%d" % [f, A.filter(func(q): return q.f == f and C.has(q.id)).size(), A.filter(func(q): return q.f == f).size()]])
-	cadre().montrer("carnet" + famille, "Carnet du cheminot", "%d découvertes sur %d" % [A.filter(func(q): return C.has(q.id)).size(), A.size()], [P.grille(4, T, 9)], {"grand": [660.0, 346.0], "onglets": on, "onglet": famille, "choisir": func(k): famille = k; carnet()})
+	var nc: int = A.filter(func(q): return C.has(q.id)).size()
+	cadre().montrer("carnet" + famille, "Carnet du cheminot", "%d découverte%s sur %d" % [nc, "s" if nc > 1 else "", A.size()], [P.grille(4, T, 9)], {"grand": [660.0, 346.0], "onglets": on, "onglet": famille, "choisir": func(k): famille = k; carnet()})
 
 func _fiche(q: Dictionary) -> void:
 	var C := _connus()
@@ -222,6 +222,7 @@ func postale() -> void:
 	var ph := P.photo(ImageTexture.create_from_image(im), 1080, 600, 26.0 if y < 1955 else 14.0)
 	ph.position = Vector2(60, 56)
 	ph.size = Vector2(1080, 600)
+	ph.material.set_shader_parameter("taille", Vector2(1080, 600))
 	sv.add_child(ph)
 	for q in [["Souvenir " + P.de(t.nom), 58, 3 if y < 1980 else 2, Color("4a3418") if y < 1955 else Color("c8372d"), 662], ["%s, %d" % [pa.g.nom, y], 26, 0, Color("6b5a3c"), 740]]:
 		var l := P.texte(q[0], q[1], q[2], q[3])

@@ -22,7 +22,7 @@ func ici(x: float, z: float, k: String) -> Dictionary:
 	var t: int = li.ville_en(x, z, 500.0)
 	if t < 0: return {"non": "Un dépôt se construit dans une ville"}
 	var vu := {}
-	for r: float in [0.0, 25.0, 50.0, 80.0, 110.0, 150.0, 190.0, 240.0, 300.0]:
+	for r: float in [0.0, 25.0, 50.0, 80.0, 110.0, 150.0, 190.0, 240.0, 300.0, 370.0, 450.0]:
 		for i in (1 if r == 0.0 else 8 + int(r / 40.0) * 2):
 			var a := i * TAU / (8.0 + int(r / 40.0) * 2.0)
 			var o := Vector2(x + cos(a) * r, z + sin(a) * r)

@@ -8,6 +8,14 @@ for m in json.load(open(O+'/sim.json'))['marques']:
     r=G.get(m[0].split('~')[0].split('_')[0] if m[0].startswith('aero') else m[0].split('~')[0])
     if r:
         i0,i1,j0,j1=[int(q) for q in((m[1]-r)/8,(m[1]+r)/8+2,(m[2]-r)/8,(m[2]+r)/8+2)];Z,X=np.mgrid[max(0,j0):j1,max(0,i0):i1]*8;f[max(0,j0):j1,max(0,i0):i1][np.hypot(X-m[1],Z-m[2])<r]|=1
+# emprise au sol de chaque monument, tourne comme dans le jeu
+_j=json.load(open(O+'/modeles.json'));_n=0
+for q in np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17):
+    t=_j['tab'][int(q[0])][5:];x,z=q[13],q[15]
+    c=[[x+q[1]*u+q[9]*w,z+q[3]*u+q[11]*w] for u,w in((t[0],t[2]),(t[3],t[2]),(t[3],t[5]),(t[0],t[5]))]
+    if max(t[3]-t[0],t[5]-t[2])<6 or max(t[3]-t[0],t[5]-t[2])>400:continue
+    k=np.zeros_like(f,'u1') if _n==0 else k;_n+=1;cv2.fillPoly(k,[np.round(np.array(c)/8*16).astype('i4')],1,shift=4);cv2.polylines(k,[np.round(np.array(c)/8*16).astype('i4')],True,1,shift=4)
+f|=k.astype('u2');print('monuments',_n,'cases',int(k.sum()))
 v=h<<2|f;Image.fromarray(np.stack([(v>>8).astype('u1'),(v&255).astype('u1')],-1),'LA').save('/tmp/t.png');open(O+'/terrain.bin','wb').write(open('/tmp/t.png','rb').read())
 H=h.astype('f4')/8-16;c=3;n,m=1024,1365;H3=H[:n*c,:m*c].reshape(n,c,m,c);mo=H3.mean((1,3));gz,gx=np.gradient(cv2.GaussianBlur(mo,(0,0),1.2),24);pe=np.hypot(gx,gz)
 bat=(f&1)[:n*c,:m*c].reshape(n,c,m,c).mean((1,3));rue=((f>>1)&1)[:n*c,:m*c].reshape(n,c,m,c).mean((1,3));eau=(H3<.4).mean((1,3))

@@ -254,6 +254,7 @@ static func tuile(tex: Texture2D, t: String, d: String, f: Callable, gris := fal
 	i.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var a := texte(t, 12, 1)
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	a.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var L := [i, a]
 	if d:
 		var e := texte(d, 11.5, 0, S, true)

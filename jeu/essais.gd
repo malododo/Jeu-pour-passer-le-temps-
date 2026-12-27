@@ -59,9 +59,6 @@ func _peser(lieu: String) -> void:
 		o.append("%s %d" % [k, t0 - t])
 		t0 = t
 	print("POIDS ", lieu, " : ", ", ".join(o), ", reste ", t0)
-	# tout revient comme avant la pesee
-	for k in G: for r in G[k]: RenderingServer.instance_set_visible(r, true)
-	jeu.soleil.shadow_enabled = true
 	jeu.set_process(true)
 
 ## un essai en morceaux : chaque machine n'en fait qu'une partie
@@ -581,8 +578,6 @@ func _ready() -> void:
 	for i in 40: await get_tree().physics_frame
 	await attendre()
 	await photo("08-auto")
-	await _peser("Nice")
-	await attendre()
 	# meme taille que l'ecran du Xiaomi 15 : on mesure vraiment ce que le joueur verra
 	DisplayServer.window_set_size(Vector2i(2576, 1158))
 	for t in 3:
@@ -597,6 +592,9 @@ func _ready() -> void:
 	jeu.vue_int = true
 	for i in 3: await get_tree().process_frame
 	await photo("09-interieur")
+	jeu.vue_int = false
+	await attendre()
+	await _peser("Nice")
 	jeu.vue_int = false
 	print("FIN DES ESSAIS")
 	get_tree().quit()
