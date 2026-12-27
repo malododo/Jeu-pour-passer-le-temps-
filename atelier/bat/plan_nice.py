@@ -123,6 +123,13 @@ NU=occ.copy()
 # lieux : nom, x, z, angle, echelle, puis l'emprise du modele (x0, z0, x1, z1)
 LIEUX=[('cath_nice',24134,18884,np.pi/2,.92,-33,-14,29,14),('mairie',23830,18806,0,1,-19.5,-13.5,19.5,13.5),('halle',23997,18311,0,1,-19.5,-11.8,19.5,11.8),('fontaine',23968,18843,0,1,-4,-4,4,4),('abbaye',23939,18546,np.pi/2,1,-21,-12,21,25.3),('ecole',23889,18561,0,1,-16.5,-10.2,16.5,10.2),('poste',23889,18625,0,1,-10,-6.7,10,6.7),('theatre',24041,18944,0,1,-12.2,-10.8,12.2,10.8),('cimetiere',24208,18868,0,1,-14.4,-14.3,14.4,14.5),('bellanda',24196,18924,.2,.8,-15,-15,15,23),('jardins',24128,18425,.5,1,-13,-11,13,11),('commercial',23505,18789,-np.pi/2,.82,-33,-26,33,26),('negresco',23773,18970,.2,.8,-32.6,-14,32,22),
  ('gare_sud',23925,18305,0,1,-15,-8,15,8),('russe',23706,18361,0,1,-12,-13,12,13),('massena',23817,18971,.14,1,-13,-9,13,9),('westend',23844,18968,.13,1,-14,-9,14,9),('mediterranee',23892,18961,.11,1,-25,-11,25,11),('jetee',23958,19046,0,1,-24,-22,24,22),('prefecture',24086.5,18900,0,1,-21,-8,21,8),('gesu',24153,18783,-.12,1,-6.5,-9,6.5,9),('justice',24098.5,18855,0,1,-14,-9,14,9),('port_eglise',24362,18665,0,1,-10,-15,10,15),('morts',24238,18950,-.25,1,-15,-5,15,5),('garibaldi',24212,18608,-.9,1,-3,-3,3,3),('lycee',24066,18607,np.pi/2,1,-22,-13,22,13),('mamac',24172,18421,0,1,-22,-20,22,20),('anglais',24508,18936,.2,1,-11,-7,11,7),('cascade',24212,18822,0,1,-7,-6,7,6),('kiosque',23958,18926,0,1,-4.5,-4.5,4.5,4.5),('misericorde',24119,18951,0,1,-6,-8,6,8),('augustin',24176,18660,0,1,-6,-9,6,9)]
+LIEUX+=[('hopital',24127,18545,0,1,-21,-13,21,13),('jeanne',23770,18359,0,1,-13,-15,13,15),('cinema',23950,18727,np.pi/2,1,-11,-13,11,13),('magasin',24014,18660,-np.pi/2,1,-20,-13,20,13),('pompiers',23576,18608,0,1,-14,-9,14,9),('gazometre',24322,18468-40,0,1,-12,-12,12,12),('tram',24474,18625,1.2,1,-15,-10,15,10),('entrepot',24462,18812,np.pi/2,1,-20,-7,20,7),('ecole2',24416,18583,0,1,-16,-8,16,8),('synagogue',23830,18424,0,1,-7,-9,7,9)]
+# les parcs et squares : les seuls endroits verts de la ville, avec les villas et la colline
+M_=8.5
+PARCS=[('Square Mozart',[(23800,18577),(23860,18577),(23860,18638),(23800,18638)]),('Jardin Alsace-Lorraine',[(23676,18705),(23742,18705),(23742,18765),(23676,18765)]),('Place Wilson',[(24036,18638),(24096,18638),(24092,18672),(24078,18690),(24036,18690)]),('Place Arson',[(24330,18612),(24388,18612),(24388,18652),(24330,18652)]),('Jardin de Magnan',[(23610,18577),(23676,18577),(23676,18638),(23610,18638)]),('Square Boyer',[(23960,18262),(24036,18262),(24036,18290),(23958,18290)])]
+def rentre(P,e):
+    P=np.array(P,'f8');c=P.mean(0);return [tuple(c+(p-c)*max(0,1-e*1.414/np.hypot(*(p-c)))) for p in P]
+PARCS=[(n_,rentre(P_,M_/E if n_!='Square Boyer' else 7)) for n_,P_ in PARCS]
 JARDIN=[(23925,18890),(23990,18884),(24000,18905),(23988,18962),(23926,18968)]       # jardin Albert-Ier
 COURS=[(24066,18911),(24066,18932),(24150,18935),(24150,18914)]
 cv2.fillPoly(occ,[px(COURS)],1,8,4)
@@ -130,6 +137,7 @@ for q in LIEUX:
     c_,s_=np.cos(q[3]),np.sin(q[3]);mg=1.2;PO=[(q[1]+(c_*u*q[4]+s_*v*q[4])/E,q[2]+(-s_*u*q[4]+c_*v*q[4])/E) for u,v in((q[5]-mg,q[6]-mg),(q[7]+mg,q[6]-mg),(q[7]+mg,q[8]+mg),(q[5]-mg,q[8]+mg))];oc_=np.zeros_like(occ);cv2.fillPoly(oc_,[px(PO)],1,8,4);co_=(oc_&NU).sum()/K/K
     if co_>8:print('lieu sur une rue ou dans l eau :',q[0],round(float(co_)),'m2')
     cv2.fillPoly(occ,[px(PO)],1,8,4)
+for n_,P_ in PARCS:cv2.fillPoly(occ,[px(P_)],1,8,4)
 cv2.fillPoly(occ,[px(JARDIN)],1,8,4);json.dump(LIEUX,open(O+'/nice_lieux.json','w'))
 # rien entre la Promenade et la mer, ni sur la colline, ni entre les quais et le Paillon, ni devant le port
 for i_ in range(len(T)):
@@ -180,9 +188,9 @@ for i in ordre:
             H=dh[0]+(dh[1]-dh[0])*rng.random();cv2.fillPoly(occ,[px(rect(*m_,nc,w_+(5 if st=='villa' else 0),l_+(4 if st=='villa' else 0),.1))],1,8,4)
             BAT.append([st,qr,*m_,float(np.arctan2(-nc[0],-nc[1])),w_,l_,H,*PAL[st][rng.integers(len(PAL[st]))],int(rng.integers(1<<30)),nom]);qu[qr]=qu.get(qr,0)+1;u+=w_+(3+6*rng.random() if st=='villa' else 0 if rng.random()<.94 else 3.2)
 urb_=cv2.blur(((occ>0)&(LIBRE==0)).astype('f4'),(141,141));nc_=0
-for es in range(26000):
+for es in range(90000):
     x_,z_=X0+1240*rng.random(),Z0+1000*rng.random();i_,j_=int((x_-X0)*K),int((z_-Z0)*K)
-    if occ[j_,i_] or urb_[j_,i_]<.30 or z_>18960:continue
+    if occ[j_,i_] or urb_[j_,i_]<.17 or z_>18960:continue
     dv=min((abs(b[2]-x_)+abs(b[3]-z_),b[4]) for b in BAT if abs(b[2]-x_)<40 and abs(b[3]-z_)<40) if any(abs(b[2]-x_)<40 and abs(b[3]-z_)<40 for b in BAT) else None
     if dv is None:continue
     st_=['atelier','cour','cour'][rng.integers(3)];w_,l_=((8+5*rng.random())/E,(7+2.5*rng.random())/E) if st_=='atelier' else ((6+3*rng.random())/E,(6.5+2*rng.random())/E);a_=dv[1]+(np.pi if rng.random()<.5 else 0);n_=np.array([-np.sin(a_),-np.cos(a_)])
@@ -190,8 +198,32 @@ for es in range(26000):
     cv2.fillPoly(occ,[px(rect(x_,z_,n_,w_,l_))],1,8,4);nc_+=1;pal=PAL['vieux'] if x_>24000 else PAL['villa'];BAT.append([st_,'Cours',x_,z_,float(a_),w_,l_,(3.4+1.2*rng.random()) if st_=='atelier' else 3.1*rng.integers(1,4)+.4,*pal[rng.integers(len(pal))],int(rng.integers(1<<30)),''])
     if nc_>=620:break
 qu['Cours']=nc_
-print('immeubles',len(BAT),qu);json.dump(BAT,open(O+'/nice_bat.json','w'))
-im=np.full((H_,W_,3),(150,205,175),'u1');im[hh<0]=(170,140,60);im[(hh>0)&(hh<1.9)&(zz>18950)]=(170,215,240);im=(im*(1+.05*np.clip(np.gradient(hh,axis=1)*K*4-np.gradient(hh,axis=0)*K*4,-6,6))[...,None]).clip(0,255).astype('u1')
+print('immeubles',len(BAT),qu)
+# ce qu'on trouve au rez-de-chaussee : chaque quartier a ses commerces
+COM={'Vieux-Nice':['restaurant']*5+['socca','glacier','pâtes fraîches','boulangerie','savonnerie','poissonnerie','café','épicerie','fleuriste','artisan'],'Places':['café']*4+['restaurant']*3+['glacier','pâtisserie'],'Port':['restaurant']*4+['café','antiquaire','articles de marine'],'Centre':['grand magasin','mode','chaussures','librairie','pâtisserie','café','brasserie','banque','pharmacie','bijoutier','chapelier'],'Promenade':['hôtel','hôtel','café','restaurant','casino'],'Riquier':['boulangerie','café','garage','épicerie','coiffeur','quincaillerie','boucherie','antiquaire'],'Libération':['primeur','boucherie','fromager','boulangerie','café','droguerie'],'Magnan':['boulangerie','café','tabac','épicerie','coiffeur','garage','pharmacie'],'Carabacel':['hôtel','restaurant','librairie','café','pharmacie','couturier','boulangerie'],'Musiciens':['hôtel','boulangerie','restaurant','café','pharmacie','fleuriste','coiffeur','tailleur','photographe']}
+from collections import Counter
+nc=Counter()
+for b in BAT:
+    k_=COM.get(b[1]);c_=k_[rng.integers(len(k_))] if k_ and b[0] not in('villa','atelier','cour') and rng.random()<(.95 if b[1] in('Places','Port','Promenade') or b[12] in('Avenue Jean-Médecin','Rue de France') else .72) else '';b.append(c_);nc[c_]+=1
+print('commerces',sum(v for q_,v in nc.items() if q_),dict(nc))
+json.dump(BAT,open(O+'/nice_bat.json','w'))
+BATI=np.zeros_like(occ)
+for b in BAT:cv2.fillPoly(BATI,[px(rect(b[2],b[3],np.array([-np.sin(b[4]),-np.cos(b[4])]),b[5],b[6]))],1,8,4)
+RUE=np.zeros_like(occ)
+for n_,c_,Q_,po_ in RU2:cv2.polylines(RUE,[px(Q_)],0,1,int(round(c_[1]*2*K)),8,4)
+VERT=np.zeros_like(occ);PARC=np.zeros_like(occ)
+for n_,P_ in PARCS:cv2.fillPoly(PARC,[px(P_)],1,8,4)
+cv2.fillPoly(PARC,[px(JARDIN)],1,8,4);VIL=np.zeros_like(occ)
+for b in BAT:
+    if b[0]=='villa':cv2.fillPoly(VIL,[px(rect(b[2],b[3],np.array([-np.sin(b[4]),-np.cos(b[4])]),b[5]+9/E,b[6]+10/E))],1,8,4)
+VIL=cv2.morphologyEx(VIL,cv2.MORPH_CLOSE,cv2.getStructuringElement(2,(21,21)));COLL=np.zeros_like(occ)
+for c_ in(COL,BOR):cv2.ellipse(COLL,tuple(px(c_[:2])),(int(c_[2]*1.02*K*16),int(c_[3]*1.02*K*16)),0,0,360,1,-1,8,4)
+BERGE=dedans([(23978,18962),(24330,18305),(24362,18325),(24044,18962)],xx,zz)&(cv2.distanceTransform(1-cv2.polylines(np.zeros_like(occ),[px(PAI)],0,1,1,8,4),cv2.DIST_L2,5)/K<25)
+prz_=np.interp(xx,PR.P[PR.P[:,0]<24280,0],PR.P[PR.P[:,0]<24280,1]);LARGE=(zz>prz_)&(zz<prz_+20/E)&(xx>23560)&(xx<24284)
+URB=cv2.morphologyEx(((BATI>0)|(RUE>0)).astype('u1'),cv2.MORPH_CLOSE,cv2.getStructuringElement(2,(131,131)));URB=(cv2.GaussianBlur(URB.astype('f4'),(0,0),8)>.5)&(hh>1.2)|LARGE
+VERT=((PARC|VIL|COLL)>0)|BERGE;VERT&=(BATI==0)&(RUE==0)&(hh>.6)
+np.savez_compressed(O+'/nice_sol.npz',vert=VERT,urb=URB,parc=PARC>0,berge=BERGE)
+im=np.full((H_,W_,3),(150,205,175),'u1');im[hh<0]=(170,140,60);im[URB]=(176,205,224);im[VERT]=(110,178,128);im[(PARC>0)&VERT]=(96,186,118);im[(hh>0)&(hh<1.9)&(zz>18950)]=(170,215,240);im=(im*(1+.05*np.clip(np.gradient(hh,axis=1)*K*4-np.gradient(hh,axis=0)*K*4,-6,6))[...,None]).clip(0,255).astype('u1')
 for lv in range(6,100,4):
     c_,_=cv2.findContours((hh>lv).astype('u1'),1,2);cv2.drawContours(im,c_,-1,(110,160,130),1)
 for q in ro2:
@@ -203,16 +235,31 @@ for q in ro2:
 CO={'vieux':(70,120,225),'turin':(50,70,190),'belle':(190,225,245),'deco':(150,190,240),'moderne':(215,215,215),'villa':(90,150,235),'atelier':(120,120,150),'cour':(140,190,230)}
 for b in BAT:
     n=np.array([-np.sin(b[4]),-np.cos(b[4])]);P=px(rect(b[2],b[3],n,b[5],b[6]));cv2.fillPoly(im,[P],CO[b[0]],16,4);cv2.polylines(im,[P],1,(40,50,70),1,16,4)
+    if b[-1]:       # la devanture, sur la rue
+        g_=b[-1];cc=(60,60,215) if g_ in('restaurant','café','brasserie','socca','glacier') else (40,150,240) if g_ in('boulangerie','pâtisserie','épicerie','boucherie','poissonnerie','fromager','primeur','pâtes fraîches') else (190,80,150) if g_ in('hôtel','casino') else (200,120,30);f_=rect(b[2],b[3],n,b[5],b[6]);u_=np.array(f_[3])-np.array(f_[0]);u_=u_/max(1e-6,np.hypot(*u_));cv2.fillPoly(im,[px([f_[3],f_[2],tuple(np.array(f_[2])-u_*2.2),tuple(np.array(f_[3])-u_*2.2)])],cc,16,4)
+# allees et arbres des parcs, arbres des avenues, palmiers de la Promenade
+def rond_(x_,z_,r_,co_):cv2.circle(im,tuple(px((x_,z_))),int(r_*K*16),co_,-1,16,4);cv2.circle(im,tuple(px((x_,z_))),int(r_*K*16),(50,95,60),1,16,4)
+for n_,P_ in PARCS+[('',JARDIN)]:
+    c_=np.mean(P_,0)
+    for p_ in P_:cv2.line(im,tuple(px(p_)),tuple(px(c_)),(175,215,235),int(3.2*K),16,4)
+    cv2.circle(im,tuple(px(c_)),int(6*K*16),(175,215,235),-1,16,4);cv2.circle(im,tuple(px(c_)),int(2.6*K*16),(190,160,70),-1,16,4)
+arb=[];jj_,ii_=np.where(VERT&(cv2.distanceTransform(VERT.astype('u1'),cv2.DIST_L2,5)/K>1.9))
+for q_ in rng.permutation(len(jj_)):
+    x_,z_=X0+ii_[q_]/K,Z0+jj_[q_]/K
+    if len(arb)>1500:break
+    if (im[jj_[q_],ii_[q_]]==(175,215,235)).all():continue
+    if all((x_-a_)**2+(z_-b_)**2>30 for a_,b_ in arb[-400:]) and all((x_-a_)**2+(z_-b_)**2>30 for a_,b_ in arb[:-400]):arb.append((x_,z_));rond_(x_,z_,2.1+rng.random(),[(70,150,85),(85,165,95),(60,135,80)][len(arb)%3])
+for n_,c_,L_ in R:
+    if n_ in('Avenue Jean-Médecin','Boulevard Victor-Hugo','Avenue Thiers','Boulevard Gambetta','Quai Saint-Jean-Baptiste','Boulevard Jean-Jaurès','Boulevard de la République','Promenade des Anglais'):
+        g_=Ligne(doux(L_));pr_=n_[0]=='P'
+        for u_ in np.arange(6,g_.length-6,11):
+            p_=np.array(g_.interpolate(u_));t_=g_.sens(u_);m_=np.array([-t_[1],t_[0]])
+            for e_ in((10,15) if pr_ else (5.7,-5.7)):
+                q_=p_+m_*e_
+                if pr_ and (not 23690<p_[0]<24190 or abs(p_[0]-24000)<26):continue
+                rond_(*q_,1.7,(60,170,120) if pr_ else (80,160,92))
 for q in LIEUX:
     c_,s_=np.cos(q[3]),np.sin(q[3]);P=px([(q[1]+(c_*u*q[4]+s_*v*q[4])/E,q[2]+(-s_*u*q[4]+c_*v*q[4])/E) for u,v in((q[5],q[6]),(q[7],q[6]),(q[7],q[8]),(q[5],q[8]))]);cv2.fillPoly(im,[P],(60,175,235),16,4);cv2.polylines(im,[P],1,(20,60,120),3,16,4)
-cv2.imwrite('/tmp/nice_plan.png',im);json.dump(LIEUX,open('/tmp/nice_lieux_dessin.json','w'))
+cv2.imwrite('/tmp/nice_plan.png',im);json.dump([LIEUX,[(n_,*np.mean(P_,0)) for n_,P_ in PARCS]],open('/tmp/nice_lieux_dessin.json','w'))
 
-# ce qu'on trouve au rez-de-chaussee : chaque quartier a ses commerces
-COM={'Vieux-Nice':['restaurant']*5+['socca','glacier','pâtes fraîches','boulangerie','savonnerie','poissonnerie','café','épicerie','fleuriste','artisan'],'Places':['café']*4+['restaurant']*3+['glacier','pâtisserie'],'Port':['restaurant']*4+['café','antiquaire','articles de marine'],'Centre':['grand magasin','mode','chaussures','librairie','pâtisserie','café','brasserie','banque','pharmacie','bijoutier','chapelier'],'Promenade':['hôtel','hôtel','café','restaurant','casino'],'Riquier':['boulangerie','café','garage','épicerie','coiffeur','quincaillerie','boucherie','antiquaire'],'Libération':['primeur','boucherie','fromager','boulangerie','café','droguerie'],'Magnan':['boulangerie','café','tabac','épicerie','coiffeur','garage','pharmacie'],'Carabacel':['hôtel','restaurant','librairie','café','pharmacie','couturier','boulangerie'],'Musiciens':['hôtel','boulangerie','restaurant','café','pharmacie','fleuriste','coiffeur','tailleur','photographe']}
-from collections import Counter
-nc=Counter()
-for b in BAT:
-    k_=COM.get(b[1]);c_=k_[rng.integers(len(k_))] if k_ and b[0] not in('villa','atelier','cour') and rng.random()<(.95 if b[1] in('Places','Port','Promenade') or b[12] in('Avenue Jean-Médecin','Rue de France') else .72) else '';b.append(c_);nc[c_]+=1
-print('commerces',sum(v for q_,v in nc.items() if q_),dict(nc))
-json.dump(BAT,open(O+'/nice_bat.json','w'))
 np.savez_compressed(O+'/nice_grille.npz',occ=occ,libre=LIBRE,hh=hh.astype('f4'),PAI=np.array(PAI),VN=np.array(VN),JARDIN=np.array(JARDIN),COURS=np.array(COURS),ZR=np.array(ZR),PR=PR.P,COL=np.array(COL),BOR=np.array(BOR))
