@@ -2437,6 +2437,28 @@ func _solide_() -> void:
 		if essais_ == 1: await photo("bou-choc")
 	print("SOLIDES arretee ", arret, " fois sur ", essais_)
 	jeu.auto.gaz = 0.0
+	# la maison la plus en pente du quartier : on regarde dessous
+	var pire_ := 0.0; var ou_ := Vector3.ZERO; var dates := 0
+	for c in M.pres:
+		if Vector2(c.x * 64.0 + 32.0 - jeu.NICE.x, c.y * 64.0 + 32.0 - jeu.NICE.z).length() > 1500.0: continue
+		var z: Vector2i = M.pres[c]
+		for q in z.y:
+			var h := (z.x + q) * 20
+			var ne := int(M.pa[h + 19]) / 2
+			if ne > 0: dates += 1
+			if ne > 101 or M.pa[h + 6] < 4.0 or M.pa[h + 18] < -100.0: continue
+			var b := Basis(Vector3.UP, M.pa[h + 3])
+			for s in [Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:
+				var o: Vector3 = Vector3(M.pa[h + 1], M.pa[h + 18], M.pa[h + 2]) + b * (s * Vector3(M.pa[h + 6], 0, M.pa[h + 7]) * 0.5)
+				var e: float = o.y - jeu.hauteur(o.x, o.z)
+				if e > pire_ and e < 5.0: pire_ = e; ou_ = o + b * s * 9.0
+	print("MAISONS datees ", dates, " pire vide ", snappedf(pire_, 0.1), " m")
+	if ou_ != Vector3.ZERO:
+		await jeu.conduire_a(ou_)
+		for i in 160: await get_tree().process_frame
+		print("MAISONS soubassements ", M.detail_so.size())
+		jeu.auto.global_position = Vector3(ou_.x, jeu.hauteur(ou_.x, ou_.z) + 0.7, ou_.z)
+		await photo("bou-pente")
 	jeu.panneaux.plan_auto()
 	for q in [0.42, 0.10, 0.05]:
 		jeu.panneaux.plan_a.k = q
