@@ -3,11 +3,11 @@ extends RefCounted
 const P := preload("res://pieces.gd")
 const VERSION := "6"
 const L := [
-	["nice", "Nice refaite à neuf", "Vraie ville pavée, colline du château, port, Promenade et casino sur l’eau : plus de 2 000 immeubles différents."],
-	["boutiques", "Des rues vivantes", "36 sortes de boutiques avec leur vitrine et leur enseigne, et des terrasses devant les cafés."],
-	["lieux", "Toute la France redessinée", "Maisons à la mode de chaque région, mairies, écoles, églises, halles et moulins, tout en rondeurs."],
-	["parcs", "Des squares partout", "Bassins, manèges, jeux d’enfants et massifs de fleurs dans les villes."],
-	["marche", "Des villes mieux remplies", "42 000 bâtiments de plus comblent les rues et les cours."],
+	["lieux", "Toute la France redessinée", "Des milliers d’immeubles et de maisons à la mode de chaque région, tout en rondeurs. Les grandes villes ont un vrai centre."],
+	["nice", "Paris, Lyon, Marseille et Nice", "75 vrais lieux dessinés un par un : gares, palais, opéras, Fourvière, la Bastille, la Promenade."],
+	["boutiques", "Un décor de rue tout neuf", "Arbres, lampadaires, terrasses, étals, jardins, potagers et vélos. Le jeu prend aussi moins de place."],
+	["parcs", "Chaque chose à son époque", "Les grands immeubles n’arrivent qu’après 1954. Des squares avec bassins et jeux d’enfants partout."],
+	["marche", "De nouveaux réglages", "Trois qualités d’image, conduite en penchant le téléphone, jauge d’essence, billets réduit et d’été, nouvelles triées."],
 ]
 
 static func montrer(jeu: Node3D, force: bool) -> void:
