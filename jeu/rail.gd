@@ -2093,8 +2093,10 @@ func raser(L: Array, voie: int) -> void:
 		for m in L: r.append([snappedf(m.x, 0.01), snappedf(m.z, 0.01), snappedf(m.l, 0.01), snappedf(m.p, 0.01), snappedf(cos(m.a), 0.0001), snappedf(sin(m.a), 0.0001)])
 		if r.size(): v.rase = r
 	rases_maj()
+var maisons_cables := {}   # les maisons du couloir de chaque funiculaire
 func rases_maj() -> void:
 	var L := []
+	for c in maisons_cables: L.append_array(maisons_cables[c])
 	for v in pa.g.voies: L.append_array(v.get("rase", []))
 	for g in pa.g.gares: L.append_array(g.get("rase", []))
 	jeu.monde.raser(L)

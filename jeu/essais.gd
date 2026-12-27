@@ -1406,6 +1406,7 @@ func _ready() -> void:
 			jeu.partie.sauver()
 		match suite:
 			"retoursg8": await _gares8()
+			"retoursf8": await _funis8()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2715,6 +2716,28 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	jeu.set_process(true)
 
 ## V8 : une entree par voie, croisements, passages a niveau, trains qui ne se touchent pas
+## les funiculaires de la V8 : leur couloir, puis des photos a trois epoques
+func _funis8() -> void:
+	jeu.continuer(4)
+	var pa: Node = jeu.partie; var li: Node3D = jeu.li
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; pa.g.meteo = "clair"; jeu.temps.heure = 0.42
+	for an in [1912, 1960, 2001]:
+		pa.aller_an(an)
+		for c in li.cab.L:
+			if not c.has("vieux") or not li.cab.ouvert(c) or (an != 1912 and c.id != "montmartre"): continue
+			var t0 := Time.get_ticks_msec()
+			li.cab.tracer(c)
+			var dt := Time.get_ticks_msec() - t0
+			jeu.voir((c.x + c.x2) * 0.5, (c.z + c.z2) * 0.5, 120.0)
+			for i in 40: await get_tree().process_frame
+			var u: Vector2 = Vector2(c.x2 - c.x, c.z2 - c.z) / c.L; var D := Vector3(u.x, 0, u.y); var S := Vector3(-u.y, 0, u.x)
+			print("FUNI8 ", c.id, " ", an, " trace ", [c.x, c.z, c.x2, c.z2], " L ", snappedf(c.L, 0.1), " monte ", snappedf(c.h2 - c.h, 0.1), " rues ", c.rues.size(), " ponts ", c.ponts.size(), " maisons ", c.maisons.size(), " en ", dt, " ms")
+			var A := Vector3(c.x, c.h, c.z); var B := Vector3(c.x2, c.h2, c.z2); var M := (A + B) * 0.5
+			await _cadrer("f8-%s-%d-haut" % [c.id, an], M + S * c.L * 0.75 - D * c.L * 0.35 + Vector3(0, c.L * 0.6 + 12.0, 0), M, 90)
+			await _cadrer("f8-%s-%d-bas" % [c.id, an], A - D * 24.0 + S * 7.0 + Vector3(0, 7.0, 0), A + D * 14.0 + Vector3(0, 5.0, 0), 40)
+			await _cadrer("f8-%s-%d-voie" % [c.id, an], A.lerp(B, 0.35) + S * 14.0 + Vector3(0, 9.0, 0), A.lerp(B, 0.62) + Vector3(0, 1.0, 0), 40)
+
 ## les gares de la V8 : le catalogue, la pose dans une ville serree, les quais longs, sous la terre, les agrandissements
 func _gares8() -> void:
 	jeu.continuer(4)
