@@ -883,13 +883,34 @@ func _dessiner_gare(g: Dictionary) -> void:
 	bas = bas - g.y - 1.5
 	var herbe := _c("8fae5d"); var pave := _c("dccfae"); var gravier := _c("b29b7c")
 	var T := func(u: float, v: float, y: float) -> Vector3: return O + D * u + S * v + Vector3(0, y, 0)
-	m.quad(T.call(-x1, z0, -0.06), T.call(x1, z0, -0.06), T.call(x1, dm + 5.5, -0.06), T.call(-x1, dm + 5.5, -0.06), gravier)
-	m.quad(T.call(-x1, dm + 5.5, -0.1), T.call(x1, dm + 5.5, -0.1), T.call(x1, z1, -0.1), T.call(-x1, z1, -0.1), pave)
 	var e := -bas * 1.1
-	var R := [[-x1, z0, -x1 - e, z0 - e], [x1, z0, x1 + e, z0 - e], [x1, z1, x1 + e, z1 + e], [-x1, z1, -x1 - e, z1 + e]]
-	for i in 4:
-		var a: Array = R[i]; var b: Array = R[(i + 1) % 4]
-		m.quad(T.call(a[2], a[3], bas), T.call(b[2], b[3], bas), T.call(b[0], b[1], -0.06), T.call(a[0], a[1], -0.06), herbe)
+	# contour aux coins ronds : le talus suit le meme arrondi, plus large
+	var tour := func(r: float, el: float) -> PackedVector2Array:
+		var o := PackedVector2Array()
+		for q in 4:
+			var c: Vector2 = [Vector2(x1 - r, z1 - r), Vector2(-x1 + r, z1 - r), Vector2(-x1 + r, z0 + r), Vector2(x1 - r, z0 + r)][q]
+			for k in 9: o.append(c + Vector2.from_angle(PI / 2.0 * (q + k / 8.0)) * (r + el))
+		return o
+	var RI: PackedVector2Array = tour.call(8.0, 0.0); var RE: PackedVector2Array = tour.call(8.0, e)
+	var lim := dm + 5.5
+	for part in 2:
+		# gravier cote voies, pave cote ville : le contour est coupe le long du quai
+		var Q := PackedVector2Array()
+		for k in RI.size():
+			var a := RI[k]; var b := RI[(k + 1) % RI.size()]
+			var da := (a.y - lim) * (1.0 if part else -1.0); var db := (b.y - lim) * (1.0 if part else -1.0)
+			if da >= 0.0: Q.append(a)
+			if da * db < 0.0: Q.append(a.lerp(b, da / (da - db)))
+		var yy := -0.1 if part else -0.06
+		var ce := Vector2.ZERO
+		for q in Q: ce += q / Q.size()
+		for k in Q.size():
+			var a := Q[k]; var b := Q[(k + 1) % Q.size()]
+			m.quad(T.call(ce.x, ce.y, yy), T.call(a.x, a.y, yy), T.call(b.x, b.y, yy), T.call(ce.x, ce.y, yy), pave if part else gravier)
+	for k in RI.size():
+		var k2: int = (k + 1) % RI.size()
+		var h1 := -0.1 if RI[k].y > lim else -0.06; var h2 := -0.1 if RI[k2].y > lim else -0.06
+		m.quad(T.call(RE[k].x, RE[k].y, bas), T.call(RE[k2].x, RE[k2].y, bas), T.call(RI[k2].x, RI[k2].y, h2), T.call(RI[k].x, RI[k].y, h1), herbe)
 	for k in int(g.n):
 		var a := _sur_quai(g, k, -1); var b := _sur_quai(g, k, 1)
 		for q in 10:

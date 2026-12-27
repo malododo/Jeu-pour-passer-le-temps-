@@ -413,6 +413,11 @@ func _villes() -> void:
 	var c: Camera3D = jeu.cam
 	var pris := []
 	noms.clear()
+	var ronds := []
+	if jeu.partie.en_jeu and jeu.papier < 0.5 and jeu.dist < 5000.0:
+		for a in jeu.li.tous():
+			var w := Vector3(a.x, a.y, a.z)
+			if not c.is_position_behind(w): ronds.append(c.unproject_position(w))
 	var n := 0
 	var tmax := 0 if jeu.dist > 15000 else 1 if jeu.dist > 6500 else 2 if jeu.dist > 2500 else 3
 	for q in jeu.monde.infos.villes:
@@ -427,6 +432,14 @@ func _villes() -> void:
 		var h_: String = "%s hab." % P.nb(jeu.panneaux.hab.get(q[0], 0)) if jeu.papier < 0.5 and jeu.dist < 1800.0 else ""
 		var l := ln + 18 + (fine.get_string_size(h_, HORIZONTAL_ALIGNMENT_LEFT, -1, t - 1).x + 6 if h_ else 0.0)
 		var r := Rect2(e - Vector2(l / 2, t * 0.8), Vector2(l, t * 1.6))
+		# un nom ne couvre jamais un arret : il monte juste au-dessus
+		if jeu.papier < 0.5 and jeu.dist < 5000.0 and jeu.partie.en_jeu:
+			for tour in 4:
+				var haut_ := 0.0
+				for s: Vector2 in ronds: if r.grow(9).has_point(s): haut_ = maxf(haut_, r.end.y - s.y + 11.0)
+				if haut_ <= 0.0: break
+				r.position.y -= haut_; e.y -= haut_
+			if r.position.y < 56.0: continue
 		var gene := false
 		for o in pris:
 			if o.intersects(r): gene = true; break
