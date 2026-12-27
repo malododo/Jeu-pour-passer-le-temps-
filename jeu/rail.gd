@@ -316,6 +316,13 @@ func _assouplir(L: PackedVector2Array, debut: int) -> PackedVector2Array:
 			L = N
 	return L
 
+## ce point tombe-t-il sur les quais ou le batiment de cette gare ?
+func _sur_gare(g: Dictionary, p: Vector2) -> bool:
+	var d := axe(g)
+	var q := p - Vector2(g.x, g.z)
+	var u := q.dot(d); var v := q.dot(Vector2(-d.y, d.x))
+	return absf(u) < LONG / 2.0 + 2.0 and v > -demi(g) - 8.0 and v < demi(g) + 36.0
+
 func _rayon(L: PackedVector2Array) -> float:
 	var r := 1e9
 	for i in range(2, L.size() - 2):
@@ -356,6 +363,9 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 	var maisons := 0
 	for i in range(1, n - 1): if drap(L[i].x, L[i].y) & 1: maisons += 1
 	if maisons > 1: return {"ok": false, "pourquoi": "Des maisons bloquent le passage"}
+	for g in [A, B]:
+		for i in range(1, n - 1):
+			if _sur_gare(g, L[i]): return {"ok": false, "pourquoi": "La voie repasserait par-dessus la gare"}
 	var y := _profil(L, A.y, B.y)
 	if y.is_empty(): return {"ok": false, "pourquoi": "Pente trop forte"}
 	var o := PackedVector3Array()
