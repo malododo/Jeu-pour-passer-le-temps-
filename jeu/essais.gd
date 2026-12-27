@@ -88,6 +88,7 @@ func _interface() -> void:
 	if est("trains"): await _trains()
 	if est("chantier"):
 		await _chantier()
+		await _dix_arrets()
 		await _cables()
 	if est("vie"): await _vie()
 	jeu.regler_taille(0)
@@ -175,6 +176,45 @@ func _cables() -> void:
 	await photo("ui-cable")
 	jeu.cadre.fermer()
 	g_().mois = 0
+
+## les dix arrets, poses cote a cote dans une vraie rue
+func _dix_arrets() -> void:
+	var li: Node3D = jeu.li
+	jeu.cadre.fermer()
+	var ar: Node3D = li.arr
+	var v: Dictionary = li.villes[_iv("Rambouillet")]
+	var q: Dictionary = li.re.accrocher(v.x, v.z, 300.0)
+	var K := ["potelet", "disque", "village", "beton", "tole", "vitre", "kiosque", "double", "quai", "routiere"]
+	g_().argent = 9e6
+	for k in K:
+		var a: Dictionary = li.poser_arret(q)
+		a.mod = k
+		ar.maj()
+		jeu.cible = Vector3(a.x, a.y, a.z)
+		jeu.dist = 24.0 if k in ["quai", "routiere", "double"] else 13.0
+		jeu.lacet = atan2(-a.dz, a.dx) + 0.5
+		jeu.temps.heure = 0.42
+		await attendre()
+		jeu.cadre.fermer()
+		await photo("arret-" + k)
+		li.supprimer_arret(a)
+	g_().niveau = 3; g_().xp = 2600.0
+	var a: Dictionary = li.poser_arret(q)
+	a.servi = true; a.pax = 80.0; a.perdus = 145.0
+	jeu.panneaux.arret = a
+	jeu.panneaux.ouvrir("fiche_arret")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-arret-plein")
+	jeu.panneaux.onglet_co = "obj"
+	g_().xpd = {"Voyageurs satisfaits": 640.0, "Villes reliées": 480.0, "Lignes à l’heure": 700.0, "Missions réussies": 780.0}
+	jeu.panneaux.ouvrir("compagnie")
+	for i in 5: await get_tree().process_frame
+	await photo("ui-niveau")
+	jeu.panneaux.niveau()
+	for i in 5: await get_tree().process_frame
+	await photo("ui-niveau-gagne")
+	jeu.cadre.fermer()
+	g_().niveau = 20
 
 ## routes, electrification, gare agrandie, lieux
 func _chantier() -> void:

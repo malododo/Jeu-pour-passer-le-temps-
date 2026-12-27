@@ -122,6 +122,7 @@ func juger() -> void:
 		f.fin = pa.g.mois
 		var p := 60000.0 + i * 140000.0
 		pa.gagner(p, "mis")
+		pa.exper(1000.0, "Chapitres terminés")
 		pa.notifier("Chapitre réussi : %s ! Prime de %s" % [c[1], P.eur(p)], "bon")
 		jeu.sons.jouer("fanfare")
 	pa.g.objectifs[str(i)] = f

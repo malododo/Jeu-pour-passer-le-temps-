@@ -154,6 +154,10 @@ func _ready() -> void:
 	add_child(sons)
 	P_SON.son = func(): sons.jouer("click")
 	partie.sonner = sons.jouer
+	partie.niveau_gagne.connect(func():
+		# jamais par-dessus un choix en cours
+		await get_tree().create_timer(0.6).timeout
+		if mode == "carte" and not cadre.visible and not "--photos" in OS.get_cmdline_user_args(): panneaux.niveau())
 	outils = Node.new()
 	outils.set_script(load("res://outils.gd"))
 	outils.jeu = self

@@ -7,7 +7,28 @@ const MOIS := ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août
 const DOS := "user://parties/"
 ## un siecle en 25 heures de jeu a la vitesse 1
 const DUREE_MOIS := 75.0
-const NIVEAUX := [["Compagnie d’omnibus", 0, 150000], ["Chemin de fer local", 80000, 1000000], ["Réseau régional", 600000, 3000000], ["Grande compagnie", 2500000, 8000000], ["Empire du rail", 10000000, 20000000]]
+## vingt niveaux : le nom, l'experience demandee, l'emprunt permis, ce que l'on gagne, l'image
+const NIVEAUX := [
+	["Compagnie d’omnibus", 0, 150000, "Omnibus, puis premiers bus à moteur", "b_omni"],
+	["Chemin de fer local", 800, 300000, "La voie ferrée, les gares et les trains", "v_v230"],
+	["Compagnie soignée", 2000, 500000, "Abris et kiosques d’arrêt", "l_arret"],
+	["Réseau de banlieue", 4000, 800000, "Marchandises et deuxième dépôt", "d_rail"],
+	["Compagnie de tramways", 6800, 1200000, "Le tramway", "b_tram1"],
+	["Réseau urbain", 9800, 1600000, "Réglage du prix des billets", "l_arret"],
+	["Réseau régional", 12800, 2200000, "Gares de ville : quatre voies et agrandissement", "g_h2riviera"],
+	["Autocars de France", 17300, 3000000, "Autocars entre les villes", "b_bus1"],
+	["Compagnie maritime", 21200, 4000000, "Bateaux et ports", "t_port"],
+	["Grande compagnie", 25800, 5000000, "Trains express, plus de 110 km/h", "v_v230"],
+	["Réseau fidèle", 31000, 6000000, "Abonnements", "l_arret"],
+	["Réseau électrique", 36500, 7500000, "Voies électriques", "t_voie"],
+	["Métropolitain", 40800, 9000000, "Le métro", "t_metro"],
+	["Réseau relié", 46300, 10500000, "Correspondances garanties", "g_h2riviera"],
+	["Réseau moderne", 52000, 12000000, "Trolleybus et stations à quai haut", "l_arret"],
+	["Grand réseau", 57000, 13500000, "Directeurs de région", "fond"],
+	["Grandes gares", 62500, 15000000, "Grandes gares", "g_h2riviera"],
+	["Grande vitesse", 68000, 17000000, "Lignes à grande vitesse et TGV", "fond"],
+	["Réseau intégré", 74400, 18500000, "Pôles d’échanges", "l_arret"],
+	["Empire du rail", 80000, 20000000, "Dernier grand projet : la France entière", "l_tour"]]
 const COULEURS := ["#2f5a3a", "#1f3f66", "#7a2a24", "#2b2b2b", "#c75a1c", "#2f6fb5", "#c58a2a", "#e6702e", "#6f2f6f", "#3f6f6a", "#ece6d6", "#8a1c2b"]
 const COMPAGNIES := [
 	{"id": "plm", "n": "PLM", "l": "Paris-Lyon-Méditerranée", "c": "#2f5f4a", "v": "Lyon", "a": "Billets vers la Côte d’Azur et la Provence : +15 %", "k": 2},
@@ -25,6 +46,7 @@ const CHAPITRES := [
 	[1960, "Les autoroutes et la voiture", "c_1960", "Chacun veut sa voiture. Une ligne trop lente se videra ; une ligne rapide gardera ses voyageurs.", ["Aie une ligne de plus de 1 km plus rapide que la voiture", "Aie 15 véhicules en service", "Dessers 15 villes"]],
 	[1981, "Le TGV", "fond", "260 km/h entre Paris et Lyon. Le train redevient une aventure, et la Méditerranée se rapproche.", ["Mets un TGV en service", "Relie Paris et Lyon par le train", "Relie Paris et Marseille par le train"]],
 	[1990, "Vers l’an 2000", "c_1990", "RER, tramways modernes, pont de Normandie : la ville reprend goût aux transports en commun.", ["Aie une ligne de métro ou de RER", "Dessers 20 villes", "Transporte 60 000 voyageurs en tout"]]]
+const ANCIENS := [1, 7, 12, 16, 20]
 var g := {}
 var en_jeu := false
 var vitesse := 1
@@ -33,7 +55,7 @@ var der_sauve := -1
 var retenue := false       # une fenetre est ouverte : le temps attend
 
 func vide() -> Dictionary:
-	return {"version": 1, "nom": "Compagnie", "comp": "plm", "couleur": "#2f5a3a", "mode": "histoire", "diff": 1, "argent": 120000.0, "emprunt": 0.0, "mois": 0, "frac": 0.0, "xp": 0.0, "niveau": 1, "voyageurs": 0, "chapitre": 0, "objectifs": {}, "an": {"plus": {}, "moins": {}}, "an_avant": {"plus": {}, "moins": {}}, "hist": [], "notifs": [], "lignes": [], "vehicules": [], "arrets": [], "gares": [], "voies": [], "renouveler": false, "camera": [], "suivant": 1}
+	return {"version": 2, "nom": "Compagnie", "comp": "plm", "couleur": "#2f5a3a", "mode": "histoire", "diff": 1, "argent": 120000.0, "emprunt": 0.0, "mois": 0, "frac": 0.0, "xp": 0.0, "niveau": 1, "voyageurs": 0, "chapitre": 0, "objectifs": {}, "an": {"plus": {}, "moins": {}}, "an_avant": {"plus": {}, "moins": {}}, "hist": [], "notifs": [], "lignes": [], "vehicules": [], "arrets": [], "gares": [], "voies": [], "renouveler": false, "camera": [], "suivant": 1}
 
 func nouvelle(o: Dictionary) -> void:
 	g = vide()
@@ -42,8 +64,8 @@ func nouvelle(o: Dictionary) -> void:
 	if o.has("scen"):
 		var s: Array = o.scen
 		g.argent = s[4]
-		g.niveau = s[5]
-		g.xp = NIVEAUX[int(s[5]) - 1][1]
+		g.niveau = ANCIENS[clampi(int(s[5]), 1, 5) - 1]
+		g.xp = float(NIVEAUX[int(g.niveau) - 1][1])
 		g.mois = (int(s[2]) - 1900) * 12
 	en_jeu = true
 	vitesse = 1
@@ -93,13 +115,25 @@ func payer(v: float, quoi := "build") -> void:
 func gagner(v: float, quoi := "other") -> void:
 	g.argent += v
 	g.an.plus[quoi] = g.an.plus.get(quoi, 0.0) + v
-	g.xp += v
 	if quoi == "mis": _son("win")
+	change.emit()
+
+## l'experience vient du bon travail, jamais de l'argent
+signal niveau_gagne
+func exper(n: float, d: String) -> void:
+	if n <= 0.0: return
+	g.xp += n
+	if not g.has("xpd"): g.xpd = {}
+	g.xpd[d] = g.xpd.get(d, 0.0) + n
+	var avant := int(g.niveau)
 	while int(g.niveau) < NIVEAUX.size() and g.xp >= NIVEAUX[int(g.niveau)][1]:
 		g.niveau = int(g.niveau) + 1
 		_son("level")
-		notifier("Niveau %d : %s" % [g.niveau, NIVEAUX[int(g.niveau) - 1][0]], "bon")
-	change.emit()
+		notifier("Niveau %d : %s" % [g.niveau, NIVEAUX[int(g.niveau) - 1][3]], "bon")
+	if int(g.niveau) > avant:
+		change.emit()
+		niveau_gagne.emit()
+func a(n: int) -> bool: return int(g.get("niveau", 1)) >= n
 
 func somme(d: Dictionary) -> float:
 	var s := 0.0
@@ -145,6 +179,11 @@ func reprendre() -> bool:
 	if j.is_empty(): return false
 	g = vide()
 	for k in j: g[k] = j[k]
+	# une partie d'avant les vingt niveaux garde tout ce qu'elle avait debloque
+	if int(j.get("version", 1)) < 2:
+		g.version = 2
+		g.niveau = ANCIENS[clampi(int(g.niveau), 1, 5) - 1]
+		g.xp = float(NIVEAUX[int(g.niveau) - 1][1])
 	for k in ["mois", "niveau", "voyageurs", "chapitre", "diff", "suivant"]: g[k] = int(g[k])
 	# les nombres relus dans le fichier redeviennent des numeros
 	for k in ["gares", "voies"]: if not g.has(k): g[k] = []

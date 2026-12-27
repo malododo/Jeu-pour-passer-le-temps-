@@ -103,7 +103,7 @@ func livre(a: Dictionary, c: String, q: float) -> void:
 func _nouvelle() -> Dictionary:
 	var lv: int = pa.g.niveau
 	var n: int = li.villes.size()
-	var t: String = (["relier", "voyageurs", "relier"] if lv < 2 else ["relier", "relier", "voyageurs"] if lv < 3 else ["relier", "livrer", "livrer", "voyageurs", "desservir", "gare"]).pick_random()
+	var t: String = (["relier", "voyageurs", "relier"] if lv < 2 else ["relier", "relier", "voyageurs"] if lv < 4 else ["relier", "livrer", "livrer", "voyageurs", "desservir", "gare"]).pick_random()
 	var m := {"t": t, "e": "offre", "fait": 0.0}
 	match t:
 		"relier":
@@ -155,7 +155,7 @@ func _missions() -> void:
 				m.e = "ok"
 				g.reussies = int(g.reussies) + 1
 				pa.gagner(m.prime, "mis")
-				g.xp += m.prime * 0.5
+				pa.exper(clampf(100.0 + m.prime / 1000.0, 100.0, 300.0), "Missions réussies")
 				pa.notifier("Mission réussie : %s, + %s" % [texte(m), P.eur(m.prime)], "bon")
 			elif int(g.mois) >= m.fin:
 				m.e = "ko"
@@ -212,9 +212,8 @@ func _evenements() -> void:
 		"bain": tx = "La mode est aux bains de mer : la Côte d’Azur attire 60 % de voyageurs en plus cet été."
 		"jo": tx = "Les Jeux olympiques se tiennent à Paris : voyageurs ×2,5 vers la capitale."
 		"subv", "record":
-			var s := roundf(((30000.0 + int(g.niveau) ** 2 * 40000.0) if k == "subv" else 50000.0 + g.niveau * 60000.0) / 1000.0) * 1000.0
+			var s := roundf(((30000.0 + int(g.niveau) ** 2 * 2500.0) if k == "subv" else 50000.0 + g.niveau * 15000.0) / 1000.0) * 1000.0
 			pa.gagner(s, "event")
-			g.xp -= s
 			tx = ("Subvention de l’État pour les transports : + %s." if k == "subv" else "Un de tes trains bat un record de vitesse ! Prime de %s.") % P.eur(s)
 	e.x = tx
 	if e.fin > mo: g.evenements.append(e)
@@ -322,6 +321,19 @@ func mois() -> void:
 	_missions()
 	_evenements()
 	_aides()
+	# une ville reliee, une ligne a l'heure
+	if not g.has("xpv"): g.xpv = {}
+	for v in servies():
+		if not g.xpv.has(nv(v)):
+			g.xpv[nv(v)] = 1
+			pa.exper(60.0, "Villes reliées")
+	var n := 0
+	for l in g.lignes:
+		if n >= 10: break
+		if li.vehicules_de(l.id).is_empty() or li.rythme(l).att > 20.0: continue
+		if li.vehicules_de(l.id).any(func(w): return String(li.vif.get(w.id, {}).get("msg", "")) != ""): continue
+		n += 1
+	pa.exper(n * 5.0, "Lignes à l’heure")
 	if g.emprunt > 0.0: pa.payer(g.emprunt * 0.05 / 12.0 * li.ech_mois, "loan")
 	while int(g.obj) < OBJ.size() and _fait(g.obj):
 		pa.gagner(OBJ[g.obj][1], "mis")
