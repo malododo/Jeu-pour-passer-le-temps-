@@ -793,7 +793,7 @@ func _im_express(p: Dictionary, mode: String) -> String:
 		var f: Dictionary = li.fiches[k]
 		var pre := "b_" if mode == "bus" else "v_"
 		if f.has("cg") or int(f.y) > an or int(f.y) <= bd or not P.a_vignette(pre + k): continue
-		if f.get("m", "") != "bus" if mode == "bus" else not f.get("k", "") in ["loco", "auto", "rame", "tgv"] or (mode == "tgv") != ("tgv" in k): continue
+		if (f.has("k") or f.has("m") or not str(f.get("mod", "")).begins_with("bus")) if mode == "bus" else f.get("k", "") != "loco" or (mode == "tgv") != ("tgv" in k): continue
 		b = pre + k; bd = int(f.y)
 	return b if b else "b_omni"
 ## --- le cadre de l'outil en main ---
