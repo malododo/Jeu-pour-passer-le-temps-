@@ -58,7 +58,7 @@ func page() -> Array:
 	for q in R[region][3]:
 		var ok := d().has(q[0])
 		var ans: int = int(ou[q[0]][5]) if ou.has(q[0]) else 0
-		var tu := P.tuile(P.vignette("m_" + q[0]), q[1] if ok else "?", q[2] if ok else "Pas encore construit" if ans > pa.an() else "Arrête-toi tout près", func(): _aller(q[0]), not ok, 70)
+		var tu := P.tuile(P.vignette("m_" + q[0]), q[1] if ok else "?", q[2] if ok else "Pas encore construit" if ans > pa.an() else "Arrête-toi tout près", func(): _aller(q[0]), not ok, 60)
 		if ok: tu.add_child(_tampon(q[2], int(d()[q[0]])))
 		T.append(tu)
 	L.append(P.grille(3, T, 8))

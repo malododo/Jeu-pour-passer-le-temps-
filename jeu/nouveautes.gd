@@ -190,7 +190,7 @@ func legendes() -> void:
 		for t in [[q[4], 11.0, 0, P.S], [et, 12.5, 1, P.VE if n >= 12 or x.size() else P.S]]:
 			var e := P.texte(t[0], t[1], t[2], t[3], true)
 			e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			c.add_child(e)
+			c.add_child(P.cotes(e))
 		T.append(b)
 		if x.size() and sel.is_empty(): sel = [q, x]
 	var pied := [P.large(P.note("Un an sans retard donne la médaille et beaucoup de voyageurs."))]

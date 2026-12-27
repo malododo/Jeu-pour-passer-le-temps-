@@ -343,11 +343,19 @@ static func tuile(tex: Texture2D, t: String, d: String, f: Callable, gris := fal
 	if d:
 		var e := texte(d, 11.5, 0, S, true)
 		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		L.append(e)
+		L.append(cotes(e))
 	garnir(b, colonne(L, 1), [1, 1, 1, 4])
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return b
 
+## un peu d'air a gauche et a droite : aucun mot ne touche le bord
+static func cotes(c: Control, n := 7) -> MarginContainer:
+	var m := MarginContainer.new()
+	for k in ["margin_left", "margin_right"]: m.add_theme_constant_override(k, n)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m.add_child(c)
+	return m
 static func grille(n: int, L: Array, e := 7) -> GridContainer:
 	var g := GridContainer.new()
 	g.columns = n

@@ -617,6 +617,8 @@ func _vie() -> void:
 		jeu.voir(o_.x, o_.z, 240.0)
 		for k in 20: await get_tree().process_frame
 		print("FETE ", q[3], " ", jeu.li.fet.quoi, " ", jeu.li.fet.bouge.size(), " mobiles, ", jeu.li.fet.fixes.size(), " fixes, boucle ", jeu.li.fet.voie.get("cum", [0])[-1])
+		jeu.partie.retenue = false
+		jeu.cadre.fermer()
 		if jeu.li.fet.bouge.size():
 			jeu.li.fet.t = 60.0
 			var x_: Vector3 = jeu.li.rail.point_a(jeu.li.fet.voie, fposmod(jeu.li.fet.bouge[1][1] + 60.0 * jeu.li.fet.bouge[1][3], jeu.li.fet.voie.cum[-1]))
