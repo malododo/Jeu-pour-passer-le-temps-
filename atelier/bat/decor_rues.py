@@ -291,6 +291,8 @@ if __name__=='__main__':
             e.append([off,len(c[0]),*c[1]]);B.append(c[0]);off+=len(c[0])
         tab.append(e)
     open(O+'/formes.mp4','wb').write(b''.join(B));json.dump(tab,open(O+'/formes.json','w'));json.dump({q[0]:i for i,q in enumerate(F)},open(O+'/formes_noms.json','w'))
+    # les objets glissent avec la carte agrandie (etirer.py)
+    import champ as ch;A[:,1:3]+=ch.lire(ch.champ(G['V'])[0],A[:,1],A[:,2])
     co,si=np.cos(A[:,3])*A[:,4],np.sin(A[:,3])*A[:,4];o=np.zeros_like(co);X,Z=A[:,1]%256,A[:,2]%256;M_=np.c_[co,o,si,X,o,A[:,4],o,H[:,0],-si,o,co,Z,o+1,o+1,o+1,o].astype('<f4');M_=np.round(M_*512)/512
     ti,tj=(A[:,1]//256).astype(int),(A[:,2]//256).astype(int);k=np.lexsort((A[:,0],tj,ti));A,H,M_,ti,tj,X,Z=A[k],H[k],M_[k],ti[k],tj[k],X[k],Z[k];cle=ti*1000+tj;_,de=np.unique(cle,return_index=True);fi=np.r_[de[1:],len(A)];f=open(O+'/deco-0.mp4','wb');off=0;ix=[];mx=0
     for a,b in zip(de,fi):

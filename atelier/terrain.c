@@ -2,8 +2,8 @@
 #define main villes_main
 #include "villes.c"
 #undef main
-#define W8 4096
-#define H8 3072
+#define W8 (LX/8)
+#define H8 (LZ/8)
 static uint16_t*G_;
 static void rect(f x,f z,f a,f w,f l,f m,int b){f co=cosf(a),si=sinf(a),r=hypotf(w,l)/2+m;for(int j=(z-r)/8;j<=(z+r)/8+1;j++)for(int i=(x-r)/8;i<=(x+r)/8+1;i++){if(i<0||j<0||i>=W8||j>=H8)continue;f dx=i*8-x,dz=j*8-z,u=co*dx-si*dz,v=si*dx+co*dz;if(fabsf(u)<w/2+m&&fabsf(v)<l/2+m)G_[j*W8+i]|=b;}}
 int main(int c,char**v){DIR=v[1];long s;REL=lis("relief",&s);routes();champ(0);NIV=0;G_=calloc(W8*H8,2);f mx=0;

@@ -79,7 +79,7 @@ func _ready() -> void:
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
 	# villes refaites a neuf : la ou elles ont bati, l'ancien decor disparait
-	if FileAccess.file_exists("res://donnees/occupe.bin"): cases_prises = FileAccess.get_file_as_bytes("res://donnees/occupe.bin").decompress(8192 * 6144 / 8, FileAccess.COMPRESSION_DEFLATE)
+	if FileAccess.file_exists("res://donnees/occupe.bin"): cases_prises = FileAccess.get_file_as_bytes("res://donnees/occupe.bin").decompress(10240 * 8192 / 8, FileAccess.COMPRESSION_DEFLATE)
 	mat_sol = _mat("res://sol.gdshader")
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
@@ -443,7 +443,7 @@ func _poser(r: Dictionary) -> void:
 			im.generate_mipmaps()
 			peinture = ImageTexture.create_from_image(im)
 			im.clear_mipmaps()
-			im.resize(2048, 1536, Image.INTERPOLATE_BILINEAR)
+			im.resize(2560, 2048, Image.INTERPOLATE_BILINEAR)
 			im.convert(Image.FORMAT_RGB8)
 			peint_im = im
 		ms.set_shader_parameter("peinture", peinture)
@@ -1002,14 +1002,14 @@ var terrains := []          # [x, z, cos, sin] de chaque industrie
 ## une case de 4 m deja prise par la ville refaite : l'ancien decor n'y revient pas
 var cases_prises := PackedByteArray()
 func _pris(x: float, z: float) -> bool:
-	var i := int(z / 4.0) * 8192 + int(x / 4.0)
+	var i := int(z / 4.0) * 10240 + int(x / 4.0)
 	return i >= 0 and i >> 3 < cases_prises.size() and (cases_prises[i >> 3] >> (i & 7)) & 1 == 1
 ## la tuile de 256 m touche-t-elle une ville refaite ?
 func _tuile_prise(k: int) -> bool:
 	if cases_prises.is_empty(): return false
-	var o := (k % 1000) * 64 * 1024 + ((k / 1000) % 1000) * 8
+	var o := (k % 1000) * 64 * 1280 + ((k / 1000) % 1000) * 8
 	for j in 64:
-		if cases_prises.decode_u64(o + j * 1024) != 0: return true
+		if cases_prises.decode_u64(o + j * 1280) != 0: return true
 	return false
 func liberer_terrains(L: Array) -> void:
 	for d in L: terrains.append([float(d.x), float(d.z), cos(float(d.ry)), sin(float(d.ry))])

@@ -299,7 +299,7 @@ func film() -> void:
 	film_f = {"t": 0.0, "pause": false, "F": F, "dur": clampf(F.size() * 0.5, 4.0, 40.0), "s": pa.vitesse}
 	pa.vitesse = 0
 	var ha := minf(374.0, cadre().size.y - 28.0) - 44.0 - 30.0 - 44.0
-	var lz := roundf(ha * 32000.0 / 22000.0)
+	var lz := roundf(ha * Carte.W / Carte.H)
 	var im := P.photo(load("res://images/carte.jpg"), lz, ha, 9.0)
 	var des := Control.new()
 	des.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -341,7 +341,7 @@ func _dessiner_film(c: Control, w: float) -> void:
 	if film_f.is_empty(): return
 	var F: Array = film_f.F
 	var A: Dictionary = F[int(film_f.t * maxf(0.0, F.size() - 1.0))]
-	var k := w / 32000.0
+	var k := w / Carte.W
 	for v in li.villes:
 		if v.rang <= 1: c.draw_circle(Vector2(v.x, v.z) * k, 3.4 if v.rang == 0 else 2.4, P.T, true, -1, true)
 	for l in A.l:

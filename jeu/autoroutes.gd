@@ -25,7 +25,8 @@ func _grands_ponts() -> void:
 	ponts_faits = true
 	for q in PONTS:
 		var B := []
-		for c: Vector2 in [q[1], q[2]]:
+		for c0: Vector2 in [q[1], q[2]]:
+			var c := Carte.glisse(c0.x, c0.y)
 			var s: Dictionary = li.re.accrocher(c.x, c.y, 160.0)
 			B.append(s.p if s.size() else Vector3(c.x, li.rail.haut(c.x, c.y) + 0.3, c.y))
 		var p := PackedVector3Array(); var n := ceili(Vector2(B[0].x - B[1].x, B[0].z - B[1].z).length() / 12.0)
@@ -100,7 +101,7 @@ func bouts(v: Dictionary, vers: Dictionary) -> Vector2:
 	for r: float in [1.05, 1.2, 1.4, 1.65]:
 		for a: float in [0.0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8]:
 			var c: Vector2 = Vector2(v.x, v.z) + d.rotated(a) * (v.Rs * r + 120.0)
-			if c.x < 200.0 or c.y < 200.0 or c.x > 31800.0 or c.y > 21800.0: continue
+			if c.x < 200.0 or c.y < 200.0 or c.x > Carte.W - 200.0 or c.y > Carte.H - 200.0: continue
 			var h: float = R.haut(c.x, c.y)
 			if h < 2.0 or R.drap(c.x, c.y): continue
 			var pe := 0.0; var mu := 0

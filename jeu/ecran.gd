@@ -652,7 +652,7 @@ func _voisins() -> void:
 		var ou := Vector3(q[1], 0.0, q[2])
 		if jeu.papier < 0.5 and Vector2(ou.x - jeu.cible.x, ou.z - jeu.cible.z).length() > 1500.0 + jeu.dist * 1.6: continue
 		# le panneau se tient un peu dehors
-		var d := Vector3(-1.0 if q[1] <= 0.0 else 1.0 if q[1] >= 32000.0 else 0.0, 0.0, -1.0 if q[2] <= 0.0 else 1.0 if q[2] >= 22000.0 else 0.0)
+		var d := Vector3(-1.0 if q[1] <= 0.0 else 1.0 if q[1] >= Carte.W else 0.0, 0.0, -1.0 if q[2] <= 0.0 else 1.0 if q[2] >= Carte.H else 0.0)
 		ou += d * (260.0 if jeu.papier < 0.5 else 700.0)
 		ou.y = maxf(3.0, jeu.bords.haut(ou.x, ou.z) if jeu.bords.lance else 3.0) + 24.0 + jeu.dist * 0.012
 		if c.is_position_behind(ou): continue

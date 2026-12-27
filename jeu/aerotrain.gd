@@ -58,7 +58,7 @@ func _batir() -> void:
 		var d := Vector2(0, -1).rotated((i - 4) * 0.16)
 		var a := Vector2(v.x + (j - 6) * 120.0, v.z - v.Rs * 1.1 - 120.0 - k * 130.0)
 		var b := a + d * LONG
-		if minf(a.x, b.x) < 200.0 or minf(a.y, b.y) < 200.0 or maxf(a.x, b.x) > 31800.0: continue
+		if minf(a.x, b.x) < 200.0 or minf(a.y, b.y) < 200.0 or maxf(a.x, b.x) > Carte.W - 200.0: continue
 		var c := 0.0; var hi := -1e9; var lo := 1e9
 		for m in 76:
 			var p := a + d * m * 20.0

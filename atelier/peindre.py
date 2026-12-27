@@ -2,7 +2,7 @@
 # peindre.py source dossier-de-loin sortie.jpg
 import numpy as np,cv2,sys,zlib
 S,C,O=sys.argv[1:4]
-W,H,K=8192,6144,4.0      # dessinee deux fois plus fin, puis reduite
+W,H,K=10240,8192,4.0      # dessinee deux fois plus fin, puis reduite
 # le fond vient des morceaux du niveau 3 : la couleur est la meme des deux cotes de la frontiere
 ix=np.fromfile(C+'/loin.bin','<i4').reshape(-1,15);F=open(C+'/loin.mp4','rb')
 im=np.zeros((H,W,3),'u1');n=int(2048/K);d=np.float32([[127/n,0,63.5/n],[0,127/n,63.5/n]])

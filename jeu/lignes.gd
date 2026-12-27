@@ -203,14 +203,14 @@ func _eaux() -> void:
 	im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://donnees/eau.bin"))
 	im.convert(Image.FORMAT_L8)
 	var c := im.get_data()
-	eaux.region = Rect2i(0, 0, 2048, 1536)
+	eaux.region = Rect2i(0, 0, 2560, 2048)
 	eaux.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	eaux.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	eaux.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	eaux.update()
-	for j in 1536:
-		for i in 2048:
-			var v := c[j * 2048 + i]
+	for j in 2048:
+		for i in 2560:
+			var v := c[j * 2560 + i]
 			if v == 0: eaux.set_point_solid(Vector2i(i, j))
 			elif v < 200: eaux.set_point_weight_scale(Vector2i(i, j), 1.0 + (200 - v) * 0.02)
 	eau_pret = true

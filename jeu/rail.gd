@@ -2,10 +2,10 @@ extends Node3D
 ## Gares, voies ferrees et trains. Le trace contourne les maisons, suit le relief, passe en pont ou en tunnel.
 const P := preload("res://pieces.gd")
 const Reseau := preload("res://reseau.gd")
-const TV := 4096
-const TH := 3072
-const CW := 1365
-const CH := 1024
+const TV := 5120
+const TH := 4096
+const CW := 1706
+const CH := 1365
 const DEVERS := [4.6, 5.0, 7.4]
 const LONG := 120.0          # longueur des quais
 const GORGE := 70.0          # aiguillages entre les quais et la ligne
@@ -121,7 +121,7 @@ func _note(x: float, z: float, a: float, dm: float) -> Array:
 		var v := -dm - 8.0
 		while v <= dm + 38.0:
 			var px := x + d.x * u + c.x * v; var pz := z + d.y * u + c.y * v
-			if px < 100 or pz < 100 or px > 31900 or pz > 24300 or drap(px, pz): return [1e9, 0.0]
+			if px < 100 or pz < 100 or px > Carte.W - 100.0 or pz > Carte.H - 100.0 or drap(px, pz): return [1e9, 0.0]
 			var h := haut(px, pz)
 			lo = minf(lo, h); hi = maxf(hi, h)
 			v += 7.0

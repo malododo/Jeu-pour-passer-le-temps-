@@ -40,7 +40,7 @@ func _seuil(a: Dictionary, e: float) -> Dictionary:
 	return {"dep": _dense(_arrondi([_pt(a, -170, 52), _pt(a, -170, -24), _pt(a, e * 205, -24), _pt(a, e * 205, -62), _pt(a, e * 150, -62)]), 4.0), "arr": _dense(_arrondi([_pt(a, -e * 150, -62), _pt(a, -e * 205, -62), _pt(a, -e * 205, -24), _pt(a, -170, -24), _pt(a, -170, 52)]), 4.0), "axe": Vector2(-e * a.c, e * a.s)}
 func _bord() -> Vector2:
 	var r := randf(); var m := 3200.0
-	return [Vector2(-m, 22000 * r), Vector2(32000 + m, 22000 * r), Vector2(32000 * r, -m), Vector2(32000 * r, 22000 + m)].pick_random()
+	return [Vector2(-m, Carte.H * r), Vector2(Carte.W + m, Carte.H * r), Vector2(Carte.W * r, -m), Vector2(Carte.W * r, Carte.H + m)].pick_random()
 
 func trajet(A: Dictionary, B: Dictionary, k: String, sA: Vector2, sB: Vector2) -> Dictionary:
 	var vc: float = 105.0 * T[k][2]
@@ -83,7 +83,7 @@ func trajet(A: Dictionary, B: Dictionary, k: String, sA: Vector2, sB: Vector2) -
 	var l := S[n - 1]
 	var s0 := S[sol0 - 1] if A.size() else 0.0
 	var s1 := S[n - sol1] if B.size() else l
-	for i in n: H.append(maxf(0.0, li.rail.haut(clampf(P_[i].x, 0, 32000), clampf(P_[i].y, 0, 22000))))
+	for i in n: H.append(maxf(0.0, li.rail.haut(clampf(P_[i].x, 0, Carte.W), clampf(P_[i].y, 0, Carte.H))))
 	var lev: float = A.h + 0.72 if A.size() else 0.0
 	var pos: float = B.h + 0.72 if B.size() else 0.0
 	var base := 120.0 if k == "biplan" else 270.0 if T[k][3] else 205.0
@@ -116,7 +116,7 @@ static func _mont(s: float) -> float: return 0.0 if s <= 0 else s * s * 0.00055 
 func trajet_eau(a: Dictionary) -> Dictionary:
 	var ex := Vector2(a.eau[0], a.eau[1]); var an: float = a.eau[2]; var R: float = a.eau[3]
 	var u := Vector2(cos(an), sin(an)); var v := Vector2(-u.y, u.x)
-	var loin := Vector2(clampf(ex.x, 6000, 26000) - 2500, 25000); var loin2 := Vector2(ex.x + 2500, 25000)
+	var loin := Vector2(clampf(ex.x, 6000, Carte.W - 6000) - 2500, Carte.H + 3000); var loin2 := Vector2(ex.x + 2500, Carte.H + 3000)
 	var sg := -1.0 if (loin - ex).dot(u) > 0 else 1.0
 	var p := func(s: float, w: float) -> Vector2: return ex + u * s * sg + v * w
 	var d := u * sg

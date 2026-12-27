@@ -132,7 +132,7 @@ func _oter(k: Vector2i) -> void:
 func _exit_tree() -> void: modeles.clear()
 
 func bon(x: float, z: float) -> bool:
-	if x < 60.0 or z < 60.0 or x > 31940.0 or z > 21940.0 or li.rail.drap(x, z): return false
+	if x < 60.0 or z < 60.0 or x > Carte.W - 60.0 or z > Carte.H - 60.0 or li.rail.drap(x, z): return false
 	var h: float = li.rail.haut(x, z)
 	if h < 1.6 or absf(li.rail.haut(x + 5.0, z) - h) > 1.9 or absf(li.rail.haut(x, z + 5.0) - h) > 1.9: return false
 	var k: Color = jeu.monde.teinte(x, z)

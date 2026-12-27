@@ -69,21 +69,21 @@ jobs:
           # les villes refaites : plan, immeubles, lieux, puis tout ce qui depend de leurs rues
           pip install -q numpy scipy opencv-python-headless pillow
           if [ ! -f nice/immeubles.mp4 ]; then bash atelier/bat/nice.sh src donnees/tout nice 2>&1 | tee /tmp/photos/nice-atelier.txt; fi
-          cp nice/src/{arbres,maisons,points,relief,routes,peint,parcs,urbain}.bin src/
+          cp nice/src/{arbres,maisons,points,relief,routes,peint,parcs,urbain,solt,indu}.bin src/
           if [ ! -f france/france.mp4 ]; then
-            cp donnees/modeles/{couleur.bin,pres.bin,monuments.bin} france/
+            cp nice/{couleur.bin,pres.bin,monuments.bin} france/
             gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm
-            /tmp/cuire src france 24050 18620 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
+            /tmp/cuire src france 30050 23320 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
           fi
           cp france/* jeu/donnees/; rm jeu/donnees/couleur.bin
           gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/loin atelier/loin.c -lz -lm
-          mkdir -p loin; cp donnees/modeles/{couleur.bin,pres.bin,monuments.bin} loin/; /tmp/loin src loin 24050 18620 2300 3 5 2>&1 | tee -a /tmp/photos/atelier.txt
+          mkdir -p loin; cp nice/{couleur.bin,pres.bin,monuments.bin} loin/; /tmp/loin src loin 30050 23320 2300 3 5 2>&1 | tee -a /tmp/photos/atelier.txt
           cp loin/loin.mp4 loin/loin.bin jeu/donnees/
           # toutes les villes : sol detaille, immeubles et monuments
           if [ ! -f villes/villes.mp4 ]; then
-            mkdir -p villes; cp donnees/modeles/couleur.bin nice/{pres.bin,monuments.bin} villes/
+            mkdir -p villes; cp nice/{couleur.bin,pres.bin,monuments.bin} villes/
             gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/villes atelier/villes.c -lz -lm
-            /tmp/villes src villes 16384 12288 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
+            /tmp/villes src villes 20480 16384 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
           fi
           pip install -q numpy; python3 atelier/couper.py villes jeu/donnees
           # decor des villes et des villages : fabrique avec les immeubles (atelier/bat/decor_rues.py)

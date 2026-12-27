@@ -1,6 +1,6 @@
 extends Node3D
 const P_SON := preload("res://pieces.gd")
-const NICE := Vector3(24050, 0, 18620)
+const NICE := Vector3(30050, 0, 23320)
 var monde: Node3D
 var cam: Camera3D
 var soleil: DirectionalLight3D
@@ -25,8 +25,8 @@ var jeton_bus := {}
 const Cabine := preload("res://cabine.gd")
 const P := preload("res://pieces.gd")
 var mode := "carte"
-var cible := Vector3(16400, 0, 11200)
-var dist := 21000.0
+var cible := Vector3(20500, 0, 14000)
+var dist := 26000.0
 var lacet := 0.0
 var des: Node3D            # les endroits mal desservis
 var incline := 0.0         # angle choisi avec deux doigts, en plus de celui de la distance
@@ -120,7 +120,7 @@ func _ready() -> void:
 	var pl := PlaneMesh.new()
 	pl.size = Vector2(300000, 300000)
 	mer.mesh = pl
-	mer.position = Vector3(16000, -6, 11000)
+	mer.position = Vector3(20000, -6, 13750)
 	var mm := StandardMaterial3D.new()
 	# eclairee comme la mer du dedans : aucune ligne entre les deux
 	mm.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
@@ -375,7 +375,7 @@ func photo_libre() -> void:
 func photo_plan() -> void:
 	cadre.fermer()
 	partie.poser_reglage("plan", true)
-	voir(16000.0, 11000.0, 21000.0)
+	voir(20000.0, 13750.0, 26000.0)
 	for k in 90: await get_tree().process_frame
 	var ui_: Array = [barre, cadre].filter(func(c): return c.visible)
 	for c in ui_: c.visible = false
@@ -478,8 +478,8 @@ func aller(v: Array) -> void:
 
 func hauteur(x: float, z: float) -> float:
 	# le vrai relief des qu'il est charge ; avant, une moyenne grossiere laissait la camera sous les montagnes
-	if li and li.rail and li.rail.pret: return maxf(0.0, li.rail.haut(clampf(x, 0, 32000), clampf(z, 0, 22000)))
-	var k = monde.tuiles.get(monde.cle(2, floori(clampf(x, 0, 32767) / 1024), floori(clampf(z, 0, 24575) / 1024)))
+	if li and li.rail and li.rail.pret: return maxf(0.0, li.rail.haut(clampf(x, 0, Carte.W), clampf(z, 0, Carte.H)))
+	var k = monde.tuiles.get(monde.cle(2, floori(clampf(x, 0, Carte.LX - 1.0) / 1024), floori(clampf(z, 0, Carte.LZ - 1.0) / 1024)))
 	return clampf((k[0] + k[1]) * 0.5, 0, 400) if k else 0.0
 
 func pente() -> float:
@@ -519,7 +519,7 @@ func _process(dt: float) -> void:
 			bouge = 1.0
 		# le zoom et la rotation continuent un peu, puis se posent en douceur
 		if doigts.size() < 2 and absf(elan_z) + absf(elan_l) > 0.02:
-			dist = clampf(dist * exp(elan_z * dt), 70.0, 24000.0)
+			dist = clampf(dist * exp(elan_z * dt), 70.0, 30000.0)
 			lacet += elan_l * dt
 			elan_z *= exp(-4.2 * dt)
 			elan_l *= exp(-5.0 * dt)
@@ -804,8 +804,8 @@ func _physics_process(_d: float) -> void:
 func _glisser(d: Vector2) -> void:
 	var e := dist * 2.0 * tan(deg_to_rad(cam.fov) / 2.0) / get_viewport().get_visible_rect().size.y
 	var a := Vector2(d.x, d.y / maxf(0.5, sin(pente()))).rotated(-lacet) * e
-	cible.x = clampf(cible.x - a.x, 0, 32000)
-	cible.z = clampf(cible.z - a.y, 0, 22000)
+	cible.x = clampf(cible.x - a.x, 0, Carte.W)
+	cible.z = clampf(cible.z - a.y, 0, Carte.H)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if mode != "carte": return
@@ -879,7 +879,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				doigts[e.index] = e.position
 				return
 			if a.length() > 10 and b.length() > 10:
-				dist = clampf(dist * a.length() / b.length(), 70.0, 24000.0)
+				dist = clampf(dist * a.length() / b.length(), 70.0, 30000.0)
 				lacet += a.angle_to(b)
 				elan_z = clampf(lerpf(elan_z, log(a.length() / b.length()) / dt_, 0.35), -5.0, 5.0)
 				elan_l = clampf(lerpf(elan_l, a.angle_to(b) / dt_, 0.3), -3.0, 3.0)

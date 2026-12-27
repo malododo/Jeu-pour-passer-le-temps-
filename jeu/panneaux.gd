@@ -1328,7 +1328,7 @@ func plan_auto() -> void:
 		va.modulate.a = 1.0; po.modulate.a = 1.0)
 	var pa_: Control = plan_a
 	var c := P.colonne([P.rangee([P.large(P.bouton("+", func(): pa_.elan_z = 2.6, 2)), P.large(P.bouton("−", func(): pa_.elan_z = -2.6, 2))], 6),
-		P.bouton("Où je suis", func(): pa_.moi(), 2), P.bouton("Toute la France", func(): pa_.aller(Vector2(16000, 11000), 0.001), 2), P.bouton("Villes et lieux", func(): ouvrir("carte"), 2)], 7)
+		P.bouton("Où je suis", func(): pa_.moi(), 2), P.bouton("Toute la France", func(): pa_.aller(Vector2(Carte.W, Carte.H) * 0.5, 0.001), 2), P.bouton("Villes et lieux", func(): ouvrir("carte"), 2)], 7)
 	if jeu.ai and jeu.ai.guide.size(): c.add_child(P.bouton("Arrêter le guidage", func(): jeu.ai.lacher(); cadre.fermer(), 2))
 	c.custom_minimum_size.x = 138
 	cadre.montrer("plan_auto", "Où aller ?", "Touche une rue", [P.rangee([plan_a, c], 10)], {"grand": [548.0, 346.0], "pied": P.rangee([P.large(va), P.large(po)], 10)})
@@ -1338,7 +1338,7 @@ func carte() -> void:
 	# au volant, toucher un point t'y depose sur la route la plus proche
 	var volant: bool = jeu.mode == "auto"
 	var ha := minf(374.0, cadre.size.y - 28.0) - 44.0 - 30.0
-	var lz := roundf(ha * 32000.0 / 22000.0)
+	var lz := roundf(ha * Carte.W / Carte.H)
 	var im := P.photo(load("res://images/carte.jpg"), lz, ha, 9.0)
 	im.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	im.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1349,8 +1349,8 @@ func carte() -> void:
 	des.draw.connect(_dessiner_carte.bind(des, lz, ha))
 	im.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			var x: float = e.position.x / lz * 32000.0
-			var z: float = e.position.y / ha * 22000.0
+			var x: float = e.position.x / lz * Carte.W
+			var z: float = e.position.y / ha * Carte.H
 			cadre.fermer()
 			if volant: _partir_vers(Vector3(x, 0, z), "")
 			else: jeu.voir(x, z, 900.0))
@@ -1404,7 +1404,7 @@ func _partir_vers(p: Vector3, n: String) -> void:
 	else: jeu.conduire_a(p)
 
 func _dessiner_carte(c: Control, w: float, h: float) -> void:
-	var k := w / 32000.0
+	var k := w / Carte.W
 	var pris := []
 	var V: Array = jeu.monde.infos.villes.duplicate()
 	V.sort_custom(func(a, b): return a[3] < b[3])

@@ -112,7 +112,7 @@ func dessous(g: Dictionary) -> Array:
 			var v: float = r[2]
 			while v <= r[3]:
 				var p := lieu(g, u, v)
-				if p.x < 100.0 or p.y < 100.0 or p.x > 31900.0 or p.y > 21900.0: return [[], "C’est au bord de la carte"]
+				if p.x < 100.0 or p.y < 100.0 or p.x > Carte.W - 100.0 or p.y > Carte.H - 100.0: return [[], "C’est au bord de la carte"]
 				if rail.haut(p.x, p.y) < 0.7: eau += 1
 				var m: Dictionary = jeu.monde.maison_en(p.x, p.y, 1.2)
 				if m.size():
