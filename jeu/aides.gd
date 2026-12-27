@@ -110,7 +110,7 @@ func rues() -> Array:
 ## --- retroviseurs : une petite image de l'arriere, refaite une fois sur trois ---
 var retro := []
 func miroirs(hab: Node3D, ouverte: bool) -> void:
-	for q in ([] if ouverte else [[Vector3(0.06, 1.215, 0.30) + Basis(Vector3.UP, -0.40) * Vector3(0, 0, -0.0190), Vector2(0.216, 0.052), Vector2i(288, 70), 30.0, 0.0, -0.40]]) + [[Vector3(0.90, 1.0, 0.62) + Basis(Vector3.UP, 0.42) * Vector3(0, 0, -0.0520), Vector2(0.134, 0.088), Vector2i(144, 94), 36.0, 0.16, 0.42]]:
+	for q in ([] if ouverte else [[Vector3(0.115, 1.215, 0.30) + Basis(Vector3.UP, -0.40) * Vector3(0, 0, -0.0190), Vector2(0.216, 0.052), Vector2i(288, 70), 30.0, 0.0, -0.40]]) + [[Vector3(0.90, 1.0, 0.62) + Basis(Vector3.UP, 0.42) * Vector3(0, 0, -0.0520), Vector2(0.134, 0.088), Vector2i(144, 94), 36.0, 0.16, 0.42]]:
 		var sv := SubViewport.new()
 		sv.size = q[2]
 		sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
