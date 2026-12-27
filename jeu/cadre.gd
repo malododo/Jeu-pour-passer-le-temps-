@@ -213,7 +213,8 @@ func _placer() -> void:
 		var lib := H - haut - 8.0 - 48.0 - (52.0 if o.has("pied") else 0.0)
 		defil.custom_minimum_size = Vector2(0, minf(defil.get_child(0).get_combined_minimum_size().y, lib))
 		boite.size = Vector2(w, 0)
-		boite.position = Vector2(L - w - 8, haut)
+		# joueur gaucher : le cadre s'ouvre a gauche, le menu est a droite
+		boite.position = Vector2(8.0 if get_parent() != null and P.gaucher else L - w - 8, haut)
 
 func _notification(n: int) -> void:
 	if n == NOTIFICATION_RESIZED: _placer()

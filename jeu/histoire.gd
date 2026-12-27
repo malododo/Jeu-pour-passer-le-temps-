@@ -77,8 +77,12 @@ func fait(c: int, i: int) -> bool: return li.cha.fait(c, i)
 
 ## le but le plus proche, avec ce qu'il manque : [texte, part faite]
 func but_proche() -> Array:
+	var b := buts()
+	return b[0] if b.size() else []
+## trois buts a la fois, de trois sortes : une mission en cours, un pas du chapitre, le niveau. Le plus proche d'abord
+func buts() -> Array:
 	var g: Dictionary = pa.g
-	var B := []
+	var S := [[], [], []]; var B: Array = S[0]
 	if g.mode == "histoire" and not g.get("siecle", false) and int(g.chapitre) < pa.CHAPITRES.size():
 		var f: Dictionary = g.objectifs.get(str(g.chapitre), {})
 		for i in 5:
@@ -87,17 +91,25 @@ func but_proche() -> Array:
 			if q.size() and q[2] == "€": B.append(["Encore %s de côté" % P.eur(maxf(0.0, q[1] - q[0])), q[0] / q[1]])
 			elif q.size(): B.append(["Encore %s %s" % [P.nb(maxf(1.0, q[1] - q[0])), q[2] if q[1] - q[0] > 1.0 else q[3]], q[0] / q[1]])
 			else: B.append([pa.CHAPITRES[g.chapitre][4][i], 0.0])
+	B = S[1]
 	for m in g.get("missions", []):
 		if m.e != "on": continue
 		var a: float = li.vie.avancee(m)
 		if m.has("n"): B.append(["Encore %s %s" % [preload("res://pieces.gd").nb(maxf(1.0, m.n - m.fait)), "voyageurs" if m.t == "voyageurs" else "t à livrer"], a])
 		elif a > 0.0: B.append([li.vie.texte(m), a])
+	B = S[2]
 	if int(g.niveau) < pa.NIVEAUX.size():
 		var n: Array = pa.NIVEAUX[int(g.niveau)]; var o: Array = pa.NIVEAUX[int(g.niveau) - 1]
 		B.append(["Niveau %d : %s" % [int(g.niveau) + 1, n[3]], clampf((g.xp - o[1]) / float(n[1] - o[1]), 0.0, 1.0)])
-	if B.is_empty(): return []
-	B.sort_custom(func(a, b): return a[1] > b[1])
-	return B[0]
+	var o := []; var reste := []
+	for q in S:
+		q.sort_custom(func(a, b): return a[1] > b[1])
+		if q.size(): o.append(q[0]); reste.append_array(q.slice(1))
+	# une sorte manque : le suivant le plus avance prend sa place
+	reste.sort_custom(func(a, b): return a[1] > b[1])
+	while o.size() < 3 and reste.size(): o.append(reste.pop_front())
+	o.sort_custom(func(a, b): return a[1] > b[1])
+	return o
 
 func chapitre_de(an: int) -> int:
 	var i := 0

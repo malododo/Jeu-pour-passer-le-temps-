@@ -12,6 +12,7 @@ vec2 miroir(vec2 p) {
 	return clamp(mix(p, 2.0 * m - p, step(m, p)), vec2(24.0), m - 24.0);
 }
 global uniform float papier;
+global uniform float nuit;
 uniform vec3 coin = vec3(0.0, 0.0, 256.0);
 // tranchees des voies ferrees : la terre y est ouverte
 uniform int coupe_n = 0;
@@ -51,6 +52,47 @@ float couronnes(vec2 p) {
 	float k = (1.0 - 0.40 * smoothstep(0.74, 1.0, b)) * (1.0 - 0.17 * (n.x + n.y) * step(b, 1.0)) * (0.92 + 0.16 * t);
 	return mix(k, 0.93, smoothstep(0.35, 1.0, a));
 }
+// --- l'eau dessinee : lagon, large, ecailles de lumiere, ecume qui va et vient. p : profondeur (0 au bord) ; d : distance de l'oeil
+float hz_(vec2 i) { return fract(sin(dot(i, vec2(12.7, 31.1))) * 4375.5); }
+float br(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hz_(i), hz_(i + vec2(1, 0)), f.x), mix(hz_(i + vec2(0, 1)), hz_(i + vec2(1, 1)), f.x), f.y); }
+// des ecailles rondes qui derivent : la trame de la mer dessinee
+vec2 ecailles(vec2 p, float t) {
+	vec2 i = floor(p), f = p - i; float a = 9.0, b = 9.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 g = vec2(float(x), float(y)); float h = hz_(i + g), k = hz_(i + g + 57.3);
+		vec2 o = g + 0.5 + 0.38 * vec2(sin(t * (0.6 + 0.5 * h) + h * 6.3), cos(t * (0.5 + 0.5 * k) + k * 6.3)) - f;
+		float e = dot(o, o); if (e < a) { b = a; a = e; } else if (e < b) b = e;
+	}
+	return vec2(sqrt(a), sqrt(b));
+}
+vec3 eau(float p, vec2 m, float d, vec3 v, float t, float nu) {
+	float pres = 1.0 - smoothstep(260.0, 1300.0, d);
+	// trois teintes franches, fondues : lagon, eau, large
+	float bo = p + 0.012 * (br(m * 0.035 + t * 0.03) - 0.5);
+	vec3 c = mix(vec3(0.20, 0.60, 0.56), vec3(0.035, 0.36, 0.40), smoothstep(0.015, 0.20, bo));
+	c = mix(c, vec3(0.012, 0.17, 0.27), smoothstep(0.18, 0.80, bo));
+	// de grandes plaques plus claires, comme peintes
+	c *= 0.95 + 0.10 * smoothstep(0.42, 0.62, br(m * 0.011 + vec2(t * 0.012, -t * 0.008)));
+	// la houle : des cretes claires et rondes, qui avancent
+	vec2 w = m * 0.055 + 0.8 * vec2(br(m * 0.02 + t * 0.05), br(m * 0.02 + 9.0 - t * 0.04)) + 0.42 * vec2(br(m * 0.10 + t * 0.06), br(m * 0.10 + 31.0 - t * 0.05));
+	vec2 e = pres > 0.01 ? ecailles(w, t) : vec2(0.0, 1.0);
+	float tr = smoothstep(0.03, 0.17, e.y - e.x);
+	c = mix(c * 1.0, c * 1.22 + vec3(0.010, 0.035, 0.035), (1.0 - tr) * pres * (0.45 + 0.55 * smoothstep(0.35, 0.65, br(m * 0.03 - t * 0.06))));
+	// l'ecume : deux lisieres rondes qui vont et viennent sur la plage
+	float va = 0.5 + 0.5 * sin(t * 0.55 + 5.0 * br(m * 0.012));
+	float fe = br(m * 0.22 + t * 0.10) * 0.6 + br(m * 0.09 - t * 0.05) * 0.4;
+	float l1 = 0.012 + 0.014 * va, l2 = 0.040 + 0.018 * (1.0 - va);
+	float ec = 1.0 - smoothstep(l1, l1 + 0.006, p + (fe - 0.5) * 0.016);
+	float li = smoothstep(0.55, 0.62, fe) * (1.0 - smoothstep(0.002, 0.007, abs(p + (fe - 0.5) * 0.02 - l2)));
+	c = mix(c, vec3(0.86, 0.95, 0.92), clamp(ec * 0.85 + li * 0.75 * (0.4 + 0.6 * pres), 0.0, 1.0));
+	// le ciel se pose a l'horizon, et le soleil fait des eclats en etoile
+	float ra = pow(1.0 - clamp(v.y, 0.0, 1.0), 3.0);
+	c = mix(c, vec3(0.42, 0.66, 0.78), ra * 0.42);
+	float s = hz_(floor(w * 1.7)); vec2 q = fract(w * 1.7) - 0.5;
+	float cl = pow(max(0.0, sin(t * (0.8 + s) + s * 40.0)), 12.0) * step(0.80, s);
+	c += vec3(0.85, 0.85, 0.70) * cl * (1.0 - smoothstep(0.03, 0.13, length(q))) * (1.0 - smoothstep(120.0, 520.0, d)) * (1.0 - nu);
+	return c;
+}
 void fragment() {
 	for (int i = 0; i < coupe_n; i++) {
 		vec2 ab = coupe[i].zw - coupe[i].xy; vec2 q = mp.xz - coupe[i].xy;
@@ -78,13 +120,7 @@ void fragment() {
 		if (dr < 260.0) c *= 1.0 + 0.10 * (bruit(mp.xz * 0.45) - 0.5) * (1.0 - smoothstep(90.0, 260.0, dr));
 		c = mix(c, vec3(0.86, 0.80, 0.63), papier);
 	} else if (genre > 0.3) {
-		// eau : bords clairs, large profond, reflets doux
-		float p = COLOR.r;
-		float o = sin(mp.x * 0.09 + TIME * 0.7 + 2.0 * sin(mp.z * 0.043 + TIME * 0.3)) * sin(mp.z * 0.11 - TIME * 0.55);
-		c = mix(vec3(0.055, 0.40, 0.38), vec3(0.012, 0.13, 0.215), smoothstep(0.02, 0.75, p));
-		c = mix(vec3(0.55, 0.80, 0.74), c, smoothstep(0.0, 0.035, p + 0.008 * o));
-		float d = length(VERTEX);
-		c += 0.035 * smoothstep(0.55, 0.75, o) * (1.0 - smoothstep(300.0, 1400.0, d));
+		c = eau(COLOR.r, mp.xz, length(VERTEX), (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, TIME, nuit);
 	} else {
 		if (dehors > 0.5) c = mix(textureGrad(peinture, miroir(mp.xz) / vec2(40960.0, 32768.0), dFdx(mp.xz) / vec2(40960.0, 32768.0), dFdy(mp.xz) / vec2(40960.0, 32768.0)).rgb, COLOR.rgb, clamp(COLOR.a / 0.28, 0.0, 1.0));
 		else if (haut > 0.5) c = texture(peinture, mp.xz / vec2(40960.0, 32768.0)).rgb;
