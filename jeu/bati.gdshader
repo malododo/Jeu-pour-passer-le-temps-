@@ -6,8 +6,8 @@ varying vec2 uvv;
 varying flat vec4 coul;
 // maisons rachetees pour laisser passer une voie : centre, demi-largeur et demi-profondeur, puis cos et sin
 uniform int rase_n = 0;
-uniform vec4 rase[24];
-uniform vec4 rase_r[24];
+uniform vec4 rase[64];
+uniform vec4 rase_r[64];
 varying vec3 monde;
 varying vec3 dehors;
 void vertex() {

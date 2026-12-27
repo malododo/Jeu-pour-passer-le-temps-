@@ -83,6 +83,7 @@ func _ready() -> void:
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
 	mat_modele = _mat("res://modele.gdshader")
+	mat_gare = _mat("res://gare.gdshader")
 	mat_decor = _mat("res://decor.gdshader")
 	mat_maison = _mat("res://maison.gdshader")
 	for e in 4:
@@ -329,14 +330,14 @@ func _rases_de(d: Dictionary, _k: int) -> void:
 	var r := Rect2(d.o.origin.x, d.o.origin.z, tt, tt).grow(20.0)
 	var A := []; var B := []
 	for q in rases_l:
-		if A.size() == 24: break
+		if A.size() == 64: break
 		if r.has_point(Vector2(q[0], q[1])): A.append(Vector4(q[0], q[1], q[2] + 0.12, q[3] + 0.12)); B.append(Vector4(q[4], q[5], 0, 0))
 	var n := A.size()
 	if n == 0 and not d.has("bati_m"): return
 	if not d.has("bati_m"):
 		d.bati_m = mat_bati.duplicate()
 		for i in d.bati: RenderingServer.instance_geometry_set_material_override(i, d.bati_m.get_rid())
-	for i in 24 - n: A.append(Vector4.ZERO); B.append(Vector4.ZERO)
+	for i in 64 - n: A.append(Vector4.ZERO); B.append(Vector4.ZERO)
 	d.bati_m.set_shader_parameter("rase", A)
 	d.bati_m.set_shader_parameter("rase_r", B)
 	d.bati_m.set_shader_parameter("rase_n", n)
@@ -379,6 +380,32 @@ func _coupes_de(k: int, ms: ShaderMaterial) -> void:
 	ms.set_shader_parameter("coupe", o)
 	ms.set_shader_parameter("coupe_n", n)
 
+## l'emprise des gares : [centre x, centre z, cos, sin], [u0, u1, v0, v1]
+var plats := {}
+func aplanir(cle_: String, L: Array) -> void:
+	if L.is_empty() and not plats.has(cle_): return
+	if L.is_empty(): plats.erase(cle_)
+	else: plats[cle_] = L
+	for k in vis: _plats_de(k, vis[k].ms)
+func _plats_de(k: int, ms: ShaderMaterial) -> void:
+	var l := k / 1000000
+	if l > 3: return
+	var tt := float(256 << l)
+	var r := Rect2(((k / 1000) % 1000) * tt, (k % 1000) * tt, tt, tt)
+	var A := []; var B := []
+	for c in plats:
+		for q in plats[c]:
+			var m := Vector2((q[1].x + q[1].y) * 0.5, (q[1].z + q[1].w) * 0.5)
+			var ce := Vector2(q[0].x + m.x * q[0].z - m.y * q[0].w, q[0].y + m.x * q[0].w + m.y * q[0].z)
+			if A.size() < 10 and r.grow(Vector2(q[1].y - q[1].x, q[1].w - q[1].z).length() * 0.5 + 2.0).has_point(ce): A.append(q[0]); B.append(q[1])
+	if A.is_empty() and not ms.has_meta("plat"): return
+	ms.set_meta("plat", true)
+	var n := A.size()
+	for i in 10 - n: A.append(Vector4.ZERO); B.append(Vector4.ZERO)
+	ms.set_shader_parameter("plat_a", A)
+	ms.set_shader_parameter("plat_b", B)
+	ms.set_shader_parameter("plat_n", n)
+
 func _poser(r: Dictionary) -> void:
 	var k: int = r.k
 	var l := k / 1000000
@@ -404,6 +431,7 @@ func _poser(r: Dictionary) -> void:
 		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms
 	if coupes.size(): _coupes_de(k, ms)
+	if plats.size(): _plats_de(k, ms)
 	_inst(d, r.sol, ms, o, false)
 	for s in r.s:
 		var ins := _inst(d, s[1], mat_bati, o, l == 0)
