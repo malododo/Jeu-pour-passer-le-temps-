@@ -119,7 +119,7 @@ static func choix(Q: Array, cur, f: Callable, plein := false) -> PanelContainer:
 	p.add_theme_stylebox_override("panel", boite(Color("ebe4d2"), 8, F, 0, 0, [3, 3, 3, 3]))
 	var h := rangee([], 0)
 	for q in Q:
-		var on: bool = str(q[0]) == str(cur)
+		var on: bool = is_equal_approx(float(q[0]), float(cur)) if typeof(q[0]) in [TYPE_INT, TYPE_FLOAT] and typeof(cur) in [TYPE_INT, TYPE_FLOAT] else str(q[0]) == str(cur)
 		var b := nu(f.bind(q[0]), boite(V if on else Color(V, 0), 6, F, 0, 0, [4, 0, 4, 0] if plein and Q.size() > 3 else [9, 0, 9, 0]))
 		_police(b, 12.0 if plein and Q.size() > 3 else 12.5, 1, C if on else T)
 		b.text = q[1]

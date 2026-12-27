@@ -9,7 +9,6 @@ var brume := 0.0
 var gris := 0.0
 var eclair := 0.0
 var gouttes := []
-const JOUR := 480.0        # secondes pour une journee
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
