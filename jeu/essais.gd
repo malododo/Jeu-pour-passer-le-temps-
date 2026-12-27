@@ -2724,6 +2724,7 @@ func _funis8() -> void:
 	pa.vitesse = 0; pa.g.meteo = "clair"; jeu.temps.heure = 0.42
 	for an in [1912, 1960, 2001]:
 		pa.aller_an(an)
+		pa.g.meteo = "clair"; jeu.temps.pluie = 0.0
 		for c in li.cab.L:
 			if not c.has("vieux") or not li.cab.ouvert(c) or (an != 1912 and c.id != "montmartre"): continue
 			var t0 := Time.get_ticks_msec()
@@ -2735,8 +2736,9 @@ func _funis8() -> void:
 			print("FUNI8 ", c.id, " ", an, " trace ", [c.x, c.z, c.x2, c.z2], " L ", snappedf(c.L, 0.1), " monte ", snappedf(c.h2 - c.h, 0.1), " rues ", c.rues.size(), " ponts ", c.ponts.size(), " maisons ", c.maisons.size(), " en ", dt, " ms")
 			var A := Vector3(c.x, c.h, c.z); var B := Vector3(c.x2, c.h2, c.z2); var M := (A + B) * 0.5
 			await _cadrer("f8-%s-%d-haut" % [c.id, an], M + S * c.L * 0.75 - D * c.L * 0.35 + Vector3(0, c.L * 0.6 + 12.0, 0), M, 90)
-			await _cadrer("f8-%s-%d-bas" % [c.id, an], A - D * 24.0 + S * 7.0 + Vector3(0, 7.0, 0), A + D * 14.0 + Vector3(0, 5.0, 0), 40)
-			await _cadrer("f8-%s-%d-voie" % [c.id, an], A.lerp(B, 0.35) + S * 14.0 + Vector3(0, 9.0, 0), A.lerp(B, 0.62) + Vector3(0, 1.0, 0), 40)
+			await _cadrer("f8-%s-%d-bas" % [c.id, an], A - D * 11.0 + S * 9.0 + Vector3(0, 6.0, 0), A + D * 14.0 + Vector3(0, 4.0, 0), 40)
+			await _cadrer("f8-%s-%d-voie" % [c.id, an], A.lerp(B, 0.30) + S * 7.0 + Vector3(0, 8.0, 0), A.lerp(B, 0.62) + Vector3(0, 1.0, 0), 40)
+			await _cadrer("f8-%s-%d-autre" % [c.id, an], M - S * c.L * 0.7 + D * c.L * 0.3 + Vector3(0, c.L * 0.6 + 12.0, 0), M, 60)
 
 ## les gares de la V8 : le catalogue, la pose dans une ville serree, les quais longs, sous la terre, les agrandissements
 func _gares8() -> void:
@@ -2763,7 +2765,7 @@ func _gares8() -> void:
 		jeu.ui.visible = true
 		for x in ins: RenderingServer.free_rid(x)
 		k += 15
-	for q in [["nice", 1905, "Nice", 0.18, 2, 120, false, ""], ["paris", 1910, "Paris", 0.30, 6, 200, false, "stlazare"], ["lyon", 2005, "Lyon", 0.4, 4, 280, false, "partdieu"], ["village", 1935, "Grasse", 0.5, 1, 120, false, ""], ["metro", 2005, "Nice", 0.3, 2, 160, true, ""], ["metro1900", 1912, "Paris", 0.5, 4, 120, true, "bouche"], ["dijon", 1955, "Dijon", 0.7, 2, 120, false, "h2recons"]]:
+	for q in [["nice", 1905, "Nice", 0.45, 2, 120, false, ""], ["paris", 1910, "Paris", 0.30, 6, 200, false, "stlazare"], ["lyon", 2005, "Lyon", 0.4, 4, 280, false, "partdieu"], ["village", 1935, "Grasse", 0.5, 1, 120, false, ""], ["metro", 2005, "Nice", 0.3, 2, 160, true, ""], ["metro1900", 1912, "Paris", 0.5, 4, 120, true, "bouche"], ["dijon", 1955, "Dijon", 0.7, 2, 120, false, "h2recons"]]:
 		pa.aller_an(q[1])
 		jeu.cadre.fermer()
 		var t: Dictionary = jeu.li.villes[_iv(q[2])]

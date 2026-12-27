@@ -84,22 +84,25 @@ func tracer(c: Dictionary) -> void:
 		var bs := -1e9; var b := []
 		var M := Vector2((V[0] + V[2]) * 0.5, (V[1] + V[3]) * 0.5); var lon: float = V[4]
 		var ray := 120.0 if lon < 250.0 else 160.0
+		# Montmartre arrive au pied de la basilique, quitte a enjamber une rue sur des arches
+		var mont: bool = c.id == "montmartre"
+		if mont: ray = 45.0
 		var t := {"id": c.id}
 		for i in 21: for j in 21:
 			var m := M + Vector2(i - 10, j - 10) * ray / 10.0
 			for a in 24:
 				var d := Vector2(cos(a * TAU / 24.0), sin(a * TAU / 24.0))
-				for kl: float in [0.5, 0.65, 0.8, 1.0]:
+				for kl: float in ([0.8, 0.9, 1.0, 1.1] if mont else [0.5, 0.65, 0.8, 1.0]):
 					var l := lon * kl
 					if l < 62.0: continue
 					var p := m - d * l * 0.5; var q := m + d * l * 0.5
 					var h0: float = li.rail.haut(p.x, p.y); var h1: float = li.rail.haut(q.x, q.y)
 					var pe := (h1 - h0) / l
 					if h0 < 1.0 or pe < 0.13 or pe > 0.52: continue
-					var s := (h1 - h0) * 2.2 - m.distance_to(M) * 0.12 - absf(l - lon) * 0.05
+					var s := (h1 - h0) * 2.2 - m.distance_to(M) * 0.12 - absf(l - lon) * 0.05 - (q.distance_to(Vector2(V[2], V[3])) * 1.2 if mont else 0.0)
 					if s < bs: continue
 					t.x = p.x; t.z = p.y; t.x2 = q.x; t.z2 = q.y; t.L = l
-					s -= croise(t).size() * 34.0
+					s -= croise(t).size() * (7.0 if mont else 34.0)
 					if s < bs: continue
 					# le terrain doit monter regulierement : ni creux ni bosse
 					var ec := 0.0
@@ -108,7 +111,7 @@ func tracer(c: Dictionary) -> void:
 					for e in [p - d * 9.0, q + d * 9.0]: if li.re.accrocher(e.x, e.y, 26.0).is_empty(): s -= 22.0
 					if s < bs: continue
 					var ma := maisons(t)
-					s -= ma.h.size() * 5.0 + ma.mur * 25.0
+					s -= ma.h.size() * (2.0 if mont else 5.0) + ma.mur * 25.0
 					if s > bs: bs = s; b = [snappedf(p.x, 0.1), snappedf(p.y, 0.1), snappedf(q.x, 0.1), snappedf(q.y, 0.1)]
 		if b.size(): _poser(c, b)
 	# le profil : au-dessus du sol sur toute la largeur, plus haut au-dessus d'une rue, et bien lisse

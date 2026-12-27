@@ -311,7 +311,8 @@ func tracer(A: Dictionary, B: Dictionary, type := 0) -> Dictionary:
 
 ## sort de la gare tout droit, puis tourne jusqu'a regarder l'arrivee
 ## un obstacle que l'on ne rachete pas : monument, usine, gare. Une maison, si
-func _dur(x: float, z: float) -> bool: return drap(x, z) & 1 and maison_en(x, z).is_empty()
+## un vrai mur : ni une maison que l'on rachete, ni le bord flou de sa case, ni une maison deja partie
+func _dur(x: float, z: float) -> bool: return drap(x, z) & 1 and jeu.monde.maison_en(x, z, 7.5).is_empty() and not jeu.monde.est_rase(x, z)
 func _arc(p: Vector2, h: Vector2, b: Vector2, libre := false) -> PackedVector2Array:
 	var best := PackedVector2Array()
 	for r: float in [170.0, 120.0, 85.0, 60.0]:
@@ -331,6 +332,7 @@ func _arc(p: Vector2, h: Vector2, b: Vector2, libre := false) -> PackedVector2Ar
 				o.append(c)
 			if ok and o.size() < 150 and (best.is_empty() or o.size() < best.size()): best = o
 		if best.size(): break
+	if best.is_empty() and not libre: return _arc(p, h, b, true)
 	return best
 
 ## le trace ne traverse pas les deux gares, meme pas encore posees
@@ -400,7 +402,7 @@ func _rayon_gare(L: PackedVector2Array, ha: Vector2, hb: Vector2) -> float:
 ## combien de points tombent sur un monument ou une gare : les maisons, elles, se rachetent
 func _durs(L: PackedVector2Array) -> int:
 	var n := 0
-	for i in range(1, L.size() - 1): if drap(L[i].x, L[i].y) & 1 and maison_en(L[i].x, L[i].y).is_empty(): n += 1
+	for i in range(1, L.size() - 1): if _dur(L[i].x, L[i].y): n += 1
 	return n
 func _relacher(L: PackedVector2Array, i0: int, i1: int, fois: int) -> PackedVector2Array:
 	for it in fois:
@@ -852,6 +854,12 @@ func plan_express(ia: int, ib: int, lgv := false) -> Dictionary:
 			p.pourquoi = "Pas de place pour une gare à " + t.nom
 			return p
 	var r := _meilleur_couple(C[0], C[1], lgv)
+	# une gare enfermee dans la ville : on propose une nouvelle gare a la sortie de la ville, comme en vrai
+	if not r.ok and (C[0][0].has("id") or C[1][0].has("id")):
+		var N := []
+		for q in [[A, B, 0], [B, A, 1]]:
+			N.append(C[q[2]] + (chercher_gares(q[0], q[1], 2) if C[q[2]][0].has("id") else []))
+		r = _meilleur_couple(N[0], N[1], lgv)
 	if not r.ok:
 		p.pourquoi = r.pourquoi
 		return p
@@ -2148,7 +2156,7 @@ func maisons_sous(L: Array) -> Array:
 		# dans un tunnel ou tres haut au-dessus des toits, rien a racheter
 		if h - q.y > COUVRE or q.y - h > 24.0: continue
 		var m := maison_en(q.x, q.z)
-		if m.is_empty(): mur += 1
+		if m.is_empty(): mur += 1 if _dur(q.x, q.z) else 0
 		elif not jeu.monde.est_rase(m.x, m.z): o[m.id] = m
 	return [o.values(), mur > 1]
 func raser(L: Array, voie: int) -> void:
