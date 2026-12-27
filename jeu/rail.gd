@@ -95,7 +95,7 @@ func entrees_prises(g: Dictionary, cote: int) -> Dictionary:
 func entree_libre(g: Dictionary, cote: int, vers: Vector2) -> int:
 	var pris := entrees_prises(g, cote)
 	var d := axe(g)
-	var s := (vers.x - g.x) * -d.y + (vers.y - g.z) * d.x
+	var s: float = (vers.x - g.x) * -d.y + (vers.y - g.z) * d.x
 	var b := -1; var bd := 1e9
 	for k in int(g.n):
 		if pris.has(k): continue
