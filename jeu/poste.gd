@@ -217,8 +217,7 @@ func portes() -> void:
 	var g0: float = v.gain
 	var B: Dictionary = jeu.li.arret(W.vers)
 	if fer():
-		for q in W.voies: jeu.li.rail._lacher(q)
-		W.voies = []
+		jeu.li.rail.arrive(v, W)
 	var garde: float = W.F
 	jeu.li._arrivee(v, W)
 	W.F = garde

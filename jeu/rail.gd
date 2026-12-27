@@ -478,8 +478,9 @@ var rails_c := {}          # case de 24 m du chercheur de chemin
 func _ranger_rails() -> void:
 	rails_l.clear(); rails_c.clear()
 	for v in pa.g.voies:
-		var p := points(v)
-		for i in p.size() - 1:
+		var M := [points(v)]
+		for q in v.get("plus", []): for k in range(1, int(q.n)): M.append(trait_plus(v, q, k))
+		for p: PackedVector3Array in M: for i in p.size() - 1:
 			var d := Vector2(p[i + 1].x - p[i].x, p[i + 1].z - p[i].z)
 			var l := d.length()
 			if l < 0.1: continue
@@ -881,17 +882,22 @@ func infos(cons: Array) -> Dictionary:
 			if c == "pax": o.cap += v.cap
 	return o
 
-## combien de trains une ligne peut porter sans se bloquer
-func place_pour(l: Dictionary) -> bool:
-	var n := 0
+## combien de trains une ligne peut porter sans se bloquer : [ceux qui y roulent, le maximum]
+func places(l: Dictionary) -> Array:
+	var n := -1
 	for i in l.arrets:
 		var g: Dictionary = li.arret(i)
-		n += int(g.n)
+		if g.size(): n += int(g.n)
+	# un croisement en ligne laisse passer un train de plus
+	for v in voies_de(l): for q in v.get("plus", []): n += int(q.n) - 1
 	var t := 0
 	for v in pa.g.vehicules:
 		if not v.has("cons"): continue
 		for i in li.ligne(v.ligne).get("arrets", []): if i in l.arrets: t += 1; break
-	return t < n - 1
+	return [t, maxi(1, n)]
+func place_pour(l: Dictionary) -> bool:
+	var p := places(l)
+	return p[0] < p[1]
 
 func acheter(l: Dictionary, cons: Array) -> Dictionary:
 	var n := 1
@@ -918,7 +924,10 @@ func garer(v: Dictionary) -> void:
 	var g: Dictionary = li.arret(v.cur)
 	if g.is_empty(): return
 	var k := quai_libre(g, v.id)
-	if k < 0: k = 0
+	if k < 0:
+		# plus de quai : il attend au depot, il ne se pose jamais sur un autre train
+		w.etat = "depot"; w.msg = "Attend un quai libre"; w.t = 3.0
+		return
 	v.quai = k
 	occ["%d:%d" % [g.id, k]] = v.id
 	var a := _sur_quai(g, k, -1); var b := _sur_quai(g, k, 1)
@@ -942,16 +951,72 @@ func _gorge(g: Dictionary, k: int, cote: int, ent := 0) -> PackedVector3Array:
 	return o
 
 func liberer(v: Dictionary) -> void:
+	for c in gorges: gorges[c].erase(int(v.id))
 	for c in occ.keys(): if occ[c] == v.id: occ.erase(c)
 	var w: Dictionary = li.vif.get(v.id, {})
 	for q in w.get("voies", []): _lacher(q)
 	w.voies = []
 func _lacher(q: Array) -> void:
+	if q.size() > 2 and q[2]:
+		if gorges.has(q[0]): gorges[q[0]].erase(q[1])
+		return
 	if not sens.has(q[0]): return
 	sens[q[0]][1] -= 1
 	if sens[q[0]][1] <= 0: sens.erase(q[0])
 
+## --- un seul train par troncon ---
+## une voie se decoupe en troncons : voie simple, un seul sens a la fois ; croisement, chacun sa voie. cle -> [sens, combien]
+func _troncons(v: Dictionary, L: float) -> Array:
+	if not v.get("plus", []).size(): return [[v.id, 0, 0.0, L, 1]]
+	var o := []; var s := 0.0; var n := 0
+	for q in v.plus:
+		o.append(["%d:%d" % [int(v.id), n], 0, s, q.a, 1]); n += 1
+		o.append(["%d:%d" % [int(v.id), n], 1, q.a, q.b, int(q.n)]); n += 1
+		s = q.b
+	o.append(["%d:%d" % [int(v.id), n], 0, s, L, 1])
+	return o
+## le troncon ou entre celui qui part de ce bout-ci
+func premier_troncon(v: Dictionary, de_a: bool): return _troncons(v, 1.0)[0 if de_a else -1][0]
+var gorges := {}           # "gare:cote" -> { train : [quai, entree] }
+func _gorge_libre(c: String, id: int, k: float, e: float) -> bool:
+	for t in gorges.get(c, {}):
+		var q: Array = gorges[c][t]
+		if t != id and (q[0] - k) * (q[1] - e) <= 0.01: return false
+	return true
+## les troncons dont ce train a besoin d'un coup : jusqu'au prochain endroit ou il peut attendre sans gener
+func _groupe(w: Dictionary) -> int:
+	for i in range(int(w.isec), w.sec.size()):
+		if w.sec[i][1] == 1 or i == w.sec.size() - 2: return i
+	return w.sec.size() - 1
+func _peut(w: Dictionary, id: int, fin: int) -> bool:
+	for i in range(int(w.isec), fin + 1):
+		var q: Array = w.sec[i]
+		if q[1] == 2:
+			if not _gorge_libre(q[0], id, q[5], q[6]): return false
+		elif sens.has(q[0]):
+			if q[1] == 0 and sens[q[0]][0] != q[4]: return false
+			if q[1] == 1 and i < w.sec.size() - 2 and sens[q[0]][1] >= q[5]: return false
+	return true
+func _prendre(w: Dictionary, id: int, fin: int) -> void:
+	for i in range(int(w.isec), fin + 1):
+		var q: Array = w.sec[i]
+		if q[1] == 2:
+			if not gorges.has(q[0]): gorges[q[0]] = {}
+			gorges[q[0]][id] = [q[5], q[6]]
+		else:
+			if not sens.has(q[0]): sens[q[0]] = [q[4], 0]
+			sens[q[0]][1] += 1
+		w.voies.append([q[0], id, q[1] == 2, q[3]])
+	w.isec = fin + 1
+	w.msg = ""
+## jusqu'ou le train a le droit d'aller : le feu rouge du prochain troncon
+func _feu(w: Dictionary) -> float:
+	return w.sec[int(w.isec)][2] - 14.0 if int(w.isec) < w.sec.size() else 1e9
+
 func depart(v: Dictionary, w: Dictionary) -> void:
+	if w.etat == "depot":
+		garer(v)
+		return
 	var l: Dictionary = li.ligne(v.ligne)
 	if l.is_empty() or l.arrets.size() < 2:
 		w.etat = "bloque"; w.msg = "Ligne incomplète"; w.t = 3.0
@@ -971,17 +1036,22 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 			if not q[0].elec:
 				w.etat = "bloque"; w.msg = "Pas d’itinéraire électrifié vers " + B.nom; w.t = 4.0
 				return
-	# une voie simple ne sert que dans un sens a la fois
-	for q in it:
-		if sens.has(q[0].id) and sens[q[0].id][0] != q[1]:
-			w.etat = "attend"; w.msg = "Attend une voie libre"; w.t = 1.5
-			return
 	var kb := quai_libre(B, v.id)
 	if kb < 0:
 		w.etat = "attend"; w.msg = "Attend un quai libre"; w.t = 1.5
 		return
+	# les gares traversees : un quai libre dans chacune, jamais au travers d'un train arrete
+	var tr := []
+	for i in it.size() - 1:
+		var G: Dictionary = li.arret(it[i][0].b if it[i][1] else it[i][0].a)
+		var kq := quai_libre(G, v.id)
+		if kq < 0:
+			w.etat = "attend"; w.msg = "Attend un quai libre à " + G.nom; w.t = 1.5
+			return
+		tr.append(kq)
 	var ka: int = v.quai
 	var pts := PackedVector3Array()
+	var S := []                # troncons du trajet
 	var T := []                # voies empruntees : [voie, sens, premier point, dernier point]
 	var x: Dictionary = A
 	for i in it.size():
@@ -996,25 +1066,58 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 			pts.append(_sur_quai(A, ka, -c1))
 			# le train repart-il a reculons ?
 			if w.get("cote", c1) != c1: v.inv = not v.inv
-		else: pts.append(_sur_quai(x, 0, -c1))
-		pts.append_array(_gorge(x, ka if i == 0 else 0, c1, e1))
+		else: pts.append(_sur_quai(x, tr[i - 1], -c1))
+		var kx: int = ka if i == 0 else tr[i - 1]
+		var ky: int = kb if i == it.size() - 1 else tr[i]
+		S.append(["%d:%d" % [int(x.id), c1], 2, pts.size() - 1, 0, true, voie_v(x, kx), entree(e1)])
+		pts.append_array(_gorge(x, kx, c1, e1))
 		var i0 := pts.size() - 1
 		var L := points(t)
+		var cu := _cumul(L)
+		var tl: float = cu[cu.size() - 1]
+		var TT := _troncons(t, tl)
+		if not q[1]: TT.reverse()
+		for z in TT:
+			var nt := 1
+			if z[1] == 1:
+				# chacun sa voie : a gauche comme les vrais trains, la 3e pour ceux qui suivent
+				var dq := doublement_a(t, (z[2] + z[3]) * 0.5)
+				var kv := 0 if q[1] else 1
+				if int(dq.n) > 2 and (int(v.id) % 2 == 0) == bool(q[1]): kv = 2; nt = 1
+				z = z.duplicate(); z[0] = "%s:%d" % [z[0], kv]
+				if kv: for m in L.size(): L[m] += _cote_de(points(t), m) * _deport(dq, kv, cu[m])
+				nt = maxi(1, int((z[3] - z[2] - 2.0 * AIGUILLE) / (LONG + ECART + 40.0)))
+			var f0: float = z[2] if q[1] else tl - z[3]
+			var f1: float = z[3] if q[1] else tl - z[2]
+			S.append([z[0], z[1], i0, f0, q[1], nt, f1])
 		if not q[1]: L.reverse()
 		pts.append_array(L.slice(1, L.size() - 1))
 		T.append([int(t.id), q[1], i0, pts.size() - 1])
-		var go := _gorge(y, kb if i == it.size() - 1 else 0, c2, e2)
+		S.append(["%d:%d" % [int(y.id), c2], 2, pts.size() - 1, 0, true, voie_v(y, ky), entree(e2)])
+		var go := _gorge(y, ky, c2, e2)
 		go.reverse()
 		pts.append_array(go)
 		if i == it.size() - 1:
 			pts.append(_sur_quai(y, kb, -c2))
 			w.cote = -c2
 		x = y
+	var av_p := [w.p, w.cum, w.tour]
 	w.merge(Reseau.voie(pts, 0.0), true)
 	# ou commence et finit chaque voie sur ce trajet : deux trains se comparent sur la voie qu'ils partagent
 	var lo := PackedFloat32Array([0.0])
 	for i in range(1, pts.size()): lo.append(lo[i - 1] + pts[i].distance_to(pts[i - 1]))
 	var ra_: float = w.cum[w.cum.size() - 1] / maxf(1.0, lo[lo.size() - 1])
+	# [cle, genre, debut, fin, sens, places ou quai, entree]
+	w.sec = S.map(func(z):
+		var f: float = lo[z[2]] * ra_
+		if z[1] == 2: return [z[0], 2, f, f + GORGE + 6.0, true, z[5], z[6]]
+		return [z[0], z[1], f + z[3], f + z[6], z[4], z[5], 0.0])
+	w.isec = 0
+	var fg := _groupe(w)
+	if not _peut(w, int(v.id), fg):
+		w.etat = "attend"; w.msg = "Attend une voie libre"; w.t = 1.5
+		w.merge({"p": av_p[0], "cum": av_p[1], "tour": av_p[2]}, true)
+		return
 	w.tron = T.map(func(z): return [z[0], z[1], lo[z[2]] * ra_, lo[z[3]] * ra_])
 	# vitesse permise dans chaque courbe
 	var ty: int = it.map(func(q): return int(q[0].type)).min()
@@ -1036,11 +1139,12 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 	occ.erase("%d:%d" % [A.id, ka])
 	occ["%d:%d" % [B.id, kb]] = v.id
 	v.quai = kb
+	for i in tr.size():
+		var G: Dictionary = li.arret(it[i][0].b if it[i][1] else it[i][0].a)
+		occ["%d:%d" % [G.id, tr[i]]] = v.id
+	w.passe = tr.size() > 0
 	w.voies = []
-	for q in it:
-		if not sens.has(q[0].id): sens[q[0].id] = [q[1], 0]
-		sens[q[0].id][1] += 1
-		w.voies.append([q[0].id])
+	_prendre(w, int(v.id), fg)
 	if v.q < 1.0:
 		var q: float = minf(w.inf.cap, floorf(A.pax))
 		if q > 0:
@@ -1061,6 +1165,14 @@ func _jeu_devant(w: Dictionary, z: Dictionary) -> float:
 			if lui < moi or lui == moi and z.rang > w.rang: continue
 			return lui - z.inf.long - ECART - moi
 	return 1e9
+
+## a quai : tout est rendu, sauf le quai
+func arrive(v: Dictionary, w: Dictionary) -> void:
+	for q in w.voies: _lacher(q)
+	w.voies = []
+	if w.get("passe", false):
+		var c := "%d:%d" % [int(w.vers), int(v.quai)]
+		for k in occ.keys(): if occ[k] == v.id and k != c: occ.erase(k)
 
 func avancer(v: Dictionary, dt: float) -> void:
 	if not li.vif.has(v.id): garer(v)
@@ -1088,14 +1200,23 @@ func avancer(v: Dictionary, dt: float) -> void:
 		if z.get("etat", "") != "route" or not z.has("tron"): continue
 		var j := _jeu_devant(w, z)
 		if j < 1e8: va = minf(va, sqrt(1.5 * maxf(0.0, j)))
+	# le feu du troncon suivant : rouge, on s'arrete devant ; libre, on le prend et on continue
+	var feu := _feu(w)
+	if feu < 1e8:
+		if w.F > feu - 420.0:
+			var g := _groupe(w)
+			if _peut(w, int(v.id), g): _prendre(w, int(v.id), g); feu = _feu(w)
+			elif w.sp < 0.5: w.msg = "Attend au feu rouge"
+		va = minf(va, sqrt(1.5 * maxf(0.0, feu - w.F)))
+	# la queue est passee : le troncon est rendu aux autres
+	while w.voies.size() > 1 and w.voies[0].size() > 3 and w.F - w.inf.long > w.voies[0][3] + 4.0: _lacher(w.voies.pop_front())
 	var m: float = w.inf.masse + v.q * 0.08
 	var ac := clampf(w.inf.pw / (m * maxf(w.sp, 3.0)), 0.06, 1.1)
 	w.sp = minf(va, w.sp + ac * dt) if w.sp < va else maxf(va, w.sp - 1.5 * dt)
 	w.F += w.sp * dt
 	if w.F < w.fin - 0.05: return
 	w.F = w.fin
-	for q in w.voies: _lacher(q)
-	w.voies = []
+	arrive(v, w)
 	li._arrivee(v, w)
 	w.t = 10.0 + v.get("mvt", 0.0) * 0.04
 
@@ -1124,11 +1245,17 @@ class Maille:
 		t[Mesh.ARRAY_VERTEX] = P_; t[Mesh.ARRAY_NORMAL] = N; t[Mesh.ARRAY_COLOR] = C; t[Mesh.ARRAY_INDEX] = I
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
 		return m
+	## une 2e ou une 3e voie elargit tout l'ouvrage : metres de plus a gauche et a droite, au debut et au bout du morceau
+	var ea := Vector2.ZERO
+	var eb := Vector2.ZERO
+	static func large(u: float, e: Vector2) -> float:
+		var k := clampf(absf(u), 0.0, 1.0)
+		return u - e.x * k if u < 0.0 else u + e.y * k
 	## bande le long de la voie : profil [cote, hauteur], du cote gauche au cote droit
 	func bande(A: Vector3, B: Vector3, ta: Vector3, tb: Vector3, prof: Array, k: Color) -> void:
 		for q in prof.size() - 1:
 			var u: Array = prof[q]; var v: Array = prof[q + 1]
-			quad(A + ta * u[0] + Vector3(0, u[1], 0), B + tb * u[0] + Vector3(0, u[1], 0), B + tb * v[0] + Vector3(0, v[1], 0), A + ta * v[0] + Vector3(0, v[1], 0), k)
+			quad(A + ta * large(u[0], ea) + Vector3(0, u[1], 0), B + tb * large(u[0], eb) + Vector3(0, u[1], 0), B + tb * large(v[0], eb) + Vector3(0, v[1], 0), A + ta * large(v[0], ea) + Vector3(0, v[1], 0), k)
 
 static func _c(h: String) -> Color: return Color(Color(h).srgb_to_linear(), 1.0)
 const BALLAST := [[-1.75, -0.02], [1.75, -0.02]]
@@ -1234,13 +1361,15 @@ func _dessiner_voie(v: Dictionary) -> void:
 	for q in [[A, v.ca, v.get("ea", 0)], [B, v.cb, v.get("eb", 0)]]:
 		for k in int(q[0].n): tout.append([_gorge(q[0], k, q[1], q[2]), true])
 	tout.append([points(v), false])
+	var cotes := []
+	for q in v.get("plus", []): for k in range(1, int(q.n)): cotes.append(trait_plus(v, q, k))
 	var L := []
 	for t in tout:
 		var p: PackedVector3Array = t[0]
 		var et := PackedByteArray()
 		if not t[1]:
 			et = _etats(p)
-			_ouvrir_terre(cle, p, et)
+			_ouvrir_terre(cle, p, et, v)
 		# morceaux de 40 points : le telephone ne dessine que ce qu'il voit
 		var i := 0
 		while i < p.size() - 1:
@@ -1258,6 +1387,7 @@ func _dessiner_voie(v: Dictionary) -> void:
 			i = j
 	objets[cle] = L
 	# ni arbre ni banc sur les rails ; au-dessus d'un tunnel ou sous un grand pont, tout reste
+	for z in cotes: tout.append([z, false])
 	for t in tout:
 		var bande := PackedVector3Array()
 		for p in t[0]:
@@ -1276,8 +1406,10 @@ func _seuil(a: Vector3, b: Vector3, a_dessous: bool) -> Vector3:
 	return a.lerp(b, clampf((COUVRE - ca) / maxf(0.1, cb - ca), 0.0, 1.0) if cb > ca else 1.0)
 
 ## la terre s'ouvre au-dessus de la tranchee : l'herbe ne passe plus jamais devant les rails
-func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray) -> void:
+func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray, v := {}) -> void:
 	var L := []
+	var plus: Array = v.get("plus", [])
+	var cu := _cumul(p) if plus.size() else PackedFloat32Array()
 	for i in p.size() - 1:
 		var x: int = maxi(et[i], et[i + 1]); var y: int = mini(et[i], et[i + 1])
 		if x == 0 or y == 2: continue
@@ -1292,6 +1424,12 @@ func _ouvrir_terre(cle: String, p: PackedVector3Array, et: PackedByteArray) -> v
 			else: b = o + av
 			if a.distance_to(b) < 0.3: continue
 		L.append(Vector4(a.x, a.z, b.x, b.z))
+		for q in plus:
+			for k in range(1, int(q.n)):
+				var u := _deport(q, k, cu[i]); var w := _deport(q, k, cu[i + 1])
+				if maxf(absf(u), absf(w)) < 0.6: continue
+				var c := a + _cote_de(p, i) * u; var d := b + _cote_de(p, i + 1) * w
+				L.append(Vector4(c.x, c.z, d.x, d.z))
 	jeu.monde.couper(cle, L)
 
 func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: Dictionary, et := PackedByteArray()) -> void:
@@ -1302,6 +1440,8 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 	var cum := 0.0
 	for i in range(1, i0 + 1): cum += p[i].distance_to(p[i - 1])
 	var hs := PackedFloat32Array(); var rs := PackedByteArray()
+	var plus: Array = [] if plat else v.get("plus", [])
+	var cu := _cumul(p) if plus.size() else PackedFloat32Array()
 	for i in n:
 		if i < i0 - 1 or i > i1 + 1: hs.append(0.0); rs.append(0)
 		else: hs.append(p[i].y - haut(p[i].x, p[i].z)); rs.append(drap(p[i].x, p[i].z) & 2)
@@ -1309,6 +1449,7 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 		var a := p[i]; var b := p[i + 1]
 		var ta := _cote_de(p, i); var tb := _cote_de(p, i + 1)
 		var l := a.distance_to(b)
+		if plus.size(): m.ea = _ecart(v, cu[i]); m.eb = _ecart(v, cu[i + 1])
 		var e0 := hs[i]; var e1 := hs[i + 1]
 		var e := maxf(e0, e1)
 		if not plat and maxi(et[i], et[i + 1]) > 0:
@@ -1329,18 +1470,16 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 					if et[i] == 2:
 						if a.distance_to(o) > 0.3: _voute(m, a, o, ta, to, 3.0, i)
 						if o.distance_to(b) > 0.3: _tranchee(m, o, b, to, tb)
-						_entree(m, o, to, -av)
+						_entree(m, o, to, -av, (m.ea + m.eb) * 0.5)
 					else:
 						if a.distance_to(o) > 0.3: _tranchee(m, a, o, ta, to)
 						if o.distance_to(b) > 0.3: _voute(m, o, b, to, tb, 3.0, i)
-						_entree(m, o, to, av)
+						_entree(m, o, to, av, (m.ea + m.eb) * 0.5)
 			else: _tranchee(m, a, b, ta, tb)
 			var g2 := gravier * sombre; g2.a = 1.0
 			var f2 := fer * maxf(0.35, sombre); f2.a = 1.0
 			m.bande(a, b, ta, tb, [[-2.6, -0.62], [-1.75, -0.02], [1.75, -0.02], [2.6, -0.62]], g2)
-			m.bande(a, b, ta, tb, RAIL_G, f2)
-			m.bande(a, b, ta, tb, RAIL_D, f2)
-			if v.elec: m.bande(a, b, ta, tb, [[-0.05, 6.25], [0.05, 6.25]], noir)
+			_rails(m, a, b, ta, tb, f2, noir, v, plus, cu, i)
 			cum += l
 			continue
 		var pont := not plat and (e > 5.2 or rs[i] and e > 0.9 or a.y - e0 < 0.4 or b.y - e1 < 0.4)
@@ -1361,10 +1500,10 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 					var y0: float = ar.call(fmod(s0 + l * u, 18.0)); var y1: float = ar.call(fmod(s0 + l * w, 18.0))
 					var A := a.lerp(b, u); var B := a.lerp(b, w); var tA := ta.lerp(tb, u); var tB := ta.lerp(tb, w)
 					for s: float in [-1.0, 1.0]:
-						var c := A + tA * 2.45 * s; var d := B + tB * 2.45 * s
+						var c := A + tA * m.large(2.45 * s, m.ea) ; var d := B + tB * m.large(2.45 * s, m.eb)
 						if s < 0: m.quad(c + Vector3(0, y0, 0), d + Vector3(0, y1, 0), d + Vector3(0, -1.45, 0), c + Vector3(0, -1.45, 0), pierre)
 						else: m.quad(c + Vector3(0, -1.45, 0), d + Vector3(0, -1.45, 0), d + Vector3(0, y1, 0), c + Vector3(0, y0, 0), pierre)
-					m.quad(A + tA * 2.45 + Vector3(0, y0, 0), B + tB * 2.45 + Vector3(0, y1, 0), B - tB * 2.45 + Vector3(0, y1, 0), A - tA * 2.45 + Vector3(0, y0, 0), ombre)
+					m.quad(A + tA * m.large(2.45, m.ea) + Vector3(0, y0, 0), B + tB * m.large(2.45, m.eb) + Vector3(0, y1, 0), B + tB * m.large(-2.45, m.eb) + Vector3(0, y1, 0), A + tA * m.large(-2.45, m.ea) + Vector3(0, y0, 0), ombre)
 				# une pile ronde a chaque pied d'arche
 				if s0 + l >= 18.0 or cum < 0.1:
 					var c := a.lerp(b, clampf((18.0 - s0) / l, 0, 1))
@@ -1373,7 +1512,7 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 						for q in 12:
 							var u := q * TAU / 12.0; var w := (q + 1) * TAU / 12.0
 							var f := (b - a).normalized(); f.y = 0
-							var k := func(t: float, r: float, y: float) -> Vector3: return Vector3(c.x, y, c.z) + f * cos(t) * 1.15 * r + ta * sin(t) * 2.5 * r
+							var k := func(t: float, r: float, y: float) -> Vector3: return Vector3(c.x, y, c.z) + f * cos(t) * 1.15 * r + ta * Maille.large(sin(t) * 2.5 * r, m.ea)
 							m.quad(k.call(u, 1.18, bas), k.call(w, 1.18, bas), k.call(w, 0.95, c.y - 2.0), k.call(u, 0.95, c.y - 2.0), pierre if q % 2 else ombre)
 		else:
 			m.bande(a, b, ta, tb, [[-2.6, -0.62], [-1.75, -0.02]], gravier)
@@ -1381,17 +1520,123 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 			m.bande(a, b, ta, tb, [[1.75, -0.02], [2.6, -0.62]], gravier)
 			# sur une rue : pas de talus, le passage a niveau pose ses planches (passages.gd)
 			if not plat and not (rs[i] and e < 0.9):
-				var ga := maxf(0.4, e0) + 1.6; var gb := maxf(0.4, e1) + 1.6
 				herbe = jeu.monde.teinte((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
 				for s: float in [-1.0, 1.0]:
-					var A := a + ta * 2.6 * s + Vector3(0, -0.62, 0); var B := b + tb * 2.6 * s + Vector3(0, -0.62, 0)
-					var c := a + ta * (2.6 + ga * 1.25) * s + Vector3(0, -ga, 0); var d := b + tb * (2.6 + gb * 1.25) * s + Vector3(0, -gb, 0)
+					# le talus descend jusqu'au vrai sol, de chaque cote
+					var ua := m.large(2.6 * s, m.ea); var ub := m.large(2.6 * s, m.eb)
+					var ga := maxf(0.4, maxf(e0, a.y - _haut_cote(a, ta, ua + 3.0 * s))) + 1.6; var gb := maxf(0.4, maxf(e1, b.y - _haut_cote(b, tb, ub + 3.0 * s))) + 1.6
+					var A := a + ta * ua + Vector3(0, -0.62, 0); var B := b + tb * ub + Vector3(0, -0.62, 0)
+					var c := a + ta * (ua + ga * 1.25 * s) + Vector3(0, -ga, 0); var d := b + tb * (ub + gb * 1.25 * s) + Vector3(0, -gb, 0)
 					if s < 0: m.quad(c, d, B, A, herbe)
 					else: m.quad(A, B, d, c, herbe)
-		m.bande(a, b, ta, tb, RAIL_G, fer)
-		m.bande(a, b, ta, tb, RAIL_D, fer)
-		if v.elec: m.bande(a, b, ta, tb, [[-0.05, 6.25], [0.05, 6.25]], noir)
+		_rails(m, a, b, ta, tb, fer, noir, v, plus, cu, i)
 		cum += l
+
+func _rails(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, fer: Color, noir: Color, v: Dictionary, plus: Array, cu: PackedFloat32Array, i: int) -> void:
+	var x := m.ea; var y := m.eb
+	m.ea = Vector2.ZERO; m.eb = Vector2.ZERO
+	var D := [[0.0, 0.0]]
+	for q in plus:
+		for k in range(1, int(q.n)):
+			var u := _deport(q, k, cu[i]); var w := _deport(q, k, cu[i + 1])
+			if u != 0.0 or w != 0.0: D.append([u, w])
+	for q in D:
+		var c: Vector3 = a + ta * q[0]; var d: Vector3 = b + tb * q[1]
+		m.bande(c, d, ta, tb, RAIL_G, fer)
+		m.bande(c, d, ta, tb, RAIL_D, fer)
+		if v.elec: m.bande(c, d, ta, tb, [[-0.05, 6.25], [0.05, 6.25]], noir)
+	m.ea = x; m.eb = y
+
+## --- 2e et 3e voie, sur toute la longueur ou sur une portion ---
+## v.plus = [{a, b : debut et fin en metres, n : nombre de voies, c : cote de la 2e, 1 a droite, -1 a gauche}]
+const ENTRAXE := 5.2
+const AIGUILLE := 48.0
+static func _cumul(p: PackedVector3Array) -> PackedFloat32Array:
+	var c := PackedFloat32Array([0.0])
+	for i in range(1, p.size()): c.append(c[i - 1] + p[i].distance_to(p[i - 1]))
+	return c
+static func _rampe(q: Dictionary, s: float) -> float: return smoothstep(q.a, q.a + AIGUILLE, s) * (1.0 - smoothstep(q.b - AIGUILLE, q.b, s))
+## de combien la voie k (1 ou 2) s'ecarte de la premiere, a droite en positif
+static func _deport(q: Dictionary, k: int, s: float) -> float: return ENTRAXE * _rampe(q, s) * q.c * (1.0 if k == 1 else -1.0)
+static func _ecart(v: Dictionary, s: float) -> Vector2:
+	var e := Vector2.ZERO
+	for q in v.get("plus", []):
+		var r := ENTRAXE * _rampe(q, s)
+		if r <= 0.0: continue
+		if q.c > 0 or int(q.n) > 2: e.y = maxf(e.y, r)
+		if q.c < 0 or int(q.n) > 2: e.x = maxf(e.x, r)
+	return e
+## le trait de la voie k d'un doublement
+func trait_plus(v: Dictionary, q: Dictionary, k: int) -> PackedVector3Array:
+	var p := points(v); var cu := _cumul(p)
+	var o := PackedVector3Array()
+	for i in p.size(): if cu[i] > q.a - 1.0 and cu[i] < q.b + 1.0: o.append(p[i] + _cote_de(p, i) * _deport(q, k, cu[i]))
+	return o
+func doublement_a(v: Dictionary, s: float) -> Dictionary:
+	for q in v.get("plus", []): if s >= q.a and s <= q.b: return q
+	return {}
+## le repere d'un point le long de la voie
+func repere(v: Dictionary, x: float, z: float) -> float:
+	var p := points(v); var cu := _cumul(p); var b := 0.0; var bd := 1e9
+	for i in p.size():
+		var d := Vector2(p[i].x - x, p[i].z - z).length()
+		if d < bd: bd = d; b = cu[i]
+	return b
+## prepare une 2e ou une 3e voie entre deux reperes : prix, maisons a racheter, ou la raison du refus
+func plan_doubler(v: Dictionary, a: float, b: float) -> Dictionary:
+	var p := points(v); var cu := _cumul(p); var L: float = cu[cu.size() - 1]
+	if L < 380.0: return {"ok": false, "pourquoi": "Cette voie est trop courte"}
+	a = clampf(a, 24.0, L - 340.0); b = clampf(b, a + 320.0, L - 24.0)
+	# un doublement voisin s'allonge, au lieu d'en poser un second a cote
+	var n := 2; var garde := []; var c0 := 0
+	for q in v.get("plus", []):
+		if q.b < a - 60.0 or q.a > b + 60.0: garde.append(q); continue
+		if a >= q.a - 30.0 and b <= q.b + 30.0:
+			if int(q.n) >= 3: return {"ok": false, "pourquoi": "Il y a déjà trois voies ici"}
+			n = 3; a = q.a; b = q.b
+		else: a = minf(a, q.a); b = maxf(b, q.b); n = maxi(n, int(q.n))
+		c0 = int(q.c)
+	var m := {}
+	for c: int in ([c0] if c0 != 0 else [1, -1]):
+		var q := {"a": a, "b": b, "n": n, "c": c}
+		var maisons := {}; var non := ""; var prix := 0.0
+		var tab: Array = VOIES[int(v.type)]
+		for k in range(1, n):
+			for i in p.size():
+				if cu[i] < a or cu[i] > b: continue
+				var o := p[i] + _cote_de(p, i) * _deport(q, k, cu[i])
+				if drap(o.x, o.z) & 1 and absf(o.y - haut(o.x, o.z)) < 6.0:
+					var g := maison_en(o.x, o.z)
+					if g.is_empty(): non = "Un monument ou une gare gêne ici"
+					else: maisons[g.id] = g
+				if i == 0: continue
+				var l := cu[i] - cu[i - 1]; var e := o.y - haut(o.x, o.z)
+				prix += l * tab[2] * 0.75
+				if e > 5.0: prix += l * PONT * 0.6
+				elif e < -3.0: prix += l * TUNNEL * 0.6
+		# ce qui est deja pose ne se paie pas deux fois
+		for z in v.get("plus", []): if z.b >= a and z.a <= b: prix *= clampf(1.0 - (z.b - z.a) * (int(z.n) - 1) / ((b - a) * (n - 1)), 0.15, 1.0)
+		for z in maisons.values(): prix += z.prix
+		if v.elec: prix += (b - a) * ELEC_PRIX * (n - 1)
+		var r := {"ok": non == "", "pourquoi": non, "q": q, "garde": garde, "prix": roundf(prix / 100.0) * 100.0, "maisons": maisons.values(), "long": b - a}
+		if m.is_empty() or r.ok and (not m.ok or r.prix < m.prix): m = r
+	return m
+func doubler(v: Dictionary, p: Dictionary) -> void:
+	pa.payer(p.prix, "build")
+	v.plus = p.garde + [p.q]
+	v.plus.sort_custom(func(x, y): return x.a < y.a)
+	raser(p.maisons, int(v.id))
+	change += 1
+	_dessiner_voie(v)
+	_ranger_tout()
+## les trains en route sur un trajet qui vient de changer reprennent depuis leur gare
+func _ranger_tout() -> void:
+	for t in pa.g.vehicules:
+		if t.has("cons") and li.vif.get(t.id, {}).get("etat", "") == "route":
+			li._cacher(t.id)
+			liberer(t)
+			garer(t)
+	li.ver += 1
 
 func _cote_de(p: PackedVector3Array, i: int) -> Vector3:
 	var d := p[mini(p.size() - 1, i + 1)] - p[maxi(0, i - 1)]
@@ -1420,16 +1665,17 @@ func _etats(p: PackedVector3Array) -> Array:
 	return E
 
 func _pan(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, x0: float, ya0: float, yb0: float, x1: float, ya1: float, yb1: float, k: Color) -> void:
-	m.quad(a + ta * x0 + Vector3(0, ya0, 0), b + tb * x0 + Vector3(0, yb0, 0), b + tb * x1 + Vector3(0, yb1, 0), a + ta * x1 + Vector3(0, ya1, 0), k)
+	m.quad(a + ta * m.large(x0, m.ea) + Vector3(0, ya0, 0), b + tb * m.large(x0, m.eb) + Vector3(0, yb0, 0), b + tb * m.large(x1, m.eb) + Vector3(0, yb1, 0), a + ta * m.large(x1, m.ea) + Vector3(0, ya1, 0), k)
 
+func _haut_cote(a: Vector3, t: Vector3, u: float) -> float: return haut(a.x + t.x * u, a.z + t.z * u)
 ## la tranchee : un mur de pierre de chaque cote, plus haut que l'herbe, avec un chaperon arrondi
 func _tranchee(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3) -> void:
 	var p1 := _c("d3c7ad"); var p2 := _c("c8bba1"); var cha := _c("e6dcc4"); var sol := _c("a8977b")
 	m.bande(a, b, ta, tb, [[-4.3, -0.60], [-2.55, -0.62]], sol)
 	m.bande(a, b, ta, tb, [[2.55, -0.62], [4.3, -0.60]], sol)
 	for s: float in [-1.0, 1.0]:
-		var ha := maxf(0.5, haut(a.x + ta.x * 4.7 * s, a.z + ta.z * 4.7 * s) - a.y + 0.45)
-		var hb := maxf(0.5, haut(b.x + tb.x * 4.7 * s, b.z + tb.z * 4.7 * s) - b.y + 0.45)
+		var ha := maxf(0.5, _haut_cote(a, ta, m.large(4.7 * s, m.ea)) - a.y + 0.45)
+		var hb := maxf(0.5, _haut_cote(b, tb, m.large(4.7 * s, m.eb)) - b.y + 0.45)
 		# des rangs de pierre de deux tons
 		var y := -0.7; var q := 0
 		while y < maxf(ha, hb) - 0.01:
@@ -1458,23 +1704,25 @@ func _voute(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, jour: f
 	if rang % 2 == 0:
 		var o := a.lerp(b, 0.5); var d := (b - a).normalized()
 		for s: float in [-1.0, 1.0]:
-			var w := o + ta * (VR - 0.06) * s + Vector3(0, 2.9, 0)
+			var w := o + ta * m.large((VR - 0.06) * s, (m.ea + m.eb) * 0.5) + Vector3(0, 2.9, 0)
 			var e := d * 0.32 * s; var h := Vector3(0, 0.16, 0)
 			m.quad(w + e - h, w - e - h, w - e + h, w + e + h, Color(1.0, 0.82, 0.45, 1.0))
 			m.quad(w - e - h, w + e - h, w + e + h, w - e + h, Color(1.0, 0.82, 0.45, 1.0))
 
 ## l'entree : un grand mur de pierre, une arche a claveaux avec sa clef, deux piliers et une corniche arrondie. d entre dans la colline
-func _entree(m: Maille, a: Vector3, _t: Vector3, d: Vector3) -> void:
+func _entree(m: Maille, a: Vector3, _t: Vector3, d: Vector3, large_ := Vector2.ZERO) -> void:
 	d.y = 0
 	d = d.normalized()
 	var t := Vector3(-d.z, 0, d.x)          # la droite de celui qui entre
 	var h := Vector3.UP
+	# vu de celui qui entre : a droite, le cote droit de la voie, ou son cote gauche s'il la remonte
+	var la := large_ if t.dot(_t) > 0.0 else Vector2(large_.y, large_.x)
 	var p1 := _c("dccfb2"); var p2 := _c("c9ba9a"); var cl := _c("efe5cd"); var cl2 := _c("d8c9a8")
 	var o := a - d * 0.5
 	var L := 6.4; var EP := 1.7
 	var ht := 8.9
-	for x: float in [-6.4, -4.2, 0.0, 4.2, 6.4]: ht = maxf(ht, haut(a.x + t.x * x + d.x * 1.0, a.z + t.z * x + d.z * 1.0) - a.y + 0.8)
-	var V := func(x: float, y: float, z: float) -> Vector3: return o + t * x + Vector3(0, y, 0) + d * z
+	for x: float in [-6.4, -4.2, 0.0, 4.2, 6.4]: ht = maxf(ht, _haut_cote(a + d, t, m.large(x, la)) - a.y + 0.8)
+	var V := func(x: float, y: float, z: float) -> Vector3: return o + t * Maille.large(x, la) + Vector3(0, y, 0) + d * z
 	# chaque face dit de quel cote elle regarde : plus aucune ne peut etre posee a l'envers
 	var Q := func(e: Vector3, f: Vector3, g: Vector3, i: Vector3, k: Color, vers: Vector3) -> void:
 		if (g - e).cross(f - e).dot(vers) >= 0.0: m.quad(e, f, g, i, k)
@@ -1545,6 +1793,7 @@ func traverser(c: Vector3, dist: float) -> void:
 	for v in pa.g.voies:
 		var A: Dictionary = li.arret(v.a); var B: Dictionary = li.arret(v.b)
 		R.append(points(v))
+		for q in v.get("plus", []): for k in range(1, int(q.n)): R.append(trait_plus(v, q, k))
 		for q in [[A, v.ca, v.get("ea", 0)], [B, v.cb, v.get("eb", 0)]]: for k in int(q[0].n): R.append(_gorge(q[0], k, q[1], q[2]))
 	for g in pa.g.gares: for k in int(g.n): R.append(PackedVector3Array([_sur_quai(g, k, -1), _sur_quai(g, k, 1)]))
 	for p in R:
@@ -1598,7 +1847,7 @@ func _poteaux(c: Vector3) -> void:
 
 func reprendre() -> void:
 	for k in objets.keys(): _effacer(k)
-	occ.clear(); sens.clear()
+	occ.clear(); sens.clear(); gorges.clear()
 	trav_ou = Vector3(1e9, 0, 0)
 	for g in pa.g.gares: _occuper(g); _dessiner_gare(g)
 	_demeler()
@@ -1630,6 +1879,10 @@ func _demeler() -> void:
 				var j := i if q[0] == "a" else n - 1 - i
 				v.pts[j * 3] += -d.y * f
 				v.pts[j * 3 + 2] += d.x * f
+
+## --- les maisons ordinaires laissent passer les rails, contre un rachat ---
+func maison_en(_x: float, _z: float) -> Dictionary: return {}
+func raser(_L: Array, _voie: int) -> void: pass
 
 ## --- agrandir, electrifier, renforcer ---
 const ELEC_AN := 1920
