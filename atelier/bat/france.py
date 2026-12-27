@@ -38,7 +38,7 @@ def pres_ville(q):
     b=np.zeros(len(q),int);d=np.full(len(q),1e18)
     for i,(x,z,r,_) in enumerate(X):e=np.hypot(q[:,0]-x,q[:,1]-z)/max(r,120)*(1 if r>300 else 1.15);m=e<d;d[m]=e[m];b[m]=i
     return b,d
-iv,dv=pres_ville(p[:,1:3]);reg=np.array([{'mon':'azu'}.get(R_[i],R_[i]) for i in iv])
+iv,dv=pres_ville(p[:,1:3]);BOU={'Auxerre','Dijon','Beaune','Vézelay','Semur-en-Auxois','Avallon','Besançon','Chenôve','Talant','Longvic','Quetigny','Fontaine-lès-Dijon','Saint-Apollinaire','Langres','Saulieu'};R_=['cha' if V[i][0] in BOU else r for i,r in enumerate(R_)];reg=np.array([{'mon':'azu'}.get(R_[i],R_[i]) for i in iv])      # la Bourgogne et la Franche-Comte : pierre et tuiles plates, pas le Midi
 # en montagne, au-dela des Alpes : la hauteur du lieu commande le chalet
 u=np.random.default_rng(1900).random((len(p),4));gr=(p[:,0]<NM)&~ok
 # les grands batiments : au-dessus de 18 m, un immeuble d'apres-guerre qui n'arrive qu'a son epoque ; plus bas, un atelier ou un entrepot
@@ -50,12 +50,23 @@ cour=np.zeros(len(p),bool);cour[len(p)-len(AJ):]=AJ[:,6]>.5
 rv=X[iv,2];big=rv>330;co_=np.where(rv>900,.74,np.where(rv>600,.6,np.where(big,.42,0.)));mi=np.where(rv>900,4,3)-(dv>co_*.62)-(p[:,6]<6.2)
 m=big&(dv<co_)&~cour&(ih<mi)&(u[:,0]<.93);ih[m]=mi[m]+((u[m,0]<.25)&(rv[m]>600)&(dv[m]<co_[m]*.5));print('coeurs de ville rehausses',int(m.sum()))
 com=np.where((ih>=2)&(ih<=5)&(dv<.62)&(u[:,1]<np.where(dv<.3,.72,.42)),1,0)
-cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist()));tot=int(os.environ.get('MODELES','3000'));po={k:n**.5 for k,n in cles.items()};s=sum(po.values());NB={k:int(np.clip(round(v/s*tot),1,16)) for k,v in po.items()}
+# les murs de cote que l'on voit : le voisin manque a droite (1), a gauche (2) ou des deux cotes (3)
+from scipy.spatial import cKDTree
+mai=np.where(p[:,6]>1.5)[0];Q_=p[mai];K_=cKDTree(Q_[:,1:3]);ex=np.zeros(len(p),int)
+for bit,sg in((1,1),(2,-1)):
+    for dz,nb in((.30,0),(-.25,0)):
+        x=p[:,1]+np.cos(p[:,3])*sg*(p[:,6]/2+1.0)+np.sin(p[:,3])*p[:,7]*dz;z=p[:,2]-np.sin(p[:,3])*sg*(p[:,6]/2+1.0)+np.cos(p[:,3])*p[:,7]*dz;_,n=K_.query(np.c_[x,z],7,workers=-1);pris=np.zeros(len(p),bool)
+        for c in range(7):
+            q=Q_[n[:,c]];dx,dz_=x-q[:,1],z-q[:,2];u_=np.abs(dx*np.cos(q[:,3])-dz_*np.sin(q[:,3]));v_=np.abs(dx*np.sin(q[:,3])+dz_*np.cos(q[:,3]));pris|=(u_<q[:,6]/2)&(v_<q[:,7]/2)&(q[:,8]>p[:,8]-3.4)&(mai[n[:,c]]!=np.arange(len(p)))
+        ex|=np.where(pris,0,bit)
+ex[(ih<3)&(reg!='azu')]=0        # les petites maisons ont toujours leurs fenetres de cote
+print('cotes visibles : aucun, droite, gauche, deux',np.bincount(ex[ok],minlength=4))
+cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist(),ex[ok].tolist()));tot=int(os.environ.get('MODELES','3000'));po={k:n**.5 for k,n in cles.items()};s=sum(po.values());NB={k:int(np.clip(round(v/s*tot),1,16)) for k,v in po.items()}
 CO=['boulangerie']*3+['café']*4+['restaurant']*2+['épicerie']*2+['pharmacie','boucherie','librairie','coiffeur','tabac','quincaillerie','fleuriste','tailleur','droguerie','mode','chaussures','photographe','pâtisserie','primeur','bijoutier','chapelier','banque','hôtel','garage','fromager','brasserie']
 print('familles',len(NB),'modeles',sum(NB.values()),'maisons',int(ok.sum()),'gardees',int((~ok&(p[:,0]<NM)).sum()))
 def un(a):
-    k,j=a;r,hh,b,c=k;g=(hash((hh,b,c,j))*7919+sum(map(ord,r))*104729)%(1<<30);q=np.random.default_rng(g);w=LB[b];l=float(np.clip(9.4+q.normal()*.7,8,12.5));H=LH[hh]+(q.random()-.5)*(1.6 if hh>1 else .5);cm=CO[q.integers(len(CO))] if c else '';o=[]
-    for n in(0,1):o.append(range_(*rg.batiment(r,float(w),l,float(H),g,n,cm)))
+    k,j=a;r,hh,b,c,e=k;g=(hash((hh,b,c,j,e))*7919+sum(map(ord,r))*104729)%(1<<30);q=np.random.default_rng(g);w=LB[b];l=float(np.clip(9.4+q.normal()*.7,8,12.5));H=LH[hh]+(q.random()-.5)*(1.6 if hh>1 else .5);cm=CO[q.integers(len(CO))] if c else '';o=[]
+    for n in(0,1):o.append(range_(*rg.batiment(r,float(w),l,float(H),g,n,cm,e)))
     return k,o,[float(w),l,float(H)],dict(ni.TOIT)
 if __name__=='__main__':
     L=[(k,j) for k in sorted(NB) for j in range(NB[k])]
@@ -94,7 +105,7 @@ if __name__=='__main__':
     F.close();print('modeles',len(Q),'Mo',off/1e6,'triangles',np.mean([o[0][1][2]/3 for _,o,_,_ in Q]),np.mean([o[1][1][2]/3 for _,o,_,_ in Q]))
     n=0;AZ=['#f3c98a','#eeb27c','#e6856c','#f4dcaa','#f5e3c4','#efb9a0','#f7efdc','#e9a07a']
     for i in np.where(ok)[0]:
-        c=M[(reg[i],int(ih[i]),int(ib[i]),int(com[i]))];m,d,T=c[int(u[i,2]*len(c))];mu=hexa((rg.ST[reg[i]]['mu'] if reg[i] in rg.ST else AZ)[int(u[i,3]*(6 if reg[i] not in('alp','cen') else 3))]);v=.96+.08*u[i,0]
+        c=M[(reg[i],int(ih[i]),int(ib[i]),int(com[i]),int(ex[i]))];m,d,T=c[int(u[i,2]*len(c))];mu=hexa((rg.ST[reg[i]]['mu'] if reg[i] in rg.ST else AZ)[int(u[i,3]*(6 if reg[i] not in('alp','cen') else 3))]);v=.96+.08*u[i,0]
         # la parcelle garde sa largeur ; la facade reste a sa place quand la profondeur change
         w,l=p[i,6],p[i,7];sz=float(np.clip(l/d[1],.86,1.14));p[i,0]=m;p[i,4]=w/d[0];p[i,5]=sz;L_=d[1]*sz;e=(l-L_)/2;p[i,1]+=np.sin(p[i,3])*e;p[i,2]+=np.cos(p[i,3])*e;p[i,7]=L_;p[i,8]=d[2];p[i,11:14]=[min(1,q*v) for q in (T.get('mu') or mu)];p[i,14:17]=T['c'];p[i,17]=T['k'];p[i,18]=T['pe'];p[i,19]=T.get('zz',0);n+=1
     b=np.zeros((len(PA),20),'f4')
