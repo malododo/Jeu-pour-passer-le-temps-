@@ -364,12 +364,12 @@ func _draw() -> void:
 	# a tres grande vitesse, plus de panneau au bord de la voie : le signal s'affiche en cabine
 	var cabine: bool = route and fer() and W.get("vl", 0.0) * 3.6 > 220.0 and _vmax() * 3.6 > 200.0
 	if cabine:
-		var z := Rect2(L * 0.5 + 132, y0, 132, 52)
+		var z := Rect2(L * 0.5 + 132, y0 - 3, 146, 60)
 		_b(z, ENCRE, 12, Color("3c5049"), 2)
 		var trop: bool = kmh > rond(lim) + 5
-		_t(z.position + Vector2(12, 11), "Signal en cabine", 10.5, Color("ccd6cc"), 0, false)
-		_t(z.position + Vector2(12, 28), str(rond(lim)), 20, ROUGE if trop else Color("5fd07f"), 2, false)
-		_t(z.position + Vector2(12, 44), "puis %d dans %s" % [rond(suiv[0]), loin(suiv[1])] if suiv.size() else "voie libre", 10.5, CREME, 0, false)
+		_t(z.position + Vector2(14, 13), "Signal en cabine", 10.5, Color("ccd6cc"), 0, false)
+		_t(z.position + Vector2(14, 30), str(rond(lim)), 20, ROUGE if trop else Color("5fd07f"), 2, false)
+		_t(z.position + Vector2(14, 47), "puis %d dans %s" % [rond(suiv[0]), loin(suiv[1])] if suiv.size() else "voie libre", 10.5, CREME, 0, false)
 	# limite de vitesse, comme sur un vrai panneau
 	if route and fer() and not cabine:
 		var c := Vector2(L * 0.5 + 154, y0 + 26)
@@ -386,7 +386,7 @@ func _draw() -> void:
 		elif fer() and kmh > rond(lim) + 5: co = "Trop vite, ralentis"; mal = true
 		elif devant > 0.0 and devant < (900.0 if fer() else 30.0) and vitesse() > 0.5: co = ("Train devant à " if fer() else "Véhicule devant à ") + loin(devant)
 		elif reste < vitesse() * vitesse() / (2.0 * (0.6 if fer() else 1.4)) + (60.0 if fer() else 18.0) and reste > portee() and vitesse() > 2.0: co = "Freine pour la gare" if fer() else "Freine pour l’arrêt"
-		elif suiv.size() and suiv[1] < vitesse() * 22.0 + 80.0: co = "%d km/h dans %s" % [rond(suiv[0]), loin(suiv[1])]
+		elif not cabine and suiv.size() and suiv[1] < vitesse() * 22.0 + 80.0: co = "%d km/h dans %s" % [rond(suiv[0]), loin(suiv[1])]
 	if co:
 		var la := P.F6.get_string_size(co, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 32
 		_b(Rect2(L * 0.5 - la * 0.5, y0 + 60, la, 30), ROUGE if mal else CREME, 15, ENCRE, 2)

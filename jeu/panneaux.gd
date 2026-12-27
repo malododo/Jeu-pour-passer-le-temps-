@@ -780,8 +780,7 @@ func outil() -> void:
 						var net: float = roundf(pr.net / 1000.0) * 1000.0
 						L.append(P.kv([["Gain prévu par an", P.eur(net), "po" if net > 0.0 else "ne"], ["Remboursé en", "jamais" if net <= 0.0 else "moins d’un an" if p.cout / net < 1.0 else "%d ans environ" % ceili(p.cout / net), "ne" if net <= 0.0 else ""]]))
 				if not p.ok: L.append(P.texte(p.pourquoi, 12.5, 1, P.R, true))
-				L.append(P.rangee([P.bouton("Annuler", func(): u.prendre("link"), 2), P.bouton("Tout construire", u.confirmer, 1, not p.ok)]))
-				cadre.montrer("o-link2", "Liaison express", ", ".join(p.noms) if p.has("noms") else li.villes[u.ex_a].nom if p.get("a", 0) == p.get("b", 1) else "%s, %s" % [li.villes[p.get("a", u.ex_a)].nom, li.villes[p.get("b", u.ex_a)].nom], L, {"im": P.vignette("v_" + p.cons[0] if p.get("cons", []).size() else "b_" + p.get("v", "omni")), "h": 66})
+				cadre.montrer("o-link2", "Liaison express", ", ".join(p.noms) if p.has("noms") else li.villes[u.ex_a].nom if p.get("a", 0) == p.get("b", 1) else "%s, %s" % [li.villes[p.get("a", u.ex_a)].nom, li.villes[p.get("b", u.ex_a)].nom], L, {"pied": P.rangee([P.large(P.bouton("Annuler", func(): u.prendre("link"), 2)), P.large(P.bouton("Tout construire", u.confirmer, 1, not p.ok))], 8), "im": P.vignette("v_" + p.cons[0] if p.get("cons", []).size() else "b_" + p.get("v", "omni")), "h": 66})
 			else:
 				if u.calcul: L.append(P.note("Calcul du tracé…"))
 				if int(g.niveau) >= 2: L.append(P.choix([["bus", "Bus"], ["rail", "Train"]] + ([["fret", "Fret"]] if int(g.niveau) >= 4 else []) + ([["tgv", "TGV"]] if int(g.niveau) >= 18 and jeu.partie.an() >= 1976 else []), u.mode, func(k): u.mode = k; u.prendre("link"), true))

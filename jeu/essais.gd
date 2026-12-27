@@ -993,6 +993,7 @@ func _poste() -> void:
 			for i in 900:
 				if jeu.outils.plan.size(): break
 				await get_tree().process_frame
+			await get_tree().create_timer(1.5).timeout
 			for i in 8: await get_tree().process_frame
 			await photo("ui-tgv")
 			var p: Dictionary = jeu.outils.plan
@@ -1051,6 +1052,11 @@ func _poste() -> void:
 		po.portes()
 		await attendre()
 		await photo("poste-%s-arrivee" % q[0])
+		if q[0] == "tgv":
+			po.dehors = true
+			await attendre()
+			await photo("poste-tgv-arrivee2")
+			po.dehors = false
 		print("POSTE %s : %d m en %.0f s (prevu %.0f), %.0f km/h de moyenne, arret a %.1f m, notes %s, gagne %d, bonus %s" % [q[0], po.d0, po.tps, po.prevu, vitm, ec, po.notes, g_().argent - ar0, l.get("ponct", -1)])
 		po.quitter()
 		await attendre()
