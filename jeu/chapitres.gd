@@ -268,8 +268,8 @@ func tourner(de: int, vers: int) -> void:
 	var n := F.size()
 	o.elan = 1.0 if n >= 3 else 0.7
 	var x := "On retiendra %s" % (P.liste(F) if n else "surtout des projets restés sur le papier")
-	x += ". " + ("Toutes les missions sont accomplies : la compagnie entre dans la légende." if n == 5 else "%d mission%s sur 5." % [n, "s" if n > 1 else ""] if n >= 3 else "%s : les primes du prochain chapitre baissent d’un tiers." % ("%d mission%s sur 5" % [n, "s" if n > 1 else ""] if n else "Aucune mission accomplie"))
-	li.car.une("Chapitre", "%s : la page se tourne" % CH[de][1], x)
+	x += ". " + ("Toutes les missions sont accomplies : la compagnie entre dans la légende." if n == 5 else "%d mission%s sur 5." % [n, "s" if n > 1 else ""] if n >= 3 or de == vers else "%s : les primes du prochain chapitre baissent d’un tiers." % ("%d mission%s sur 5" % [n, "s" if n > 1 else ""] if n else "Aucune mission accomplie"))
+	li.car.une("Chapitre", "%s : la page se tourne" % CH[de][1], x, "" if CH[de][2] == "fond" else CH[de][2])
 	_cpt("ren", float(pa.g.renouveles))
 	_cpt("soin", 0.0)
 	_cpt("heure", 0.0)

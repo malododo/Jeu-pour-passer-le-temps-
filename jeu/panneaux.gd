@@ -1284,7 +1284,7 @@ func evenement(e: Dictionary) -> void:
 		var b := P.nu(func():
 			if jeu.li.chx.repondre(e, i): cadre.fermer(), P.boite(Color("f2ecdc"), 10, P.F, 1), P.boite(Color("efe0bd"), 10, P.G, 2))
 		b.disabled = cher
-		var q := P.colonne([P.texte(c[0], 13.5, 2, P.T, true), P.texte("Gratuit" if c[1] <= 0.0 else P.eur(c[1]), 14, 1, P.R if cher else Color("2c7345") if c[1] <= 0.0 else P.T), P.texte(c[2], 12, 0, P.S, true)], 3)
+		var q := P.colonne([P.texte(c[0], 13.5, 2, P.T, true)] + ([] if c[1] <= 0.0 and e.has("court") else [P.texte("Gratuit" if c[1] <= 0.0 else P.eur(c[1]), 14, 1, P.R if cher else Color("2c7345") if c[1] <= 0.0 else P.T)]) + [P.texte(c[2], 12, 0, P.S, true)], 3)
 		P.garnir(b, q, [11, 9, 11, 9])
 		b.custom_minimum_size.y = 104
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1453,12 +1453,12 @@ func fin_siecle() -> void:
 		var c: Array = jeu.partie.CHAPITRES[i]
 		var f: Dictionary = g.objectifs.get(str(i), {})
 		var n: int = range(5).filter(func(k): return f.has(str(k))).size()
-		T.append(P.tuile(_image_chapitre(c[2]), c[1], "%d sur 5" % n, func(): pass, n == 0, 52))
-	var L := [P.chiffres([[P.nb(g.voyageurs), "voyageurs", P.T], [str(jeu.li.his.nb_villes()), "villes desservies", P.T], [str(g.lignes.size()), "lignes", P.T], [P.eur(g.argent), "en caisse", P.T]]), P.grille(4, T, 7)]
+		T.append(P.tuile(_image_chapitre(c[2]), c[1], "%d sur 5" % n, func(): pass, n == 0, 50))
+	var L := [P.chiffres([[P.nb(g.voyageurs), "voyageurs", P.T], [str(jeu.li.his.nb_villes()), "villes desservies" if jeu.li.his.nb_villes() > 1 else "ville desservie", P.T], [str(g.lignes.size()), "lignes" if g.lignes.size() > 1 else "ligne", P.T], [P.eur(g.argent), "en caisse", P.T]]), P.grille(4, T, 7)]
 	var pj: String = jeu.li.cha.projet()
 	if pj: L.append(P.texte(pj, 13, 0, P.T, true))
 	L.append(P.rangee([P.large(P.bouton("Voir le film du siècle", func(): cadre.fermer(); jeu.li.car.film(); actuel = "film", 2)), P.large(P.bouton("Continuer jusqu’en 2070", cadre.fermer))], 9))
-	cadre.montrer("siecle", "Un siècle de voyages", g.nom, L, {"grand": [640.0, 372.0]})
+	cadre.montrer("siecle", "Un siècle de voyages", g.nom, L, {"grand": [640.0, 398.0]})
 	actuel = "siecle"
 	jeu.partie.retenue = true
 	jeu.partie.change.emit()

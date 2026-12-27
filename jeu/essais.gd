@@ -596,7 +596,7 @@ func _vie() -> void:
 	# deux ans de vie : missions, evenements, trophees
 	_couler(24)
 	print("RIVAUX ", jeu.li.riv.d().liste.map(func(R): return [R.nom, roundi(R.argent), R.vivant]), " lignes ", jeu.li.riv.d().lignes.map(func(l): return l.nom), " bus ", jeu.li.riv.d().bus.size())
-	print("VIE missions ", g_().missions.map(func(m): return [m.e, jeu.li.vie.texte(m)]), " trophees ", g_().trophees.keys(), " objectifs ", g_().obj, " evenements ", g_().evenements)
+	print("VIE missions ", g_().missions.map(func(m): return [m.e, jeu.li.vie.texte(m), m.id, m.get("duel"), jeu.li.vie.rivale(m).get("id")]), " trophees ", g_().trophees.keys(), " objectifs ", g_().obj, " evenements ", g_().evenements)
 	for k in ["fin", "stats", "conc", "even", "obj", "tro"]:
 		jeu.panneaux.onglet_co = k
 		jeu.panneaux.ouvrir("compagnie")

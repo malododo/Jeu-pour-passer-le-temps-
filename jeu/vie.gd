@@ -186,7 +186,9 @@ func refuser(m: Dictionary, contre := false) -> void:
 	li.ges.bouger_rep(v, -8.0 if contre else -4.0)
 	if v >= 0: jeu.dire("%s s’en souviendra" % nv(v), "mal")
 func rivale(m: Dictionary) -> Dictionary:
-	if m.has("duel"): for o in pa.g.missions: if o != m and o.e == "offre" and int(o.get("duel", -1)) == int(m.duel): return o
+	if not m.has("duel"): return {}
+	for o in pa.g.missions:
+		if int(o.id) != int(m.id) and o.e == "offre" and int(o.get("duel", -1)) == int(m.duel): return o
 	return {}
 func accepter(m: Dictionary) -> void:
 	if pa.g.missions.filter(func(x): return x.e == "on").size() >= 3: jeu.dire("Trois missions en cours au maximum", "mal"); return
