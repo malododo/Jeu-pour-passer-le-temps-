@@ -38,7 +38,7 @@ var nou: Node
 var fet: Node3D
 var fum: MultiMeshInstance3D
 var tra: Node3D
-var sig: Node3D
+var signaux: Node3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -161,11 +161,11 @@ func _ready() -> void:
 	fum.set_script(load("res://fumee.gd"))
 	fet = Node3D.new()
 	fet.set_script(load("res://fetes.gd"))
-	sig = Node3D.new()
-	sig.set_script(load("res://signaux.gd"))
-	sig.li = self
-	sig.jeu = jeu
-	add_child(sig)
+	signaux = Node3D.new()
+	signaux.set_script(load("res://signaux.gd"))
+	signaux.li = self
+	signaux.jeu = jeu
+	add_child(signaux)
 	tra = Node3D.new()
 	tra.set_script(load("res://travaux.gd"))
 	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:

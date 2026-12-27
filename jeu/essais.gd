@@ -2181,7 +2181,7 @@ func _tunnels() -> void:
 			for y in [1900, 1970]:
 				pa.aller_an(y)
 				jeu.set_process(false)
-				for z in jeu.li.sig.S.slice(-2):
+				for z in jeu.li.signaux.S.slice(-2):
 					var b0: Transform3D = z[0]
 					jeu.voir(b0.origin.x, b0.origin.z, 160.0)
 					jeu.cam.position = b0 * Vector3(4.5, 3.6, -13.0)
@@ -2191,7 +2191,7 @@ func _tunnels() -> void:
 						jeu.monde.suivre(jeu.cam.position)
 						await get_tree().process_frame
 					await photo("signal-%d" % y)
-					print("SIGNAL ", y, " ferme ", jeu.li.sig.ferme(z))
+					print("SIGNAL ", y, " ferme ", jeu.li.signaux.ferme(z))
 				jeu.set_process(true)
 				await get_tree().process_frame
 		var i: int = P[0]
