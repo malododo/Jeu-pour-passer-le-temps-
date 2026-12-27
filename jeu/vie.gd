@@ -125,6 +125,7 @@ func _nouvelle() -> Dictionary:
 			m.merge({"ville": k, "n": q, "prime": q * (18.0 if lv < 2 else 25.0), "mois": 36})
 		"livrer":
 			var C: Array = li.ind.L.filter(func(i): return li.ind.regle(i).has("acc"))
+			if C.is_empty(): return {}
 			var i: Dictionary = C.pick_random()
 			var q := 400.0 if lv < 4 else 900.0
 			m.merge({"c": li.ind.regle(i)["acc"].pick_random(), "ind": i.id, "n": q, "prime": q * 90.0 + 20000.0, "mois": 48})

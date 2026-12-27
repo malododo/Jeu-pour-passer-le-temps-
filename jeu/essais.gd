@@ -394,6 +394,7 @@ func _trains() -> void:
 
 ## toutes les villes : une ligne se construit, et deux villes voisines se relient
 func _reseau() -> void:
+	while jeu.li.ind.L.is_empty(): await get_tree().process_frame
 	while not jeu.li.re.pret: await get_tree().process_frame
 	var n := 0; var ko := []; var ko2 := []; var tms := 0; var pire := 0
 	jeu.partie.g.argent = 1e9

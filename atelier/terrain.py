@@ -3,7 +3,7 @@ import numpy as np,json,cv2,sys
 from PIL import Image
 R,O=sys.argv[1:3];a=np.fromfile(R,'<u2').reshape(3072,4096);h=(a>>3).astype('u2');f=(a&3).astype('u2')
 # grands lieux du jeu d'origine : aeroports, triages, lotissements... rien ne se construit dessus
-G={'aero':240,'triage':140,'corons':60,'citejardin':80,'versailles':130,'hortillonnages':80,'maraicher':60,'lac':90,'chantier_naval':90,'commercial':70,'entrepots':60,'ateliers':60,'usine_camions':90,'falaises':60,'stade':60,'chateau_royal':70,'citadelle':70,'chateau_caen':80,'cimetiere':42}
+G={'aero':240,'triage':140,'corons':60,'citejardin':80,'versailles':130,'hortillonnages':80,'maraicher':60,'lac':90,'chantier_naval':90,'commercial':95,'centre_co':60,'station_service':42,'entrepots':60,'ateliers':60,'usine_camions':90,'falaises':60,'stade':60,'chateau_royal':70,'citadelle':70,'chateau_caen':80,'cimetiere':42}
 for m in json.load(open(O+'/sim.json'))['marques']:
     r=G.get(m[0].split('~')[0].split('_')[0] if m[0].startswith('aero') else m[0].split('~')[0])
     if r:

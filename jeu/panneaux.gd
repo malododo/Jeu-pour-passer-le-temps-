@@ -328,7 +328,7 @@ func boutique_train() -> void:
 	if not wag_c in C: wag_c = C[-1]
 	for v in li.sim.veh:
 		if v.has("reg") or v.y > an or v.has("fin") and an > v.fin: continue
-		if v.k == "wag" and v.get("cg", "") == wag_c and not String(v.id).begins_with("x"): wag = v.id
+		if v.k == "wag" and v.get("cg", "") == wag_c and not String(v.id).begins_with("x") and (wag == "" or v.vmax * 1000 + v.cap >= li.fiches[wag].vmax * 1000 + li.fiches[wag].cap): wag = v.id
 		if v.k == "loco" and _famille_t(v) == fam_t: T.append(v)
 	T.reverse()
 	if wag == "": wag_c = "pax"; wag = "v1"
@@ -781,7 +781,7 @@ func sncf() -> void:
 	var L := [P.texte("1er janvier 1938", 12.5, 0, P.S), P.texte("Quelle sera ta place ?", 21, 2), P.texte("Les compagnies sont réunies. Les autocars privés, eux, restent tes concurrents.", 14, 0, P.T, true), P.ligne(),
 		P.texte("Directeur de région : 400 000 € pour moderniser, et des recettes en hausse de 8 % grâce au réseau national.", 13, 0, P.T, true), P.bouton("Entrer à la SNCF", f.bind("region")), P.ligne(),
 		P.texte("Rester indépendant : l’État te verse 900 000 € de dédommagement, sans autre aide.", 13, 0, P.T, true), P.bouton("Garder ma compagnie", f.bind("libre"), 3)]
-	cadre.montrer("sncf", "La création de la SNCF", "", L, {"grand": [470.0, 372.0], "im": P.vignette("l_p241"), "h": 60, "ecart": 7})
+	cadre.montrer("sncf", "La création de la SNCF", "", L, {"grand": [520.0, 340.0], "ecart": 7})
 	actuel = "sncf"
 	jeu.partie.retenue = true
 	jeu.partie.change.emit()

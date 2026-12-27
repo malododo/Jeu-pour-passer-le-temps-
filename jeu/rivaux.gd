@@ -170,7 +170,7 @@ func mois() -> void:
 	for R in d().liste:
 		if not R.vivant:
 			if R.retour and mo >= R.retour:
-				R.merge({"vivant": true, "argent": 250000.0, "suite": 2, "retour": 0, "nom": "Nouvelle " + String(R.nom).trim_prefix("Nouvelle ")}, true)
+				R.merge({"vivant": true, "argent": 250000.0, "suite": 2, "retour": 0, "nom": String(R.nom).trim_suffix(" II") + " II"}, true)
 				pa.notifier("Une concurrente apparaît : " + R.nom)
 			continue
 		for b in d().bus:

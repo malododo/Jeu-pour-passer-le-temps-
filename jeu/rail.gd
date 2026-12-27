@@ -473,7 +473,7 @@ func meilleur_train() -> Array:
 	for v in li.sim.veh:
 		if v.has("reg") or v.y > y or v.has("fin") and y > v.fin: continue
 		if v.k == "loco" and not v.get("elec", false) and (l.is_empty() or v.vmax > l.vmax or v.vmax == l.vmax and v.y > l.y): l = v
-		if v.k == "wag" and v.get("cg", "") == "pax": w = v
+		if v.k == "wag" and v.get("cg", "") == "pax" and (w.is_empty() or v.vmax * 1000 + v.cap >= w.vmax * 1000 + w.cap): w = v
 	return [l.id, w.id, w.id, w.id] if l.size() and w.size() else []
 
 ## essaie les emplacements deux a deux : le premier trace sain, sinon le moins mauvais
