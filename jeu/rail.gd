@@ -337,6 +337,27 @@ func _rayon(L: PackedVector2Array) -> float:
 		if t > 0.01: r = minf(r, L[i].distance_to(L[i - 2]) / t)
 	return r
 
+func _relacher(L: PackedVector2Array, i0: int, i1: int, fois: int) -> PackedVector2Array:
+	for it in fois:
+		var N := L.duplicate()
+		for i in range(i0, i1):
+			var q := ((L[i - 1] + L[i + 1]) * 4.0 - L[i - 2] - L[i + 2]) / 6.0
+			q = L[i].lerp(q, 0.6)
+			if not drap(q.x, q.y) & 1 or drap(L[i].x, L[i].y) & 1: N[i] = q
+		L = N
+	return L
+
+## la voie sort de la gare tout droit, puis prend sa courbe : jamais d'angle au bout des quais
+func _sortie(L: PackedVector2Array, ha: Vector2, hb: Vector2) -> PackedVector2Array:
+	var n := L.size()
+	if n < 16: return L
+	for i in range(1, 3):
+		L[i] = L[0] + ha * PAS * i
+		L[n - 1 - i] = L[n - 1] + hb * PAS * i
+	var k := mini(32, n / 2)
+	L = _relacher(L, 3, k, 420)
+	return _relacher(L, n - k, n - 3, 420)
+
 ## un coin reste quand une maison retient la courbe : les points voisins s'ecartent alors pour l'arrondir
 func _arrondir(L: PackedVector2Array, mini_r := 90.0) -> PackedVector2Array:
 	var n := L.size()
@@ -349,13 +370,7 @@ func _arrondir(L: PackedVector2Array, mini_r := 90.0) -> PackedVector2Array:
 			if r < pire: pire = r; k = i
 		if k < 0: break
 		var i0 := maxi(2, k - 14); var i1 := mini(n - 2, k + 15)
-		for it in 160:
-			var N := L.duplicate()
-			for i in range(i0, i1):
-				var q := ((L[i - 1] + L[i + 1]) * 4.0 - L[i - 2] - L[i + 2]) / 6.0
-				q = L[i].lerp(q, 0.6)
-				if not drap(q.x, q.y) & 1 or drap(L[i].x, L[i].y) & 1: N[i] = q
-			L = N
+		L = _relacher(L, i0, i1, 160)
 	return L
 
 func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dictionary:
@@ -393,10 +408,10 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		for i in range(1, L.size() - 1): mur0 += drap(L[i].x, L[i].y) & 1
 		if mur3 <= maxi(1, mur0) and _rayon(L3) > _rayon(L) * 0.8 and not _sur(A, B, L3): L = L3
 	if L.size() >= 12:
-		var L4 := _arrondir(L)
+		var L4 := _arrondir(_sortie(L.duplicate(), axe(A) * ca, axe(B) * cb))
 		var m0 := 0; var m4 := 0
 		for i in range(1, L.size() - 1): m0 += drap(L[i].x, L[i].y) & 1; m4 += drap(L4[i].x, L4[i].y) & 1
-		if m4 <= m0 and _rayon(L4) > _rayon(L) and (_sur(A, B, L) or not _sur(A, B, L4)): L = L4
+		if m4 <= maxi(1, m0) and _rayon(L4) > 25.0 and (_sur(A, B, L) or not _sur(A, B, L4)): L = L4
 	var n := L.size()
 	if n < 12: return {"ok": false, "pourquoi": "Les deux gares sont trop proches"}
 	var maisons := 0
