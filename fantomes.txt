@@ -1,0 +1,56 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+BORDS prets true en 0 ms, morceaux 171
+FLECHES 69 points vers (16457.04, 3.59375, 10632.98)
+FANTOME 1900 carre (374, 290) modele 5073 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2761880.0, 16444344.0] visibles -1 aabb [P: (-7.121094, -0.601562, -6.257812), S: (14.94922, 26.66406, 13.22656)]
+FANTOME 1900 carre (374, 291) modele 5071 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2086022.0, 15914690.0] visibles -1 aabb [P: (-5.46875, -0.601562, -6.167969), S: (11.64453, 22.80859, 13.04297)]
+FANTOME 1900 carre (375, 289) modele 7327 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2651114.0, 16113858.0] visibles -1 aabb [P: (-6.847656, -0.601562, -5.386719), S: (13.69531, 23.61719, 11.39453)]
+FANTOME 1900 carre (375, 291) modele 6744 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2978856.0, 15787473.0] visibles -1 aabb [P: (-7.652344, -0.601562, -5.699219), S: (16.01172, 25.75391, 12.16797)]
+FANTOME 1900 carre (376, 290) modele 5504 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1352467.0, 15584440.0] visibles -1 aabb [P: (-3.679688, -0.601562, -4.316406), S: (7.359375, 22.69141, 9.59375)]
+FANTOME 1900 an 1900 partie 1900 carres 8 maisons 109 auto (24037.8, 5.655589, 18621.73)
+FANTOME 1900 ecart avec la version lointaine : tel quel 26.0 %, autre matiere 30.3 %, refaites 26.1 %
+FANTOME 1980 carre (374, 290) modele 5073 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2761880.0, 16444344.0] visibles -1 aabb [P: (-7.121094, -0.601562, -6.257812), S: (14.94922, 26.66406, 13.22656)]
+FANTOME 1980 carre (374, 291) modele 5071 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2086022.0, 15914690.0] visibles -1 aabb [P: (-5.46875, -0.601562, -6.167969), S: (11.64453, 22.80859, 13.04297)]
+FANTOME 1980 carre (375, 289) modele 7327 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2651114.0, 16113858.0] visibles -1 aabb [P: (-6.847656, -0.601562, -5.386719), S: (13.69531, 23.61719, 11.39453)]
+FANTOME 1980 carre (375, 291) modele 6744 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2978856.0, 15787473.0] visibles -1 aabb [P: (-7.652344, -0.601562, -5.699219), S: (16.01172, 25.75391, 12.16797)]
+FANTOME 1980 carre (376, 290) modele 5504 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1352467.0, 15584440.0] visibles -1 aabb [P: (-3.679688, -0.601562, -4.316406), S: (7.359375, 22.69141, 9.59375)]
+FANTOME 1980 an 1980 partie 1980 carres 8 maisons 109 auto (24037.8, 5.655589, 18621.73)
+FANTOME 1980 ecart avec la version lointaine : tel quel 25.9 %, autre matiere 30.1 %, refaites 25.8 %
+FANTOME 1900bis carre (374, 290) modele 5073 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2761880.0, 16444344.0] visibles -1 aabb [P: (-7.121094, -0.601562, -6.257812), S: (14.94922, 26.66406, 13.22656)]
+FANTOME 1900bis carre (374, 291) modele 5071 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2086022.0, 15914690.0] visibles -1 aabb [P: (-5.46875, -0.601562, -6.167969), S: (11.64453, 22.80859, 13.04297)]
+FANTOME 1900bis carre (375, 289) modele 7327 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2651114.0, 16113858.0] visibles -1 aabb [P: (-6.847656, -0.601562, -5.386719), S: (13.69531, 23.61719, 11.39453)]
+FANTOME 1900bis carre (375, 291) modele 6744 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2978856.0, 15787473.0] visibles -1 aabb [P: (-7.652344, -0.601562, -5.699219), S: (16.01172, 25.75391, 12.16797)]
+FANTOME 1900bis carre (376, 290) modele 5504 meme maille true surfaces 1 boite [P: (0.0, 0.0, 0.0), S: (0.0, 0.0, 0.0)] porteur [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1352467.0, 15584440.0] visibles -1 aabb [P: (-3.679688, -0.601562, -4.316406), S: (7.359375, 22.69141, 9.59375)]
+FANTOME 1900bis an 1900 partie 1900 carres 8 maisons 109 auto (24037.8, 5.655589, 18621.73)
+FANTOME 1900bis ecart avec la version lointaine : tel quel 25.8 %, autre matiere 30.0 %, refaites 25.7 %
+FANTOME Grasse altitude 65 : 84 maisons proches en 1900, 84 attendues
+FANTOME Grenoble altitude 1 : 145 maisons proches en 1900, 145 attendues
+FANTOME Briançon altitude 6 : 72 maisons proches en 1900, 72 attendues
+FANTOME Clermont-Ferrand altitude 134 : 18 maisons proches en 1900, 18 attendues
+FANTOME Paris altitude 1 : 62 maisons proches en 1900, 62 attendues
+FANTOME Nancy altitude 15 : 104 maisons proches en 1900, 104 attendues
+LAMPES 80 lampe 14.0 lampe_80 78.0 formes 80
+FIN DES ESSAIS
+ERROR: 4618 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 16 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 1114 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1681 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 1865 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 1114 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1681 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1681 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1119 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 3362 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134
