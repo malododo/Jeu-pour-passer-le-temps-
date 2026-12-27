@@ -35,7 +35,7 @@ const SCENES := [
 	["jo", "f", "Ma grand-mère a ouvert cette gare. Ce n’est pas une voiture qui va la fermer.", "Mantes-la-Jolie", 900.0]],
 	[["mi", "c", "Deux heures quarante entre Paris et Lyon ! Le monde entier nous regarde.", "Lyon", 2200.0],
 	["em", "p", "Une machine pareille ne pardonne rien : une voie droite, propre, et un entretien parfait.", "Paris", 1200.0]],
-	[["jo", "p", "On étouffe en ville. Et si on ramenait le tramway, comme en 1910 ?", "Strasbourg", 1100.0],
+	[["jo", "p", "On étouffe en ville. Et si on ramenait le tramway, comme en 1910 ?", "Rouen", 1100.0],
 	["mi", "c", "En 1998, le monde entier vient jouer au football chez nous. Il faudra les transporter !", "Paris", 1300.0],
 	["jo", "c", "Bientôt cent ans… Joséphine serait fière. Quel cadeau vas-tu laisser au pays ?", "Paris", 2600.0]]]
 ## qui apporte la nouvelle
