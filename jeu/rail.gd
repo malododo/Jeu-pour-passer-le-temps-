@@ -553,12 +553,16 @@ func plan_fret(i: Dictionary, B: Dictionary) -> Dictionary:
 	var lo := {}; var w := {}
 	for v in li.sim.veh:
 		if v.has("reg") or v.y > y: continue
-		if v.k == "loco" and not v.get("elec", false) and (lo.is_empty() or v.pw > lo.pw): lo = v
+		if v.has("fin") and y > v.fin: continue
+		# une machine solide mais peu couteuse : le fret paie au poids
+		if v.k == "loco" and not v.get("elec", false) and v.pw >= 450 and v.vmax >= 60 and (lo.is_empty() or v.run / minf(100.0, v.vmax) < lo.run / minf(100.0, lo.vmax)): lo = v
 		if v.k == "wag" and v.get("cg", "") == c and not String(v.id).begins_with("x"): w = v
 	if w.is_empty():
 		p.pourquoi = "Aucun wagon pour cette marchandise cette année"
 		return p
-	p.cons = [lo.id, w.id, w.id, w.id, w.id]
+	p.cons = [lo.id]
+	var nw := clampi(int((LONG - 6.0 - lo.len) / (w.len + 0.6)), 4, 12)
+	for k in nw: p.cons.append(w.id)
 	var C := []
 	for q in [[i, B], [B, i]]:
 		var e: Dictionary = q[0]
@@ -586,7 +590,7 @@ func plan_fret(i: Dictionary, B: Dictionary) -> Dictionary:
 		p.items.append(["Voie de %s km" % String.num(r.voie.long / 1000.0, 1).replace(".", ","), r.voie.prix])
 		p.prix += r.voie.prix
 	var n := infos(p.cons)
-	p.items.append(["%s et 4 wagons" % lo.n, n.prix])
+	p.items.append(["%s et %d wagons" % [lo.n, nw], n.prix])
 	p.prix += n.prix
 	p.ok = p.prix <= pa.g.argent
 	if not p.ok: p.pourquoi = "Il manque %s pour cette liaison" % P.eur(p.prix - pa.g.argent)

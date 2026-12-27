@@ -105,8 +105,11 @@ func _draw() -> void:
 	zones.clear()
 	var L := size.x
 	var H := size.y
-	if jeu.mode == "carte" and jeu.partie.reglage("noms", true): _villes()
+	# de loin, les plaques des villes passent par-dessus les arrets
+	var tard: bool = jeu.dist > 1800.0
+	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and not tard: _villes()
 	if jeu.mode == "carte" and jeu.partie.en_jeu: _reseau()
+	if jeu.mode == "carte" and jeu.partie.reglage("noms", true) and tard: _villes()
 	if not jeu.partie.reglage("cpt", true) and jeu.mode == "carte": return
 	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
 	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
