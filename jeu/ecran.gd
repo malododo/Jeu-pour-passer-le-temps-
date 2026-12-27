@@ -520,7 +520,7 @@ func _reseau() -> void:
 	if jeu.panneaux.actuel == "deplacements": _flux(c)
 	if jeu.papier < 0.5 and (jeu.dist < 2600.0 or tous and jeu.dist < 6000.0):
 		for a in jeu.li.tous():
-			var p := Vector3(a.x, a.y + 1.5, a.z)
+			var p := Vector3(a.x, (jeu.li.rail.ga.sol_y(a) if a.get("sous", false) else float(a.y)) + 1.5, a.z)
 			if c.is_position_behind(p): continue
 			var e := c.unproject_position(p)
 			if not Rect2(-20, -20, size.x + 40, size.y + 40).has_point(e): continue
@@ -584,7 +584,7 @@ func _villes() -> void:
 	var ronds := []
 	if jeu.partie.en_jeu and jeu.papier < 0.5 and jeu.dist < 5000.0:
 		for a in jeu.li.tous():
-			var w := Vector3(a.x, a.y, a.z)
+			var w := Vector3(a.x, jeu.li.rail.ga.sol_y(a) if a.get("sous", false) else float(a.y), a.z)
 			if not c.is_position_behind(w): ronds.append(c.unproject_position(w))
 	var n := 0
 	var tmax := 0 if jeu.dist > 15000 else 1 if jeu.dist > 6500 else 2 if jeu.dist > 2500 else 3

@@ -94,7 +94,7 @@ func _arret_sous(e: Vector2) -> Dictionary:
 	var b := {}
 	var bd := 34.0
 	for a in li.tous():
-		var p := Vector3(a.x, a.y + 1.5, a.z)
+		var p := Vector3(a.x, (jeu.li.rail.ga.sol_y(a) if a.get("sous", false) else float(a.y)) + 1.5, a.z)
 		if jeu.cam.is_position_behind(p): continue
 		var d: float = jeu.cam.unproject_position(p).distance_to(e) - (14.0 if a.has("gare") else 0.0)
 		if d < bd: bd = d; b = a

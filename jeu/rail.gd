@@ -623,6 +623,7 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 	const DEMI := 80
 	const Q := 0.5
 	var n := L.size()
+	var murs := PackedByteArray()
 	var sol := PackedFloat32Array(); var rue := PackedByteArray(); var c := PackedFloat32Array()
 	# une rue deja en l'air sur son pont ne se coupe jamais a plat
 	var haute := PackedFloat32Array(); haute.resize(n); haute.fill(-1e9)
@@ -645,6 +646,9 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			h = maxf(h, haut(L[i].x + q.x, L[i].y + q.y))
 			r |= drap(L[i].x + q.x, L[i].y + q.y) & 2
 		sol.append(h); rue.append(r); c.append(h)
+		# sous un monument, la voie passe en tunnel : elle ne s'arrete plus devant
+		var cd := Vector2(-d.y, d.x) * 4.0
+		murs.append(1 if i > 3 and i < n - 4 and (_dur(L[i].x, L[i].y) or _dur(L[i].x + cd.x, L[i].y + cd.y) or _dur(L[i].x - cd.x, L[i].y - cd.y)) else 0)
 	for it in 40:
 		var N := c.duplicate()
 		for i in range(1, n - 1): N[i] = (c[i - 1] + c[i] * 2.0 + c[i + 1]) * 0.25
@@ -693,6 +697,7 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			if fer[i] > -1e8:
 				var f := absf((base[i] + k) * Q - fer[i])
 				if f < 7.2: co += 90.0 if f < 0.6 else 400.0
+			if murs[i] and e > -8.5 and e < 26.0: co += 260.0
 			if haute[i] > -1e8:
 				var f := (base[i] + k) * Q - haute[i]
 				if f > -6.4 and f < 6.4: co += 500.0
