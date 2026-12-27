@@ -2843,6 +2843,18 @@ func _rails8() -> void:
 		fait.append(q)
 		print("RAILS8 ", q, " entrees ", V.get("ea", -1), " ", V.get("eb", -1), " croise ", p.voie.get("croise", {}), " en ", Time.get_ticks_msec() - t0, " ms")
 	for i in 3: await get_tree().process_frame
+	# l'onglet des horaires
+	if pa.g.lignes.size():
+		jeu.panneaux.ligne = pa.g.lignes[0]; jeu.panneaux.vue_l = "h"
+		jeu.panneaux.ouvrir("fiche_ligne")
+		for i in 6: await get_tree().process_frame
+		await photo("ui-v8-horaires")
+		pa.g.lignes[0].cad = 2; pa.g.lignes[0].nuit = true
+		jeu.panneaux.fiche_ligne()
+		for i in 6: await get_tree().process_frame
+		await photo("ui-v8-horaires2")
+		pa.g.lignes[0].erase("cad"); pa.g.lignes[0].erase("nuit")
+		jeu.panneaux.vue_l = "b"; jeu.cadre.fermer()
 	# deux voies ne se recouvrent jamais : meme sens, moins de trois metres, meme hauteur
 	var mal := 0; var ou := Vector3.ZERO
 	var pts: Array = pa.g.voies.map(func(v): return R.points(v))

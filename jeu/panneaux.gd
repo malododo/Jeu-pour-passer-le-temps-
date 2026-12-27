@@ -112,7 +112,7 @@ func fiche_ligne() -> void:
 	var r: Dictionary = li.rythme(l)
 	var fer: bool = l.get("mode", "route") == "rail"
 	li.habitants()
-	var L := [P.choix([["b", "Bilan"], ["a", "Arrêts"], ["h", "Horaires"], ["c", "Conseils"], ["v", "Flotte"]], vue_l, func(k): vue_l = k; fiche_ligne(), true)]
+	var L := [P.choix([["b", "Bilan"], ["a", "Arrêts"], ["h", "Horaires"], ["c", "Avis"], ["v", "Flotte"]], vue_l, func(k): vue_l = k; fiche_ligne(), true)]
 	var o := {"devant": _pastille(l)}
 	match vue_l:
 		"b":
@@ -163,8 +163,9 @@ func fiche_ligne() -> void:
 			o.ecart = 3
 		"h":
 			var pr2: Node = jeu.li.pro
-			L.append(P.op("Un départ toutes les", P.choix([[0, "Auto"], [1, "1 min"], [2, "2 min"], [4, "4 min"], [8, "8 min"]], int(l.get("cad", 0)), func(k): pr2.essayer(l); l.cad = k; fiche_ligne())))
-			L.append(P.op("La nuit", P.choix([[false, "Roule"], [true, "S’arrête de 0 h à 5 h"]], l.get("nuit", false), func(k): pr2.essayer(l); l.nuit = k; fiche_ligne())))
+			L.append(P.op("Minutes entre deux départs", P.choix([[0, "Auto"], [1, "1"], [2, "2"], [4, "4"], [8, "8"]], int(l.get("cad", 0)), func(k): pr2.essayer(l); l.cad = k; fiche_ligne())))
+			L.append(P.op("La nuit", P.choix([[false, "Roule"], [true, "Se repose"]], l.get("nuit", false), func(k): pr2.essayer(l); l.nuit = k; fiche_ligne())))
+			if l.get("nuit", false): L.append(P.note("Aucun départ entre 0 h et 5 h."))
 			var fa: int = ceili(r.att * maxi(1, r.n) / float(l.cad)) if int(l.get("cad", 0)) > 0 else 0
 			if fa > int(r.n): L.append(P.note("Pour tenir ce rythme il faut %d véhicules, tu en as %d." % [fa, r.n]))
 			L.append(P.ligne())

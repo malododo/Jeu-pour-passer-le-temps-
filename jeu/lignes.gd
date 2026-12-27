@@ -754,7 +754,7 @@ func departs_de(l: Dictionary, bout: int) -> Array:
 	var o := []; var id: int = int(l.arrets[bout])
 	for v in vehicules_de(l.id):
 		var w: Dictionary = vif.get(v.id, {})
-		if int(v.cur) == id and w.get("etat", "") == "arret": o.append([maxf(0.0, w.get("t", 0.0)), v])
+		if int(v.cur) == id and w.get("etat", "") == "quai": o.append([maxf(0.0, w.get("t", 0.0)), v])
 	o.sort_custom(func(a, b): return a[0] < b[0])
 	return o
 func _depart(v: Dictionary, w: Dictionary) -> void:
