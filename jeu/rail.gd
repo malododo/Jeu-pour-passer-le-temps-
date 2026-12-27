@@ -416,7 +416,11 @@ func _regulier(L: PackedVector2Array, ecart := PAS) -> PackedVector2Array:
 	return o
 
 ## hauteur des rails : programmation dynamique, 160 hauteurs possibles autour du sol
+## profil en long ; en montagne, un second essai perce la colline au lieu de suivre sa pente
 func _profil(L: PackedVector2Array, ya: float, yb: float) -> PackedFloat32Array:
+	var o := _profil_sur(L, ya, yb, false)
+	return o if o.size() else _profil_sur(L, ya, yb, true)
+func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> PackedFloat32Array:
 	const NB := 160
 	const DEMI := 80
 	const Q := 0.5
@@ -437,6 +441,13 @@ func _profil(L: PackedVector2Array, ya: float, yb: float) -> PackedFloat32Array:
 		c[i] = lerpf(ya, c[i], minf(1.0, i / 20.0)) if i < 20 else c[i]
 	for i in 20:
 		if n - 1 - i >= 0: c[n - 1 - i] = lerpf(yb, c[n - 1 - i], i / 20.0)
+	if percer:
+		# la bande de recherche monte et descend moins vite que la montagne
+		var A := c.duplicate(); var B := c.duplicate()
+		A[0] = ya; B[n - 1] = yb
+		for i in range(1, n): A[i] = clampf(c[i], A[i - 1] - 0.62, A[i - 1] + 0.62)
+		for i in range(n - 2, -1, -1): B[i] = clampf(c[i], B[i + 1] - 0.62, B[i + 1] + 0.62)
+		for i in n: c[i] = lerpf(A[i], B[i], float(i) / (n - 1))
 	var base := PackedInt32Array()
 	for i in n: base.append(roundi(c[i] / Q) - DEMI)
 	var g := PackedFloat32Array(); g.resize(NB); g.fill(1e9)
