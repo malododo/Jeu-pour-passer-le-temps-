@@ -64,6 +64,9 @@ func poser(g: Dictionary) -> Dictionary:
 	pa.payer(D[g.k][1], "build")
 	_occuper(g)
 	_dessiner(g)
+	var ax := Vector3(cos(g.ang), 0, sin(g.ang)); var s := Vector3(-ax.z, 0, ax.x)
+	var q: Array = D[g.k]
+	li.tra.ouvrir(Vector3(g.x, g.y, g.z), ax, s, Rect2(-q[3], q[4], q[3] * 2.0, q[5] - q[4]), true, objets[int(g.id)].map(func(i): return [i, Transform3D(Basis(ax, Vector3.UP, s), Vector3(g.x, g.y - 0.2, g.z))]))
 	return g
 func enlever(g: Dictionary) -> void:
 	_effacer(int(g.id))
@@ -77,6 +80,7 @@ func _occuper(g: Dictionary) -> void:
 	for j: float in [q[4] + 6.0, q[5] - 7.0]: jeu.monde.degager(PackedVector3Array([Vector3(g.x - u.x * q[3] + v.x * j, 0, g.z - u.y * q[3] + v.y * j), Vector3(g.x + u.x * q[3] + v.x * j, 0, g.z + u.y * q[3] + v.y * j)]), 9.0)
 
 func _effacer(id: int) -> void:
+	if li and li.tra and objets.has(id): li.tra.oublier(objets[id])
 	for i in objets.get(id, []): RenderingServer.free_rid(i)
 	objets.erase(id)
 func _dessiner(g: Dictionary) -> void:

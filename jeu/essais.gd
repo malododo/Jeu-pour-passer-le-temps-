@@ -1114,8 +1114,18 @@ func _trains() -> void:
 		if p.has("voie"): print("  voie %.0f m, ponts %.0f, tunnels %.0f, rayon mini %.0f, prix %.0f" % [p.voie.long, p.voie.pont, p.voie.tunnel, p.voie.rayon, p.prix])
 		await attendre()
 		await photo("rail-%s-plan" % q[0])
+		var gp_: Dictionary = p.gares[0]
+		jeu.voir(gp_.x, gp_.z, 210.0)
+		for i in 40: await get_tree().process_frame
 		jeu.outils.confirmer()
 		jeu.cadre.fermer()
+		if q[0] == "Nice":
+			jeu.barre.visible = false
+			for e in 3:
+				await vue("chantier-%d" % e, gp_.x, gp_.z, 190.0, -PI / 2.0 - gp_.ang + 0.5)
+				print("CHANTIER ", jeu.li.tra.L.map(func(c): return [snappedf(c.t, 0.1), c.n.size()]))
+				for i in 22: await get_tree().process_frame
+			jeu.barre.visible = true
 		var G: Dictionary = g.gares[-2]
 		var ang: float = G.ang
 		await vue("rail-%s-gare" % q[0], G.x, G.z, 210.0, 0.6 - ang)

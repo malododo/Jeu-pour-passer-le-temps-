@@ -229,6 +229,7 @@ func poser_gare(g: Dictionary) -> Dictionary:
 	pa.payer(prix_gare(g), "build")
 	_occuper(g)
 	_dessiner_gare(g)
+	chantier(g)
 	li.rou.acces(g)
 	li.ver += 1
 	return g
@@ -938,6 +939,7 @@ func _noeud(cle: String, m: ArrayMesh) -> void:
 	add_child(i)
 	objets[cle] = [i]
 func _effacer(cle: String) -> void:
+	if li.tra and objets.has(cle): li.tra.oublier(objets[cle])
 	for n in objets.get(cle, []):
 		if n is RID: RenderingServer.free_rid(n)
 		else: n.queue_free()
@@ -1003,6 +1005,14 @@ func _dessiner_gare(g: Dictionary) -> void:
 		RenderingServer.instance_geometry_set_visibility_range(i, q[1], q[2], 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		RenderingServer.instance_set_transform(i, Transform3D(Basis(D, Vector3.UP, S), O))
 		objets["g%d" % g.id].append(i)
+
+## palissade et grue autour du batiment, qui monte par etages
+func chantier(g: Dictionary) -> void:
+	var d := axe(g)
+	var D := Vector3(d.x, 0, d.y); var S := Vector3(-d.y, 0, d.x)
+	var O := Vector3(g.x, g.y, g.z)
+	var ins: Array = objets.get("g%d" % g.id, []).filter(func(q): return q is RID).map(func(q): return [q, Transform3D(Basis(D, Vector3.UP, S), O)])
+	li.tra.ouvrir(O, D, S, Rect2(-37.0, demi(g) + 5.0, 74.0, 34.0), true, ins)
 
 func _dessiner_voie(v: Dictionary) -> void:
 	var cle := "v%d" % v.id
@@ -1311,6 +1321,7 @@ func passer_quatre(g: Dictionary) -> void:
 	g.n = 4
 	_occuper(g)
 	_dessiner_gare(g)
+	chantier(g)
 	for v in pa.g.voies: if v.a == g.id or v.b == g.id: _dessiner_voie(v)
 	# les trains repartent sur les nouveaux quais
 	for k in occ.keys(): if str(k).begins_with("%d:" % int(g.id)): occ.erase(k)

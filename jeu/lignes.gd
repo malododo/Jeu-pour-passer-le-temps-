@@ -32,6 +32,7 @@ var lie: Node
 var nou: Node
 var fet: Node3D
 var fum: MultiMeshInstance3D
+var tra: Node3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -154,7 +155,9 @@ func _ready() -> void:
 	fum.set_script(load("res://fumee.gd"))
 	fet = Node3D.new()
 	fet.set_script(load("res://fetes.gd"))
-	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum]:
+	tra = Node3D.new()
+	tra.set_script(load("res://travaux.gd"))
+	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -296,6 +299,13 @@ func agrandir(a: Dictionary) -> void:
 	pa.payer(prix_plus(a), "build")
 	a.niv = int(a.niv) + 1
 	_maj_arrets()
+	if a.has("gare"): rail.chantier(a)
+	elif not a.has("m"):
+		# un petit chantier de trottoir
+		var d := Vector3(a.dx, 0, a.dz).normalized()
+		var c := Vector3(-d.z, 0, d.x)
+		var l: float = [4.0, 5.0, 8.0, 13.0, 19.0][clampi(int(a.niv), 0, 4)]
+		tra.ouvrir(Vector3(a.x, a.y + 0.14, a.z) + c * (re.largeur(int(a.e)) + 1.45), d, c, Rect2(-l * 0.5, -1.0, l, 2.4), false, [], 5.0)
 	ver += 1
 
 const COUL_M := ["#f2c12e", "#2a6fd6", "#9a5bb5", "#e0762b", "#3aa56a", "#d6457a"]

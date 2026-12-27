@@ -72,3 +72,9 @@ func _process(dt: float) -> void:
 		n += 1
 	B = L
 	multimesh.visible_instance_count = n
+
+## un nuage de poussiere de chantier, bas et couleur de sable
+func nuage(p: Vector3) -> void:
+	if B.size() >= MAXI: return
+	p.y = jeu.hauteur(p.x, p.z) + 0.6
+	B.append([p, Vector3(randf_range(-0.5, 0.5), 0.9, randf_range(-0.5, 0.5)), 0.0, 1.8, randf_range(1.2, 2.2), 0.86])
