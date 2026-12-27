@@ -1384,6 +1384,7 @@ func _ready() -> void:
 		return
 	if suite == "retours":
 		await _libre()
+		await _reserve()
 		await _retours()
 		print("FIN DES ESSAIS")
 		get_tree().quit()
@@ -2046,6 +2047,35 @@ func _doigts2(a: Vector2, b: Vector2, va: Vector2, vb: Vector2, n: int) -> void:
 		var e := InputEventScreenTouch.new()
 		e.index = k; e.pressed = false
 		jeu._unhandled_input(e)
+## combien d'objets prennent une place dans la reserve de 4 096 du telephone : avant et apres
+func _places(n: String) -> void:
+	var m: Node = jeu.monde
+	var dec := 0
+	for q in m.deco_pret:
+		if not m.deco_pret[q] is Array: continue
+		if q % 8 == 2: dec += m.deco_pret[q][0].size()
+		else: dec += 1
+	var ma := 0
+	for c in m.detail: ma += m.detail[c].size()
+	var mo: int = m.monu_vus.filter(func(x): return x.i.is_valid()).size()
+	print("PLACES ", n, " : avant ", dec + ma + mo, " sur 4096 (decor ", dec, ", maisons ", ma, ", lieux ", mo, "), maintenant ", ma)
+func _reserve() -> void:
+	jeu.continuer(4)
+	for q in [["Paris", 500.0], ["Paris", 1500.0], ["Lyon", 700.0], ["Marseille", 700.0], ["Nice", 600.0]]:
+		for v in jeu.monde.infos.villes: if v[0] == q[0]: jeu.voir(v[1], v[2], q[1])
+		for i in 160: await get_tree().process_frame
+		_places("carte " + String(q[0]) + " " + str(q[1]))
+	jeu.panneaux.depart_auto()
+	for i in 8: await get_tree().process_frame
+	await photo("ui-depart")
+	await jeu.conduire()
+	for k in 5:
+		for i in 40: await get_tree().process_frame
+		_places("volant Nice")
+	await photo("libre-volant")
+	jeu.carte()
+	jeu.accueillir()
+
 func _libre() -> void:
 	var pa: Node = jeu.partie
 	var A: Node = jeu.admin

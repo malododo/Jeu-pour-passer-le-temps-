@@ -13,6 +13,7 @@ var mat_bati: ShaderMaterial
 var mat_arbre: ShaderMaterial
 var peinture: ImageTexture
 var mat_modele: ShaderMaterial
+var mat_decor: ShaderMaterial
 var scen: RID
 var espace: RID
 var vis := {}
@@ -81,6 +82,7 @@ func _ready() -> void:
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
 	mat_modele = _mat("res://modele.gdshader")
+	mat_decor = _mat("res://decor.gdshader")
 	for e in 4:
 		arbres_pres.append(_arbre(e, true))
 		arbres_loin.append(_arbre(e, false))
@@ -591,7 +593,7 @@ func details(cam: Vector3, rayon: float) -> void:
 				m.i = RenderingServer.instance_create2(maille(l), scen)
 				_tenir(l, 1)
 				RenderingServer.instance_set_transform(m.i, m.t)
-				RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
+				RenderingServer.instance_geometry_set_material_override(m.i, mat_decor.get_rid())
 			elif m.plein != ((o - cam).length() < (150.0 if m.plein else 130.0)):
 				var nv: int = m.m if not m.plein else int(infos.leger[m.m])
 				if not demander(nv): continue
@@ -599,7 +601,7 @@ func details(cam: Vector3, rayon: float) -> void:
 				_tenir(nv, 1)
 				m.plein = not m.plein
 				RenderingServer.instance_set_base(m.i, maille(nv))
-				RenderingServer.instance_geometry_set_material_override(m.i, mat_modele.get_rid())
+				RenderingServer.instance_geometry_set_material_override(m.i, mat_decor.get_rid())
 	for m in monu_vus:
 		if m.i.is_valid() and Vector2(m.t.origin.x - cam.x, m.t.origin.z - cam.z).length() > rm or cam.y >= 1500 or m.i.is_valid() and not _existe(m):
 			if m.i.is_valid():
@@ -921,7 +923,7 @@ func _assembler(b: PackedByteArray, pres_: bool) -> RID:
 func _instance_deco(k: int, base: RID) -> RID:
 	var ins := RenderingServer.instance_create2(base, scen)
 	RenderingServer.instance_set_transform(ins, Transform3D(Basis(), Vector3(((k / 1000) % 1000) * 256.0, 0, (k % 1000) * 256.0)))
-	RenderingServer.instance_geometry_set_material_override(ins, mat_modele.get_rid())
+	RenderingServer.instance_geometry_set_material_override(ins, mat_decor.get_rid())
 	RenderingServer.instance_set_visible(ins, false)
 	return ins
 

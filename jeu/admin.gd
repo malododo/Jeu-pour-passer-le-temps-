@@ -60,8 +60,7 @@ func _essai() -> Array:
 		G.sort_custom(func(a, b): return int(a.y) < int(b.y))
 		for q in G: T.append(P.tuile(P.vignette("a_" + q.id), q.n, "%d, %d km/h" % [int(q.y), int(q.v)], func():
 			pa().g.auto15 = q.id
-			jeu.cadre.fermer()
-			jeu.conduire(), false, 46.0))
+			jeu.panneaux.depart_auto(), false, 46.0))
 	elif famille == "route":
 		for v in li.sim.rveh:
 			if v.get("m", "route") != "route" or v.has("cg"): continue
@@ -70,7 +69,7 @@ func _essai() -> Array:
 		for v in li.sim.veh:
 			if v.k != "loco" or jeu.panneaux._famille_t(v) != famille: continue
 			T.append(P.tuile(jeu.panneaux._vig_v(v.id), v.n, "%d, %d km/h" % [int(v.y), int(v.vmax)], essayer.bind(v.id, true), false, 46.0))
-	L.append(P.note("Touche un véhicule : tu es tout de suite aux commandes." if famille != "autos" else "Touche une auto : tu prends le volant dans la ville que tu regardes."))
+	L.append(P.note("Touche un véhicule : tu es tout de suite aux commandes." if famille != "autos" else "Touche une auto : puis la rue où tu veux partir."))
 	L.append(P.grille(5, T, 7))
 	return L
 

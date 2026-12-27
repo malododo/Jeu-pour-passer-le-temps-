@@ -258,13 +258,16 @@ func commencer(o: Dictionary) -> void:
 	_entrer()
 	for v in monde.infos.villes: if v[0] == "Paris": voir(v[1], v[2], 650.0)
 	lacet = 0.5
-	if not partie.reglage("tuto", false) and not "--photos" in OS.get_cmdline_user_args():
+	if not partie.admin() and not partie.reglage("tuto", false) and not "--photos" in OS.get_cmdline_user_args():
 		panneaux.tuto()
 		await cadre.ferme
 	var essai: bool = "--photos" in OS.get_cmdline_user_args()
-	if not partie.reglage("lecons", false) and not essai: partie.g.lecon = 0
+	if not partie.reglage("lecons", false) and not essai and not partie.admin():
+		partie.g.lecon = 0
+		# les lecons ne se proposent que pour la toute premiere partie
+		partie.poser_reglage("lecons", true)
 	if o.mode == "histoire": panneaux.chapitre(0)
-	elif partie.g.get("lecon", 99) > 7: barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
+	elif partie.g.get("lecon", 99) > 7 and not partie.admin(): barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
 
 func continuer(p := 0) -> void:
 	if not partie.reprendre(p): return
@@ -659,6 +662,12 @@ func guider(p: Vector3, n: String) -> void:
 	else: dire("Aucune route ne va jusque-là", "mal")
 
 ## partir de n'importe quel point du pays : la rue la plus proche, dans le bon sens
+## l'endroit touche devient le point de depart de l'auto
+func _depart_ici(e: Vector2) -> bool:
+	if panneaux.actuel != "depart_auto": return false
+	var p: Vector3 = outils._sol(e)
+	if p != Vector3.INF: conduire_a(p)
+	return true
 func conduire_a(p: Vector3) -> void:
 	if auto: dernier = auto.global_position
 	var q: Array = trafic.depart(p)
@@ -707,7 +716,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			doigts.erase(e.index)
 			geste = {}
-			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not outils.toucher(e.position): ui.toucher(e.position)
+			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not _depart_ici(e.position) and not outils.toucher(e.position): ui.toucher(e.position)
 			touche = []
 		bouge = 2.0
 	elif e is InputEventScreenDrag and doigts.has(e.index):

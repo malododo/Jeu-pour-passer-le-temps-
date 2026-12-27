@@ -1151,11 +1151,24 @@ func garage() -> void:
 	for q in G:
 		T.append(P.tuile(P.vignette("a_" + q.id), q.n, "%d, %d km/h" % [int(q.y), int(q.v)], func():
 			g.auto15 = q.id
-			cadre.fermer()
-			jeu.conduire(), false, 78.0 if G.size() > 6 else 120.0, g.get("auto15", "") == q.id))
+			depart_auto(), false, 78.0 if G.size() > 6 else 120.0, g.get("auto15", "") == q.id))
 	var n := 5 if G.size() > 6 else 3
 	while T.size() < n: T.append(Control.new())
-	cadre.montrer("garage", "Se promener en voiture", "Départ de %s. Choisis ton auto." % jeu.ville()[0], [P.grille(n, T, 8)], {"grand": [664.0, 366.0]})
+	cadre.montrer("garage", "Se promener en voiture", "Choisis ton auto, puis l’endroit où partir.", [P.grille(n, T, 8)], {"grand": [664.0, 366.0]})
+
+## ou partir : la rue que l'on touche, le centre, ou le dernier endroit
+func depart_auto() -> void:
+	cadre.fermer()
+	if jeu.dist > 1400.0:
+		var v: Array = jeu.ville()
+		jeu.aller(v)
+	var L := [P.texte("Touche une rue sur la carte : ton auto s’y pose.", 13, 1, P.T, true), P.bouton("Centre de " + jeu.ville()[0], func(): cadre.fermer(); jeu.conduire(), 2)]
+	if jeu.dernier.x >= 0.0: L.append(P.bouton("Mon dernier endroit", func(): jeu.conduire_a(jeu.dernier), 2))
+	L.append(P.bouton("Une autre ville", func(): ouvrir("carte"); retour_auto = true, 2))
+	cadre.montrer("depart_auto", "Où partir ?", "", L)
+	actuel = "depart_auto"
+	jeu.barre.dire("Glisse la carte, puis touche la <b>rue de départ</b>.")
+var retour_auto := false
 
 func carte() -> void:
 	# au volant, toucher un point t'y depose sur la route la plus proche
