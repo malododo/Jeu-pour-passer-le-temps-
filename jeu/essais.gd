@@ -758,9 +758,11 @@ func _reseau() -> void:
 		var k := _iv(v)
 		var p: Dictionary = jeu.li.plan_express(k, k)
 		if not p.ok: continue
+		var pr: Dictionary = jeu.li.ges.prevoir(p, 1 if v == "Rambouillet" else 2)
 		var l: Dictionary = jeu.li.construire_express(p)
 		if v != "Rambouillet": jeu.li.acheter(l, p.v)
 		_couler(12)
+		print("PREVISION %s : %d par an prevus, %d obtenus" % [v, pr.net, l.gain_avant if l.get("gain_avant", 0.0) != 0.0 else l.gain])
 		print("RENTABLE ", v, " ", _bilan(l))
 
 func _ready() -> void:

@@ -103,3 +103,46 @@ func etoiles(l: Dictionary) -> Array:
 		perd += a.get("perdus", 0.0)
 		pop += maxf(1.0, li.places(a))
 	return [q / maxf(1.0, cap) > 0.45, r.att < (30.0 if vs[0].has("cons") else 14.0) and not gene, perd < pop * 0.25 and d().moral > 40.0]
+
+## --- la prevision avant l'achat : ce qu'une ligne de bus devrait rapporter en un an ---
+func prevoir(p: Dictionary, n := 1) -> Dictionary:
+	var S := []
+	for s in p.S: S.append(Vector2(s.p.x, s.p.z) if s.has("p") else Vector2(s.x, s.z))
+	var f: Dictionary = li.fiches[p.v]
+	var k: int = S.size()
+	if k < 2: return {}
+	var boucle: bool = p.get("a", -1) == p.get("b", -2) and k > 3
+	var L := 0.0
+	for i in range(1, k): L += S[i].distance_to(S[i - 1]) * 1.25
+	if boucle: L += S[k - 1].distance_to(S[0]) * 1.25
+	var seg := L / float(k if boucle else k - 1)
+	var sp := maxf(3.0, f.vmax / 3.6 * 0.72)
+	var tour := (L if boucle else L * 2.0) / sp + 7.0 * k * (1.0 if boucle else 2.0)
+	var passages: float = pa.DUREE_MOIS / tour * n * (1.0 if boucle else 2.0)
+	# qui habite a pied de chaque arret
+	var H := []
+	var ry: Array = li.RAYON["route"]
+	for s: Vector2 in S:
+		var h := 0.0
+		for gi in range(int((s.x - ry[1]) / 100.0), int((s.x + ry[1]) / 100.0) + 1):
+			for gj in range(int((s.y - ry[1]) / 100.0), int((s.y + ry[1]) / 100.0) + 1):
+				var g: int = gj * li.bat_gx + gi
+				if g < 0 or g >= li.bat_d.size() - 1: continue
+				for b in range(li.bat_d[g], li.bat_d[g + 1]):
+					var m: float = li._marche(Vector2(li.bat[b * 6] - s.x, li.bat[b * 6 + 1] - s.y).length(), ry[0], ry[1])
+					if m > 0.0: h += li.bat[b * 6 + 2] * li._bati(int(li.bat[b * 6 + 4]), li.bat[b * 6 + 5]) * m
+		H.append(h)
+	var tot := 0.0
+	for h in H: tot += h
+	var c: Dictionary = li.sim.cargo.pax
+	var di: Dictionary = li.sim.diff[int(pa.g.diff)]
+	var kmh := seg / 1000.0 / ((seg / sp + 4.0) / 3600.0)
+	var billet: float = (c.b + c.r * maxf(0.2, seg / 1000.0)) * (0.65 + 0.35 * minf(1.0, kmh / 60.0)) * di.rev * service()
+	var gain := 0.0
+	for h in H:
+		var A := 1.0 - exp(-(tot - h) * 1.5 / 1800.0)
+		var att := minf(1.0, 1.3 - tour / 60.0 / n / 40.0)
+		var vient: float = h / 12.0 * A * (0.3 + 0.7 * att) * 1.45 * li.ech_mois
+		gain += minf(vient, float(f.cap) * passages) * billet
+	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
+	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0}

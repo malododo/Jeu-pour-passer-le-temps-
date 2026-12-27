@@ -16,6 +16,9 @@ var aide_t: RichTextLabel
 var aide_fin := 0.0
 var droite: PanelContainer
 var rond_niv: Control
+var but: PanelContainer
+var but_t: Label
+var but_f := 0.0
 const IC := {
 	"construire": ["Construire", '<path d="M12.5 10.5l2.5-2.5 6 8.5-2.5 2.5z" fill="#e2b04a"/><path d="M4 10.5L10.5 4l6 2.5-4.5 5-2-1-2.5 2.5z" fill="#8fa6a0"/>'],
 	"lignes": ["Lignes", '<path d="M5 18C7 6 16 18 19 6"/><circle cx="5" cy="18" r="2.5" fill="#e8703a"/><circle cx="12" cy="12" r="2.2" fill="#fbf7ec"/><circle cx="19" cy="6" r="2.5" fill="#e8703a"/>'],
@@ -51,6 +54,18 @@ func _ready() -> void:
 	for c in h.get_children(): c.size_flags_vertical = SIZE_SHRINK_CENTER
 	g.add_child(h)
 	add_child(g)
+	# le but le plus proche, en petit dessous
+	but = PanelContainer.new()
+	but.add_theme_stylebox_override("panel", P.boite(Color(P.V, 0.82), 9, P.N, 1, 3, [9, 0, 9, 0]))
+	but.position = Vector2(8, 48)
+	but.custom_minimum_size.y = 24
+	but.mouse_filter = MOUSE_FILTER_STOP
+	but.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: jeu.panneaux.basculer("histoire"))
+	but_t = P.texte("", 11.5, 0, P.C)
+	but_t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	but.add_child(but_t)
+	but.draw.connect(func(): if but_f > 0.01: but.draw_rect(Rect2(9, but.size.y - 4, (but.size.x - 18) * but_f, 2), P.G))
+	add_child(but)
 	# a droite : 224 de large, comme demande
 	droite = PanelContainer.new()
 	droite.add_theme_stylebox_override("panel", P.boite(P.V, 10, P.N, 2, 5, [3, 0, 3, 0]))
@@ -213,6 +228,13 @@ func maj() -> void:
 	date.text = jeu.partie.date()
 	voyag.text = P.nb(g.voyageurs)
 	rond_niv.queue_redraw()
+	var bu: Array = jeu.li.his.but_proche() if jeu.li and jeu.li.his else []
+	but.visible = bu.size() > 0 and jeu.panneaux.ouvert() == ""
+	if but.visible:
+		but_t.text = P.court(String(bu[0])) if String(bu[0]).length() > 200 else String(bu[0]).left(46) + ("…" if String(bu[0]).length() > 46 else "")
+		but_f = bu[1]
+		but.reset_size()
+		but.queue_redraw()
 	for i in vit.size():
 		var on: bool = jeu.partie.vitesse == i
 		vit[i][0].add_theme_stylebox_override("panel", P.boite(P.G if on else Color(P.G, 0), 7))
