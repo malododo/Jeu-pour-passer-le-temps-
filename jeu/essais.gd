@@ -1382,6 +1382,11 @@ func _ready() -> void:
 		print("FIN DES ESSAIS")
 		get_tree().quit()
 		return
+	if suite == "fantomes":
+		await _fantomes()
+		print("FIN DES ESSAIS")
+		get_tree().quit()
+		return
 	if suite.begins_with("retours"):
 		# chaque part prepare sa propre partie en monde libre
 		if suite != "retours":
@@ -2244,6 +2249,70 @@ func _manuelle() -> void:
 	print("BOITE vitesses atteintes ", V)
 	jeu.partie.poser_reglage("boite", "auto")
 	jeu.carte()
+
+## les immeubles invisibles au volant : le meme endroit, plusieurs facons de dessiner. L'image dit la verite, pas la memoire
+func _image() -> Image:
+	for i in 4: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	im.resize(300, 135, Image.INTERPOLATE_BILINEAR)
+	return im
+func _ecart(a: Image, b: Image) -> float:
+	var n := 0
+	for y in 135: for x in 300:
+		var p := a.get_pixel(x, y); var q := b.get_pixel(x, y)
+		if absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.45: n += 1
+	return n / 405.0
+func _examen(nom: String) -> void:
+	var m: Node = jeu.monde
+	await attendre()
+	await photo("fan-%s-a" % nom)
+	var A: Image = await _image()
+	# combien de maisons proches, et que tiennent-elles vraiment ?
+	var o: Vector3 = jeu.auto.global_position
+	var n := 0
+	for c in m.detail_mm:
+		for k in m.detail_mm[c].size():
+			var q: Array = m.detail_mm[c][k]
+			n += 1
+			if n % 23 == 1:
+				var bu := RenderingServer.multimesh_get_buffer(q[0])
+				var me: RID = RenderingServer.multimesh_get_mesh(q[0])
+				print("FANTOME ", nom, " carre ", c, " modele ", q[1], " meme maille ", me == m.modeles[q[1]][0], " surfaces ", RenderingServer.mesh_get_surface_count(me), " boite ", RenderingServer.mesh_get_custom_aabb(me), " porteur ", bu, " visibles ", RenderingServer.multimesh_get_visible_instances(q[0]), " aabb ", RenderingServer.multimesh_get_aabb(q[0]))
+	print("FANTOME ", nom, " an ", m.annee, " partie ", jeu.partie.an(), " carres ", m.detail.size(), " maisons ", n, " auto ", o)
+	# les memes maisons, avec la matiere du decor
+	for c in m.detail: for i in m.detail[c]: if (i as RID).is_valid(): RenderingServer.instance_geometry_set_material_override(i, m.mat_decor.get_rid())
+	var B: Image = await _image()
+	await photo("fan-%s-b" % nom)
+	# les maisons proches refaites a neuf
+	for c in m.detail.keys(): m._oter_maisons(c); m._groupe(c, true)
+	m.detail.clear(); m.detail_plein.clear()
+	await attendre()
+	var C: Image = await _image()
+	await photo("fan-%s-c" % nom)
+	# le reglage de secours : les maisons lointaines seulement
+	m.detaille = false
+	for i in 20: await get_tree().process_frame
+	var D: Image = await _image()
+	await photo("fan-%s-d" % nom)
+	m.detaille = true
+	print("FANTOME ", nom, " ecart avec la version lointaine : tel quel ", snappedf(_ecart(A, D), 0.1), " %, autre matiere ", snappedf(_ecart(B, D), 0.1), " %, refaites ", snappedf(_ecart(C, D), 0.1), " %")
+	jeu.carte()
+	for i in 20: await get_tree().process_frame
+func _fantomes() -> void:
+	await jeu.admin.nouveau()
+	jeu.partie.sauver()
+	for q in [["1900", 1900, false], ["1980", 1980, false], ["1900bis", 1900, true]]:
+		if q[2]: jeu.continuer(4)
+		jeu.partie.aller_an(q[1])
+		jeu.partie.g.meteo = "clair"
+		jour()
+		jeu.vue_int = false
+		var t: Array = jeu.trafic.depart(jeu.NICE)
+		await jeu.conduire(t[0], t[1])
+		for i in 40: await get_tree().process_frame
+		await _examen(q[0])
+	print("LAMPES ", jeu.monde.noms_f.size(), " lampe ", jeu.monde.noms_f.get("lampe"), " lampe_80 ", jeu.monde.noms_f.get("lampe_80"), " formes ", jeu.monde.formes_t.size())
 
 ## la meme rue en 1920, 1950 et 1980 : les lampadaires suivent, et le vieux kiosque garde ou non
 func _epoques() -> void:

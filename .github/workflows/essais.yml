@@ -13,9 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULN') && '["nice"]' || contains(github.event.head_commit.message, 'SEULR') && '["retours","retours2","retours3","memoire"]' || contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULT') && '["trains"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULN') && '["nice"]' || contains(github.event.head_commit.message, 'SEULR') && '["retours","retours2","retours3","memoire"]' || contains(github.event.head_commit.message, 'SEULF') && '["fantomes"]' || contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULT') && '["trains"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
     env:
-      MODELES: ${{ contains(github.event.head_commit.message, 'SEULR') && '60' || '27900' }}
+      MODELES: ${{ (contains(github.event.head_commit.message, 'SEULR') || contains(github.event.head_commit.message, 'SEULF')) && '60' || '27900' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -72,7 +72,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: nice
-          key: "nice-${{ contains(github.event.head_commit.message, 'SEULR') && 'leger-' || '' }}${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
+          key: "nice-${{ (contains(github.event.head_commit.message, 'SEULR') || contains(github.event.head_commit.message, 'SEULF')) && 'leger-' || '' }}${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
       - name: Fabriquer la France
         run: |
           set -o pipefail
