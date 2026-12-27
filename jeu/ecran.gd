@@ -161,11 +161,13 @@ func _draw() -> void:
 		draw_circle(e, 12, OR, true, -1, true)
 		draw_line(e + Vector2(-6, 0), e + Vector2(6, 0), ENCRE, 3, true)
 		draw_line(e + Vector2(0, -6), e + Vector2(0, 6), ENCRE, 3, true)
-	if not jeu.partie.reglage("cpt", true) and jeu.mode == "carte": return
-	_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
-	_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
-	_boite(Rect2(L / 2 - 105, 41, 210, 16), Color(VERT, 0.75), 8)
-	_txt(Vector2(L / 2, 49), "imm %d/%d   mini %s   blocages %d%s" % [jeu.monde.detail_mm.size(), jeu.monde.modeles.size(), str(roundi(mini)) if mini < 900 else "-", gels, " (%s)" % cause if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
+	var compteur: bool = jeu.partie.reglage("compteur", false)
+	if compteur:
+		_boite(Rect2(L / 2 - 112, 8, 224, 30), VERT, 10, ENCRE, 2)
+		_txt(Vector2(L / 2, 23), "%d fps" % roundi(fps) + ("    " + chaleur if chaleur else ""), 15, CREME, true)
+	if compteur and jeu.partie.reglage("cpt2", false):
+		_boite(Rect2(L / 2 - 105, 41, 210, 16), Color(VERT, 0.75), 8)
+		_txt(Vector2(L / 2, 49), "imm %d/%d   mini %s   blocages %d%s" % [jeu.monde.detail_mm.size(), jeu.monde.modeles.size(), str(roundi(mini)) if mini < 900 else "-", gels, " (%s)" % cause if gels else ""], 11, Color(1, 1, 1, 0.95), true, true)
 	if jeu.mode == "carte":
 		pass
 	elif jeu.mode == "attente":

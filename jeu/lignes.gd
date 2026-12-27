@@ -1441,13 +1441,16 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 	var o := 0.0
 	var L: float = w.inf.long
 	for n in v.cons.size():
-		var lg: float = fiches[v.cons[n]].len
+		var id_: String = v.cons[n]
+		var lg: float = rail.ARTICULES[id_][0] * 2.0 if rail.ARTICULES.has(id_) else fiches[id_].len
 		var fa: float = w.F - o; var fb := fa - lg
 		if v.inv:
 			fa = w.F - L + o
 			fb = fa + lg
 		var A: Vector3 = rail.point_a(w, fa); var B: Vector3 = rail.point_a(w, fb)
 		var av := (A - B).normalized()
+		# la motrice de queue regarde de l'autre cote
+		if n and n == v.cons.size() - 1 and id_ in rail.RAMES: av = -av
 		var co := av.cross(Vector3.UP).normalized()
 		var m := (A + B) * 0.5 + Vector3(0, 0.34, 0)
 		var r: Array = w.wagons[n]
@@ -1460,4 +1463,4 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 		if jeu.poste: RenderingServer.instance_set_visible(r[0], not (n == (v.cons.size() - 1 if v.inv else 0) and jeu.poste.dedans(v)))
 		var pas := _rouler(r, r[0], m, av)
 		if fume and v.cons[n] in fumeurs: fum.souffler(r[0], "v_" + String(v.cons[n]), Transform3D(Basis(av, co.cross(av) * ech, co * ech), m), pas, dt_vue)
-		o += lg + 0.6
+		o += rail.pas_de(id_)
