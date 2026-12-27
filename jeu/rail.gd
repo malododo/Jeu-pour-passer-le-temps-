@@ -1005,14 +1005,18 @@ func _dessiner_gare(g: Dictionary) -> void:
 		RenderingServer.instance_geometry_set_visibility_range(i, q[1], q[2], 0.0, 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
 		RenderingServer.instance_set_transform(i, Transform3D(Basis(D, Vector3.UP, S), O))
 		objets["g%d" % g.id].append(i)
+	if li.tra: li.tra.reprendre("g%d" % g.id, _murs(g))
 
 ## palissade et grue autour du batiment, qui monte par etages
 func chantier(g: Dictionary) -> void:
 	var d := axe(g)
 	var D := Vector3(d.x, 0, d.y); var S := Vector3(-d.y, 0, d.x)
 	var O := Vector3(g.x, g.y, g.z)
-	var ins: Array = objets.get("g%d" % g.id, []).filter(func(q): return q is RID).map(func(q): return [q, Transform3D(Basis(D, Vector3.UP, S), O)])
-	li.tra.ouvrir(O, D, S, Rect2(-37.0, demi(g) + 5.0, 74.0, 34.0), true, ins)
+	li.tra.ouvrir(O, D, S, Rect2(-37.0, demi(g) + 5.0, 74.0, 34.0), true, _murs(g), 11.0, "g%d" % g.id)
+func _murs(g: Dictionary) -> Array:
+	var d := axe(g)
+	var t := Transform3D(Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(-d.y, 0, d.x)), Vector3(g.x, g.y, g.z))
+	return objets.get("g%d" % g.id, []).filter(func(q): return q is RID).map(func(q): return [q, t])
 
 func _dessiner_voie(v: Dictionary) -> void:
 	var cle := "v%d" % v.id

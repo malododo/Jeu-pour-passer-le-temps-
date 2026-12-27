@@ -60,11 +60,11 @@ func _objet(m: Mesh, t: Transform3D) -> MeshInstance3D:
 	return i
 
 ## o : milieu ; D, S : axes ; r : rectangle du chantier dans ce repere ; ins : [[instance, place finale]...]
-func ouvrir(o: Vector3, D: Vector3, S: Vector3, r: Rect2, grue: bool, ins: Array, duree := 11.0) -> void:
+func ouvrir(o: Vector3, D: Vector3, S: Vector3, r: Rect2, grue: bool, ins: Array, duree := 11.0, cle := "") -> void:
 	if jeu.cam.global_position.distance_to(o) > 2600.0: return
 	_formes()
 	while L.size() >= 3: _finir(L[0])
-	var c := {"t": 0.0, "d": duree, "ins": ins, "o": o, "n": [], "bras": null, "a0": randf() * TAU, "pous": 0.0, "r": r, "D": D, "S": S}
+	var c := {"t": 0.0, "d": duree, "ins": ins, "o": o, "n": [], "bras": null, "a0": randf() * TAU, "pous": 0.0, "r": r, "D": D, "S": S, "cle": cle}
 	# la palissade fait le tour, avec une entree cote ville
 	for q in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]:
 		var a: Vector2 = q[0]; var b: Vector2 = q[1]
@@ -113,7 +113,9 @@ func oublier(rids: Array) -> void:
 	for c in L.duplicate():
 		if c.ins.any(func(q): return q[0] in rids):
 			c.ins = []
-			_finir(c)
+## elle est redessinee : les travaux continuent sur les nouveaux morceaux
+func reprendre(cle: String, ins: Array) -> void:
+	for c in L: if c.cle == cle: c.ins = ins; _poser(c)
 
 func _process(dt: float) -> void:
 	for c in L.duplicate():
