@@ -52,3 +52,30 @@ ecrit('n_pluie',noue(g/np.abs(g).max()+.35*go/np.abs(go).max()),.5)
 x=np.arange(n+m)/R;b=passe(rg.normal(0,1,n+m),4600,.10);tr=.5+.5*np.sign(np.sin(2*np.pi*88*x))*np.minimum(1,np.abs(np.sin(2*np.pi*88*x))*3);le=.55+.45*np.sin(2*np.pi*.5*x)**2;ecrit('n_cigale',noue(b/np.abs(b).max()*tr*le),.5)
 k=int(R*3.2);x=np.arange(k)/R;b=passe(bruit(k),90,.8);e=np.minimum(1,x*14)*np.exp(-x*1.1)*(1+.6*np.sin(2*np.pi*2.3*x+1)*np.exp(-x));ecrit('tonnerre',b*e,.8)
 k=int(R*3.6);x=np.arange(k)/R;o=sum(a*np.sin(2*np.pi*f*x)*np.exp(-x*d) for f,a,d in((110,1,.7),(220,.7,.9),(262,.55,1.1),(330,.4,1.3),(440,.35,1.8),(587,.2,2.6),(880,.12,3.6)))*np.minimum(1,x*300);ecrit('bourdon',o+np.r_[np.zeros(R*3//2),o[:k-R*3//2]]*.8,.7)
+
+# trains : un son propre a chaque famille. Boucles d'une seconde sans couture, et coups isoles
+def cercle(f0,l,typ='bp'):# bruit qui boucle : une seconde de spectre au hasard
+    f=np.fft.rfftfreq(R,1/R);H=np.exp(-((np.log(np.maximum(f,1)/f0))/l)**2) if typ=='bp' else 1/np.sqrt(1+(f/f0)**6);x=np.fft.irfft(H*np.exp(2j*np.pi*rg.random(len(f))),R);return x/np.abs(x).max()
+x=np.arange(R)/R;s=lambda f,p=0:np.sin(2*np.pi*f*x+p)
+# vapeur : un coup d'echappement, puis la meme chose en galop a neuf coups par seconde
+def coup(d,am):n=int(d*R);t=np.arange(n)/R;b=rg.normal(0,1,n);b=.75*passe(b,520,.75)*2+.5*passe(b,1700,.6);e=np.minimum(1,t*160)*np.exp(-t*13);return am*b*e+.5*am*np.sin(2*np.pi*72*t)*np.exp(-t*22)
+ecrit('t_pouf',coup(.34,1),.75)
+o=np.zeros(R)
+for i in range(9):
+    c=coup(.26,1-.22*(i%4==2));j=(int(i*R/9)+np.arange(len(c)))%R;np.add.at(o,j,c)
+ecrit('t_galop',o/np.abs(o).max()+.10*cercle(700,.9),.7)
+# diesel : gros moteur lent et souffle des ventilateurs
+o=np.zeros(R)
+for i in range(12):u=(x-(i+rg.uniform(-.03,.03))/12)%1;o+=(1-.2*(i%3==1))*np.exp(-u*22)*(np.sin(2*np.pi*54*u)+.5*np.sin(2*np.pi*109*u+.5)+.25*np.sin(2*np.pi*216*u))*np.minimum(1,u*500)
+ecrit('t_diesel',o/np.abs(o).max()+.22*cercle(420,.8),.7)
+# electrique : ronflement des moteurs et chant des engrenages
+ecrit('t_elec',.5*s(100)+.34*s(200,.6)+.16*s(300,1.1)+.20*s(620)*(1+.25*s(7))+.10*s(1240,.4)+.30*cercle(260,.7),.55)
+# turbine : sifflement aigu et souffle chaud
+ecrit('t_turbine',.22*s(1480)*(1+.2*s(5))+.12*s(2220,.7)+.08*s(2960,.2)+.75*cercle(900,.8)+.2*s(92),.55)
+# tres grande vitesse : souffle large et note tenue
+ecrit('t_tgv',.8*cercle(520,1.0)+.20*s(415)*(1+.2*s(3))+.12*s(830,.5)+.16*s(98),.55)
+# joints de rail : ta-tac
+n=int(.42*R);t=np.arange(n)/R;o=np.zeros(n)
+for a,v in((0,1),(.13,.8)):
+    i=int(a*R);u=t[:n-i];o[i:]+=v*np.exp(-u*46)*(np.sin(2*np.pi*150*u)+.6*np.sin(2*np.pi*410*u)+.5*passe(rg.normal(0,1,len(u)),1500,.7))
+ecrit('t_joint',o,.6)

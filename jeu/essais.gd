@@ -1052,6 +1052,7 @@ func _poste() -> void:
 				await get_tree().process_frame
 			print("FUMEE ", li.fum.B.size(), " boules")
 		await photo("poste-%s-dehors" % q[0])
+		print("SON ", q[0], " ", po.famille(), " ", jeu.sons.train, " volume %.3f" % (jeu.sons.nappes[jeu.sons.train].volume_linear if jeu.sons.train in jeu.sons.nappes else 0.0))
 		po.dehors = false
 		while (po.reste > 14.0 or po.w().sp > 0.05) and n < 60000: pas.call(4, true); n += 4
 		var ec: float = po.reste

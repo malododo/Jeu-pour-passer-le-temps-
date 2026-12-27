@@ -33,8 +33,10 @@ func _conduite(dt: float) -> void:
 	var a = jeu.auto if jeu.mode == "auto" and jeu.auto and is_instance_valid(jeu.auto) else jeu.poste if jeu.mode == "poste" else null
 	var on: bool = a != null and jeu.partie.reglage("moteur", true)
 	if not on:
-		for k in ["roule", "air", mot]: if k and nappes.has(k): _nappe(k, 0.0)
+		for k in ["roule", "air", mot, train]: if k and nappes.has(k): _nappe(k, 0.0)
 		return
+	if a == jeu.poste and jeu.poste.fer(): _rail(dt); return
+	if train and nappes.has(train): _nappe(train, 0.0)
 	var y: int = a.fiche.get("y", 1990)
 	var k := "m_lourd" if a.fiche.get("lourd", false) else "m_ancien" if y < 1930 else "m_sport" if a.fiche.get("v", 150) > 195 else "m_petit"
 	if k != mot:
@@ -55,6 +57,70 @@ func _conduite(dt: float) -> void:
 	_nappe("roule", 0.10 * clampf(v / 32.0, 0.0, 1.0))
 	nappes["roule"].pitch_scale = 0.8 + minf(v / 50.0, 0.6)
 	_nappe("air", 0.09 * pow(clampf(v / 45.0, 0.0, 1.0), 2.0))
+
+## --- aux commandes d'un train : chaque famille a sa voix ---
+var train := ""
+var chemin := 0.0           # metres depuis le dernier coup d'echappement
+var joint := 0.0            # metres depuis le dernier joint de rail
+var coups: AudioStreamPlayer
+var tacs: AudioStreamPlayer
+func _coup(f: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = load("res://sons/%s.wav" % f)
+	p.max_polyphony = 4
+	add_child(p)
+	return p
+func _rail(dt: float) -> void:
+	var po: Control = jeu.poste
+	if mot and nappes.has(mot): _nappe(mot, 0.0)
+	var k: String = {"vapeur": "t_galop", "tgv": "t_tgv", "turbine": "t_turbine", "elec": "t_elec"}.get(po.famille(), "t_diesel")
+	if k != train:
+		if train and nappes.has(train): nappes[train].stop()
+		train = k
+		if not nappes.has(k): _boucle(k, k, 22050)
+	if coups == null: coups = _coup("t_pouf"); tacs = _coup("t_joint")
+	var v: float = absf(po.vitesse())
+	var x: float = v / maxf(po.vmax, 1.0)
+	var fort := 1.0 if po.dehors else 0.75
+	var g: float = po.gaz
+	match train:
+		"t_galop":
+			# quatre coups par tour de roue ; trop vite pour les compter, ils deviennent un galop
+			var rythme := v / 1.55
+			chemin += v * dt
+			if chemin > 1.55:
+				chemin = fmod(chemin, 1.55)
+				if rythme < 8.0:
+					coups.pitch_scale = randf_range(0.94, 1.06)
+					coups.volume_linear = (0.10 + 0.24 * g) * fort
+					coups.play()
+			_nappe(train, (0.05 + 0.10 * g) * fort if rythme >= 8.0 else 0.0)
+			nappes[train].pitch_scale = clampf(rythme / 9.0, 0.85, 1.7)
+		"t_diesel":
+			tour = lerpf(tour, 0.25 * x + 0.75 * g, 1.0 - exp(-1.6 * dt))
+			nappes[train].pitch_scale = 0.72 + 0.75 * tour
+			_nappe(train, (0.06 + 0.08 * tour) * fort)
+		"t_turbine":
+			tour = lerpf(tour, 0.35 * x + 0.65 * g, 1.0 - exp(-0.9 * dt))
+			nappes[train].pitch_scale = 0.60 + 0.62 * tour
+			_nappe(train, (0.045 + 0.07 * tour) * fort)
+		"t_tgv":
+			nappes[train].pitch_scale = 0.55 + 0.75 * x
+			_nappe(train, (0.012 + 0.11 * x) * fort)
+		_:
+			nappes[train].pitch_scale = 0.60 + 1.15 * x
+			_nappe(train, (0.02 + 0.05 * x + 0.05 * g) * fort)
+	# la voie en longs rails soudes ne claque plus
+	joint += v * dt
+	if joint > 18.0:
+		joint = fmod(joint, 18.0)
+		if v > 1.0 and po.famille() != "tgv" and jeu.partie.an() < 1975:
+			tacs.pitch_scale = clampf(0.85 + v / 90.0, 0.85, 1.25)
+			tacs.volume_linear = 0.10 + 0.10 * x
+			tacs.play()
+	_nappe("roule", 0.09 * clampf(v / 32.0, 0.0, 1.0))
+	nappes["roule"].pitch_scale = 0.75 + minf(v / 70.0, 0.6)
+	_nappe("air", 0.09 * pow(clampf(v / 60.0, 0.0, 1.0), 2.0))
 
 func _boucle(nom: String, f: String, n: int) -> void:
 	var p := AudioStreamPlayer.new()

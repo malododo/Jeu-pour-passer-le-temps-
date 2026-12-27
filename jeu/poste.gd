@@ -46,6 +46,14 @@ func fer() -> bool: return v.has("cons")
 func f() -> Dictionary: return jeu.li.fiches[v.cons[0] if fer() else v.v]
 func actif(x: Dictionary) -> bool: return jeu.mode == "poste" and v.size() > 0 and int(x.id) == int(v.id)
 func _vapeur() -> bool: return v.size() and fer() and String(f().get("mod", "")).begins_with("steam")
+## la voix de la machine
+func famille() -> String:
+	if _vapeur(): return "vapeur"
+	var x: Dictionary = f()
+	var m: String = x.get("mod", "")
+	if x.id in ["rtg", "tgv001"]: return "turbine"
+	if m.begins_with("tgv"): return "tgv"
+	return "elec" if m.begins_with("elec") or x.get("elec", false) else "diesel"
 func _vmax() -> float: return maxf(5.0, (w().inf.vmax if fer() and w().has("inf") else float(f().vmax)) / 3.6) if v.size() else 20.0
 
 func _ready() -> void:
