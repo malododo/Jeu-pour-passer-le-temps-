@@ -2390,6 +2390,58 @@ func _epoques() -> void:
 		jeu.carte()
 		for i in 20: await get_tree().process_frame
 
+## l'auto fonce sur les objets les plus proches : elle doit s'arreter dessus ; puis la carte du trajet a trois echelles
+func _solide_() -> void:
+	jeu.partie.aller_an(2001) if jeu.partie.has_method("aller_an") else null
+	jeu.cible = jeu.NICE
+	jeu.temps.heure = 0.45
+	await jeu.conduire()
+	for i in 200: await get_tree().process_frame
+	var M: Node = jeu.monde
+	print("SOLIDES tuiles ", M.solides.size(), " carres durs ", M.barres.size(), " objets ", M.hit.get("objets", 0), " formes ", M.emp.size(), " soubassements ", M.detail_so.size())
+	var p: Vector3 = jeu.auto.global_position
+	var T := []
+	for q in M.solides: for c in M.solides[q]: for z in M.solides[q][c]:
+		var d: float = Vector2(z[0].origin.x - p.x, z[0].origin.z - p.z).length()
+		if d < 90.0 and absf(z[0].origin.y - 0.75 - jeu.hauteur(z[0].origin.x, z[0].origin.z)) < 0.5: T.append([d, z])
+	T.sort_custom(func(x, y): return x[0] < y[0])
+	var arret := 0; var essais_ := 0
+	for i in range(0, T.size(), maxi(1, T.size() / 12)):
+		if essais_ >= 12: break
+		var z: Array = T[i][1]; var o: Vector3 = z[0].origin
+		# on part de la rue la plus proche, droit dessus
+		var r: Dictionary = jeu.li.re.accrocher(o.x, o.z, 30.0)
+		if r.is_empty(): continue
+		var u := Vector3(o.x - r.p.x, 0, o.z - r.p.z)
+		if u.length() < 3.5: continue
+		u = u.normalized()
+		var s := o - u * 7.5
+		jeu.auto.global_transform = Transform3D(Basis.looking_at(-u), Vector3(s.x, jeu.hauteur(s.x, s.z) + 0.7, s.z))
+		jeu.auto.relancer(Vector3.ZERO)
+		for k in 20: await get_tree().physics_frame
+		var loin := 0.0
+		for k in 150:
+			jeu.auto.gaz = 1.0; jeu.auto.volant = 0.0
+			await get_tree().physics_frame
+			loin = maxf(loin, (jeu.auto.global_position - o).dot(u))
+		essais_ += 1
+		if loin < 1.2: arret += 1
+		else: print("SOLIDES traverse ", o.round(), " demi ", z[1], " passe de ", snappedf(loin, 0.1))
+		if essais_ == 1: await photo("bou-choc")
+	print("SOLIDES arretee ", arret, " fois sur ", essais_)
+	jeu.auto.gaz = 0.0
+	jeu.panneaux.plan_auto()
+	for q in [0.42, 0.10, 0.05]:
+		jeu.panneaux.plan_a.k = q
+		var t0 := Time.get_ticks_msec(); var pire := 0; var der := t0
+		for k in 90:
+			await get_tree().process_frame
+			pire = maxi(pire, Time.get_ticks_msec() - der); der = Time.get_ticks_msec()
+		print("CARTE echelle ", q, " pire image ", pire, " ms, prete ", not jeu.panneaux.plan_a.prep)
+		await photo("bou-carte-%d" % roundi(q * 100))
+	jeu.cadre.fermer()
+	jeu.carte()
+
 ## le guidage vu du siege : tout droit, puis juste avant un virage
 func _fleches_() -> void:
 	jeu.cible = jeu.NICE
@@ -2418,6 +2470,7 @@ func _fleches_() -> void:
 ## les boutons a icones : train a quai puis en route, bus a l'arret puis en route, auto
 func _bou_conduite() -> void:
 	jeu.continuer(4)
+	await _solide_()
 	await _fleches_()
 	jeu.admin.aller("Nice")
 	for i in 30: await get_tree().process_frame
