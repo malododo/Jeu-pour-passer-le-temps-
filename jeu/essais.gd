@@ -2698,7 +2698,7 @@ func _fluide() -> void:
 	jeu.cible = jeu.NICE
 	await jeu.conduire()
 	var a: Node = jeu.auto
-	jeu.ecran.set_process(false)
+	jeu.ui.set_process(false)
 	for etape in [["tout droit", 0.0], ["virage", 0.35], ["virage serre", -1.0]]:
 		a.gaz = 1.0; a.volant = 0.0
 		for i in 160: await get_tree().process_frame
