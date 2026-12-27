@@ -609,6 +609,19 @@ func _vie() -> void:
 	await photo("ui-missions2")
 	jeu.cadre.fermer()
 	# les nouveautes du point 12
+	while not jeu.li.re.pret or not jeu.li.rail.pret: await get_tree().process_frame
+	for q in [[1922, 1, "Nice", "fete-carnaval"], [1975, 1, "Nice", "fete-carnaval2"], [1932, 4, "Monaco", "fete-prix"], [1968, 4, "Monaco", "fete-prix2"]]:
+		g_().mois = (q[0] - 1900) * 12 + q[1]
+		var o_: Dictionary = jeu.li.villes[_iv(q[2])]
+		jeu.li.fet.ranger()
+		jeu.voir(o_.x, o_.z, 240.0)
+		for k in 20: await get_tree().process_frame
+		print("FETE ", q[3], " ", jeu.li.fet.quoi, " ", jeu.li.fet.bouge.size(), " mobiles, ", jeu.li.fet.fixes.size(), " fixes, boucle ", jeu.li.fet.voie.get("cum", [0])[-1])
+		if jeu.li.fet.bouge.size():
+			jeu.li.fet.t = 60.0
+			var x_: Vector3 = jeu.li.rail.point_a(jeu.li.fet.voie, fposmod(jeu.li.fet.bouge[1][1] + 60.0 * jeu.li.fet.bouge[1][3], jeu.li.fet.voie.cum[-1]))
+			await vue(q[3], x_.x, x_.z, 60.0, 0.5)
+	jeu.li.fet.ranger()
 	g_().mois = 51 * 12
 	for k in ["negresco", "cath_nice", "casino_mc"]:
 		var m_: Array = jeu.li.lie.ou[k]
@@ -777,6 +790,7 @@ func _transports() -> void:
 	var vx: Dictionary = g.vehicules[0]
 	print("VEHICULE ", vx.nom, " voyageurs ", vx.get("vo", 0), " km ", vx.get("km", 0.0), " record ", vx.get("me", []), " sale ", vx.get("sale", 0.0))
 	var gx: Dictionary = vx.duplicate(true)
+	if int(gx.get("vo", 0)) < 1: gx.vo = 412; gx.km = 386.0; gx.me = [14.0, 2, "Paris · Notre-Dame"]
 	jeu.li.adieu(gx)
 	jeu.panneaux._au_revoir("fiche_ligne")
 	for i in 5: await get_tree().process_frame

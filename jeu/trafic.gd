@@ -336,6 +336,7 @@ func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
 func densite() -> int:
 	var je = get_parent()
 	if force_nb >= 0: return force_nb
+	if je.li.fet and je.li.fet.ferme(je.cible if je.mode == "carte" else je.cam.global_position): return 0
 	if not je.partie.en_jeu or not je.partie.reglage("jour", true): return NB
 	var h: float = je.temps.heure * 24.0
 	return NB if je.li.ges.pointe() or je.li.nou.nationale() else roundi(NB * 0.3) if h < 5.5 or h > 22.0 else roundi(NB * 0.62)

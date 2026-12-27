@@ -4,7 +4,26 @@ E,O=sys.argv[1:3]
 # forme du jeu : (fichier, trains ou bus)
 BUS={'dedion':'b-dedion','schh':'b-schneider','kx':'b-kx','pn':'b-pn','tn4':'b-tn4','tn4h':'b-tn4h','c23':'b-c23','r4190':'b-r4190','s8':'b-s8','chausson':'b-ap52','aph':'b-aph','s45':'b-s45','pcm':'b-pcm','o305':'b-o305','o305g':'b-o305g','s215':'b-s215','sg220':'b-sg220','fr1':'b-fr1','o405':'b-o405','gx77':'b-gx77','tracer':'b-tracer','a300':'b-a300','o405n':'b-o405n','gx317':'b-gx317','gx217':'b-gx217','citaro':'b-citaro','gx317g':'b-gx317g'}
 TR={'pacific':'pac','bugatti':'bug','r141':'r141','x3800':'pic','cc7107':'cc71','bb9200':'bb92','cc6500':'cc65','rtg':'rtg-m','tgv':'tgvse-m','tgvdx':'tgvdx-m','vt':'tgvse','vdd':'tgvdx','vrtg':'rtg'}
+FE={'char1':'b-char1','char2':'b-char2','char3':'b-char3','geants':'b-geants','gp1a':'b-gp1','gp1b':'b-gp1','gp2a':'b-gp2','gp2b':'b-gp2','paille':'b-paille','tribune':'b-tribune'}
 REM={'vt':('tgvse-m',15.7),'vdd':('tgvdx-m',15.7),'vrtg':('rtg-m',20.9)}      # voitures : ce qui suit la motrice, a la longueur du jeu
+def orienter(P,I):
+    # chaque piece montre son exterieur : des rayons partent des deux cotes, le bon cote est celui d'ou l'on voit le ciel
+    from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components as cc
+    T=P[I];a=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1);I=I[a>1e-8].copy();a=a[a>1e-8];T=P[I]
+    n0,vp=cc(coo_matrix((np.ones(len(I)*2),(np.r_[I[:,0],I[:,1]],np.r_[I[:,1],I[:,2]])),shape=(len(P),len(P))),directed=False);f=vp[I[:,0]];rg=np.random.default_rng(1);o=np.argsort(f,kind='stable');b=np.r_[0,np.where(np.diff(f[o]))[0]+1,len(o)];R=[];W=[]
+    for k,(x,y) in enumerate(zip(b[:-1],b[1:])):
+        w=o[x:y];z=rg.choice(w,min(len(w),26),replace=False,p=a[w]/a[w].sum()) if len(w)>26 else w;R.extend(z);W.extend([k]*len(z))
+    open('/tmp/neuf/d.in','wb').write(np.array([len(I),len(R)],'<i4').tobytes()+T.astype('<f4').tobytes()+np.array(R,'<i4').tobytes());subprocess.check_call(['/tmp/dehors','/tmp/neuf/d.in','/tmp/neuf/d.out']);O=np.fromfile('/tmp/neuf/d.out','<i4').reshape(-1,2);S=np.zeros((len(b)-1,2));np.add.at(S,np.array(W),O);nb=0;caches=0
+    g=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);m=T.mean(1);garde=np.ones(len(I),bool)
+    for k,(x,y) in enumerate(zip(b[:-1],b[1:])):
+        w=o[x:y];t=S[k].sum()
+        if t==0:caches+=1;garde[w]=False;continue
+        v=S[k,0]-S[k,1]
+        # presque autant des deux cotes : une peau recouverte par ses vitres. Elle regarde a l'oppose de l'axe du vehicule
+        if abs(v)<.35*t:c=np.stack([np.clip(m[w,0],P[:,0].min()+1.2,P[:,0].max()-1.2),np.full(len(w),1.5),np.zeros(len(w))],1);h=((m[w]-c)*g[w]).sum()/(np.linalg.norm(m[w]-c,axis=1)*np.linalg.norm(g[w],axis=1)).sum();v=h if abs(h)>.25 else v
+        if v<0:I[w]=I[w][:,[0,2,1]];nb+=1
+    I=I[garde]
+    return I,nb,caches,len(b)-1
 def normales(P,I,seuil=.76):
     # arete vive au-dela de 40 degres, sinon arrondi doux
     T=P[I];g=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);a=np.linalg.norm(g,axis=1);ok=a>1e-9;I=I[ok];g=g[ok];u=g/a[ok][:,None]
@@ -42,7 +61,7 @@ AL=None
 def lot():
     global AL
     L=[];CO={}
-    for ix,(D,p) in enumerate(((BUS,'b_'),(TR,'v_'))):
+    for ix,(D,p) in enumerate(((BUS,'b_'),(TR,'v_'),(FE,'x_'))):
         for k,f in D.items():
             z=np.load(f'{E}/{f}.npz');P,C,I=z['P'].astype(float),z['C'].astype(float),z['I'];P=P-np.array([(P[:,0].min()+P[:,0].max())/2,0,0]);al=np.zeros(len(P))
             if k in REM:
@@ -52,8 +71,12 @@ def lot():
                 if t:
                     c0,part=t;m=np.abs(C-c0).max(1)<16;lum=lambda c:c@[.3,.55,.15];C=C.copy();r=np.clip(lum(C[m])/lum(c0),.6,1.25);C[m]=np.clip(r[:,None]*225,0,255);al[m]=1;CO[k]='#%02x%02x%02x'%tuple(int(round(v)) for v in c0);print(k,CO[k],'%.0f %%'%(part*100))
                 lim=(5900,1500,280)
-            else:P=P*[.8,.88,.95];lim=(11900,2450,295)
-            co,N=normales(P,I);AL=al;L.append((p+k,P[co],N,np.c_[C[co]/255,al[co]],lim,lointain(P,C,I)))
+            elif ix==1:P=P*[.8,.88,.95];lim=(11900,2450,295)
+            else:
+                if k[:2]=='gp':
+                    q=(P[I].mean(1)[:,2]>1.05)==(k[3]=='b');I=I[q];u,v=np.unique(I,return_inverse=True);P,C=P[u],C[u];I=v.reshape(-1,3);al=al[u];P=P-np.array([(P[:,0].min()+P[:,0].max())/2,0,(P[:,2].min()+P[:,2].max())/2])
+                lim=(2600,900,280) if k[:2]=='gp' or k=='paille' else (6900,1800,280)
+            I,nb,ouv,np_=orienter(P,I);print(p+k,'pieces',np_,'retournees',nb,'jamais vues',ouv);co,N=normales(P,I);AL=al;L.append((p+k,P[co],N,np.c_[C[co]/255,al[co]],lim,lointain(P,C,I)))
     return L,CO
 def oct(n):
     n=n.astype('f4');n=n/np.maximum(1e-6,np.abs(n).sum(1))[:,None];a=n[:,0].copy();b=n[:,1].copy();m=n[:,2]<0;a[m]=(1-np.abs(n[m,1]))*np.where(n[m,0]>=0,1,-1);b[m]=(1-np.abs(n[m,0]))*np.where(n[m,1]>=0,1,-1);return np.stack([np.round((a*.5+.5)*65535),np.round((b*.5+.5)*65535)],1).astype('<u2')
