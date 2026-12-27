@@ -603,6 +603,7 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	auto.preparer(co, ab, q)
 	auto_an = int(q.get("y", 1998))
 	auto.roues_vues(Roues.monter(co, RW, auto_an, monde.mat_modele))
+	Roues.ouvrir(co, ida, RW, auto_an, monde.mat_modele)
 	auto.position = Vector3(p.x, p.y + 0.5, p.z)
 	auto.rotation.y = atan2(dir.x, dir.z)
 	auto.body_entered.connect(func(_b): auto.chocs += 1)

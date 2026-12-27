@@ -99,6 +99,52 @@ static func roue(r: float, l: float, an: int) -> ArrayMesh:
 	gardes[cle] = m
 	return m
 
+## les passages de roue : la carrosserie s'ouvre autour de chaque roue, avec un creux sombre derriere
+static var matieres := {}
+static func ouvrir(corps: MeshInstance3D, cle: String, W: Array, an: int, mat: ShaderMaterial) -> void:
+	if an < 1932: return
+	var A := []
+	for w in W:
+		var ext: float = maxf(absf(w[3]), absf(w[4]))
+		var l := clampf(w[4] - w[3], 0.18, 0.60)
+		A.append(Vector4(w[0], w[1], w[2] * 1.11, maxf(0.12, ext - l - 0.24) * (1.0 if w[3] + w[4] > 0.0 else -1.0)))
+	if not matieres.has(cle):
+		var s := Shader.new()
+		var t := "uniform vec4 passages[12];\nuniform int nb = 0;\nvoid fragment() {\n	for (int i = 0; i < nb; i++) {\n		vec4 p = passages[i];\n		if (lieu.z * sign(p.w) > abs(p.w) && length(lieu.xy - p.xy) < p.z) discard;\n	}\n"
+		s.code = mat.shader.code.replace("void fragment() {\n", t)
+		var m := ShaderMaterial.new()
+		m.shader = s
+		var L := PackedVector4Array(A)
+		L.resize(12)
+		m.set_shader_parameter("passages", L)
+		m.set_shader_parameter("nb", mini(12, A.size()))
+		matieres[cle] = m
+	corps.material_override = matieres[cle]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var N := Color("1d2023", 0.0)
+	for k in A.size():
+		var p: Vector4 = A[k]
+		var z0 := p.w
+		var z1: float = (maxf(absf(W[k][3]), absf(W[k][4])) - 0.05) * signf(p.w)
+		for i in 24:
+			var a := i * TAU / 24.0; var b := (i + 1) * TAU / 24.0
+			var u := Vector3(cos(a), sin(a), 0); var v := Vector3(cos(b), sin(b), 0)
+			var c := Vector3(p.x, p.y, 0)
+			var A0 := c + u * p.z + Vector3(0, 0, z0); var B0 := c + v * p.z + Vector3(0, 0, z0)
+			var A1 := c + u * p.z + Vector3(0, 0, z1); var B1 := c + v * p.z + Vector3(0, 0, z1)
+			# seulement la moitie haute : en bas, la roue touche la route
+			if sin((a + b) * 0.5) > -0.45:
+				_face(st, A0, B0, B1, -u, -v, -v, N)
+				_face(st, A0, B1, A1, -u, -v, -u, N)
+			var no := Vector3(0, 0, signf(p.w))
+			if sin((a + b) * 0.5) > -0.45: _face(st, c + Vector3(0, 0, z0), A0, B0, no, no, no, N)
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	corps.add_child(m)
+
 ## quatre roues posees sur la carrosserie ; rend [noeud, rayon, braque ?, cote]
 static func monter(corps: MeshInstance3D, W: Array, an: int, mat: Material) -> Array:
 	var O := []

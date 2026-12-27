@@ -2081,7 +2081,7 @@ func _retours() -> void:
 	jeu.cadre.fermer()
 	# la direction avec deux boutons, et les roues
 	jeu.partie.poser_reglage("volant", "boutons")
-	for q in ["trefle", "ds", "r5", "semi"]:
+	for q in ["trefle", "traction", "ds", "r5", "semi"]:
 		jeu.partie.g.auto15 = q
 		jeu.cible = jeu.NICE
 		jour()
@@ -2089,7 +2089,9 @@ func _retours() -> void:
 		jeu.vue_int = false
 		for i in 30: await get_tree().physics_frame
 		await attendre()
-		if q == "trefle": await photo("fleches")
+		if q == "trefle":
+			for i in 40: await get_tree().process_frame
+			await photo("fleches")
 		var a = jeu.auto
 		jeu.robot = true
 		a.gaz = 0.6

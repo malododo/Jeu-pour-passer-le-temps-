@@ -31,6 +31,14 @@ func _tourner_roues(dt: float) -> void:
 		var b := Basis(Vector3.UP, braque if w[2] else 0.0) * Basis(Vector3(0, 0, 1), -fposmod(chemin / w[1], TAU))
 		# le beau cote de la roue regarde toujours dehors
 		w[0].basis = b if w[3] > 0.0 else b * Basis(Vector3.UP, PI)
+## la carrosserie se pose a la bonne hauteur : le bas des pneus touche la route, sans s'y enfoncer
+func _poser_corps(dt: float) -> void:
+	var s := 0.0; var n := 0
+	for w in roues:
+		if w.is_in_contact():
+			s += to_local(w.get_contact_point()).y
+			n += 1
+	if n: corps.position.y = lerpf(corps.position.y, clampf(s / n + 0.01, -0.15, 0.30), 1.0 - exp(-8.0 * dt))
 func adherer(k: float) -> void:
 	for i in roues.size(): roues[i].wheel_friction_slip = (1.75 if i < 2 else 1.9) * k
 func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
@@ -117,6 +125,7 @@ func allumer(v: bool) -> void:
 func _process(dt: float) -> void:
 	if lampe == null: return
 	_tourner_roues(dt)
+	_poser_corps(dt)
 	var bat := fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.45
 	for f in feux: f[0].visible = cligne == f[1] and bat
 	# le clignotant s'arrete tout seul apres le virage

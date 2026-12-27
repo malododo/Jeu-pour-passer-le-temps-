@@ -49,7 +49,7 @@ func _process(dt: float) -> void:
 			var c := "%d %d %d %s" % [v, li.ver, jeu.partie.g.arrets.size(), jeu.partie.reglage("dalt", false)]
 			if c != cle:
 				cle = c
-				if v != ville: but = {}
+				if v != ville or but.has("p") and li.tous().any(func(a): return Vector2(a.x - but.p.x, a.z - but.p.z).length() < 60.0): but = {}
 				ville = v
 				_calculer(v)
 	nappe.visible = on and nappe.mesh != null
