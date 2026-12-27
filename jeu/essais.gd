@@ -1283,6 +1283,16 @@ func _reseau() -> void:
 		if p.has("voie"):
 			bon += 1
 			lon += p.voie.long; po += p.voie.pont; tu += p.voie.tunnel; ray.append(int(p.voie.rayon))
+			if p.voie.rayon < 60.0:
+				var Q: PackedVector3Array = p.voie.pts
+				var br := 1e9; var bi := 0
+				for qi in range(2, Q.size() - 2):
+					var u1 := Vector2(Q[qi].x - Q[qi - 2].x, Q[qi].z - Q[qi - 2].z); var u2 := Vector2(Q[qi + 2].x - Q[qi].x, Q[qi + 2].z - Q[qi].z)
+					var an := absf(u1.angle_to(u2))
+					if an > 0.01 and u1.length() / an < br: br = u1.length() / an; bi = qi
+				var mu := 0
+				for dx in range(-3, 4): for dz in range(-3, 4): mu += jeu.li.rail.drap(Q[bi].x + dx * 12.0, Q[bi].z + dz * 12.0) & 1
+				print("COIN %s rayon %.0f au point %d sur %d, murs autour %d sur 49, dedans %d" % [jeu.li.villes[i].nom, br, bi, Q.size(), mu, jeu.li.rail.drap(Q[bi].x, Q[bi].z) & 1])
 		else: rk.append("%s-%s : %s" % [jeu.li.villes[i].nom, jeu.li.villes[bv].nom, p.pourquoi])
 	ray.sort()
 	print("RAIL %d liaisons sur %d ; %.0f km, ponts %.1f %%, tunnels %.1f %% ; rayons %s ; %d ms en moyenne, pire %d ; refus %s" % [bon, V.size(), lon / 1000.0, 100.0 * po / maxf(1, lon), 100.0 * tu / maxf(1, lon), ray.slice(0, 12), tt / maxi(1, V.size()), pt, rk.slice(0, 25)])
