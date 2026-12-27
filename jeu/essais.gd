@@ -3088,6 +3088,8 @@ func _rails8() -> void:
 		var v: Dictionary = pa.g.voies.filter(func(z): return int(z.id) == r[0])[0]
 		hh.append(snappedf(R.point_a({"p": R.points(v), "cum": _cumul(R.points(v))}, r[1]).y - g.p.y, 0.01))
 	print("RAILS8 passages ", X.P.size(), " ecarts de hauteur ", hh)
+	# cette partie, avec ses gares, ses voies et ses trains, sert ensuite a prouver qu'elle suit sur la carte agrandie
+	var fj := FileAccess.open("/tmp/photos/partie_v8.json", FileAccess.WRITE); fj.store_string(JSON.stringify(pa.g)); fj.close()
 	# les entrees de la gare de Nice
 	for g in pa.g.gares.slice(0, 2):
 		var d: Vector2 = R.axe(g)
