@@ -1,0 +1,105 @@
+rues retirees 233
+rues neuves 303 carrefours 163
+lieu sur une rue ou dans l eau : fontaine 38 m2
+lieu sur une rue ou dans l eau : abbaye 9 m2
+lieu sur une rue ou dans l eau : theatre 28 m2
+lieu sur une rue ou dans l eau : negresco 78 m2
+lieu sur une rue ou dans l eau : massena 81 m2
+lieu sur une rue ou dans l eau : westend 9 m2
+lieu sur une rue ou dans l eau : mediterranee 18 m2
+lieu sur une rue ou dans l eau : jetee 1976 m2
+lieu sur une rue ou dans l eau : prefecture 153 m2
+lieu sur une rue ou dans l eau : justice 105 m2
+lieu sur une rue ou dans l eau : port_eglise 187 m2
+lieu sur une rue ou dans l eau : garibaldi 66 m2
+lieu sur une rue ou dans l eau : misericorde 17 m2
+lieu sur une rue ou dans l eau : augustin 70 m2
+lieu sur une rue ou dans l eau : magasin 80 m2
+lieu sur une rue ou dans l eau : gazometre 68 m2
+immeubles 2197 {'Promenade': 12, 'Vieux-Nice': 142, 'Port': 43, 'Mont Boron': 63, 'Places': 37, 'Centre': 218, 'Magnan': 327, 'Libération': 179, 'Carabacel': 124, 'Riquier': 246, 'Musiciens': 290, 'Cours': 516}
+commerces 1162 {'hôtel': 43, 'café': 152, 'casino': 4, '': 1035, 'socca': 10, 'restaurant': 105, 'épicerie': 54, 'artisan': 2, 'poissonnerie': 6, 'glacier': 16, 'articles de marine': 10, 'antiquaire': 25, 'librairie': 28, 'grand magasin': 20, 'chapelier': 15, 'chaussures': 14, 'bijoutier': 18, 'pâtisserie': 17, 'pharmacie': 79, 'brasserie': 16, 'mode': 14, 'banque': 10, 'coiffeur': 79, 'primeur': 20, 'boulangerie': 114, 'garage': 55, 'tabac': 26, 'boucherie': 47, 'droguerie': 26, 'savonnerie': 6, 'couturier': 14, 'fleuriste': 29, 'pâtes fraîches': 2, 'quincaillerie': 25, 'tailleur': 22, 'photographe': 21, 'fromager': 18}
+immeubles 2197 triangles [np.float64(8178.144742831133), np.float64(2068.0427856167503)] Mo 175.862722
+tables de terrasse 1089
+lieux {'gare_sud': (12877, 9706), 'russe': (13411, 5999), 'massena': (9715, 4931), 'westend': (21111, 5750), 'mediterranee': (11808, 3976), 'jetee': (15685, 7561), 'prefecture': (15773, 10381), 'gesu': (7970, 5314), 'justice': (8928, 5053), 'port_eglise': (10897, 8949), 'morts': (6193, 5637), 'garibaldi': (2146, 1132), 'lycee': (32624, 22654), 'mamac': (9565, 7409), 'anglais': (9745, 2961), 'cascade': (7266, 6590), 'kiosque': (1806, 1132), 'misericorde': (6656, 4400), 'augustin': (7970, 5298), 'hopital': (40804, 25212), 'jeanne': (8720, 4022), 'cinema': (3655, 1728), 'magasin': (25108, 11810), 'pompiers': (9214, 5805), 'gazometre': (2124, 1404), 'tram': (3941, 960), 'entrepot': (15243, 12159), 'synagogue': (6313, 4819), 'ecole2': (15481, 11176)}
+mobilier 4499 objets, 198 carres, triangles 6846.734299516908 2004.855072463768 max 32834.0 Mo en tout 192.641036
+anciennes maisons retirees 938
+monument laisse jardin [2.3824639e+04 1.4000000e+00 1.8521678e+04]
+monument laisse port [2.4465992e+04 5.9824624e+00 1.8814707e+04]
+monuments deplaces ['abbaye', 'bellanda', 'cath_nice', 'cimetiere', 'commercial', 'ecole', 'fontaine', 'halle', 'jardins', 'mairie', 'negresco', 'poste', 'theatre']
+lieux poses 45 maisons retirees 289 loin de leur place : {'gare_lyon': (176, 1.0), 'bibliotheque': (251, 1.0), 'arche': (177, 1.0), 'conciergerie': (192, 1.0), 'ste_chapelle': (180, 1.0), 'st_charles': (191, 1.0), 'pharo': (192, 1.0), 'savonnerie': (252, 1.0), 'hotel_dieu': (174, 1.0), 'opera_lyon': (151, 1.0)}
+batiments ajoutes 128932 dont cours 26504 squares 0
+facades 1132474 m, trous 6082 soit 1309 m
+maisons isolees retirees du coeur des villes 66286 jardins et cours 8096
+sol pave 32.069396 km2
+arbres retires 2988
+coeurs de ville rehausses 4687
+maisons qui arrivent apres 1900 82161
+cotes visibles : aucun, droite, gauche, deux [159530      0      0      0      0      0      0  66116]
+familles 1990 modeles 17900 maisons 225646 gardees 819
+squares dessines 0
+immeubles longs dates 323 ateliers 496 modeles 248
+lieux refaits 1504 en 413 modeles
+modeles 17900 Mo 1415.278012 3 fichiers triangles 7645.111340782123 1908.4361452513967
+maisons remplacees 225646
+Marseille 35630
+Lyon 41166
+Paris 82511
+traits 12816 (morceaux 40927), tabliers 533, noeuds 32408
+objets 1345294 dont arbres du terrain 37295 sur la chaussee, retires 1444
+decor neuf : 2694 tuiles 76 formes 26.9 Mo, au plus 1717 objets par tuile
+{'rond0': 52079, 'rond1': 45998, 'rond2': 46062, 'ville0': 29935, 'ville1': 26516, 'pin': 8767, 'cypres': 21224, 'petit': 46632, 'palmier0': 6430, 'palmier1': 1445, 'sapin': 16253, 'peuplier': 28745, 'fruit0': 35320, 'fruit1': 17612, 'lampe': 58469, 'lampe2': 685, 'banc': 35099, 'cafe0': 2083, 'cafe1': 2092, 'cafe2': 2035, 'cafe3': 1909, 'etal0': 709, 'etal1': 682, 'etal2': 653, 'etal3': 650, 'massif0': 19414, 'massif1': 19805, 'massif2': 19091, 'haie0': 174664, 'haie1': 155104, 'jardin0': 15437, 'jardin1': 10863, 'jardin2': 15512, 'pot0': 57590, 'pot1': 44210, 'velo0': 10199, 'velo1': 9937, 'velo2': 8004, 'lettres': 3497, 'borne': 5193, 'wallace': 4679, 'corbeille': 5909, 'tonneaux': 21962, 'caisses0': 9493, 'caisses1': 3472, 'potager0': 12653, 'potager1': 12808, 'linge0': 19818, 'linge1': 18276, 'puits': 7451, 'bois': 13225, 'charrette': 4105, 'niche': 8830, 'buisson': 830, 'auto0': 495, 'auto1': 468, 'auto2': 514, 'auto3': 458, 'auto4': 482, 'auto5': 507, 'auto6': 514, 'auto7': 506, 'grille': 34556, 'pilier': 4142, 'bassin': 1329, 'kiosque': 195, 'statue': 100, 'fontaine': 254, 'manege': 95, 'toboggan': 472, 'balancoire': 472, 'porche': 6801, 'portail': 50335, 'buis': 42484}
+traits 12816 (morceaux 40927), tabliers 533, noeuds 32408
+reseau : 31931 carrefours, 40774 rues, 436464 points, 67230 liens de carres
+traits 12816 (morceaux 40927), tabliers 533, noeuds 32408
+terrain : plus haut 562 m, 228339 maisons, 2788 monuments ; maison 6.7 %, rue 4.2 %, eau 27.6 %
+monuments 2610 cases 59751
+terrain 5.17019 cout 0.384996 Mo ; pente moyenne 0.08198565
+eau 0.033544 Mo 0.27678966522216797 plans d eau 11
+nice:
+total 1647580
+drwxr-xr-x  3 runner runner      4096 Dec 27 16:19 .
+drwxr-xr-x 10 runner runner      4096 Dec 27 15:57 ..
+-rw-r--r--  1 runner runner   5220832 Dec 27 16:01 batiments.bin
+-rw-r--r--  1 runner runner    384996 Dec 27 16:19 cout.bin
+-rw-r--r--  1 runner runner  26871613 Dec 27 16:19 deco-0.mp4
+-rw-r--r--  1 runner runner    237072 Dec 27 16:19 deco.idx
+-rw-r--r--  1 runner runner     33544 Dec 27 16:19 eau.bin
+-rw-r--r--  1 runner runner     13506 Dec 27 16:18 formes.json
+-rw-r--r--  1 runner runner    335021 Dec 27 16:18 formes.mp4
+-rw-r--r--  1 runner runner 200571397 Dec 27 16:01 immeubles.mp4
+-rw-r--r--  1 runner runner 699958895 Dec 27 16:17 maisons-0.mp4
+-rw-r--r--  1 runner runner 699847862 Dec 27 16:17 maisons-1.mp4
+-rw-r--r--  1 runner runner  15471255 Dec 27 16:17 maisons-2.mp4
+-rw-r--r--  1 runner runner   5562537 Dec 27 16:17 modeles.json
+-rw-r--r--  1 runner runner    189584 Dec 27 16:17 monuments.bin
+-rw-r--r--  1 runner runner    279603 Dec 27 16:05 occupe.bin
+-rw-r--r--  1 runner runner  18283680 Dec 27 16:17 pres.bin
+-rw-r--r--  1 runner runner    399456 Dec 27 16:17 pres.idx
+-rw-r--r--  1 runner runner       148 Dec 27 16:01 refaits.bin
+-rw-r--r--  1 runner runner   7844980 Dec 27 16:19 reseau.bin
+-rw-r--r--  1 runner runner    377731 Dec 27 16:01 sim.json
+drwxr-xr-x  2 runner runner      4096 Dec 27 16:05 src
+-rw-r--r--  1 runner runner   5170190 Dec 27 16:19 terrain.bin
+
+nice/src:
+total 456284
+drwxr-xr-x 2 runner runner      4096 Dec 27 16:05 .
+drwxr-xr-x 3 runner runner      4096 Dec 27 16:19 ..
+-rw-r--r-- 1 runner runner  13000400 Dec 27 16:18 arbres.bin
+-rw-r--r-- 1 runner runner   3164877 Dec 27 16:05 jardins.json
+-rw-r--r-- 1 runner runner  18267120 Dec 27 16:17 maisons.bin
+-rw-r--r-- 1 runner runner    413798 Dec 27 15:58 nice_bat.json
+-rw-r--r-- 1 runner runner   8858582 Dec 27 15:58 nice_grille.npz
+-rw-r--r-- 1 runner runner      2322 Dec 27 15:57 nice_lieux.json
+-rw-r--r-- 1 runner runner     36976 Dec 27 16:01 nice_objets.bin
+-rw-r--r-- 1 runner runner      1159 Dec 27 15:57 nice_parcs.json
+-rw-r--r-- 1 runner runner    131523 Dec 27 15:57 nice_rues.json
+-rw-r--r-- 1 runner runner     72394 Dec 27 15:58 nice_sol.npz
+-rw-r--r-- 1 runner runner        12 Dec 27 16:05 parcs.bin
+-rw-r--r-- 1 runner runner   3720020 Dec 27 16:01 peint.bin
+-rw-r--r-- 1 runner runner       900 Dec 27 16:01 places.bin
+-rw-r--r-- 1 runner runner   5403516 Dec 27 15:57 points.bin
+-rw-r--r-- 1 runner runner   9019842 Dec 27 16:01 relief.bin
+-rw-r--r-- 1 runner runner   1305856 Dec 27 15:57 routes.bin
+-rw-r--r-- 1 runner runner   1130724 Dec 27 15:57 solt.bin
+-rw-r--r-- 1 runner runner 402653184 Dec 27 16:05 urbain.bin

@@ -1,0 +1,45 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+NICE n01-ville images/s 4 primitives 908101 memoire 608 Mo
+NICE n02-centre images/s 6 primitives 770608 memoire 620 Mo
+NICE n03-vieux images/s 4 primitives 902986 memoire 622 Mo
+NICE n04-port images/s 4 primitives 894116 memoire 625 Mo
+NICE n05-promenade images/s 6 primitives 628940 memoire 621 Mo
+NICE n08-mozart images/s 2 primitives 1552598 memoire 661 Mo
+NICE n09-massena images/s 4 primitives 1265928 memoire 664 Mo
+NICE n10-jetee images/s 5 primitives 599543 memoire 666 Mo
+NICE n11-chateau images/s 5 primitives 818885 memoire 665 Mo
+NICE r1-saleya primitives 2281996
+NICE r2-massena primitives 2478849
+NICE r4-medecin primitives 2685634
+NICE r6-port primitives 2284378
+NICE r7-mozart primitives 3007896
+NICE r8-albert primitives 2150036
+  ATTENTE 129 images, 42231 ms : carte true, maisons 0, decor 0, tuiles 258, manque 0
+LIEU gare_lyon primitives 4882689
+LIEU hdv_paris primitives 4943062
+LIEU conciergerie primitives 5149314
+LIEU ste_chapelle primitives 5518120
+LIEU bastille primitives 6148559
+LIEU orsay primitives 5363686
+LIEU cabaret primitives 6553596
+LIEU arche primitives 3961113
+  ATTENTE 144 images, 43287 ms : carte true, maisons 0, decor 0, tuiles 372, manque 0
+LIEU st_charles primitives 4022774
+LIEU longchamp primitives 5657927
+LIEU radieuse primitives 4295720
+LIEU fourviere primitives 3592445
+LIEU opera_verriere primitives 4326664
+LIEU cavalier primitives 4625138
+LIEU brotteaux primitives 3683716
+VILLE Paris primitives 1122163
+VILLE Rouen primitives 962888
+VILLE Dijon primitives 1063684
+VILLE Tours primitives 887783
+VILLE Lyon primitives 1035943
+VILLE Briançon primitives 689815
+VILLE Arles primitives 651280
+SORTIE 124
