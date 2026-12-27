@@ -246,6 +246,7 @@ func fiche_vehicule() -> void:
 		jeu.outils.suivi = -1 if jeu.outils.suivi == int(v.id) else int(v.id)
 		if jeu.outils.suivi >= 0: jeu.dist = minf(jeu.dist, 160.0)
 		fiche_vehicule(), 3), P.bouton("Sa ligne", func(): ligne = jeu.li.ligne(v.ligne); ouvrir("fiche_ligne"), 2)]))
+	if f.get("m", "") in ["", null] or v.has("cons"): L.append(P.bouton("Conduire", func(): jeu.poste.monter(v)))
 	var vie: Node = jeu.li.vie
 	if vie.age(v) >= vie.duree(v) - 3: L.append(P.bouton("Renouveler, " + P.eur(vie.prix_neuf(v)), func(): if vie.renouveler(v): fiche_vehicule(), 1, jeu.partie.g.argent < vie.prix_neuf(v)))
 	if sup == int(v.id):

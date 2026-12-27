@@ -22,6 +22,9 @@ static var images := {}
 static var au_toucher := Callable()
 
 static var son := Callable()
+static func toucher() -> void:
+	if au_toucher.is_valid(): au_toucher.call()
+	if son.is_valid(): son.call()
 static func preparer() -> void:
 	if F4: return
 	F4 = load("res://polices/fira400.woff")

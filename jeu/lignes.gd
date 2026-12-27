@@ -634,6 +634,7 @@ func _depart(v: Dictionary, w: Dictionary) -> void:
 func _avancer(v: Dictionary, dt: float) -> void:
 	if not vif.has(v.id): vif[v.id] = {"etat": "quai", "t": 1.0, "sp": 0.0, "F": 0.0}
 	var w: Dictionary = vif[v.id]
+	if jeu.poste and jeu.poste.actif(v): jeu.poste.mener(v, w, dt); return
 	if w.get("panne", 0.0) > 0.0:
 		w.panne -= dt
 		w.sp = 0.0
@@ -683,7 +684,7 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 		var secs := maxf(5.0, (pa.g.mois + pa.g.frac - v.t0) * pa.DUREE_MOIS)
 		var kmh := dist / (secs / 3600.0)
 		var d: Dictionary = sim.diff[int(pa.g.diff)]
-		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * (0.92 if l.get("abo", false) else 1.0) * _bonus(B) * vie.recette(B, v.has("cons")) * chx.part(l) * ges.service() * (0.6 if ges.greve() else 1.0))
+		var gain := roundf(v.q * (c.b + c.r * maxf(0.2, dist)) * (0.65 + 0.35 * minf(1.0, kmh / (90.0 if v.has("cons") else 60.0))) * d.rev * (1.0 if v.has("cons") or l.get("mode", "route") == "eau" else 0.85 if l.get("mode", "route") == "metro" else TYPES[genre(l)][1]) * l.prix * (0.92 if l.get("abo", false) else 1.0) * _bonus(B) * vie.recette(B, v.has("cons")) * chx.part(l) * (1.1 if int(l.get("ponct", -1)) >= int(pa.g.mois) else 1.0) * ges.service() * (0.6 if ges.greve() else 1.0))
 		pa.g.voyageurs = int(pa.g.voyageurs) + int(v.q)
 		# un voyageur traine a moins de 8 km/h n'est pas content
 		pa.exper(v.q * 0.1 * clampf(kmh / 16.0, 0.0, 1.0), "Voyageurs satisfaits")

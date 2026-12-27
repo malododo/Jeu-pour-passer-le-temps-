@@ -30,7 +30,7 @@ var mot := ""
 var tour := 0.0
 var rap := 1
 func _conduite(dt: float) -> void:
-	var a = jeu.auto if jeu.mode == "auto" and jeu.auto and is_instance_valid(jeu.auto) else null
+	var a = jeu.auto if jeu.mode == "auto" and jeu.auto and is_instance_valid(jeu.auto) else jeu.poste if jeu.mode == "poste" else null
 	var on: bool = a != null and jeu.partie.reglage("moteur", true)
 	if not on:
 		for k in ["roule", "air", mot]: if k and nappes.has(k): _nappe(k, 0.0)

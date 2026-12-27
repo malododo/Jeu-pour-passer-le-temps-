@@ -787,6 +787,7 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 func avancer(v: Dictionary, dt: float) -> void:
 	if not li.vif.has(v.id): garer(v)
 	var w: Dictionary = li.vif[v.id]
+	if jeu.poste and jeu.poste.actif(v): jeu.poste.mener(v, w, dt); return
 	if w.etat != "route":
 		w.t -= dt
 		if w.t <= 0: depart(v, w)

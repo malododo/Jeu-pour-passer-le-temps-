@@ -120,7 +120,7 @@ func _draw() -> void:
 	elif jeu.mode == "attente":
 		_boite(Rect2(L / 2 - 120, H / 2 - 24, 240, 48), VERT, 12, ENCRE, 2)
 		_txt(Vector2(L / 2, H / 2), "Préparation du quartier…", 16, CREME, true)
-	elif jeu.auto:
+	elif jeu.auto and jeu.mode == "auto":
 		_auto(L, H)
 
 func _auto(L: float, H: float) -> void:

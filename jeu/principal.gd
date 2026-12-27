@@ -8,6 +8,7 @@ var env: Environment
 var ui: Control
 var partie: Node
 var barre: Control
+var poste: Control
 var cadre: Control
 var panneaux: Node
 var accueil: Control
@@ -168,6 +169,10 @@ func _ready() -> void:
 	accueil = Control.new()
 	accueil.set_script(load("res://accueil.gd"))
 	accueil.jeu = self
+	poste = Control.new()
+	poste.set_script(load("res://poste.gd"))
+	poste.jeu = self
+	cl.add_child(poste)
 	cl.add_child(barre)
 	cl.add_child(accueil)
 	cl.add_child(cadre)
@@ -415,11 +420,19 @@ func _process(dt: float) -> void:
 			ciel_m.set_shader_parameter("papier", 0.0)
 		traits.visible = traits_v
 		_cam_auto(dt)
+	elif mode == "poste":
+		if papier > 0.0:
+			papier = 0.0
+			RenderingServer.global_shader_parameter_set("papier", 0.0)
+			ciel_m.set_shader_parameter("papier", 0.0)
+		traits.visible = traits_v
+		env.fog_density = 0.00016
+		poste.camera(dt)
 	# le choix des morceaux de carte ne se refait que si la camera a vraiment bouge
 	var t0 := Time.get_ticks_usec()
 	tic += 1
 	var cp := cam.global_position
-	monde.portee = 1.0 if mode == "auto" or mode == "attente" else monde.PORTEE
+	monde.portee = 1.0 if mode in ["auto", "poste", "attente"] else monde.PORTEE
 	if tic % 4 == 0 and (cp.distance_to(der_cam) > maxf(4.0, cp.y * 0.02) or monde.occupe() or tic % 60 == 0):
 		der_cam = cp
 		monde.suivre(cp)
