@@ -48,7 +48,6 @@ func _exit_tree() -> void: for k in fixe.size(): _vider(k)
 ## Chaque funiculaire a son couloir a lui : pas de rue qui le coupe, pas de maison dessus, une gare en bas et une en haut.
 const Trait := preload("res://gares.gd").Trait
 const TRACES := {}         # id -> [x, z, x2, z2], relevé une fois pour toutes par l'essai
-const POLICE := ""
 const BAS := -4.6          # du cote gauche (muret, massifs)
 const HAUT := 7.6          # au cote droit (l'escalier et ses lanternes)
 func _sol(c: Dictionary, s: float, v: float) -> float:
@@ -248,7 +247,7 @@ func _voie(c: Dictionary, an: int) -> Array:
 	for q in enseignes:
 		var l := Label3D.new()
 		l.text = "FUNICULAIRE" if not crem else "CRÉMAILLÈRE"
-		l.font = load("res://polices/%s" % POLICE) if ResourceLoader.exists("res://polices/%s" % POLICE) else preload("res://pieces.gd").F7
+		l.font = preload("res://pieces.gd").F7
 		l.font_size = 64; l.pixel_size = 0.0085; l.outline_size = 0
 		l.modulate = _k("1f3b34"); l.double_sided = false; l.shaded = false
 		l.visibility_range_end = 260.0

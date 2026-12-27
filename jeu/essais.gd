@@ -2881,7 +2881,7 @@ func _gares8() -> void:
 		jeu.ui.visible = true
 		for x in ins: RenderingServer.free_rid(x)
 		k += 15
-	for q in [["nice", 1905, "Nice", 0.45, 2, 120, false, ""], ["paris", 1910, "Paris", 0.30, 6, 200, false, "stlazare"], ["lyon", 2005, "Lyon", 0.4, 4, 280, false, "partdieu"], ["village", 1935, "Grasse", 0.5, 1, 120, false, ""], ["metro", 2005, "Nice", 0.3, 2, 160, true, ""], ["metro1900", 1912, "Paris", 0.5, 4, 120, true, "bouche"], ["dijon", 1955, "Dijon", 0.7, 2, 120, false, "h2recons"]]:
+	for q in [["nice", 1905, "Nice", -0.55, 2, 120, false, ""], ["paris", 1910, "Paris", 0.30, 6, 200, false, "stlazare"], ["lyon", 2005, "Lyon", 0.4, 4, 280, false, "partdieu"], ["village", 1935, "Grasse", 0.5, 1, 120, false, ""], ["metro", 2005, "Nice", 0.3, 2, 160, true, ""], ["metro1900", 1912, "Paris", 0.5, 4, 120, true, "bouche"], ["dijon", 1955, "Dijon", 0.7, 2, 120, false, "h2recons"]]:
 		pa.aller_an(q[1])
 		jeu.cadre.fermer()
 		var t: Dictionary = jeu.li.villes[_iv(q[2])]
@@ -2965,7 +2965,7 @@ func _rails8() -> void:
 	var Z: Array = pa.g.gares.filter(func(q): return not q.get("sous", false))
 	for i in range(1, Z.size()):
 		var d := Vector2(Z[0].x - Z[i].x, Z[0].z - Z[i].z).length()
-		if d < 1200.0 or d > 5000.0 or R.voie_entre(Z[0].id, Z[i].id).size(): continue
+		if d < 900.0 or d > 9000.0 or R.voie_entre(Z[0].id, Z[i].id).size(): continue
 		pa.g.argent = 9.0e7
 		jeu.outils.prendre("rail")
 		jeu.outils.choix = [Z[0].id, Z[i].id]
