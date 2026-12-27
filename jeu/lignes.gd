@@ -958,7 +958,7 @@ func abonne(a: Dictionary) -> bool:
 ## tout ce qui remplit ou vide un arret : le meme calcul sert au jeu et au « Pourquoi ? »
 func facteurs(a: Dictionary, m: Dictionary) -> Array:
 	var v := ville_en(a.x, a.z)
-	var h := vie.temps_qui_pousse(v)
+	var h: float = vie.temps_qui_pousse(v)
 	return [
 		["Les lieux où ils peuvent aller", m.A], ["La fréquence des passages", 0.3 + 0.7 * m.q],
 		["L’heure de la journée", ges.foule()], ["La saison", pro.saison(v)], ["Le temps qu’il fait", h],
