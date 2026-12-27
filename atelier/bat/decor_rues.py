@@ -68,6 +68,11 @@ F+=[('cafe%d'%k,(lambda k:lambda m:mo.terrasse_cafe(m,0,0,0,k,rn(k)))(k),None,1.
 F+=[('haie%d'%k,(lambda k:lambda m:mo.haie(m,k*1.1,0,0,0))(0) if k==0 else (lambda m:mo.haie(m,0,0,0,0,2.2,1.15)),None,.5) for k in range(2)]
 for n,f,k,s,r in(('jardin',jardiniere,3,None,.6),('pot',pot,2,None,.4),('velo',velo,3,None,.7),('lettres',lettres,1,None,.35),('borne',borne,1,None,.2),('wallace',wallace,1,.4,.7),('corbeille',corbeille,1,None,.35),('tonneaux',tonneaux,1,None,.8),('caisses',caisses,2,None,.8),('potager',potager,2,None,2.3),('linge',linge,2,None,1.9),('puits',puits,1,.7,1.1),('bois',bois,1,.6,.9),('charrette',charrette,1,None,1.6),('niche',niche,1,None,.8),('buisson',lambda m,k:(mo.boule(m,0,-.05,0,.85,1.05,(.40,.58,.32,0),11),mo.boule(m,.5,-.05,.3,.6,.8,(.45,.63,.35,0),10)),1,None,.6),('auto',auto_,8,None,1.7)):
     F+=[(n+(str(q) if k>1 else ''),(lambda f,q:lambda m:f(m,q))(f,q),s,r) for q in range(k)]
+def _kio(m):import lieux_nice as ln;ln.coller(m,ln.kiosque()[0],0,0,0,0)
+def _sta(m):import lieux_nice as ln;ln.dalle(m,1.5,1.5,.2);galet(m,-.8,.8,0,2.3,-.8,.8,PI2,.3);ln.heros(m,0,2.3,0,2.5,(.31,.50,.44,0),True)
+def _fon(m):
+    import civils as cv;g=cv.C['fontaine']('idf',2);P,N,C,I=g if isinstance(g,tuple) else g.fin();m.add(P,N,C,I)
+F+=[('grille',lambda m:mo.grille(m,0,0,0,0),None,.5),('pilier',lambda m:mo.pilier(m,0,0,0),.3,.5),('bassin',lambda m:mo.bassin(m,0,0,0,2.6),1.8,2.9),('kiosque',_kio,2.2,4.4),('statue',_sta,.8,1.6),('fontaine',_fon,1.4,2.6),('manege',lambda m:mo.manege(m,0,0,0,4.0),2.6,4.6),('toboggan',lambda m:mo.toboggan(m,0,0,0,0),None,1.8),('balancoire',lambda m:mo.balancoire(m,0,0,0,0),None,1.8),('buis',lambda m:(mo.boule(m,0,-.05,0,.55,1.15,(.30,.48,.26,0),12),None)[1],None,.55)]
 ID={q[0]:i for i,q in enumerate(F)}
 def forme(i):
     FIN[0]=True;m=M();F[i][1](m);P,N,C,I=m.fin();C=C.copy();C[:,3]=0;o=[range_(P,N,C,I)]
@@ -92,8 +97,70 @@ def prep():
         if max(t[3]-t[0],t[5]-t[2])<400:E.append([(q[13]+q[1]*u+q[9]*w,q[15]+q[3]*u+q[11]*w) for u,w in((t[0],t[2]),(t[3],t[2]),(t[3],t[5]),(t[0],t[5]))])
     ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);b=np.array([[*pt[int(q[0]):int(q[0]+q[1]),:2].min(0),*pt[int(q[0]):int(q[0]+q[1]),:2].max(0)] if q[1]>1 else [1e9]*4 for q in ro]);z=np.fromfile(O+'/refaits.bin','<f4')[1:].reshape(-1,2)
     n_=np.load(S+'/nice_sol.npz');G['nice']=n_['vert']|~n_['urb'];G['nob']=np.fromfile(S+'/nice_objets.bin','<f4').reshape(-1,2)
-    G.update(V=s['villes'],ind=s['industries'],E=E,p=p,ro=ro,pt=pt,b=b,ZN=z,h=(np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561)*.02).astype('f4'),U=np.fromfile(S+'/urbain.bin','u1').reshape(3072,4096,2),sq=np.fromfile(S+'/parcs.bin','<f4').reshape(-1,3))
+    jd={}
+    for j in json.load(open(S+'/jardins.json')):jd.setdefault(j['v'],[]).append(j)
+    G['jd']=jd
+    G.update(V=s['villes'],ind=s['industries'],E=E,p=p,ro=ro,pt=pt,b=b,ZN=z,h=(np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561)*.02).astype('f4'),U=np.fromfile(S+'/urbain.bin','u1').reshape(12288,16384,2),sq=np.fromfile(S+'/parcs.bin','<f4').reshape(-1,3))
 SUD=('pro','azu','mon')
+def urb(c,X,Z):
+    i0,j0=max(0,int(X.min()/2)-2),max(0,int(Z.min()/2)-2);return cv2.remap(np.ascontiguousarray(G['U'][j0:int(Z.max()/2)+3,i0:int(X.max()/2)+3,c]),(X/2-.5-i0).astype('f4'),(Z/2-.5-j0).astype('f4'),1)
+def jardin(j,A,reg,g,grand,libre):
+    """meuble un jardin ou une cour, a sa vraie forme"""
+    C=np.array(j['c']);k=4;lo=C.min(0)-2;w,h=((C.max(0)-lo+2)*k).astype(int);m=np.zeros((h,w),'u1');cv2.fillPoly(m,[np.round((C-lo)*k*16).astype('i4')],1,8,4);dt=cv2.distanceTransform(m,cv2.DIST_L2,5)/k;pr=np.zeros((h,w),'u1');ce=np.array(j['o']);mx=j['r'];S=j['s'];E=np.array(j['e']).reshape(-1,2);gx,gz=np.meshgrid(lo[0]+(np.arange(w)+.5)/k,lo[1]+(np.arange(h)+.5)/k);ve=urb(1,gx,gz)
+    def met(n,x,z,a=0,s=1.,mb=.6,ray=None,vert=None):
+        i=ID[n];r=F[i][3]*s if ray is None else ray;c,l=int((x-lo[0])*k),int((z-lo[1])*k)
+        if not(0<=c<w and 0<=l<h) or dt[l,c]<mb or vert is not None and (ve[l,c]>150)!=vert:return False
+        q=int(r*k)+1
+        if pr[max(0,l-q):l+q+1,max(0,c-q):c+q+1].any():return False
+        cv2.circle(pr,(c,l),max(1,int(r*k*.85)),1,-1);A.append((i,x,z,a,s));return True
+    def tour(d,pas,dep=0.):      # des points reguliers sur la ligne qui longe le bord a d metres
+        q=(dt>d).astype('u1')
+        if q.sum()<20:return
+        c=max(cv2.findContours(q,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0],key=cv2.contourArea);c=cv2.approxPolyDP(c,1.6,True)[:,0]
+        if len(c)<3:return
+        L=np.vstack([c,c[:1]])/k+lo+.5/k;l=np.hypot(*np.diff(L,axis=0).T)
+        for i in range(len(l)):       # chaque cote a son compte juste : la grille tourne aux coins
+            n=max(1,int(round(l[i]/pas))) if l[i]>pas*.45 else 0
+            for u in range(n):t_=(L[i+1]-L[i])/l[i];yield L[i]+t_*l[i]*(u+.5)/n,t_,l[i]/n/pas
+    J=lambda*q:q[g.integers(len(q))];cote=lambda p_:float(np.arctan2(*(ce-p_)))
+    if j['g']=='parc':
+        n='grille' if g.random()<.6 else 'haie0'
+        ok=['bassin','statue','fontaine']+(['kiosque']*2 if mx>11 else [])+(['manege'] if mx>13 else []);met(J(*ok),*ce,g.random()*6.28,1.,1.)
+        for p_,t_,e in tour(.55,2.25):
+            if len(E) and np.hypot(*(E-p_).T).min()<2.3:continue
+            i=ID[n];A.append((i,*p_,float(np.arctan2(-t_[1],t_[0])),1.))
+        for e in E:
+            v=(ce-e)/max(1e-6,np.hypot(*(ce-e)));q=np.array([-v[1],v[0]])
+            for s in(-1,1):A.append((ID['pilier'],*(e+v*.7+q*s*1.9),0.,1.))
+        ra=mx*.36 if mx>9 else mx*.5
+        for p_,t_,e in tour(2.5,6.6):met(J(*grand,'rond0','rond1'),*p_,g.random()*6.28,.8+.25*g.random(),1.6,2.3,True)
+        for p_,t_,e in tour(ra-.75,14.):met('banc',*p_,cote(p_),1.,.8,.8)
+        for p_,t_,e in tour(ra+2.8,17.):met('lampe',*p_,cote(p_),1.,.8,.4)
+        for a in np.arange(8)*pi/4+.39:met('massif%d'%g.integers(3),*(ce+np.array([np.cos(a),np.sin(a)])*min(8.2,mx*.42+1.9)),0,.9,1.,1.1,True)
+        jj,ii=np.where((dt>2.4)&(ve>190));o=g.permutation(len(jj))[:int(S/6)];jeu=0
+        for q in o:
+            x,z=gx[jj[q],ii[q]],gz[jj[q],ii[q]]
+            if S>1500 and jeu<2 and met(('toboggan','balancoire')[jeu],x,z,g.random()*6.28,1.,3.):jeu+=1;continue
+            met(J(*libre) if g.random()<.55 else 'massif%d'%g.integers(3),x,z,g.random()*6.28,.75+.35*g.random(),2.,2.6)
+        return
+    jj,ii=np.where(dt>1.);o=g.permutation(len(jj))[:int(S/2.2)+20];an=np.deg2rad(cv2.minAreaRect(C.astype('f4'))[2]);c_,s_=np.cos(an),np.sin(an)
+    if j['g']=='francais':
+        met('bassin',*ce,an,.62 if mx<6.5 else .9,1.,1.9) if mx>5.2 else met('fontaine' if mx>4.6 else 'massif0',*ce,0,.8 if mx>4.6 else 1.,1.)
+        for d in(1.5,):
+            for p_,t_,e in tour(1.9,3.1):met('buis',*p_,0,1.,1.2,.7,True)
+        for d in np.arange(2.6,mx+8,3.1):
+            for sx,sz in((1,1),(1,-1),(-1,1),(-1,-1)):
+                for v in((d*sx,1.7*sz),(1.7*sx,d*sz)):met('buis',ce[0]+v[0]*c_-v[1]*s_,ce[1]+v[0]*s_+v[1]*c_,0,.8,1.6,.6,True)
+        for q in o[:12]:p_=np.array([gx[jj[q],ii[q]],gz[jj[q],ii[q]]]);met('banc',*p_,cote(p_),1.,1.,1.1,False)
+    elif j['g']=='potager':
+        for u in np.arange(-30,31,5.2):
+            for v in np.arange(-30,31,4.3):met('potager%d'%g.integers(2),ce[0]+u*c_-v*s_,ce[1]+u*s_+v*c_,-an,1.,2.5,2.2)
+    ar=0;ma=max(1,int(S/(60 if j['g']=='pelouse' else 150)))
+    for q in o:
+        x,z=gx[jj[q],ii[q]],gz[jj[q],ii[q]];d=dt[jj[q],ii[q]]
+        if ar<ma and d>2.2 and j['g']!='francais':ar+=met(J(*libre,'petit') if j['g']!='pavee' else J('ville0','ville1','petit'),x,z,g.random()*6.28,.72+.35*g.random(),2.1,2.2);continue
+        if g.random()>.16:continue
+        L={'pelouse':('massif0','massif1','massif2','banc','linge0','linge1','pot0'),'pavee':('velo0','velo1','velo2','pot0','pot1','jardin0','jardin2','banc','caisses0','tonneaux','linge0','bois','wallace'),'potager':('puits','bois','niche','fruit0','fruit1','tonneaux','linge1'),'francais':('pot0','pot1')}[j['g']];met(J(*L),x,z,an+pi/2*g.integers(4),1.,1.1)
 def ville(i):
     v=G['V'][i];x0,z0,R=v[1],v[2],min(v[4],1400);reg=v[9];sud=reg in SUD;g=np.random.default_rng(i*77+5);W=int((2*R+90)*K);ox,oz=x0-W/2/K,z0-W/2/K;px=lambda P:np.round((np.asarray(P,'f8')-[ox,oz])*16*K-8).astype('i4');A=[]
     occ=np.zeros((W,W),'u1');rue=np.zeros((W,W),'u1');b=G['b'];L=[];w=W/K
@@ -113,7 +180,8 @@ def ville(i):
     else:        # Nice a deja ses parcs et son mobilier : on ne remplit que ses places et ses cours vides
         N_=G['nice'];gx=np.clip(((ox+(np.arange(W)+.5)/K-23440)*2).astype(int),0,N_.shape[1]-1);gz=np.clip(((oz+(np.arange(W)+.5)/K-18080)*2).astype(int),0,N_.shape[0]-1);occ|=((N_[np.ix_(gz,gx)]>0)&(ZM>0)).astype('u1')
         for q in G['nob']:cv2.circle(occ,tuple(int(a) for a in px(q)),int(1.5*16*K),1,-1,8,4)
-    X,Z=np.meshgrid(ox+(np.arange(W)+.5)/K,oz+(np.arange(W)+.5)/K);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);occ[hh<1.1]=1;U=cv2.remap(G['U'][:,:,0],(X/8-.5).astype('f4'),(Z/8-.5).astype('f4'),1)>127;U|=(ZM>0)&nic;DD=(np.hypot(X-x0,Z-z0)/R).astype('f4');del hh
+    X,Z=np.meshgrid(ox+(np.arange(W)+.5)/K,oz+(np.arange(W)+.5)/K);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);occ[hh<1.1]=1;U=urb(0,X,Z)>127;U|=(ZM>0)&nic;DD=(np.hypot(X-x0,Z-z0)/R).astype('f4');del hh
+    for j in G['jd'].get(i,[]):cv2.fillPoly(occ,[px(j['c'])],1,8,4)
     dtB=cv2.distanceTransform(1-occ,cv2.DIST_L2,5)/K;dtR=cv2.distanceTransform(1-rue,cv2.DIST_L2,5)/K;pris=np.zeros((W,W),'u1')
     def met(n,x,z,a=0,s=1.,mb=None,mr=.35,ray=None):
         k=ID[n];r=F[k][3]*s if ray is None else ray;c,l=int((x-ox)*K),int((z-oz)*K)
@@ -124,6 +192,7 @@ def ville(i):
     J=lambda*q:q[g.integers(len(q))]
     grand={'azu':('palmier0','palmier1','ville0'),'mon':('palmier0','palmier1'),'pro':('ville0','ville1','ville0','palmier0')}.get(reg,('ville0','ville1'));libre={'azu':('pin','cypres','rond0','palmier0','petit','rond2'),'mon':('pin','palmier0'),'pro':('cypres','pin','rond1','rond2','petit','cypres'),'alp':('sapin','sapin','rond0','fruit0','sapin'),'nor':('fruit0','fruit1','rond0','rond1'),'cen':('rond0','rond1','peuplier','fruit0'),'rho':('rond0','rond2','peuplier','fruit1','cypres')}.get(reg,('rond0','rond1','rond2','fruit0','peuplier'))
     gv=R>=290
+    for j in G['jd'].get(i,[]):jardin(j,A,reg,g,grand,libre)
     for r,s,ville_ in ([] if nic else L):
         d=np.diff(s,axis=0);l=np.hypot(*d.T);cu=np.r_[0,np.cumsum(l)];T=cu[-1]
         if T<8:continue

@@ -2176,6 +2176,7 @@ func _nice() -> void:
 	for q in ["Paris", "Lyon", "Marseille"] if "--lieux" in OS.get_cmdline_user_args() else ["Paris", "Rouen", "Dijon", "Tours", "Lyon", "Briançon", "Arles", "Honfleur", "Colmar", "Gordes", "Marseille"]:
 		for v in jeu.li.villes:
 			if v.nom != q: continue
+			await vue("p-" + q, v.x + v.Rs * 0.25, v.z + v.Rs * 0.1, 150.0, 0.5)
 			await vue("v-" + q, v.x, v.z, 330.0 if v.Rs > 300 else 230.0, 0.5)
 			print("VILLE %s primitives %d" % [q, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 			# une rue : la plus proche du centre

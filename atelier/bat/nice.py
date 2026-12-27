@@ -205,7 +205,7 @@ def batir(st,w,l,h,gr,niv=0,isole=False,angle=False,commerce=None):
                 av.o[:]=(0,0,b)
                 cheminee(m,a*.5*R(-1,1),h+mh,0,1.0,rng)
             else:terrasse(m,a,b,h+.2,enc,rng,niv,True)
-            if (int(angle)&5==1 or rng.random()<(.3 if int(angle)&4 else .16)) and w>9:       # rotonde d'angle et son dome
+            if (int(angle)&5==1 or rng.random()<(.13 if int(angle)&4 else .16)) and w>9:       # rotonde d'angle et son dome
                 r=1.75;x=(a-r*.55)*(1 if int(angle)&5==1 else R(-1,1));z=b-r*.55;m.tour(x,z,[(r,h0),(r,h+.1),(r+.3,h+.15),(r+.3,h+.45),(r,h+.5),(r,h+2.0),(r+.25,h+2.05),(r+.25,h+2.25)],MUR if True else enc,20);c=R((.42,.56,.55,0),(.46,.50,.56,0),(.80,.45,.32,0))
                 m.tour(x,z,[(r+.2,h+2.25),(r*1.02,h+2.9),(r*.80,h+3.7),(r*.45,h+4.3),(.22,h+4.55),(.16,h+5.0),(.0,h+5.5)],c,20)
                 for e in range(ne+1):

@@ -9,7 +9,7 @@ import remplir as rp,parcs as pq,cv2,civils as cv,grands as gd
 J=json.load(open(O+'/modeles.json'));V=json.load(open(O+'/sim.json'))['villes'];p=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);t=J['tab'];NM=J['nmod']
 LB=np.array([4.6,5.6,6.5,7.3,8.1,8.8,9.5,10.2,11,12,13.5,15.5,18,21]);LH=np.array([3.4,5.8,8.9,11.8,14.8,17.8,21.0])
 NI=[v[0] for v in V].index('Nice');rp.prepare(S,O,p,V)
-def comble(i):return rp.ville(i) if i!=NI else ([],[],None)
+def comble(i):return rp.ville(i) if i!=NI else ([],[],None,[],[])
 NC={'cathedrale':3,'station_service':3,'chateau_eau':1,'moulin':3,'cinema':1,'kiosque':1,'hdv_simple':2,'statue':6,'fontaine':8}
 def civil_(a):
     k,r,j=a;FIN[0]=True;P,N,c,I=cv.C[k](r,j*5+2).fin();c=c.copy();c[c[:,3]>.5]=(.97,.92,.80,0);c[:,3]=0;return a,[range_(P,N,c,I),range_(*leger((P,N,c,I)))]
@@ -18,19 +18,20 @@ def grand_(a):
 def parc_(a):r,ra,g=a;return a,[range_(*pq.parc(r,ra,g,n)) for n in(0,1)]
 if __name__=='__main__':
     with Pool(int(os.environ.get('COEURS',os.cpu_count()))) as P:Q=P.map(comble,range(len(V)),chunksize=4)
-    AJ=np.array([q for a,_,_ in Q for q in a],'f8').reshape(-1,7);PA=[(*q,{'mon':'azu'}.get(V[i][9],V[i][9])) for i,(_,b,_) in enumerate(Q) for q in b];print('batiments ajoutes',len(AJ),'dont cours',int(AJ[:,6].sum()),'squares',len(PA))
+    AJ=np.array([q for a,_,_,_,_ in Q for q in a],'f8').reshape(-1,7);PA=[(*q,{'mon':'azu'}.get(V[i][9],V[i][9])) for i,(_,b,_,_,_) in enumerate(Q) for q in b];print('batiments ajoutes',len(AJ),'dont cours',int(AJ[:,6].sum()),'squares',len(PA))
+    ot=np.unique([k for q in Q for k in q[3]]).astype(int);json.dump([dict(j,v=i) for i,q in enumerate(Q) for j in q[4]],open(S+'/jardins.json','w'));print('maisons isolees retirees du coeur des villes',len(ot),'jardins et cours',sum(len(q[4]) for q in Q));p=np.delete(p,ot,0)
     z=np.zeros((len(AJ),20),'f4');z[:,1:4]=AJ[:,:3];z[:,4:6]=1;z[:,6:9]=AJ[:,3:6];z[:,17]=1;z[:,18]=.4;p=np.vstack([p,z])
-    UR=np.zeros((3072,4096,2),'u1')
-    for _,_,k in Q:
+    UR=np.zeros((12288,16384,2),'u1')
+    for _,_,k,_,_ in Q:
         if k:a,b,c=k[0],k[1],np.dstack(k[2:]);h_,w_=UR[b:b+c.shape[0],a:a+c.shape[1]].shape[:2];UR[b:b+h_,a:a+w_]=np.maximum(UR[b:b+h_,a:a+w_],c[:h_,:w_])
-    UR.tofile(S+'/urbain.bin');print('sol pave',(UR[:,:,0]>127).sum()*64/1e6,'km2')
+    UR.tofile(S+'/urbain.bin');print('sol pave',(UR[:,:,0]>127).sum()*4/1e6,'km2')
     # carte de ce qui est neuf (cases de 4 m) : l'ancien decor et les anciens arbres s'y retirent
     OC=np.zeros((6144,8192),'u1');f=lambda P:np.round((np.asarray(P)/4-.5)*16).astype('i4')
     for q in AJ:cv2.fillPoly(OC,[f(rp.rect(q[0],q[1],q[2],q[3],q[4],.5))],1,8,4)
     for q in PA:cv2.circle(OC,tuple(int(k) for k in f(q[:2])),int((q[2]+1)*4),1,-1,8,4)
     c=np.fromfile(O+'/refaits.bin','<f4');cv2.fillPoly(OC,[f(c[1:].reshape(-1,2))],1,8,4)
     a=np.fromfile(S+'/arbres.bin','<f4').reshape(-1,5);k=OC[np.clip((a[:,1]/4).astype(int),0,6143),np.clip((a[:,0]/4).astype(int),0,8191)]>0;zn=(np.abs(a[:,0]-24060)<640)&(np.abs(a[:,1]-18560)<560);a=a[~k|zn];a.tofile(S+'/arbres.bin');print('arbres retires',int((k&~zn).sum()))
-    open(O+'/occupe.bin','wb').write(zlib.compress(np.packbits(OC.ravel(),bitorder='little').tobytes(),9));np.array([q[:3] for q in PA],'<f4').tofile(S+'/parcs.bin')
+    open(O+'/occupe.bin','wb').write(zlib.compress(np.packbits(OC.ravel(),bitorder='little').tobytes(),9));np.array([q[:3] for q in PA] or [(-999,-999,1)],'<f4').tofile(S+'/parcs.bin')
 # les vieux modeles seulement ; les tres grands batiments (fermes, usines, barres) gardent les leurs pour l'instant
 ok=(p[:,0]<NM)&(p[:,6]<22.5)&(p[:,7]<19)
 X=np.array([[v[1],v[2],v[4],v[3]] for v in V]);R_=[v[9] for v in V]
@@ -46,7 +47,7 @@ pro=lambda v,L:L[int(np.argmin(np.abs(np.array(L)-v)))]
 GR={int(i):(('barre',pro(p[i,6],(23,40,45,50,56)),22.2 if p[i,8]<25 else 27.8,int(u[i,3]*6)) if p[i,8]>18 else ('usine',str(reg[i]),pro(p[i,6],(18,25,32,41)),pro(p[i,7],(13,20,25)),pro(p[i,8],(6,9)),int(u[i,3]*4))) for i in np.where(gr)[0]}
 ib=np.argmin(np.abs(p[:,6:7]-LB),1);h=p[:,8].copy();h[h<5]=3.4;ih=np.argmin(np.abs(h[:,None]-LH),1)
 # un vrai centre de grande ville : des immeubles, pas des maisonnettes. Plus la ville est grande, plus le coeur est haut et large ; les cours restent basses
-cour=np.zeros(len(p),bool);cour[len(p)-len(AJ):]=AJ[:,6]>.5
+cour=np.zeros(len(p),bool);cour[len(p)-len(AJ):]=AJ[:,6]>.5;pat=np.zeros(len(p),bool);pat[len(p)-len(AJ):]=True
 rv=X[iv,2];big=rv>330;co_=np.where(rv>900,.74,np.where(rv>600,.6,np.where(big,.42,0.)));mi=np.where(rv>900,4,3)-(dv>co_*.62)-(p[:,6]<6.2)
 m=big&(dv<co_)&~cour&(ih<mi)&(u[:,0]<.93);ih[m]=mi[m]+((u[m,0]<.25)&(rv[m]>600)&(dv[m]<co_[m]*.5));print('coeurs de ville rehausses',int(m.sum()))
 com=np.where((ih>=2)&(ih<=5)&(dv<.62)&(u[:,1]<np.where(dv<.3,.72,.42)),1,0)
@@ -110,7 +111,7 @@ if __name__=='__main__':
     for i in np.where(ok)[0]:
         c=M[(reg[i],int(ih[i]),int(ib[i]),int(com[i]),int(ex[i]))];m,d,T=c[int(u[i,2]*len(c))];mu=hexa((rg.ST[reg[i]]['mu'] if reg[i] in rg.ST else AZ)[int(u[i,3]*(6 if reg[i] not in('alp','cen') else 3))]);v=.96+.08*u[i,0]
         # la parcelle garde sa largeur ; la facade reste a sa place quand la profondeur change
-        w,l=p[i,6],p[i,7];sz=float(np.clip(l/d[1],.86,1.14));p[i,0]=m;p[i,4]=w/d[0];p[i,5]=sz;L_=d[1]*sz;e=(l-L_)/2;p[i,1]+=np.sin(p[i,3])*e;p[i,2]+=np.cos(p[i,3])*e;p[i,7]=L_;p[i,8]=d[2];p[i,11:14]=[min(1,q*v) for q in (T.get('mu') or mu)];p[i,14:17]=T['c'];p[i,17]=T['k'];p[i,18]=T['pe'];p[i,19]=T.get('zz',0)+2*AN[i];n+=1
+        w,l=p[i,6],p[i,7];sz=float(np.clip(l/d[1],.55 if pat[i] else .86,1.14));p[i,0]=m;p[i,4]=w/d[0];p[i,5]=sz;L_=d[1]*sz;e=(l-L_)/2;p[i,1]+=np.sin(p[i,3])*e;p[i,2]+=np.cos(p[i,3])*e;p[i,7]=L_;p[i,8]=d[2];p[i,11:14]=[min(1,q*v) for q in (T.get('mu') or mu)];p[i,14:17]=T['c'];p[i,17]=T['k'];p[i,18]=T['pe'];p[i,19]=T.get('zz',0)+2*AN[i];n+=1
     b=np.zeros((len(PA),20),'f4')
     for i,q in enumerate(PA):b[i]=[MP[(q[3],q[2],hash((round(q[0]),round(q[1])))%5)],q[0],q[1],(i*2.4)%6.28,1,1,2*q[2]*.7,2*q[2]*.7,.05,0,0,1,1,1,.5,.6,.4,-1,0,0]
     p=np.vstack([p[~fini],b])
