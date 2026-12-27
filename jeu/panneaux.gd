@@ -1509,12 +1509,12 @@ func demander_texte(t: String, v: String, f: Callable) -> void:
 
 func chapitre(i: int) -> void:
 	var c: Array = jeu.partie.CHAPITRES[i]
-	var L := [P.texte("Chapitre %d sur 8, en %d" % [i + 1, c[0]], 12.5, 0, P.S), P.texte(c[1], 21, 2), P.texte(c[3], 14, 0, P.T, true)]
+	var L := [P.texte(c[3], 14, 0, P.T, true)]
 	for t in c[4]: L.append(P.coche(false, t))
 	L.append(P.bouton("En route", func():
 		cadre.fermer()
 		if i == 3 and jeu.partie.g.get("sncf", "") == "": sncf()))
-	cadre.montrer("chapitre", c[1], "", L, {"grand": [500.0, 402.0], "im": _image_chapitre(c[2]), "h": 60, "ecart": 5})
+	cadre.montrer("chapitre", c[1], "Chapitre %d sur 8, en %d" % [i + 1, c[0]], L, {"grand": [500.0, 402.0], "im": _image_chapitre(c[2]), "h": 70, "ecart": 6})
 	actuel = "chapitre"
 	jeu.partie.retenue = true
 	jeu.partie.change.emit()
