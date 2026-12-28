@@ -1419,6 +1419,7 @@ func _ready() -> void:
 			"retoursl12": await _lieux12()
 			"retoursh12": await _bourgs12(); await _herbe12()
 			"retoursm12": await _trains12(); await _autos12()
+			"retourse13": await _express13()
 			"retoursd12": await _passages12(); await _ecrans12(); await _demolir12()
 			"retoursv8":
 				await _rails8()
@@ -3125,6 +3126,56 @@ func _passages12() -> void:
 	print("PASSAGE12 ouvert apres ", Time.get_ticks_msec() - t1, " ms, reste a charger ", p._reste(), ", visible ", p.visible, ", temps retenu ", jeu.partie.retenue)
 	await photo("d12-passage-apres")
 	jeu.accueil.doux = false
+## l'express de gare a gare, les voies reprises, les voies cote a cote, et le TGV sur sa ligne a lui
+func _express13() -> void:
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var R: Node3D = li.rail; var u: Node = jeu.outils
+	while not R.pret or not li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; pa.g.niveau = 20; pa.g.argent = 9e8; pa.aller_an(1995); jeu.temps.heure = 0.42
+	var faire := func(titre: String, a: String, b: String, lgv: bool, ga: Dictionary, gb: Dictionary, n: int) -> Dictionary:
+		var t0 := Time.get_ticks_msec()
+		var p: Dictionary = R.plan_express(_iv(a), _iv(b), lgv, ga, gb)
+		if p.get("ok", false): p = R.chiffrer(p, n)
+		print("EXPRESS13 ", titre, " ok ", p.get("ok"), " ", p.get("pourquoi", ""), " en ", Time.get_ticks_msec() - t0, " ms, conseil ", p.get("conseil"), ", voies neuves ", p.get("voies", []).size() + int(p.has("voie")), ", reprises ", p.get("vieux", []).size(), ", ", p.get("items", []).map(func(q): return "%s %d" % [q[0], q[1]]), " note ", p.get("note", ""))
+		return p
+	var p1: Dictionary = faire.call("ville a ville", "Nice", "Cannes", false, {}, {}, 1)
+	if not p1.get("ok", false): return
+	var l1: Dictionary = R.construire_express(p1)
+	var G := {}
+	for i in l1.arrets: G[i] = li.arret(i)
+	var g1: Dictionary = li.arret(l1.arrets[0]); var g2: Dictionary = li.arret(l1.arrets[1])
+	# de la gare de Cannes vers une autre ville, puis de gare a gare en reprenant la voie
+	var p2: Dictionary = faire.call("gare a ville", "Cannes", "Marseille", false, g2, {}, 2)
+	var l2 := {}
+	if p2.get("ok", false): l2 = R.construire_express(p2); print("EXPRESS13 depart de la gare touchee ", int(l2.arrets[0]) == int(g2.id), ", voies cote a cote ", R.voies_de(l2).map(func(v): return R.voies_cote(v)))
+	if l2.size():
+		var p3: Dictionary = faire.call("gare a gare, tout existe", "Nice", "Marseille", false, g1, li.arret(l2.arrets[1]), 3)
+		if p3.get("ok", false):
+			var l3: Dictionary = R.construire_express(p3)
+			print("EXPRESS13 trois voies ", R.voies_de(l3).map(func(v): return R.voies_cote(v)), ", voies en tout ", pa.g.voies.size())
+	var p4: Dictionary = faire.call("TGV, deux sens", "Nice", "Marseille", true, g1, {}, 2)
+	if p4.get("ok", false):
+		var l4: Dictionary = R.construire_express(p4)
+		var V: Array = R.voies_de(l4)
+		print("EXPRESS13 le TGV roule sur ", V.map(func(v): return [int(v.type), R.voies_cote(v), v.elec]))
+		if l2.size(): print("EXPRESS13 les autres trains evitent la ligne TGV : ", R.voies_de(l2).all(func(v): return int(v.type) != 2))
+		var P: PackedVector3Array = R.points(V[0]); var m: Vector3 = P[P.size() / 2]
+		await vue("e13-tgv", m.x, m.z, 160.0, 0.5)
+	var v1: Dictionary = R.voies_de(l1)[0]; var Q: PackedVector3Array = R.points(v1); var o: Vector3 = Q[Q.size() / 2]
+	await vue("e13-trois", o.x, o.z, 130.0, 0.5)
+	# les trains partent-ils ?
+	pa.vitesse = 3
+	for k in 900: await get_tree().process_frame
+	print("EXPRESS13 trains ", pa.g.vehicules.map(func(v): return [v.nom, li.vif.get(v.id, {}).get("etat", "?"), li.vif.get(v.id, {}).get("msg", "")]))
+	pa.vitesse = 0
+	# le cadre, comme le joueur le voit
+	for q in [["rail", false], ["tgv", true]]:
+		u.mode = q[0]; u.prendre("link"); u.ex_a = _iv("Lyon")
+		await _voir_cadre("e13-depart-" + q[0])
+		u.planifier(_iv("Lyon"), _iv("Valence") if _iv("Valence") >= 0 else _iv("Vienne"))
+		if u.calcul: await u.calcule
+		for i in 30: await get_tree().process_frame
+		await _voir_cadre("e13-plan-" + q[0])
+	u.lacher(); jeu.cadre.fermer()
 func _ecrans12() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame

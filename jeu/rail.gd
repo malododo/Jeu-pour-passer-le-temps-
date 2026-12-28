@@ -827,7 +827,9 @@ func voie_entre(a: int, b: int) -> Dictionary:
 	return {}
 
 ## suite de voies d'une gare a l'autre, par les gares de passage
-func itineraire(a: int, b: int) -> Array:
+## genre : -1 peu importe, 0 train ordinaire (il evite les lignes a grande vitesse), 1 TGV (il cherche la sienne).
+## strict : seulement les voies de son genre, pour savoir s'il faut en construire
+func itineraire(a: int, b: int, genre := -1, strict := false) -> Array:
 	# le plus court en metres, pas en nombre de gares
 	var D := {a: 0.0}; var vu := {a: []}; var F := [a]; var faits := {}
 	while F.size():
@@ -840,7 +842,9 @@ func itineraire(a: int, b: int) -> Array:
 			if int(v.a) == x: y = int(v.b)
 			elif int(v.b) == x: y = int(v.a)
 			if y < 0 or faits.has(y): continue
-			var d: float = D[x] + float(v.long)
+			var autre: bool = genre >= 0 and (int(v.type) == 2) != (genre == 1)
+			if autre and strict: continue
+			var d: float = D[x] + float(v.long) * (6.0 if autre else 1.0)
 			if not D.has(y) or d < D[y]:
 				if not y in F: F.append(y)
 				D[y] = d; vu[y] = vu[x] + [[v, int(v.a) == x]]
@@ -873,7 +877,9 @@ func _meilleur_couple(U: Array, V: Array, lgv := false) -> Dictionary:
 			var j: int = som - i
 			if j < 0 or j >= V.size(): continue
 			var a: Dictionary = U[i]; var b: Dictionary = V[j]
-			if a.has("id") and b.has("id") and itineraire(a.id, b.id).size(): return {"ok": true, "gares": [a, b]}
+			if a.has("id") and b.has("id"):
+				var it_ := itineraire(a.id, b.id, 1 if lgv else 0, true)
+				if it_.size(): return {"ok": true, "gares": [a, b], "voies": [], "vieux": it_.map(func(q): return q[0])}
 			if Vector2(a.x - b.x, a.z - b.z).length() < 650.0:
 				r.pourquoi = "Ces deux lieux sont trop proches pour le train"
 				continue
@@ -906,6 +912,8 @@ func par_reseau(a: Dictionary, b: Dictionary, lgv: bool) -> Dictionary:
 	var V := {}
 	for v in pa.g.voies:
 		if not rang.has(int(v.a)) or not rang.has(int(v.b)): continue
+		# un TGV ne reprend que des lignes a grande vitesse, les autres trains jamais
+		if (int(v.type) == 2) != lgv: continue
 		var c := Vector2i(mini(rang[int(v.a)], rang[int(v.b)]), maxi(rang[int(v.a)], rang[int(v.b)]))
 		if not V.has(c) or V[c].long > v.long: V[c] = v
 	var direct := Vector2(a.x - b.x, a.z - b.z).length()
@@ -950,13 +958,16 @@ func voies_au(g: Dictionary) -> bool:
 	for v in pa.g.voies: if int(v.a) == int(g.id) or int(v.b) == int(g.id): return true
 	return false
 
-func plan_express(ia: int, ib: int, lgv := false) -> Dictionary:
-	if ia == ib: return {"ok": false, "pourquoi": "Choisis une autre ville", "rail": true, "a": ia, "b": ib}
-	var A: Dictionary = li.villes[ia]; var B: Dictionary = li.villes[ib]
-	var p := {"ok": false, "pourquoi": "", "rail": true, "a": ia, "b": ib, "prix": 0.0, "items": []}
+## ga, gb : une gare precise, touchee par le joueur, a la place de la ville
+func plan_express(ia: int, ib: int, lgv := false, ga_ := {}, gb_ := {}) -> Dictionary:
+	var A: Dictionary = _bout_express(ia, ga_); var B: Dictionary = _bout_express(ib, gb_)
+	var p := {"ok": false, "pourquoi": "", "rail": true, "a": ia, "b": ib, "prix": 0.0, "items": [], "noms": [A.nom, B.nom], "lieux": [Vector2(A.x, A.z), Vector2(B.x, B.z)]}
+	if ga_.size() and gb_.size() and int(ga_.id) == int(gb_.id) or ga_.is_empty() and gb_.is_empty() and ia == ib:
+		p.pourquoi = "Choisis une autre ville ou une autre gare"; return p
 	var C := []
-	for q in [[A, B], [B, A]]:
+	for q in [[A, B, ga_], [B, A, gb_]]:
 		var t: Dictionary = q[0]
+		if q[2].size(): C.append([q[2]]); continue
 		var g := {}; var bd: float = t.Rs * 1.5 + 150.0
 		for o in pa.g.gares:
 			var d := Vector2(o.x - t.x, o.z - t.z).length()
@@ -970,6 +981,7 @@ func plan_express(ia: int, ib: int, lgv := false) -> Dictionary:
 	if not r.ok and (C[0][0].has("id") or C[1][0].has("id")):
 		var N := []
 		for q in [[A, B, 0], [B, A, 1]]:
+			if q[0].get("rang", 9) == 9: N.append(C[q[2]]); continue
 			N.append(C[q[2]] + (chercher_gares(q[0], q[1], 2) if C[q[2]][0].has("id") else []))
 		r = _meilleur_couple(N[0], N[1], lgv)
 	if not r.ok:
@@ -991,7 +1003,7 @@ func plan_express(ia: int, ib: int, lgv := false) -> Dictionary:
 		p.voies = r.voies; p.vieux = r.vieux
 		var km := 0.0
 		for v in r.vieux: km += float(v.long)
-		p["items"].append(["Voies déjà posées, %s km" % String.num(km / 1000.0, 1).replace(".", ","), 0.0])
+		if km > 0.0: p["items"].append(["Voies déjà posées, %s km" % String.num(km / 1000.0, 1).replace(".", ","), 0.0])
 		var tout := {"long": km, "pont": 0.0, "tunnel": 0.0, "rayon": 999.0, "prix": 0.0}
 		for z in r.voies:
 			p["items"].append_array(devis(z[0])); p.prix += z[0].prix
@@ -1014,8 +1026,54 @@ func plan_express(ia: int, ib: int, lgv := false) -> Dictionary:
 	var i := infos(p.cons)
 	p.items.append(["%s et %d voitures" % [li.fiches[p.cons[0]].n, p.cons.filter(func(q): return li.fiches[q].k != "loco").size()], i.prix])
 	p.prix += i.prix
+	p.base = [p.items.duplicate(), p.prix]
+	# des trains passent deja sur ce que l'on reprend : une voie de plus est conseillee
+	var deja := 0
+	for v in p.get("vieux", []): deja = maxi(deja, trains_sur(v))
+	p.conseil = clampi(1 + (deja + 1) / 2, 1, 2 if lgv else 3) if deja else 1
+	return chiffrer(p, 2 if lgv else int(p.conseil))
+
+## une ville, ou une gare vue comme un petit bourg
+func _bout_express(i: int, g: Dictionary) -> Dictionary:
+	if g.is_empty(): return li.villes[i]
+	return {"nom": P.court(String(g.nom)) if P.court(String(g.nom)).begins_with("Gare") else "Gare de " + P.court(String(g.nom)), "x": float(g.x), "z": float(g.z), "Rs": 200.0, "rang": 9}
+func trains_sur(v: Dictionary) -> int:
+	var n := 0
+	for l in pa.g.lignes: if l.get("mode", "route") == "rail" and v in voies_de(l): n += li.vehicules_de(l.id).size()
+	return n
+## combien de voies cote a cote d'un bout a l'autre ?
+func voies_cote(v: Dictionary) -> int:
+	var m := 1
+	for q in v.get("plus", []): if q.b - q.a > float(v.long) * 0.75: m = maxi(m, int(q.n))
+	return m
+## ce qu'il faut pour porter cette voie a n voies cote a cote, sans rien poser
+func porter_a(v: Dictionary, n: int) -> Dictionary:
+	var w := v.duplicate(true); var o := {"prix": 0.0, "maisons": [], "long": 0.0, "non": ""}
+	while voies_cote(w) < n:
+		var q := plan_doubler(w, 0.0, 1e9)
+		if not q.get("ok", false): o.non = q.get("pourquoi", "Pas la place"); break
+		o.prix += q.prix; o.long = maxf(o.long, q.long); o.maisons.append_array(q.maisons)
+		w.plus = q.garde + [q.q]
+	return o
+## le prix du plan avec n voies cote a cote, d'un bout a l'autre
+func chiffrer(p: Dictionary, n: int) -> Dictionary:
+	if not p.has("base"): return p
+	p.items = p.base[0].duplicate(); p.prix = p.base[1]; p.nv = n; p.note = ""; p.maisons = []
+	if n > 1:
+		var L: Array = p.get("vieux", []).duplicate()
+		for z in p.get("voies", []) + ([[p.voie, p.gares[0], p.gares[1]]] if p.has("voie") else []):
+			var t := []
+			for q in z[0].pts: t.append_array([q.x, q.y, q.z])
+			L.append({"id": -1, "type": z[0].type, "elec": p.get("lgv", false), "long": z[0].long, "pts": t})
+		var px := 0.0; var lg := 0.0; var non := 0
+		for v in L:
+			var q := porter_a(v, n)
+			px += q.prix; lg += q.long; p.maisons.append_array(q.maisons)
+			if q.non != "": non += 1
+		if px > 0.0: p.items.append(["%s, sur %s km" % ["2e voie" if n == 2 else "2e et 3e voies", String.num(lg / 1000.0, 1).replace(".", ",")], px]); p.prix += px
+		if non: p.note = "Une partie du trajet garde moins de voies : la place manque."
 	p.ok = p.prix <= pa.g.argent
-	if not p.ok: p.pourquoi = "Il manque %s pour cette liaison" % P.eur(p.prix - pa.g.argent)
+	p.pourquoi = "" if p.ok else "Il manque %s pour cette liaison" % P.eur(p.prix - pa.g.argent)
 	return p
 
 ## une industrie et son client : usine ou ville
@@ -1076,16 +1134,22 @@ func plan_fret(i: Dictionary, B: Dictionary) -> Dictionary:
 	return p
 
 func construire_express(p: Dictionary) -> Dictionary:
-	var ids := []
+	var ids := []; var T: Array = p.get("vieux", []).duplicate()
 	for g in p.gares: ids.append(int(g.id if g.has("id") else poser_gare(g).id))
 	for z in p.get("voies", []):
-		var nv := poser_voie(z[0], z[1], z[2])
+		var nv := poser_voie(z[0], z[1], z[2]); T.append(nv)
 		if p.get("lgv", false): electrifier(nv)
 	if p.get("lgv", false): for v in p.get("vieux", []): if not v.elec: electrifier(v)
 	if p.has("voie"):
-		var nv := poser_voie(p.voie, p.gares[0], p.gares[1])
+		var nv := poser_voie(p.voie, p.gares[0], p.gares[1]); T.append(nv)
 		if p.get("lgv", false): electrifier(nv)
+	for v in T:
+		while voies_cote(v) < int(p.get("nv", 1)):
+			var q := plan_doubler(v, 0.0, 1e9)
+			if not q.get("ok", false): break
+			doubler(v, q)
 	var l: Dictionary = li.nouvelle_ligne(ids, false, "rail")
+	if p.get("lgv", false): l.lgv = true; li._tracer(l)
 	acheter(l, p.cons)
 	return l
 
@@ -1295,7 +1359,7 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 	if A.is_empty() or B.is_empty():
 		w.etat = "bloque"; w.msg = "Gare supprimée"; w.t = 4.0
 		return
-	var it := itineraire(A.id, B.id)
+	var it := itineraire(A.id, B.id, 1 if l.get("lgv", false) or v.cons[0] in RAMES else 0)
 	if it.is_empty():
 		w.etat = "bloque"; w.msg = "Pas de voie vers " + B.nom; w.t = 4.0
 		return
@@ -2522,7 +2586,7 @@ func electrifier(v: Dictionary) -> void:
 func voies_de(l: Dictionary) -> Array:
 	var L := []
 	for i in l.arrets.size() - 1:
-		for q in itineraire(l.arrets[i], l.arrets[i + 1]): if not q[0] in L: L.append(q[0])
+		for q in itineraire(l.arrets[i], l.arrets[i + 1], 1 if l.get("lgv", false) else 0): if not q[0] in L: L.append(q[0])
 	return L
 ## une ligne fermee laisse une trace : la voie s'endort apres deux ans, et se rouvre pour bien moins cher qu'une neuve
 func prix_reveil(v: Dictionary) -> float: return roundf(v.long * float(VOIES[int(v.type)][2]) * 0.15 / 100.0) * 100.0

@@ -8,6 +8,8 @@ var outil := ""
 var choix := []            # arrets choisis pour une nouvelle ligne
 var modifie := {}          # ligne dont on change les arrets
 var ex_a := -1
+var ex_g := {}              # la gare de depart touchee, s'il y en a une
+var nv := 0                # voies cote a cote choisies pour l'express
 var ex_i := {}
 var plan := {}
 var suivi := -1
@@ -111,14 +113,14 @@ func prendre(k: String) -> void:
 	if li.rail and li.rail.pret: li.rail.apercu({})
 	choix = []
 	modifie = {}
-	ex_a = -1
+	ex_a = -1; ex_g = {}
 	ex_i = {}
 	plan = {}
 	route_a = {}
 	match k:
 		"stop": jeu.barre.dire("Touche une rue pour poser un arrêt.")
 		"link" when mode == "fret": jeu.barre.dire("Fret express : touche une <b>industrie</b> qui produit (mine, forêt, ferme…).")
-		"link": jeu.barre.dire("Ligne à grande vitesse : touche la <b>ville de départ</b>." if mode == "tgv" else "Liaison express en train : touche la <b>ville de départ</b>." if mode == "rail" else "Liaison express en bus : touche une <b>ville</b>.")
+		"link": jeu.barre.dire("Ligne à grande vitesse : touche la <b>ville</b> ou la <b>gare</b> de départ." if mode == "tgv" else "Express en train : touche la <b>ville</b> ou la <b>gare</b> de départ." if mode == "rail" else "Liaison express en bus : touche une <b>ville</b>.")
 		"station": jeu.barre.dire("Touche une rue pour poser une gare.")
 		"metro": jeu.barre.dire("Touche une rue de Paris pour poser une station de métro.")
 		"road": jeu.barre.dire("Touche le <b>départ</b> de la route.")
@@ -137,7 +139,7 @@ func lacher() -> void:
 	choix = []
 	modifie = {}
 	plan = {}
-	ex_a = -1
+	ex_a = -1; ex_g = {}
 	jeu.barre.dire("")
 
 func _sol(e: Vector2) -> Vector3:
@@ -310,11 +312,20 @@ func _toucher(e: Vector2) -> bool:
 			var t: int = li.ville_en(p.x, p.z)
 			for q in jeu.ui.noms:
 				if q[0].has_point(e): t = _ville(q[1][0])
-			if t < 0: jeu.dire("Touche une ville", "mal"); return true
+			# en train, on peut toucher une gare precise au lieu de la ville
+			var ga := {}
+			if mode in ["rail", "tgv"]:
+				ga = _arret_sous(e)
+				if not ga.has("gare"):
+					ga = {}
+					for o in pa.g.gares: if Vector2(o.x - p.x, o.z - p.z).length() < 90.0: ga = o
+				if ga.size() and t < 0: t = maxi(0, li.ville_en(ga.x, ga.z, 1e6))
+			if t < 0: jeu.dire("Touche une ville" if mode == "bus" else "Touche une ville ou une gare", "mal"); return true
 			if ex_a < 0:
-				ex_a = t
+				ex_a = t; ex_g = ga
+				if mode in ["rail", "tgv"]: jeu.barre.dire("Départ : <b>%s</b>. Touche maintenant l’arrivée, ville ou gare." % (P.court(String(ga.nom)) if ga.size() else li.villes[t].nom)); jeu.panneaux.rafraichir(); return true
 				jeu.barre.dire("Touche une <b>autre ville</b> à relier, ou crée une ligne dans %s." % li.villes[t].nom)
-			else: planifier(ex_a, t)
+			else: planifier(ex_a, t, ex_g, ga)
 			jeu.panneaux.rafraichir()
 			return true
 	var im := _sol(e)
@@ -368,11 +379,11 @@ func _ville(n: String) -> int:
 	for i in li.villes.size(): if li.villes[i].nom == n: return i
 	return -1
 
-func planifier(a: int, b: int) -> void:
+func planifier(a: int, b: int, ga := {}, gb := {}) -> void:
 	if mode in ["rail", "tgv"]:
-		if a == b: jeu.dire("Choisis une autre ville", "mal"); return
+		if a == b and ga.is_empty() and gb.is_empty(): jeu.dire("Choisis une autre ville", "mal"); return
 		var vite: bool = mode == "tgv"
-		_calculer(func(): return li.rail.plan_express(a, b, vite))
+		_calculer(func(): return li.rail.plan_express(a, b, vite, ga, gb))
 		return
 	plan = li.plan_express(a, b)
 	_montrer_plan(a, b)
@@ -435,6 +446,7 @@ func _montrer_plan(a: int, b: int) -> void:
 	jeu.panneaux.rafraichir()
 	if plan.has("S") or plan.has("gares"):
 		var A: Dictionary = li.villes[a]; var B: Dictionary = li.villes[b]
+		if plan.has("lieux"): A = {"x": plan.lieux[0].x, "z": plan.lieux[0].y, "Rs": 260.0}; B = {"x": plan.lieux[1].x, "z": plan.lieux[1].y}
 		jeu.voir((A.x + B.x) / 2.0, (A.z + B.z) / 2.0, clampf(Vector2(A.x - B.x, A.z - B.z).length() * 1.5, maxf(420.0, A.Rs * 1.6), 9000.0))
 
 func confirmer() -> void:
