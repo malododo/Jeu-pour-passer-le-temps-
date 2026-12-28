@@ -119,7 +119,11 @@ func _mois(doux := false) -> void:
 		g.an_avant = g.an
 		g.an = {"plus": {}, "moins": {}}
 	if doux:
-		file_mois = nouveau_mois.get_connections().map(func(c): return c.callable)
+		file_mois = []
+		for c in nouveau_mois.get_connections():
+			var o_: Object = c.callable.get_object()
+			if o_ and o_.has_method("mois_en"): file_mois.append_array(o_.mois_en())
+			else: file_mois.append(c.callable)
 		return
 	nouveau_mois.emit()
 	_fin_mois()

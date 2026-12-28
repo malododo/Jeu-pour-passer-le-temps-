@@ -151,7 +151,7 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 		for m in li.sim.marques:
 			if m[4] or absf(m[1] - s.x) > 600.0 or absf(m[2] - s.y) > 600.0 or Vector2(m[1] - s.x, m[2] - s.y).length() > 600.0: continue
 			t += 400.0 if String(m[0]).get_slice("~", 0) in ["plage", "port", "cathedrale", "notredame", "tour_fer", "basilique", "chateau", "arenes", "opera", "abbaye"] else 120.0
-		To.append(t)
+		To.append(t + li.aeroport(s.x, s.y))
 	for b in P:
 		var cap: float = li.bat[b * 6 + 2] * li._bati(int(li.bat[b * 6 + 4]), li.bat[b * 6 + 5])
 		for q in P[b]: H[q[0]] += cap * minf(1.0, T[b]) * q[1] / T[b]
@@ -172,7 +172,7 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 			va += (H[j] * 1.5 + To[j]) * clampf(1.3 - 0.4 * (att_ * 0.5 + seg * pas / sp / 60.0) / maxf(1.0, pied), 0.2, 1.1)
 		var A := 1.0 - exp(-va / 1800.0)
 		var q_ := maxf(0.15, minf(1.0, 1.3 - att_ / 40.0))
-		if H[i] <= 0.0: continue          # personne n'habite la : en jeu non plus, l'arret reste vide
+		if H[i] <= 0.0 and To[i] <= 0.0: continue          # personne n'habite la : en jeu non plus, l'arret reste vide
 		var vi: int = li.ville_en(S[i].x, S[i].y)
 		var vient: float = (H[i] / 12.0 + To[i] * 0.012) * A * (0.3 + 0.7 * q_) * 1.45 * li.ech_mois
 		vient *= li.riv.part({"x": S[i].x, "z": S[i].y}) * attrait(vi) * li.pro.attrait()

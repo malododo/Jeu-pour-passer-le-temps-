@@ -3280,13 +3280,13 @@ func _bilan13() -> void:
 		for k in 20:
 			var u := Time.get_ticks_usec(); await get_tree().process_frame; av.append((Time.get_ticks_usec() - u) / 1000.0)
 		pa._mois(true)
-		var pire_ := 0.0; var qui := ""
+		var pire_ := 0.0; var qui := ""; var c_nom_ := ""
 		while pa.file_mois.size():
 			var c_: Callable = pa.file_mois.pop_front(); var t0 := Time.get_ticks_usec(); c_.call(); var d_ := (Time.get_ticks_usec() - t0) / 1000.0
-			if d_ > pire_: pire_ = d_; qui = String(c_.get_object().get_script().resource_path).get_file()
+			if d_ > pire_: pire_ = d_; c_nom_ = String(c_.get_method()); qui = String(c_.get_object().get_script().resource_path).get_file()
 			if pa.file_mois.is_empty(): pa._fin_mois()
 			await get_tree().process_frame
-		T.append(pire_); print("BILAN13 mois, service le plus lourd : ", qui, " ", snappedf(pire_, 0.1), " ms")
+		T.append(pire_); print("BILAN13 mois, service le plus lourd : ", qui, " ", c_nom_, " ", snappedf(pire_, 0.1), " ms")
 		if jeu.cadre.visible: jeu.cadre.fermer()
 		pa.retenue = false
 		for k in 12: await get_tree().process_frame
@@ -3320,6 +3320,9 @@ func _bilan13() -> void:
 	for v in li.vol.L:
 		if not li.vol.T[v.k][3]: continue
 		v.s = v.q.L * 0.5
+		for k in 400:
+			if v.i is Node3D and v.i.global_position.y - jeu.hauteur(v.i.global_position.x, v.i.global_position.z) > 120.0: break
+			await get_tree().process_frame
 		for k in 30: await get_tree().process_frame
 		var o: Vector3 = v.i.global_position if v.i is Node3D else Vector3.ZERO
 		jeu.mode = "attente"; jeu.cam.position = o + Vector3(70, 26, 90); jeu.cam.look_at(o); jeu.cam.near = 0.5
@@ -3331,7 +3334,9 @@ func _bilan13() -> void:
 	for q in [["Paris", "Mantes-la-Jolie"], ["Lyon", "Vienne"], ["Marseille", "Aubagne"], ["Cannes", "Menton"], ["Paris", "Meaux"], ["Paris", "Melun"]]:
 		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("BILAN13 ville absente ", q); continue
 		var A: Dictionary = li.villes[_iv(q[0])]; var B: Dictionary = li.villes[_iv(q[1])]
-		var pt: PackedVector3Array = li.chemin(A, B)
+		var qa: Dictionary = li.re.accrocher(A.x, A.z, 400.0); var qb: Dictionary = li.re.accrocher(B.x, B.z, 400.0)
+		if qa.is_empty() or qb.is_empty(): print("BILAN13 pas de rue au centre ", q); continue
+		var pt: PackedVector3Array = li.re.chemin(qa, qb)
 		var vide := 0.0; var pire := 0.0; var tot := 0.0
 		for k in range(1, pt.size()):
 			var l := pt[k].distance_to(pt[k - 1]); tot += l
