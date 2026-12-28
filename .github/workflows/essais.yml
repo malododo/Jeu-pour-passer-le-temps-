@@ -1,0 +1,182 @@
+name: Essai en morceaux
+on:
+  push:
+    branches: [godot-essai]
+permissions:
+  contents: write
+env:
+  GV: 4.5.1
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULN') && '["nice"]' || contains(github.event.head_commit.message, 'SEULR') && '["retours","retours2","retours3","fantomes","fluide"]' || contains(github.event.head_commit.message, 'SEULZ') && '["retoursz10","retoursu11","retoursr12"]' || contains(github.event.head_commit.message, 'SEULK') && '["retoursn9","retoursh12","retoursl12"]' || contains(github.event.head_commit.message, 'SEULY') && '["retoursp9","retoursa9","retourst9","retoursn9"]' || contains(github.event.head_commit.message, 'SEULX') && '["retoursv8","retoursg8","retoursf8","retoursc8"]' || contains(github.event.head_commit.message, 'SEULB') && '["boutons"]' || contains(github.event.head_commit.message, 'SEULF') && '["fluide"]' || contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULT') && '["trains"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
+    env:
+      MODELES: ${{ (contains(github.event.head_commit.message, 'SEULR') || contains(github.event.head_commit.message, 'SEULX') || contains(github.event.head_commit.message, 'SEULY') || contains(github.event.head_commit.message, 'SEULZ') || contains(github.event.head_commit.message, 'SEULJ') || contains(github.event.head_commit.message, 'SEULK') || contains(github.event.head_commit.message, 'SEULB') || contains(github.event.head_commit.message, 'SEULF')) && '60' || '27900' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '17'}
+      - name: Godot
+        uses: actions/cache@v4
+        id: cg
+        with: {path: ~/gd, key: "godot-4.5.1"}
+      - name: Télécharger Godot
+        if: steps.cg.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/gd && cd ~/gd
+          U=https://github.com/godotengine/godot/releases/download/$GV-stable
+          curl -sfLO $U/Godot_v$GV-stable_linux.x86_64.zip && unzip -q Godot*.zip && rm Godot*.zip
+          curl -sfLO $U/Godot_v$GV-stable_export_templates.tpz && unzip -q -j *.tpz 'templates/android_*' 'templates/version.txt' -d tpl && rm *.tpz
+      - name: Outils
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot /tmp/photos
+          ln -s ~/gd/tpl ~/.local/share/godot/export_templates/$GV.stable
+          ln -s ~/gd/Godot_v$GV-stable_linux.x86_64 /tmp/godot
+          cat > ~/.config/godot/editor_settings-4.5.tres <<F
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$HOME/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          F
+          keytool -genkeypair -keystore ~/debug.keystore -alias androiddebugkey -storepass android -keypass android -dname CN=essai -keyalg RSA -validity 9999 2>/dev/null
+      - name: Vérifier les scripts
+        run: |
+          mkdir -p jeu/donnees; E=0
+          for s in $(cd jeu; ls *.gd | sed "s,.gd$,,"); do timeout 60 /tmp/godot --headless --path jeu --check-only --script res://$s.gd >> /tmp/photos/scripts.txt 2>&1 || E=1; done
+          cat /tmp/photos/scripts.txt; if grep -q "SCRIPT ERROR" /tmp/photos/scripts.txt; then E=1; fi; exit $E
+      - name: France deja fabriquee ?
+        uses: actions/cache/restore@v4
+        id: cf
+        with:
+          path: france
+          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+      - name: Villes deja fabriquees ?
+        uses: actions/cache/restore@v4
+        with:
+          path: villes
+          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+      - name: Lointain deja fabrique ?
+        uses: actions/cache/restore@v4
+        with:
+          path: loin
+          key: "loin-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/loin.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin') }}"
+      - name: Nice deja fabriquee ?
+        uses: actions/cache@v4
+        with:
+          path: nice
+          key: "nice-${{ (contains(github.event.head_commit.message, 'SEULR') || contains(github.event.head_commit.message, 'SEULX') || contains(github.event.head_commit.message, 'SEULY') || contains(github.event.head_commit.message, 'SEULZ') || contains(github.event.head_commit.message, 'SEULJ') || contains(github.event.head_commit.message, 'SEULK') || contains(github.event.head_commit.message, 'SEULB') || contains(github.event.head_commit.message, 'SEULF')) && 'leger-' || '' }}${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
+      - name: Fabriquer la France
+        run: |
+          set -o pipefail
+          mkdir -p src france jeu/donnees && tar xJf donnees/source.tar.xz -C src
+          # les villes refaites : plan, immeubles, lieux, puis tout ce qui depend de leurs rues
+          pip install -q numpy scipy opencv-python-headless pillow
+          if [ ! -f nice/immeubles.mp4 ]; then bash atelier/bat/nice.sh src donnees/tout nice 2>&1 | tee /tmp/photos/nice-atelier.txt; fi
+          cp nice/src/{arbres,maisons,points,relief,routes,peint,parcs,urbain,solt,indu}.bin src/
+          if [ ! -f france/france.mp4 ]; then
+            cp nice/{couleur.bin,pres.bin,monuments.bin} france/
+            gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm
+            /tmp/cuire src france 36676 28396 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
+          fi
+          cp france/* jeu/donnees/; rm jeu/donnees/couleur.bin
+          if [ ! -f loin/loin.mp4 ]; then gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/loin atelier/loin.c -lz -lm
+          mkdir -p loin; cp nice/{couleur.bin,pres.bin,monuments.bin} loin/; /tmp/loin src loin 36676 28396 2300 3 5 2>&1 | tee -a /tmp/photos/atelier.txt; fi
+          cp loin/loin.mp4 loin/loin.bin jeu/donnees/
+          # toutes les villes : sol detaille, immeubles et monuments
+          if [ ! -f villes/villes.mp4 ]; then
+            mkdir -p villes; cp nice/{couleur.bin,pres.bin,monuments.bin} villes/
+            gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/villes atelier/villes.c -lz -lm
+            /tmp/villes src villes 24576 20480 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
+          fi
+          pip install -q numpy; python3 atelier/couper.py villes jeu/donnees
+          # decor des villes et des villages : fabrique avec les immeubles (atelier/bat/decor_rues.py)
+          cp nice/{deco-0.mp4,deco.idx,formes.mp4,formes.json,formes_noms.json} jeu/donnees/; : > jeu/donnees/figes.bin; : > jeu/donnees/autos_objets.bin; ls -la jeu/donnees/deco*
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp nice/{pres.idx,modeles.json,sim.json,batiments.bin,reseau.bin,terrain.bin,cout.bin,eau.bin,immeubles.mp4} donnees/cab/cabines.* donnees/gares/gares.* jeu/donnees/; cp -l nice/maisons-*.mp4 jeu/donnees/; df -h . | tail -1
+          # le glissement des lieux de la grande carte, et le trace des autoroutes quand il est range
+          if [ -f donnees/essai/partie_v8.json ]; then cp donnees/essai/partie_v8.json jeu/donnees/; fi
+          cp nice/champ.bin jeu/donnees/; if [ -f donnees/autoroutes.json ]; then cp donnees/autoroutes.json jeu/donnees/; fi
+          python3 atelier/peindre.py src loin jeu/donnees/peinture.jpg && mv jeu/donnees/peinture.jpg jeu/donnees/peinture.jpg.bin
+          python3 atelier/vignettes.py donnees/vig jeu/donnees
+          # les autos redessinees s ajoutent aux vehicules
+          python3 atelier/rames_neuves.py jeu/donnees | tee -a /tmp/photos/atelier.txt
+          python3 atelier/autos_neuves.py jeu/donnees | tee -a /tmp/photos/atelier.txt
+          python3 atelier/bateaux_neufs.py jeu/donnees | tee -a /tmp/photos/atelier.txt
+          # circulation et carrefours calcules sur les memes rues
+          gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -DPAS_=5.0f -o /tmp/autos atelier/autos.c -lz -lm; /tmp/autos src jeu/donnees/trafic.bin 2>&1 | tee -a /tmp/photos/atelier.txt; python3 atelier/croix.py jeu/donnees/trafic.bin jeu/donnees/croix.bin | tee -a /tmp/photos/atelier.txt
+          echo ${{ github.run_number }} > jeu/numero.txt
+          if [ "${{ matrix.suite }}" = vues ]; then python3 atelier/retouches.py jeu/donnees ${{ github.repository }} | tee -a /tmp/photos/atelier.txt; fi
+          (cd jeu/donnees; python3 -c "
+          import hashlib,json
+          print(json.dumps({n:hashlib.sha256(open(n,'rb').read()).hexdigest() for n in sorted(__import__('glob').glob('*.mp4'))}))" > /tmp/e.json; cat /tmp/e.json; mv /tmp/e.json empreintes.json)
+          ls -la jeu/donnees | tee -a /tmp/photos/atelier.txt
+      - name: France gardee
+        continue-on-error: true
+        if: contains(fromJSON('["ui","retoursn9","retoursp9","retoursz10","retoursv8"]'), matrix.suite)
+        uses: actions/cache/save@v4
+        with:
+          path: france
+          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+      - name: Villes gardees
+        continue-on-error: true
+        if: contains(fromJSON('["ui","retoursn9","retoursp9","retoursz10","retoursv8"]'), matrix.suite)
+        uses: actions/cache/save@v4
+        with:
+          path: villes
+          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+      - name: Lointain garde
+        continue-on-error: true
+        if: contains(fromJSON('["ui","retoursn9","retoursp9","retoursz10","retoursv8"]'), matrix.suite)
+        uses: actions/cache/save@v4
+        with:
+          path: loin
+          key: "loin-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/loin.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin') }}"
+      - name: Préparer
+        run: timeout 600 /tmp/godot --headless --path jeu --import 2>&1 | tee /tmp/photos/import.txt | tail -40
+      - name: Essai
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          S=${{ matrix.suite }}; A="--photos --suite=$S"
+          if [[ $S = joueurs* ]]; then
+            for j in 0 1 2; do timeout 2700 /tmp/godot --headless --path jeu --audio-driver Dummy -- --photos --suite=joueurs --diff=${S: -1} --joueur=$j $([[ "$MSG" = *TARIFS* ]] && echo --tarifs) 2>&1 | head -c 400000 > /tmp/photos/joueur$j.txt & done; wait
+            cat /tmp/photos/joueur?.txt > /tmp/photos/$S.txt; exit 0
+          fi
+          case $S in villes?) A="--photos --villes --part=${S#villes}/3";; decor) A="--photos --villes --decor";; esac
+          case "$MSG" in *SEULV*) LIM=260
+            (sudo apt-get install -y -qq gdb >/dev/null 2>&1; for i in 1 2 3; do sleep 45; P=$(pgrep -f "tmp/godot --headless --fixed" | tail -1); top -H -b -n1 -p $P | head -16; free -m | head -2; sudo gdb -p $P -batch -ex "bt 18" 2>/dev/null | grep "^#" ; wc -c /tmp/j.txt; done > /tmp/photos/sonde.txt 2>&1) & ;; esac
+          if [ $S = retours ]; then timeout 60 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 res://recherche.tscn -- --maj-demo 2>&1 | tail -5; cp ~/.local/share/godot/app_userdata/*/maj-demo.jpg /tmp/photos/ || true; fi
+          if [ $S = memoire ]; then
+            # la memoire est controlee a chaque liberation : l'arret montre le vrai endroit, en jeu ou a la fermeture
+            sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
+            timeout 2400 gdb -batch -ex "set env LD_PRELOAD libc_malloc_debug.so.0" -ex "set env MALLOC_CHECK_ 3" -ex "handle SIGPIPE nostop noprint" -ex run -ex "bt 40" -ex "info threads" -ex "thread apply all bt 12" --args /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --suite=lignes > /tmp/j.txt 2>&1 || echo "SORTIE $?" >> /tmp/j.txt
+            grep -v "Leaked instance\|New Thread\|Thread.*exited" /tmp/j.txt | tail -c 400000 > /tmp/photos/memoire.txt; tail -120 /tmp/photos/memoire.txt; exit 0
+          fi
+          case $S in
+            fluide) timeout 1500 /tmp/godot --headless --fixed-fps 83 --path jeu -- $A > /tmp/j.txt 2>&1 || echo "SORTIE $?" >> /tmp/j.txt;;
+            robot|lignes|villes?) timeout $([ "$LIM" ] && echo $LIM || echo 1500) /tmp/godot --headless --fixed-fps 60 --path jeu -- $A > /tmp/j.txt 2>&1 || echo "SORTIE $?" >> /tmp/j.txt;;
+            *) timeout 2400 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- $A > /tmp/j.txt 2>&1 || echo "SORTIE $?" >> /tmp/j.txt;;
+          esac
+          echo "FILTRE $(grep -c "Leaked instance" /tmp/j.txt) $(wc -c < /tmp/j.txt)"; grep -v "Leaked instance\|~Dependency\|^PHOTO" /tmp/j.txt | head -c 600000 > /tmp/photos/$S.txt; grep "^PHOTO" /tmp/j.txt > /tmp/photos/$S-photos.txt || true; tail -30 /tmp/photos/$S.txt
+      - name: Renvoyer
+        if: ${{ !cancelled() }}
+        run: |
+          rm -rf /tmp/ph; cp -r /tmp/photos /tmp/ph; cd /tmp/ph; git init -q -b x; git config user.name ci; git config user.email ci@users.noreply.github.com
+          echo "${{ github.run_number }} ${{ github.sha }}" > numero.txt; git add -A; git commit -qm "essai ${{ github.run_number }}"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} x:godot-ph-${{ matrix.suite }}
+      - name: Aucun essai coupe en route
+        if: ${{ !startsWith(matrix.suite, 'joueurs') }}
+        run: |
+          f=/tmp/photos/${{ matrix.suite }}.txt
+          if grep -E "^SORTIE (124|137)" $f; then echo "Essai coupe avant la fin"; exit 1; fi
+          if grep -E "^SORTIE" $f; then echo "::warning::arret anormal a la fermeture"; fi
+          case ${{ matrix.suite }} in retours*|fantomes|fluide) grep -q "FIN DES ESSAIS" $f || exit 1;; esac
+          if grep -A3 "SCRIPT ERROR" $f; then exit 1; fi
+          if grep "^ECHEC" $f; then exit 1; fi

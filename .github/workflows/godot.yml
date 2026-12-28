@@ -1,0 +1,203 @@
+name: Essai Godot
+on:
+  push:
+    branches: [godot]
+permissions:
+  contents: write
+env:
+  GV: 4.5.1
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '17'}
+      - name: Godot
+        uses: actions/cache@v4
+        id: cg
+        with: {path: ~/gd, key: "godot-4.5.1"}
+      - name: Télécharger Godot
+        if: steps.cg.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/gd && cd ~/gd
+          U=https://github.com/godotengine/godot/releases/download/$GV-stable
+          curl -sfLO $U/Godot_v$GV-stable_linux.x86_64.zip && unzip -q Godot*.zip && rm Godot*.zip
+          curl -sfLO $U/Godot_v$GV-stable_export_templates.tpz && unzip -q -j *.tpz 'templates/android_*' 'templates/version.txt' -d tpl && rm *.tpz
+      - name: Outils
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers >/dev/null
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot /tmp/photos
+          ln -s ~/gd/tpl ~/.local/share/godot/export_templates/$GV.stable
+          ln -s ~/gd/Godot_v$GV-stable_linux.x86_64 /tmp/godot
+          cat > ~/.config/godot/editor_settings-4.5.tres <<F
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$HOME/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          F
+          keytool -genkeypair -keystore ~/debug.keystore -alias androiddebugkey -storepass android -keypass android -dname CN=essai -keyalg RSA -validity 9999 2>/dev/null
+      - name: Vérifier les scripts
+        run: |
+          mkdir -p jeu/donnees; E=0
+          for s in $(cd jeu; ls *.gd | sed "s,.gd$,,"); do timeout 60 /tmp/godot --headless --path jeu --check-only --script res://$s.gd >> /tmp/photos/scripts.txt 2>&1 || E=1; done
+          cat /tmp/photos/scripts.txt; if grep -q "SCRIPT ERROR" /tmp/photos/scripts.txt; then E=1; fi; exit $E
+      - name: France deja fabriquee ?
+        uses: actions/cache/restore@v4
+        id: cf
+        with:
+          path: france
+          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+      - name: Villes deja fabriquees ?
+        uses: actions/cache/restore@v4
+        with:
+          path: villes
+          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+      - name: Nice deja fabriquee ?
+        uses: actions/cache/restore@v4
+        with:
+          path: nice
+          key: "nice-${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
+      - name: Fabriquer la France
+        run: |
+          set -o pipefail
+          mkdir -p src france jeu/donnees && tar xJf donnees/source.tar.xz -C src
+          # les villes refaites : plan, immeubles, lieux, puis tout ce qui depend de leurs rues
+          pip install -q numpy scipy opencv-python-headless pillow
+          if [ ! -f nice/immeubles.mp4 ]; then bash atelier/bat/nice.sh src donnees/tout nice 2>&1 | tee /tmp/photos/nice-atelier.txt; fi
+          cp nice/src/{arbres,maisons,points,relief,routes,peint,parcs,urbain,solt,indu}.bin src/
+          if [ ! -f france/france.mp4 ]; then
+            cp nice/{couleur.bin,pres.bin,monuments.bin} france/
+            gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm
+            /tmp/cuire src france 36676 28396 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
+          fi
+          cp france/* jeu/donnees/; rm jeu/donnees/couleur.bin
+          gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/loin atelier/loin.c -lz -lm
+          mkdir -p loin; cp nice/{couleur.bin,pres.bin,monuments.bin} loin/; /tmp/loin src loin 36676 28396 2300 3 5 2>&1 | tee -a /tmp/photos/atelier.txt
+          cp loin/loin.mp4 loin/loin.bin jeu/donnees/
+          # toutes les villes : sol detaille, immeubles et monuments
+          if [ ! -f villes/villes.mp4 ]; then
+            mkdir -p villes; cp nice/{couleur.bin,pres.bin,monuments.bin} villes/
+            gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/villes atelier/villes.c -lz -lm
+            /tmp/villes src villes 24576 20480 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
+          fi
+          pip install -q numpy; python3 atelier/couper.py villes jeu/donnees
+          # decor des villes et des villages : fabrique avec les immeubles (atelier/bat/decor_rues.py)
+          cp nice/{deco-0.mp4,deco.idx,formes.mp4,formes.json,formes_noms.json} jeu/donnees/; : > jeu/donnees/figes.bin; : > jeu/donnees/autos_objets.bin; ls -la jeu/donnees/deco*
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp nice/{pres.idx,modeles.json,sim.json,batiments.bin,reseau.bin,terrain.bin,cout.bin,eau.bin,immeubles.mp4} donnees/cab/cabines.* donnees/gares/gares.* jeu/donnees/; cp -l nice/maisons-*.mp4 jeu/donnees/; df -h . | tail -1
+          # le glissement des lieux de la grande carte, et le trace des autoroutes quand il est range
+          cp nice/champ.bin jeu/donnees/; if [ -f donnees/autoroutes.json ]; then cp donnees/autoroutes.json jeu/donnees/; fi
+          python3 atelier/peindre.py src loin jeu/donnees/peinture.jpg && mv jeu/donnees/peinture.jpg jeu/donnees/peinture.jpg.bin
+          python3 atelier/vignettes.py donnees/vig jeu/donnees
+          # les autos redessinees s ajoutent aux vehicules
+          python3 atelier/rames_neuves.py jeu/donnees | tee -a /tmp/photos/atelier.txt
+          python3 atelier/autos_neuves.py jeu/donnees | tee -a /tmp/photos/atelier.txt
+          python3 atelier/bateaux_neufs.py jeu/donnees | tee -a /tmp/photos/atelier.txt
+          # circulation et carrefours calcules sur les memes rues
+          gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -DPAS_=5.0f -o /tmp/autos atelier/autos.c -lz -lm; /tmp/autos src jeu/donnees/trafic.bin 2>&1 | tee -a /tmp/photos/atelier.txt; python3 atelier/croix.py jeu/donnees/trafic.bin jeu/donnees/croix.bin | tee -a /tmp/photos/atelier.txt
+          echo ${{ github.run_number }} > jeu/numero.txt
+          python3 atelier/retouches.py jeu/donnees ${{ github.repository }} | tee -a /tmp/photos/atelier.txt
+          (cd jeu/donnees; python3 -c "
+          import hashlib,json
+          print(json.dumps({n:hashlib.sha256(open(n,'rb').read()).hexdigest() for n in sorted(__import__('glob').glob('*.mp4'))}))" > /tmp/e.json; cat /tmp/e.json; mv /tmp/e.json empreintes.json)
+          ls -la jeu/donnees | tee -a /tmp/photos/atelier.txt
+      - name: Garder france
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: france
+          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+      - name: Garder villes
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: villes
+          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+      - name: Garder nice
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: nice
+          key: "nice-${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
+      - name: Préparer
+        run: timeout 600 /tmp/godot --headless --path jeu --import 2>&1 | tee /tmp/photos/import.txt | tail -40
+      - name: Photos et contrôles
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          timeout 1100 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos --suite=vues 2>&1 | head -c 3000000 | tee /tmp/photos/journal.txt | tail -80
+      - name: Robot et hitbox
+        continue-on-error: true
+        run: timeout 1100 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --suite=robot > /tmp/r.txt 2>&1 || echo "SORTIE ANORMALE" >> /tmp/r.txt; grep -v "Leaked instance\|~Dependency" /tmp/r.txt | head -c 300000 > /tmp/photos/robot.txt; tail -30 /tmp/photos/robot.txt
+      - name: Premieres photos
+        if: always()
+        run: |
+          bash atelier/renvoi.sh "$GITHUB_REF_NAME" ${{ github.run_number }} ${{ github.sha }} ${{ github.token }} ${{ github.repository }}
+      - name: Toutes les villes, photos et robot
+        # deja passe sur la branche d'essai avant toute mise en ligne
+        if: github.ref != 'refs/heads/godot' && contains(github.event.head_commit.message, 'villes')
+        continue-on-error: true
+        run: |
+          for k in 0 1 2; do (timeout 1300 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --villes --part=$k/3 > /tmp/v$k.txt 2>&1 || true) & done
+          timeout 1200 xvfb-run -a -s "-screen 0 2576x1158x24" /tmp/godot --path jeu --audio-driver Dummy --resolution 1200x540 -- --photos --villes --decor 2>&1 | head -c 1000000 > /tmp/photos/portraits.txt || true
+          wait; cat /tmp/v?.txt | grep -v "Leaked instance\|~Dependency" | head -c 300000 > /tmp/photos/villes.txt; tail -5 /tmp/photos/villes.txt; tail -40 /tmp/photos/portraits.txt
+      - name: Renvoyer photos et journaux
+        if: always()
+        run: |
+          bash atelier/renvoi.sh "$GITHUB_REF_NAME" ${{ github.run_number }} ${{ github.sha }} ${{ github.token }} ${{ github.repository }}
+      - name: Rien en ligne sans photos ni robot
+        run: |
+          ls /tmp/photos/08-auto.jpg && grep 'TAILLE 0' /tmp/photos/journal.txt && grep -qE 'TAILLE 0 .*volant 1[678]' /tmp/photos/journal.txt && grep -q 'tonneaux 0' /tmp/photos/robot.txt && grep -q "route 3" /tmp/photos/robot.txt && ! grep -q "SCRIPT ERROR" /tmp/photos/journal.txt /tmp/photos/robot.txt
+      - name: Fabriquer l'appli
+        if: github.ref == 'refs/heads/godot'
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/ligne-horizon.jks
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: jeu
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: lignehorizon
+        run: |
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/;s/^version\/name=.*/version\/name=\"essai ${{ github.run_number }}\"/" jeu/export_presets.cfg
+          # les maisons voyagent a part : une appli ne peut pas depasser 2 Go
+          sed -i 's|^exclude_filter=.*|exclude_filter="donnees/maisons-*.mp4"|' jeu/export_presets.cfg
+          timeout 900 /tmp/godot --headless --path jeu --export-release Android /tmp/GrandDepart-Essai.apk 2>&1 | tee /tmp/photos/export.txt | tail -40
+          ls -la /tmp/GrandDepart-Essai.apk | tee -a /tmp/photos/export.txt
+      - name: Contrôler le fichier d'installation
+        if: github.ref == 'refs/heads/godot'
+        run: |
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $B/apksigner verify --verbose --print-certs /tmp/GrandDepart-Essai.apk
+          $B/zipalign -c -P 16 4 /tmp/GrandDepart-Essai.apk && echo "alignement bon"
+          $B/aapt2 dump badging /tmp/GrandDepart-Essai.apk | head -20
+      - name: Paquet de mise à jour, et contrôle qu'il se charge
+        if: github.ref == 'refs/heads/godot'
+        run: |
+          python3 - <<'F'
+          import zipfile,hashlib,json,shutil,os
+          n=${{ github.run_number }};z=zipfile.ZipFile('/tmp/GrandDepart-Essai.apk');o='/tmp/maj-code-%d.zip'%n
+          with zipfile.ZipFile(o,'w',zipfile.ZIP_DEFLATED) as Z:
+              for i in z.namelist():
+                  if i.startswith('assets/') and not i.endswith(('.mp4','sparsepck','_cl_','project.binary')): Z.writestr(i[7:],z.read(i))
+          h=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest()
+          e=json.load(open('jeu/donnees/empreintes.json'));g={}
+          for k,v in e.items():
+              u=k.split('.')[0]+'-'+v[:10]+'.bin';g[k]={'sha':v,'url':u,'o':os.path.getsize('jeu/donnees/'+k)};shutil.copy('jeu/donnees/'+k,'/tmp/gros-'+u);os.rename('/tmp/gros-'+u,'/tmp/'+u)
+          json.dump({'n':n,'apk':int(open('APK_MINI').read()),'code':{'url':os.path.basename(o),'sha':h(o),'o':os.path.getsize(o)},'gros':g},open('/tmp/version.json','w'))
+          print(open('/tmp/version.json').read(),os.path.getsize(o))
+          F
+          U=$(echo ~/.local/share/godot/app_userdata/*); mkdir -p "$U/maj"; cp /tmp/maj-code-*.zip "$U/maj/code.zip"; cp /tmp/version.json "$U/maj/etat.json"
+          echo 1 > jeu/numero.txt
+          timeout 600 /tmp/godot --headless --fixed-fps 60 --path jeu -- --photos --suite=robot > /tmp/maj.txt 2>&1 || true
+          grep -E "MAJ|ROBOT|SCRIPT ERROR|FIN" /tmp/maj.txt | head; grep -q "MAJ chargee" /tmp/maj.txt && grep -q "FIN DES CONTROLES" /tmp/maj.txt && ! grep -q "SCRIPT ERROR" /tmp/maj.txt
+      - name: Nommer
+        if: github.ref == 'refs/heads/godot'
+        run: mv /tmp/GrandDepart-Essai.apk /tmp/GrandDepart-Essai-${{ github.run_number }}.apk
+      - name: Mettre l'appli à disposition
+        if: github.ref == 'refs/heads/godot'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p /tmp/envoi; mv /tmp/GrandDepart-Essai-${{ github.run_number }}.apk /tmp/maj-code-${{ github.run_number }}.zip /tmp/version.json /tmp/envoi/
+          for u in $(python3 -c "import json;print(' '.join(q['url'] for q in json.load(open('/tmp/envoi/version.json'))['gros'].values()))"); do mv /tmp/$u /tmp/envoi/; done
+          python3 atelier/en_ligne.py /tmp/envoi

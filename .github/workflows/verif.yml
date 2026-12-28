@@ -1,0 +1,21 @@
+name: Verification
+on:
+  push:
+    branches: [godot-verif]
+permissions:
+  contents: write
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with: {path: ~/gd, key: "godot-4.5.1"}
+      - run: |
+          if [ ! -f ~/gd/Godot_v4.5.1-stable_linux.x86_64 ]; then mkdir -p ~/gd; cd ~/gd; curl -sfLO https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip; unzip -q Godot*.zip; cd -; fi
+          ln -s ~/gd/Godot_v4.5.1-stable_linux.x86_64 /tmp/godot; mkdir -p jeu/donnees
+          for s in jeu/*.gd; do s=$(basename $s); echo "== $s" >> /tmp/v.txt; timeout 60 /tmp/godot --headless --path jeu --check-only --script res://$s >> /tmp/v.txt 2>&1 || true; done
+          grep -v "^Godot\|^$" /tmp/v.txt > /tmp/verif.txt
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git checkout -q --orphan v; git rm -rqf --cached . ; cp /tmp/verif.txt verif.txt; git add -f verif.txt; git commit -qm "verif ${{ github.sha }}"; git push -qf origin HEAD:godot-verif-r

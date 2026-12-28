@@ -5,3 +5,7 @@ android/local.properties
 *.iml
 .idea/
 __pycache__/
+source/
+src/
+jeu/donnees/
+.godot/
