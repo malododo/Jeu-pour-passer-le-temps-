@@ -1,0 +1,48 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+  LENT image 741 ms, memoire 771 Mo, carte 272
+HITBOX maisons solides 1287, traversables 0 ; coins controles 5148, coins qui flottent 0 ; { "maisons": 1287, "arbres": 937, "monuments": 8, &"autos": 131, &"objets": 136 }
+  route 0 : 346 m au total ; fin (37260.0, 3.0, 28432.0) repere 75/185 ; par image 1.5 ms en tout, carte 0.03, details 0.10, circulation 0.54
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1683)
+       [1] collisions (res://monde.gd:1613)
+       [2] conduire (res://principal.gd:723)
+  route 1 : 679 m au total ; fin (37633.0, 6.0, 28736.0) repere 73/129 ; par image 1.5 ms en tout, carte 0.03, details 0.09, circulation 0.55
+  route 2 : 954 m au total ; fin (37610.0, 34.0, 28143.0) repere 60/330 ; par image 1.5 ms en tout, carte 0.03, details 0.09, circulation 0.55
+  route 3 : 1290 m au total ; fin (36874.0, 1.0, 27133.0) repere 73/196 ; par image 1.6 ms en tout, carte 0.03, details 0.09, circulation 0.56
+  route 4 : 1607 m au total ; fin (36604.0, 1.0, 27145.0) repere 68/185 ; par image 1.4 ms en tout, carte 0.03, details 0.07, circulation 0.54
+  route 5 : 1947 m au total ; fin (36817.0, 1.0, 27308.0) repere 74/124 ; par image 1.6 ms en tout, carte 0.03, details 0.08, circulation 0.55
+  route 6 : 2274 m au total ; fin (36710.0, 1.0, 27165.0) repere 73/77 ; par image 1.5 ms en tout, carte 0.03, details 0.07, circulation 0.54
+PAUSES pour laisser charger le sol : 0
+ROBOT  7 routes, 2274 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 3.3 m/s
+VIRAGES VIOLENTS 4 fois 25 s, vitesse max 114 km/h, tonneaux 0, redressee seule 0, inclinaison max 12 degres
+  saut de 30.8 m : (36581.0, 4.0, 28641.0) -> (36585.0, 4.0, 28671.0), rue 7203 repere 6.0/32 sens 1, virage false, avant [7173, 80.6, -1, false, [7203, 4, 1, 1.0]]
+  saut de 22.9 m : (36585.0, 4.0, 28671.0) -> (36580.0, 4.0, 28649.0), rue 7173 repere 79.0/208 sens 1, virage false, avant [7203, 6.0, 1, false, []]
+  saut de 10.1 m : (36580.0, 4.0, 28649.0) -> (36586.0, 4.0, 28641.0), rue 7173 repere 81.0/208 sens 1, virage false, avant [7173, 79.0, 1, false, []]
+  saut de 14.9 m : (36595.0, 4.0, 28668.0) -> (36580.0, 4.0, 28668.0), rue 7203 repere 5.0/32 sens -1, virage false, avant [7203, 8.0, -1, false, []]
+  saut de 39.7 m : (36580.0, 4.0, 28668.0) -> (36619.0, 4.0, 28670.0), rue 7203 repere 13.0/32 sens -1, virage false, avant [7203, 5.0, -1, false, [7173, 70, -1, 1.0]]
+CIRCULATION Nice : 19 autos en moyenne, 8.2 m/s, a l'arret 2 %, qui tournent 22 %, traversees 0, sauts 7, bloquees 0 ; []
+  saut de 50.2 m : (21081.0, 4.0, 7797.0) -> (21122.0, 2.0, 7769.0), rue 3 repere 248.0/615 sens 1, virage false, avant [11, 222.0, -1, false, []]
+  saut de 20.0 m : (36596.0, 3.0, 28771.0) -> (36616.0, 3.0, 28766.0), rue 6482 repere 931.0/1097 sens -1, virage false, avant [6482, 927.0, 1, false, []]
+  saut de 30.0 m : (36606.0, 4.0, 28770.0) -> (36577.0, 3.0, 28772.0), rue 6482 repere 923.0/1097 sens 1, virage false, avant [6482, 929.0, 1, false, []]
+  saut de 10.4 m : (36591.0, 3.0, 28771.0) -> (36601.0, 4.0, 28767.0), rue 6482 repere 928.0/1097 sens -1, virage false, avant [6482, 926.0, 1, false, []]
+  saut de 5.9 m : (36605.0, 4.0, 28669.0) -> (36600.0, 4.0, 28672.0), rue 7203 repere 9.0/32 sens 1, virage false, avant [7203, 10.0, -1, false, []]
+CIRCULATION Paris : 19 autos en moyenne, 8.9 m/s, a l'arret 1 %, qui tournent 10 %, traversees 0, sauts 25, bloquees 0 ; []
+  saut de 40.4 m : (36626.0, 3.0, 28769.0) -> (36586.0, 3.0, 28768.0), rue 6482 repere 925.0/1097 sens -1, virage false, avant [6482, 933.0, 1, false, []]
+  saut de 10.0 m : (36586.0, 3.0, 28768.0) -> (36596.0, 3.0, 28767.0), rue 6482 repere 927.0/1097 sens -1, virage false, avant [6482, 925.0, -1, false, []]
+  saut de 34.9 m : (36596.0, 3.0, 28767.0) -> (36562.0, 3.0, 28774.0), rue 6482 repere 920.0/1097 sens 1, virage false, avant [6482, 927.0, -1, false, []]
+  saut de 44.9 m : (36596.0, 3.0, 28771.0) -> (36552.0, 3.0, 28775.0), rue 6482 repere 918.0/1097 sens 1, virage false, avant [6482, 927.0, 1, false, []]
+  saut de 10.1 m : (36631.0, 3.0, 28765.0) -> (36621.0, 3.0, 28765.0), rue 6482 repere 932.0/1097 sens -1, virage false, avant [6482, 934.0, -1, false, []]
+CIRCULATION Lyon : 19 autos en moyenne, 8.8 m/s, a l'arret 1 %, qui tournent 13 %, traversees 0, sauts 75, bloquees 0 ; []
+VITESSES ecart le plus grand 1.5 % ; ["vis 35 sur 35, 0 a 50 en 0.0 s, 0 a 100 en 0.0 s, droit 1.00", "limou 81 sur 80, 0 a 50 en 7.8 s, 0 a 100 en 0.0 s, droit 1.00", "p201 81 sur 80, 0 a 50 en 6.6 s, 0 a 100 en 0.0 s, droit 1.00", "p402 121 sur 120, 0 a 50 en 5.2 s, 0 a 100 en 19.3 s, droit 1.00", "cv2 76 sur 75, 0 a 50 en 6.6 s, 0 a 100 en 0.0 s, droit 1.00", "fregate 131 sur 130, 0 a 50 en 4.5 s, 0 a 100 en 16.1 s, droit 1.00", "dsbreak 141 sur 140, 0 a 50 en 4.0 s, 0 a 100 en 12.9 s, droit 1.00", "simca1000 121 sur 120, 0 a 50 en 4.1 s, 0 a 100 en 16.2 s, droit 1.00", "p504 156 sur 155, 0 a 50 en 3.3 s, 0 a 100 en 10.0 s, droit 1.00", "sm 220 sur 220, 0 a 50 en 2.5 s, 0 a 100 en 6.9 s, droit 1.00", "p104 136 sur 135, 0 a 50 en 3.4 s, 0 a 100 en 11.6 s, droit 1.00", "twingo 152 sur 150, 0 a 50 en 2.5 s, 0 a 100 en 8.1 s, droit 1.00", "scenic 172 sur 170, 0 a 50 en 2.5 s, 0 a 100 en 7.2 s, droit 1.00", "suv 182 sur 180, 0 a 50 en 2.5 s, 0 a 100 en 7.0 s, droit 1.00", "latil 54 sur 54, 0 a 50 en 16.1 s, 0 a 100 en 0.0 s, droit 1.00", "estafette 127 sur 126, 0 a 50 en 4.1 s, 0 a 100 en 15.0 s, droit 1.00", "police 122 sur 121, 0 a 50 en 3.5 s, 0 a 100 en 13.5 s, droit 1.00", "benne 79 sur 78, 0 a 50 en 8.2 s, 0 a 100 en 0.0 s, droit 1.00", "depan 54 sur 54, 0 a 50 en 16.1 s, 0 a 100 en 0.0 s, droit 1.00", "grumier 70 sur 69, 0 a 50 en 9.9 s, 0 a 100 en 0.0 s, droit 1.00", "expo 127 sur 126, 0 a 50 en 4.6 s, 0 a 100 en 16.9 s, droit 1.00"]
+FIN DES CONTROLES
+ERROR: 3276 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 62 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 527 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 1177 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 1008 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
