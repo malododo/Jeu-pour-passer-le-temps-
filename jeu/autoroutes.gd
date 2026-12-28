@@ -179,7 +179,26 @@ func _dessiner(q: Dictionary) -> void:
 	q.vu = true
 	var p: PackedVector3Array = q.p
 	var H := PackedFloat32Array()
-	for x in p: H.append(x.y - li.rail.haut(x.x, x.z))
+	# la hauteur au-dessus du sol, au milieu ; et la ou le terrain est le plus haut sur toute la largeur
+	var Hb := PackedFloat32Array()
+	for i in p.size():
+		var x := p[i]; var t := _cote(p, i); var h0: float = x.y - li.rail.haut(x.x, x.z); H.append(h0)
+		for u: float in [-DEMI, -DEMI * 0.5, DEMI * 0.5, DEMI]: h0 = minf(h0, x.y - li.rail.haut(x.x + t.x * u, x.z + t.z * u))
+		Hb.append(h0)
+	# un tunnel est d'un seul tenant : pas de petite fenetre a ciel ouvert au milieu, pas de tunnel de trente metres
+	var U := PackedByteArray(); U.resize(p.size())
+	for i in p.size(): U[i] = 1 if H[i] < -7.5 else 0
+	for passe in [[0, 14], [1, 4]]:
+		var i := 0
+		while i < p.size():
+			var j := i
+			while j < p.size() and U[j] == U[i]: j += 1
+			if U[i] == passe[0] and i > 0 and j < p.size() and j - i <= passe[1]:
+				var ok := true
+				if passe[0] == 0: for k in range(i, j): if H[k] > -3.0: ok = false
+				if ok: for k in range(i, j): U[k] = 1 - passe[0]
+			i = j
+	q.U = U
 	# les maisons du couloir, puis la terre et les arbres
 	var M := {}; var C := []
 	for i in p.size():
@@ -188,7 +207,7 @@ func _dessiner(q: Dictionary) -> void:
 			for u: float in [-DEMI, 0.0, DEMI]:
 				var m: Dictionary = jeu.monde.maison_en(p[i].x + c.x * u, p[i].z + c.z * u, 4.0)
 				if m.size(): M[m.id] = m
-		if i and H[i] < 0.6 and H[i - 1] < 0.6 and maxf(H[i], H[i - 1]) > -7.5:
+		if i and minf(Hb[i], Hb[i - 1]) < 0.6 and not (U[i] and U[i - 1]):
 			C.append(Vector4(p[i - 1].x, p[i - 1].z, p[i].x, p[i].z))
 	var cle: String = "a" + q.de + q.a
 	jeu.monde.couper(cle, C, DEMI + 0.55)
@@ -220,7 +239,7 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 		for u: float in [-8.4, -1.15, 1.02, 8.27]: f.bande(a, b, ta, tb, [[u, 0.12], [u + 0.13, 0.12]], blanc)
 		if i % 2 == 0:
 			for u: float in [-4.77, 4.64]: f.bande(a, a.lerp(b, 0.42), ta, ta.lerp(tb, 0.42), [[u, 0.13], [u + 0.13, 0.13]], blanc)
-		if e < -7.5: _tunnel(m, a, b, ta, tb, i, p); continue
+		if q.U[i] and q.U[i + 1]: _tunnel(m, a, b, ta, tb, i, p, q.U); continue
 		if e > 5.0 or li.rail.haut(a.x, a.z) < 0.8:
 			# un viaduc : caisson aux bords ronds, parapet, piles rondes
 			m.bande(a, b, ta, tb, [[-DEMI, 0.0], [-DEMI - 0.15, 0.85], [-DEMI - 0.45, 0.85], [-DEMI - 0.60, 0.0], [-DEMI - 0.45, -0.75], [-DEMI + 1.6, -1.05]], beton)
@@ -231,6 +250,20 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 					var c := a + ta * u; var s: float = maxf(li.rail.haut(c.x, c.z), -3.0) - 1.0
 					if c.y - 2.2 - s > 1.0 and not _sur_route(c): _pile(m, Vector3(c.x, s, c.z), c.y - 2.0, 1.15, beton)
 			continue
+		# la culee : la ou le viaduc rejoint le talus, un mur de pierre ferme le remblai
+		for z in [[i - 1, a, ta], [i + 1, b, tb]]:
+			var k0: int = z[0]
+			if k0 < 0 or k0 >= p.size() - 1 or q.U[k0] and q.U[k0 + 1]: continue
+			if maxf(H[k0], H[k0 + 1]) <= 5.0 and li.rail.haut(p[k0].x, p[k0].z) >= 0.8: continue
+			var o: Vector3 = z[1]; var t: Vector3 = z[2]; var L_ := []
+			for s: float in [-1.0, 1.0]:
+				var g: float = li.rail.haut(o.x + t.x * s * 14.5, o.z + t.z * s * 14.5)
+				var f0: Vector3 = o + t * s * (DEMI + 1.4 * maxf(0.0, o.y - g) + 2.0); f0.y = minf(g, o.y) - 1.0
+				L_.append([o + t * s * DEMI, f0])
+			var bl: Vector3 = o - t * DEMI; var br: Vector3 = o + t * DEMI
+			bl.y = L_[0][1].y; br.y = L_[1][1].y
+			for T_ in [[L_[0][0], L_[1][0], br, bl], [L_[0][0], bl, L_[0][1], L_[0][0]], [L_[1][0], L_[1][1], br, L_[1][0]]]:
+				m.quad(T_[0], T_[1], T_[2], T_[3], mur); m.quad(T_[3], T_[2], T_[1], T_[0], mur)
 		# au sol : talus ou tranchee, et glissieres
 		for s: float in [-1.0, 1.0]:
 			f.bande(a, b, ta, tb, [[s * (DEMI - 0.35), 0.55], [s * (DEMI - 0.27), 0.70], [s * (DEMI - 0.35), 0.85]] if s > 0 else [[s * (DEMI - 0.35), 0.85], [s * (DEMI - 0.27), 0.70], [s * (DEMI - 0.35), 0.55]], fer)
@@ -275,7 +308,7 @@ static func _pile(m, bas: Vector3, y1: float, r: float, k: Color) -> void:
 		var a := i * TAU / n; var b := (i + 1) * TAU / n
 		var u := Vector3(cos(a), 0, sin(a)); var w := Vector3(cos(b), 0, sin(b))
 		m.quad(bas + w * r * 1.12, bas + u * r * 1.12, Vector3(bas.x, y1, bas.z) + u * r, Vector3(bas.x, y1, bas.z) + w * r, k)
-func _tunnel(m, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, i: int, p: PackedVector3Array) -> void:
+func _tunnel(m, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, i: int, p: PackedVector3Array, U: PackedByteArray) -> void:
 	var k := _c("8f897c"); var P := []
 	for j in 13:
 		var t := PI * j / 12.0
@@ -284,7 +317,7 @@ func _tunnel(m, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, i: int, p: Pac
 	m.bande(a, b, ta, tb, [[-6.0, 5.55], [-5.4, 5.6]], _c("ffe9b0")); m.bande(a, b, ta, tb, [[5.4, 5.6], [6.0, 5.55]], _c("ffe9b0"))
 	# les entrees : un front de beton en arc
 	for z in [[i - 1, a, ta, -1.0], [i + 2, b, tb, 1.0]]:
-		if z[0] < 0 or z[0] >= p.size() or p[z[0]].y - li.rail.haut(p[z[0]].x, p[z[0]].z) < -7.5: continue
+		if z[0] < 0 or z[0] >= p.size() or U[z[0]]: continue
 		var c: Vector3 = z[1]; var t: Vector3 = z[2]; var av: Vector3 = Vector3(t.z, 0, -t.x) * z[3]
 		# le mur du fond monte jusqu'a l'herbe, coins arrondis ; l'arc de l'entree est souligne d'une couronne
 		var ht: float = maxf(9.0, maxf(li.rail.haut(c.x, c.z), maxf(li.rail.haut(c.x + t.x * 10.0, c.z + t.z * 10.0), li.rail.haut(c.x - t.x * 10.0, c.z - t.z * 10.0))) - c.y + 1.0)
