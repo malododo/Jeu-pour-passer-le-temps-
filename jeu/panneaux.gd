@@ -554,7 +554,7 @@ func deplacements() -> void:
 		L.append(P.ligne())
 	L.append(P.titre("Lignes à ouvrir" if D.F.size() else "Les habitants répondent…"))
 	for f in D.sans().slice(0, 7):
-		L.append(P.rangee([P.large(P.colonne([P.texte(no.call(f), 13, 1, P.T, true), P.texte(P.nb(f.tot) + " par jour" + (", vacanciers" if f.tou > f.q * 0.5 else ""), 12, 0, P.S)], 1)), P.bouton("Relier", func(): D.relier(f.a, f.b), 2)], 8))
+		L.append(P.rangee([P.large(P.colonne([P.texte(no.call(f), 13, 1, P.T, true), P.texte(P.nb(f.tot) + " par jour" + (", vacanciers" if f.tou > f.q * 0.5 else ""), 12, 0, P.S)], 1)), _a_droite(P.bouton("Relier", func(): D.relier(f.a, f.b), 2))], 8))
 	L.append(P.note("Trait plein vert : tu les transportes. Pointillés : personne ne les emmène encore. En bleu : les vacanciers."))
 	if D.voiture() > 0.0: L.append(P.note("%d %% des habitants ont une voiture." % roundi(D.voiture() * 100.0)))
 	cadre.montrer("deplacements", "Déplacements", "Qui veut aller où ?", L)
@@ -738,7 +738,7 @@ func boutique_train() -> void:
 		if not jeu.partie.a(nt): b = P.bouton("Niveau %d" % nt, Callable(), 2, true, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte(("%d places" % int(f.cap) if wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, depuis %d" % [int(f.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)] + (_rembourse(boutique_l, float(f.prix), float(f.cap), float(f.run)) if wag_c == "pax" else []), 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
+		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte(("%d places" % int(f.cap) if wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, depuis %d" % [int(f.vmax), int(v.y)], 12, 0, P.S, true), P.texte(_dire(v), 12, 0, P.S, true) if _dire(v) else null] + (_rembourse(boutique_l, float(f.prix), float(f.cap), float(f.run)) if wag_c == "pax" else []), 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
 		L.append(P.ligne())
 	if T.is_empty(): L.append(P.note("Aucun modèle de cette famille en %d. Ils arriveront avec les années." % an))
 	cadre.montrer("boutique_t" + fam_t, "Acheter un train", "pour " + boutique_l.nom, L, {"grand": [620.0, 342.0], "onglets": FAM_T, "onglet": fam_t, "choisir": func(k): fam_t = k; boutique_train()})
@@ -776,7 +776,7 @@ func boutique() -> void:
 		if not jeu.partie.a(nv): b = P.bouton("Niveau %d" % nv, Callable(), 2, true, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		L.append(P.rangee([P.photo(P.vignette("x_b_" + v.id if P.a_vignette("x_b_" + v.id) else "b_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte("%d places, %d km/h, depuis %d" % [int(v.cap), int(v.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)] + _rembourse(boutique_l, float(v.p), float(v.cap), float(v.run)), 1)), P.colonne([P.texte(P.eur(v.p), 13, 2, P.R if cher else P.T), b], 3)], 12))
+		L.append(P.rangee([P.photo(P.vignette("x_b_" + v.id if P.a_vignette("x_b_" + v.id) else "b_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte("%d places, %d km/h, depuis %d" % [int(v.cap), int(v.vmax), int(v.y)], 12, 0, P.S, true), P.texte(_dire(v), 12, 0, P.S, true) if _dire(v) else null] + _rembourse(boutique_l, float(v.p), float(v.cap), float(v.run)), 1)), P.colonne([P.texte(P.eur(v.p), 13, 2, P.R if cher else P.T), b], 3)], 12))
 		L.append(P.ligne())
 	if L.is_empty(): L.append(P.note("Aucun modèle de cette famille en %d. Ils arriveront avec les années." % an))
 	if mo != "route":
@@ -960,6 +960,12 @@ func _image_chapitre(k: String) -> Texture2D:
 	return load("res://images/fond.jpg") if k == "fond" else P.vignette(k)
 
 const CARNETS := [["v_pacific", "Gazette"], ["b_omni", "Voyageurs"], ["v_crampton", "Carnet"], ["m_negresco", "Cartes"], ["t_voie", "Réseau"], ["m_tour_fer", "Film"], ["b_cam2", "Défis"], ["v_vl", "Légendes"], ["m_falaises", "Lieux"]]
+## un bouton au bout d'une rangee : sa largeur a lui, le meme bord droit pour tous
+func _a_droite(b: Button) -> Button: b.size_flags_horizontal = Control.SIZE_SHRINK_END; b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; return b
+## la phrase d'un vehicule, sauf quand elle ne fait que repeter son nom, son annee et sa vitesse
+func _dire(v: Dictionary) -> String:
+	var d: String = v.get("desc", "")
+	return "" if d.begins_with(v.n + ",") else d
 func gazette() -> void: jeu.li.car.gazette()
 func voyageurs() -> void: jeu.li.car.voyageurs()
 func carnet() -> void: jeu.li.car.carnet()
@@ -1206,7 +1212,7 @@ func compagnie() -> void:
 			var K := D.keys()
 			K.sort_custom(func(a, b): return D[a] > D[b])
 			for k in K: S.append([k, P.nb(D[k])])
-			L.append(P.rangee([P.photo(P.vignette(ns[4]), 150, 92), P.large(P.colonne([P.texte("Niveau %d" % ni, 21, 2), P.jauge("%s sur %s" % [P.nb(g.xp - niv[1]), P.nb(ns[1] - niv[1])] if ni < 20 else "Tout est débloqué", clampf((g.xp - niv[1]) / maxf(1.0, ns[1] - niv[1]), 0, 1)), P.texte("Au niveau %d : %s" % [ni + 1, String(ns[3])] if ni < 20 else "Tu as tout gagné.", 13, 1, P.T, true)], 7))], 14))
+			L.append(P.rangee([P.photo(P.vignette(ns[4]), 150, 92), P.large(P.colonne([P.texte("Niveau %d" % ni, 21, 2), P.jauge("%s sur %s" % [P.nb(g.xp - niv[1]), P.nb(ns[1] - niv[1])] if ni < 20 else "Tout est débloqué", clampf((g.xp - niv[1]) / maxf(1.0, ns[1] - niv[1]), 0, 1) if ni < 20 else 1.0), P.texte("Au niveau %d : %s" % [ni + 1, String(ns[3])] if ni < 20 else "Tu as tout gagné.", 13, 1, P.T, true)], 7))], 14))
 			L.append(P.titre("D’où vient ton expérience"))
 			L.append(P.kv(S) if S.size() else P.note("Transporte tes premiers voyageurs."))
 			L.append(P.ligne())

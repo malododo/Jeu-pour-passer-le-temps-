@@ -150,7 +150,7 @@ def rail(st):
     for s in(-1,1):f.boite((s*(W/2-.03),1.30,zf-.03),(.14,2.4,.34),.05,mu);f.boite((s*(W/2-.03),1.05,zf+.35),(.12,1.0,.7),.05,mu) if T else None
     if T:f.boite((0,2.38,.62),(W,.10,.60),.04,mu,rx(.35));f.boite((0,1.10,zf+.42),(W,.10,.55),.04,sb(pu,.8))
     # plafond bombe, plafonnier, pare-soleil
-    for i in range(7):a=(i-3)/3;f.boite((a*1.22,2.56-.16*a*a,-.25),(.41,.05,2.8),.022,sb(mu,1.05),rz(-a*.26))
+    for i in range(7):a=(i-3)/3;f.boite((a*1.22,2.56-.16*a*a,-.20),(.45,.05,2.9),.022,sb(mu,1.05),rz(-a*.26))
     f.boite((0,2.51,-.2),(.62,.05,.30),.022,H('#fff3cf'))
     for x in(-.62,.62):f.boite((x,2.33 if not T else 2.20,zf-.22 if not T else .72),(.86,.20,.03),.014,sb(so,1.1),rx(.35))
     # fond : cloison, porte et son hublot, siege
@@ -214,7 +214,7 @@ def bus(ep):
     f.boite((-W/2,1.42,1.36),(.10,1.75,.12),.045,mu);f.boite((-W/2,1.42,-.28),(.10,1.75,.10),.045,mu);f.boite((-W/2,2.20,.54),(.12,.20,1.66),.05,mu)
     f.percee((0,1.42,-7.62),ID,W,1.76,[(0,.16,1.7,.80,.22)],mu,GOM,.09);f.boite((0,.30,-7.62),(W,.66,.12),.05,mu)
     # plafond bombe, bandeaux, lumieres, barres et poignees
-    for i in range(7):a=(i-3)/3;f.boite((a*1.05,hp+.13-.15*a*a,-3.1),(.355,.05,9.2),.022,sb(mu,1.04),rz(-a*.28))
+    for i in range(7):a=(i-3)/3;f.boite((a*1.05,hp+.13-.15*a*a,-3.1),(.39,.05,9.2),.022,sb(mu,1.04),rz(-a*.28))
     for z in(-.6,-2.6,-4.6,-6.6):f.boite((0,hp+.09,z),(.34,.05,.60 if ep>1 else .24),.022,H('#fff3cf'))
     f.boite((0,2.23,zf-.10),(W-.1,.24,.16),.06,mu);f.boite((ex,2.10,zf-.24),(.90,.20,.025),.011,sb(so,1.2),rx(.35))
     for s in(-1,1):
@@ -275,7 +275,7 @@ def tram(ep):
         for z in(-1.3,-3.1,-4.9,-6.5):f.tube((s*.40,.02,z),(s*.40,2.20,z),.020,.020,me)
         for z in np.arange(-1.6,-7,-.75):f.tube((s*.46,2.08,z),(s*.46,1.92,z),.008,.008,sb(so,.8));f.anneau((s*.46,1.86,z),.055,.013,CRE,ry(np.pi/2),18,7)
     f.percee((0,1.42,-7.62),ID,W,1.76,[(0,.16,1.7,.80,.22)],mu,GOM,.09);f.boite((0,.30,-7.62),(W,.66,.12),.05,mu)
-    for i in range(7):a=(i-3)/3;f.boite((a*1.05,2.41-.15*a*a,-3.1),(.355,.05,9.2),.022,sb(mu,1.04),rz(-a*.28))
+    for i in range(7):a=(i-3)/3;f.boite((a*1.05,2.41-.15*a*a,-3.1),(.39,.05,9.2),.022,sb(mu,1.04),rz(-a*.28))
     for z in(-.6,-2.6,-4.6,-6.6):f.boite((0,2.37,z),(.34,.05,.24 if ep==0 else .6),.022,H('#fff3cf'))
     f.boite((0,2.27,zf-.08),(W-.05,.24,.16),.06,mu);pl=[]
     f.percee((0,1.62,-1.02),ID,W,1.36,[(-.80,.06,.68,.92,.13),(0,.30,.70,.40,.10),(.80,.06,.68,.92,.13)],mu,me,.06) if ep==0 else None
