@@ -25,6 +25,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	visible = false
+	clip_contents = true      # rien du paysage ne depasse de la page pendant qu'elle glisse
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.62, 1.0]); g.colors = PackedColorArray([Color("8fbcc4"), Color("f4dcb2"), Color("f0c894")])
 	ciel = GradientTexture2D.new(); ciel.gradient = g; ciel.fill_to = Vector2(0, 1); ciel.width = 4; ciel.height = 128
@@ -70,7 +71,7 @@ func sortir(monde := true) -> void:
 	anim = create_tween().set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
 	anim.tween_property(self, "k", 2.0, 0.46)
 	await anim.finished
-	actif = false; visible = false; k = 0.0
+	actif = false; visible = false; k = 0.0; position.x = 0.0
 
 func _process(dt: float) -> void:
 	if not visible: return
@@ -97,11 +98,8 @@ func _colline(y: float, h: float, pas: float, v: float, c: Color, W: float, H: f
 	draw_polyline(p.slice(1, 42), Color(ENCRE, 0.55), 1.6, true)
 func _draw() -> void:
 	var W := size.x; var H := size.y
-	# la page glisse de droite a gauche, son bord est rond
-	var x0 := (1.0 - k) * (W + 60.0)
-	draw_set_transform(Vector2(x0, 0))
-	var fo := P.boite(Color("8fbcc4"), 46, ENCRE, 3)
-	if not is_equal_approx(k, 1.0): draw_style_box(fo, Rect2(-46, -50, W + 92, H + 100))
+	# la page glisse de droite a gauche ; un trait net marque son bord
+	position.x = (1.0 - k) * (W + 8.0)
 	draw_texture_rect(ciel, Rect2(0, 0, W, H), false)
 	draw_circle(Vector2(W * 0.76, H * 0.36), 40, Color("fff3cf"), true, -1, true)
 	for i in 5:
@@ -139,7 +137,8 @@ func _draw() -> void:
 	draw_string(P.F4, r.position + Vector2(14, 43), sous, HORIZONTAL_ALIGNMENT_CENTER, w - 28.0, 12, P.S)
 	_rond(Rect2(r.position + Vector2(18, 54), Vector2(w - 36.0, 9)), Color("e6dcc4"), 5, 0, false)
 	_rond(Rect2(r.position + Vector2(18, 54), Vector2(maxf(9.0, (w - 36.0) * part), 9)), P.VE, 5, 0, false)
-	draw_set_transform(Vector2.ZERO)
+	if not is_equal_approx(k, 1.0):
+		for x in [0.0, W - 5.0]: draw_rect(Rect2(x, 0, 5, H), ENCRE)
 func _arbre(p: Vector2, r: float) -> void:
 	draw_line(p, p - Vector2(0, r), Color("6b4a30"), 3.0)
 	draw_circle(p - Vector2(0, r * 1.6), r, Color("4f7f46"), true, -1, true); draw_arc(p - Vector2(0, r * 1.6), r, 0, TAU, 24, Color(ENCRE, 0.6), 1.4, true)

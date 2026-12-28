@@ -827,6 +827,9 @@ func _im_express(p: Dictionary, mode: String) -> String:
 	if p.has("v") and P.a_vignette("b_" + p.v): return "b_" + p.v
 	var an: int = jeu.partie.an(); var b := ""; var bd := -1
 	var li: Node3D = jeu.li
+	# le meme train que celui qui sera achete
+	var c: Array = li.rail.rame_tgv() if mode == "tgv" else li.rail.meilleur_train() if mode == "rail" else []
+	if c.size() and P.a_vignette("v_" + c[0]): return "v_" + c[0]
 	for k in li.fiches:
 		var f: Dictionary = li.fiches[k]
 		var pre := "b_" if mode == "bus" else "v_"
