@@ -190,7 +190,8 @@ func montrer(id: String, titre: String, sous: String, L: Array, opt := {}) -> vo
 	if neuf: _bonjour(change, gr)
 
 ## la taille du texte choisie dans les reglages : le cadre garde sa largeur, le texte se coupe ou passe a la ligne
-var gros_texte := 1.0
+var gros_texte := 1.0:
+	set(v): gros_texte = v; P.gros = v
 func _grossir(n: Node, f: float, base: Dictionary) -> void:
 	if n is Label or n is Button:
 		if not base.has(n): base[n] = n.get_theme_font_size("font_size")
