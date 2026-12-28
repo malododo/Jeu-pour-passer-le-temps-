@@ -1423,7 +1423,7 @@ func _ready() -> void:
 			"retoursh12": await _bourgs12(); await _herbe12()
 			"retoursm12": await _trains12(); await _autos12()
 			"retoursb13": await _bilan13()
-			"retoursj14": await _bilan14()
+			"retoursj14": await _bilan14(); await _retour14()
 			"retourse13": await _express13()
 			"retoursd12": await _passages12(); await _ecrans12(); await _demolir12()
 			"retoursv8":
@@ -3431,6 +3431,20 @@ func _bilan14() -> void:
 		await _robot(Vector3(li.villes[_iv(v)].x, 0, li.villes[_iv(v)].z), 3, "%s %d %s" % [v, pa.an(), g.auto15])
 		k_ += 1
 	jeu.robot = false; jeu.carte()
+
+## le bouton retour du telephone : un pas en arriere a la fois
+func _retour14() -> void:
+	jeu.panneaux.ouvrir("lignes")
+	for i in 20: await get_tree().process_frame
+	var a: bool = jeu.cadre.visible; jeu._retour()
+	for i in 20: await get_tree().process_frame
+	print("RETOUR cadre ouvert ", a, " puis ", jeu.cadre.visible)
+	jeu.outils.prendre("stop") if jeu.outils.has_method("prendre") else jeu.outils.set("outil", "stop")
+	jeu.cadre.fermer(); jeu._retour(); print("RETOUR outil lache ", jeu.outils.outil == "")
+	jeu.cible = jeu.NICE; await jeu.conduire(); jeu._retour(); print("RETOUR au volant puis ", jeu.mode)
+	jeu._retour()
+	for i in 200: await get_tree().process_frame
+	print("RETOUR carte puis ", jeu.mode)
 
 func _ecrans12() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie
