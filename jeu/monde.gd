@@ -226,6 +226,7 @@ func _lire(k: int) -> void:
 			var n := b.decode_u32(24 + e * 4)
 			r.arbres.append(_sans_arbres(b.slice(p, p + n * 64).to_float32_array(), k) if n else PackedFloat32Array())
 			p += n * 64
+		if l <= 1: r.arl = Arbres.de_loin(r.arbres, (k % 1000) * tt)
 		r.h = b.slice(p, p + nh * 32).to_float32_array() if nh else PackedFloat32Array()
 		p += nh * 32
 		r.im = Image.create_from_data(128, 128, false, Image.FORMAT_RGB8, b.slice(p, p + 49152))
@@ -279,18 +280,21 @@ func degager(p: PackedVector3Array, r: float) -> void:
 		var i: int = (k / 1000) % 1000; var j: int = k % 1000
 		if not T.keys().any(func(t): return t.x >> l == i and t.y >> l == j): continue
 		var d: Dictionary = vis[k]
-		var n := 0
+		if l == 0 and deco.has(k): continue
+		var moins := false
 		for e in 4:
-			var av: PackedFloat32Array = d.ar[e]
-			if av.is_empty() or l == 0 and deco.has(k): continue
-			var ap := _sans_arbres(av, k)
-			if ap.size() < av.size():
-				d.ar[e] = ap
-				var mm: RID = d.mm[n]
+			var ap := _sans_arbres(d.ar[e], k)
+			if ap.size() < d.ar[e].size(): d.ar[e] = ap; moins = true
+		if not moins: continue
+		d.ne = Time.get_ticks_msec()
+		var loin_: Array = Arbres.de_loin(d.ar, j * float(256 << l))
+		for e in 4:
+			var ap: PackedFloat32Array = loin_[e]
+			if d.mma[e].is_valid():
+				var mm: RID = d.mma[e]
 				RenderingServer.multimesh_allocate_data(mm, maxi(1, ap.size() / 16), RenderingServer.MULTIMESH_TRANSFORM_3D, true)
 				if ap.is_empty(): RenderingServer.multimesh_set_visible_instances(mm, 0)
 				else: RenderingServer.multimesh_set_buffer(mm, ap)
-			n += 1
 	# le decor de ville revient sans ses arbres
 	for t in T:
 		for n in [2, 4, 5]:
@@ -499,7 +503,7 @@ func _poser(r: Dictionary) -> void:
 	var j := k % 1000
 	var tt := float(256 << l)
 	var o := Transform3D(Basis(), Vector3(i * tt, 0, j * tt))
-	var d := {"ne": Time.get_ticks_msec(), "l": l, "o": o, "inst": [], "mail": [], "grp": {}, "h": r.h, "tri": r.tri, "vu": true, "mm": [], "corps": RID(), "sol": r.sol if l <= 1 else null, "ar": r.arbres if l <= 1 else null}
+	var d := {"ne": Time.get_ticks_msec(), "l": l, "o": o, "inst": [], "mail": [], "grp": {}, "h": r.h, "tri": r.tri, "vu": true, "mm": [], "mma": [RID(), RID(), RID(), RID()], "corps": RID(), "sol": r.sol if l <= 1 else null, "ar": r.arbres if l <= 1 else null}
 	var ms: ShaderMaterial = mat_sol.duplicate()
 	ms.set_shader_parameter("couleurs", ImageTexture.create_from_image(r.im))
 	ms.set_shader_parameter("coin", Vector3(i * tt, j * tt, tt))
@@ -528,18 +532,18 @@ func _poser(r: Dictionary) -> void:
 		d.grp[s[0]] = ins
 		d.tri += s[1].index_count / 3
 	for e in 4:
-		var a: PackedFloat32Array = r.arbres[e]
+		var a: PackedFloat32Array = r.arl[e] if l <= 1 else r.arbres[e]
 		if a.is_empty() or (l == 0 and deco.has(k)): continue
 		var mm := RenderingServer.multimesh_create()
 		RenderingServer.multimesh_allocate_data(mm, a.size() / 16, RenderingServer.MULTIMESH_TRANSFORM_3D, true)
-		RenderingServer.multimesh_set_mesh(mm, (arbres_pres if l == 0 else arbres_loin)[e].get_rid())
+		RenderingServer.multimesh_set_mesh(mm, _de_loin(e))
 		RenderingServer.multimesh_set_buffer(mm, a)
 		RenderingServer.multimesh_set_custom_aabb(mm, r.sol.aabb.grow(8))
 		var ins := RenderingServer.instance_create2(mm, scen)
 		RenderingServer.instance_set_transform(ins, o)
 		if l > 0: RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		d.inst.append(ins)
-		d.mm.append(mm)
+		d.mm.append(mm); d.mma[e] = mm
 	if rases_l.size(): _rases_de(d, k)
 	vis[k] = d
 	etat[k] = 1
@@ -598,22 +602,38 @@ func soigner(L: Array) -> void:      # [x, z, force de 0 a 1]
 	else: soin_t.update(im)
 
 ## --- autour de l'oeil, partout en France, chaque arbre de campagne prend sa forme ronde ---
-const RONDS := 130.0
-var ronds := []            # [multimesh, instance] pour les quatre especes
+const RONDS := 165.0
+const Arbres := preload("res://arbres.gd")
+var loin_a := []
+## la forme de loin de chaque famille d'arbres
+func _de_loin(e: int) -> RID:
+	if loin_a.is_empty():
+		for f in 4:
+			var m: RID = _forme(_nom_f("t_loin%d" % f), 0) if _nom_f("t_loin%d" % f) >= 0 else arbres_loin[f].get_rid()
+			RenderingServer.mesh_surface_set_material(m, 0, mat_arbre_loin.get_rid())
+			loin_a.append(m)
+	return loin_a[e]
+func _nom_f(n: String) -> int:
+	if noms_f.is_empty(): noms_f = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes_noms.json")) if FileAccess.file_exists("res://donnees/formes_noms.json") else {"rien": -1}
+	return int(noms_f.get(n, -1))
+var ronds := []            # [multimesh, instance] pour chaque espece
 var ronds_c := Vector3(1e9, 0, 0)
 var ronds_t := -1
 var ronds_n := 0
 func _arbres_ronds(cam: Vector3) -> void:
 	if ronds.is_empty():
-		for e in 4:
+		for q in Arbres.E:
 			var mm := RenderingServer.multimesh_create()
-			RenderingServer.multimesh_set_mesh(mm, arbres_pres[e].get_rid())
-			ronds.append([mm, RenderingServer.instance_create2(mm, scen)])
+			var id := _nom_f(q[0])
+			RenderingServer.multimesh_set_mesh(mm, _forme(id, 0) if id >= 0 else arbres_pres[q[1]].get_rid())
+			var ins := RenderingServer.instance_create2(mm, scen)
+			RenderingServer.instance_geometry_set_material_override(ins, mat_decor.get_rid())
+			ronds.append([mm, ins])
 	if ronds_t != -1:
 		if not WorkerThreadPool.is_task_completed(ronds_t): return
 		WorkerThreadPool.wait_for_task_completion(ronds_t); ronds_t = -1
 		ronds_n = 0
-		for e in 4:
+		for e in ronds.size():
 			var a: PackedFloat32Array = ronds_b[e]; var n := a.size() / 16; ronds_n += n
 			RenderingServer.multimesh_allocate_data(ronds[e][0], maxi(1, n), RenderingServer.MULTIMESH_TRANSFORM_3D, true)
 			if n: RenderingServer.multimesh_set_buffer(ronds[e][0], a)
@@ -634,6 +654,10 @@ func _arbres_ronds(cam: Vector3) -> void:
 		for j in range(int((cam.z - RONDS) / 512.0), int((cam.z + RONDS) / 512.0) + 1):
 			var c := cle(1, i, j)
 			if vis.has(c) and vis[c].vu and vis[c].ar != null: T.append([vis[c].ar.duplicate(), i * 512.0, j * 512.0]); s = hash([s, c, vis[c].ne])
+			for u in 4:
+				# tout pres, les tuiles fines ; en ville, le decor a ses propres arbres
+				var f := cle(0, i * 2 + u % 2, j * 2 + u / 2)
+				if vis.has(f) and vis[f].vu and vis[f].ar != null and not deco.has(f): T.append([vis[f].ar.duplicate(), (i * 2 + u % 2) * 256.0, (j * 2 + u / 2) * 256.0]); s = hash([s, f, vis[f].ne])
 	if ronds_c.distance_to(Vector3(cam.x, 0, cam.z)) < 22.0 and s == ronds_s: return
 	ronds_c = Vector3(cam.x, 0, cam.z); ronds_s = s
 	ronds_t = WorkerThreadPool.add_task(_ranger_ronds.bind(T, ronds_c), false, "arbres")
@@ -641,16 +665,15 @@ var ronds_s := 0
 var ronds_b := []
 func _ranger_ronds(T: Array, c: Vector3) -> void:
 	var o := []
+	for q in Arbres.E: o.append(PackedFloat32Array())
 	for e in 4:
-		var b := PackedFloat32Array()
 		for t in T:
 			var a: PackedFloat32Array = t[0][e]
 			for i in range(0, a.size(), 16):
 				var x: float = a[i + 3] + t[1]; var z: float = a[i + 11] + t[2]
 				if (x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) >= RONDS * RONDS: continue
 				var q := a.slice(i, i + 16); q[3] = x; q[11] = z
-				b.append_array(q)
-		o.append(b)
+				o[Arbres.espece(e, a, i, z)].append_array(q)
 	ronds_b = o
 
 func suivre(cam: Vector3) -> void:

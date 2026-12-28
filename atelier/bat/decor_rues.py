@@ -136,11 +136,17 @@ def citron(m,k):
 for n,f,k,s,r in(('piscine',piscine,2,None,4.6),('lavande',lavande,1,None,1.9),('jarre',jarre,2,.35,.5),('tonnelle',tonnelle,3,None,2.1),('laurier',laurier,3,None,.9),('agave',agave,1,None,.9),('olivier',olivier,1,.25,1.0),('citron',citron,2,.2,.9)):
     F+=[(n+(str(q) if k>1 else ''),(lambda f,q:lambda m:f(m,q))(f,q),s,r) for q in range(k)]
 import campagne as cg;F+=cg.F      # les champs : le jeu les pose lui-meme (jeu/champs.gd)
+import arbres as ab;F+=ab.F      # les arbres de campagne : le jeu les pose lui-meme (jeu/arbres.gd)
+# les arbres des villes sont les memes, a la taille des rues
+AV={'rond0':('t_feu4',.82),'rond1':('t_feu1',.80),'rond2':('t_feu0',.84),'ville0':('t_feu5',.72),'ville1':('t_feu1',.70),'pin':('t_bas2',1.0),'cypres':('t_fus1',1.0),'sapin':('t_con0',.86),'peuplier':('t_fus0',.95)};AF={q[0]:q[1] for q in ab.F}
+F=[(n,(lambda t,e,v:lambda m:ab.pose(AF[t],e,m,(lambda b:mo.fosse(b,0,0,0,.75)) if v else None))(*AV[n],n[:5]=='ville'),*q) if n in AV else (n,*q) for n,*q in F]
 ID={q[0]:i for i,q in enumerate(F)}
 def forme(i):
     FIN[0]=True;m=M();F[i][1](m);P,N,C,I=m.fin();C=C.copy();C[:,3]=0;o=[range_(P,N,C,I)]
     q=leger((P,N,C,I)) if i>13 else (P,N,C,I);n_=F[i][0]
-    if i<=13:       # les arbres, de loin : les memes boules, moins fines
+    if n_ in AV:       # les arbres refaits, de loin
+        b=M();ab.pose(lambda b_:ab.loin(AV[n_][0],b_),AV[n_][1],b);q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
+    elif i<=13:       # les arbres, de loin : les memes boules, moins fines
         b=M();n=F[i][0];r_=rn(1)
         if n[:4] in('rond','frui','vill'):mo.arbre(b,0,0,0,1.15 if n[:4]=='frui' else .8 if n=='ville0' else .72 if n=='ville1' else 1,rn({'rond0':1,'rond1':2,'rond2':5,'ville0':3,'ville1':7,'fruit0':0,'fruit1':1}[n]),0,1)
         elif n=='pin':mo.arbre(b,0,0,0,1,r_,2,1)
@@ -150,6 +156,10 @@ def forme(i):
         elif n=='sapin':[b.tour(0,0,[(r,y),(0,y+h)],(.28,.49,.31,0),6) for r,y,h in((1.7,.9,2.8),(1.1,2.9,3.3))]
         else:b.tour(0,0,[(0,.6),(.9,3),(.8,5.6),(0,8.3)],(.42,.60,.30,0),6)
         q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
+    if n_[:2]=='t_':
+        b=M()
+        if n_[:6]=='t_loin':q=(P,N,C,I)
+        else:ab.loin(n_,b);q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
     if n_[:2]=='c_':
         b=M()
         if cg.loin(n_,b):q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
