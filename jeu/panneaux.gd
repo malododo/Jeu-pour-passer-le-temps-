@@ -128,7 +128,7 @@ func fiche_ligne() -> void:
 			L.append(P.avis(P.texte(_conseil(l, vs, r), 12.5, 0, P.T, true)))
 			if vs.size() and not fer:
 				var to := 0.0
-				for q in li.pro.causes(l): to += q[1]
+				for ca_ in li.pro.causes(l): to += ca_[1]
 				L.append(P.kv([["Retard par trajet", li.pro.duree(to) if to >= 1.0 else "aucun", "ne" if to > 90.0 else "po", func(): return Raisons.retard(li, l)]]))
 			if vs.is_empty(): pass
 			elif jeu.partie.a(6):
