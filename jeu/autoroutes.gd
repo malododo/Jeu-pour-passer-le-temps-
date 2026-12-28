@@ -195,10 +195,18 @@ func _dessiner(q: Dictionary) -> void:
 			while j < p.size() and U[j] == U[i]: j += 1
 			if U[i] == passe[0] and i > 0 and j < p.size() and j - i <= passe[1]:
 				var ok := true
-				if passe[0] == 0: for k in range(i, j): if H[k] > -3.0: ok = false
+				if passe[0] == 0:
+					# la chaussee plonge un peu, en douceur, pour que la voute reste sous l'herbe
+					var am := 0.0
+					for k in range(i, j): am = maxf(am, H[k] + 7.7)
+					ok = am < 3.2
+					if ok:
+						for k in range(maxi(0, i - 9), mini(p.size(), j + 9)):
+							var f := 1.0 if k >= i and k < j else 0.5 + 0.5 * cos(PI * float(i - k if k < i else k - j + 1) / 10.0)
+							p[k].y -= am * f; H[k] -= am * f; Hb[k] -= am * f
 				if ok: for k in range(i, j): U[k] = 1 - passe[0]
 			i = j
-	q.U = U
+	q.U = U; q.p = p
 	# les maisons du couloir, puis la terre et les arbres
 	var M := {}; var C := []
 	for i in p.size():
