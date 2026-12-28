@@ -3138,7 +3138,7 @@ func _ecrans12() -> void:
 	if pa.g.arrets.size(): N.arret = pa.g.arrets[0]
 	for gt in [1.0, 1.3]:
 		jeu.cadre.gros_texte = gt
-		for k in ["construire", "lignes", "fiche_ligne", "vehicules", "fiche_vehicule", "fiche_arret", "boutique_train", "composer", "histoire", "compagnie", "reglages", "notifications", "nouvelle", "villes", "recherche"]:
+		for k in ["construire", "lignes", "fiche_ligne", "vehicules", "fiche_vehicule", "fiche_arret", "boutique_train", "composer", "histoire", "compagnie", "reglages", "notifications", "nouvelle", "villes", "gazette", "voyageurs", "carnet", "defis", "legendes", "missions", "garage", "sponsors", "scenarios", "deplacements"]:
 			if not N.has_method(k) or k == "composer" and pa.g.lignes.is_empty(): continue
 			N.ouvrir(k)
 			for i in 5: await get_tree().process_frame
