@@ -1,0 +1,185 @@
+rues retirees 233
+rues neuves 303 carrefours 163
+lieu sur une rue ou dans l eau : fontaine 38 m2
+lieu sur une rue ou dans l eau : abbaye 9 m2
+lieu sur une rue ou dans l eau : theatre 28 m2
+lieu sur une rue ou dans l eau : negresco 78 m2
+lieu sur une rue ou dans l eau : massena 81 m2
+lieu sur une rue ou dans l eau : westend 9 m2
+lieu sur une rue ou dans l eau : mediterranee 18 m2
+lieu sur une rue ou dans l eau : jetee 1976 m2
+lieu sur une rue ou dans l eau : prefecture 153 m2
+lieu sur une rue ou dans l eau : justice 105 m2
+lieu sur une rue ou dans l eau : port_eglise 187 m2
+lieu sur une rue ou dans l eau : garibaldi 55 m2
+lieu sur une rue ou dans l eau : misericorde 17 m2
+lieu sur une rue ou dans l eau : augustin 70 m2
+lieu sur une rue ou dans l eau : magasin 80 m2
+lieu sur une rue ou dans l eau : gazometre 68 m2
+immeubles 2150 {'Promenade': 12, 'Vieux-Nice': 140, 'Port': 43, 'Mont Boron': 60, 'Places': 37, 'Centre': 219, 'Magnan': 323, 'Libération': 176, 'Carabacel': 115, 'Riquier': 245, 'Musiciens': 293, 'Cours': 487}
+commerces 1139 {'hôtel': 39, 'restaurant': 109, 'casino': 1, '': 1011, 'socca': 14, 'poissonnerie': 9, 'épicerie': 48, 'artisan': 3, 'fleuriste': 26, 'café': 150, 'articles de marine': 4, 'antiquaire': 41, 'glacier': 12, 'chapelier': 16, 'banque': 15, 'mode': 17, 'brasserie': 23, 'grand magasin': 15, 'pharmacie': 83, 'chaussures': 18, 'bijoutier': 12, 'pâtisserie': 15, 'librairie': 24, 'garage': 46, 'boulangerie': 101, 'fromager': 22, 'boucherie': 40, 'primeur': 26, 'tabac': 24, 'coiffeur': 69, 'savonnerie': 6, 'pâtes fraîches': 5, 'photographe': 34, 'tailleur': 24, 'droguerie': 17, 'quincaillerie': 19, 'couturier': 12}
+avant : points de pont sous le sol 301 sur 99 routes
+apres : points de pont sous le sol 0 sur 0 routes
+petites routes elargies a 6 m 1722
+bourgs 128 villes, ruelles 457 rues 40808 puis 41741 [('Vernon', 5, np.float64(16.1)), ('Draguignan', 3, np.float64(16.3)), ('Digne-les-Bains', 4, np.float64(16.0)), ('Briançon', 4, np.float64(13.1)), ('Rambouillet', 11, np.float64(16.5)), ('Provins', 3, np.float64(16.0)), ('Barbizon', 2, np.float64(18.0)), ('Chevreuse', 2, np.float64(16.9)), ('Auvers-sur-Oise', 5, np.float64(15.8)), ('Milly-la-Forêt', 6, np.float64(17.9)), ('Étretat', 5, np.float64(14.0)), ('Honfleur', 11, np.float64(16.2)), ('Deauville', 1, np.float64(16.1)), ('Trouville', 9, np.float64(14.4)), ('Bayeux', 4, np.float64(16.1)), ('Giverny', 1, np.float64(13.2)), ('Gisors', 12, np.float64(16.3)), ('Lyons-la-Forêt', 5, np.float64(16.5)), ('Les Andelys', 10, np.float64(12.6)), ('Jumièges', 4, np.float64(15.8)), ('Cabourg', 4, np.float64(16.0)), ('Arromanches', 1, np.float64(16.0)), ('Mareuil-sur-Aÿ', 3, np.float64(16.0)), ('Verzenay', 1, np.float64(16.6)), ('Clermont-en-Argonne', 4, np.float64(16.0)), ('Semur-en-Auxois', 3, np.float64(14.4)), ('Vézelay', 3, np.float64(16.3)), ('Cluny', 4, np.float64(16.4)), ('Tournon-sur-Rhône', 1, np.float64(16.2)), ('Orange', 3, np.float64(10.8)), ('Cavaillon', 10, np.float64(16.0)), ('Saint-Rémy-de-Provence', 5, np.float64(15.9)), ('Cassis', 2, np.float64(16.6)), ('Aigues-Mortes', 6, np.float64(17.1)), ('Valensole', 4, np.float64(16.1)), ('Saint-Tropez', 2, np.float64(16.3)), ('Vence', 1, np.float64(16.0)), ('Saint-Raphaël', 2, np.float64(16.2)), ('Cagnes-sur-Mer', 3, np.float64(16.1)), ('Breil-sur-Roya', 1, np.float64(16.5)), ('Tende', 5, np.float64(11.7)), ('Puget-Théniers', 1, np.float64(18.0)), ('Barcelonnette', 2, np.float64(16.4)), ('Castellane', 5, np.float64(16.5)), ('Annot', 1, np.float64(16.1)), ('Lantosque', 3, np.float64(17.3)), ('Limonest', 11, np.float64(12.2)), ('Bezannes', 18, np.float64(16.2)), ('Vertus', 1, np.float64(17.5)), ('Sierck-les-Bains', 4, np.float64(16.8)), ('Suippes', 3, np.float64(16.9)), ('Laguiole', 5, np.float64(16.2)), ('Saugues', 2, np.float64(16.4)), ('Bellême', 5, np.float64(16.2)), ('Joinville', 5, np.float64(16.4)), ('Yssingeaux', 5, np.float64(16.5)), ('Grandpré', 1, np.float64(16.3)), ('Abriès', 1, np.float64(17.7)), ('Bort-les-Orgues', 8, np.float64(16.9)), ('Attigny', 1, np.float64(16.8)), ('Sélestat', 2, np.float64(16.5)), ('Val-d’Isère', 2, np.float64(16.4)), ('Gorbio', 1, np.float64(15.8)), ('Marvejols', 1, np.float64(16.5)), ('Villefort', 4, np.float64(17.1)), ('Le Blanc', 5, np.float64(17.8)), ('Ristolas', 2, np.float64(17.1)), ('Aiguilles', 1, np.float64(16.2)), ('Rodez', 3, np.float64(16.2)), ('L’Aigle', 6, np.float64(16.8)), ('Piène-Haute', 3, np.float64(17.2)), ('Bar-le-Duc', 1, np.float64(13.2)), ('Rocroi', 2, np.float64(17.9)), ('Florac', 1, np.float64(17.4)), ('Bouzonville', 6, np.float64(14.8)), ('Saint-Quentin', 2, np.float64(16.5)), ('Bessans', 2, np.float64(16.0)), ('Boulay', 8, np.float64(17.9)), ('Longwy', 2, np.float64(16.1)), ('Le Vigan', 2, np.float64(16.8)), ('Monthermé', 2, np.float64(16.5)), ('Moulinet', 6, np.float64(16.5)), ('Bourganeuf', 1, np.float64(16.0)), ('Clécy', 5, np.float64(16.1)), ('Mauriac', 9, np.float64(17.3)), ('Phalsbourg', 1, np.float64(17.0)), ('Thann', 1, np.float64(17.1)), ('Castellar', 1, np.float64(16.1)), ('Brioude', 1, np.float64(16.5)), ('Saint-Dizier', 1, np.float64(16.1)), ('Belvédère', 1, np.float64(16.9)), ('Ilonse', 5, np.float64(16.0)), ('Rethel', 1, np.float64(16.4)), ('Hirson', 7, np.float64(15.9)), ('Vendôme', 10, np.float64(16.4)), ('Thionville', 1, np.float64(16.7)), ('Rozoy-sur-Serre', 2, np.float64(17.6)), ('Saint-Dalmas-de-Tende', 1, np.float64(14.4)), ('Lodève', 3, np.float64(16.9)), ('Camembert', 5, np.float64(17.0)), ('Barjols', 4, np.float64(17.0)), ('Guise', 1, np.float64(17.0)), ('Ambert', 1, np.float64(16.0)), ('Montmédy', 2, np.float64(17.3)), ('Issoudun', 1, np.float64(16.5)), ('Chinon', 2, np.float64(17.7)), ('Verneuil-sur-Avre', 3, np.float64(17.1)), ('Saint-Affrique', 2, np.float64(17.4)), ('Saulieu', 2, np.float64(17.3)), ('Mortagne-au-Perche', 3, np.float64(17.3)), ('Bonneval-sur-Arc', 6, np.float64(16.0)), ('Montmirail', 1, np.float64(16.3)), ('Bagnols-les-Bains', 3, np.float64(16.1)), ('Moustiers-Sainte-Marie', 3, np.float64(16.5)), ('Montier-en-Der', 3, np.float64(16.4)), ('Bernay', 3, np.float64(16.7)), ('Aubusson', 6, np.float64(17.5)), ('Le Boréon', 4, np.float64(15.8)), ('Conques', 8, np.float64(17.0)), ('Seillans', 2, np.float64(14.2)), ('Thorenc', 1, np.float64(16.1)), ('Sainte-Menehould', 6, np.float64(15.9)), ('Gérardmer', 4, np.float64(16.0)), ('La Bollène-Vésubie', 2, np.float64(16.2)), ('Touët-sur-Var', 1, np.float64(16.2)), ('Casterino', 3, np.float64(16.2)), ('Vouziers', 2, np.float64(16.6)), ('Saint-Jean-Cap-Ferrat', 1, np.float64(16.2))]
+morceaux a plus de 18 % : 328 le pire 261 %
+apres : 0 le pire 17 % ; points deplaces 30095 au plus de 21.4 m, 174 tours
+berges sous une chaussee 172
+cases du relief changees 174104 au plus 53.7 m
+morceaux a plus de 18 % : 134 le pire 272 %
+apres : 0 le pire 17 % ; points deplaces 21268 au plus de 10.3 m, 173 tours
+berges sous une chaussee 1
+cases du relief changees 124926 au plus 33.6 m
+morceaux a plus de 18 % : 148 le pire 152 %
+apres : 0 le pire 17 % ; points deplaces 19294 au plus de 5.2 m, 173 tours
+berges sous une chaussee 0
+cases du relief changees 103563 au plus 15.5 m
+immeubles 2150 triangles [np.float64(8340.008372093023), np.float64(2091.6074418604653)] Mo 47.853128
+tables de terrasse 1097
+reverberes de Nice 528
+lieux {'gare_nice': (18705, 8816), 'gare_sud': (12877, 9706), 'russe': (13411, 5999), 'massena': (9715, 4931), 'westend': (21111, 5750), 'mediterranee': (11808, 3976), 'jetee': (15745, 7621), 'prefecture': (15773, 10381), 'gesu': (7970, 5314), 'justice': (8928, 5053), 'port_eglise': (10897, 8949), 'morts': (6193, 5637), 'garibaldi': (2566, 1198), 'lycee': (32840, 22654), 'mamac': (9565, 7409), 'anglais': (9745, 2961), 'cascade': (7926, 6590), 'kiosque': (1806, 1132), 'misericorde': (6656, 4400), 'augustin': (7970, 5298), 'hopital': (40804, 25212), 'jeanne': (8720, 4022), 'cinema': (3655, 1728), 'magasin': (25108, 11810), 'pompiers': (9286, 5877), 'gazometre': (2844, 1404), 'tram': (3941, 960), 'entrepot': (15243, 12159), 'synagogue': (6313, 4819), 'ecole2': (15481, 11176)}
+mobilier 3964 objets, 199 carres, triangles 6831.7307692307695 1819.3509615384614 max 32546.0 Mo en tout 52.752425
+anciennes maisons retirees 938
+monument laisse jardin [2.3824639e+04 1.4000000e+00 1.8521678e+04]
+monument laisse port [2.4465992e+04 5.9824624e+00 1.8814707e+04]
+monuments deplaces ['abbaye', 'bellanda', 'cath_nice', 'cimetiere', 'commercial', 'ecole', 'fontaine', 'halle', 'jardins', 'mairie', 'negresco', 'poste', 'theatre']
+lieux poses 45 maisons retirees 296 loin de leur place : {'gare_lyon': (176, 1.0), 'bibliotheque': (251, 1.0), 'arche': (177, 1.0), 'ste_chapelle': (177, 1.0), 'st_charles': (191, 1.0), 'pharo': (207, 1.0), 'savonnerie': (167, 1.0), 'hotel_dieu': (174, 1.0), 'opera_lyon': (158, 1.0)}
+lieux poses 40 maisons retirees 118 loin de leur place : {'vezelay': (151, 1.0), 'trinite': (80, 0.88), 'deauville': (221, 1.0), 'trouville': (193, 1.0), 'tournon': (151, 1.0), 'rodez': (113, 0.88), 'eguisheim': (128, 0.88), 'thann': (161, 1.0), 'jumieges': (26, 0.88), 'auvers': (34, 0.88), 'verzenay': (164, 1.0), 'brioude': (189, 1.0), 'chevreuse': (66, 0.88)}
+maisons au bord des routes 8433 {'villa': 7189, 'hameau': 354, 'seule': 811}
+batiments ajoutes 154511 dont cours 13265 squares 0
+facades 1191454 m, trous 6426 soit 1369 m
+maisons isolees retirees du coeur des villes 67763 jardins et cours 8411
+sol pave 33.149516 km2
+arbres retires 4008
+coeurs de ville rehausses 4747
+batiments emmeles 17651 dont avales 1129 hauteurs changees 8475 encore egaux 69
+maisons qui arrivent apres 1900 92342
+cotes visibles : aucun, droite, gauche, deux [180279      0      0      0      0      0      0  68211]
+familles 2441 modeles 52000 maisons 248490 gardees 1952
+squares dessines 0
+immeubles longs dates 1456 ateliers -633 modeles 262
+lieux refaits 1504 en 413 modeles
+modeles 52000 Mo 1177.739149 2 fichiers triangles 7453.754480769231 1855.6698653846154
+maisons remplacees 248490
+maisons retirees 635 , lieux recules 74 restent 5 , moulins remontes 20 restent 0
+lieux redessines 19 poses 141 triangles 15648 au plus 49577 de loin 4720 Mo 1.02
+trottoirs : rues 39715 km 2199 retires 59 km 11
+Marseille 42089
+Lyon 41297
+Paris 81419
+traits 13091 (morceaux 41860), tabliers 533, noeuds 32884
+rues redressees dans l eau, laissees comme avant 40
+rues redressees dans l eau, laissees comme avant 4
+rues redressees dans l eau, laissees comme avant 0
+jardins au bord des routes 13536 , maisons plus tardives avec leurs arbres 22858 , objets 428961
+objets 1902667 dont arbres du terrain 86207 sur la chaussee, retires 2484
+objets sur une rue apres glissement, retires 21105
+decor neuf : 12827 tuiles 201 formes 38.7 Mo, au plus 1780 objets par tuile
+{'rond0': 72730, 'rond1': 54520, 'rond2': 76921, 'ville0': 29710, 'ville1': 26406, 'pin': 7382, 'cypres': 17694, 'petit': 45068, 'palmier0': 6461, 'palmier1': 1464, 'sapin': 25590, 'peuplier': 42838, 'fruit0': 49601, 'fruit1': 29863, 'lampe': 61347, 'lampe2': 673, 'banc': 39675, 'cafe0': 2080, 'cafe1': 1987, 'cafe2': 2038, 'cafe3': 2030, 'etal0': 650, 'etal1': 662, 'etal2': 680, 'etal3': 680, 'massif0': 27185, 'massif1': 31583, 'massif2': 26680, 'haie0': 337298, 'haie1': 153024, 'jardin0': 16181, 'jardin1': 11506, 'jardin2': 16117, 'pot0': 57760, 'pot1': 44002, 'velo0': 10410, 'velo1': 10604, 'velo2': 8308, 'lettres': 3598, 'borne': 5547, 'wallace': 4989, 'corbeille': 6181, 'tonneaux': 22533, 'caisses0': 10240, 'caisses1': 3779, 'potager0': 16511, 'potager1': 16575, 'linge0': 21125, 'linge1': 20117, 'puits': 9061, 'bois': 16877, 'charrette': 3975, 'niche': 10961, 'buisson': 1468, 'auto0': 495, 'auto1': 514, 'auto2': 519, 'auto3': 501, 'auto4': 506, 'auto5': 495, 'auto6': 523, 'auto7': 509, 'grille': 89490, 'pilier': 4287, 'bassin': 1298, 'kiosque': 202, 'statue': 122, 'fontaine': 274, 'manege': 93, 'toboggan': 477, 'balancoire': 478, 'porche': 7278, 'portail': 55435, 'buis': 40133, 'piscine0': 689, 'piscine1': 658, 'lavande': 10686, 'jarre0': 6043, 'jarre1': 5785, 'tonnelle0': 734, 'tonnelle1': 819, 'tonnelle2': 826, 'laurier0': 10687, 'laurier1': 10376, 'laurier2': 10335, 'agave': 10128, 'olivier': 13857, 'citron0': 7203, 'citron1': 5152, 'c_cloture': 61010}
+rues redressees dans l eau, laissees comme avant 40
+rues redressees dans l eau, laissees comme avant 4
+rues redressees dans l eau, laissees comme avant 0
+carrefours replaces 5719 rues redressees 9034
+carte 64000 44000 points perdus 0
+sol pave 33.149516 puis 33.164668 km2
+virages adoucis 53378 raccords 3151 points 552576 puis 730234
+routes 2836 puis 4099 km, points 458524 730234
+arbres 704048 puis 1572693
+fini
+eventails : routes retirees 231 218 km, maisons 1183
+collines 26 villes [('Rouen', 6, 3.9), ('Le Havre', 4, 2.7), ('Lyon', 3, 1.9), ('Marseille', 4, 2.1), ('Toulon', 7, 4.1), ('Nice', 8, 4.1), ('Aix-en-Provence', 11, 6.3), ('Salon-de-Provence', 10, 5.1), ('Cannes', 9, 4.9), ('Antibes', 7, 3.6), ('Grasse', 18, 8.8), ('Menton', 8, 4.8), ('La Ciotat', 9, 5.5), ('Hyères', 9, 4.5), ('Besançon', 10, 5.8), ('Grenoble', 11, 6.1), ('Chambéry', 13, 6.7), ('Annecy', 13, 7.2), ('Saint-Étienne', 23, 8.6), ('Nîmes', 14, 7.9), ('Montpellier', 12, 6.4), ('Aubagne', 12, 7.5), ('Gardanne', 11, 4.0), ('Saint-Laurent-du-Var', 16, 8.5), ('La Garde', 17, 9.3), ('La Valette-du-Var', 20, 8.9)]
+faubourgs 269 villes [('Paris', 193, 52.3), ('Rouen', 87, 20.8), ('Reims', 43, 10.2), ('Lyon', 126, 27.7), ('Marseille', 113, 28.3), ('Nice', 18, 4.1), ('Versailles', 24, 6.9), ('Saint-Denis', 38, 9.0), ('Pontoise', 10, 2.6), ('Meaux', 9, 2.4), ('Melun', 11, 3.0), ('Fontainebleau', 12, 2.9), ('Étampes', 10, 2.8), ('Mantes-la-Jolie', 10, 2.8), ('Caen', 30, 8.3), ('Évreux', 23, 6.9), ('Dieppe', 26, 7.5), ('Lisieux', 24, 6.7), ('Vernon', 12, 2.8), ('Épernay', 25, 7.1), ('Châlons-en-Champagne', 25, 7.5), ('Auxerre', 27, 7.0), ('Dijon', 40, 9.2), ('Beaune', 11, 3.0), ('Mâcon', 12, 3.1), ('Valence', 28, 7.4), ('Le Puy-en-Velay', 24, 7.1), ('Avignon', 31, 8.6), ('Arles', 28, 7.6), ('Draguignan', 9, 2.7), ('Sisteron', 8, 2.3), ('Fréjus', 9, 2.4), ('Monaco', 9, 2.0), ('Digne-les-Bains', 11, 2.6), ('Gap', 8, 2.5), ('Briançon', 9, 2.7), ('Saint-Germain-en-Laye', 25, 6.9), ('Rambouillet', 9, 2.6), ('Provins', 10, 2.7), ('Chevreuse', 8, 2.1), ('Auvers-sur-Oise', 9, 2.1), ('Moret-sur-Loing', 0, 0.0), ('Milly-la-Forêt', 7, 1.9), ('Vincennes', 32, 7.7), ('Boulogne-Billancourt', 13, 2.9), ('Fécamp', 25, 6.8), ('Étretat', 9, 2.1), ('Honfleur', 10, 2.7), ('Deauville', 9, 2.3), ('Trouville', 11, 2.6), ('Bayeux', 9, 2.6), ('Gisors', 8, 2.3), ('Lyons-la-Forêt', 7, 2.0), ('Les Andelys', 10, 2.6), ('Jumièges', 7, 2.1), ('Cabourg', 7, 1.9), ('Mareuil-sur-Aÿ', 9, 2.6), ('Verzenay', 7, 1.9), ('Clermont-en-Argonne', 8, 2.5), ('Semur-en-Auxois', 9, 2.4), ('Vézelay', 8, 2.6), ('Cluny', 8, 2.3), ('Vienne', 30, 7.4), ('Tournon-sur-Rhône', 9, 2.5), ('Montélimar', 11, 3.2), ('Orange', 10, 2.9), ('Gordes', 6, 2.1), ('Roussillon', 6, 1.8), ('Cavaillon', 12, 3.0), ('Saint-Rémy-de-Provence', 7, 2.0), ('Cassis', 9, 2.1), ('Aigues-Mortes', 9, 2.4), ('Valensole', 8, 2.5), ('Saint-Tropez', 9, 2.3), ('Beaulieu-sur-Mer', 8, 2.0), ('Vence', 6, 1.8), ('Saint-Raphaël', 9, 2.5), ('Cagnes-sur-Mer', 7, 2.3), ('Utelle', 3, 0.8), ('Saorge', 4, 1.0), ('Tourrettes-sur-Loup', 7, 2.1), ('Saint-Martin-Vésubie', 0, 0.0), ('Sospel', 8, 2.4), ('Breil-sur-Roya', 7, 2.1), ('Tende', 3, 0.9), ('Puget-Théniers', 6, 2.0), ('Barcelonnette', 2, 0.6), ('Castellane', 8, 2.0), ('Embrun', 2, 0.8), ('Lantosque', 4, 0.8), ('Amiens', 39, 9.7), ('Beauvais', 25, 7.1), ('Compiègne', 25, 6.9), ('Orléans', 33, 9.0), ('Chartres', 27, 7.4), ('Le Mans', 34, 9.2), ('Tours', 31, 9.1), ('Bourges', 16, 4.6), ('Nevers', 28, 7.5), ('Troyes', 30, 8.7), ('Nancy', 35, 10.0), ('Clermont-Ferrand', 33, 8.7), ('La Défense', 14, 3.0), ('Montreuil', 33, 7.9), ('Pantin', 30, 7.5), ('Clichy', 31, 7.4), ('Créteil', 30, 7.9), ('Choisy-le-Roi', 32, 7.9), ('Montrouge', 29, 7.5), ('Antony', 33, 7.8), ('Nanterre', 11, 2.8), ('Argenteuil', 11, 2.3), ('Aubervilliers', 12, 2.6), ('Ivry-sur-Seine', 12, 2.9), ('Sarcelles', 34, 8.1), ('Bobigny', 29, 7.7), ('Marne-la-Vallée', 31, 7.8), ('Évry', 34, 7.8), ('Longjumeau', 29, 7.8), ('Cergy', 33, 8.1), ('Nogent-sur-Marne', 29, 7.3), ('Corbeil', 32, 7.2), ('Drancy', 32, 7.8), ('Aulnay-sous-Bois', 33, 7.9), ('Clamart', 14, 3.2), ('Champigny-sur-Marne', 32, 7.5), ('Villeurbanne', 29, 7.8), ('Vénissieux', 33, 7.5), ('Oullins', 15, 3.0), ('Caluire', 28, 7.2), ('Tassin', 12, 2.7), ('Écully', 12, 2.9), ('Bron', 32, 7.3), ('Saint-Fons', 13, 2.8), ('Rillieux', 34, 6.8), ('Saint-Priest', 30, 7.4), ('Givors', 13, 2.8), ('Limonest', 11, 3.0), ('L’Estaque', 10, 2.8), ('Allauch', 11, 2.8), ('Septèmes-les-Vallons', 8, 2.0), ('Château-Gombert', 11, 2.7), ('La Valentine', 14, 2.8), ('Gémenos', 12, 3.1), ('Vitrolles', 25, 7.3), ('Cimiez', 11, 2.6), ('La Trinité', 11, 3.1), ('Saint-Isidore', 10, 2.7), ('Contes', 11, 2.9), ('Carros', 11, 3.0), ('Sotteville-lès-Rouen', 28, 7.1), ('Le Petit-Quevilly', 10, 2.9), ('Darnétal', 11, 2.6), ('Bois-Guillaume', 13, 3.0), ('Mont-Saint-Aignan', 13, 3.1), ('Maromme', 12, 2.8), ('Bonsecours', 10, 2.6), ('Elbeuf', 27, 7.0), ('Sainte-Adresse', 10, 2.0), ('Harfleur', 13, 2.8), ('Montivilliers', 15, 2.9), ('Bléville', 13, 2.8), ('Graville', 11, 2.9), ('Gonfreville', 4, 0.9), ('La Seyne-sur-Mer', 10, 2.6), ('Ollioules', 13, 2.8), ('Le Revest', 11, 2.7), ('Six-Fours', 8, 1.9), ('Le Pradet', 11, 2.9), ('Chenôve', 13, 2.8), ('Talant', 13, 2.7), ('Longvic', 11, 2.7), ('Quetigny', 12, 2.7), ('Fontaine-lès-Dijon', 11, 2.7), ('Saint-Apollinaire', 13, 2.8), ('Tinqueux', 13, 2.8), ('Bétheny', 12, 2.7), ('Cormontreuil', 13, 2.8), ('Witry-lès-Reims', 13, 2.8), ('Saint-Brice', 12, 2.7), ('Bezannes', 10, 2.8), ('Vertus', 7, 1.8), ('Molines-en-Queyras', 8, 2.1), ('Lamalou-les-Bains', 7, 2.0), ('Sierck-les-Bains', 6, 1.9), ('Suippes', 8, 2.2), ('Laguiole', 7, 2.0), ('Saugues', 6, 2.2), ('Bellême', 7, 2.0), ('Joinville', 7, 2.0), ('Yssingeaux', 7, 2.0), ('Longuyon', 7, 2.3), ('Riquewihr', 6, 2.0), ('Grandpré', 7, 2.0), ('Abriès', 7, 1.9), ('Bort-les-Orgues', 5, 2.0), ('Lanslebourg', 2, 0.4), ('Attigny', 6, 1.8), ('Sélestat', 5, 2.0), ('Val-d’Isère', 6, 1.9), ('Fontan', 7, 1.9), ('Gorbio', 7, 2.2), ('Marvejols', 6, 2.0), ('Villefort', 8, 1.9), ('Peillon', 6, 1.9), ('Le Blanc', 7, 2.3), ('Ristolas', 8, 2.1), ('Aiguilles', 6, 1.9), ('Rodez', 8, 2.1), ('L’Aigle', 7, 2.3), ('Piène-Haute', 7, 2.2), ('Bar-le-Duc', 7, 1.8), ('Saint-Véran', 8, 2.0), ('Rocroi', 6, 1.9), ('Florac', 8, 2.4), ('Bouzonville', 9, 2.0), ('Saint-Quentin', 7, 2.2), ('Bessans', 6, 1.9), ('Boulay', 8, 2.0), ('Longwy', 8, 2.4), ('Le Vigan', 7, 2.1), ('Monthermé', 8, 2.0), ('La Brigue', 7, 2.2), ('Moulinet', 8, 2.1), ('Bourganeuf', 7, 2.0), ('Clécy', 7, 1.9), ('Mauriac', 7, 2.0), ('Phalsbourg', 6, 1.9), ('Isola', 8, 1.8), ('Castellar', 7, 1.9), ('Brioude', 8, 2.0), ('Eguisheim', 8, 2.1), ('Belvédère', 6, 2.0), ('Névache', 8, 2.0), ('Ilonse', 0, 0.0), ('Rethel', 7, 2.0), ('Hirson', 8, 2.2), ('Vendôme', 6, 2.1), ('Thionville', 8, 2.1), ('Rozoy-sur-Serre', 7, 2.0), ('Lodève', 8, 2.1), ('Camembert', 6, 2.1), ('Barjols', 7, 2.0), ('Guise', 6, 1.9), ('Ambert', 7, 2.0), ('Montmédy', 8, 2.0), ('Issoudun', 5, 1.8), ('Chinon', 8, 1.9), ('Verneuil-sur-Avre', 8, 2.0), ('Saulieu', 7, 2.0), ('Allos', 2, 0.4), ('Bonneval-sur-Arc', 7, 2.0), ('Montmirail', 7, 1.9), ('Bagnols-les-Bains', 9, 2.0), ('Moustiers-Sainte-Marie', 8, 2.2), ('Montier-en-Der', 8, 2.1), ('Aubusson', 8, 2.1), ('Le Boréon', 1, 0.2), ('Conques', 9, 2.1), ('Seillans', 9, 2.0), ('Thorenc', 8, 2.1), ('Sainte-Menehould', 8, 2.1), ('Gérardmer', 9, 2.1), ('La Bollène-Vésubie', 2, 0.5), ('Touët-sur-Var', 6, 2.2), ('Casterino', 6, 2.3), ('Vouziers', 7, 1.9), ('Saint-Jean-Cap-Ferrat', 9, 1.9), ('Cap-d’Ail', 4, 1.0)]
+maisons des faubourgs et des collines 127363 ; dont arrivees apres 1900+ {0: 127363, 20: 119361, 40: 96405, 60: 58229, 80: 22734, 100: 1695}
+ponts plies, arrondis 20
+rues 41741 puis 52191
+morceaux a plus de 18 % : 504 le pire 58 %
+apres : 0 le pire 17 % ; points deplaces 33456 au plus de 19.4 m, 122 tours
+berges sous une chaussee 138
+cases du relief changees 312898 au plus 30.7 m
+morceaux a plus de 18 % : 58 le pire 28 %
+apres : 0 le pire 17 % ; points deplaces 20927 au plus de 1.4 m, 51 tours
+berges sous une chaussee 3
+cases du relief changees 153207 au plus 16.8 m
+morceaux a plus de 18 % : 57 le pire 25 %
+apres : 0 le pire 17 % ; points deplaces 18603 au plus de 1.3 m, 51 tours
+berges sous une chaussee 0
+cases du relief changees 112819 au plus 12.1 m
+sommet 562 puis 980 m ; au-dessus de 600 m 38.3 km2, de 900 m 0.5 km2 ; pente maxi 2.28 ; arbres retires 48563 sur 1572693 ; construit bouge de 0.0 m
+petits lieux deplaces 32 , moulins remontes 7 , sans place 0
+apres agrandissement : maisons retirees 2957 dont dans l eau 44
+arbres sur une rue ou dans l eau, retires 44682
+objets du decor retires : dans l eau 385 , sur une chaussee 876
+carrefours ajoutes 49 rues 52191 puis 52289 restent 0
+traits 17712 (morceaux 52408), tabliers 533, noeuds 40815
+reseau : 40337 carrefours, 52255 rues, 721104 points, 102495 liens de carres
+traits 17712 (morceaux 52408), tabliers 533, noeuds 40815
+terrain : plus haut 981 m, 373724 maisons, 2833 monuments ; maison 3.1 %, rue 2.0 %, eau 28.1 %
+monuments 2655 cases 60771
+terrain 17.309289 cout 1.179241 Mo ; pente moyenne 0.073736906
+eau 0.094399 Mo 0.2809635003407796 plans d eau 16
+CONTROLE carte 64000 44000 routes 5224 km, maisons 373932 , lieux 2833 , arbres 1479448
+CONTROLE rues en impasse, bouts : 2007 sur 40346
+CONTROLE routes de plus de 16 % sur 24 m : 53 sur 45870 ; 21 % Grasse (42588 37116), 21 % Grasse (42507 37228), 20 % Nice (47925 36750), 20 % Nice (48451 37475)
+CONTROLE maisons qui mordent la chaussee de plus de 30 cm : 0 sur 373724
+CONTROLE maisons dans l eau : 0 sur 373724
+CONTROLE arbres sur la chaussee : 0 sur 1479448
+CONTROLE petits lieux qui mordent la chaussee de plus de 1 m : 3 sur 2167 ; gros_horloge 3.6 m Rouen (17023 5455), ? 3.1 m Nevers (17444 23447), porte_noire 2.0 m Besançon (37435 19397)
+CONTROLE moulins dans un creux : 0 sur 73
+CONTROLE lieux uniques presents deux fois : 15 sur 267 ; eglise_alp x4, centre_co x5, chateau_royal x4, fort_vauban x5, arenes x3, hortillonnages x2, pans_troyes x3, palais_ducal x2, porte_craffe x2, usine_camions x3, murs_peches x2, prefglace x2
+CONTROLE reperes a plus de 8 m de leur batiment : 0 sur 2549
+CONTROLE maisons differentes 51842 , la plus repetee 95 fois, en moyenne 7.2
+CONTROLE villes : les moins baties [('Gourdon', 29), ('Saint-Martin-Vésubie', 58), ('Juan-les-Pins', 63), ('Les Baux-de-Provence', 65), ('Giverny', 67), ('Arromanches', 72)] les plus baties [('Nancy', 4609), ('Saint-Étienne', 4924), ('Rouen', 6338), ('Marseille', 10513), ('Lyon', 11411), ('Paris', 20897)]
+CONTROLE points de chaussee dans l eau sans pont : 0 sur 3322483
+CONTROLE rues en epingle : 11 sur 52289 ; 7 fois Saint-Laurent-du-Var (45329 37289), 7 fois Saint-Raphaël (40763 38982), 6 fois Breil-sur-Roya (54291 32553), 6 fois Cannes (43008 37957), 6 fois Lantosque (48793 30629), 5 fois Annecy (40395 17053)
+nice:
+total 1347076
+drwxr-xr-x  3 runner runner      4096 Dec 28 12:58 .
+drwxr-xr-x 12 runner runner      4096 Dec 28 12:24 ..
+-rw-r--r--  1 runner runner   6025708 Dec 28 12:51 batiments.bin
+-rw-r--r--  1 runner runner   2261448 Dec 28 12:50 champ.bin
+-rw-r--r--  1 runner runner  18039684 Dec 28 12:50 couleur.bin
+-rw-r--r--  1 runner runner   1179241 Dec 28 12:58 cout.bin
+-rw-r--r--  1 runner runner  38650864 Dec 28 12:57 deco-0.mp4
+-rw-r--r--  1 runner runner   1128776 Dec 28 12:57 deco.idx
+-rw-r--r--  1 runner runner     94399 Dec 28 12:58 eau.bin
+-rw-r--r--  1 runner runner     37265 Dec 28 12:50 formes.json
+-rw-r--r--  1 runner runner    735695 Dec 28 12:50 formes.mp4
+-rw-r--r--  1 runner runner      3278 Dec 28 12:50 formes_noms.json
+-rw-r--r--  1 runner runner  57744703 Dec 28 12:48 immeubles.mp4
+-rw-r--r--  1 runner runner 699997279 Dec 28 12:48 maisons-0.mp4
+-rw-r--r--  1 runner runner 477741870 Dec 28 12:48 maisons-1.mp4
+-rw-r--r--  1 runner runner  13678041 Dec 28 12:51 modeles.json
+-rw-r--r--  1 runner runner    192644 Dec 28 12:57 monuments.bin
+-rw-r--r--  1 runner runner    676263 Dec 28 12:51 occupe.bin
+-rw-r--r--  1 runner runner  29914560 Dec 28 12:57 pres.bin
+-rw-r--r--  1 runner runner    944336 Dec 28 12:57 pres.idx
+-rw-r--r--  1 runner runner       148 Dec 28 12:28 refaits.bin
+-rw-r--r--  1 runner runner  12585280 Dec 28 12:58 reseau.bin
+-rw-r--r--  1 runner runner    392588 Dec 28 12:57 sim.json
+drwxr-xr-x  2 runner runner      4096 Dec 28 12:51 src
+-rw-r--r--  1 runner runner  17309289 Dec 28 12:58 terrain.bin
+
+nice/src:
+total 1698644
+drwxr-xr-x 2 runner runner       4096 Dec 28 12:51 .
+drwxr-xr-x 3 runner runner       4096 Dec 28 12:58 ..
+-rw-r--r-- 1 runner runner   29588960 Dec 28 12:57 arbres.bin
+-rw-r--r-- 1 runner runner        768 Dec 28 12:51 indu.bin
+-rw-r--r-- 1 runner runner    3283295 Dec 28 12:31 jardins.json
+-rw-r--r-- 1 runner runner   29897920 Dec 28 12:57 maisons.bin
+-rw-r--r-- 1 runner runner     405599 Dec 28 12:24 nice_bat.json
+-rw-r--r-- 1 runner runner    8858134 Dec 28 12:24 nice_grille.npz
+-rw-r--r-- 1 runner runner       6336 Dec 28 12:28 nice_lampes.bin
+-rw-r--r-- 1 runner runner       2377 Dec 28 12:24 nice_lieux.json
+-rw-r--r-- 1 runner runner      37040 Dec 28 12:28 nice_objets.bin
+-rw-r--r-- 1 runner runner       1159 Dec 28 12:24 nice_parcs.json
+-rw-r--r-- 1 runner runner     131523 Dec 28 12:24 nice_rues.json
+-rw-r--r-- 1 runner runner      70438 Dec 28 12:24 nice_sol.npz
+-rw-r--r-- 1 runner runner         12 Dec 28 12:51 parcs.bin
+-rw-r--r-- 1 runner runner    3720020 Dec 28 12:51 peint.bin
+-rw-r--r-- 1 runner runner       1700 Dec 28 12:29 places.bin
+-rw-r--r-- 1 runner runner   10479348 Dec 28 12:58 points.bin
+-rw-r--r-- 1 runner runner   36062082 Dec 28 12:56 relief.bin
+-rw-r--r-- 1 runner runner    1673248 Dec 28 12:58 routes.bin
+-rw-r--r-- 1 runner runner    4514244 Dec 28 12:50 solt.bin
+-rw-r--r-- 1 runner runner 1610612736 Dec 28 12:51 urbain.bin
