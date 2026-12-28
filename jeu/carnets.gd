@@ -166,7 +166,7 @@ func carnet() -> void:
 	if famille == "Lieux":
 		var on_ := []
 		for f in FAMS: on_.append([f, "%s %d/%d" % [f, A.filter(func(q): return q.f == f and C.has(q.id)).size(), A.filter(func(q): return q.f == f).size()]])
-		on_.append(["Lieux", "Lieux %d/24" % li.lie.total()])
+		on_.append(["Lieux", "Lieux %d/%d" % [li.lie.total(), li.lie.R.size() * 6]])
 		cadre().montrer("carnetLieux%d" % li.lie.region, "Carnet de voyage", "%s, %d lieu%s sur 6" % [li.lie.R[li.lie.region][0], li.lie.combien(li.lie.region), "x" if li.lie.combien(li.lie.region) > 1 else ""], li.lie.page(), {"grand": [660.0, 346.0], "onglets": on_, "onglet": famille, "choisir": func(k): famille = k; carnet()})
 		return
 	for q in A:
@@ -176,7 +176,7 @@ func carnet() -> void:
 		T.append(P.tuile(P.vignette(q.k), n if vu or q.y <= pa.an() else "Inconnu", str(q.y), func(): fiche = q.id; carnet(), not vu, 54))
 	var on := []
 	for f in FAMS: on.append([f, "%s %d/%d" % [f, A.filter(func(q): return q.f == f and C.has(q.id)).size(), A.filter(func(q): return q.f == f).size()]])
-	on.append(["Lieux", "Lieux %d/24" % li.lie.total()])
+	on.append(["Lieux", "Lieux %d/%d" % [li.lie.total(), li.lie.R.size() * 6]])
 	var nc: int = A.filter(func(q): return C.has(q.id)).size()
 	cadre().montrer("carnet" + famille, "Carnet du cheminot", "%d découverte%s sur %d" % [nc, "s" if nc > 1 else "", A.size()], [P.grille(4, T, 9)], {"grand": [660.0, 346.0], "onglets": on, "onglet": famille, "choisir": func(k): famille = k; carnet()})
 

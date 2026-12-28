@@ -3065,6 +3065,15 @@ func _lieux12() -> void:
 	for n in ["Nice", "Cannes", "Grasse"]:
 		var w: Dictionary = li.villes[_iv(n)]; var e := Vector3(w.x, li.rail.haut(w.x, w.z), w.z)
 		await _cadrer("l12-colline-%s" % n.to_lower(), e + Vector3(0, 420, w.Rs * 0.9), e + Vector3(0, 30, -w.Rs * 1.2), 120)
+	# le carnet de voyage : huit regions, un tampon sur trois
+	for q in [[4, "alsace"], [6, "auvergne"]]:
+		var L: Array = li.lie.R[q[0]][3]
+		for k in [0, 2]: li.lie.d()[L[k][0]] = int(jeu.partie.g.mois)
+		li.lie.region = q[0]; li.car.famille = "Lieux"; li.car.carnet()
+		for i in 10: await get_tree().process_frame
+		await photo("ui-l12-%s" % q[1])
+	for r in li.lie.R: for q in r[3]: if not li.lie.ou.has(q[0]): print("ECHEC carnet sans lieu ", q)
+	jeu.cadre.fermer()
 
 func _bourgs12() -> void:
 	var li: Node3D = jeu.li; jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
