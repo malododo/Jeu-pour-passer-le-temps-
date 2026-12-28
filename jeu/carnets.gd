@@ -149,7 +149,7 @@ func _tous() -> Array:
 	if tous.is_empty():
 		for v in li.sim.veh + li.sim.rveh:
 			var f := _fam(v)
-			if f == "" or String(v.id).begins_with("x") and v.get("k", "") == "wag": continue
+			if f == "" or v.has("mil") or String(v.id).begins_with("x") and v.get("k", "") == "wag": continue
 			tous.append({"id": v.id, "k": ("v_" if v.has("k") else "b_") + String(v.id), "n": v.n, "y": int(v.y), "f": f, "v": v})
 		tous.sort_custom(func(a, b): return a.y < b.y)
 	return tous

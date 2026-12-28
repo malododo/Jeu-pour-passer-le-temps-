@@ -53,7 +53,7 @@ func panneau() -> void:
 
 func _essai() -> Array:
 	var li: Node3D = jeu.li
-	var L := [P.choix([["Vapeur", "Vapeur"], ["Diesel", "Diesel"], ["Électrique", "Électrique"], ["Autorails", "Autorails"], ["route", "Bus, trams"], ["autos", "Autos"]], famille, func(k): famille = k; panneau(), true)]
+	var L := [P.choix([["Vapeur", "Vapeur"], ["Diesel", "Diesel"], ["Électrique", "Électrique"], ["Autorails", "Rames"], ["TGV", "TGV"], ["route", "Bus, trams"], ["autos", "Autos"]], famille, func(k): famille = k; panneau(), true)]
 	var T := []
 	if famille == "autos":
 		var G: Array = li.sim.get("garage", []).duplicate()
@@ -121,11 +121,9 @@ func changer_an(y: int) -> void:
 ## --- essayer un vehicule : la ligne se construit toute seule, puis on est aux commandes ---
 func _wagon(loco: Dictionary) -> String:
 	var i: String = loco.id
-	var d := {"tgv": "vt", "tgva": "vta", "tgvdx": "vdd", "tgv001": "v3", "tgvr": "vr"}
-	if d.has(i) and jeu.li.fiches.has(d[i]): return d[i]
 	var r := "v1"; var y := 0.0
 	for v in jeu.li.sim.veh:
-		if v.k != "wag" or v.get("cg", "") != "pax" or String(v.id).begins_with("y") or String(v.id).begins_with("x") or v.get("cap", 0) < 30 or v.y > loco.y: continue
+		if v.k != "wag" or v.get("cg", "") != "pax" or String(v.id).begins_with("y") or String(v.id).begins_with("x") or v.get("cap", 0) < 30 or v.y > loco.y or v.has("mil"): continue
 		if v.y >= y: r = v.id; y = v.y
 	return r
 
@@ -175,8 +173,9 @@ func _preparer(id: String, fer: bool) -> Dictionary:
 	if fer:
 		if f.get("elec", false): for q in li.rail.voies_de(l): if not q.elec: li.rail.electrifier(q)
 		var cons := [id]
-		if not f.get("cap", 0): for i in 4: cons.append(_wagon(f))
-		while cons.size() > 1 and li.rail.infos(cons).long > li.rail.LONG - 6.0: cons.pop_back()
+		if li.rail.entier(id): cons = li.rail.composition(id)
+		else: for i in 4: cons.append(_wagon(f))
+		while cons.size() > 1 and not li.rail.entier(id) and li.rail.infos(cons).long > li.rail.LONG - 6.0: cons.pop_back()
 		li.rail.acheter(l, cons)
 	else: li.acheter(l, id)
 	var L: Array = li.vehicules_de(l.id)

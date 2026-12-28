@@ -887,17 +887,21 @@ func itineraire(a: int, b: int, genre := -1, strict := false) -> Array:
 ## --- liaison express en train ---
 ## la rame a grande vitesse de l'annee : une motrice a chaque bout ne tient pas toujours a quai, une seule suffit
 func rame_tgv() -> Array:
-	var y: int = pa.an()
-	if y >= 2026: return refermer(["tgvm", "vtgvm", "vtgvm", "vtgvm", "vtgvm"])
-	if y >= 2011: return refermer(["tgv2n2", "v2n2", "v2n2", "v2n2", "v2n2"])
-	return refermer(["tgvdx", "vdd", "vdd", "vdd", "vdd"] if y >= 1996 else ["tgva", "vta", "vta", "vta", "vta"] if y >= 1989 else ["tgv", "vt", "vt", "vt", "vt"] if y >= 1981 else ["tgv001", "v3", "v3", "v3"])
+	var b := {}
+	for v in li.sim.veh:
+		if v.id in RAMES and not v.has("reg") and v.id != "tgvpost" and pa.dispo(v) and v.y <= pa.an() and (b.is_empty() or v.y > b.y): b = v
+	return composition(b.id if b.size() else "tgv001")
+## le train express classique : jamais un TGV. Une machine et ses voitures ou, si elle va aussi vite, une rame TER toute faite
 func meilleur_train() -> Array:
 	var y: int = pa.an()
-	var l := {}; var w := {}
+	var l := {}; var w := {}; var t := {}
 	for v in li.sim.veh:
-		if v.has("reg") or v.y > y or v.has("fin") and y > v.fin: continue
-		if v.k == "loco" and not v.get("elec", false) and (l.is_empty() or v.vmax > l.vmax or v.vmax == l.vmax and v.y > l.y): l = v
-		if v.k == "wag" and v.get("cg", "") == "pax" and (w.is_empty() or v.vmax * 1000 + v.cap >= w.vmax * 1000 + w.cap): w = v
+		if v.has("reg") or v.y > y or v.has("fin") and y > v.fin or v.id in RAMES: continue
+		if v.k == "loco" and v.get("elec", false): continue
+		if v.has("rames") and v.get("cap", 0) and (t.is_empty() or v.vmax >= t.vmax): t = v
+		if v.k == "loco" and not entier(v.id) and v.pw >= 300 and (l.is_empty() or v.vmax > l.vmax or v.vmax == l.vmax and v.y > l.y): l = v
+		if v.k == "wag" and v.get("cg", "") == "pax" and v.get("cap", 0) >= 30 and (w.is_empty() or v.vmax * 1000 + v.cap >= w.vmax * 1000 + w.cap): w = v
+	if t.size() and (l.is_empty() or w.is_empty() or t.vmax >= minf(l.vmax, w.vmax) and y >= 1997): return composition(t.id)
 	return [l.id, w.id, w.id, w.id] if l.size() and w.size() else []
 
 ## essaie les emplacements deux a deux : le premier trace sain, sinon le moins mauvais
@@ -1058,7 +1062,7 @@ func plan_express(ia: int, ib: int, lgv := false, ga_ := {}, gb_ := {}) -> Dicti
 		p.pourquoi = "Aucun train disponible"
 		return p
 	var i := infos(p.cons)
-	p.items.append(["%s et %d voitures" % [li.fiches[p.cons[0]].n, p.cons.filter(func(q): return li.fiches[q].k != "loco").size()], i.prix])
+	p.items.append(["%s, %d caisses" % [li.fiches[p.cons[0]].n, p.cons.size()] if entier(p.cons[0]) else "%s et %d voitures" % [li.fiches[p.cons[0]].n, p.cons.size() - 1], i.prix])
 	p.prix += i.prix
 	p.base = [p.items.duplicate(), p.prix]
 	# des trains passent deja sur ce que l'on reprend : une voie de plus est conseillee
@@ -1118,7 +1122,7 @@ func plan_fret(i: Dictionary, B: Dictionary) -> Dictionary:
 	var lo := {}; var w := {}
 	for v in li.sim.veh:
 		if v.has("reg") or v.y > y: continue
-		if v.has("fin") and y > v.fin: continue
+		if v.has("fin") and y > v.fin or entier(v.id): continue
 		# une machine solide mais peu couteuse : le fret paie au poids
 		if v.k == "loco" and not v.get("elec", false) and v.pw >= 450 and v.vmax >= 60 and (lo.is_empty() or v.run / minf(100.0, v.vmax) < lo.run / minf(100.0, lo.vmax)): lo = v
 		if v.k == "wag" and v.get("cg", "") == c and not String(v.id).begins_with("x"): w = v
@@ -1188,20 +1192,59 @@ func construire_express(p: Dictionary) -> Dictionary:
 	return l
 
 ## --- trains ---
-## les rames articulees : les caisses se touchent presque, un bogie partage sous chaque soufflet. id -> [du centre au nez, place prise dans la rame]
-const ARTICULES := {"vt": [7.85, 14.62], "vta": [7.85, 14.62], "vr": [7.85, 14.62], "vdd": [7.85, 14.62],
-	"vbar": [7.6, 15.42], "veuro": [7.6, 15.42], "vthal": [7.6, 15.42], "v2n2": [7.6, 15.42], "vtgvm": [7.6, 15.42], "vtpost": [7.6, 15.42], "vagv": [7.0, 14.2]}
-## une rame a grande vitesse a une motrice a chaque bout
-const RAMES := ["tgv", "tgva", "tgvr", "tgvdx", "eurostar", "thalys", "tgvpos", "tgv2n2", "tgvm", "agv", "v150", "tgv001", "rtg", "etg"]
-## a partir des annees 1950, autorails et automotrices ont aussi une cabine a chaque bout : la meme machine, retournee, ferme le train
-const DOUBLES := ["tgv", "tgva", "tgvr", "tgvdx", "eurostar", "thalys", "tgvpos", "tgv2n2", "tgvm", "agv", "v150", "tgv001", "rtg", "etg", "rgp", "z5100", "z2", "z5600", "x2200", "x72500", "ter2n", "x73500", "ter2nng", "agc", "dualis", "regio2n", "regiolis"]
-func pas_de(id: String) -> float: return ARTICULES[id][1] if ARTICULES.has(id) else li.fiches[id].len + (0.3 if id in RAMES else 0.6)
-func refermer(cons: Array) -> Array:
-	if cons.size() < 2 or not cons[0] in DOUBLES or li.fiches[cons[-1]].k == "loco": return cons
-	var o := cons.duplicate()
-	o.append(cons[0])
-	while o.size() > 3 and infos(o).long > LONG + 2.0: o.remove_at(o.size() - 2)
+## les trains a grande vitesse, qui prennent les lignes a grande vitesse
+const RAMES := ["tgv", "tgva", "tgvr", "tgvdx", "eurostar", "thalys", "tgvpos", "tgv2n2", "tgvm", "agv", "v150", "tgv001", "tgvpost"]
+## une rame toute faite : une tete a chaque bout et ses propres voitures au milieu, jamais des wagons au choix (atelier/fiches_trains.py)
+func faite(id: String) -> bool: return li.fiches[id].has("rames")
+func entier(id: String) -> bool: return li.fiches[id].has("rames") or li.fiches[id].has("seul")
+func pas_de(id: String) -> float: return li.fiches[id].len + (0.3 if li.fiches[id].has("rames") or li.fiches[id].has("mil") else 0.6)
+## la tete qui ferme une rame regarde de l'autre cote
+func retournee(cons: Array, n: int) -> bool:
+	if n == 0 or not faite(cons[n]): return false
+	var t := 0
+	for i in n: if faite(cons[i]): t += 1
+	return t % 2 == 1
+## le meme genre de train, mais encore fabrique : rien si aucun ne convient
+func actuel(cons: Array) -> Array:
+	if cons.all(func(c): return pa.dispo(li.fiches[c]) or li.fiches[c].has("mil")): return cons
+	if cons[0] in RAMES: return rame_tgv() if cons[0] != "tgvpost" else []
+	if infos(cons).cap > 0.0: return meilleur_train()
+	return []
+## une composition de la rame, entiere : i = laquelle, nb = combien de rames accrochees
+func composition(id: String, i := 0, nb := 1) -> Array:
+	var f: Dictionary = li.fiches[id]
+	var o := []
+	for k in nb:
+		o.append(id)
+		if f.has("rames"): o.append_array(f.rames[clampi(i, 0, f.rames.size() - 1)]); o.append(id)
 	return o
+## les compositions qui tiennent a quai : [[nombre de caisses, le train]]
+func tailles(id: String, quai: float) -> Array:
+	var f: Dictionary = li.fiches[id]
+	var o := []
+	if f.has("rames"):
+		for i in f.rames.size(): o.append(composition(id, i))
+		o.append(composition(id, 0, 2))
+	else: for k in int(f.get("seul", 1)): o.append(composition(id, 0, k + 1))
+	var r := []
+	for c in o: if r.is_empty() or infos(c).long <= quai - 6.0 and c.size() > r[-1].size(): r.append(c)
+	return r
+## un train d'une ancienne partie, ou pose par le jeu, devient la vraie rame la plus proche
+func refermer(cons: Array) -> Array:
+	if cons.is_empty() or not entier(cons[0]): return cons
+	var id: String = cons[0]
+	var f: Dictionary = li.fiches[id]
+	var t := cons.count(id)
+	if f.has("seul"): return composition(id, 0, clampi(t, 1, int(f.seul)))
+	var nb := 2 if t >= 4 else 1
+	var mil := (cons.size() - t) / nb
+	var b := 0
+	for i in f.rames.size():
+		if absi(f.rames[i].size() - mil) < absi(f.rames[b].size() - mil): b = i
+	var o := composition(id, b, nb)
+	if o == cons: return o
+	while b > 0 and infos(o).long > LONG + 2.0: b -= 1; o = composition(id, b, nb)
+	return o if infos(o).long <= LONG + 2.0 or nb == 1 else composition(id, b)
 func infos(cons: Array) -> Dictionary:
 	var o := {"long": 0.0, "masse": 0.0, "pw": 0.0, "vmax": 999.0, "cap": 0.0, "caps": {}, "prix": 0.0, "run": 0.0, "elec": false}
 	for i in cons.size():
@@ -1209,7 +1252,7 @@ func infos(cons: Array) -> Dictionary:
 		o.long += pas_de(v.id) if i < cons.size() - 1 else float(v.len)
 		o.masse += v.wt
 		# la deuxieme motrice est comprise dans le prix de la rame
-		if i == 0 or i < cons.size() - 1 or not v.id in DOUBLES: o.prix += v.p; o.run += v.run
+		if not retournee(cons, i): o.prix += v.p; o.run += v.run
 		o.vmax = minf(o.vmax, v.vmax)
 		if v.k == "loco":
 			o.pw += v.pw
