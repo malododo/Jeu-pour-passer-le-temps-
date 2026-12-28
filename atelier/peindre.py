@@ -27,7 +27,7 @@ def fondre(im,y0):
         return cv2.GaussianBlur(im.astype('f4')*k[:,:,None],(0,0),9)/q[:,:,None],q
     A,qa=cote(d)
     B2,qb=cote(1-d);B2=np.where(qb[:,:,None]>.004,B2,A)
-    B=cv2.medianBlur(np.where(d[:,:,None]>.5,B2,im).clip(0,255).astype('u1'),13).astype('f4')
+    B=cv2.medianBlur(np.where(d[:,:,None]>.5,B2,im).clip(0,255).astype('u1'),7).astype('f4')
     A=np.where(qa[:,:,None]>.02,A,im.astype('f4')*.62)
     return np.clip(B*(1-v[:,:,None])+A*v[:,:,None],0,255).astype('u1')
 # par bandes : la memoire ne suffit pas pour tout le pays d'un coup
