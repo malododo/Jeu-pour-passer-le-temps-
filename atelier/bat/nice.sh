@@ -11,10 +11,12 @@ python3 $A/bat/pentes.py $O/src
 python3 $A/bat/poser_nice.py $O/src $T $O
 python3 $A/bat/poser_villes.py $O/src $O
 python3 $A/bat/france.py $O/src $O
+python3 $A/bat/caler.py $O/src $O
 python3 $A/bat/accotements.py $O/src $O
 $G $V -o /tmp/hauteurs2 $A/hauteurs.c -lz -lm; python3 $A/bat/decor_rues.py $O/src $O /tmp/hauteurs2
 python3 $A/bat/etirer.py $O/src $O $T/../modeles/couleur.bin
 python3 $A/bat/sommets.py $O/src $O
 /tmp/reseau $O/src $O/reseau.bin
 /tmp/terrain $O/src $O/src/maisons.bin $O/monuments.bin /tmp/t.raw; python3 $A/terrain.py /tmp/t.raw $O
+python3 $A/controle.py $O/src $O
 ls -la $O $O/src
