@@ -1,0 +1,83 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+LIGNES 324 villes : 2 sans ligne ["Trigance", "Gourdon"] ; 3 sans liaison ["Vernon-Giverny", "Saint-Germain-en-Laye-Giverny", "Giverny-Vernon"] ; 5 ms en moyenne, pire 469
+COIN Reims rayon 59 au point 175 sur 178, murs autour 8 sur 49, dedans 0
+COIN Pontoise rayon 59 au point 2 sur 79, murs autour 0 sur 49, dedans 0
+COIN Meaux rayon 45 au point 8 sur 228, murs autour 2 sur 49, dedans 0
+COIN Étampes rayon 33 au point 271 sur 282, murs autour 0 sur 49, dedans 0
+COIN Caen rayon 50 au point 384 sur 387, murs autour 14 sur 49, dedans 1
+COIN Dieppe rayon 51 au point 371 sur 374, murs autour 12 sur 49, dedans 0
+COIN Lisieux rayon 45 au point 2 sur 286, murs autour 22 sur 49, dedans 1
+COIN Mâcon rayon 48 au point 36 sur 1064, murs autour 10 sur 49, dedans 0
+COIN Arles rayon 72 au point 204 sur 207, murs autour 0 sur 49, dedans 0
+COIN Grasse rayon 34 au point 2 sur 248, murs autour 18 sur 49, dedans 1
+COIN Hyères rayon 40 au point 231 sur 239, murs autour 0 sur 49, dedans 0
+COIN Bourges rayon 55 au point 186 sur 189, murs autour 0 sur 49, dedans 0
+COIN Nancy rayon 58 au point 511 sur 524, murs autour 25 sur 49, dedans 0
+COIN Grenoble rayon 59 au point 2 sur 202, murs autour 0 sur 49, dedans 0
+COIN Annecy rayon 38 au point 2 sur 134, murs autour 0 sur 49, dedans 0
+COIN Saint-Étienne rayon 44 au point 422 sur 425, murs autour 0 sur 49, dedans 0
+COIN La Défense rayon 57 au point 76 sur 79, murs autour 0 sur 49, dedans 0
+COIN Montrouge rayon 44 au point 211 sur 220, murs autour 3 sur 49, dedans 0
+COIN Antony rayon 38 au point 121 sur 124, murs autour 0 sur 49, dedans 0
+COIN Cergy rayon 34 au point 2 sur 271, murs autour 2 sur 49, dedans 0
+COIN Saint-Priest rayon 30 au point 11 sur 614, murs autour 0 sur 49, dedans 0
+COIN Givors rayon 44 au point 61 sur 64, murs autour 0 sur 49, dedans 0
+COIN Château-Gombert rayon 39 au point 2 sur 191, murs autour 7 sur 49, dedans 0
+COIN La Valentine rayon 47 au point 2 sur 144, murs autour 0 sur 49, dedans 0
+COIN Saint-Laurent-du-Var rayon 50 au point 2 sur 263, murs autour 0 sur 49, dedans 0
+COIN La Trinité rayon 56 au point 77 sur 80, murs autour 0 sur 49, dedans 0
+COIN Sotteville-lès-Rouen rayon 35 au point 2 sur 261, murs autour 0 sur 49, dedans 0
+COIN Darnétal rayon 28 au point 2 sur 235, murs autour 18 sur 49, dedans 0
+COIN Bois-Guillaume rayon 53 au point 222 sur 225, murs autour 22 sur 49, dedans 1
+COIN Mont-Saint-Aignan rayon 43 au point 233 sur 282, murs autour 13 sur 49, dedans 0
+COIN Bonsecours rayon 217 au point 2 sur 583, murs autour 0 sur 49, dedans 0
+COIN Harfleur rayon 60 au point 2 sur 73, murs autour 21 sur 49, dedans 0
+COIN Bléville rayon 48 au point 156 sur 164, murs autour 22 sur 49, dedans 1
+COIN Le Pradet rayon 57 au point 203 sur 216, murs autour 22 sur 49, dedans 0
+COIN Bétheny rayon 51 au point 2 sur 375, murs autour 0 sur 49, dedans 0
+RAIL 153 liaisons sur 153 ; 378 km, ponts 9.9 %, tunnels 7.3 % ; rayons [28, 28, 29, 30, 32, 32, 33, 34, 34, 36, 37, 37] ; 1321 ms en moyenne, pire 8463 ; refus []
+LGV ["Paris", "Lyon"] true  rayon 90 vitesse moyenne 233 long 11304 prix 11791500 1957 ms
+LGV ["Lyon", "Valence"] true  rayon 97 vitesse moyenne 165 long 3396 prix 6009500 2032 ms
+LGV ["Valence", "Marseille"] true  rayon 44 vitesse moyenne 243 long 4812 prix 6841700 2019 ms
+LGV ["Paris", "Le Mans"] true  rayon 108 vitesse moyenne 232 long 16668 prix 15835700 1394 ms
+LGV ["Paris", "Reims"] true  rayon 137 vitesse moyenne 245 long 19836 prix 20702000 9446 ms
+LGV ["Marseille", "Nice"] true  rayon 123 vitesse moyenne 205 long 23364 prix 23809800 19688 ms
+LGV ["Paris", "Tours"] true  rayon 105 vitesse moyenne 236 long 20280 prix 18643500 5127 ms
+LGV ["Lyon", "Marseille"] true  rayon 41 vitesse moyenne 235 long 9804 prix 11601000 1724 ms
+RUMEUR 1900 route
+RUMEUR 1901 route
+TRAINS ["Paris", "Versailles"] Ligne 1 : 2 arrets, 3731 m, passage 2 min, voyageurs 1309, attendent 129, bilan -52061, argent 48854672 ; deux ans : -2329 ; etats [["attend", "Attend un quai libre"], ["route", ""], ["attend", "Attend une voie libre"]]
+RUMEUR 1900 route
+RUMEUR 1901 route
+TRAINS ["Nice", "Cannes"] Ligne 1 : 2 arrets, 6861 m, passage 3 min, voyageurs 1951, attendent 3000, bilan 216945, argent 46356240 ; deux ans : 323441 ; etats [["route", ""], ["attend", "Attend une voie libre"], ["route", ""]]
+FRET ["Mine de fer de Camembert", "Aciérie de Cabourg"] true 
+RUMEUR 1900 route
+RUMEUR 1901 route
+FRET deux ans Ligne 1 : 2 arrets, 3634 m, passage 8 min, voyageurs 0, attendent 0, bilan 49639, argent 49305803 tonnes 1152.0 argent 73703
+ESPACEMENT [[1.9, 1.9, 1.9], [1.3, 1.9, 2.0], [1.3, 2.0, 14.2], [1.3, 12.4, 14.2], [10.3, 12.5, 14.2], [8.5, 10.3, 12.5]] passage prevu 5.5
+  PREV L 3250 seg 361 v 3.3 tour 1047 s passages 0.19 cap 42 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 12.4 cout 600
+RUMEUR 1900 route
+RUMEUR 1901 route
+PREVISION Paris : 4803 par an prevus, 3875 obtenus, ecart 24 %
+RENTABLE Paris Ligne 1 : 9 arrets, 2227 m, passage 8 min, voyageurs 1772, attendent 720, bilan 8220, argent 139453
+  PREV L 2642 seg 293 v 3.3 tour 864 s passages 0.23 cap 42 habitants [123, 133, 61, 59, 127, 134, 186, 148, 76] billet 13.1 cout 600
+RUMEUR 1900 route
+RUMEUR 1901 route
+PREVISION Nice : 7828 par an prevus, 9789 obtenus, ecart -20 %
+RENTABLE Nice Ligne 1 : 9 arrets, 2377 m, passage 9 min, voyageurs 2112, attendent 656, bilan 11231, argent 128818
+  PREV L 3003 seg 333 v 3.3 tour 973 s passages 0.20 cap 42 habitants [30, 50, 39, 50, 37, 27, 46, 64, 37] billet 13.7 cout 600
+RUMEUR 1900 route
+RUMEUR 1901 route
+PREVISION Lyon : 6876 par an prevus, 8351 obtenus, ecart -18 %
+RENTABLE Lyon Ligne 1 : 9 arrets, 2552 m, passage 9 min, voyageurs 1854, attendent 682, bilan 10903, argent 141053
+  PREV L 403 seg 201 v 3.3 tour 290 s passages 0.60 cap 42 habitants [34, 53, 9] billet 12.6 cout 262
+RUMEUR 1900 route
+RUMEUR 1901 route
+PREVISION Rambouillet : 1080 par an prevus, 1203 obtenus, ecart -10 %
+RENTABLE Rambouillet Ligne 1 : 3 arrets, 649 m, passage 7 min, voyageurs 657, attendent 40, bilan 2298, argent 134994
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 51 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 128 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
