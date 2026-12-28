@@ -66,7 +66,11 @@ def moderne(m,nx,q):
     so=(.20,.21,.24,0);j=q.get('souf',.30)
     for sx in(() if demi else (-1,) if tete else (-1,1)):      # le bout plat et le soufflet
         G=np.linspace(-1,1,13 if nx else 5);P,_=c.pn_(np.full(len(G),0. if sx>0 else 2*X),G);L_=np.r_[P,P[::-1]*MZ];m.add(np.r_[[[sx*X,(H+y0)/2,0]],L_],np.tile([sx*1.,0,0],(len(L_)+1,1)),SOM,[[0,i+1,(i+1)%len(L_)+1] for i in range(len(L_))])
-        if j:m.boite(*sorted((sx*(X-.02),sx*(X+j))),y0+.10,H-.30,-w*.84,w*.84,so,0);nx and [m.boite(*sorted((sx*(X+j*f),sx*(X+j*f+.05))),y0+.05,H-.24,-w*.88,w*.88,(.13,.14,.16,0),0) for f in(.2,.6)]
+        if j:      # le soufflet : la coupe de la caisse, un peu plus petite, jamais un coin qui depasse
+            ym=(H+y0)/2
+            for x0_,x1_,ec,co_ in((X-.02,X+j,.93,so),)+(((X+j*.18,X+j*.38,.95,(.13,.14,.16,0)),(X+j*.60,X+j*.80,.95,(.13,.14,.16,0))) if nx else ()):
+                T_=np.r_[P,(P*MZ)[::-1]];T_=(T_-[0,ym,0])*[1,ec,ec]+[0,ym,0];N_=T_-[0,ym,0];N_[:,0]=0;N_/=np.maximum(1e-9,np.linalg.norm(N_,axis=1))[:,None];A_=T_.copy();B_=T_.copy();A_[:,0]=sx*x0_;B_[:,0]=sx*x1_;grille(m,np.stack([A_,B_],1),np.stack([N_,N_],1),co_)
+                if ec>.94:A2=A_.copy();A2[:,1:]=(A2[:,1:]-[ym,0])*.97+[ym,0];grille(m,np.stack([A_,A2],1),np.tile([-sx*1.,0,0],(len(A_),2,1)),co_);B2=B_.copy();B2[:,1:]=(B2[:,1:]-[ym,0])*.97+[ym,0];grille(m,np.stack([B_,B2],1),np.tile([sx*1.,0,0],(len(B_),2,1)),co_)
     ga=q.get('gauche',.05 if demi else .6);dr=X-(q.get('droite',c.L*.95) if tete else .6);PO=sorted((x,l) for x,l in q.get('portes',()))
     if q.get('fond'):      # le bandeau sombre continu
         a,b,co=q['fond'];flanc(m,nx,c,dos+(.0 if demi else .03),dr+.35 if tete else X-.03,a,b,h_(co),.010,.16 if tete else .02,q.get('fpen',0) if tete else 0)
@@ -197,7 +201,7 @@ SA=dict(W=2.96,H=3.80,y0=.48,p=6.);BA=[(0,'#3a3f46'),(.80,'#7b1626'),(1.50,'#7b1
 gv('agv','vagv',2012,SA,dict(nez=dict(t=((0,1.30),(.22,1.72),(1.1,2.05),(2.6,2.62),(4.2,3.28),(5.6,3.66),(7.0,3.80)),b=NEZ_M['b']),Lw=2.5,pn=2.4,bandes=BA,pare=arrondi(2.52,3.30,.82,.62,.14),phares=((1.84,.70,.24,.075),),verre=1,visage=((ovale(1.55,3.60,1.10,13,2.4),'#1d2026',.014,26),),fond=(1.62,2.86,'#1d2026'),droite=7.6,rangs=((1.80,2.68,1.9),),portes=((1.0,1.0),),cporte='#b3b9bd',yporte=(.80,2.80),panneaux=((-9.4,3.2,1.42,1.50,'#c9a24a',.01,.016),(3.1,3.7,2.30,2.90,VIT,.12,.040,-.15)),panto=None),dict(bandes=BA,fond=(1.62,2.86,'#1d2026'),rangs=((1.80,2.68,1.9),),portes=((-6.4,1.0),),cporte='#b3b9bd',yporte=(.80,2.80),panneaux=((-8.7,8.7,1.42,1.50,'#c9a24a',.01,.016),),panto=5.0),X=9.45,Xv=8.75)
 # ---- les TER : des rames toutes faites. xx = la tete (une seule cabine), xx_i et xx_j = les voitures du milieu
 def ter(k,an,c,tete,inter=None,etage=None,X=9.5,Xi=8.0,art=1):
-    mt(k,an,**{**dict(X=X,tete=1,souf=.17,emp=1.25,Lw=1.5,pn=3.2,bog=(X-3.6,)+((-X+3.0,) if not art else (-X+2.6,)),essuie=1,yporte=(c['y0']+.12,2.75),attelage=(.62,.42,.50)),**c,**tete})
+    mt(k,an,**{**dict(X=X,tete=1,souf=.17,emp=1.25,Lw=1.5,pn=3.2,bog=(X-3.6,)+((-X+3.0,) if not art else (-X+3.8,)),essuie=1,yporte=(c['y0']+.12,2.75),attelage=(.62,.42,.50)),**c,**tete})
     for n,d in(('_i',inter),('_j',etage)):
         if d is not None:mt(k+n,an,**{**dict(X=Xi,souf=.17,emp=1.25,bog=(-Xi-.17,) if art else (-Xi+3.0,Xi-3.0),yporte=(c['y0']+.12,2.75)),**{a:b for a,b in c.items() if a!='nez'},**d})
 T1=dict(W=2.92,H=3.95,y0=.62,p=6.)
