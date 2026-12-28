@@ -154,7 +154,7 @@ func calculer(i: int) -> Dictionary:
 		var ote := 0
 		while ote < 70 and P.size() > 90:
 			var k := -1
-			for i in 11: if li.re.croiser(P[i], P[i + 1]).size(): k = i
+			for j in 11: if li.re.croiser(P[j], P[j + 1]).size(): k = j
 			if k < 0: break
 			P = P.slice(k + 2); ote += k + 2
 		P.reverse()
