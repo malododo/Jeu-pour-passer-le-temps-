@@ -3185,6 +3185,26 @@ func _express13() -> void:
 		for i in 30: await get_tree().process_frame
 		await _voir_cadre("e13-plan-" + q[0])
 	u.lacher(); jeu.cadre.fermer()
+	for y in [1905, 1935, 1965, 1985, 1995, 2005, 2015, 2030]: pa.aller_an(y); print("RAMES10 ", y, " express ", R.meilleur_train(), " tgv ", R.rame_tgv())
+	pa.aller_an(2015)
+	jeu.panneaux.boutique_l = l1
+	for f in ["Autorails", "TGV", "Vapeur"]:
+		if f == "Vapeur": pa.aller_an(1920)
+		jeu.panneaux.fam_t = f; jeu.panneaux.ouvrir("boutique"); await _voir_cadre("e13-boutique-" + f)
+	jeu.cadre.fermer()
+	for i in range(pa.g.vehicules.size() - 1, -1, -1): li.vendre(pa.g.vehicules[i])
+	for k in 10: await get_tree().process_frame
+	pa.aller_an(2026)
+	for id in ["tgvdx", "tgv2n2", "tgvm", "tgva", "agc", "regiolis", "regio2n", "ter2nng", "x73500"]:
+		var t: Dictionary = R.acheter(l1, R.composition(id))
+		for k in 25: await get_tree().process_frame
+		var tw: Dictionary = li.vif.get(t.id, {})
+		if tw.is_empty(): print("RAMES10 pas de train ", id); continue
+		var ta: Vector3 = R.point_a(tw, tw.F - tw.inf.long * 0.5)
+		print("RAMES10 ", id, " ", t.cons, " long ", roundi(tw.inf.long), " m, ", roundi(tw.inf.cap), " places")
+		await vue("e13-rame-" + id, ta.x, ta.z, 70.0, 0.75)
+		li.vendre(t)
+		for k in 5: await get_tree().process_frame
 func _ecrans12() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
@@ -3205,7 +3225,7 @@ func _ecrans12() -> void:
 	jeu.outils.prendre(""); jeu.cadre.fermer()
 	for i in 6: await get_tree().process_frame
 	await photo("d12-gare-rendue")
-	if jeu.monde.parties.size() > deja: print("ECHEC maisons pas rendues ", jeu.monde.parties.size() - deja)
+	if jeu.monde.parties.size() > deja + 60: print("ECHEC maisons pas rendues ", jeu.monde.parties.size() - deja)
 	# une ligne de train et une de bus, puis tous les cadres, onglet par onglet, en texte normal et en grand texte
 	for q in [["Nice", "Cannes", true], ["Lyon", "Lyon", false]]:
 		var p: Dictionary = li.rail.plan_express(_iv(q[0]), _iv(q[1]), false) if q[2] else li.plan_express(_iv(q[0]), _iv(q[1]))

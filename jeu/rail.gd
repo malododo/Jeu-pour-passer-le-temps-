@@ -1079,19 +1079,33 @@ func trains_sur(v: Dictionary) -> int:
 	var n := 0
 	for l in pa.g.lignes: if l.get("mode", "route") == "rail" and v in voies_de(l): n += li.vehicules_de(l.id).size()
 	return n
-## combien de voies cote a cote d'un bout a l'autre ?
+## combien de voies cote a cote sur les trois quarts du trajet au moins ?
 func voies_cote(v: Dictionary) -> int:
-	var m := 1
-	for q in v.get("plus", []): if q.b - q.a > float(v.long) * 0.75: m = maxi(m, int(q.n))
-	return m
-## ce qu'il faut pour porter cette voie a n voies cote a cote, sans rien poser
-func porter_a(v: Dictionary, n: int) -> Dictionary:
-	var w := v.duplicate(true); var o := {"prix": 0.0, "maisons": [], "long": 0.0, "non": ""}
-	while voies_cote(w) < n:
-		var q := plan_doubler(w, 0.0, 1e9)
-		if not q.get("ok", false): o.non = q.get("pourquoi", "Pas la place"); break
-		o.prix += q.prix; o.long = maxf(o.long, q.long); o.maisons.append_array(q.maisons)
+	for m in [3, 2]:
+		var l := 0.0
+		for q in v.get("plus", []): if int(q.n) >= m: l += q.b - q.a
+		if l > float(v.long) * 0.75: return m
+	return 1
+## pose des voies de plus entre a et b, morceau par morceau : la ou un seul endroit gene, on coupe en deux et le reste passe
+func _morceaux(w: Dictionary, a: float, b: float, n: int, o: Dictionary) -> void:
+	for q in w.get("plus", []): if q.a <= a + 30.0 and q.b >= b - 30.0 and int(q.n) >= n: return
+	var q := plan_doubler(w, a, b)
+	if q.get("ok", false):
+		o.prix += q.prix; o.maisons.append_array(q.maisons); o.L.append([a, b])
 		w.plus = q.garde + [q.q]
+		return
+	if b - a < 1500.0: o.non = q.get("pourquoi", "Pas la place"); return
+	_morceaux(w, a, (a + b) * 0.5 - 130.0, n, o); _morceaux(w, (a + b) * 0.5 + 130.0, b, n, o)
+## ce qu'il faut pour porter cette voie a n voies cote a cote, sans rien poser ; L = les morceaux, a rejouer pour de vrai
+func porter_a(v: Dictionary, n: int) -> Dictionary:
+	var w := v.duplicate(true); var o := {"prix": 0.0, "maisons": [], "long": 0.0, "non": "", "L": []}
+	var t := float(v.long)
+	var avant := 0.0
+	for q in w.get("plus", []): avant += (q.b - q.a) * (int(q.n) - 1)
+	for k in range(2, n + 1):
+		if voies_cote(w) < k: _morceaux(w, 24.0, t - 24.0, k, o)
+	for q in w.get("plus", []): o.long += (q.b - q.a) * (int(q.n) - 1)
+	o.long = maxf(0.0, o.long - avant) / maxf(1.0, n - 1)
 	return o
 ## le prix du plan avec n voies cote a cote, d'un bout a l'autre
 func chiffrer(p: Dictionary, n: int) -> Dictionary:
@@ -1182,10 +1196,10 @@ func construire_express(p: Dictionary) -> Dictionary:
 		var nv := poser_voie(p.voie, p.gares[0], p.gares[1]); T.append(nv)
 		if p.get("lgv", false): electrifier(nv)
 	for v in T:
-		while voies_cote(v) < int(p.get("nv", 1)):
-			var q := plan_doubler(v, 0.0, 1e9)
-			if not q.get("ok", false): break
-			doubler(v, q)
+		if int(p.get("nv", 1)) < 2: continue
+		for z in porter_a(v, int(p.nv)).L:
+			var q := plan_doubler(v, z[0], z[1])
+			if q.get("ok", false): doubler(v, q)
 	var l: Dictionary = li.nouvelle_ligne(ids, false, "rail")
 	if p.get("lgv", false): l.lgv = true; li._tracer(l)
 	acheter(l, p.cons)
