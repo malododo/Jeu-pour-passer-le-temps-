@@ -1,0 +1,48 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 196 images, 40438 ms : carte true, maisons 0, decor 0, tuiles 136, manque 0
+BETES9 { "vachenormande": 4, "chevalgris": 4, "moutonblanc": 18, "vachecharolaise": 8, "chevalbai": 5, "chevrebrune": 18, "vacherousse": 5, "chevreblanche": 21, "vachetaureau": 4, "chevalblanc": 5, "moutonnoir": 12, "vachenoire": 7 }
+PONTS9 248 ponts, longs de 11.6308565139771 a 1007.8349173069
+PONTS9 0 long 1008 haut 17.4 en (12401.0, 17.0, 7045.0) vu de (11876.34, 101.0174, 6632.433)
+PONTS9 1 long 769 haut 5.7 en (22856.0, 6.0, 35270.0) vu de (22397.62, 70.17649, 35041.79)
+PONTS9 2 long 657 haut 3.8 en (18182.0, 4.0, 6692.0) vu de (18037.1, 59.30269, 6278.738)
+PONTS9 3 long 570 haut 5.4 en (26829.0, 4.0, 31173.0) vu de (27203.1, 52.83005, 31095.17)
+PONTS9 4 long 405 haut 4.3 en (31362.0, 4.0, 25222.0) vu de (31632.11, 39.45713, 25272.58)
+PONTS9 5 long 338 haut 6.2 en (2483.0, 6.0, 19378.0) vu de (2547.823, 36.19758, 19598.74)
+PONTS9 6 long 289 haut 3.1 en (31479.0, 3.0, 25345.0) vu de (31663.65, 28.76374, 25418.26)
+PONTS9 7 long 291 haut 2.8 en (29284.0, 3.0, 10982.0) vu de (29099.08, 28.92024, 11056.78)
+PONTS9 8 long 149 haut 3.9 en (29855.0, 4.0, 29077.0) vu de (29950.37, 18.53176, 29127.04)
+PONTS9 9 long 91 haut 8.1 en (39599.0, 43.0, 20861.0) vu de (39666.11, 53.02292, 20879.86)
+PONTS9 10 long 70 haut 3.4 en (24153.0, 3.0, 33796.0) vu de (24097.62, 11.98404, 33803.18)
+PONTS9 11 long 46 haut 3.5 en (28470.0, 3.0, 10633.0) vu de (28437.58, 10.17723, 10608.35)
+PONTS9 12 long 31 haut 10.0 en (37856.0, 10.0, 16004.0) vu de (37824.4, 15.39007, 16006.83)
+PONTS9 13 long 21 haut 3.5 en (54684.0, 152.0, 23410.0) vu de (54680.55, 156.2122, 23386.07)
+PONTS9 14 long 213 haut 6.2 en (32878.0, 5.0, 10109.0) vu de (32738.08, 25.29904, 10056.69)
+PONTS9 15 long 125 haut 6.4 en (17343.0, 6.0, 5766.0) vu de (17260.45, 19.41352, 5724.173)
+PONTS9 16 long 84 haut 4.2 en (19967.0, 4.0, 7377.0) vu de (20031.18, 13.87946, 7365.554)
+PONTS9 17 long 67 haut 3.1 en (24131.0, 3.0, 33805.0) vu de (24090.8, 11.44277, 33840.79)
+PONTS9 18 long 39 haut 4.1 en (29157.0, 4.0, 24068.0) vu de (29121.33, 10.20184, 24066.12)
+PONTS9 19 long 28 haut 2.5 en (28045.0, 3.0, 10498.0) vu de (28020.6, 7.729738, 10481.69)
+PONTS9 20 long 16 haut 4.1 en (48004.0, 4.0, 37568.0) vu de (48000.19, 8.367297, 37589.54)
+PONTS9 21 long 191 haut 4.5 en (33416.0, 4.0, 20728.0) vu de (33287.64, 21.99574, 20768.37)
+PONTS9 22 long 107 haut 16.7 en (53337.0, 92.0, 34250.0) vu de (53414.59, 103.9143, 34229.41)
+PONTS9 23 long 78 haut 5.3 en (17225.0, 5.0, 5710.0) vu de (17171.66, 14.55613, 5680.256)
+FIN DES ESSAIS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 951 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1587 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 1771 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 951 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1586 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1586 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 994 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 3174 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
