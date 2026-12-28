@@ -1,7 +1,7 @@
 extends RefCounted
 ## « Quoi de neuf » : une petite fenetre apres chaque mise a jour, une seule fois, et toujours disponible dans les reglages.
 const P := preload("res://pieces.gd")
-const VERSION := "12"
+const VERSION := "12.1"
 const L := [
 	["carte12", "Une France deux fois plus grande", "64 km sur 44. Les villes s’étendent d’année en année : Cergy reste un village jusqu’en 1970. Plus de 50 000 maisons différentes, des routes plus douces, de vrais ponts. Il faut commencer une nouvelle partie."],
 	["villes11", "Un jeu plus juste", "Le gain annoncé avant un achat suit les vraies rues, les compagnies rivales et ta réputation. Les aéroports amènent des voyageurs, Nice et Paris peuvent grandir, et chaque village peut avoir sa ligne. Le bouton retour du téléphone recule d’un pas, et deux questions ne se suivent plus."],

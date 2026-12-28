@@ -127,7 +127,7 @@ func prendre(k: String) -> void:
 		"depot": jeu.barre.dire("Touche une ville, près d’une rue, pour poser un dépôt.")
 		"port": li.vouloir_eau(); jeu.barre.dire("Touche une rive pour poser un port.")
 		"rail": jeu.barre.dire("Touche la flèche du côté de <b>départ</b>.")
-		"ligne": jeu.barre.dire("Touche les arrêts dans l’ordre.")
+		"ligne": jeu.barre.dire("Touche les rues ou les arrêts, dans l’ordre.")
 		"demolish": jeu.barre.dire("Touche l’arrêt ou le dépôt que tu veux enlever.")
 		_: jeu.barre.dire("")
 	if k != "": jeu.panneaux.ouvrir("outil")
@@ -328,7 +328,17 @@ func _toucher(e: Vector2) -> bool:
 			return true
 		"ligne":
 			var a := _arret_sous(e)
-			if a.is_empty(): jeu.dire("Touche un arrêt", "mal"); return true
+			if a.is_empty():
+				# pas d'arret ici : il se pose sur la rue touchee, et la ligne passe par lui
+				if choix.size() and _mode(li.arret(choix[0])) != "route": jeu.dire("Touche une gare ou une station déjà posée", "mal"); return true
+				var p := _sol(e)
+				var q: Dictionary = {} if p == Vector3.INF else li.re.accrocher(p.x, p.z, maxf(24.0, jeu.dist * 0.05))
+				if q.is_empty(): jeu.dire("Touche une rue ou un arrêt", "mal"); return true
+				for b in pa.g.arrets: if not b.has("m") and Vector2(b.x - q.p.x, b.z - q.p.z).length() < 40.0: a = b; break
+				if a.is_empty():
+					if pa.g.argent < li.PRIX_ARRET: jeu.dire("Pas assez d’argent", "mal"); return true
+					a = li.poser_arret(q)
+					jeu.dire(a.nom, "bon")
 			if choix.size() and _mode(li.arret(choix[0])) != _mode(a): jeu.dire("Une ligne ne mélange pas bus, trains, métro et bateaux", "mal"); return true
 			if a.id in choix: choix.erase(a.id)
 			else: choix.append(a.id)
