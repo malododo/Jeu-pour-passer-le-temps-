@@ -46,7 +46,7 @@ void fragment() {
 	if (frais > 0.01) {
 		float l = dot(c, vec3(0.3, 0.55, 0.15));
 		float sat = (max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b))) / (max(c.r, max(c.g, c.b)) + 0.02);
-		c = mix(c, clamp(mix(vec3(l), c, 1.16 + 0.34 * smoothstep(0.25, 0.7, sat)) * 1.07, 0.0, 1.0), frais);
+		c = mix(c, clamp(mix(vec3(l), c, 1.10 + 0.08 * smoothstep(0.25, 0.7, sat)) * 1.05, 0.0, 1.0), frais);
 	}
 	ALBEDO = chaud(c);
 	ROUGHNESS = 1.0;
