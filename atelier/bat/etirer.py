@@ -53,7 +53,7 @@ q=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);pose(q,1,2);q,c=range64(q);q.t
 q=np.fromfile(S+'/arbres.bin','<f4').reshape(-1,5);gx=np.gradient(A[...,0],C,axis=1)+1;gz=np.gradient(A[...,1],C,axis=0)+1;J=np.clip(gx*gz,1,6);rng=np.random.default_rng(5);d=J[np.clip((q[:,1]/C).round().astype(int),0,nz-1),np.clip((q[:,0]/C).round().astype(int),0,nx-1)]-1
 n=np.floor(d*.95+rng.random(len(q))).astype(int);n[(q[:,3]>=4)&(q[:,3]!=8)]=0;e=np.repeat(q,n,axis=0);a0=len(q);pose(q,0,1);pose(e,0,1);w=rng.random(len(e))*6.283;t=9+rng.random(len(e))*34;e[:,0]+=np.cos(w)*t;e[:,1]+=np.sin(w)*t;e[:,2]*=.8+.4*rng.random(len(e));e[:,4]=rng.random(len(e));np.vstack([q,e]).astype('<f4').tofile(S+'/arbres.bin');print('arbres',a0,'puis',a0+len(e))
 q=np.fromfile(S+'/parcs.bin','<f4').reshape(-1,3);pose(q,0,1);q.tofile(S+'/parcs.bin')
-q=np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17);pose(q,13,15);q.tofile(O+'/monuments.bin')
+q=np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17);MN0=q[:,[13,15]].astype(float);pose(q,13,15);MN1=q[:,[13,15]].astype(float);q.tofile(O+'/monuments.bin')
 b=open(S+'/peint.bin','rb').read();w,h=struct.unpack('<2i',b[:8]);x,z,p=struct.unpack('<3f',b[8:20]);d=bouge(np.array([x+w*p/2]),np.array([z+h*p/2]))[0];open(S+'/peint.bin','wb').write(b[:8]+struct.pack('<3f',x+d[0],z+d[1],p)+b[20:])
 b=open(O+'/batiments.bin','rb').read();gx,gz,n=struct.unpack('<3i',b[:12]);f_=np.frombuffer(b,'<f4',-1,12+(gx*gz+1)*4).reshape(-1,6).copy();pose(f_,0,1);gx,gz=W2//100+1,H2//100+1;c=((f_[:,1]//100)*gx+f_[:,0]//100).astype(int);o=np.argsort(c,kind='stable');open(O+'/batiments.bin','wb').write(struct.pack('<3i',gx,gz,len(f_))+np.r_[0,np.cumsum(np.bincount(c,minlength=gx*gz))].astype('<i4').tobytes()+f_[o].tobytes())
 def un(x,z):d=bouge(np.array([x]),np.array([z]))[0];return float(x+d[0]),float(z+d[1])
@@ -63,7 +63,10 @@ for v in J_['villes']:
     x_,z_,n_=min(K_,key=lambda q:(q[0]-v[1])**2+(q[1]-v[2])**2);v[0]=n_ if abs(x_-v[1])+abs(z_-v[2])<4 else v[0];v[1],v[2]=un(v[1],v[2])
 json.dump(J_,open(O+'/modeles.json','w'),separators=(',',':'))
 for v in s['villes']:v[1],v[2]=un(v[1],v[2])
-for m_ in s['marques']:m_[1],m_[2]=un(m_[1],m_[2])
+for m_ in s['marques']:      # le repere de la carte reste colle a son batiment
+    d_=np.hypot(MN0[:,0]-m_[1],MN0[:,1]-m_[2]);i_=int(d_.argmin())
+    if d_[i_]<8:m_[1],m_[2]=round(float(m_[1]+MN1[i_,0]-MN0[i_,0]),1),round(float(m_[2]+MN1[i_,1]-MN0[i_,1]),1)
+    else:m_[1],m_[2]=un(m_[1],m_[2])
 for k_ in('industries','aeros'):
     for m_ in s[k_]:m_['x'],m_['z']=un(m_['x'],m_['z'])
 for m_ in s['cables']:

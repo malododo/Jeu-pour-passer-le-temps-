@@ -51,6 +51,7 @@ for n,q in c.items():
     if n in SER or len(q)>6:continue
     db+=[f'{n} x{len(q)}'] if len(q)>1 else []
 dis('lieux uniques presents deux fois',len(db),len(c),db[:12])
+d_,_=KD(mn[:,[13,15]]).query(np.array([q[1:] for q in M],float));k=np.argsort(-d_);dis('reperes a plus de 8 m de leur batiment',int((d_>8).sum()),len(M),[f'{M[i][0]} {d_[i]:.0f} m' for i in k[:6] if d_[i]>8])
 # --- les modeles de maisons
 n=Counter(m[:,0].astype(int).tolist());print('CONTROLE maisons differentes',len(n),', la plus repetee',max(n.values()),'fois, en moyenne',round(len(m)/len(n),1));iv=np.argmin(np.hypot(m[:,1:2]-VX[None,:,0],m[:,2:3]-VX[None,:,1])/VX[None,:,2],1) if len(m)<4e5 else None
 if iv is not None:

@@ -11,6 +11,7 @@ python3 $A/bat/bourgs.py $O/src $T
 python3 $A/bat/pentes.py $O/src
 python3 $A/bat/poser_nice.py $O/src $T $O
 python3 $A/bat/poser_villes.py $O/src $O
+python3 $A/bat/poser_villes.py $O/src $O lieux_bourgs
 python3 $A/bat/france.py $O/src $O
 python3 $A/bat/caler.py $O/src $O
 python3 $A/bat/lieux_refaits.py $O/src $O

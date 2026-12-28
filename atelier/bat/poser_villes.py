@@ -1,7 +1,7 @@
 # poser_villes.py source sortie : pose les vrais lieux de Paris, Marseille et Lyon le long de leurs rues, au plus pres de leur vraie place. A lancer apres poser_nice.py, avant france.py
 import numpy as np,json,sys,cv2,os
 from multiprocessing import get_context
-D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);import lieux_villes as lv
+D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);import importlib;lv=importlib.import_module(sys.argv[3] if len(sys.argv)>3 else 'lieux_villes');BOURG=len(sys.argv)>3      # troisieme mot : un autre carnet de lieux (lieux_bourgs)
 from cuisson import range_s as range_,leger
 from remplir import rect
 S,O=sys.argv[1:3]
@@ -10,8 +10,11 @@ OU={'gare_lyon':(672,224),'gare_nord':(448,-653),'hdv_paris':(243,-56),'concierg
 'st_charles':(-144,-509),'longchamp':(469,-496),'reformes':(235,-391),'porte_aix':(-235,-457),'charite':(-430,-130),'bourse_marseille':(52,-313),'radieuse':(574,470),'pharo':(52,470),'savonnerie':(-652,-340),
 'fourviere':(-550,-13),'tour_metal':(-588,-77),'opera_lyon':(13,-358),'hotel_dieu':(154,51),'brotteaux':(563,-460),'perrache':(-13,512),'colonnes24':(-281,51),'crayon':(665,0),'bourse_lyon':(51,-128),'hdv_lyon':(-25,-294),'antique':(-524,102),'halle_lyon':(460,563),'cavalier':(0,205),'fontaine_lyon':(-38,-333)}
 FIXE={'fourviere':(13928,13204,np.pi/2),'antique':(13864,13204,np.pi/2)}      # sur le plateau, au milieu de la boucle : la rue ne va pas jusqu'au parvis
+if BOURG:OU=lv.OU;FIXE={}
+def loin(k):
+    lv.FIN[0]=False;P,N,C,I=lv.LIEUX[k]()[0].fin();C=C.copy();C[C[:,3]>.5]=(.97,.92,.80,0);C[:,3]=0;return P,N,C,I
 def cuit(k):
-    lv.FIN[0]=True;g,a0,a1=lv.LIEUX[k]();P,N,C,I=g if isinstance(g,tuple) else g.fin();C=C.copy();C[C[:,3]>.5]=(.97,.92,.80,0);C[:,3]=0;return k,a0,a1,[P[:,0].min(),P[:,0].max(),P[:,2].min(),P[:,2].max()],[range_(P,N,C,I),range_(*leger((P,N,C,I)))]
+    lv.FIN[0]=True;g,a0,a1=lv.LIEUX[k]();P,N,C,I=g if isinstance(g,tuple) else g.fin();C=C.copy();C[C[:,3]>.5]=(.97,.92,.80,0);C[:,3]=0;return k,a0,a1,[P[:,0].min(),P[:,0].max(),P[:,2].min(),P[:,2].max()],[range_(P,N,C,I),range_(*(leger((P,N,C,I)) if not BOURG else loin(k)))]
 if __name__=='__main__':
     with get_context('fork').Pool(int(os.environ.get('COEURS',os.cpu_count()))) as p_:R=p_.map(cuit,list(lv.LIEUX),chunksize=1)
     J=json.load(open(O+'/modeles.json'));s=json.load(open(O+'/sim.json'));t=J['tab'];leg=J['leger'];mn=np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17);p=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);V={v[0]:v for v in s['villes']}
@@ -21,7 +24,7 @@ if __name__=='__main__':
         for z,q in o:F.write(z);t.append([off,len(z),*q,'immeubles.mp4']);off+=len(z)
         leg.extend([0]*(len(t)-len(leg)));leg[i]=i+1
         if a0 or a1:J.setdefault('ans',{})[str(i)]=[a0,a1]
-    J['ans'][str(ID['opera_lyon'])]=[1831,1993]
+    if not BOURG:J['ans'][str(ID['opera_lyon'])]=[1831,1993]
     RL=H.copy()
     def aplatir(x,z,a,w,l):      # une terrasse plate sous chaque lieu, raccordee en douceur
         r=int((np.hypot(w,l)/2+45)//12.5)+1;i0,j0=int(x//12.5),int(z//12.5);ii,jj=np.meshgrid(np.arange(i0-r,i0+r+1),np.arange(j0-r,j0+r+1));dx,dz=(ii+.0)*12.5-x,(jj+.0)*12.5-z;u=np.abs(dx*np.cos(a)-dz*np.sin(a))-w/2;v_=np.abs(dx*np.sin(a)+dz*np.cos(a))-l/2;d=np.hypot(np.maximum(u,0),np.maximum(v_,0));k_=np.clip((36-d)/24,0,1);k_=k_*k_*(3-2*k_);y=float(cv2.remap(H,np.array([[x/12.5]],'f4'),np.array([[z/12.5]],'f4'),1)[0,0]);h_=RL[jj,ii];k_=k_*(h_>1.0);RL[jj,ii]=h_*(1-k_)+y*k_
@@ -70,12 +73,13 @@ if __name__=='__main__':
             poses[k]=(int(best[0]),ec)
             q=rect(*c,a,w*ec,l*ec,.6)      # les maisons qui etaient la partent
             # une place devant chaque lieu : de l'autre cote de la rue aussi, pour qu'on le voie de loin
-            pr=26. if max(w,l)>30 else 20.;fr=np.array([np.sin(a),np.cos(a)]);pc=c+fr*(l*ec/2+(12+pr)/2);pw=max(16.,w*ec*.92);PLC.append([*pc,a,pw,12+pr]);q2=rect(*pc,a,pw,12+pr)
+            pr=8. if BOURG else 26. if max(w,l)>30 else 20.;fr=np.array([np.sin(a),np.cos(a)]);pc=c+fr*(l*ec/2+(12+pr)/2);pw=max(16.,w*ec*.92);PLC.append([*pc,a,pw,12+pr]);q2=rect(*pc,a,pw,12+pr)
             for i in A:
                 e=p[i];h_=rect(e[1],e[2],e[3],e[6],e[7]);
                 if cv2.rotatedRectangleIntersection(cv2.minAreaRect(q.astype('f4')),cv2.minAreaRect(h_.astype('f4')))[0] or cv2.rotatedRectangleIntersection(cv2.minAreaRect(q2.astype('f4')),cv2.minAreaRect(h_.astype('f4')))[0]:ote[i]=True
     print('lieux poses',len(poses),'maisons retirees',int(ote.sum()),'loin de leur place :',{k:v for k,v in poses.items() if v[0]>150 or v[1]<1})
     np.round(RL/.02).astype('<i2').tofile(S+'/relief.bin')
+    if BOURG and os.path.exists(S+'/places.bin'):PLC=[*np.fromfile(S+'/places.bin','<f4').reshape(-1,5),*PLC]
     np.array(PLC,'<f4').tofile(S+'/places.bin')
     p=p[~ote];c=(p[:,1:3]//64).astype(int);o=np.lexsort((c[:,1],c[:,0]));p=p[o];c=c[o];p.tofile(O+'/pres.bin');u,i,n=np.unique(c,axis=0,return_index=True,return_counts=True);np.c_[u,i,n].astype('<i4').tofile(O+'/pres.idx')
     np.vstack([mn,np.array(NM)]).astype('<f4').tofile(O+'/monuments.bin');json.dump(s,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));json.dump(J,open(O+'/modeles.json','w'),separators=(',',':'));F.close()
