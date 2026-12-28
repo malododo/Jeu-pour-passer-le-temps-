@@ -524,6 +524,19 @@ func noter(nom: String, t0: int) -> void:
 		pire_ms = m
 		pire_nom = nom
 
+## --- les quartiers bien desservis se refont une beaute ---
+var soin_im: Image; var soin_t: ImageTexture
+func soigner(L: Array) -> void:      # [x, z, force de 0 a 1]
+	var im := Image.create_empty(640, 512, false, Image.FORMAT_L8)
+	for q in L:
+		var cx: float = q[0] / 64.0; var cz: float = q[1] / 64.0
+		for i in range(maxi(0, int(cx) - 7), mini(639, int(cx) + 7) + 1): for j in range(maxi(0, int(cz) - 7), mini(511, int(cz) + 7) + 1):
+			var f: float = q[2] * (1.0 - smoothstep(2.5, 6.8, Vector2(i + 0.5 - cx, j + 0.5 - cz).length()))
+			if f > im.get_pixel(i, j).r: im.set_pixel(i, j, Color(f, f, f))
+	soin_im = im
+	if soin_t == null: soin_t = ImageTexture.create_from_image(im); mat_maison.set_shader_parameter("soin", soin_t)
+	else: soin_t.update(im)
+
 ## --- autour de l'oeil, partout en France, chaque arbre de campagne prend sa forme ronde ---
 const RONDS := 130.0
 var ronds := []            # [multimesh, instance] pour les quatre especes
