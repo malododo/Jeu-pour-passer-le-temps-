@@ -598,6 +598,13 @@ func _horloge(f: Trait, p: Vector3, an: int, F: Array) -> void:
 			if s > 0: f.m.quad(c, w, u, c, _c("fdf8ea", 0.9))
 			else: f.m.quad(c, u, w, c, _c("fdf8ea", 0.9))
 		f.bloc(c + Vector3(s * 0.02, 0.10, 0), Vector3(0.02, 0.26, 0.045), 0.01, _c("23282b")); f.bloc(c + Vector3(s * 0.02, 0.0, 0.07), Vector3(0.02, 0.045, 0.19), 0.01, _c("23282b"))
+## ou se trouve la passerelle ; INF s'il n'y en a pas. Ses escaliers descendent sur onze metres : rien d'autre ne s'y pose
+func _place_passerelle(g: Dictionary) -> float:
+	var id := modele(g); var lq: float = rail.lo(g); var niv := int(g.get("niv", 0)); var hal = L[id].h if L.has(id) else 0
+	if g.get("sous", false) or int(g.n) < 2 or niv < 1 and int(g.n) < 4: return INF
+	var grand: bool = hal is Dictionary or niv >= 2
+	var lh := minf(lq * 0.82, maxf(70.0, float(hal.L) if hal is Dictionary else 60.0) * lq / 120.0 * 0.85) if grand else 0.0
+	return lq * 0.5 - 24.0 if not grand or lh < lq * 0.6 else -lq * 0.5 + 9.0
 func _meubler(g: Dictionary, f: Trait, a: float, b: float, i: int, fond: bool, h: float, an: int, F: Array) -> void:
 	var l: float = rail.lo(g) * 0.5; var c := (a + b) * 0.5
 	if fond: c = a + 3.4
@@ -605,7 +612,9 @@ func _meubler(g: Dictionary, f: Trait, a: float, b: float, i: int, fond: bool, h
 	var r := RandomNumberGenerator.new(); r.seed = hash([int(g.x), int(g.z), i])
 	var bu: float = g.get("bu", 0.0); var w := large(modele(g))
 	var u := -l + 12.0; var k := 0
+	var pa_ := _place_passerelle(g)
 	while u < l - 9.0:
+		if u > pa_ - 3.0 and u < pa_ + 11.5: u += 6.5; k += 1; continue
 		var p := Vector3(u, h, c)
 		var devant: bool = fond and absf(u - bu) < w + 1.0 and not g.get("sous", false)
 		match k % 4:
@@ -750,7 +759,8 @@ func _couvert(g: Dictionary, t: Trait, f: Trait) -> void:
 			var a := lh * 0.5 + 2.0; var b := minf(lq * 0.5 - 8.0, a + 26.0 + niv * 12.0)
 			if b - a > 10.0: _marquise(t, f, a, b, c0, c1, h, an, F)
 		else: _marquise(t, f, clampf(bu - l * 0.5, -lq * 0.5 + 8.0, lq * 0.5 - 8.0 - l), clampf(bu - l * 0.5, -lq * 0.5 + 8.0, lq * 0.5 - 8.0 - l) + l, c0, c1, h, an, F)
-	if int(g.n) >= 2 and (niv >= 1 or int(g.n) >= 4): _passerelle(g, t, f, lq * 0.5 - 24.0 if not grand or lh < lq * 0.6 else -lq * 0.5 + 9.0, an, F)
+	var pu := _place_passerelle(g)
+	if pu < INF: _passerelle(g, t, f, pu, an, F)
 
 func _cour(g: Dictionary, t: Trait, f: Trait) -> void:
 	var r: Array = rects(g)[-1]; var y: float = sol_y(g) - g.y; var an := an_de(g)
