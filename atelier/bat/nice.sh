@@ -15,6 +15,7 @@ python3 $A/bat/caler.py $O/src $O
 python3 $A/bat/accotements.py $O/src $O
 $G $V -o /tmp/hauteurs2 $A/hauteurs.c -lz -lm; python3 $A/bat/decor_rues.py $O/src $O /tmp/hauteurs2
 python3 $A/bat/etirer.py $O/src $O $T/../modeles/couleur.bin
+python3 $A/bat/pentes.py $O/src trois 2685 3905
 python3 $A/bat/sommets.py $O/src $O
 python3 $A/bat/recaler.py $O/src $O
 /tmp/reseau $O/src $O/reseau.bin

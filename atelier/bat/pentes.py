@@ -1,12 +1,14 @@
 # pentes.py src : aucune route ne monte a plus de 17 %. Les profils trop raides s'etalent sur les rues voisines, puis le sol et les tabliers suivent.
 import numpy as np,sys,subprocess
-if len(sys.argv)<3:S=sys.argv[1]
-if len(sys.argv)<3:
-    for k in range(3):subprocess.run([sys.executable,sys.argv[0],S,'une'],check=True)
+# avec les tailles de la grille (lignes colonnes) : apres l'agrandissement
+SH=tuple(int(v) for v in sys.argv[3:5]) if len(sys.argv)>4 else (1761,2561)
+if len(sys.argv)<3 or sys.argv[2]=='trois':
+    S=sys.argv[1]
+    for k in range(3):subprocess.run([sys.executable,sys.argv[0],S,'une',str(SH[0]),str(SH[1])],check=True)
     sys.exit()
-S=sys.argv[1];PM=.165;ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);RB=np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561);H=RB*.02
+S=sys.argv[1];PM=.165;ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);RB=np.fromfile(S+'/relief.bin','<i2').reshape(*SH);H=RB*.02
 def sol(x,z):
-    u,v=x/12.5,z/12.5;i=np.clip(u.astype(int),0,2559);j=np.clip(v.astype(int),0,1759);u=u-i;v=v-j
+    u,v=x/12.5,z/12.5;i=np.clip(u.astype(int),0,SH[1]-2);j=np.clip(v.astype(int),0,SH[0]-2);u=u-i;v=v-j
     return (H[j,i]*(1-u)+H[j,i+1]*u)*(1-v)+(H[j+1,i]*(1-u)+H[j+1,i+1]*u)*v
 X=pt[:,0].astype('f8');Z=pt[:,1].astype('f8');pose=pt[:,2]<-900;n=len(pt)
 de=np.zeros(n,bool);tun=np.zeros(n,bool);w=np.zeros(n);A=[]
@@ -40,13 +42,13 @@ o1=raide(N);print('apres :',int(((o1>.18)&(L>2)).sum()),'le pire',round(float(o1
 # les tabliers
 t=ch&~pose;pt[t,2]=N[t]
 # le terrain : sous une rue posee, ou au-dessus d'un tablier devenu trop bas
-base=de&~tun&(pose|(ch&(N<sol(X,Z)+.3)&(N>sol(X,Z)-12)));mk=np.zeros((500,300),bool)
+base=de&~tun&(pose|(ch&(N<sol(X,Z)+.3)&(N>sol(X,Z)-12)));mk=np.zeros((SH[1]*12//80+30,SH[0]*12//80+30),bool)
 for i in np.where(ch&~tun)[0]:
     a,b=int(X[i]/80),int(Z[i]/80);mk[max(0,a-1):a+2,max(0,b-1):b+2]=True
-q=np.where(base&mk[np.clip((X/80).astype(int),0,499),np.clip((Z/80).astype(int),0,299)])[0];W=np.zeros(H.shape);V=np.zeros(H.shape);M=np.zeros(H.shape)
+q=np.where(base&mk[np.clip((X/80).astype(int),0,mk.shape[0]-1),np.clip((Z/80).astype(int),0,mk.shape[1]-1)])[0];W=np.zeros(H.shape);V=np.zeros(H.shape);M=np.zeros(H.shape)
 for i in q:
     ci,cj=X[i]/12.5,Z[i]/12.5;R=5
-    i0,i1,j0,j1=max(0,int(ci)-R),min(2560,int(ci)+R+1),max(0,int(cj)-R),min(1760,int(cj)+R+1)
+    i0,i1,j0,j1=max(0,int(ci)-R),min(SH[1]-1,int(ci)+R+1),max(0,int(cj)-R),min(SH[0]-1,int(cj)+R+1)
     gx,gz=np.meshgrid(np.arange(i0,i1+1),np.arange(j0,j1+1));d=np.hypot(gx-ci,gz-cj)*12.5
     pl=w[i]+13;f=np.clip(1-(d-pl)/42,0,1);f=f*f*(3-2*f);p=np.exp(-(d/11)**2)+1e-9
     cible=N[i]-(0 if pose[i] else .35);s=np.s_[j0:j1+1,i0:i1+1]
