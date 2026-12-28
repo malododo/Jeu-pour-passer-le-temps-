@@ -316,7 +316,7 @@ def bords(m,nx,X,h,co,y=1.10,w=1.38,t=0):
     for s in(-1,1):m.boite(-x,x,y,y+h,*sorted((s*(w-.09),s*w)),c,.03 if nx else 0);m.boite(*sorted((s*(x-.09),s*x)),y,y+h,-w,w,c,0)
     if nx:
         for s in(-1,1):[m.boite(f-.05,f+.05,y-.05,y+h+.02,*sorted((s*(w-.01),s*(w+.06))),C(NO),0) for f in np.linspace(-x+.3,x-.3,max(3,int(X)))];[m.barre((-x,y+h*q,s*(w+.012)),(x,y+h*q,s*(w+.012)),.014,sb(c,.8),4) for q in(.33,.66)]
-    m.boite(-x,x,y+.02,y+h*.55,-w+.05,w-.05,sb(c,.6),0)
+    m.boite(-x+.06,x-.06,y+.02,y+h*.55,-w+.05,w-.05,sb(c,.6),0)
 def bocks(m,nx,X,n=4,h=1.2,w=1.36,co=NO):[m.boite(x-.05,x+.05,1.0,1.10+h,*sorted((s*(w-.08),s*w)),C(co),.02 if nx else 0) for x in np.linspace(-X+.6,X-.6,n) for s in(-1,1)]
 def bete(m,nx,x,z,co,h=1.25,sx=1):
     y=1.14;mo.boule(m,x,y+h*.42,z,.40,h*.55,co,9 if nx else 5);mo.boule(m,x-.42*sx,y+h*.42,z,.36,h*.5,co,8 if nx else 5);mo.boule(m,x+.62*sx,y+h*.72,z,.19,h*.32,co,8 if nx else 5)
@@ -326,7 +326,7 @@ def autom(m,nx,x,y,z,co,an=1):
     if an:loft(m,[(x-1.75,.60,y+.32,y+.75,.6),(x-1.5,.74,y+.25,y+.92,.5),(x+1.3,.74,y+.25,y+.88,.5),(x+1.75,.62,y+.30,y+.68,.6)],co,4 if nx else 1);loft(m,[(x-1.2,.52,y+.85,y+.95,.5),(x-.75,.60,y+.85,y+1.38,.45),(x+.35,.60,y+.85,y+1.38,.45),(x+.95,.55,y+.85,y+.92,.5)],VIT,4 if nx else 1);loft(m,[(x-.72,.60,y+1.34,y+1.42,.6),(x+.33,.60,y+1.34,y+1.42,.6)],co,3 if nx else 1)
     else:loft(m,[(x-1.4,.55,y+.45,y+.95,.4),(x+.2,.60,y+.45,y+.95,.4)],co,3 if nx else 1);loft(m,[(x+.2,.42,y+.45,y+.95,.6),(x+1.35,.38,y+.45,y+.88,.6)],co,4 if nx else 1);loft(m,[(x-1.35,.58,y+1.65,y+1.75,.6),(x+.35,.58,y+1.65,y+1.75,.6)],C(NO),3 if nx else 1);nx and [m.barre((x+d,y+.95,s*.52+z),(x+d,y+1.68,s*.52+z),.025,LAI,4) for d in(-1.2,.25) for s in(-1,1)];nx and [mo.boule(m,x+1.4,y+.72,z+e,.10,.2,LAI,7) for e in(-.36,.36)]
     for d in(-1.05,1.05):
-        for s in(-1,1):m.barre((x+d,y+.30,z+s*.55),(x+d,y+.30,z+s*.76),.30,NOIR,10 if nx else 6)
+        for s in(-1,1):rn.roue(m,x+d,y+.30,.30,z+.62,s,fin=nx and not an)
 def plat(m,nx,q):
     """le chassis de tous les wagons, puis ce qu'il porte"""
     X=q['X'];co=C(q.get('pl',NO));m.boite(-X,X,.88,1.10,-1.36,1.36,co,.06 if nx else 0);m.boite(-X+.15,X-.15,.70,.90,-.62,.62,C(NO),0)
@@ -497,7 +497,7 @@ def silos(m,n,X,co,ba):
     for x in(-X*.62,0,X*.62):
         r=min(.98,X*.29);m.tour(x,0,[(.18,1.15),(.30,1.30),(r,2.05),(r,3.10),(r*.8,3.35),(r*.35,3.45),(0,3.46)],C(co),22 if n else 9);ba and m.tour(x,0,[(r+.004,2.55),(r+.018,2.57),(r+.018,2.75),(r+.004,2.77)],C(ba),22 if n else 9);m.tour(x,0,[(.22,3.42),(.22,3.52),(0,3.54)],C(NO),10 if n else 5)
         n and [m.barre((x+a,1.1,b),(x+a*1.0,2.15,b),.045,FER,5) for a in(-r*.75,r*.75) for b in(-.62,.62)]
-    n and (m.boite(-X+.5,X-.5,3.5,3.54,-.68,-.36,C(GR),0),[m.barre((x,3.52,-.66),(x,4.05,-.66),.02,FER,4) for x in np.linspace(-X+.6,X-.6,6)],m.barre((-X+.6,4.05,-.66),(X-.6,4.05,-.66),.02,FER,4))
+    n and (m.boite(-X+.5,X-.5,3.38,3.43,-.62,-.24,C(GR),0),[m.barre((x,3.40,-.60),(x,3.95,-.60),.02,FER,4) for x in np.linspace(-X+.6,X-.6,6)],m.barre((-X+.6,3.95,-.60),(X-.6,3.95,-.60),.02,FER,4),[m.barre((x,3.0,-.55),(x,3.40,-.45),.03,FER,4) for x in(-X*.62,0,X*.62)])
 fr('wchaux',2,lambda m,n,X:silos(m,n,X,'#8a5238',None))
 fr('xballast',4,lambda m,n,X:tremie(m,n,-X+.3,X-.3,'#d9a52e',C('#b4b2ac'),2.70))
 def porteautos(m,n,X,coul,co):

@@ -1,8 +1,9 @@
 extends RefCounted
 ## « Quoi de neuf » : une petite fenetre apres chaque mise a jour, une seule fois, et toujours disponible dans les reglages.
 const P := preload("res://pieces.gd")
-const VERSION := "9"
+const VERSION := "9.1"
 const L := [
+	["trains9", "208 trains redessinés", "91 machines, 36 voitures et 81 wagons : vapeurs aux bielles qui bougent, autorails, TGV, wagons chargés pour de vrai. Les nouvelles voies montent plus doucement."],
 	["carte9", "Une France bien plus grande", "Plus du double de surface : 48,8 km sur 33,5 km. De vraies montagnes, des champs entre les villes. Ta partie suit, gares et voies comprises."],
 	["autos9", "184 véhicules redessinés", "81 autos, 28 bus et attelages, 35 bateaux, 40 trams et métros : lisses, ronds, avec portes, voiles et passagers. Les roues tournent enfin."],
 	["lieux9", "59 nouveaux monuments", "Quarante petites villes ont le leur : Vézelay, Conques, Chinon, la mairie ronde d’Ambert. Le carnet de voyage passe à 48 lieux dans huit régions."],
