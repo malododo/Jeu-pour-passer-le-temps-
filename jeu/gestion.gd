@@ -193,9 +193,10 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 		var vient: float = (H[i] / 12.0 + To[i] * 0.012) * A * (0.3 + 0.7 * q_) * 1.45 * li.ech_mois
 		vient *= li.riv.part({"x": S[i].x, "z": S[i].y}) * attrait(vi) * li.pro.attrait()
 		gain += minf(vient, minf(float(f.cap), li.Arrets.PLACES[0]) * passages) * billet
+	gain *= 1.12          # mesure sur quatre villes : la prevision tombe alors a moins d'un quart du vrai resultat
 	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
 	if "--photos" in OS.get_cmdline_user_args(): print("  PREV L %d seg %d v %.1f tour %d s passages %.2f cap %d habitants %s billet %.1f cout %d" % [L, seg, sp, tour, passages, f.cap, H.map(func(h): return roundi(h)), billet, cout])
-	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0 * 0.95}
+	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0}
 
 ## --- la reputation, ville par ville : retards, arrets pleins, prix des billets, promesses ---
 func rep(v: int) -> float: return d().get("rep", {}).get(li.villes[v].nom, 50.0) if v >= 0 else 50.0

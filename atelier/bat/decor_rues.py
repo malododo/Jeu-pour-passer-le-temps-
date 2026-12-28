@@ -437,8 +437,9 @@ if __name__=='__main__':
     bo=[c[0][1] if c[0] is not None else None for c in FO];lx=np.array([max(abs(b[3]),abs(b[6])) if b and b[7]<2.8 else 0. for b in bo]);lz=np.array([max(abs(b[5]),abs(b[8])) if b and b[7]<2.8 else 0. for b in bo]);fk=A[:,0].astype(int);ca,sa=np.cos(A[:,3])*A[:,4],np.sin(A[:,3])*A[:,4];mal=RU.sur_rue(A[:,1],A[:,2])
     for sg in(-.85,.85):mal|=(lx[fk]>.7)&RU.sur_rue(A[:,1]+ca*lx[fk]*sg,A[:,2]-sa*lx[fk]*sg);mal|=(lz[fk]>.7)&RU.sur_rue(A[:,1]+sa*lz[fk]*sg,A[:,2]+ca*lz[fk]*sg)
     # deux autos garees ne se touchent jamais : la deuxieme s'en va
+    from scipy.spatial import cKDTree as KD_
     ga=np.where(np.isin(fk,[ID[n] for n in ID if n.startswith('auto')])&~mal)[0];nd=0
-    for u,v in sorted(KD(A[ga,1:3]).query_pairs(4.6)):
+    for u,v in sorted(KD_(A[ga,1:3]).query_pairs(4.6)):
         i,j=ga[u],ga[v]
         if mal[i] or mal[j]:continue
         d=A[j,1:3]-A[i,1:3];lo=abs(d[0]*np.cos(A[i,3])-d[1]*np.sin(A[i,3]));la=abs(d[0]*np.sin(A[i,3])+d[1]*np.cos(A[i,3]));c_=abs(np.cos(A[i,3]-A[j,3]))      # c_ : 1 si elles sont dans le meme sens
