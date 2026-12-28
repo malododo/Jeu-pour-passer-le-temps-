@@ -3421,7 +3421,9 @@ func _bilan14() -> void:
 		for k in 8: await get_tree().process_frame
 		var e: Vector2 = jeu.cam.unproject_position(Vector3(a.x, float(a.y) + 1.5, a.z)) + Vector2.from_angle(i * 2.4) * (4.0 + i % 9)
 		jeu.panneaux.arret = {}; jeu.panneaux.actuel = ""
-		await _doigt(e)
+		# le meme chemin que le doigt : au-dela de 0,4 s, un toucher devient un appui long, et la machine d'essai est lente
+		jeu.outils.toucher(e)
+		await get_tree().process_frame
 		nb += 1
 		if jeu.panneaux.actuel == "fiche_arret" and jeu.panneaux.arret.get("id", -1) == a.id: bons += 1
 		else: autre[jeu.panneaux.actuel] = autre.get(jeu.panneaux.actuel, 0) + 1

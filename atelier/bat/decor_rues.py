@@ -436,6 +436,14 @@ if __name__=='__main__':
     # une haie, une grille ou une cloture : ses deux bouts comptent aussi
     bo=[c[0][1] if c[0] is not None else None for c in FO];lx=np.array([max(abs(b[3]),abs(b[6])) if b and b[7]<2.8 else 0. for b in bo]);lz=np.array([max(abs(b[5]),abs(b[8])) if b and b[7]<2.8 else 0. for b in bo]);fk=A[:,0].astype(int);ca,sa=np.cos(A[:,3])*A[:,4],np.sin(A[:,3])*A[:,4];mal=RU.sur_rue(A[:,1],A[:,2])
     for sg in(-.85,.85):mal|=(lx[fk]>.7)&RU.sur_rue(A[:,1]+ca*lx[fk]*sg,A[:,2]-sa*lx[fk]*sg);mal|=(lz[fk]>.7)&RU.sur_rue(A[:,1]+sa*lz[fk]*sg,A[:,2]+ca*lz[fk]*sg)
+    # deux autos garees ne se touchent jamais : la deuxieme s'en va
+    ga=np.where(np.isin(fk,[ID[n] for n in ID if n.startswith('auto')])&~mal)[0];nd=0
+    for u,v in sorted(KD(A[ga,1:3]).query_pairs(4.6)):
+        i,j=ga[u],ga[v]
+        if mal[i] or mal[j]:continue
+        d=A[j,1:3]-A[i,1:3];lo=abs(d[0]*np.cos(A[i,3])-d[1]*np.sin(A[i,3]));la=abs(d[0]*np.sin(A[i,3])+d[1]*np.cos(A[i,3]));c_=abs(np.cos(A[i,3]-A[j,3]))      # c_ : 1 si elles sont dans le meme sens
+        if lo<(4.3 if c_>.7 else 3.4) and la<(1.95 if c_>.7 else 3.4):mal[j]=True;nd+=1
+    print('autos garees',len(ga),'dont retirees car l une dans l autre',nd)
     k=~mal;print('objets sur une rue apres glissement, retires',int((~k).sum()));A,H=A[k],H[k]
     co,si=np.cos(A[:,3])*A[:,4],np.sin(A[:,3])*A[:,4];o=np.zeros_like(co);X,Z=A[:,1]%256,A[:,2]%256;M_=np.c_[co,o,si,X,o,A[:,4],o,H[:,0],-si,o,co,Z,o+1,o+1,o+1,o].astype('<f4');M_=np.round(M_*512)/512
     ti,tj=(A[:,1]//256).astype(int),(A[:,2]//256).astype(int);k=np.lexsort((A[:,0],tj,ti));A,H,M_,ti,tj,X,Z=A[k],H[k],M_[k],ti[k],tj[k],X[k],Z[k];cle=ti*1000+tj;_,de=np.unique(cle,return_index=True);fi=np.r_[de[1:],len(A)];f=open(O+'/deco-0.mp4','wb');off=0;ix=[];mx=0

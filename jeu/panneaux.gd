@@ -1709,7 +1709,8 @@ func faillite() -> void:
 ## l'image d'un arret : le vehicule qui y passe, jamais un omnibus a chevaux en l'an 2000 ; une gare montre son propre batiment
 func _image_arret(a: Dictionary) -> String:
 	if a.has("gare"):
-		for k in [String(a.get("mod", "")), String(a.get("bat", ""))]: if k != "" and P.a_vignette("g_" + k): return "g_" + k
+		var k: String = jeu.li.rail.ga.modele(a)
+		if P.a_vignette("g_" + k): return "g_" + k
 		return "g_h2riviera"
 	for l in jeu.partie.g.lignes:
 		if not a.id in l.arrets: continue
