@@ -689,7 +689,7 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			for q: int in ([0] if plat else [0, -1, 1, -2, 2]):
 				var r: int = p + q
 				if r < 0 or r >= NB: continue
-				var v := g[r] + (0.0 if q == 0 else 0.12 if absi(q) == 1 else 1.6)
+				var v := g[r] + (0.0 if q == 0 else 0.15 if absi(q) == 1 else 4.8)
 				if v < bg: bg = v; bk = q + 2
 			if bg > 1e8: continue
 			var e := (base[i] + k) * Q - s

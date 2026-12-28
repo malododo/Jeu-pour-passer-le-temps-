@@ -100,8 +100,8 @@ for i,v in enumerate(V):
     n,d=bourg(v,np.random.default_rng(i*7+3))
     if n:nb+=1;L.append((v[0],n,round(d,1)))
 # --- les collines autour des grandes villes : des chemins qui montent en suivant la pente, ou viennent se poser les villas
-def collines(v,rng,but):
-    x0,z0,Rv=v[1],v[2],v[4];c0=np.array([x0,z0]);PO=1000.;W=int(2*(Rv+PO));o=c0-W/2;ob=np.zeros((W//2,W//2),'u1');px=lambda P:np.round((np.asarray(P,'f8')-o)/2*16).astype('i4')
+def collines(v,rng,but,PO=1000.,plat=False):
+    x0,z0,Rv=v[1],v[2],v[4];c0=np.array([x0,z0]);W=int(2*(Rv+PO));o=c0-W/2;ob=np.zeros((W//2,W//2),'u1');px=lambda P:np.round((np.asarray(P,'f8')-o)/2*16).astype('i4')
     for c in FO:
         if np.abs(c.mean(0)-c0).max()<W/2+80:cv2.fillPoly(ob,[px(c)],1,8,4);cv2.polylines(ob,[px(c)],1,1,9,8,4)
     for d in IN+[None]:
@@ -122,13 +122,13 @@ def collines(v,rng,but):
         if t is None:continue
         t/=np.maximum(np.hypot(*t.T),1e-6)[:,None];d=np.hypot(*(s-c0).T)
         for i in range(0,len(s),5):
-            if Rv*.72<d[i]<Rv+PO*.8 and (min(i,len(s)-1-i)*4>=36):DE.append((*s[i],*t[i]))
+            if Rv*(.86 if plat else .72)<d[i]<Rv+PO*.8 and (min(i,len(s)-1-i)*4>=36):DE.append((*s[i],*t[i]))
     AN=np.radians(np.arange(-24,25,6.));tot=0.;fait=0;rate=0
     lit=lambda A_,P:A_[np.clip(((P[...,1]-o[1])/2).astype(int),0,W//2-1),np.clip(((P[...,0]-o[0])/2).astype(int),0,W//2-1)]
     while tot<but and rate<5 and len(DE):
         D=cv2.distanceTransform(1-ru,cv2.DIST_L2,5)*2;best=None;DA=np.array(DE)
         for e in range(700 if v[0]=='Nice' else 170):
-            q=DA[int(rng.integers(len(DA)))];c=q[:2].copy();sg=1 if rng.random()<.5 else -1;t=np.array([-q[3],q[2]])*sg;P=[c.copy()];bia=(.45+.5*rng.random())*rng.choice([-1,1]) if rng.random()<(.8 if v[0]=='Nice' else .4) else 0.;cap=float(np.arctan2(t[1],t[0]))+bia;pas_=.72-.36*abs(bia);mont=150+rng.random()*420;Lm=260+rng.random()*620;L_=0.;ys=float(lit(H,c));y=ys;tour=0.;fin=None;cible=(.11 if v[0]=='Nice' else .085)*(1 if rng.random()<.8 else -1);lac=mont*.55 if rng.random()<.45 else 1e9
+            q=DA[int(rng.integers(len(DA)))];c=q[:2].copy();sg=1 if rng.random()<.5 else -1;t=np.array([-q[3],q[2]])*sg;P=[c.copy()];bia=(.45+.5*rng.random())*rng.choice([-1,1]) if rng.random()<(.8 if v[0]=='Nice' else .4) else 0.;cap=float(np.arctan2(t[1],t[0]))+bia;pas_=.72-.36*abs(bia);mont=150+rng.random()*420;Lm=(170+rng.random()*330) if plat else 260+rng.random()*620;L_=0.;ys=float(lit(H,c));y=ys;tour=0.;fin=None;cible=(.11 if v[0]=='Nice' else .085)*(1 if rng.random()<.8 else -1);cible=0. if plat else cible;lac=mont*.55 if rng.random()<.45 else 1e9
             while L_<Lm:
                 A_=cap+AN*(0 if L_<22 else 1);N=c+10*np.c_[np.cos(A_),np.sin(A_)];hN=lit(H,N);g=(hN-y)/10;dN=lit(D,N);need=min(30. if v[0]=='Nice' else 44.,max(0.,L_*pas_-3));b=(lit(ob,N)>0)|(np.abs(g)>(.14 if v[0]=='Nice' else .125))|(dN<need)|(np.abs(N-c0).max(1)>W/2-14)
                 if L_>140:      # une autre rue tout pres : on s'y raccorde
@@ -138,7 +138,7 @@ def collines(v,rng,but):
                 if b.all():break
                 k=cible if L_<mont else 0.;w_=np.abs(g-k)*9+np.abs(AN)*.5+np.where(dN<70,(70-dN)/90,0)+lit(PE,N)*.6+b*99;j=int(w_.argmin());cap=float(A_[j]);c=N[j];y=float(hN[j]);P.append(c.copy());L_+=10
             if L_<(150 if fin is not None else 210):continue
-            P=np.array(P+([fin] if fin is not None else []));mo_=float(np.ptp(lit(H,P)));pn=lit(PE,P).mean();sc=(1.3 if fin is not None else 0)+min(L_,700)/520+min(mo_,45)/38+min(pn,.3)*3-np.hypot(*(P.mean(0)-c0))/Rv*.30+rng.random()*.2
+            P=np.array(P+([fin] if fin is not None else []));mo_=float(np.ptp(lit(H,P)));pn=lit(PE,P).mean();sc=(1.3 if fin is not None else 0)+(min(L_,460)/460-3.2*max(0.,np.hypot(*(P-c0).T).mean()-Rv)/PO if plat else min(L_,700)/520+min(mo_,45)/38+min(pn,.3)*3-np.hypot(*(P.mean(0)-c0))/Rv*.30)+rng.random()*.2
             if len(P)>5 and (best is None or sc>best[0]):best=(sc,P,fin is not None,L_)
         if best is None:rate+=1;continue
         _,C,joint,L_=best
@@ -169,6 +169,13 @@ for i,v in enumerate(V):
     but=min(9000,k*13000)*(1.5 if v[0]=='Nice' else 1) if v[9] in('azu','pro','alp') or v[0] in('Lyon','Grenoble','Rouen','Saint-Étienne','Le Havre','Besançon') else 0
     if but:n=collines(v,np.random.default_rng(i*13+1),but);CO.append((v[0],*n))
 print('collines',len(CO),'villes',CO)
+# --- les faubourgs des grandes villes de plaine : au-dela du dernier boulevard, des rues de pavillons, jamais de l'herbe nue
+FB=[]
+for i,v in enumerate(V):
+    if SEUL and v[0] not in SEUL:continue
+    if v[4]<330 or any(c[0]==v[0] for c in CO) and v[0] not in('Marseille','Rouen','Lyon','Nice'):continue
+    PO=420. if v[4]>600 else 300.;n=collines(v,np.random.default_rng(i*17+5),2*np.pi*(v[4]+PO*.4)*PO/115.*.62,PO,True);FB.append((v[0],*n))
+print('faubourgs',len(FB),'villes',FB)
 # --- deux voitures doivent se croiser sans rouler dans l'herbe : jamais moins de 6 m de goudron
 el=0
 for r,s in R:
