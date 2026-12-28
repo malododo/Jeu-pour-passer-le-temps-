@@ -6,7 +6,7 @@ O,V=sys.argv[1:3];J=json.load(open(O+'/modeles.json'));T_=D+'/../donnees/tout/';
 def forme(i):
     e=J['tab'][i];k=e[11] if len(e)>11 and isinstance(e[11],str) else 'modeles.mp4'
     if k not in F:F[k]=open(O+'/'+k,'rb').read()
-    d=zlib.decompress(F[k][e[0]:e[0]+e[1]]);n,m=e[3],e[4];P=np.frombuffer(d,'<f4',n*3).reshape(-1,3).astype(float);C=np.frombuffer(d,'u1',n*4,n*16).reshape(-1,4)[:,:3].astype(float);r=d[n*20:]
+    d=zlib.decompress(F[k][e[0]:e[0]+e[1]]);n,m=e[3],e[4];P=np.frombuffer(d,'<f4',n*3).reshape(-1,3).astype(float);P=np.cumsum(P,axis=0) if len(d)&1 and d[-1]==1 else P;C=np.frombuffer(d,'u1',n*4,n*16).reshape(-1,4)[:,:3].astype(float);r=d[n*20:]
     if len(r)>=m*4:I=np.frombuffer(r[:m*4],'<u4')
     else:I=np.cumsum(np.frombuffer(r[:m*2],'<u2').astype('i8'))%65536 if len(d)&1 else np.frombuffer(r[:m*2],'<u2')
     return P,C,I.reshape(-1,3).astype(int)

@@ -816,8 +816,14 @@ func _tirer(nom: String, t: Array) -> Dictionary:
 	if b.size() & 1:
 		# les triangles sont notes en ecarts : on refait la somme
 		var n := b.size() - 1; var v := 0
+		var ecarts := b[n] == 1
 		for k in range(fin, n, 2): v = (v + b.decode_u16(k)) & 65535; b.encode_u16(k, v)
 		b.resize(n)
+		if ecarts:
+			# les sommets aussi : chacun est note par rapport au precedent
+			var V := b.slice(0, nv * 12).to_vector3_array(); var p := Vector3.ZERO
+			for k in nv: p += V[k]; V[k] = p
+			b = V.to_byte_array() + b.slice(nv * 12)
 	return {"primitive": 3, "format": FMT | 48 if mob else FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, fin), "vertex_count": nv, "index_data": b.slice(fin), "index_count": ni, "aabb": AABB(a, Vector3(t[8], t[9], t[10]) - a)}
 
 var det_n := 0

@@ -10,8 +10,10 @@ def range_(P,N,C,I,serre=False):
     # le jeu veut le sens horaire
     g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);d=(g*N[I].sum(1)).sum(1)>0;I[d]=I[d][:,[0,2,1]]
     # serre : les triangles sont notes en ecarts, bien plus legers a telecharger ; un octet de plus le signale (taille impaire)
-    J=np.diff(I.astype('i8').ravel(),prepend=0).astype('<u2').tobytes()+b'\0' if serre else I.astype('<u2').tobytes()
-    r=P.astype('<f4').tobytes()+oct(N).tobytes()+np.round(np.clip(C,0,1)*255).astype('u1').tobytes()+J;return zlib.compress(r,9),[len(r),len(P),int(I.size),*[float(v) for v in P.min(0)],*[float(v) for v in P.max(0)]]
+    J=np.diff(I.astype('i8').ravel(),prepend=0).astype('<u2').tobytes()+b'\1' if serre else I.astype('<u2').tobytes()
+    # serre : les sommets aussi sont notes en ecarts, au 1/256 de metre : moitie moins lourd (dernier octet a 1)
+    P=np.round(P*256)/256 if serre else P;PP=np.diff(P,axis=0,prepend=np.zeros((1,3))) if serre else P
+    r=PP.astype('<f4').tobytes()+oct(N).tobytes()+np.round(np.clip(C,0,1)*255).astype('u1').tobytes()+J;return zlib.compress(r,9),[len(r),len(P),int(I.size),*[float(v) for v in P.min(0)],*[float(v) for v in P.max(0)]]
 def range_s(P,N,C,I):return range_(P,N,C,I,True)
 def leger(g):
     """vu de loin : on enleve les petites pieces (ferronneries, moulures, lattes)"""
