@@ -18,6 +18,7 @@ for r in ro:
     de[a:a+m]=True;tun[a:a+m]=r[5]==2;w[a:a+m]=max(r[2],r[3]);A.append(np.arange(a,a+m-1))
 A=np.concatenate(A);L=np.maximum(np.hypot(X[A+1]-X[A],Z[A+1]-Z[A]),.05)
 Y=np.where(pose,sol(X,Z),pt[:,2])
+Yb=Y.copy()
 # le sol sous une rue est deja lisse par l'atelier : on regarde la moyenne avec les voisins
 for k in range(6):
     s=Y.copy();c=np.ones(n)
@@ -37,7 +38,7 @@ for k in range(4000):
     np.minimum.at(U,A,U[A+1]+PM*L);np.minimum.at(U,A+1,U[A]+PM*L);np.maximum.at(D,A,D[A+1]-PM*L);np.maximum.at(D,A+1,D[A]-PM*L)
     egal(U,np.minimum,1e9);egal(D,np.maximum,-1e9)
     if max(np.abs(u-U).max(),np.abs(d-D).max())<.01:break
-N=(U+D)/2;dy=N-Y;ch=de&(np.abs(dy)>.25)
+N=(U+D)/2;dy=N-Y;ch=de&((np.abs(dy)>.25)|(pose&(np.abs(N-Yb)>.3)))      # la ou le vrai sol fait une marche sous la rue, il prend lui aussi le profil adouci
 o1=raide(N);print('apres :',int(((o1>.18)&(L>2)).sum()),'le pire',round(float(o1[L>2].max()*100)),'% ; points deplaces',int(ch.sum()),'au plus de',round(float(np.abs(dy).max()),1),'m,',k,'tours')
 # les tabliers
 t=ch&~pose;pt[t,2]=N[t]
@@ -57,5 +58,13 @@ for i in q:
 m=W>0;C=H.copy();C[m]=V[m]/W[m];H2=H*(1-M)+C*M
 # jamais de mer creusee ni comblee
 mer=H<.4;H2[mer]=H[mer];H2=np.where(m&~mer,np.maximum(H2,.6),H2)
+# une chaussee posee ne trempe jamais : une berge la porte, large de deux cases
+def eau2(x,z):
+    global H
+    h=H;H=H2;r=sol(x,z);H=h;return r
+bas=np.where(base&pose&(eau2(X,Z)<.9))[0]
+for i in bas:
+    ci,cj=X[i]/12.5,Z[i]/12.5;i0,i1,j0,j1=max(0,int(ci)-2),min(SH[1]-1,int(ci)+3),max(0,int(cj)-2),min(SH[0]-1,int(cj)+3);gx,gz=np.meshgrid(np.arange(i0,i1+1),np.arange(j0,j1+1));f=np.hypot(gx-ci,gz-cj)*12.5<w[i]+13.5;s=np.s_[j0:j1+1,i0:i1+1];H2[s]=np.where(f,np.maximum(H2[s],1.1),H2[s])
+print('berges sous une chaussee',len(bas))
 print('cases du relief changees',int((np.abs(H2-H)>.05).sum()),'au plus',round(float(np.abs(H2-H).max()),1),'m')
 np.where(np.abs(H2-H)>.01,np.round(H2*50),RB).astype('<i2').tofile(S+'/relief.bin');pt.astype('<f4').tofile(S+'/points.bin')
