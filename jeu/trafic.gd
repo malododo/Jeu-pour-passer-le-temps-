@@ -529,6 +529,12 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 						if q.suite.is_empty(): q.suite = [-1]
 						if q.suite.size() == 4 and q.suite[0] == q.t and q.suite[2] == q.d and not tours.has(no): q.suite = [-2]
 						if occ.size() and q.suite != [-2]: ok = false
+					# un rond-point n'est jamais plein : on entre des qu'il n'y a personne juste devant l'entree
+					if tours.has(no) and q.suite.size() == 4 and not rouge:
+						var en: Vector3 = q.p + q.a * maxf(0.0, am + 3.5); ok = true
+						for j in occ:
+							if v[j].t >= 0 and v[j].cb.size() and v[j].p.distance_to(en) < 12.0 and (v[j].t != q.t or v[j].v < 1.0): ok = false; break
+						if jo and jo.global_position.distance_to(en) < 12.0: ok = false
 					if ok:
 						if not pris.has(no): pris[no] = []
 						pris[no].append(i)

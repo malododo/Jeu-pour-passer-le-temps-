@@ -15,8 +15,9 @@ global uniform float papier;
 global uniform float nuit;
 uniform vec3 coin = vec3(0.0, 0.0, 256.0);
 // tranchees des voies ferrees : la terre y est ouverte
-uniform int coupe_n = 0;
-uniform vec4 coupe[40];
+// une carte des distances au bord : moins de 128, c'est ouvert
+uniform bool coupe_o = false;
+uniform sampler2D coupe_t : filter_linear, repeat_disable;
 // l'emprise d'une gare : le sol et ses rues y laissent la place aux quais et a la cour
 uniform int plat_n = 0;
 uniform vec4 plat_a[10];     // centre, cos, sin
@@ -94,15 +95,7 @@ vec3 eau(float p, vec2 m, float d, vec3 v, float t, float nu) {
 	return c;
 }
 void fragment() {
-	for (int i = 0; i < coupe_n; i++) {
-		vec2 ab = coupe[i].zw - coupe[i].xy; vec2 q = mp.xz - coupe[i].xy;
-		// un rond-point : un vrai rond, son rayon est dans w
-		if (coupe[i].z < -90000.0) { if (dot(q, q) < coupe[i].w * coupe[i].w) discard; continue; }
-		float l2 = dot(ab, ab);
-		float ll = sqrt(l2);
-		float t = dot(q, ab) / ll;
-		if (t > -0.25 && t < ll + 0.25 && abs(q.x * ab.y - q.y * ab.x) < 4.35 * ll) discard;
-	}
+	if (coupe_o && textureLod(coupe_t, (mp.xz - coin.xy) / coin.z, 0.0).r * 255.0 < 128.0) discard;
 	for (int i = 0; i < plat_n; i++) {
 		vec2 q = mp.xz - plat_a[i].xy;
 		vec2 l = vec2(q.x * plat_a[i].z + q.y * plat_a[i].w, -q.x * plat_a[i].w + q.y * plat_a[i].z);

@@ -385,28 +385,71 @@ func maisons_en(x: float, z: float, marge: float, une := false) -> Array:
 			if une: return o
 	return o
 
+## les tranchees : la ou une voie, une autoroute ou un rond-point passe, l'herbe s'ouvre. Chaque carre de sol a son masque,
+## une carte des distances au bord : autant de decoupes que l'on veut, et des bords nets
 var coupes := {}
-func couper(cle_: String, L: Array) -> void:
+var coupes_l := {}         # demi-largeur, quand elle n'est pas celle d'une voie
+var coupes_b := {}         # le rectangle de chaque trace
+var sales := {}            # les carres dont le masque est a refaire
+func couper(cle_: String, L: Array, demi := 4.35) -> void:
 	if L.is_empty() and not coupes.has(cle_): return
-	if L.is_empty(): coupes.erase(cle_)
-	else: coupes[cle_] = L
-	for k in vis: _coupes_de(k, vis[k].ms)
+	var B: Array = [coupes_b[cle_]] if coupes_b.has(cle_) else []
+	if L.is_empty():
+		coupes.erase(cle_); coupes_l.erase(cle_); coupes_b.erase(cle_)
+	else:
+		coupes[cle_] = L; coupes_l[cle_] = demi
+		var b := Rect2(L[0].x, L[0].y, 0, 0)
+		for q: Vector4 in L:
+			if q.z < -9e4: b = b.merge(Rect2(q.x - q.w, q.y - q.w, q.w * 2.0, q.w * 2.0))
+			else: b = b.expand(Vector2(q.x, q.y)).expand(Vector2(q.z, q.w))
+		coupes_b[cle_] = b.grow(demi + 2.0); B.append(coupes_b[cle_])
+	for k in vis:
+		if k >= 3000000: continue
+		var tt := float(256 << (k / 1000000)); var r := Rect2(((k / 1000) % 1000) * tt, (k % 1000) * tt, tt, tt)
+		for b: Rect2 in B: if b.intersects(r): sales[k] = true
+func _masques() -> void:
+	var t0 := Time.get_ticks_usec()
+	for k in sales.keys():
+		sales.erase(k)
+		if vis.has(k): _coupes_de(k, vis[k].ms)
+		if Time.get_ticks_usec() - t0 > 4000: return
+const MASQUE := 256
 func _coupes_de(k: int, ms: ShaderMaterial) -> void:
 	var l := k / 1000000
-	var tt := float(256 << l)
-	var r := Rect2(((k / 1000) % 1000) * tt, (k % 1000) * tt, tt, tt).grow(6.0)
-	var o := []
-	if l <= 2:
-		for c in coupes:
-			for q: Vector4 in coupes[c]:
-				if r.has_point(Vector2(q.x, q.y)) or r.has_point(Vector2(q.z, q.w)) or q.z < -9e4 and r.grow(q.w).has_point(Vector2(q.x, q.y)): o.append(q)
-	if o.is_empty() and not ms.has_meta("coupe"): return
+	if l > 2: return
+	var tt := float(256 << l); var x0 := ((k / 1000) % 1000) * tt; var z0 := (k % 1000) * tt
+	var r := Rect2(x0, z0, tt, tt); var px := tt / MASQUE
+	var b := PackedByteArray(); var rien := true
+	for c in coupes:
+		if not (coupes_b[c] as Rect2).intersects(r): continue
+		var w: float = coupes_l[c]
+		for q: Vector4 in coupes[c]:
+			var rond := q.z < -9e4
+			var m: float = (q.w if rond else w) + 2.0 * px + 0.5
+			var ax := q.x - x0; var az := q.y - z0
+			var bx := ax if rond else q.z - x0; var bz := az if rond else q.w - z0
+			var i0 := maxi(0, int((minf(ax, bx) - m) / px)); var i1 := mini(MASQUE - 1, int((maxf(ax, bx) + m) / px))
+			var j0 := maxi(0, int((minf(az, bz) - m) / px)); var j1 := mini(MASQUE - 1, int((maxf(az, bz) + m) / px))
+			if i1 < i0 or j1 < j0 or maxf(ax, bx) + m < 0.0 or maxf(az, bz) + m < 0.0: continue
+			if rien:
+				rien = false
+				b.resize(MASQUE * MASQUE); b.fill(255)
+			var ll := maxf(0.01, Vector2(bx - ax, bz - az).length()); var ux := (bx - ax) / ll; var uz := (bz - az) / ll
+			for j in range(j0, j1 + 1):
+				var z := (j + 0.5) * px - az
+				for i in range(i0, i1 + 1):
+					var x := (i + 0.5) * px - ax
+					var d: float
+					if rond: d = sqrt(x * x + z * z) - q.w
+					else:
+						var t := x * ux + z * uz
+						d = maxf(absf(x * uz - z * ux) - w, maxf(-t, t - ll) - 0.25)
+					var v := clampi(int(d * 8.0 + 128.0), 0, 255)
+					if v < b[j * MASQUE + i]: b[j * MASQUE + i] = v
+	if rien and not ms.has_meta("coupe"): return
 	ms.set_meta("coupe", true)
-	var n := mini(40, o.size())
-	o.resize(40)
-	for i in range(n, 40): o[i] = Vector4.ZERO
-	ms.set_shader_parameter("coupe", o)
-	ms.set_shader_parameter("coupe_n", n)
+	ms.set_shader_parameter("coupe_o", not rien)
+	if not rien: ms.set_shader_parameter("coupe_t", ImageTexture.create_from_image(Image.create_from_data(MASQUE, MASQUE, false, Image.FORMAT_R8, b)))
 
 ## l'emprise des gares : [centre x, centre z, cos, sin], [u0, u1, v0, v1]
 var plats := {}
@@ -458,7 +501,7 @@ func _poser(r: Dictionary) -> void:
 		ms.set_shader_parameter("peinture", peinture)
 		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms
-	if coupes.size(): _coupes_de(k, ms)
+	if coupes.size() and k < 3000000: sales[k] = true
 	if plats.size(): _plats_de(k, ms)
 	_inst(d, r.sol, ms, o, false)
 	for s in r.s:
@@ -600,6 +643,7 @@ func suivre(cam: Vector3) -> void:
 		for j in int(Carte.LZ / 8192.0):
 			_choisir(5, i, j, cam)
 	var pret := _prendre()
+	if sales.size(): _masques()
 	for k in vis: _montrer(k, montre.has(k))
 	manque.sort_custom(func(a, b): return a[0] < b[0])
 	for q in manque:

@@ -189,10 +189,9 @@ func _dessiner(q: Dictionary) -> void:
 				var m: Dictionary = jeu.monde.maison_en(p[i].x + c.x * u, p[i].z + c.z * u, 4.0)
 				if m.size(): M[m.id] = m
 		if i and H[i] < 0.6 and H[i - 1] < 0.6 and maxf(H[i], H[i - 1]) > -7.5:
-			var d := _cote(p, i - 1)
-			for u: float in [-6.6, 0.0, 6.6]: C.append(Vector4(p[i - 1].x + d.x * u, p[i - 1].z + d.z * u, p[i].x + c.x * u, p[i].z + c.z * u))
+			C.append(Vector4(p[i - 1].x, p[i - 1].z, p[i].x, p[i].z))
 	var cle: String = "a" + q.de + q.a
-	jeu.monde.couper(cle, C)
+	jeu.monde.couper(cle, C, DEMI + 0.55)
 	li.rail.maisons_cables[cle] = M.values().map(func(m): return [snappedf(m.x, 0.01), snappedf(m.z, 0.01), snappedf(m.l, 0.01), snappedf(m.p, 0.01), snappedf(cos(m.a), 0.0001), snappedf(sin(m.a), 0.0001)])
 	li.rail.rases_maj()
 	var bande := PackedVector3Array()
