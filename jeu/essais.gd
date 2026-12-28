@@ -1413,6 +1413,7 @@ func _ready() -> void:
 			"retourst9": await _ronds9()
 			"retoursz10": await _villes10()
 			"retoursu11": await _interface11()
+			"retoursr12": await _feux12()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2905,6 +2906,63 @@ func _villes10() -> void:
 		while li.rail.haut(s.x, s.y) > -1.5 and s.y < v.z + 2500.0: s.y += 8.0
 		await _cadrer("z10-mer-" + z[0], Vector3(s.x - 60.0, 14.0, s.y - 20.0), Vector3(s.x + 60.0, 0.0, s.y + 10.0), 60)
 		await _cadrer("z10-mer-%s-haut" % z[0], Vector3(s.x - 120.0, 160.0, s.y + 260.0), Vector3(s.x + 60.0, 0.0, s.y - 40.0), 60)
+
+## Vie sur la route : les feux, qui s'arrete, et l'amende
+func _feux12() -> void:
+	jeu.continuer(4)
+	var li: Node3D = jeu.li; var F: Node3D = li.feu
+	while not li.rail.pret or not li.re.pret or F.tache != -2: await get_tree().process_frame
+	jeu.partie.vitesse = 1; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(1985)
+	var pv := {}
+	for q in F.L:
+		var k: String = li.villes[li.ville_en(q.c.x, q.c.z)].n
+		pv[k] = pv.get(k, 0) + 1
+	print("FEUX12 ", F.L.size(), " carrefours ", pv)
+	for n in ["Paris", "Nice", "Lyon"]:
+		var v: Dictionary = li.villes[_iv(n)]; var q := {}; var bd := 1e9
+		for z in F.L:
+			var d := Vector2(z.c.x - v.x, z.c.z - v.z).length()
+			if d < bd: bd = d; q = z
+		if q.is_empty(): continue
+		var b: Dictionary = q.B[0]; var h := Vector3(0, 1, 0)
+		await _cadrer("r12-%s-haut" % n.to_lower(), q.c - b.d * 34.0 + h * 26.0, q.c, 200)
+		var gri := 0; var pas := 0; var att := 0; var av := {}
+		for f in 1500:
+			await get_tree().process_frame
+			for i in jeu.trafic.v.size():
+				var o: Dictionary = jeu.trafic.v[i]
+				if o.t < 0: av.erase(i); continue
+				for w in q.B:
+					if o.a.dot(w.d) < 0.7: continue
+					var e: float = (w.p - o.p).dot(w.d)
+					if absf((w.p - o.p).dot(w.d.cross(Vector3.UP))) > w.l + 1.0 or absf(e) > 25.0: continue
+					if av.has(i) and av[i] > 0.0 and e <= 0.0:
+						pas += 1
+						if F.couleur(q, w.g) == 2: gri += 1
+					if e > 0.0 and e < 14.0 and o.v < 0.3 and F.couleur(q, w.g) == 2: att += 1
+					av[i] = e
+		print("FEUX12 ", n, " passages ", pas, " au rouge ", gri, " images d'attente ", att)
+		await _cadrer("r12-%s-rue" % n.to_lower(), b.p - b.d * 13.0 + h * 2.2 + b.d.cross(Vector3.UP) * 1.2, b.p + b.d * 6.0 + h * 2.4, 60)
+		if n != "Nice": continue
+		# au volant, au rouge
+		while F.couleur(q, b.g) != 2: await get_tree().process_frame
+		await jeu.conduire(b.p - b.d * 16.0 + b.d.cross(Vector3.UP) * 1.6, b.d)
+		for i in 20: await get_tree().process_frame
+		await photo("r12-volant")
+		while F.couleur(q, b.g) != 2: await get_tree().process_frame
+		var a0: float = jeu.partie.g.argent
+		for i in 400:
+			if jeu.auto == null: break
+			jeu.auto.gaz = 1.0
+			jeu.auto.frein = 0.0
+			F.temps = 0.0 - q.t0 + b.g * F.CYCLE * 0.5 + F.VERT + F.ORANGE + 1.0
+			await get_tree().process_frame
+			if F.amendes: break
+		print("FEUX12 amendes ", F.amendes, " argent ", jeu.partie.g.argent - a0)
+		for i in 8: await get_tree().process_frame
+		await photo("r12-amende")
+		jeu.carte()
 
 ## V11 : trois buts, prevision avant un reglage, main gauche
 func _interface11() -> void:

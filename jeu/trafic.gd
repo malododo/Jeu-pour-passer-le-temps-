@@ -497,6 +497,14 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 			if g < libre:
 				libre = g
 				vd = 0.0
+		# feu rouge : on attend derriere la ligne, sans retenir le carrefour
+		var rouge := false
+		if li != null and li.feu != null and li.feu.pres.size() and q.cb.is_empty() and q.no < 0:
+			var g: float = li.feu.libre(q.p, q.a, q.v) - 2.2
+			if g < 60.0: rouge = true
+			if g < libre:
+				libre = maxf(0.0, g)
+				vd = 0.0
 		var vm: float = q.voulu
 		# carrefour : une seule rue passe a la fois, les autres attendent a l'entree
 		if q.cb.is_empty() and ech < 2.0:
@@ -506,7 +514,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 				var am: float = f[0] * pas - 3.5
 				if q.no != no and am < maxf(8.0, q.v * q.v / 5.0 + 5.0):
 					if q.no >= 0: _liberer(i)
-					var ok := true
+					var ok := not rouge
 					var occ: Array = pris.get(no, [])
 					for j in occ:
 						if v[j].t != q.t or not v[j].cb.is_empty() or v[j].suite.size() == 4 or q.suite.size(): ok = false
