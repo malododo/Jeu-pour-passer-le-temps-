@@ -2861,6 +2861,16 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	for k in n:
 		jeu.monde.suivre(o)
 		await get_tree().process_frame
+	# pres du sol, comme dans le jeu : les vrais immeubles et tout le mobilier des rues
+	if o.y - jeu.hauteur(o.x, o.z) < 70.0:
+		var calmes := 0
+		for k in 260:
+			jeu.monde.suivre(o); jeu.monde.details(o, 150.0)
+			jeu.monde.loin_deco = 330.0; jeu.monde.pres_deco = 45.0
+			jeu.monde.decor(o); jeu.monde.monter(0.1)
+			calmes = 0 if jeu.monde.det_reste > 0 or jeu.monde.deco_n > 0 or jeu.monde.occupe() else calmes + 1
+			await get_tree().process_frame
+			if calmes > 3: break
 	await photo(nom)
 	jeu.barre.visible = true
 	jeu.set_process(true)
