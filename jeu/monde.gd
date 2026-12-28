@@ -1199,14 +1199,14 @@ func _dedans(T: Array, x: float, z: float, m := 1.5) -> bool:
 
 ## les autos garees du decor : jamais dans la voie ou roule la circulation, toujours de leur epoque, et solides
 var parkings := []         # rangees de voitures modernes : jamais avant 1955
-var GAREES := {}           # forme -> rang ; reconnues a leur taille, car les numeros changent a chaque fabrication du decor
+var GAREES := {}           # forme -> rang ; reconnues a leur nom, car les numeros changent a chaque fabrication du decor
 func _trouver_garees() -> void:
 	formes_t = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes.json"))
-	for i in formes_t.size():
-		var b: Array = formes_t[i][0] if formes_t[i][0] is Array else formes_t[i][1]
-		var lo: float = b[8] - b[5]; var la: float = b[10] - b[7]
-		if b[6] > -0.03 and b[6] < 0.015 and b[4] > 300 and lo > 2.4 and lo < 6.4 and la > 1.6 and la < 2.9 and b[9] > 1.3 and b[9] < 4.1: GAREES[i] = GAREES.size()
-		elif b[6] > -0.15 and b[6] < 0.0 and lo > 7.0 and lo < 7.6 and la > 4.3 and la < 4.9 and b[9] < 1.6: parkings.append(i)
+	# par leur nom : a la taille seule, les terrasses de cafe, les kiosques et les etals de marche devenaient des autos
+	var N: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes_noms.json"))
+	for n in N:
+		if String(n).begins_with("auto") and String(n).trim_prefix("auto").is_valid_int(): GAREES[int(N[n])] = GAREES.size()
+		elif String(n).begins_with("parking"): parkings.append(int(N[n]))
 var rues_fixes = null       # les rues d'origine, lisibles depuis les fils
 var garage := []            # modeles de l'annee
 func _garees(fl: PackedFloat32Array, k: int) -> PackedFloat32Array:
