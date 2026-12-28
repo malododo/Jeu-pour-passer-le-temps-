@@ -91,7 +91,7 @@ def collines(v,rng,but,PO=1000.,plat=False):
     lit=lambda A_,P:A_[np.clip(((P[...,1]-o[1])/2).astype(int),0,W//2-1),np.clip(((P[...,0]-o[0])/2).astype(int),0,W//2-1)]
     while tot<but and rate<5 and len(DE):
         D=cv2.distanceTransform(1-ru,cv2.DIST_L2,5)*2;best=None;DA=np.array(DE)
-        for e in range(700 if v[0]=='Nice' else 170):
+        for e in range(64 if plat else 700 if v[0]=='Nice' else 170):
             q=DA[int(rng.integers(len(DA)))];c=q[:2].copy();sg=1 if rng.random()<.5 else -1;t=np.array([-q[3],q[2]])*sg;P=[c.copy()];bia=(.45+.5*rng.random())*rng.choice([-1,1]) if rng.random()<(.8 if v[0]=='Nice' else .4) else 0.;cap=float(np.arctan2(t[1],t[0]))+bia;pas_=.72-.36*abs(bia);mont=150+rng.random()*420;Lm=(170+rng.random()*330) if plat else 260+rng.random()*620;L_=0.;ys=float(lit(H,c));y=ys;tour=0.;fin=None;cible=(.11 if v[0]=='Nice' else .085)*(1 if rng.random()<.8 else -1);cible=0. if plat else cible;lac=mont*.55 if rng.random()<.45 else 1e9
             while L_<Lm:
                 A_=cap+AN*(0 if L_<22 else 1);N=c+10*np.c_[np.cos(A_),np.sin(A_)];hN=lit(H,N);g=(hN-y)/10;dN=lit(D,N);need=min(30. if v[0]=='Nice' else 44.,max(0.,L_*pas_-3));b=(lit(ob,N)>0)|((lit(oh,N)>0) if L_>(37 if plat else 24) else False)|(np.abs(g)>(.14 if v[0]=='Nice' else .125))|(dN<need)|(np.abs(N-c0).max(1)>W/2-14)

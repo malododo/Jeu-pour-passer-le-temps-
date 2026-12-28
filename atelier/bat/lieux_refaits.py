@@ -4,7 +4,7 @@ from lieux_villes import *
 from bateaux_neufs import plan,anneau,dessus,tour_
 import json
 from cuisson import range_s as range_
-EAU=h_('#6fb6cc');PIE_=h_('#d9ccb0');GAZ=h_('#8fae5a');BET=h_('#d6d2c8');VRF=h_('#5f8fae');TER=h_('#8a6242');BRQ=h_('#b5583f');FEU_=[h_('#5f8f3f'),h_('#79a548'),h_('#8fb558')]
+EAU=h_('#6fb6cc');PIE_=h_('#d9ccb0');GAZ=h_('#86b83a');BET=h_('#d6d2c8');VRF=h_('#5f8fae');TER=h_('#8a6242');BRQ=h_('#b5583f');FEU_=[h_('#5f8f3f'),h_('#79a548'),h_('#8fb558')]
 def ell(m,x0,x1,w,y0,y1,co,rf=1.,cx=0,cz=0,n=6,toit=None,lf=None):
     A=plan(x0,x1,w,rf,rf,lf,n if FIN[0] else 2);A=A+[cx,cz,0,0];anneau(m,A,[(0,y0),(0,y1)],co);toit is not None and dessus(m,A,y1,toit);return A
 def vitres(m,A,y0,y1,pas=2.4,co=VRF,mon=BLA,ep=.09):

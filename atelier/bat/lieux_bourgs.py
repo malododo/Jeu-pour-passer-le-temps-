@@ -36,7 +36,10 @@ def octo(m,x,z,r,y0,y1,mur,co,fl,etages=2,n=8,enc=BLA):
         H=(y1-y0)/etages;y=y0+e*H+.6;e and m.tour(x,z,[(r*1.02,y-.75),(r*1.07,y-.6),(r*1.02,y-.4)],enc,n)
         for a in A:F=Face(m,(x+ap*np.sin(a),y,z+ap*np.cos(a)),(np.cos(a),0,-np.sin(a)),(np.sin(a),0,np.cos(a)));baie(F,0,0,r*.38,H*.60,r*.19,enc,SOM,0,0)
     if fl:m.tour(x,z,[(r*1.18,y1+.45),(r*.62,y1+fl*.42),(r*.25,y1+fl*.8),(.04,y1+fl)],co,n);croix(m,x,y1+fl-.2,z,1.8,ORO)
-def socle(m,a,b,c=PIE_):galet(m,-a,a,-2.6,.14,-b,b,c,1.6)
+def socle(m,a,b,c=PIE_):
+    if c==GAZ:return      # sur l'herbe, c'est le vrai pre que l'on voit : pas de carre plus pale
+    socle_(m,a,b,c)
+def socle_(m,a,b,c):galet(m,-a,a,-2.6,.14,-b,b,c,1.6)
 def creneaux(m,F_,L,y,c,e=1.5,h=1.0):
     """merlons ronds le long d'un segment"""
     p,q=map(np.array,(F_,L));l=np.hypot(*(q-p));n=max(1,int(l/e))
