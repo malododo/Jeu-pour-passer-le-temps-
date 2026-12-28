@@ -3,7 +3,7 @@ import numpy as np,json,sys,zlib,os
 from multiprocessing import get_context;Pool=get_context('fork').Pool
 D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);S,O=sys.argv[1:3];import regions as rg,nice as ni
 from pieces import hexa,FIN
-from cuisson import range_,leger
+from cuisson import range_s as range_,leger
 from collections import Counter,defaultdict
 import remplir as rp,parcs as pq,cv2,civils as cv,grands as gd
 J=json.load(open(O+'/modeles.json'));V=json.load(open(O+'/sim.json'))['villes'];p=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);t=J['tab'];NM=J['nmod']

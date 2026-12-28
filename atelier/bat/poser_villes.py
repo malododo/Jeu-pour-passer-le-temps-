@@ -2,7 +2,7 @@
 import numpy as np,json,sys,cv2,os
 from multiprocessing import get_context
 D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);import lieux_villes as lv
-from cuisson import range_,leger
+from cuisson import range_s as range_,leger
 from remplir import rect
 S,O=sys.argv[1:3]
 # ou chercher : est et sud du centre de la ville, en metres

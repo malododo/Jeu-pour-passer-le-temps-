@@ -790,6 +790,11 @@ func _tirer(nom: String, t: Array) -> Dictionary:
 	# de pres, les modeles refaits disent aussi autour de quoi tournent roues et bielles
 	var mob: bool = t.size() > 11 and not t[11] is String and int(t[11]) == 2
 	var fin := nv * (36 if mob else 20)
+	if b.size() & 1:
+		# les triangles sont notes en ecarts : on refait la somme
+		var n := b.size() - 1; var v := 0
+		for k in range(fin, n, 2): v = (v + b.decode_u16(k)) & 65535; b.encode_u16(k, v)
+		b.resize(n)
 	return {"primitive": 3, "format": FMT | 48 if mob else FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, fin), "vertex_count": nv, "index_data": b.slice(fin), "index_count": ni, "aabb": AABB(a, Vector3(t[8], t[9], t[10]) - a)}
 
 var det_n := 0

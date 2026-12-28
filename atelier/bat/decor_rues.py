@@ -4,7 +4,7 @@ import numpy as np,cv2,json,sys,os,zlib,subprocess
 from multiprocessing import get_context
 D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);import mobilier as mo
 from pieces import *
-from cuisson import range_,leger
+from cuisson import range_s as range_,leger
 from remplir import rect
 S,O=sys.argv[1:3];pi=np.pi;K=2
 BO=mo.BO;FE=mo.FE;TR=mo.TR;PI2=mo.PI2;TER=(.88,.55,.38,0);ROU=(.80,.27,.22,0);JAU=(.95,.76,.28,0);BLE=(.24,.43,.60,0);BLC=(.97,.95,.90,0);VEF=(.20,.42,.32,0)
