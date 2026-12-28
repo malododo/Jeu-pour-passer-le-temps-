@@ -400,11 +400,7 @@ func photo_libre() -> void:
 func photo_plan() -> void:
 	cadre.fermer()
 	partie.poser_reglage("plan", true)
-<<<<<<< HEAD
-	voir(32000.0, 22000.0, 40000.0)
-=======
 	voir(PAYS.W * 0.5, PAYS.H * 0.5, PAYS.W * 0.635)
->>>>>>> godot-carte
 	for k in 90: await get_tree().process_frame
 	var ui_: Array = [barre, cadre].filter(func(c): return c.visible)
 	for c in ui_: c.visible = false
