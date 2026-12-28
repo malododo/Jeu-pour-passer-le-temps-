@@ -15,6 +15,7 @@ func attendre() -> void:
 func photo(nom: String) -> void:
 	if nom.begins_with("ui-") and jeu.cadre.visible and is_instance_valid(jeu.cadre.boite):
 		var r: Rect2 = jeu.cadre.boite.get_global_rect()
+		_ecrases(jeu.cadre.boite, r, nom)
 		if not jeu.cadre.grand() and r.size.x > 246.0 or r.end.x > jeu.ui.size.x + 1.0 or r.end.y > jeu.ui.size.y + 1.0: print("CADRE DEBORDE ", nom, " ", r, " ecran ", jeu.ui.size)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("/tmp/photos/%s.jpg" % nom, 0.9)
@@ -3102,7 +3103,6 @@ func _ecrases(n: Node, r: Rect2, nom: String) -> void:
 		_ecrases(c, r, nom)
 func _voir_cadre(nom: String) -> void:
 	for i in 8: await get_tree().process_frame
-	_ecrases(jeu.cadre.boite, jeu.cadre.boite.get_global_rect(), nom)
 	await photo("ui-" + nom)
 func _ecrans12() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie
@@ -3124,6 +3124,38 @@ func _ecrans12() -> void:
 	for i in 6: await get_tree().process_frame
 	await photo("d12-gare-rendue")
 	if jeu.monde.parties.size(): print("ECHEC maisons pas rendues ", jeu.monde.parties.size())
+	# une ligne de train et une de bus, puis tous les cadres, onglet par onglet, en texte normal et en grand texte
+	for q in [["Nice", "Cannes", true], ["Lyon", "Lyon", false]]:
+		var p: Dictionary = li.rail.plan_express(_iv(q[0]), _iv(q[1]), false) if q[2] else li.plan_express(_iv(q[0]), _iv(q[1]))
+		if p.get("ok", false):
+			if q[2]: li.rail.construire_express(p)
+			else: li.construire_express(p)
+		else: print("ECRANS12 pas de ligne ", q, " ", p.get("pourquoi", ""))
+	var N: Node = jeu.panneaux; var vus := 0
+	if pa.g.lignes.size():
+		N.ligne = pa.g.lignes[0]; N.boutique_l = pa.g.lignes[0]
+		N.vehicule = pa.g.vehicules[0] if pa.g.vehicules.size() else {}
+	if pa.g.arrets.size(): N.arret = pa.g.arrets[0]
+	for gt in [1.0, 1.3]:
+		jeu.cadre.gros_texte = gt
+		for k in ["construire", "lignes", "fiche_ligne", "vehicules", "fiche_vehicule", "fiche_arret", "boutique_train", "composer", "histoire", "compagnie", "reglages", "notifications", "nouvelle", "villes", "recherche"]:
+			if not N.has_method(k) or k == "composer" and pa.g.lignes.is_empty(): continue
+			N.ouvrir(k)
+			for i in 5: await get_tree().process_frame
+			if not jeu.cadre.visible: continue
+			var on: Array = jeu.cadre.o.get("onglets", []).duplicate()
+			if on.is_empty(): on = [[""]]
+			for q in on:
+				if q[0] is String and q[0] != "" or on.size() > 1: jeu.cadre.o.choisir.call(q[0])
+				for i in 5: await get_tree().process_frame
+				if not jeu.cadre.visible: break
+				vus += 1
+				var nom := "d12-%s-%s%s" % [k, str(q[0]).to_lower().replace(" ", ""), "-grand" if gt > 1.0 else ""]
+				if gt > 1.0: _ecrases(jeu.cadre.boite, jeu.cadre.boite.get_global_rect(), nom)
+				else: await photo("ui-" + nom)
+			jeu.cadre.fermer()
+	jeu.cadre.gros_texte = 1.0
+	print("ECRANS12 cadres controles ", vus)
 ## une gare en pleine ville et une voie qui en sort, dans huit villes : aucune maison sur les rails, vue du calcul et vue de l'oeil
 func _demolir12() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var R: Node3D = li.rail; var mo: Node3D = jeu.monde

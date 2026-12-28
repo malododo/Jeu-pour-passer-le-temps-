@@ -219,9 +219,10 @@ static func ligne() -> ColorRect:
 	return r
 
 static func op(t: String, c: Control) -> HBoxContainer:
-	var l := texte(t, 13)
-	large(l)
+	# une question trop longue passe a la ligne : elle ne pousse jamais la reponse hors du cadre
+	var l := texte(t, 13, 0, T, true)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return rangee([l, c], 6)
 
 static func reglage(t: String, d: String, c: Control) -> HBoxContainer:
