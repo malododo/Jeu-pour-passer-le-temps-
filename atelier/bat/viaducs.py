@@ -17,7 +17,7 @@ for k,r in enumerate(ro):
     y=alt(q);H=q[:,2]-y;l=np.r_[0,np.cumsum(np.hypot(*np.diff(q[:,:2],axis=0).T))];g=np.zeros(m,bool);P=np.stack([alt(q+[dx,dz,0]) for dx,dz in((0,0),(9,0),(-9,0),(0,9),(0,-9))]).min(0)
     eau=d&(P<.9)
     if eau.any():T=l[eau];g|=np.abs(l[:,None]-T[None]).min(1)<45          # le pont sur l'eau et ses deux rampes
-    c=[i for i in np.where(d)[0] if any(de[sol[j]]!=k and np.abs(l[i]-np.array([l[0],l[-1]])).min()>20 for j in K.query_ball_point(q[i,:2],7))]
+    c=[i for i in np.where(d)[0] if H[i]>3. and any(de[sol[j]]!=k and np.abs(l[i]-np.array([l[0],l[-1]])).min()>20 for j in K.query_ball_point(q[i,:2],7))]
     if c:T=l[c];g|=np.abs(l[:,None]-T[None]).min(1)<55          # il enjambe une autre rue
     e=np.flatnonzero(np.diff(np.r_[0,(d&(H>7)).astype(int),0])).reshape(-1,2)
     for u,v in e:          # un vrai vallon
