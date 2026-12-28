@@ -67,3 +67,24 @@ for r in ro:
     l=np.hypot(*np.diff(q,axis=0).T).sum();c=np.hypot(*(q[-1]-q[0]))
     if l-c>120 and l>3.2*max(c,20):ep.append((l/max(c,20),ou(*q[len(q)//2])))
 ep.sort(reverse=True);dis('rues en epingle',len(ep),len(ro),[f'{a:.0f} fois {b}' for a,b in ep[:6]])
+# --- les pentes, par sorte de route et par lieu (5.11), et la hauteur libre sous les tabliers (5.15)
+try:
+    pe=defaultdict(list);TX=[];TY=[];TR=[]
+    for i,r in enumerate(ro):
+        q=pt[int(r[0]):int(r[0]+r[1])]
+        if len(q)<2:continue
+        d=np.hypot(*np.diff(q[:,:2],axis=0).T);T=d.sum();u=np.r_[0,np.cumsum(d)]
+        if T>24 and r[5]<.5 and (q[:,2]<-900).all():
+            t=np.arange(0,T,12.);x,z=np.interp(t,u,q[:,0]),np.interp(t,u,q[:,1]);y=alt(x,z);g=np.abs(y[2:]-y[:-2])/24
+            if len(g):
+                vi=(np.hypot(VX[:,0]-x[0],VX[:,1]-z[0])<VX[:,2]).any();pe[('grande route' if r[4]<2.5 else 'rue')+(' en ville' if vi else ' hors des villes')].append(g)
+        if r[5]>.5 and r[5]<1.5:
+            t=np.arange(0,T,3.);TX.append(np.c_[np.interp(t,u,q[:,0]),np.interp(t,u,q[:,1])]);y=np.where(q[:,2]<-900,alt(q[:,0],q[:,1]),q[:,2]);TY.append(np.interp(t,u,y));TR.append(np.full(len(t),i))
+    for k,g in sorted(pe.items()):
+        g=np.concatenate(g);print(f'CONTROLE pentes, {k} : moyenne {100*g.mean():.1f} %, au plus {100*g.max():.0f} % ; '+', '.join(f'{100*(g>v).mean():.1f} % du trajet au-dessus de {100*v:.0f} %' for v in(.04,.06,.10)))
+    if TX:
+        TX=np.vstack(TX);TY=np.concatenate(TY);d,k=A.query(TX);ok=d<1.5;lib=TY[ok]-alt(X[k[ok]][:,0],X[k[ok]][:,1]);w=lib>1.0;e=alt(TX[:,0],TX[:,1]);eau=e<.4
+        ba=np.where(w&(lib<3.8))[0];xy=TX[ok]
+        dis('tabliers a moins de 3,8 m au-dessus d une rue',len(ba),int(w.sum()),[f'{lib[i]:.1f} m {ou(*xy[i])}' for i in ba[np.argsort(lib[ba])][:5]])
+        if eau.any():h_=TY[eau]-e[eau].clip(0);print(f'CONTROLE tabliers au-dessus de l eau : {int(eau.sum())} points, le plus bas {h_.min():.1f} m, moyenne {h_.mean():.1f} m')
+except Exception as x_:print('CONTROLE pentes en panne',repr(x_))
