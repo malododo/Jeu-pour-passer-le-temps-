@@ -1898,7 +1898,7 @@ func _poids() -> void:
 	jeu.set_process(true)
 	for i in 3: await get_tree().process_frame
 
-var mois_ms := []; var choix_n := 0; var bilans_n := 0
+var mois_ms := []; var choix_n := 0; var bilans_n := 0; var quoi_n := {}
 func _accepter_pub() -> void:
 	var pu: Node = jeu.li.pub if "pub" in jeu.li else null
 	if pu == null: return
@@ -1968,6 +1968,15 @@ func _joueurs() -> void:
 				if g.emprunt > 0.0 and g.argent > g.emprunt * 2.0: g.argent -= g.emprunt; g.emprunt = 0.0
 			await get_tree().process_frame
 		_couler(1)
+		# pourquoi il n'y a pas de question ce mois-ci
+		var raison_ := ""
+		if int(g.mois) + 1 < int(li.chx.d().pro): raison_ = "pas encore"
+		elif g.lignes.is_empty(): raison_ = "aucune ligne"
+		elif not li.chx.libre(): raison_ = "trop tot"
+		elif jeu.mode != "carte": raison_ = "mode " + jeu.mode
+		elif jeu.cadre.visible: raison_ = "cadre " + jeu.panneaux.actuel
+		elif jeu.outils.outil != "": raison_ = "outil " + jeu.outils.outil
+		var avant_ := choix_n
 		var tm := Time.get_ticks_usec()
 		jeu.partie._mois()
 		tm = Time.get_ticks_usec() - tm; mois_ms.append(tm / 1000.0)
@@ -1978,13 +1987,14 @@ func _joueurs() -> void:
 			li.chx.en_cours = {}
 		if jeu.cadre.visible: jeu.cadre.fermer()
 		jeu.partie.retenue = false
+		if choix_n == avant_: quoi_n[raison_] = quoi_n.get(raison_, 0) + 1
 		# les sponsors : il accepte ce qu'on lui propose
 		if jo > 0 and m % 3 == 0: _accepter_pub()
 		if m < 6: print("ATTENTE mois ", m, " ", Time.get_ticks_msec() - t0, " ms")
 		if m % 60 == 59 or m == 95:
 			var plus := 0.0; var moins := 0.0
 			for k in g.an_avant.plus: plus += g.an_avant.plus[k]
-			print("  QUESTIONS depuis le debut : ", choix_n, " en ", (m + 1) / 12, " ans")
+			print("  QUESTIONS depuis le debut : ", choix_n, " en ", (m + 1) / 12, " ans ; sinon ", quoi_n)
 			print("  PART des sponsors dans les recettes : ", snappedf(100.0 * g.an_avant.plus.get("pub", 0.0) / maxf(1.0, plus), 0.1), " %")
 			for k in g.an_avant.moins: moins += g.an_avant.moins[k]
 			print("JOUEUR %s d%d %s : argent %d, emprunt %d, lignes %d, vehicules %d, voyageurs %d, niveau %d, an passe + %d - %d %s, %d s" % [N, di, jeu.partie.date(), g.argent, g.emprunt, g.lignes.size(), g.vehicules.size(), g.voyageurs, g.niveau, plus, moins, g.an_avant.plus, (Time.get_ticks_msec() - t0) / 1000])
