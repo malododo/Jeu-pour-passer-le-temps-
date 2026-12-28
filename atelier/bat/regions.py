@@ -2,6 +2,7 @@
 import numpy as np,sys
 sys.path.insert(0,__file__.rsplit('/',1)[0]);from pieces import *;import nice as ni,mobilier as mo
 from boutiques import devanture
+import boutiques as bq_
 MUR=(1,1,1,1);H=lambda s:hexa(s)+(0,);sb=lambda c,k:tuple(min(1,v*k) for v in c[:3])+(0,)
 BO1=H('#6b452c');BO2=H('#8a5a38');BO3=H('#4f3527');PI1=H('#ece0c4');PI2=H('#d8cbb0');BRI=H('#bf6e55');MEU=H('#c99b62');GRA=H('#b9b2a6')
 ARD=[H('#5b6a7a'),H('#66717c'),H('#4f5e6e')];PLA=[H('#9c5a3f'),H('#a9654a'),H('#8b4d39'),H('#b06f4c')];CHA=[H('#b89a62'),H('#a98b57')];LAU=[H('#8d8a82'),H('#7b7a76'),H('#9a8f7e')];BAR=[H('#8a6a4c'),H('#77593f')];ZIN=[H('#8c98a4'),H('#7f8c9a')]
@@ -270,7 +271,7 @@ def maison(reg,w,l,h,gr,niv=0,com='',mode=None,coin=False):
     ni.COUV['k']='canal';return m.fin()
 def batiment(reg,w,l,h,gr,niv=0,com='',coin=False):
     """le bon batiment selon la region et la taille"""
-    rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);r0=reg;reg={'auv':'cen','apr':'pro','bou':'cha'}.get(reg,reg);VU[0]=int(coin);co4=int(coin)==7 and k<.45;ni.OPT.clear();TOIT['zz']=0;TOIT['mu']=None
+    bq_.PAYS[0]={'mon':'azu'}.get(reg,reg);rng=np.random.default_rng(gr+5);k=rng.random();reg={'mon':'azu'}.get(reg,reg);r0=reg;reg={'auv':'cen','apr':'pro','bou':'cha'}.get(reg,reg);VU[0]=int(coin);co4=int(coin)==7 and k<.45;ni.OPT.clear();TOIT['zz']=0;TOIT['mu']=None
     if reg=='sav' and com and 7<h<11 and k<.8:ni.OPT.update(tuiles=SAV,arcades=True);q=ni.batir('turin',w,l,h,gr,niv,False,coin,com);ni.OPT.clear();return q
     if h<11 and reg!='azu':return maison(r0,w,l,h,gr,niv,com,None,co4)
     if reg=='azu':

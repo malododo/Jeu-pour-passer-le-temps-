@@ -2869,9 +2869,12 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 			jeu.monde.suivre(o); jeu.monde.details(o, 150.0)
 			jeu.monde.loin_deco = 330.0; jeu.monde.pres_deco = 45.0
 			jeu.monde.decor(o); jeu.monde.monter(0.1)
+			if jeu.partie.vitesse > 0 and nom.contains("rue"): jeu.trafic.suivre(v, 60.0, 1.0 / 30.0)
 			calmes = 0 if jeu.monde.det_reste > 0 or jeu.monde.deco_n > 0 or jeu.monde.occupe() else calmes + 1
 			await get_tree().process_frame
 			if calmes > 3 and k > (90 if o.y - jeu.hauteur(o.x, o.z) < 38.0 else 0): break
+	if jeu.partie.vitesse > 0 and nom.contains("rue"):
+		for k in 90: jeu.trafic.suivre(v, 60.0, 1.0 / 30.0); await get_tree().process_frame
 	await photo(nom)
 	jeu.barre.visible = true
 	jeu.set_process(true)
