@@ -1859,6 +1859,13 @@ func _robot(ici := Vector3(-1, 0, 0), combien := 7, quoi := "") -> void:
 		if coince:
 			bl += 1
 			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
+			# contre quoi ? les points de contact autour du vehicule, dans son repere (x : cote, z : avant)
+			var bo_ := BoxShape3D.new(); bo_.size = Vector3(au.demi.y * 2.0 + 0.6, 2.2, au.demi.x * 2.0 + 0.8)
+			var pq_ := PhysicsShapeQueryParameters3D.new(); pq_.shape = bo_; pq_.exclude = [au.get_rid()]
+			pq_.transform = au.global_transform.translated_local(Vector3(0, 1.7, 0))
+			var C_ := []
+			for q in get_viewport().world_3d.direct_space_state.collide_shape(pq_, 12): C_.append((au.global_basis.inverse() * (q - au.global_position)).snappedf(0.1))
+			print("  CONTACTS ", C_, " demi ", au.demi, " volant ", snappedf(au.volant, 0.01), " cap voulu ", snappedf(rad_to_deg(atan2(di.x, di.z) - au.global_rotation.y), 1.0), " largeur de voie ", jeu.trafic.voie)
 	if secs.size(): print("SECOUSSES ", secs)
 	print("PAUSES pour laisser charger le sol : %d" % jeu.pauses)
 	print("ROBOT " + quoi + " %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), combien), tot, bl, rate, so, ret, sec])

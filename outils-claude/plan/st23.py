@@ -14,6 +14,7 @@ V='''1.9 C Étalé sur une vingtaine d’images. Le plus gros morceau passe de 1
 6.22 C Les quatre âges sont dessinés dans la carte double. Cergy reste un village jusqu’en 1970
 7.2 F Vue en photo dans le jeu, derrière un A300
 7.5 F Les aéroports n’attiraient personne : corrigé et mesuré sur cinq aéroports
+8.22 C La tête suit le virage et le freinage, avec un réglage pour couper. Pas encore filmé
 8.26 F Mesuré : l’opacité passe de 100 à 35 % sans toucher
 8.34 F Bus, trains et bateaux suivent le même calcul. Autos à 1,5 % près
 9.5 F Bielles, roues et fumée vues en photo dans le jeu
