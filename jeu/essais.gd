@@ -3358,10 +3358,13 @@ func _ecrans12() -> void:
 	for i in 20: await get_tree().process_frame
 	print("ECRANS12 gare ok ", jeu.outils.plan.get("ok"), " ", jeu.outils.plan.get("pourquoi", ""), " maisons ", jeu.outils.plan.get("maisons", []).size())
 	await _voir_cadre("d12-gare-pose")
+	var prises: Array = jeu.outils.plan.get("maisons", []).map(func(m): return m.id)
 	jeu.outils.prendre(""); jeu.cadre.fermer()
 	for i in 6: await get_tree().process_frame
 	await photo("d12-gare-rendue")
-	if jeu.monde.parties.size() > deja + 60: print("ECHEC maisons pas rendues ", jeu.monde.parties.size() - deja)
+	var perdues: int = prises.filter(func(m): return jeu.monde.parties.has(m)).size()
+	print("ECRANS12 maisons du plan rendues : ", prises.size() - perdues, " sur ", prises.size())
+	if perdues: print("ECHEC maisons pas rendues ", perdues)
 	# une ligne de train et une de bus, puis tous les cadres, onglet par onglet, en texte normal et en grand texte
 	for q in [["Nice", "Cannes", true], ["Lyon", "Lyon", false]]:
 		var p: Dictionary = li.rail.plan_express(_iv(q[0]), _iv(q[1]), false) if q[2] else li.plan_express(_iv(q[0]), _iv(q[1]))
