@@ -284,7 +284,7 @@ func fiche_vehicule() -> void:
 	var us := clampf(age / float(jeu.li.vie.duree(v)), 0, 1)
 	var chg := []
 	for c in v.get("fret", {}): chg.append(["Transporte", "%d t, %s" % [int(v.fret[c].q), jeu.li.sim.cargo[c].n]])
-	var L := [P.kv(chg + [["Modèle", f.n + (" et %d voitures" % (v.cons.size() - 1) if v.has("cons") and v.cons.size() > 1 else "")], ["À bord", "%d sur %d" % [int(v.q), int(jeu.li.cap_de(v))]], ["Vitesse", "%d km/h" % roundi(w.get("sp", 0.0) * 3.6)], ["Cette année", _signe(v.gain), _coul(v.gain)], ["Âge", "%d an%s sur %d" % [age, "s" if age > 1 else "", jeu.li.vie.duree(v)], "ne" if us > 0.9 else "", func(): return Raisons.usure(jeu.li, v)]]), P.jauge("Usure", us, P.VE if us < 0.6 else P.JA if us < 0.9 else P.R)]
+	var L := [P.kv(chg + [["Modèle", f.n + ("" if not v.has("cons") or v.cons.size() < 2 else ", " + _caisses(v.cons) if jeu.li.rail.entier(v.cons[0]) else " et %d voitures" % (v.cons.size() - 1))], ["À bord", "%d sur %d" % [int(v.q), int(jeu.li.cap_de(v))]], ["Vitesse", "%d km/h" % roundi(w.get("sp", 0.0) * 3.6)], ["Cette année", _signe(v.gain), _coul(v.gain)], ["Âge", "%d an%s sur %d" % [age, "s" if age > 1 else "", jeu.li.vie.duree(v)], "ne" if us > 0.9 else "", func(): return Raisons.usure(jeu.li, v)]]), P.jauge("Usure", us, P.VE if us < 0.6 else P.JA if us < 0.9 else P.R)]
 	L.append(P.rangee([P.bouton("Lâcher" if jeu.outils.suivi == int(v.id) else "Suivre", func():
 		jeu.outils.suivi = -1 if jeu.outils.suivi == int(v.id) else int(v.id)
 		if jeu.outils.suivi >= 0: jeu.dist = minf(jeu.dist, 160.0)
