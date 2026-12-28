@@ -1,0 +1,1 @@
+export MODELES=60 COEURS=2 PYTHONDONTWRITEBYTECODE=1; mkdir -p /tmp/loc/nc; bash /tmp/vc/atelier/bat/nice.sh /tmp/loc/so /tmp/vc/donnees/tout /tmp/loc/nc > /tmp/loc/nc.txt 2>&1; echo "FIN $?" >> /tmp/loc/nc.txt

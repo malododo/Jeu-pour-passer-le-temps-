@@ -1,0 +1,1 @@
+export COPIE=/tmp/loc/fe MODELES=60 COEURS=2 PYTHONDONTWRITEBYTECODE=1; mkdir -p /tmp/loc/ne; bash /tmp/vc/atelier/bat/nice.sh /tmp/loc/so /tmp/vc/donnees/tout /tmp/loc/ne > /tmp/loc/ne.txt 2>&1; echo "FIN $?" >> /tmp/loc/ne.txt
