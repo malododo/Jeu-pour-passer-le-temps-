@@ -3487,6 +3487,22 @@ func _bilan15() -> void:
 		await _cadrer("v15-term-%s-haut" % nom.to_lower(), O - D * 40.0 + S * 150.0 + Vector3(0, 130, 0), O + D * 25.0, 60)
 		await _cadrer("v15-term-%s-face" % nom.to_lower(), O + D * (ga.fin_cour(g) + 34.0) + S * 22.0 + Vector3(0, 16, 0), O + D * ga.bf(g) + Vector3(0, 7, 0), 45)
 		await _cadrer("v15-term-%s-quai" % nom.to_lower(), O - D * (l - 60.0) + S * 3.0 + Vector3(0, 5.5, 0), O + D * l + Vector3(0, 2.0, 0), 45)
+	# une ligne double entre en gare avec ses deux voies
+	for q in P.slice(0, 5):
+		var v: Dictionary = R.voie_entre(q[1].id, q[2].id)
+		if v.is_empty(): continue
+		var o: Dictionary = R.porter_a(v, 2)
+		for z in o.L:
+			var d_: Dictionary = R.plan_doubler(v, z[0], z[1])
+			if d_.get("ok", false): R.doubler(v, d_)
+		print("BILAN15 double ", q[0], " ", v.get("plus", []), " ", o.non)
+	for k in 30: await get_tree().process_frame
+	for nom in ["Antibes", "Nice", "Cannes", "Marseille", "Lyon"]:
+		if not G.has(nom): continue
+		var g: Dictionary = G[nom]; var c := -1 if g.get("cul", false) or R.entrees_prises(g, -1).size() else 1
+		var d: Vector2 = R.axe(g) * c; var D := Vector3(d.x, 0, d.y); var S := Vector3(-d.y, 0, d.x); var O: Vector3 = Vector3(g.x, g.y, g.z) + D * (float(R.lo(g)) * 0.5)
+		await _cadrer("v15-gril-%s" % nom.to_lower(), O + D * float(R.go(g)) * 0.5 + S * 12.0 + Vector3(0, 40.0 + float(R.go(g)) * 0.7, 0), O + D * float(R.go(g)) * 0.52, 60)
+		await _cadrer("v15-gril-%s-bas" % nom.to_lower(), O + D * (float(R.go(g)) + 25.0) + Vector3(0, 9.0, 0) + S * 4.0, O + D * 10.0, 45)
 	# un train va a un terminus et en repart
 	if pa.g.voies.size():
 		var ids := []

@@ -173,6 +173,7 @@ func plan(x: float, z: float, o: Dictionary) -> Dictionary:
 	if not base.sous: base.erase("sous")
 	if o.get("cul", false) and not base.has("sous"): base.cul = true
 	base.mod = modele(base)
+	base.go = rail.go_pour(base)
 	var q: Dictionary = li.re.accrocher(x, z, 90.0) if li.re.pret else {}
 	var fin := fin_cour(base)
 	var meilleur := {}; var bs := 1e18; var non := ""
@@ -311,6 +312,10 @@ func essai(g: Dictionary, n: int, lq: int) -> Dictionary:
 		var p := lieu(q, u, v)
 		hi = maxf(hi, absf(rail.haut(p.x, p.y) - sol_y(q)))
 	if hi > 16.0 and not q.get("sous", false): r.pourquoi = "Le terrain est trop en pente à côté"; return r
+	# plus de voies a quai : l'avant-gare s'allonge, la ligne se raccorde un peu plus loin
+	if n != int(g.n) and not q.get("sous", false):
+		var ng: float = maxf(rail.go(g), rail.go_pour(q))
+		if ng > rail.go(g) + 1.0: q.pousse = float(q.get("pousse", 0.0)) + ng - rail.go(g); q.go = ng
 	# une voie qui tourne juste apres les quais ne laisse pas la place
 	if q.get("pousse", 0.0) > 0.0:
 		r.voies = {}
@@ -333,7 +338,7 @@ func _raccorder(g: Dictionary, v: Dictionary, debut: bool, cote: int, ent: int) 
 	var T := []
 	for i in n: T.append(Vector3(o[i * 3], o[i * 3 + 1], o[i * 3 + 2]))
 	if not debut: T.reverse()
-	var b: Vector3 = rail.bout(g, cote, rail.lo(g) / 2.0 + Rail.GORGE, ent)
+	var b: Vector3 = rail.bout(g, cote, 0.0, ent)
 	var k := 0
 	while k < n - 4 and Vector2(T[k].x - b.x, T[k].z - b.z).length() < float(g.pousse) + 70.0 or k < 6: k += 1
 	if k >= n - 4: return []
@@ -354,7 +359,7 @@ func _raccorder(g: Dictionary, v: Dictionary, debut: bool, cote: int, ent: int) 
 func agrandir(g: Dictionary, r: Dictionary) -> void:
 	pa.payer(r.prix, "build")
 	var q: Dictionary = r.g
-	for k in ["x", "z", "n", "ev", "bu", "lq"]: if q.has(k): g[k] = q[k]
+	for k in ["x", "z", "n", "ev", "bu", "lq", "go"]: if q.has(k): g[k] = q[k]
 	var ra: Array = g.get("rase", [])
 	for m in r.maisons: ra.append([snappedf(m.x, 0.01), snappedf(m.z, 0.01), snappedf(m.l, 0.01), snappedf(m.p, 0.01), snappedf(cos(m.a), 0.0001), snappedf(sin(m.a), 0.0001)])
 	g.rase = ra
@@ -543,15 +548,15 @@ func _aiguillages(g: Dictionary, t: Trait) -> void:
 		var e: Array = rail.eventail(g, c)
 		if e.is_empty(): continue
 		var B := PackedVector2Array(); var H := PackedVector2Array(); var l: float = rail.lo(g) * 0.5 + 3.0
-		for i in 11:
-			var f := i / 10.0; var q: Vector2 = rail.eventail_a(e, f); var u: float = lerpf(l, rail.lo(g) * 0.5 + Rail.GORGE + 0.5, f) * c
+		for i in 21:
+			var f := i / 20.0; var q: Vector2 = rail.eventail_a(e, f); var u: float = lerpf(l, rail.lo(g) * 0.5 + rail.go(g) + 0.5, f) * c
 			B.append(Vector2(u, q.x)); H.append(Vector2(u, q.y))
 		if c < 0: var z := B; B = H; H = z
 		var k := _c("a8926f")
-		for i in 10: t.m.quad(Vector3(B[i].x, -0.12, B[i].y), Vector3(B[i + 1].x, -0.12, B[i + 1].y), Vector3(H[i + 1].x, -0.12, H[i + 1].y), Vector3(H[i].x, -0.12, H[i].y), k)
+		for i in 20: t.m.quad(Vector3(B[i].x, -0.12, B[i].y), Vector3(B[i + 1].x, -0.12, B[i + 1].y), Vector3(H[i + 1].x, -0.12, H[i + 1].y), Vector3(H[i].x, -0.12, H[i].y), k)
 		H.reverse(); B.append_array(H)
-		var sa := PackedByteArray(); sa.resize(22); sa[10] = 1; sa[21] = 1
-		var m := (B[5] + B[16]) * 0.5
+		var sa := PackedByteArray(); sa.resize(42); sa[20] = 1; sa[41] = 1
+		var m := (B[10] + B[31]) * 0.5
 		_bords(g, t, B, -0.12, Vector3(m.x, -0.12, m.y), sa)
 func _rails(g: Dictionary, t: Trait) -> void:
 	var l: float = rail.lo(g) * 0.5; var fe := _c("d3d9e0"); var ba := _c("b29b7c")
