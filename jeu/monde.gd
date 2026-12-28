@@ -387,6 +387,11 @@ func maisons_en(x: float, z: float, marge: float, une := false) -> Array:
 
 ## les tranchees : la ou une voie, une autoroute ou un rond-point passe, l'herbe s'ouvre. Chaque carre de sol a son masque,
 ## une carte des distances au bord : autant de decoupes que l'on veut, et des bords nets
+## l'image du sol sous ce point, si la tuile de pres est la (herbes.gd)
+func image_en(x: float, z: float) -> Image:
+	var k := cle(0, floori(x / 256.0), floori(z / 256.0))
+	return vis[k].im if vis.has(k) and vis[k].get("im") != null else null
+
 var coupes := {}
 var coupes_l := {}         # demi-largeur, quand elle n'est pas celle d'une voie
 var coupes_b := {}         # le rectangle de chaque trace
@@ -501,6 +506,7 @@ func _poser(r: Dictionary) -> void:
 		ms.set_shader_parameter("peinture", peinture)
 		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms
+	d.im = r.im if l == 0 else null
 	if coupes.size() and k < 3000000: sales[k] = true
 	if plats.size(): _plats_de(k, ms)
 	_inst(d, r.sol, ms, o, false)

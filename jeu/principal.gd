@@ -441,6 +441,7 @@ func appliquer(k: String, v) -> void:
 var omb := 1.0             # portee des ombres et des details
 func regler_qualite(q: String) -> void:
 	omb = {"flu": 1.0, "equ": 1.35, "beau": 1.8}.get(q, 1.0)
+	if li and li.hrb: li.hrb.part = {"flu": 0.30, "equ": 0.65, "beau": 1.0}.get(q, 0.65); li.hrb.refaire()
 	RenderingServer.directional_shadow_atlas_set_size({"flu": 2048, "equ": 3072, "beau": 4096}.get(q, 2048), true)
 	soleil.shadow_blur = {"flu": 1.2, "equ": 1.4, "beau": 1.7}.get(q, 1.2)
 	qual_b = q == "beau"
