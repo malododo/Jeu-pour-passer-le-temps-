@@ -139,7 +139,7 @@ import campagne as cg;F+=cg.F      # les champs : le jeu les pose lui-meme (jeu/
 import arbres as ab;F+=ab.F      # les arbres de campagne : le jeu les pose lui-meme (jeu/arbres.gd)
 # les arbres des villes sont les memes, a la taille des rues
 AV={'rond0':('t_feu4',.82),'rond1':('t_feu1',.80),'rond2':('t_feu0',.84),'ville0':('t_feu5',.72),'ville1':('t_feu1',.70),'pin':('t_bas2',1.0),'cypres':('t_fus1',1.0),'sapin':('t_con0',.86),'peuplier':('t_fus0',.95)};AF={q[0]:q[1] for q in ab.F}
-F=[(n,(lambda t,e,v:lambda m:ab.pose(AF[t],e,m,(lambda b:mo.fosse(b,0,0,0,.75)) if v else None))(*AV[n],n[:5]=='ville'),*q) if n in AV else (n,*q) for n,*q in F]
+F=[(n,(lambda t,e,v:lambda m:ab.pose(AF[t],e,m,(lambda b:mo.fosse(b,0,0,0,.75)) if v else None))(*AV[n],n[:5]=='ville'),*q[1:]) if n in AV else (n,*q) for n,*q in F]
 ID={q[0]:i for i,q in enumerate(F)}
 def forme(i):
     FIN[0]=True;m=M();F[i][1](m);P,N,C,I=m.fin();C=C.copy();C[:,3]=0;o=[range_(P,N,C,I)]
@@ -376,7 +376,7 @@ def bordures(PR):
                 if abs(dx*np.cos(b[3])-dz*np.sin(b[3]))<b[6]/2+m and abs(dx*np.sin(b[3])+dz*np.cos(b[3]))<b[7]/2+m:return False
             d,j=RT.query(q)
             if d<LG[j]+.7+m*.4 or y(q)<1.2 or ME.query(q)[0]<9 or PK is not None and PK.query(q)[0]<1.2:return False
-            R.append((ID[n],q[0],q[1],a+an,s));return True
+            R.append((ID[n],q[0],q[1],a+an,s,x,z));return True
         J=lambda *q:q[g.integers(len(q))];d,j=RT.query(c+fa*(l/2));av=min(d-LG[j]-1.2,5.5);A_=w/2+2.6+2.6*g.random();ar=l/2+7+5*g.random()
         arb=('olivier','olivier','cypres','pin','citron0') if sud else ('fruit0','fruit1','rond0','rond2','peuplier') if reg!='alp' else ('sapin','fruit0','rond1')
         tard=p[i,19]//2>0;nb[int(tard)]+=1
@@ -399,14 +399,17 @@ def bordures(PR):
                 for _ in range(4):
                     u,v=(g.random()*2-1)*(A_-1.8),-(l/2+2+(ar-l/2-4)*g.random())
                     if all(np.hypot(*(c+co*u+fa*v-np.array(r_[1:3])))>2.4 for r_ in R[-60:]) and met(n,u,v,g.random()*.6-.3+(pi if n=='banc' else 0),1.,1.5):break
-    print('jardins au bord des routes',nb[0],', maisons plus tardives avec leurs arbres',nb[1],', objets',len(R));return np.array(R,'f8').reshape(-1,5)
+    print('jardins au bord des routes',nb[0],', maisons plus tardives avec leurs arbres',nb[1],', objets',len(R));return np.array(R,'f8').reshape(-1,7)
 if __name__=='__main__':
     prep();nc=int(os.environ.get('COEURS',os.cpu_count()))
     with get_context('fork').Pool(nc) as P:FO=P.map(forme,range(len(F)));Q=P.map(ville,sorted(range(len(G['V'])),key=lambda i:-G['V'][i][4]),chunksize=1)
     A=np.vstack(Q)
-    A=np.vstack([A,bordures(A)])
     # deux villes qui se touchent : un seul objet au meme endroit
     k=np.floor(A[:,1:3]/1.6).astype('i8');_,u=np.unique(k[:,0]*1000003+k[:,1],return_index=True);A=A[np.sort(u)]
+    # la carte va s'etirer : un jardin glisse d'un bloc avec sa maison, sinon sa haie s'ouvrirait. On cherche d'ou chaque objet doit partir
+    import champ as ch;CP=ch.champ(G['V'])[0];RU=ch.Rues(CP,S);Bo=bordures(A);BA=len(A);AN=Bo[:,5:7];BU=Bo[:,1:3]+RU.suivre(AN[:,0],AN[:,1])
+    # la hauteur se lit la ou l'objet tombera : l'ecart a la maison, ramene a l'ancienne carte
+    e=Bo[:,1:3]-AN;d=e+RU.suivre(Bo[:,1],Bo[:,2])-RU.suivre(AN[:,0],AN[:,1]);l=np.hypot(*e.T);k=np.clip(l/np.maximum(np.hypot(*d.T),1e-6),.25,1.)[:,None];Bo[:,1:3]=AN+e*k;A=np.vstack([A,Bo[:,:5]]);BUT=np.full((len(A),2),np.nan);BUT[BA:]=BU
     if os.path.exists(S+'/nice_lampes.bin'):q=np.fromfile(S+'/nice_lampes.bin','<f4').reshape(-1,3);A=np.vstack([A,np.c_[np.full(len(q),ID['lampe']),q,np.ones(len(q))]])
     tu=np.unique(np.floor(A[:,1:3]/256).astype(int),axis=0);T={tuple(q) for q in tu};ar=np.fromfile(S+'/arbres.bin','<f4').reshape(-1,5)
     # dans ces tuiles, les arbres du terrain se dessinent ici : memes places, plus ronds
@@ -417,7 +420,7 @@ if __name__=='__main__':
     zn=cv2.pointPolygonTest;ZN=G['ZN'].astype('f4').reshape(-1,1,2);nz=np.array([(23300<q[0]<24800 and 18000<q[1]<19200 and zn(ZN,(float(q[0]),float(q[1])),False)>0) for q in ba]);bad|=(d<2.6)|(OC[(ba[:,1]//4).astype(int),(ba[:,0]//4).astype(int)]>0)&~nz
     ba=ba[~bad&~nz];es=np.array([{12:ID['buisson'],13:ID['buisson'],8:2,5:2}.get(int(q),-1) for q in ba[:,3]]);R4=json.load(open(D+'/essences.json'));mp={0:[0,1,2],1:[10],2:[2,1],3:[11]}
     kf=np.array([e if e>=0 else mp[R4[int(q[3])]][int(q[4]*97)%len(mp[R4[int(q[3])]])] for e,q in zip(es,ba)]);A=np.vstack([A,np.c_[kf,ba[:,0],ba[:,1],ba[:,4]*40,np.where(kf==ID['buisson'],.8,np.clip(ba[:,2],.5,1.6)*np.where(np.isin(ba[:,3],(5,8)),.75,1.05))]]);nb=len(A)-len(ba)
-    A[:,1:3].astype('<f4').tofile('/tmp/dr.bin');subprocess.run([sys.argv[3],S,'/tmp/dr.bin','/tmp/dh.bin'],check=True);H=np.fromfile('/tmp/dh.bin','<f4').reshape(-1,3);rayon=np.array([F[int(q)][3] for q in A[:,0]]);ok=(H[:,1]>.12)&(H[:,0]>.3);A,H=A[ok],H[ok];print('objets',len(A),'dont arbres du terrain',int(ok[nb:].sum()),'sur la chaussee, retires',int((~ok).sum()))
+    A[:,1:3].astype('<f4').tofile('/tmp/dr.bin');subprocess.run([sys.argv[3],S,'/tmp/dr.bin','/tmp/dh.bin'],check=True);H=np.fromfile('/tmp/dh.bin','<f4').reshape(-1,3);rayon=np.array([F[int(q)][3] for q in A[:,0]]);ok=(H[:,1]>.12)&(H[:,0]>.3);BUT=np.vstack([BUT,np.full((len(A)-len(BUT),2),np.nan)])[ok];A,H=A[ok],H[ok];print('objets',len(A),'dont arbres du terrain',int(ok[nb:].sum()),'sur la chaussee, retires',int((~ok).sum()))
     # vus de plus loin, les arbres neufs entrent aussi dans la liste du terrain
     t=np.arange(len(A));at=(A[:,0]<14)&(np.cumsum(ok)[ok]<=ok[:nb].sum());inv={0:0,1:0,2:0,3:0,4:0,5:3,6:2,7:5,8:5,9:5,10:1,11:6,12:0,13:0};q=A[at];np.vstack([ar[~ii],ba,np.c_[q[:,1],q[:,2],q[:,4]*.7,[inv[int(k)] for k in q[:,0]],(q[:,3]*.159)%1]]).astype('<f4').tofile(S+'/arbres.bin')
     B=[];off=0;tab=[]
@@ -429,7 +432,8 @@ if __name__=='__main__':
         tab.append(e)
     open(O+'/formes.mp4','wb').write(b''.join(B));json.dump(tab,open(O+'/formes.json','w'));json.dump({q[0]:i for i,q in enumerate(F)},open(O+'/formes_noms.json','w'))
     # les objets glissent avec la carte agrandie (etirer.py)
-    import champ as ch;A[:,1:3]+=ch.lire(ch.champ(G['V'])[0],A[:,1],A[:,2])
+    A[:,1:3]=np.where(np.isfinite(BUT),BUT,A[:,1:3]+RU.suivre(A[:,1],A[:,2]))
+    k=~RU.sur_rue(A[:,1],A[:,2]);print('objets sur une rue apres glissement, retires',int((~k).sum()));A,H=A[k],H[k]
     co,si=np.cos(A[:,3])*A[:,4],np.sin(A[:,3])*A[:,4];o=np.zeros_like(co);X,Z=A[:,1]%256,A[:,2]%256;M_=np.c_[co,o,si,X,o,A[:,4],o,H[:,0],-si,o,co,Z,o+1,o+1,o+1,o].astype('<f4');M_=np.round(M_*512)/512
     ti,tj=(A[:,1]//256).astype(int),(A[:,2]//256).astype(int);k=np.lexsort((A[:,0],tj,ti));A,H,M_,ti,tj,X,Z=A[k],H[k],M_[k],ti[k],tj[k],X[k],Z[k];cle=ti*1000+tj;_,de=np.unique(cle,return_index=True);fi=np.r_[de[1:],len(A)];f=open(O+'/deco-0.mp4','wb');off=0;ix=[];mx=0
     for a,b in zip(de,fi):

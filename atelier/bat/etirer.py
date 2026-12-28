@@ -4,7 +4,8 @@ from scipy.interpolate import LinearNDInterpolator
 D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);import champ as ch
 S,O,CO=sys.argv[1:4];s=json.load(open(O+'/sim.json'));A,T=ch.champ(s['villes']);K,C=ch.K,ch.C;W,H=ch.W,ch.H;W2,H2=round(W*K),round(H*K);LX,LZ=49152,40960
 A.astype('<f4').tofile(O+'/champ.bin');bouge=lambda x,z:ch.lire(A,x,z)
-def pose(a,i,j):q=bouge(a[:,i],a[:,j]);a[:,i]+=q[:,0].astype(a.dtype);a[:,j]+=q[:,1].astype(a.dtype)
+RU=ch.Rues(A,S);print('carrefours replaces',RU.libres,'rues redressees',RU.redressees)
+def pose(a,i,j):q=RU.suivre(a[:,i],a[:,j]);a[:,i]+=q[:,0].astype(a.dtype);a[:,j]+=q[:,1].astype(a.dtype)
 # --- le chemin inverse, tous les 12,5 m : d'ou vient ce point ?
 nz,nx=A.shape[:2];X,Z=np.meshgrid(np.arange(nx)*C,np.arange(nz)*C);U,V=X+A[...,0],Z+A[...,1]
 f=LinearNDInterpolator(np.c_[U.ravel(),V.ravel()],np.c_[X.ravel(),Z.ravel()]);nX,nZ=int(W2/12.5)+1,int(H2/12.5)+1
@@ -34,13 +35,13 @@ q=np.unpackbits(np.frombuffer(zlib.decompress(open(O+'/occupe.bin','rb').read())
 # --- les routes : les longs morceaux droits prennent des points de plus, pour suivre l'etirement en douceur
 ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);P=[];k=0;lo=[0,0]
 for r in ro:
-    a,n=int(r[0]),int(r[1]);p=pt[a:a+n].astype('f8');g=p[:,:2]+bouge(p[:,0],p[:,1]);L=[]
+    a,n=int(r[0]),int(r[1]);p=pt[a:a+n].astype('f8');fi=bouge(p[:,0],p[:,1]);g=p[:,:2]+RU.D[a:a+n];ec=RU.D[a:a+n]-fi;L=[]
     for i in range(n):
         L.append((g[i,0],g[i,1],p[i,2]))
         if i<n-1:
             d=np.hypot(*(g[i+1]-g[i]));e=int(d//13);lo[0]+=np.hypot(*(p[i+1,:2]-p[i,:2]));lo[1]+=d
             if e>0 and d<900:
-                t=np.arange(1,e+1)/(e+1);q=p[i,:2]+(p[i+1,:2]-p[i,:2])*t[:,None];q=q+bouge(q[:,0],q[:,1]);y0,y1=p[i,2],p[i+1,2]
+                t=np.arange(1,e+1)/(e+1);q=p[i,:2]+(p[i+1,:2]-p[i,:2])*t[:,None];q=q+bouge(q[:,0],q[:,1])+ec[i]*(1-t[:,None])+ec[i+1]*t[:,None] if np.abs(ec[i:i+2]).max()<.5 else g[i]+(g[i+1]-g[i])*t[:,None];y0,y1=p[i,2],p[i+1,2]
                 L+=[(x,z,-999. if y0<-900 or y1<-900 else y0+(y1-y0)*w) for (x,z),w in zip(q,t)]
     r[0]=k;r[1]=len(L);k+=len(L);P+=L
 import virages;ro,P=virages.adoucir(ro,np.array(P,'f8'))

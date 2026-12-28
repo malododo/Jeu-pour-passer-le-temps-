@@ -58,3 +58,11 @@ if iv is not None:
 if len(sys.argv)>4:      # le detail
     print(Counter(Q[i][0] for i in np.where((o_l>1)&pe)[0]).most_common(40));[print(Q[i][0],round(o_l[i],1),G[i].round(1).tolist(),ou(G[i,0],G[i,1])) for i in np.where((o_l>1)&pe)[0][:80] if Q[i][0]!='?']
     print(sorted(db),[ (n,[ou(a[1],a[2]) for a in q]) for n,q in c.items() if n not in SER and 1<len(q)<=6])
+# --- une rue dans l'eau sans pont, une rue pliee sur elle-meme, un objet en l'air
+ye=alt(X[:,0],X[:,1]);dis('points de chaussee dans l eau sans pont',int((ye<.2).sum()),len(X),sorted({ou(*X[i]) for i in np.where(ye<.2)[0][::25]})[:8]);ep=[]
+for r in ro:
+    q=pt[int(r[0]):int(r[0]+r[1]),:2]
+    if len(q)<3 or 5<=r[4]<=7:continue
+    l=np.hypot(*np.diff(q,axis=0).T).sum();c=np.hypot(*(q[-1]-q[0]))
+    if l-c>120 and l>3.2*max(c,20):ep.append((l/max(c,20),ou(*q[len(q)//2])))
+ep.sort(reverse=True);dis('rues en epingle',len(ep),len(ro),[f'{a:.0f} fois {b}' for a,b in ep[:6]])
