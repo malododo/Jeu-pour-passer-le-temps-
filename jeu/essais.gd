@@ -1860,7 +1860,7 @@ func _robot(ici := Vector3(-1, 0, 0), combien := 7, quoi := "") -> void:
 			bl += 1
 			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
 			# contre quoi ? les points de contact autour du vehicule, dans son repere (x : cote, z : avant)
-			var bo_ := BoxShape3D.new(); bo_.size = Vector3(au.demi.y * 2.0 + 0.6, 2.2, au.demi.x * 2.0 + 0.8)
+			var bo_ := BoxShape3D.new(); bo_.size = Vector3(au.demi.x * 2.0 + 0.6, 2.2, au.demi.y * 2.0 + 0.8)
 			var pq_ := PhysicsShapeQueryParameters3D.new(); pq_.shape = bo_; pq_.exclude = [au.get_rid()]
 			pq_.transform = au.global_transform.translated_local(Vector3(0, 1.7, 0))
 			var C_ := []
