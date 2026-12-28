@@ -318,12 +318,18 @@ func commencer(o: Dictionary) -> void:
 	if o.mode == "histoire": panneaux.chapitre(0)
 	elif partie.g.get("lecon", 99) > 7 and not partie.admin(): barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
 
+var ouvre := false         # une partie est deja en train de s'ouvrir
 func continuer(p := 0) -> void:
+	if ouvre: return
 	if not partie.reprendre(p): return
 	var h_: float = (Time.get_unix_time_from_system() - float(partie.g.get("vu", 1e18))) / 3600.0
+	var neuve: bool = partie.g.voies.any(func(v): return v.get("refaire", false))
+	ouvre = true
 	await _agrandie()
+	ouvre = false
 	li.reprendre()
 	_entrer()
+	if neuve: partie.sauver()
 	var c: Array = partie.g.camera
 	if c.size() == 4:
 		voir(c[0], c[1], c[2])
@@ -346,7 +352,6 @@ func _agrandie() -> void:
 	await li.rail.refaire_voies(func(i, n): t.text = "La carte a grandi : tes voies s’y installent, %d sur %d" % [i + 1, n])
 	c.queue_free()
 	partie.en_jeu = true
-	partie.sauver()
 
 func voir(x: float, z: float, d: float) -> void:
 	vol = []
