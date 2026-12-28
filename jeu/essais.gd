@@ -1419,7 +1419,7 @@ func _ready() -> void:
 			"retoursl12": await _lieux12()
 			"retoursh12": await _bourgs12(); await _herbe12()
 			"retoursm12": await _trains12(); await _autos12()
-			"retoursd12": await _ecrans12(); await _demolir12()
+			"retoursd12": await _passages12(); await _ecrans12(); await _demolir12()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -3104,6 +3104,27 @@ func _ecrases(n: Node, r: Rect2, nom: String) -> void:
 func _voir_cadre(nom: String) -> void:
 	for i in 8: await get_tree().process_frame
 	await photo("ui-" + nom)
+## la page de chargement, a trois epoques et a trois moments : on l'arrete ou l'on veut pour la regarder
+func _passages12() -> void:
+	var p: Control = jeu.passage
+	for q in [[1912, "PLM"], [1958, "Compagnie du Sud"], [1998, "Marseille"]]:
+		p._pose(q[1], ""); p.an = q[0]; p.k = 1.0; p.but = 0.55
+		for i in 90: await get_tree().process_frame
+		await photo("d12-passage-%d" % q[0])
+		if q[0] == 1998:
+			for z in [[0.35, "entre"], [1.6, "sort"]]:
+				p.k = z[0]
+				for i in 3: await get_tree().process_frame
+				await photo("d12-passage-" + z[1])
+		p.actif = false; p.visible = false; jeu.partie.retenue = false
+	# un vrai chargement de bout en bout : la page doit couvrir l'ecran tant que la carte n'est pas la
+	jeu.accueil.doux = true
+	var v: Dictionary = jeu.li.villes[_iv("Paris")]
+	await p.entrer("Paris"); jeu.voir(v.x, v.z, 600.0)
+	var t1 := Time.get_ticks_msec(); await p.sortir()
+	print("PASSAGE12 ouvert apres ", Time.get_ticks_msec() - t1, " ms, reste a charger ", p._reste(), ", visible ", p.visible, ", temps retenu ", jeu.partie.retenue)
+	await photo("d12-passage-apres")
+	jeu.accueil.doux = false
 func _ecrans12() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
