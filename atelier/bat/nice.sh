@@ -7,6 +7,7 @@ G="gcc -O3 -march=${MARCH:-x86-64-v3} -ffast-math -fopenmp -w"
 $G $V -o /tmp/hauteurs $A/hauteurs.c -lz -lm ; $G -o /tmp/reseau $A/reseau.c -lz -lm; $G -o /tmp/terrain $A/terrain.c -lz -lm
 python3 $A/bat/plan_nice.py $S $O/src
 python3 $A/bat/tabliers.py $O/src
+python3 $A/bat/bourgs.py $O/src $T
 python3 $A/bat/pentes.py $O/src
 python3 $A/bat/poser_nice.py $O/src $T $O
 python3 $A/bat/poser_villes.py $O/src $O

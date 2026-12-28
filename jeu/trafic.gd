@@ -1,6 +1,6 @@
 extends Node3D
 ## Vehicules qui circulent sur les vraies routes, autour de l'endroit regarde.
-const NB := 45
+const NB := 70
 const COUL := [Color("f2efe6"), Color("b8bcc0"), Color("2f4a6d"), Color("a8362c"), Color("3d4247"), Color("e8e2d2"), Color("4f7358"), Color("8a9299"), Color("d9a441"), Color("6d8fb0")]
 var traits := []
 var grille := {}
@@ -410,14 +410,16 @@ func densite() -> int:
 	if je.li.fet and je.li.fet.ferme(je.cible if je.mode == "carte" else je.cam.global_position): return 0
 	if not je.partie.en_jeu or not je.partie.reglage("jour", true): return NB
 	var h: float = je.temps.heure * 24.0
-	return NB if je.li.ges.pointe() or je.li.nou.nationale() else roundi(NB * 0.3) if h < 5.5 or h > 22.0 else roundi(NB * 0.62)
+	# peu d'autos avant 1920, beaucoup apres 1970
+	var y: float = je.partie.an(); var nb := NB * (0.40 if y < 1920.0 else 0.40 + (y - 1920.0) * 0.012 if y < 1970.0 else 1.0)
+	return roundi(nb) if je.li.ges.pointe() or je.li.nou.nationale() else roundi(nb * 0.3) if h < 5.5 or h > 22.0 else roundi(nb * 0.7)
 var force_nb := -1
 
 func suivre(c: Vector3, dist: float, dt: float) -> void:
 	visible = dist < 4200
 	if not visible: return
 	dt = minf(dt, 0.05)
-	var ray := clampf(dist * 1.3, 260.0, 4600.0)
+	var ray := clampf(dist * 1.3, 185.0, 4600.0)
 	var ech := clampf(dist / 420.0, 1.0, 6.5)
 	var jo: VehicleBody3D = get_parent().auto
 	mail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dist < 140 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
