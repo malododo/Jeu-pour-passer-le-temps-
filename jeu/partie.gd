@@ -258,6 +258,7 @@ func agrandir(o: Dictionary) -> void:
 		var l := 0.0; var p: Array = v.pts
 		for i in range(3, p.size() - 2, 3): l += Vector2(p[i] - p[i - 3], p[i + 2] - p[i - 1]).length()
 		v.long = snappedf(l, 1.0)
+		v.refaire = true      # retracee pour de bon a l'ouverture (rail.gd, refaire_voies)
 	for r in o.get("routes", []): r.refaire = true
 	for q in o.get("gares", []): q.refaire = true
 	var c: Array = o.get("camera", [])

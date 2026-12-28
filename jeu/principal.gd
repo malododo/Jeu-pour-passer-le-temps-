@@ -321,6 +321,7 @@ func commencer(o: Dictionary) -> void:
 func continuer(p := 0) -> void:
 	if not partie.reprendre(p): return
 	var h_: float = (Time.get_unix_time_from_system() - float(partie.g.get("vu", 1e18))) / 3600.0
+	await _agrandie()
 	li.reprendre()
 	_entrer()
 	var c: Array = partie.g.camera
@@ -328,6 +329,24 @@ func continuer(p := 0) -> void:
 		voir(c[0], c[1], c[2])
 		lacet = c[3]
 	if h_ > 6.0 and h_ < 1e6: panneaux.absence(h_)
+
+## la premiere fois qu'une partie s'ouvre sur la grande carte, ses voies sont retracees : on montre ou l'on en est
+func _agrandie() -> void:
+	while not li.re.pret or not li.rail.pret: OS.delay_msec(5)
+	if li.rail.voies_a_refaire().is_empty(): return
+	partie.en_jeu = false
+	var t := P_SON.texte("", 14, 1, P_SON.V)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var c := PanelContainer.new()
+	c.add_theme_stylebox_override("panel", P_SON.boite(P_SON.C, 14, P_SON.N, 2, 4, [18, 12, 18, 12]))
+	c.add_child(P_SON.colonne([t, P_SON.texte("Une seule fois, pour cette partie", 12, 0, P_SON.S)], 3))
+	accueil.add_child(c)
+	c.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	c.grow_horizontal = Control.GROW_DIRECTION_BOTH; c.grow_vertical = Control.GROW_DIRECTION_BOTH
+	await li.rail.refaire_voies(func(i, n): t.text = "La carte a grandi : tes voies s’y installent, %d sur %d" % [i + 1, n])
+	c.queue_free()
+	partie.en_jeu = true
+	partie.sauver()
 
 func voir(x: float, z: float, d: float) -> void:
 	vol = []

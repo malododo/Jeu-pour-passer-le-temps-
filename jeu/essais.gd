@@ -721,7 +721,7 @@ func _vie() -> void:
 	for i in 4: await get_tree().process_frame
 	await photo("ui-accueil2")
 	jeu.partie.g = {}
-	jeu.continuer()
+	await jeu.continuer()
 	var b := [jeu.partie.date(), roundi(jeu.partie.g.argent), jeu.partie.g.nom]
 	print("SAUVEGARDE ", "identique" if a == b else "DIFFERENTE", " ", a, " ", b)
 
@@ -2108,7 +2108,7 @@ func _places(n: String) -> void:
 	print("PLACES ", n, " : avant ", dec + ma + mo, " sur 4096 (decor ", dec, ", maisons ", ma, ", lieux ", mo, "), maintenant ", ma)
 ## les bords de la carte : le pays continue, les panneaux disent ou
 func _limites() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var t := Time.get_ticks_msec()
 	while not jeu.bords.pret and Time.get_ticks_msec() - t < 90000: await get_tree().process_frame
 	print("BORDS prets ", jeu.bords.pret, " en ", Time.get_ticks_msec() - t, " ms, morceaux ", jeu.bords.get_child_count())
@@ -2122,7 +2122,7 @@ func _limites() -> void:
 
 ## une longue promenade : assez de rues pour que la memoire se vide et se remplisse, puis retour au depart. Aucun immeuble ne doit manquer
 func _promenade() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var m: Node = jeu.monde
 	await jeu.conduire()
 	var o: Vector3 = jeu.auto.global_position
@@ -2152,7 +2152,7 @@ func _promenade() -> void:
 	jeu.accueillir()
 
 func _reserve() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	for q in [["Paris", 500.0], ["Paris", 1500.0], ["Lyon", 700.0], ["Marseille", 700.0], ["Nice", 600.0]]:
 		for v in jeu.monde.infos.villes: if v[0] == q[0]: jeu.voir(v[1], v[2], q[1])
 		for i in 160: await get_tree().process_frame
@@ -2192,7 +2192,7 @@ func _reserve() -> void:
 
 ## les entrees de tunnel, vues de la voie, d'en haut et de l'interieur
 func _tunnels() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var pa: Node = jeu.partie
 	var R: Node = jeu.li.rail
 	while not R.pret: await get_tree().process_frame
@@ -2259,7 +2259,7 @@ func _tunnels() -> void:
 ## chaque cabine, vue de la place du conducteur
 ## la boite manuelle : chaque rapport a sa pointe
 func _manuelle() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	jeu.partie.poser_reglage("boite", "main")
 	await jeu.conduire()
 	for i in 40: await get_tree().process_frame
@@ -2331,7 +2331,7 @@ func _fantomes() -> void:
 	await jeu.admin.nouveau()
 	jeu.partie.sauver()
 	await _limites()
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	# les fleches vertes du trajet, vues par le conducteur : l'auto est posee sur le trajet, dans le bon sens
 	jeu.partie.aller_an(1950)
 	jeu.partie.g.meteo = "clair"
@@ -2362,7 +2362,7 @@ func _fantomes() -> void:
 	jeu.carte()
 	for i in 10: await get_tree().process_frame
 	for q in [["1900", 1900, false], ["1980", 1980, false], ["1900bis", 1900, true]]:
-		if q[2]: jeu.continuer(4)
+		if q[2]: await jeu.continuer(4)
 		jeu.partie.aller_an(q[1])
 		jeu.partie.g.meteo = "clair"
 		jour()
@@ -2392,7 +2392,7 @@ func _fantomes() -> void:
 
 ## la meme rue en 1920, 1950 et 1980 : les lampadaires suivent, et le vieux kiosque garde ou non
 func _epoques() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	for y in [1920, 1950, 1980]:
 		jeu.partie.aller_an(y)
 		jeu.partie.g.meteo = "clair"
@@ -2506,7 +2506,7 @@ func _fleches_() -> void:
 
 ## les boutons a icones : train a quai puis en route, bus a l'arret puis en route, auto
 func _bou_conduite() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	await _solide_()
 	await _fleches_()
 	jeu.admin.aller("Nice")
@@ -2545,7 +2545,7 @@ func _bou_conduite() -> void:
 	jeu.accueillir()
 
 func _cabines() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	jeu.admin.aller("Nice")
 	for i in 30: await get_tree().process_frame
 	for q in [["pacific", true], ["micheline", true], ["cc7107", true], ["tgv", true], ["tnl1", false], ["tn4h", false], ["cristalis", false]]:
@@ -2664,7 +2664,7 @@ func _libre() -> void:
 	var n: int = pa.g.vehicules.size()
 	jeu.accueillir()
 	print("LIBRE vehicules ", n, " garde ", FileAccess.file_exists(pa.DOS + pa.nom_f(4)), " derniere partie normale ", pa.recente())
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	for i in 20: await get_tree().process_frame
 	print("LIBRE relue ", pa.admin(), " ", pa.an(), " ", pa.g.vehicules.size())
 	jeu.accueillir()
@@ -2884,7 +2884,7 @@ func _conversion9() -> void:
 	DirAccess.make_dir_recursive_absolute(jeu.partie.DOS)
 	var w := FileAccess.open(jeu.partie.DOS + "partie.json", FileAccess.WRITE); w.store_string(JSON.stringify(j)); w.close()
 	var t0 := Time.get_ticks_msec()
-	jeu.continuer(1)
+	await jeu.continuer(1)
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var R: Node3D = li.rail
 	while not R.pret or not li.re.pret: await get_tree().process_frame
 	print("CONVERSION ouverte en ", Time.get_ticks_msec() - t0, " ms, carte ", pa.g.get("carte"), ", gares ", pa.g.gares.size(), " voies ", pa.g.voies.size(), " arrets ", pa.g.arrets.size(), " lignes ", pa.g.lignes.size(), " vehicules ", pa.g.vehicules.size())
@@ -2933,7 +2933,7 @@ func _conversion9() -> void:
 
 ## V10 : les villes au style de leur pays, vues de haut puis de la rue
 func _villes10() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var li: Node3D = jeu.li
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
 	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
@@ -2976,7 +2976,7 @@ func _villes10() -> void:
 
 ## Vie sur la route : les feux, qui s'arrete, et l'amende
 func _feux12() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var li: Node3D = jeu.li; var F: Node3D = li.feu
 	while not li.rail.pret or not li.re.pret or F.tache != -2: await get_tree().process_frame
 	jeu.partie.vitesse = 1; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
@@ -3077,7 +3077,7 @@ func _interface11() -> void:
 ## V8 : une entree par voie, croisements, passages a niveau, trains qui ne se touchent pas
 ## les ronds-points : combien, ou, et les autos en font-elles bien le tour ?
 func _ronds9() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var li: Node3D = jeu.li; var A: Node3D = li.rnd
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
 	jeu.partie.vitesse = 1; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
@@ -3138,7 +3138,7 @@ func _ronds9() -> void:
 
 ## les autoroutes : le trace, ecrit dans le journal pour etre range dans donnees/autoroutes.json, puis des photos
 func _autoroutes9() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var li: Node3D = jeu.li; var A: Node3D = li.aut
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
 	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
@@ -3193,7 +3193,7 @@ func _autoroutes9() -> void:
 
 ## les ponts des routes de la V9 : les plus longs, les plus hauts, puis au hasard
 func _ponts9() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var li: Node3D = jeu.li
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
 	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
@@ -3243,7 +3243,7 @@ func _ponts9() -> void:
 
 ## les huit cabines de train, de face puis la tete tournee
 func _cabines8() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	jeu.admin.aller("Nice")
 	for i in 30: await get_tree().process_frame
 	for q in ["pacific", "micheline", "x3800", "bb9200", "cc72", "bb22200", "x72500", "tgv", "tgvdx"]:
@@ -3264,7 +3264,7 @@ func _cabines8() -> void:
 
 ## les funiculaires de la V8 : leur couloir, puis des photos a trois epoques
 func _funis8() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var pa: Node = jeu.partie; var li: Node3D = jeu.li
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
 	pa.vitesse = 0; pa.g.meteo = "clair"; jeu.temps.heure = 0.42
@@ -3288,7 +3288,7 @@ func _funis8() -> void:
 
 ## les gares de la V8 : le catalogue, la pose dans une ville serree, les quais longs, sous la terre, les agrandissements
 func _gares8() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var pa: Node = jeu.partie; var R: Node = jeu.li.rail; var ga = R.ga; var u: Node = jeu.outils
 	while not R.pret or not jeu.li.re.pret: await get_tree().process_frame
 	pa.vitesse = 0; pa.g.meteo = "clair"; jeu.temps.heure = 0.42
@@ -3371,7 +3371,7 @@ func _gares8() -> void:
 				await _cadrer("g8-sous-voie", O - D * 40.0 + Vector3(0, 3.0, 0), O + D * 60.0 + Vector3(0, 1.0, 0), 40)
 
 func _rails8() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var pa: Node = jeu.partie
 	var R: Node = jeu.li.rail
 	while not R.pret or not jeu.li.re.pret: await get_tree().process_frame

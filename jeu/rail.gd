@@ -2242,6 +2242,59 @@ func _poteaux(c: Vector3) -> void:
 	for i in T.size(): pot.set_instance_transform(i, T[i])
 	pot.visible_instance_count = T.size()
 
+## une partie d'avant l'agrandissement : chaque voie est retracee entre ses deux gares, sur le vrai terrain, l'une apres l'autre.
+## etirer l'ancien trace le faisait onduler et manquer les quais
+var refaites := [0, 0]
+func voies_a_refaire() -> Array: return pa.g.voies.filter(func(v): return v.get("refaire", false))
+func refaire_voies(dire_: Callable) -> void:
+	var V := voies_a_refaire()
+	refaites = [0, V.size()]
+	if V.is_empty(): return
+	var ordre: Array = pa.g.voies.duplicate()
+	for g in pa.g.gares: _occuper(g)
+	pa.g.voies = ordre.filter(func(v): return not v in V)
+	change += 1
+	var et0 := etapes; etapes = []
+	# les plus courtes d'abord : elles prennent les bonnes entrees des gares, les longues ont toute la place pour s'ecarter
+	V.sort_custom(func(a, b): return a.long < b.long)
+	var rate := 0
+	for v in V:
+		dire_.call(refaites[0], V.size())
+		var A: Dictionary = li.arret(int(v.a)); var B: Dictionary = li.arret(int(v.b))
+		if A.is_empty() or B.is_empty(): v.erase("refaire"); pa.g.voies.append(v); refaites[0] += 1; continue
+		var R := [{}]
+		var id := WorkerThreadPool.add_task(func():
+			for c in [[1, 1], [1, -1], [-1, 1], [-1, -1]]:
+				var p := _tracer(A, int(v.ca) * c[0], B, int(v.cb) * c[1], int(v.type))
+				if p.ok: R[0] = p; return)
+		while not WorkerThreadPool.is_task_completed(id): await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(id)
+		if R[0].is_empty():
+			# aucun trace neuf : l'ancien reste, adouci, avec un profil refait pour le terrain
+			rate += 1
+			var P := points(v); var L := PackedVector2Array()
+			var a0 := bout(A, int(v.ca), 0.0, int(v.get("ea", 0))); var b0 := bout(B, int(v.cb), 0.0, int(v.get("eb", 0)))
+			for i in P.size(): L.append(Vector2(P[i].x, P[i].z))
+			var n := L.size(); var m := mini(15, n / 2)
+			for i in m:
+				var f := 1.0 - smoothstep(0.0, 1.0, float(i) / m)
+				L[i] += (Vector2(a0.x, a0.z) - Vector2(P[0].x, P[0].z)) * f; L[n - 1 - i] += (Vector2(b0.x, b0.z) - Vector2(P[n - 1].x, P[n - 1].z)) * f
+			for k in 6: for i in range(2, n - 2): L[i] = L[i] * 0.5 + (L[i - 1] + L[i + 1]) * 0.25
+			var y := _profil(L, A.y, B.y)
+			for i in n: v.pts[i * 3] = snappedf(L[i].x, 0.05); v.pts[i * 3 + 1] = snappedf(y[i] if y.size() == n else P[i].y, 0.05); v.pts[i * 3 + 2] = snappedf(L[i].y, 0.05)
+		else:
+			var p: Dictionary = R[0]; var t := []
+			for q in p.pts: t.append_array([snappedf(q.x, 0.05), snappedf(q.y, 0.05), snappedf(q.z, 0.05)])
+			# les doubles voies gardent leur place, en proportion
+			var k: float = float(p.long) / maxf(1.0, float(v.long))
+			for q in v.get("plus", []): q.a *= k; q.b *= k
+			v.pts = t; v.ca = p.ca; v.cb = p.cb; v.ea = p.get("ea", 0); v.eb = p.get("eb", 0); v.long = snappedf(p.long, 1.0)
+		v.erase("rase"); v.erase("refaire")
+		pa.g.voies.append(v); change += 1; refaites[0] += 1
+	etapes = et0
+	pa.g.voies = ordre
+	change += 1
+	print("VOIES retracees ", V.size() - rate, " sur ", V.size(), ", gardees ", rate)
 func reprendre() -> void:
 	for k in objets.keys(): _effacer(k)
 	occ.clear(); sens.clear(); gorges.clear()
