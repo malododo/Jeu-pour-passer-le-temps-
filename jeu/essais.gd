@@ -2885,6 +2885,19 @@ func _villes10() -> void:
 			if q2.is_empty() or q2.p.distance_to(q.p) < 25.0: continue
 			await _cadrer("z10-%s-rue" % n.to_lower().replace("’", "").replace(" ", ""), q.p + Vector3(0, 3.4, 0), q2.p + Vector3(0, 4.5, 0), 60)
 			break
+	# un quartier avant et apres : facades et volets repeints quand il est bien desservi
+	for n in ["Lodève", "Rouen"]:
+		var v: Dictionary = li.villes[_iv(n)]
+		for t in 12:
+			var q: Dictionary = li.re.accrocher(v.x + cos(t * 1.9) * 60.0, v.z + sin(t * 1.9) * 60.0, 60.0)
+			if q.is_empty(): continue
+			var q2: Dictionary = li.re.accrocher(q.p.x + 60.0, q.p.z + 20.0, 40.0)
+			if q2.is_empty() or q2.p.distance_to(q.p) < 25.0: continue
+			for f in 2:
+				jeu.monde.soigner([[q.p.x, q.p.z, 1.0]] if f else [])
+				await _cadrer("z10-soin-%s-%d" % [n.to_lower().replace("è", "e"), f], q.p + Vector3(0, 5.0, 0), q2.p + Vector3(0, 6.0, 0), 60)
+			break
+	jeu.monde.soigner([])
 	# la mer et une riviere de pres : l'eau dessinee
 	for z in [["cannes", "Cannes"], ["nice", "Nice"]]:
 		var v: Dictionary = li.villes[_iv(z[1])]
@@ -2923,6 +2936,10 @@ func _interface11() -> void:
 		jeu.panneaux.ligne = l; jeu.panneaux.vue_l = "b"; jeu.panneaux.ouvrir("fiche_ligne")
 		for i in 8: await get_tree().process_frame
 		await photo("ui-u11-prevision")
+		jeu.panneaux.boutique_l = l; jeu.panneaux.ouvrir("boutique")
+		for i in 8: await get_tree().process_frame
+		await photo("ui-u11-boutique")
+		jeu.panneaux.ouvrir("fiche_ligne")
 	pa.poser_reglage("main", "g"); jeu.barre.maj()
 	if l.size(): jeu.panneaux.fiche_ligne()
 	for i in 8: await get_tree().process_frame
