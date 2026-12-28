@@ -14,7 +14,7 @@ var ech_mois := 2.5
 ## Une partie commencee avant ce reglage garde ses anciens prix.
 var tarif_route := 0.26
 var tarif_rail := 0.65
-func tarif(train: bool) -> float: return 1.0 if int(pa.g.get("eco", 1)) < 2 else tarif_rail if train else tarif_route
+func tarif(train: bool) -> float: return (1.0 if int(pa.g.get("eco", 1)) < 2 else tarif_rail if train else tarif_route) * ges.niveau_de_vie()
 var jeu: Node3D
 var pa: Node
 var rail: Node3D
@@ -970,7 +970,7 @@ func _livrer_fret(v: Dictionary, B: Dictionary, l: Dictionary) -> void:
 		var dist := Vector2(A.x - B.x, A.z - B.z).length() / 1000.0 if A.size() else 0.5
 		var secs := maxf(5.0, (pa.g.mois + pa.g.frac - f.t0) * pa.DUREE_MOIS)
 		var k: Dictionary = sim.cargo[c]
-		tot += f.q * (k.b + maxf(0.3, dist) * k.r) * (0.65 + 0.35 * minf(1.0, dist / (secs / 3600.0) / 90.0)) * sim.diff[int(pa.g.diff)].rev * (1.1 if pa.g.comp == "est" and pa.an() < 1938 else 1.0)
+		tot += f.q * (k.b + maxf(0.3, dist) * k.r) * (0.65 + 0.35 * minf(1.0, dist / (secs / 3600.0) / 90.0)) * sim.diff[int(pa.g.diff)].rev * ges.niveau_de_vie() * (1.1 if pa.g.comp == "est" and pa.an() < 1938 else 1.0)
 		pa.g.tonnes = pa.g.get("tonnes", 0.0) + f.q
 		ind.livre(B, c, f.q)
 		vie.livre(B, c, f.q)
@@ -1329,7 +1329,7 @@ func _directeur() -> void:
 		acheter(l, vs[0].v)
 		pa.notifier("Ton directeur ajoute un véhicule : ligne %s" % nom, "bon")
 
-func _age(v: Dictionary) -> float: return 1.0 + maxf(0.0, (pa.an() - v.an) - vie.duree(v)) * 0.07
+func _age(v: Dictionary) -> float: return minf(1.55, 1.0 + maxf(0.0, (pa.an() - v.an) - vie.duree(v)) * 0.05)
 
 func servie(nom: String) -> bool:
 	for i in villes.size():

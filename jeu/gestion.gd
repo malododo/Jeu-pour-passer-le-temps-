@@ -16,6 +16,13 @@ const SAL := [0.85, 1.0, 1.18]
 const ENT := [0.7, 1.0, 1.4]
 ## prix du charbon et du petrole, 1 en temps normal ; l'electricite n'en suit que le tiers
 const ENERGIE := [[1900, 1.0], [1914, 1.0], [1917, 1.8], [1921, 1.35], [1927, 1.0], [1938, 1.05], [1941, 1.7], [1947, 1.4], [1954, 1.0], [1972, 0.9], [1974, 1.7], [1978, 1.45], [1980, 2.1], [1984, 1.8], [1987, 1.15], [1999, 1.0], [2008, 1.6], [2070, 1.6]]
+## les gens gagnent mieux leur vie : le prix du billet suit, comme les salaires et le prix des autobus
+const VIE := [[1900, 1.0], [1950, 1.0], [1958, 1.08], [1965, 1.18], [1972, 1.32], [1980, 1.58], [1990, 1.66], [2000, 1.74], [2025, 1.9]]
+func niveau_de_vie() -> float:
+	var a: float = 1900.0 + pa.g.mois / 12.0
+	for i in range(1, VIE.size()):
+		if a <= VIE[i][0]: return lerpf(VIE[i - 1][1], VIE[i][1], (a - VIE[i - 1][0]) / float(VIE[i][0] - VIE[i - 1][0]))
+	return 1.9
 func indice() -> float:
 	var a: float = 1900.0 + pa.g.mois / 12.0
 	for i in range(1, ENERGIE.size()):
