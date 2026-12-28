@@ -218,11 +218,13 @@ func parties() -> Array:
 	var L := []
 	for p in [1, 2, 3]: L.append(_lire(p))
 	return L
+## une partie de la carte moyenne ne peut pas suivre sur la carte double : on le dit, on ne l'ouvre pas de travers
+func perimee(j: Dictionary) -> bool: return int(j.get("carte", 1)) == 2
 ## la derniere partie jouee
 func recente() -> int:
 	var b := 0; var bt := -1
 	for p in [1, 2, 3]:
-		if not FileAccess.file_exists(DOS + nom_f(p)): continue
+		if not FileAccess.file_exists(DOS + nom_f(p)) or perimee(_lire(p)): continue
 		var t := FileAccess.get_modified_time(DOS + nom_f(p))
 		if int(t) > bt: bt = int(t); b = p
 	return b
@@ -246,7 +248,7 @@ func apercu() -> Dictionary:
 func reprendre(p := 0) -> bool:
 	place = p if p else maxi(1, recente())
 	var j := _lire(place)
-	if j.is_empty(): return false
+	if j.is_empty() or perimee(j): return false
 	file_mois = []
 	g = vide()
 	for k in j: g[k] = j[k]

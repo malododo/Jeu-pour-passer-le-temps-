@@ -5,7 +5,7 @@ const Reseau := preload("res://reseau.gd")
 const COULEURS := ["#e0552b", "#2f7fd1", "#2e9e5b", "#c9a227", "#8e44ad", "#16a2a2", "#d63c78", "#6d7f2a"]
 const PRIX_M := {"eau": 45000.0, "metro": 150000.0}
 const RAYON := {"route": [55.0, 110.0], "metro": [220.0, 480.0], "eau": [200.0, 450.0], "rail": [300.0, 700.0]}
-var eaux := AStarGrid2D.new()
+var eaux := preload("res://chercheur.gd").new()
 var mms := {}
 const TYPES := {"urb": ["Ligne urbaine", 1.0], "peri": ["Ligne périurbaine", 1.1], "car": ["Car interurbain", 1.15]}
 ## les regles d'origine comptent 30 secondes par mois ; ici un mois dure plus longtemps, a rythme egal
@@ -216,16 +216,10 @@ func _eaux() -> void:
 	im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://donnees/eau.bin"))
 	im.convert(Image.FORMAT_L8)
 	var c := im.get_data()
-	eaux.region = Rect2i(0, 0, 3072, 2560)
-	eaux.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	eaux.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	eaux.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	eaux.update()
-	for j in 2560:
-		for i in 3072:
-			var v := c[j * 3072 + i]
-			if v == 0: eaux.set_point_solid(Vector2i(i, j))
-			elif v < 200: eaux.set_point_weight_scale(Vector2i(i, j), 1.0 + (200 - v) * 0.02)
+	var t := PackedFloat32Array(); t.resize(256)
+	for i in 256: t[i] = -1.0 if i == 0 else 1.0 + maxf(0.0, (200 - i) * 0.02)
+	eaux.diagonale = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	eaux.preparer(im.get_width(), im.get_height(), c, t)
 	eau_pret = true
 
 func _mer(a: Dictionary) -> Vector2i:
@@ -236,7 +230,7 @@ func _mer(a: Dictionary) -> Vector2i:
 		for s in range(-60, 61, 20):
 			var x: float = a.x + a.dx * d - a.dz * s; var z: float = a.z + a.dz * d + a.dx * s
 			var c := Vector2i(int(x / 16.0), int(z / 16.0))
-			if c.x < 0 or c.y < 0 or c.x > 3071 or c.y > 2559 or eaux.is_point_solid(c): continue
+			if c.x < 0 or c.y < 0 or c.x >= eaux.w or c.y >= eaux.h or eaux.is_point_solid(c): continue
 			if d + absf(s) * 0.5 < bd: bd = d + absf(s) * 0.5; b = c
 	return b
 

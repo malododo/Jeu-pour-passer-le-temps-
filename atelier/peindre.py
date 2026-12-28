@@ -2,7 +2,7 @@
 # peindre.py source dossier-de-loin sortie.jpg
 import numpy as np,cv2,sys,zlib
 S,C,O=sys.argv[1:4]
-W,H,K=12288,10240,4.0      # dessinee deux fois plus fin, puis reduite
+W,H,K=16384,12288,4.0      # dessinee deux fois plus fin, puis reduite
 # le fond vient des morceaux du niveau 3 : la couleur est la meme des deux cotes de la frontiere
 ix=np.fromfile(C+'/loin.bin','<i4').reshape(-1,15);F=open(C+'/loin.mp4','rb')
 im=np.zeros((H,W,3),'u1');n=int(2048/K);d=np.float32([[127/n,0,63.5/n],[0,127/n,63.5/n]])
@@ -50,5 +50,5 @@ for q in ombre:cv2.fillConvexPoly(im,q,(120,128,104),cv2.LINE_AA,4)
 for q,t in zip(Q,T):cv2.fillConvexPoly(im,q,tuple(map(int,t)),cv2.LINE_AA,4)
 traits({1,2,3},4,(222,210,184));traits({1,2,3},2,(104,106,112))
 traits({5,6,7},7,(232,222,198));traits({5,6,7},5,(84,87,97))
-im=cv2.resize(im,(5120,4266),interpolation=cv2.INTER_AREA)
+im=cv2.resize(im,(5888,4416),interpolation=cv2.INTER_AREA)
 cv2.imwrite(O,im[:,:,::-1],[cv2.IMWRITE_JPEG_QUALITY,90]);print('peinture',im.shape)

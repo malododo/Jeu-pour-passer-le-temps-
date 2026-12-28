@@ -7,13 +7,15 @@ uniform float haut = 0.0;
 // le pays d'a cote : la meme peinture, refletee a partir du bord ; COLOR y ajoute roche, neige et sable
 uniform float dehors = 0.0;
 vec2 miroir(vec2 p) {
-	vec2 m = vec2(48800.0, 33550.0);
+	vec2 m = vec2(64000.0, 44000.0);
 	p = mod(p, 2.0 * m);
 	return clamp(mix(p, 2.0 * m - p, step(m, p)), vec2(24.0), m - 24.0);
 }
 global uniform float papier;
 global uniform float nuit;
 global uniform float annee;
+// l'annee ou chaque rue recoit ses maisons : avant, ce n'est qu'un chemin de terre dans l'herbe (arrivees.py)
+global uniform sampler2D arrivee : filter_nearest, repeat_disable;
 uniform vec3 coin = vec3(0.0, 0.0, 256.0);
 uniform float dalles = 1.0;
 // tranchees des voies ferrees : la terre y est ouverte
@@ -107,7 +109,7 @@ void fragment() {
 		if (length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) < 4.9) discard;
 	}
 	// la mer du dedans s'arrete au bord de la carte : celle du dehors prend la suite, sans bande plus claire
-	if (dehors < 0.5 && genre > 0.3 && genre < 0.9 && (mp.x < 0.0 || mp.z < 0.0 || mp.x > 48800.0 || mp.z > 33550.0)) discard;
+	if (dehors < 0.5 && genre > 0.3 && genre < 0.9 && (mp.x < 0.0 || mp.z < 0.0 || mp.x > 64000.0 || mp.z > 44000.0)) discard;
 	vec3 c;
 	ROUGHNESS = 1.0;
 	if (genre > 0.9) {
@@ -115,12 +117,22 @@ void fragment() {
 		// les lignes blanches n'arrivent que dans les annees 1930 a la campagne, puis partout
 		bool trait = abs(genre * 255.0 - 254.0) < 0.4;
 		float neuf = smoothstep(1921.0, 1933.0, annee);
-		if (trait && annee < 1934.0) discard;
+		float arr = 1900.0 + textureLod(arrivee, mp.xz / vec2(65536.0, 49152.0), 0.0).r * 255.0;
+		bool chemin = annee < arr - 0.5 && haut < 0.5 && dehors < 0.5;
+		if (trait && (annee < 1934.0 || chemin)) discard;
 		// goudron et trottoirs : un grain large et doux, plus de grand aplat
 		float dr = length(VERTEX);
 		if (dr < 260.0) c *= 1.0 + 0.10 * (bruit(mp.xz * 0.45) - 0.5) * (1.0 - smoothstep(90.0, 260.0, dr));
 		float lu = dot(c, vec3(0.3, 0.55, 0.15));
 		bool goudron = lu < 0.16;
+		if (chemin) {
+			vec3 pre = texture(couleurs, ((mp.xz - coin.xy) / coin.z * 127.0 + 0.5) / 128.0).rgb;
+			pre = clamp(mix(vec3(dot(pre, vec3(0.3, 0.55, 0.15))), pre, 1.18) * 1.12, 0.0, 1.0);
+			float te = bruit(mp.xz * 0.9) * 0.6 + bruit(mp.xz * 2.7) * 0.4;
+			vec3 terre = vec3(0.46, 0.385, 0.275) * (0.86 + 0.28 * te);
+			c = goudron ? mix(terre, pre, 0.30 + 0.45 * smoothstep(0.45, 0.62, bruit(mp.xz * 0.55))) : pre;
+			goudron = false;
+		}
 		if (goudron && neuf < 0.999) {
 			// avant le goudron : des paves en ville, de la terre claire battue a la campagne, avec ses ornieres plus pales
 			float te = bruit(mp.xz * 0.9) * 0.6 + bruit(mp.xz * 2.7) * 0.4;
@@ -129,7 +141,7 @@ void fragment() {
 			vec3 paves = mix(vec3(0.215, 0.195, 0.170), vec3(0.175, 0.170, 0.170), bruit(mp.xz * 0.35)) * (dr < 70.0 ? mix(couronnes(mp.xz * 4.2), 0.93, smoothstep(40.0, 70.0, dr)) : 0.93);
 			c = mix(mix(terre, paves, smoothstep(0.35, 0.65, rue_v)), c, neuf);
 		}
-		if (dr < 110.0 && plat > 0.9) {
+		if (dr < 110.0 && plat > 0.9 && !chemin) {
 			float vi = 1.0 - smoothstep(55.0, 110.0, dr);
 			float fl = fwidth(mp.x) + fwidth(mp.z) + 0.001;
 			if (goudron && neuf < 0.5) {
@@ -166,8 +178,8 @@ void fragment() {
 	} else if (genre > 0.3) {
 		c = eau(COLOR.r, mp.xz, length(VERTEX), (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, TIME, nuit);
 	} else {
-		if (dehors > 0.5) c = mix(textureGrad(peinture, miroir(mp.xz) / vec2(49152.0, 40960.0), dFdx(mp.xz) / vec2(49152.0, 40960.0), dFdy(mp.xz) / vec2(49152.0, 40960.0)).rgb, COLOR.rgb, clamp(COLOR.a / 0.28, 0.0, 1.0));
-		else if (haut > 0.5) c = texture(peinture, mp.xz / vec2(49152.0, 40960.0)).rgb;
+		if (dehors > 0.5) c = mix(textureGrad(peinture, miroir(mp.xz) / vec2(65536.0, 49152.0), dFdx(mp.xz) / vec2(65536.0, 49152.0), dFdy(mp.xz) / vec2(65536.0, 49152.0)).rgb, COLOR.rgb, clamp(COLOR.a / 0.28, 0.0, 1.0));
+		else if (haut > 0.5) c = texture(peinture, mp.xz / vec2(65536.0, 49152.0)).rgb;
 		else c = texture(couleurs, ((mp.xz - coin.xy) / coin.z * 127.0 + 0.5) / 128.0).rgb;
 		float d = length(VERTEX);
 		float n = bruit(mp.xz * 0.35) - 0.5;

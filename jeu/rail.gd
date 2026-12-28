@@ -3,10 +3,10 @@ const Carte := preload("res://carte.gd")
 ## Gares, voies ferrees et trains. Le trace contourne les maisons, suit le relief, passe en pont ou en tunnel.
 const P := preload("res://pieces.gd")
 const Reseau := preload("res://reseau.gd")
-const TV := 6144
-const TH := 5120
-const CW := 2048
-const CH := 1706
+const TV := 8192
+const TH := 6144
+const CW := 2730
+const CH := 2048
 ## vitesse dans une courbe : ce nombre fois la racine du rayon. La carte est petite, ses courbes aussi : elles se prennent plus vite qu'en vrai
 const DEVERS := [6.4, 8.5, 15.0]
 const LONG := 120.0          # longueur des quais
@@ -19,7 +19,7 @@ var jeu: Node3D
 var li: Node3D
 var pa: Node
 var terr: PackedByteArray
-var grille := AStarGrid2D.new()
+var grille := preload("res://chercheur.gd").new()
 var pret := false
 var quais := {}
 var occ := {}              # "gare:quai" -> train
@@ -40,14 +40,9 @@ func charger() -> void:
 	im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://donnees/cout.bin"))
 	im.convert(Image.FORMAT_L8)
 	var c := im.get_data()
-	grille.region = Rect2i(0, 0, CW, CH)
-	grille.cell_size = Vector2(1, 1)
-	grille.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
-	grille.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	grille.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	grille.update()
-	for j in CH:
-		for i in CW: grille.set_point_weight_scale(Vector2i(i, j), c[j * CW + i] * 0.25 if c[j * CW + i] < 238 else 400.0)
+	var t := PackedFloat32Array(); t.resize(256)
+	for i in 256: t[i] = maxf(1.0, i * 0.25) if i < 238 else 400.0
+	grille.preparer(CW, CH, c, t)
 	pret = true
 
 ## --- terrain ---

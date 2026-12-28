@@ -6,17 +6,18 @@ if len(sys.argv)<3 or sys.argv[2]=='trois':
     S=sys.argv[1]
     for k in range(3):subprocess.run([sys.executable,sys.argv[0],S,'une',str(SH[0]),str(SH[1])],check=True)
     sys.exit()
-S=sys.argv[1];PM=.165;ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);RB=np.fromfile(S+'/relief.bin','<i2').reshape(*SH);H=RB*.02
+S=sys.argv[1];PM=.145 if len(sys.argv)>4 else .165;ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);RB=np.fromfile(S+'/relief.bin','<i2').reshape(*SH);H=RB*.02
 def sol(x,z):
     u,v=x/12.5,z/12.5;i=np.clip(u.astype(int),0,SH[1]-2);j=np.clip(v.astype(int),0,SH[0]-2);u=u-i;v=v-j
     return (H[j,i]*(1-u)+H[j,i+1]*u)*(1-v)+(H[j+1,i]*(1-u)+H[j+1,i+1]*u)*v
 X=pt[:,0].astype('f8');Z=pt[:,1].astype('f8');pose=pt[:,2]<-900;n=len(pt)
-de=np.zeros(n,bool);tun=np.zeros(n,bool);w=np.zeros(n);A=[]
+de=np.zeros(n,bool);tun=np.zeros(n,bool);w=np.zeros(n);cl=np.zeros(n);A=[]
 for r in ro:
     a,m=int(r[0]),int(r[1])
     if m<2:continue
-    de[a:a+m]=True;tun[a:a+m]=r[5]==2;w[a:a+m]=max(r[2],r[3]);A.append(np.arange(a,a+m-1))
+    de[a:a+m]=True;tun[a:a+m]=r[5]==2;w[a:a+m]=max(r[2],r[3]);cl[a:a+m]=r[4];A.append(np.arange(a,a+m-1))
 A=np.concatenate(A);L=np.maximum(np.hypot(X[A+1]-X[A],Z[A+1]-Z[A]),.05)
+if len(sys.argv)>4 or 'doux' in sys.argv:PM=np.where(cl[A]<2.5,.07,.12)      # une grande route monte moins qu'une ruelle
 Y=np.where(pose,sol(X,Z),pt[:,2])
 Yb=Y.copy()
 # le sol sous une rue est deja lisse par l'atelier : on regarde la moyenne avec les voisins

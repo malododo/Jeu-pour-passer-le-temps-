@@ -1680,12 +1680,13 @@ func parties() -> void:
 		var an := 1900 + int(j.mois) / 12
 		var b := P.bouton("Continuer", func(): cadre.fermer(); jeu.continuer(i + 1), 1, false, 34)
 		var e := P.bouton("Effacer", func(): demande("Effacer cette partie ?", "%s, %d. Tu ne pourras pas la retrouver." % [j.nom, an], "La garder", "Effacer", func(): pa.effacer(i + 1); jeu.accueil.menu(); parties()), 2, false, 34)
+		var vieux: bool = pa.perimee(j); b.visible = not vieux
 		for x in [b, e]: x.size_flags_horizontal = Control.SIZE_SHRINK_END; x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var c := Panel.new()
 		c.add_theme_stylebox_override("panel", P.boite(Color(j.get("couleur", "#2f5a3a")), 8))
 		c.custom_minimum_size = Vector2(30, 30)
 		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		L.append(P.rangee([c, P.large(P.colonne([P.texte(j.nom, 14, 1, P.T, true), P.texte("%d, niveau %d, %s, %s voyageurs" % [an, int(j.get("niveau", 1)), P.eur(j.argent), P.nb(j.get("voyageurs", 0))], 12, 0, P.S, true)], 1)), b, e], 10))
+		L.append(P.rangee([c, P.large(P.colonne([P.texte(j.nom, 14, 1, P.T, true), P.texte("%d, sur l’ancienne carte" % an if vieux else "%d, niveau %d, %s, %s voyageurs" % [an, int(j.get("niveau", 1)), P.eur(j.argent), P.nb(j.get("voyageurs", 0))], 12, 0, P.S, true)], 1)), b, e], 10))
 	cadre.montrer("parties", "Mes parties", "", L, {"grand": [600.0, 262.0]})
 	actuel = "parties"
 var place_v := 0

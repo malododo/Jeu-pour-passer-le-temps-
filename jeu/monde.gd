@@ -81,7 +81,12 @@ func _ready() -> void:
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
 	# villes refaites a neuf : la ou elles ont bati, l'ancien decor disparait
-	if FileAccess.file_exists("res://donnees/occupe.bin"): cases_prises = FileAccess.get_file_as_bytes("res://donnees/occupe.bin").decompress(12288 * 10240 / 8, FileAccess.COMPRESSION_DEFLATE)
+	if FileAccess.file_exists("res://donnees/occupe.bin"): cases_prises = FileAccess.get_file_as_bytes("res://donnees/occupe.bin").decompress(16384 * 12288 / 8, FileAccess.COMPRESSION_DEFLATE)
+	# l'annee d'arrivee des rues, un point tous les 16 m
+	var ia := Image.create_empty(4, 4, false, Image.FORMAT_L8)
+	if FileAccess.file_exists("res://donnees/arrivees.bin"): ia = Image.create_from_data(4096, 3072, false, Image.FORMAT_L8, FileAccess.get_file_as_bytes("res://donnees/arrivees.bin").decompress(4096 * 3072, FileAccess.COMPRESSION_DEFLATE))
+	arrivees = ImageTexture.create_from_image(ia)
+	RenderingServer.global_shader_parameter_add("arrivee", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, arrivees)
 	mat_sol = _mat("res://sol.gdshader")
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
@@ -240,7 +245,7 @@ func _lire(k: int) -> void:
 var peint_im: Image = null
 func teinte(x: float, z: float) -> Color:
 	if peint_im == null: return Color("8fae5d").srgb_to_linear()
-	var c := peint_im.get_pixel(clampi(int(x / 16.0), 0, 3071), clampi(int(z / 16.0), 0, 2559)).srgb_to_linear()
+	var c := peint_im.get_pixel(clampi(int(x / 16.0), 0, 4095), clampi(int(z / 16.0), 0, 3071)).srgb_to_linear()
 	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
 	return Color(clampf(lerpf(l, c.r, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.g, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.b, 1.18) * 1.13, 0, 1), 1.0)
 
@@ -514,7 +519,7 @@ func _poser(r: Dictionary) -> void:
 			im.generate_mipmaps()
 			peinture = ImageTexture.create_from_image(im)
 			im.clear_mipmaps()
-			im.resize(3072, 2560, Image.INTERPOLATE_BILINEAR)
+			im.resize(4096, 3072, Image.INTERPOLATE_BILINEAR)
 			im.convert(Image.FORMAT_RGB8)
 			peint_im = im
 		ms.set_shader_parameter("peinture", peinture)
@@ -590,10 +595,10 @@ func noter(nom: String, t0: int) -> void:
 ## --- les quartiers bien desservis se refont une beaute ---
 var soin_im: Image; var soin_t: ImageTexture
 func soigner(L: Array) -> void:      # [x, z, force de 0 a 1]
-	var im := Image.create_empty(768, 640, false, Image.FORMAT_L8)
+	var im := Image.create_empty(1024, 768, false, Image.FORMAT_L8)
 	for q in L:
 		var cx: float = q[0] / 64.0; var cz: float = q[1] / 64.0
-		for i in range(maxi(0, int(cx) - 7), mini(767, int(cx) + 7) + 1): for j in range(maxi(0, int(cz) - 7), mini(639, int(cz) + 7) + 1):
+		for i in range(maxi(0, int(cx) - 7), mini(1023, int(cx) + 7) + 1): for j in range(maxi(0, int(cz) - 7), mini(767, int(cz) + 7) + 1):
 			var f: float = q[2] * (1.0 - smoothstep(2.5, 6.8, Vector2(i + 0.5 - cx, j + 0.5 - cz).length()))
 			if f > im.get_pixel(i, j).r: im.set_pixel(i, j, Color(f, f, f))
 	soin_im = im
@@ -1175,7 +1180,7 @@ var terrains := []          # [x, z, cos, sin] de chaque industrie
 ## une case de 4 m deja prise par la ville refaite : l'ancien decor n'y revient pas
 var cases_prises := PackedByteArray()
 func _pris(x: float, z: float) -> bool:
-	var i := int(z / 4.0) * 12288 + int(x / 4.0)
+	var i := int(z / 4.0) * 16384 + int(x / 4.0)
 	return i >= 0 and i >> 3 < cases_prises.size() and (cases_prises[i >> 3] >> (i & 7)) & 1 == 1
 ## la tuile de 256 m touche-t-elle une ville refaite ?
 func _tuile_prise(k: int) -> bool:
@@ -1200,6 +1205,7 @@ func _dedans(T: Array, x: float, z: float, m := 1.5) -> bool:
 ## les autos garees du decor : jamais dans la voie ou roule la circulation, toujours de leur epoque, et solides
 var parkings := []         # rangees de voitures modernes : jamais avant 1955
 var GAREES := {}           # forme -> rang ; reconnues a leur nom, car les numeros changent a chaque fabrication du decor
+var arrivees: ImageTexture
 func _trouver_garees() -> void:
 	formes_t = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes.json"))
 	# par leur nom : a la taille seule, les terrasses de cafe, les kiosques et les etals de marche devenaient des autos

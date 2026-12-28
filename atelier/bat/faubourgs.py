@@ -121,7 +121,7 @@ def collines(v,rng,but,PO=1000.,plat=False):
         if joint:
             m,k=proche(C[-1])
             if m<9 and not (R[k][1][:,2]>-900).any():C[-1]=couper(k,C[-1])
-        C=pas(C,9.);NEW.append((C.copy(),plat,x0,z0,Rv));R.append([np.array([0,0,3.2,4.6 if plat else 3.2,3,0,0,0],'f4'),np.c_[C,np.full(len(C),-999.)]]);cv2.polylines(ru,[px(C)],0,1,1,8,4);fait+=1;tot+=L_;t=np.gradient(C,axis=0);t/=np.maximum(np.hypot(*t.T),1e-6)[:,None];DE+=[(*C[i],*t[i]) for i in range(5,len(C)-5,5)]
+        C=pas(C,9.);NEW.append((C.copy(),plat,x0,z0,Rv,PO));R.append([np.array([0,0,3.2,4.6 if plat else 3.2,3,0,0,0],'f4'),np.c_[C,np.full(len(C),-999.)]]);cv2.polylines(ru,[px(C)],0,1,1,8,4);fait+=1;tot+=L_;t=np.gradient(C,axis=0);t/=np.maximum(np.hypot(*t.T),1e-6)[:,None];DE+=[(*C[i],*t[i]) for i in range(5,len(C)-5,5)]
     NV.extend(NEW);return fait,round(tot/1000,1)
 NV=[];CO=[]
 for i,v in enumerate(V):
@@ -137,8 +137,9 @@ print('collines',len(CO),'villes',CO)
 FB=[]
 for i,v in enumerate(V):
     if SEUL and v[0] not in SEUL:continue
-    if v[4]<330 or any(c[0]==v[0] for c in CO) and v[0] not in('Marseille','Rouen','Lyon','Nice'):continue
-    PO=560. if v[4]>1000 else 420. if v[4]>600 else 300.;n=collines(v,np.random.default_rng(i*17+5),2*np.pi*(v[4]+PO*.4)*PO/115.*(.95 if v[4]>600 else .72),PO,True);FB.append((v[0],*n))
+    if v[4]<150 or any(c[0]==v[0] for c in CO) and v[0] not in('Marseille','Rouen','Lyon','Nice'):continue
+    PO=900. if v[4]>1000 else 680. if v[4]>600 else 480. if v[4]>330 else 300.;      # la carte double laisse la place : les villes s'etendent loin, annee apres annee
+    n=collines(v,np.random.default_rng(i*17+5),2*np.pi*(v[4]+PO*.4)*PO/115.*(.62 if v[4]>600 else .48 if v[4]>330 else .40),PO,True);FB.append((v[0],*n))
 print('faubourgs',len(FB),'villes',FB)
 
 # --- les maisons des rues neuves : on reprend celles des alentours, de la meme region, posees au bord, face a la rue
@@ -153,7 +154,7 @@ def note(x,z,r):occ.setdefault((int(x//32),int(z//32)),[]).append((x,z,r))
 for a in p[p[:,6]>1.5]:note(a[1],a[2],np.hypot(a[6],a[7])*.42)
 for c in FO:x,z=c.mean(0);note(x,z,min(20.,np.hypot(*(c-c.mean(0)).T).max()*.9))
 AX=np.vstack([np.c_[pas(q[:,:2],5.),np.full(len(pas(q[:,:2],5.)),r[2])] for r,q in R if len(q)>1]);KR=KD(AX[:,:2]);CH={}
-for C,plat,x0,z0,Rv in NV:
+for C,plat,x0,z0,Rv,PO in NV:
     if (x0,z0) not in CH:
         d=np.hypot(p[:,1]-x0,p[:,2]-z0);k=np.where((d>Rv*.72)&(d<Rv+1500)&(p[:,6]>7)&(p[:,6]<12.6)&(p[:,7]>6)&(p[:,8]<6.4)&(p[:,17]>-.5))[0];CH[x0,z0]=k if len(k)>8 else np.where((p[:,6]>7)&(p[:,6]<12.6)&(p[:,8]<6.4)&(p[:,17]>-.5)&(d<6000))[0]
     k=CH[x0,z0]
@@ -169,10 +170,12 @@ for C,plat,x0,z0,Rv in NV:
                     d,g=KR.query(q,k=6)
                     if y.min()<1.6 or np.ptp(y)>3.0 or (d-AX[g,2]-1.2-np.hypot(w,le)/2*.86).min()<0 or pris(*q,r_):continue
                     ok=True;break
-            if ok:b[1],b[2],b[3]=q[0],q[1],a;NM.append(b);note(*q,r_)
+            if ok:
+                # plus la maison est loin du centre, plus elle arrive tard : pavillons d'avant-guerre pres des boulevards, lotissements des annees 80 au bout
+                b[1],b[2],b[3]=q[0],q[1],a;e_=min(1.,max(0.,(np.hypot(q[0]-x0,q[1]-z0)-Rv*.86)/(PO*.95)));an_=int(np.clip(6+88*e_**.85+rng.normal(0,7),2,116));b[19]=an_*2+(int(b[19])&1);NM.append(b);note(*q,r_)
             u+=(w+3+6*rng.random()) if plat else (w+7+12*rng.random())
 if NM:p=np.vstack([p,np.array(NM,'<f4')])
-print('maisons des faubourgs et des collines',len(NM))
+print('maisons des faubourgs et des collines',len(NM),'; dont arrivees apres 1900+',{y:int(sum(n[19]//2>y for n in NM)) for y in(0,20,40,60,80,100)})
 c=(p[:,1:3]//64).astype(int);o=np.lexsort((c[:,1],c[:,0]));p=p[o];c=c[o];p.astype('<f4').tofile(O+'/pres.bin');a,b,n=np.unique(c,axis=0,return_index=True,return_counts=True);np.c_[a,b,n].astype('<i4').tofile(O+'/pres.idx')
 # --- un pont ne se plie pas d'un coup sec au milieu : ses deux moities se separaient
 np_=0

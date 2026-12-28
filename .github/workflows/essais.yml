@@ -84,17 +84,17 @@ jobs:
           if [ ! -f france/france.mp4 ]; then
             cp nice/{couleur.bin,pres.bin,monuments.bin} france/
             gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm
-            /tmp/cuire src france 36676 28396 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
+            /tmp/cuire src france 48150 37220 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
           fi
           cp france/* jeu/donnees/; rm jeu/donnees/couleur.bin
           if [ ! -f loin/loin.mp4 ]; then gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/loin atelier/loin.c -lz -lm
-          mkdir -p loin; cp nice/{couleur.bin,pres.bin,monuments.bin} loin/; /tmp/loin src loin 36676 28396 2300 3 5 2>&1 | tee -a /tmp/photos/atelier.txt; fi
+          mkdir -p loin; cp nice/{couleur.bin,pres.bin,monuments.bin} loin/; /tmp/loin src loin 48150 37220 2300 3 5 2>&1 | tee -a /tmp/photos/atelier.txt; fi
           cp loin/loin.mp4 loin/loin.bin jeu/donnees/
           # toutes les villes : sol detaille, immeubles et monuments
           if [ ! -f villes/villes.mp4 ]; then
             mkdir -p villes; cp nice/{couleur.bin,pres.bin,monuments.bin} villes/
             gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/villes atelier/villes.c -lz -lm
-            /tmp/villes src villes 24576 20480 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
+            /tmp/villes src villes 32768 24576 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
           fi
           pip install -q numpy; python3 atelier/couper.py villes jeu/donnees
           # decor des villes et des villages : fabrique avec les immeubles (atelier/bat/decor_rues.py)
@@ -102,7 +102,7 @@ jobs:
           cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp nice/{pres.idx,modeles.json,sim.json,batiments.bin,reseau.bin,terrain.bin,cout.bin,eau.bin,immeubles.mp4} donnees/cab/cabines.* donnees/gares/gares.* jeu/donnees/; cp -l nice/maisons-*.mp4 jeu/donnees/; df -h . | tail -1
           # le glissement des lieux de la grande carte, et le trace des autoroutes quand il est range
           if [ -f donnees/essai/partie_v8.json ]; then cp donnees/essai/partie_v8.json jeu/donnees/; fi
-          cp nice/champ.bin jeu/donnees/; if [ -f donnees/autoroutes.json ]; then cp donnees/autoroutes.json jeu/donnees/; fi
+          cp nice/{champ,arrivees}.bin jeu/donnees/; if [ -f donnees/autoroutes.json ]; then cp donnees/autoroutes.json jeu/donnees/; fi
           python3 atelier/peindre.py src loin jeu/donnees/peinture.jpg && mv jeu/donnees/peinture.jpg jeu/donnees/peinture.jpg.bin
           python3 atelier/vignettes.py donnees/vig jeu/donnees
           # les autos redessinees s ajoutent aux vehicules

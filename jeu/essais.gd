@@ -3666,7 +3666,7 @@ func _autos12() -> void:
 		for i in range(-6, 7):
 			for j in range(-6, 7):
 				var ce := Vector2i(int((c.x + i * 32.0) / 16.0), int((c.y + j * 32.0) / 16.0))
-				if ce.x < 0 or ce.y < 0 or ce.x > 3071 or ce.y > 2559 or li.eaux.is_point_solid(ce): bon = false; break
+				if ce.x < 0 or ce.y < 0 or ce.x >= li.eaux.w or ce.y >= li.eaux.h or li.eaux.is_point_solid(ce): bon = false; break
 			if not bon: break
 		if bon: la = Vector3(c.x, 0.0, c.y); break
 	print("BATEAUX12 au large ", la)
