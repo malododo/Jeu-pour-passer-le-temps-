@@ -1416,7 +1416,8 @@ func _ready() -> void:
 			"retoursu11": await _interface11()
 			"retoursr12": await _feux12()
 			"retoursl12": await _lieux12()
-			"retoursh12": await _bourgs12(); await _herbe12(); await _autos12()
+			"retoursh12": await _bourgs12(); await _herbe12()
+			"retoursm12": await _trains12(); await _autos12()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -3089,6 +3090,32 @@ func _bourgs12() -> void:
 			await _cadrer("b12-%s-rue" % nom, e.p + d.cross(Vector3.UP) * 1.5 + Vector3(0, 2.4, 0), e.p + d * 22.0 + Vector3(0, 1.4, 0), 90)
 		jeu.partie.vitesse = 0
 ## les autos redessinees, garees en rang dans un pre plat, puis dans la circulation de quatre epoques
+## tous les trains refaits, dix par photo, sur l'herbe rase, puis six portraits de pres
+func _trains12() -> void:
+	var li: Node3D = jeu.li; var R := RenderingServer
+	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	var v: Dictionary = li.villes[_iv("Chartres")]; var o := Vector3.ZERO
+	for t in 600:
+		var a := t * 2.4; var ra: float = v.Rs * 1.3 + t * 5.0; var x: float = v.x + cos(a) * ra; var z: float = v.z + sin(a) * ra
+		if li.chp.libre(x, z, 34.0, 0.03): o = Vector3(x, li.rail.haut(x, z), z); break
+	if o == Vector3.ZERO: print("TRAINS12 pas de pre plat"); return
+	jeu.monde.degager(PackedVector3Array([o]), 34.0)
+	var V: Array = li.sim.veh.filter(func(q): return q.k == "loco" and li.sim.formes.has("v_" + String(q.id)))
+	print("TRAINS12 ", V.size(), " machines")
+	for page in ceili(V.size() / 10.0):
+		var ins := []
+		for i in 10:
+			if page * 10 + i >= V.size(): break
+			var id := "v_" + String(V[page * 10 + i].id)
+			var q := R.instance_create2(li._forme(id, 0), get_viewport().find_world_3d().scenario)
+			var x := o.x + (i % 2) * 27.0 - 13.5; var z := o.z + (i / 2 - 2) * 7.5
+			R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.35), Vector3(x, li.rail.haut(x, z) + 0.05, z)))
+			R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid())
+			R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(0.31, 0.47, 0.72, 1)); R.instance_geometry_set_shader_parameter(q, "tour", 7.3); ins.append(q)
+		await _cadrer("m12-trains-%d" % page, o + Vector3(0, 15.0, 36.0), o + Vector3(0, 0, 1.0), 40)
+		if page in [0, 2, 5, 7]: await _cadrer("m12-pres-%d" % page, o + Vector3(-1.0, 4.2, 28.0), o + Vector3(-9.0, 1.4, 15.0), 30)
+		for q in ins: R.free_rid(q)
+
 func _autos12() -> void:
 	var li: Node3D = jeu.li; var R := RenderingServer
 	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
