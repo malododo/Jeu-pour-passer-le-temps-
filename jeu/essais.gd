@@ -3263,9 +3263,9 @@ func _bilan13() -> void:
 	print("BILAN13 fin de mois, ", n, " lignes de bus, ", g.arrets.size(), " arrets : ", T.map(func(x): return snappedf(x, 0.1)), " ms, une image ordinaire ici ", snappedf(av[av.size() / 2], 0.1), " ms")
 	pa.vitesse = 0
 	# 7.5 : l'aeroport attire
-	for ae in jeu.vol.ouverts() if jeu.get("vol") else []:
+	for ae in li.vol.ouverts() if li.get("vol") else []:
 		var a: Dictionary = li.poser_arret({"x": ae.x, "z": ae.z, "nom": "Aéroport"}, true)
-		var iv := li.ville_en(ae.x, ae.z, 4000.0)
+		var iv: int = li.ville_en(ae.x, ae.z, 4000.0)
 		var b := {}
 		for q in g.arrets: if q.id != a.id and (b.is_empty() or Vector2(q.x - a.x, q.z - a.z).length() < Vector2(b.x - a.x, b.z - a.z).length()): b = q
 		if b.size():
@@ -3276,16 +3276,16 @@ func _bilan13() -> void:
 	for q in [["Nice", 900.0], ["Lyon", 1100.0], ["Paris", 1500.0], ["Marseille", 1100.0]]:
 		var V: Dictionary = li.villes[_iv(q[0])]
 		for y in [1900, 1930, 1960, 2000]:
-			pa.aller_an(y); await jour(0.45)
+			pa.aller_an(y); await jour()
 			await vue("b13-%s-%d" % [q[0].to_lower(), y], V.x, V.z, q[1], 0.7)
 	# 7.2 : la trainee blanche des avions a reaction
 	pa.aller_an(1985); jeu.cible = Vector3(li.villes[_iv("Nice")].x, 0, li.villes[_iv("Nice")].z)
 	pa.vitesse = 1
 	for k in 40:
-		if jeu.vol.L.any(func(v): return jeu.vol.T[v.k][3]): break
-		jeu.vol.lancer({}); await get_tree().process_frame
-	for v in jeu.vol.L:
-		if not jeu.vol.T[v.k][3]: continue
+		if li.vol.L.any(func(v): return li.vol.T[v.k][3]): break
+		li.vol.lancer({}); await get_tree().process_frame
+	for v in li.vol.L:
+		if not li.vol.T[v.k][3]: continue
 		v.s = v.q.L * 0.5
 		for k in 30: await get_tree().process_frame
 		var o: Vector3 = v.i.global_position if v.i is Node3D else Vector3.ZERO
@@ -3309,7 +3309,7 @@ func _bilan13() -> void:
 	# 8.26 et 8.22 : boutons qui s'effacent, tete qui tourne
 	jeu.cible = jeu.NICE
 	await jeu.conduire()
-	var E: Node = jeu.ecran if jeu.get("ecran") else null
+	var E: Node = jeu.ui
 	if E:
 		E.der_doigt = 6.0; E.conduit = 10.0
 		var a0: float = E.self_modulate.a
