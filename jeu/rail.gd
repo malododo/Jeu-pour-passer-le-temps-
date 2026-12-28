@@ -618,9 +618,18 @@ func _regulier(L: PackedVector2Array, ecart := PAS) -> PackedVector2Array:
 var pn_cout := 1.5
 var autres := {}           # carre de 24 m -> hauteur d'une autoroute deja tracee
 func _profil(L: PackedVector2Array, ya: float, yb: float) -> PackedFloat32Array:
-	var o := _profil_sur(L, ya, yb, false)
-	return o if o.size() else _profil_sur(L, ya, yb, true)
-func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> PackedFloat32Array:
+	# d'abord une vraie pente de chemin de fer, quatre metres pour cent au plus ; plus raide seulement si la douce heurte une rue, une voie ou un mur
+	var hd := [0]
+	var doux := PackedFloat32Array()
+	if pn_cout < 100.0:
+		doux = _profil_sur(L, ya, yb, true, 1, hd)
+		if doux.size() and hd[0] == 0: return doux
+	var hr := [0]
+	var o := _profil_sur(L, ya, yb, false, 2, hr)
+	if o.is_empty(): o = _profil_sur(L, ya, yb, true, 2, hr)
+	return doux if doux.size() and (o.is_empty() or hd[0] <= hr[0]) else o
+## raide : combien de demi-metres la voie peut gagner a chaque pas ; heurts : le nombre d'endroits ou elle gene encore quelque chose
+func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool, raide := 2, heurts := [0]) -> PackedFloat32Array:
 	const NB := 160
 	const DEMI := 80
 	const Q := 0.5
@@ -674,8 +683,9 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 		# la bande de recherche monte et descend moins vite que la montagne
 		var A := c.duplicate(); var B := c.duplicate()
 		A[0] = ya; B[n - 1] = yb
-		for i in range(1, n): A[i] = clampf(c[i], A[i - 1] - 0.62, A[i - 1] + 0.62)
-		for i in range(n - 2, -1, -1): B[i] = clampf(c[i], B[i + 1] - 0.62, B[i + 1] + 0.62)
+		var mb := 0.62 if raide > 1 else 0.44
+		for i in range(1, n): A[i] = clampf(c[i], A[i - 1] - mb, A[i - 1] + mb)
+		for i in range(n - 2, -1, -1): B[i] = clampf(c[i], B[i + 1] - mb, B[i + 1] + mb)
 		for i in n: c[i] = lerpf(A[i], B[i], float(i) / (n - 1))
 	var base := PackedInt32Array()
 	for i in n: base.append(roundi(c[i] / Q) - DEMI)
@@ -692,7 +702,7 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			var bg := 1e9; var bk := 0
 			var p := k + dec
 			# meme hauteur, puis pente douce, puis pente forte
-			for q: int in ([0] if plat else [0, -1, 1, -2, 2]):
+			for q: int in ([0] if plat else [0, -1, 1] if raide == 1 else [0, -1, 1, -2, 2]):
 				var r: int = p + q
 				if r < 0 or r >= NB: continue
 				var v := g[r] + (0.0 if q == 0 else 0.12 if absi(q) == 1 else 1.6)
@@ -730,6 +740,11 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 	for i in range(n - 1, -1, -1):
 		y[i] = (base[i] + k) * Q
 		if i: k = k + base[i] - base[i - 1] + de[i * NB + k] - 2
+	heurts[0] = 0
+	for i in range(4, n - 4):
+		var e := y[i] - sol[i]
+		var f := absf(y[i] - fer[i]); var fh := absf(y[i] - haute[i])
+		if (sol[i] < 0.5 and y[i] <= 4.4 and e >= -9.0) or (f < 7.2 and f >= 0.6) or fh < 6.4 or (murs[i] and e > -8.5 and e < 26.0) or (rue[i] and (e > 0.8 and e < 6.4 or e < -1.0 and e > -9.0)): heurts[0] += 1
 	y[0] = ya; y[n - 1] = yb
 	for it in 5:
 		var N := y.duplicate()
@@ -740,7 +755,7 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 		if e < 0.22 and e > -2.0: y[i] = sol[i] + 0.22
 	for i in 3: y[i] = ya; y[n - 1 - i] = yb
 	# suivre le sol ne doit jamais creer de marche : la ou cela monte trop vite, le remblai s'allonge ; pres des gares, on entaille
-	const MARCHE := 0.92
+	var MARCHE := 0.92 if raide > 1 else 0.58
 	for i in range(3, n - 3): y[i] = maxf(y[i], y[i - 1] - MARCHE)
 	for i in range(n - 4, 2, -1): y[i] = maxf(y[i], y[i + 1] - MARCHE)
 	for i in range(3, n - 3): y[i] = minf(y[i], minf(ya + MARCHE * (i - 2), yb + MARCHE * (n - 3 - i)))
