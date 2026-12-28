@@ -520,8 +520,10 @@ func _reseau() -> void:
 	_zones(c, u, g)
 	if jeu.panneaux.actuel == "deplacements": _flux(c)
 	if jeu.papier < 0.5 and (jeu.dist < 2600.0 or tous and jeu.dist < 6000.0):
+		var noms := []
 		for a in jeu.li.tous():
-			if jeu.temps._abri and Vector2(a.x - c.global_position.x, a.z - c.global_position.z).length() > 300.0: continue
+			var loin := Vector2(a.x - c.global_position.x, a.z - c.global_position.z).length()
+			if jeu.temps._abri and loin > 300.0 or not tous and jeu.dist < 330.0 and loin > 1500.0: continue
 			var p := Vector3(a.x, (jeu.li.rail.ga.sol_y(a) if a.get("sous", false) else float(a.y)) + 1.5, a.z)
 			if c.is_position_behind(p): continue
 			var e := c.unproject_position(p)
@@ -531,7 +533,19 @@ func _reseau() -> void:
 			draw_circle(e, r + 2.0, ENCRE, true, -1, true)
 			draw_circle(e, r, OR if i >= 0 else CREME, true, -1, true)
 			if i >= 0: _txt(e, str(i + 1), 11, ENCRE, true)
-			elif jeu.dist < 330.0: _txt(e + Vector2(0, -16), P.court(String(a.nom)), 11, CREME, true, true)
+			elif jeu.dist < 330.0: noms.append([c.global_position.distance_squared_to(p), e, P.court(String(a.nom))])
+		# le nom le plus proche d'abord ; un nom qui en toucherait un autre ne s'ecrit pas
+		noms.sort_custom(func(m, n): return m[0] < n[0])
+		var pris: Array[Rect2] = []
+		for m in noms:
+			var large: float = 7.0 * String(m[2]).length() + 10.0
+			var r := Rect2(m[1].x - large * 0.5, m[1].y - 26.0, large, 36.0)
+			var libre := true
+			for q in pris:
+				if q.intersects(r): libre = false; break
+			if not libre: continue
+			pris.append(r)
+			_txt(m[1] + Vector2(0, -16), m[2], 11, CREME, true, true)
 		# les poignees de la ligne ouverte
 		for q in u.poignees():
 			if u.tire.size() and int(u.tire.i) == int(q.i) or c.is_position_behind(q.p): continue

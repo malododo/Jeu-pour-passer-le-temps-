@@ -3317,7 +3317,10 @@ func _rails8() -> void:
 				for b in g.get(Vector2i(int(a.x / 12.0) + u, int(a.z / 12.0) + w), []):
 					if Vector2(a.x - b.x, a.z - b.z).length() < 3.0 and absf(a.y - b.y) < 4.0: mal += 1; ou = a
 	var sous := 0
-	for v in pa.g.voies: sous += R.maisons_sous(R.points(v))[0].size()
+	for v in pa.g.voies:
+		var M: Array = R.maisons_sous(R.points(v))[0]
+		sous += M.size()
+		for m in M: print("RAILS8 debout voie ", v.id, " type ", v.type, " maison ", m)
 	print("RAILS8 maisons encore debout sur les voies ", sous, ", effacees ", jeu.monde.parties.size())
 	print("RAILS8 recouvrements ", mal, " vers ", ou.round())
 	if mal > 6: print("ECHEC voies empilees ", mal)
