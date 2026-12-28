@@ -18,5 +18,5 @@ python3 $A/bat/etirer.py $O/src $O $T/../modeles/couleur.bin
 python3 $A/bat/sommets.py $O/src $O
 /tmp/reseau $O/src $O/reseau.bin
 /tmp/terrain $O/src $O/src/maisons.bin $O/monuments.bin /tmp/t.raw; python3 $A/terrain.py /tmp/t.raw $O
-python3 $A/controle.py $O/src $O
+python3 $A/controle.py $O/src $O || echo "CONTROLE en panne"
 ls -la $O $O/src
