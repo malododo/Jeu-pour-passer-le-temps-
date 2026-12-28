@@ -1984,6 +1984,7 @@ func _joueurs() -> void:
 		if m % 60 == 59 or m == 95:
 			var plus := 0.0; var moins := 0.0
 			for k in g.an_avant.plus: plus += g.an_avant.plus[k]
+			print("  QUESTIONS depuis le debut : ", choix_n, " en ", (m + 1) / 12, " ans")
 			print("  PART des sponsors dans les recettes : ", snappedf(100.0 * g.an_avant.plus.get("pub", 0.0) / maxf(1.0, plus), 0.1), " %")
 			for k in g.an_avant.moins: moins += g.an_avant.moins[k]
 			print("JOUEUR %s d%d %s : argent %d, emprunt %d, lignes %d, vehicules %d, voyageurs %d, niveau %d, an passe + %d - %d %s, %d s" % [N, di, jeu.partie.date(), g.argent, g.emprunt, g.lignes.size(), g.vehicules.size(), g.voyageurs, g.niveau, plus, moins, g.an_avant.plus, (Time.get_ticks_msec() - t0) / 1000])
