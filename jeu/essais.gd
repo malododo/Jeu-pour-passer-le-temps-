@@ -1415,6 +1415,7 @@ func _ready() -> void:
 			"retoursz10": await _villes10()
 			"retoursu11": await _interface11()
 			"retoursr12": await _feux12()
+			"retoursh12": await _herbe12()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2870,7 +2871,7 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 			jeu.monde.decor(o); jeu.monde.monter(0.1)
 			calmes = 0 if jeu.monde.det_reste > 0 or jeu.monde.deco_n > 0 or jeu.monde.occupe() else calmes + 1
 			await get_tree().process_frame
-			if calmes > 3: break
+			if calmes > 3 and k > (90 if o.y - jeu.hauteur(o.x, o.z) < 38.0 else 0): break
 	await photo(nom)
 	jeu.barre.visible = true
 	jeu.set_process(true)
@@ -2973,6 +2974,30 @@ func _villes10() -> void:
 		while li.rail.haut(s.x, s.y) > -1.5 and s.y < v.z + 2500.0: s.y += 8.0
 		await _cadrer("z10-mer-" + z[0], Vector3(s.x - 60.0, 14.0, s.y - 20.0), Vector3(s.x + 60.0, 0.0, s.y + 10.0), 60)
 		await _cadrer("z10-mer-%s-haut" % z[0], Vector3(s.x - 120.0, 160.0, s.y + 260.0), Vector3(s.x + 60.0, 0.0, s.y - 40.0), 60)
+
+## V12 : la campagne de tout pres, au bord de six routes
+func _herbe12() -> void:
+	await jeu.continuer(4)
+	var li: Node3D = jeu.li
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(1965)
+	for n in ["Beaune", "Chartres", "Grasse", "Val-d’Isère", "Reims", "Rouen", "Avignon"]:
+		var i := _iv(n)
+		if i < 0: continue
+		var v: Dictionary = li.villes[i]
+		for t in 24:
+			var a := t * 1.1; var ra: float = v.Rs * 1.5 + 160.0 + 40.0 * (t % 5)
+			var q: Dictionary = li.re.accrocher(v.x + cos(a) * ra, v.z + sin(a) * ra, 120.0)
+			if q.is_empty(): continue
+			var d := Vector3(q.dir.x, 0, q.dir.z).normalized(); var c := d.cross(Vector3.UP); var o: Vector3 = q.p + c * 6.5
+			if li.rail.haut(o.x, o.z) < 2.0 or absf(li.rail.haut(o.x, o.z) - q.p.y) > 2.0 or jeu.monde.maison_en(o.x, o.z, 6.0).size(): continue
+			o.y = li.rail.haut(o.x, o.z) + 1.7
+			var m: String = n.to_lower().replace("’", "").replace("è", "e")
+			await _cadrer("h12-%s-bord" % m, o, o + d * 30.0 + c * 10.0 - Vector3(0, 2.4, 0), 50)
+			await _cadrer("h12-%s-route" % m, q.p + d.cross(Vector3.UP) * 1.6 + Vector3(0, 2.6, 0), q.p + d * 40.0 + Vector3(0, 0.6, 0), 40)
+			print("HERBE12 ", n, " cases ", li.hrb.la.size(), " touffes ", li.hrb.get_children().reduce(func(s, x): return s + x.multimesh.instance_count, 0))
+			break
 
 ## Vie sur la route : les feux, qui s'arrete, et l'amende
 func _feux12() -> void:
