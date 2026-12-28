@@ -4,7 +4,12 @@ sys.path.insert(0,__file__.rsplit('/',1)[0]);from pieces import *
 FE=(.13,.26,.22,0);BO=(.60,.40,.25,0);TR=(.48,.36,.26,0);VE=[(.36,.56,.27,0),(.42,.62,.30,0),(.31,.50,.27,0),(.48,.64,.33,0)]
 def boule(m,x,y,z,r,h,co,n=8):
     if r>.55 and n>=7:t=np.linspace(np.pi/2,-np.pi/2,8);m.tour(x,z,[(r*np.cos(a)**.85 if abs(a)<1.57 else 0,y+h*(.5+.5*np.sin(a))) for a in t],co,n+4)
+    elif r>.24 and n>=8:t=np.linspace(np.pi/2,-np.pi/2,7);m.tour(x,z,[(r*np.cos(a)**.85 if abs(a)<1.57 else 0,y+h*(.5+.5*np.sin(a))) for a in t],co,max(12,n+2))
     else:m.tour(x,z,[(0,y+h),(r*.62,y+h*.86),(r,y+h*.45),(r*.80,y+h*.12),(0,y)],co,n)
+def lisse(L,t=1):
+    """arrondit un profil : chaque angle est coupe en deux, les bouts restent"""
+    for _ in range(t):L=[L[0]]+[q for a,b in zip(L[:-1],L[1:]) for q in((a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25),(a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75))]+[L[-1]]
+    return L
 def lampadaire(m,x,y,z,a,niv=0,double=False):
     m.tour(x,z,[(.17,y),(.17,y+.25),(.10,y+.45),(.07,y+1.2),(.055,y+4.0),(0,y+4.1)],FE,7 if niv<1 else 4)
     c,s=np.cos(a),np.sin(a)

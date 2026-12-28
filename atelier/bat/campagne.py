@@ -205,7 +205,7 @@ def mais(m,k):
         mo.boule(m,x+.07,.95,z+.04,.065,.30,JAU,7);[m.barre((x,h,z),(x+.12*np.cos(q),h+.22,z+.12*np.sin(q)),.012,(.90,.78,.46,0),3) for q in np.arange(4)*1.57]
 def lavandin(m,k):
     for i in range(6):
-        x=-1.65+i*.66;mo.boule(m,x,-.06,0,.40,.40,(.50,.61,.40,0),8);mo.boule(m,x,.22,0,.34,.27,(.54,.42,.74,0) if i%2 else (.58,.46,.78,0),8)
+        x=-1.65+i*.66;mo.boule(m,x,-.06,0,.40,.40,(.50,.61,.40,0),7);mo.boule(m,x,.22,0,.34,.27,(.54,.42,.74,0) if i%2 else (.58,.46,.78,0),7)
         for q in range(7):t=q*2.4+i;r=.09+.16*(q%3)/2;m.barre((x+r*.5*np.cos(t),.25,r*.5*np.sin(t)),(x+r*1.5*np.cos(t),.60,r*1.5*np.sin(t)),.035,(.56,.44,.76,0) if q%2 else (.64,.52,.84,0),5);mo.boule(m,x+r*1.5*np.cos(t),.50,r*1.5*np.sin(t),.065,.24,(.50,.38,.72,0) if q%2 else (.62,.49,.82,0),5)
 def citrouille(m,k):
     g=rn(k)
