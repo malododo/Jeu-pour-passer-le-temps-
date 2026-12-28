@@ -350,6 +350,15 @@ func _auto(L: float, H: float) -> void:
 		draw_circle(k - Vector2(0, 14), 32, ENCRE, true, -1, true)
 		_txt(k - Vector2(0, 26), str(roundi(v)), 24, CREME, true)
 		_txt(k - Vector2(0, 8), "km/h", 11, CREME, true, true)
+		# compte-tours : un arc autour de la vitesse, rouge quand le moteur est a bout ; le rapport a cote
+		var tr_: float = clampf(a.regime() if a.marche > 0 else 0.15 + 0.5 * a.gaz, 0.10, 1.0)
+		rg_d = lerpf(rg_d, tr_, 1.0 - exp(-9.0 * get_process_delta_time()))
+		draw_arc(k - Vector2(0, 14), 35.5, PI, PI + PI * rg_d, 30, ROUGE if rg_d > 0.92 else Color("e2b04a"), 3.5, true)
+		if not a.manuelle:
+			var pr := k + Vector2(88 if gau else -88, -23)
+			draw_circle(pr, 17, ENCRE, true, -1, true)
+			draw_circle(pr, 14.5, VERT, true, -1, true)
+			_txt(pr, str(a.rapport) if a.marche > 0 else "N" if a.marche == 0 else "R", 16, CREME, true)
 		# reservoir : visible seulement quand il baisse
 		if a.plein < 0.3:
 			var e := Vector2(L / 2 + (-98 if gau else 98), H - 27)
@@ -497,6 +506,7 @@ func _flux(c: Camera3D) -> void:
 			draw_circle(q, w + 1.8, CREME, true, -1, true)
 			draw_circle(q, w + 0.3, co, true, -1, true)
 
+var rg_d := 0.1
 var gau_av := false
 var c_vol := Vector2.ZERO
 var rame := P.boite(CREME, 6, ENCRE, 2)
@@ -510,7 +520,7 @@ func _reseau() -> void:
 	if jeu.panneaux.actuel == "deplacements": _flux(c)
 	if jeu.papier < 0.5 and (jeu.dist < 2600.0 or tous and jeu.dist < 6000.0):
 		for a in jeu.li.tous():
-			var p := Vector3(a.x, a.y + 1.5, a.z)
+			var p := Vector3(a.x, (jeu.li.rail.ga.sol_y(a) if a.get("sous", false) else float(a.y)) + 1.5, a.z)
 			if c.is_position_behind(p): continue
 			var e := c.unproject_position(p)
 			if not Rect2(-20, -20, size.x + 40, size.y + 40).has_point(e): continue
@@ -527,14 +537,28 @@ func _reseau() -> void:
 				var e := c.unproject_position(p)
 				draw_circle(e, 8.0, ENCRE, true, -1, true)
 				draw_circle(e, 6.0, GAZ, true, -1, true)
-	if u.plan.has("voie") and jeu.papier < 0.5:
-		var t := PackedVector2Array()
-		for p in u.plan.voie.pts:
+	if (u.plan.has("voie") or u.plan.has("voies")) and jeu.papier < 0.5:
+		# vert si l'on peut construire, rouge sinon, bleu pour les voies deja posees que l'on reprend
+		var T := []
+		for v in u.plan.get("vieux", []): T.append([jeu.li.rail.points(v), Color("4c9fe0")])
+		if u.plan.has("voie"): T.append([u.plan.voie.pts, GAZ if u.plan.ok else ROUGE])
+		for z in u.plan.get("voies", []): T.append([z[0].pts, GAZ if u.plan.ok else ROUGE])
+		for z in T:
+			var t := PackedVector2Array()
+			for p: Vector3 in z[0] + PackedVector3Array([Vector3.INF]):
+				if p != Vector3.INF and not c.is_position_behind(p): t.append(c.unproject_position(p + Vector3(0, 2, 0))); continue
+				if t.size() > 1:
+					draw_polyline(t, ENCRE, 8.0, true)
+					draw_polyline(t, z[1], 5.0, true)
+				t.clear()
+	if u.outil == "rail":
+		for q: Vector2 in u.passe:
+			var p := Vector3(q.x, jeu.hauteur(q.x, q.y) + 2.0, q.y)
 			if c.is_position_behind(p): continue
-			t.append(c.unproject_position(p + Vector3(0, 2, 0)))
-		if t.size() > 1:
-			draw_polyline(t, ENCRE, 7.0, true)
-			draw_polyline(t, OR, 4.0, true)
+			var e := c.unproject_position(p)
+			draw_circle(e, 13.0, ENCRE, true, -1, true)
+			draw_circle(e, 10.5, CREME, true, -1, true)
+			draw_circle(e, 4.5, OR, true, -1, true)
 	if u.plan.has("gares"):
 		for s in u.plan.gares:
 			var p := Vector3(s.x, s.y, s.z)
@@ -565,7 +589,7 @@ func _villes() -> void:
 	var ronds := []
 	if jeu.partie.en_jeu and jeu.papier < 0.5 and jeu.dist < 5000.0:
 		for a in jeu.li.tous():
-			var w := Vector3(a.x, a.y, a.z)
+			var w := Vector3(a.x, jeu.li.rail.ga.sol_y(a) if a.get("sous", false) else float(a.y), a.z)
 			if not c.is_position_behind(w): ronds.append(c.unproject_position(w))
 	var n := 0
 	var tmax := 0 if jeu.dist > 15000 else 1 if jeu.dist > 6500 else 2 if jeu.dist > 2500 else 3

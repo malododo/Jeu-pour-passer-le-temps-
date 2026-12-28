@@ -15,11 +15,35 @@ var mode := "bus"
 var calcul := false         # un trace se calcule
 var gare_n := 2
 var gare_s := 2
+var gare := {"n": 2, "lq": 120, "sous": false, "mod": ""}   # la gare que l'on va poser
+var gare_p := Vector3.INF
+var gare_t := 0            # quarts de tour donnes par le joueur
+var gare_c := 1            # quel cote de la rue
+func gare_essai() -> void:
+	if gare_p == Vector3.INF: plan = {}; li.rail.apercu({}); jeu.panneaux.rafraichir(); return
+	var o := gare.duplicate(); o.tour = gare_t
+	if gare_c < 0: o.cote = -1
+	plan = li.rail.ga.plan(gare_p.x, gare_p.z, o)
+	li.rail.apercu(plan.get("g", {}), plan.get("ok", false))
+	jeu.barre.dire("Touche ailleurs pour la déplacer." if plan.has("g") else "")
+	jeu.panneaux.rafraichir()
+func gare_batir() -> void:
+	if not plan.get("ok", false): return
+	var m: Dictionary = pa.photo_avant()
+	li.rail.apercu({})
+	var g: Dictionary = li.rail.poser_gare(plan.g)
+	jeu.dire(g.nom, "bon")
+	plan = {}; gare_p = Vector3.INF; gare_t = 0; gare_c = 1
+	pa.garder_memo(m)
+	jeu.barre.dire("Touche une rue pour poser une gare.")
+	jeu.panneaux.rafraichir()
 var depot_k := "bus"
 var route_a := {}
 
 func prendre(k: String) -> void:
 	outil = k
+	gare_p = Vector3.INF; gare_t = 0; gare_c = 1; passe = []
+	if li.rail and li.rail.pret: li.rail.apercu({})
 	choix = []
 	modifie = {}
 	ex_a = -1
@@ -30,7 +54,7 @@ func prendre(k: String) -> void:
 		"stop": jeu.barre.dire("Touche une rue pour poser un arrêt.")
 		"link" when mode == "fret": jeu.barre.dire("Fret express : touche une <b>industrie</b> qui produit (mine, forêt, ferme…).")
 		"link": jeu.barre.dire("Ligne à grande vitesse : touche la <b>ville de départ</b>." if mode == "tgv" else "Liaison express en train : touche la <b>ville de départ</b>." if mode == "rail" else "Liaison express en bus : touche une <b>ville</b>.")
-		"station": jeu.barre.dire("Touche un terrain plat et libre pour poser une gare.")
+		"station": jeu.barre.dire("Touche une rue pour poser une gare.")
 		"metro": jeu.barre.dire("Touche une rue de Paris pour poser une station de métro.")
 		"road": jeu.barre.dire("Touche le <b>départ</b> de la route.")
 		"depot": jeu.barre.dire("Touche une ville, près d’une rue, pour poser un dépôt.")
@@ -43,6 +67,8 @@ func prendre(k: String) -> void:
 
 func lacher() -> void:
 	outil = ""
+	gare_p = Vector3.INF
+	if li.rail and li.rail.pret: li.rail.apercu({})
 	choix = []
 	modifie = {}
 	plan = {}
@@ -68,7 +94,7 @@ func _arret_sous(e: Vector2) -> Dictionary:
 	var b := {}
 	var bd := 34.0
 	for a in li.tous():
-		var p := Vector3(a.x, a.y + 1.5, a.z)
+		var p := Vector3(a.x, (jeu.li.rail.ga.sol_y(a) if a.get("sous", false) else float(a.y)) + 1.5, a.z)
 		if jeu.cam.is_position_behind(p): continue
 		var d: float = jeu.cam.unproject_position(p).distance_to(e) - (14.0 if a.has("gare") else 0.0)
 		if d < bd: bd = d; b = a
@@ -110,13 +136,8 @@ func _toucher(e: Vector2) -> bool:
 		"station":
 			var p := _sol(e)
 			if p == Vector3.INF: return true
-			var g: Dictionary = li.rail.gare_ici(p.x, p.z, gare_n)
-			if g.has("style") and pa.an() >= 1950: g.style = gare_s
-			if g.is_empty(): jeu.dire("Pas assez de place ici", "mal"); return true
-			if li.rail.prix_gare(g) > pa.g.argent: jeu.dire("Pas assez d’argent", "mal"); return true
-			li.rail.poser_gare(g)
-			jeu.dire(g.nom, "bon")
-			jeu.panneaux.rafraichir()
+			gare_p = p; gare_c = 1
+			gare_essai()
 			return true
 		"road":
 			var p := _sol(e)
@@ -154,9 +175,24 @@ func _toucher(e: Vector2) -> bool:
 			return true
 		"rail":
 			var a := _arret_sous(e)
+			# le trace est la : toucher la carte le fait passer par cet endroit
+			if choix.size() == 2 and not a.has("gare"):
+				var p := _sol(e)
+				if p == Vector3.INF: return true
+				var A: Dictionary = li.arret(choix[0]); var ou := Vector2(p.x, p.z)
+				var pr := passe.filter(func(q): return q.distance_to(ou) < maxf(60.0, jeu.dist * 0.08))
+				if pr.size(): passe.erase(pr[0])
+				elif passe.size() >= 4: jeu.dire("Quatre points au plus", "mal"); return true
+				else:
+					passe.append(ou)
+					passe.sort_custom(func(q, r): return q.distance_to(Vector2(A.x, A.z)) < r.distance_to(Vector2(A.x, A.z)))
+				retracer()
+				return true
 			if not a.has("gare"): jeu.dire("Touche une gare", "mal"); return true
+			passe = []
+			if choix.size() == 2: choix = []
 			if choix.is_empty():
-				choix = [a.id]
+				choix = [a.id]; plan = {}
 				jeu.barre.dire("Touche la <b>gare d’arrivée</b>.")
 			elif a.id != choix[0]:
 				if li.rail.voie_entre(choix[0], a.id).size(): jeu.dire("Ces gares sont déjà reliées", "mal"); return true
@@ -247,6 +283,7 @@ func _toucher(e: Vector2) -> bool:
 		var vo: Dictionary = li.rail.voie_en(im.x, im.z)
 		if vo.size():
 			jeu.panneaux.voie = vo
+			jeu.panneaux.voie_s = li.rail.repere(vo, im.x, im.z)
 			jeu.panneaux.ouvrir("fiche_voie")
 			return true
 	if im != Vector3.INF and jeu.dist < 900.0:
@@ -275,12 +312,19 @@ func planifier(a: int, b: int) -> void:
 	plan = li.plan_express(a, b)
 	_montrer_plan(a, b)
 
+var passe := []            # les points par ou doit passer la voie
+func retracer() -> void: _calculer(func(): return _voie_seule(choix[0], choix[1]))
 func _voie_seule(a: int, b: int) -> Dictionary:
+	li.rail.etapes = passe.duplicate()
+	var r := _voie_seule2(a, b)
+	li.rail.etapes = []
+	return r
+func _voie_seule2(a: int, b: int) -> Dictionary:
 	var A: Dictionary = li.arret(a); var B: Dictionary = li.arret(b)
 	var v: Dictionary = li.rail.tracer(A, B, 1 if pa.an() >= 1920 else 0)
 	if not v.ok: return {"ok": false, "pourquoi": v.pourquoi, "rail": true}
 	var ok: bool = v.prix <= pa.g.argent
-	return {"ok": ok, "pourquoi": "" if ok else "Il manque %s" % P.eur(v.prix - pa.g.argent), "rail": true, "seule": true, "voie": v, "gares": [A, B], "items": [["Voie de %s km" % String.num(v.long / 1000.0, 1).replace(".", ","), v.prix]], "prix": v.prix}
+	return {"ok": ok, "pourquoi": "" if ok else "Il manque %s" % P.eur(v.prix - pa.g.argent), "rail": true, "seule": true, "voie": v, "gares": [A, B], "items": li.rail.devis(v), "prix": v.prix}
 
 ## le calcul se fait a cote : la carte reste fluide
 func _calculer(f: Callable) -> void:
@@ -298,13 +342,14 @@ func _calcule(r: Dictionary) -> void:
 	plan = r
 	if outil != "road" and r.has("a"): _montrer_plan(r.a, r.b)
 	else:
-		jeu.barre.dire("Vérifie le tracé puis touche <b>Construire</b>." if r.ok else r.pourquoi)
-		if not r.ok and not r.has("voie"): choix = []
+		jeu.barre.dire("Touche la carte pour faire passer la voie ailleurs." if outil == "rail" else "Vérifie le tracé puis touche <b>Construire</b>." if r.ok else "")
+		if not r.ok and not r.has("voie") and passe.is_empty(): choix = []
 		jeu.panneaux.rafraichir()
 	calcule.emit()
 
 func _montrer_plan(a: int, b: int) -> void:
-	jeu.barre.dire("Vérifie la liaison puis touche <b>Tout construire</b>." if plan.ok else plan.pourquoi)
+	# la raison du refus est deja dans le cadre : on ne la dit pas deux fois
+	jeu.barre.dire("Vérifie la liaison puis touche <b>Tout construire</b>." if plan.ok else "")
 	jeu.panneaux.rafraichir()
 	if plan.has("S") or plan.has("gares"):
 		var A: Dictionary = li.villes[a]; var B: Dictionary = li.villes[b]
@@ -318,7 +363,7 @@ func _confirmer() -> void:
 	if not plan.get("ok", false): return
 	if plan.has("seule"):
 		li.rail.poser_voie(plan.voie, plan.gares[0], plan.gares[1])
-		choix = []
+		choix = []; passe = []
 		plan = {}
 		jeu.dire("La voie est posée", "bon")
 		jeu.barre.dire("Touche la <b>gare de départ</b>.")

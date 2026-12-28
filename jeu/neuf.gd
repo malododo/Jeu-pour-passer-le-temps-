@@ -1,13 +1,15 @@
 extends RefCounted
 ## « Quoi de neuf » : une petite fenetre apres chaque mise a jour, une seule fois, et toujours disponible dans les reglages.
 const P := preload("res://pieces.gd")
-const VERSION := "7.1"
+const VERSION := "8"
 const L := [
-	["marche", "Une conduite sans secousse", "L’image suit l’auto en douceur. La direction tient mieux, et l’écran est plus léger."],
-	["cabines", "Trains plus vrais", "Le signal en cabine change par grandes portions. Le klaxon s’entend, et un bouton rouge arrête tout en urgence."],
-	["boutiques", "Bus et TGV", "Les bus articulés se plient dans les virages. Les voitures du TGV se touchent, avec une motrice à chaque bout."],
-	["nice", "Un accueil plus simple", "Le monde libre est rangé dans Nouvelle partie. La carte garde son élan quand tu la lances."],
-	["lieux", "La mise à jour 7", "De vraies villes, chaque rue avec ses maisons, les tunnels en pierre et les pays voisins autour de la carte."],
+	["cabines", "Des cabines comme en vrai", "Huit postes de conduite de train refaits, du foyer de la vapeur aux écrans du TGV, pupitre au centre."],
+	["nice", "Toutes les gares", "Plus de cent bâtiments, posés le long de la rue que tu touches. Les maisons sont rachetées, et rendues si tu annules."],
+	["tunnels", "Sous terre et plus longs", "Des gares souterraines avec leur bouche d’entrée, et des quais de 120 à 400 m que tu peux agrandir."],
+	["marche", "Ponts et passages à niveau", "Quinze ponts selon l’époque, des barrières de 1900 à aujourd’hui, une 2e ou une 3e voie où tu veux."],
+	["boutiques", "Fais passer la voie", "Le tracé est vert ou rouge. Touche la carte pour le faire passer ailleurs, sous un monument s’il le faut."],
+	["cabines", "Le train express malin", "Une liaison express reprend les voies déjà posées et ne construit que le bout manquant. Les trains modernes ont une cabine à chaque bout."],
+	["lieux", "Funiculaires et horaires", "Montmartre arrive au pied de la basilique. Chaque ligne a ses horaires : cadence, nuit et prochains départs."],
 ]
 
 static func montrer(jeu: Node3D, force: bool) -> void:

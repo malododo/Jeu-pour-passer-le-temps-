@@ -122,6 +122,7 @@ func preparer(c_: MeshInstance3D, ab: AABB, fi := {}) -> void:
 		add_child(w)
 		roues.append(w)
 	fiche["lon"] = ab.size.x * 0.5 + 0.1
+	_caractere()
 	demi = Vector2(ab.size.z * 0.5, ab.size.x * 0.5)
 
 ## phares et clignotants
@@ -169,6 +170,7 @@ var t_ok := false
 var acc := Vector2.ZERO        # ce que ressent la caisse : cote, avant
 var pen := Vector2.ZERO        # roulis et tangage
 var pen_v := Vector2.ZERO
+var rugueux := 0.12          # 0 bitume neuf, 1 paves ou herbe
 func noter() -> void:
 	var g := global_transform
 	if not t_ok or g.origin.distance_to(t_ap.origin) > 4.0: t_av = g
@@ -183,12 +185,18 @@ func voir() -> Transform3D:
 ## la caisse penche dans les virages, plonge au freinage et se cabre un peu a l'acceleration, sur de vrais ressorts
 func _ressorts(dt: float) -> void:
 	dt = minf(dt, 0.05)
-	var mou := 1.35 if fiche.get("y", 1990) < 1960 else 1.0 if fiche.get("y", 1990) < 1985 else 0.72
+	var mou := mol
 	var but := Vector2(clampf(acc.x * 0.0085, -0.085, 0.085), clampf(-acc.y * 0.0065, -0.05, 0.05)) * mou
 	for k in 2:
 		pen_v += ((but - pen) * 95.0 - pen_v * 11.0) * dt * 0.5
 		pen += pen_v * dt * 0.5
-	caisse.transform = Transform3D(Basis(Vector3(0, 0, 1), pen.x) * Basis(Vector3(1, 0, 0), pen.y), Vector3.ZERO)
+	# la route se sent : paves, herbe, trottoir ; plus on va vite, plus ca vibre
+	var v := absf(vitesse())
+	var am := rugueux * smoothstep(1.0, 14.0, v) * 0.016 * minf(1.2, mol)
+	var bo := (sin(chemin * 5.1) * 0.5 + sin(chemin * 11.7 + 1.3) * 0.3 + sin(chemin * 2.3) * 0.4) * am
+	# a l'arret, un vieux moteur fait trembler la caisse
+	if v < 1.0 and fiche.get("y", 1990) < 1960: bo += sin(Time.get_ticks_msec() * 0.06) * 0.0035
+	caisse.transform = Transform3D(Basis(Vector3(0, 0, 1), pen.x + bo * 0.35) * Basis(Vector3(1, 0, 0), pen.y + sin(chemin * 7.3) * am * 0.3), Vector3(0, bo, 0))
 
 func _process(dt: float) -> void:
 	if lampe == null: return
@@ -206,6 +214,38 @@ func _process(dt: float) -> void:
 ## boite manuelle, en option : trois, quatre ou cinq rapports selon l'epoque
 var manuelle := false
 var rapport := 1
+## boite automatique : elle monte les rapports plus tard quand tu appuies fort, et coupe un instant les gaz en changeant
+var coupe := 0.0
+var clac := false
+func _boite_auto(dt: float) -> void:
+	coupe = maxf(0.0, coupe - dt)
+	if manuelle or marche <= 0: return
+	var re := absf(vitesse()) / pointe(rapport)
+	if coupe > 0.0: return
+	if re > 0.62 + 0.34 * gaz and rapport < rapports(): rapport += 1
+	elif rapport > 1 and absf(vitesse()) < pointe(rapport - 1) * (0.50 + 0.30 * gaz): rapport -= 1
+	else: return
+	coupe = 0.42 if fiche.get("y", 1990) < 1950 else 0.28 if fiche.get("y", 1990) < 1985 else 0.18
+	clac = true
+## le caractere de chaque auto : roues motrices, souplesse, tenue
+const ARRIERE := ["cv4", "dauphine", "a110", "floride", "caravelle", "cox", "r8", "bagheera", "mustang"]
+const AVANT := ["traction", "cv2", "ds", "dsbreak", "ami6", "dyna", "estafette", "r4", "r5", "cx", "gs"]
+const MOLLES := ["cv2", "ami6", "ds", "dsbreak", "cx", "gs", "r4", "dyna"]
+var arriere := false
+var mol := 1.0
+func _caractere() -> void:
+	var y: int = fiche.get("y", 1990); var id: String = fiche.get("id", "")
+	arriere = id in ARRIERE or not id in AVANT and (y < 1965 or fiche.get("lourd", 0) or fiche.get("bus", false))
+	mol = 1.75 if id in MOLLES else 1.3 if y < 1950 else 1.0 if y < 1988 else 0.75
+	if fiche.get("v", 150) > 195: mol *= 0.6
+	for i in roues.size():
+		var w: VehicleWheel3D = roues[i]
+		w.use_as_traction = (i >= 2) == arriere
+		var k := clampf(48.0 / mol, 26.0, 78.0)
+		w.suspension_stiffness = k
+		w.damping_compression = 0.42 * 2.0 * sqrt(k)
+		w.damping_relaxation = 0.58 * 2.0 * sqrt(k)
+		w.suspension_travel = 0.22 * minf(1.35, maxf(0.9, mol))
 func rapports() -> int:
 	var y := int(fiche.get("y", 1990))
 	return 3 if y < 1950 else 4 if y < 1985 else 5
@@ -236,6 +276,10 @@ func _physics_process(dt: float) -> void:
 	var pente := 1.0 - pow(clampf(absf(v) / vmax, 0.0, 1.0), 2.0)
 	engine_force = gaz * (1.0 - minf(1.0, aide_f * 3.0)) * marche * force * pente / (1.0 + absf(v) * 0.035)
 	var tire := 1.0
+	_boite_auto(dt)
+	if marche > 0 and not manuelle:
+		# le premier rapport tire fort, le dernier a peine
+		engine_force *= (1.0 + 0.16 * (rapports() - rapport)) * (0.12 if coupe > 0.0 else 1.0)
 	if manuelle and marche > 0:
 		var re := regime()
 		# au bout du rapport le moteur ne pousse plus ; trop haut trop tot, il peine
@@ -246,7 +290,7 @@ func _physics_process(dt: float) -> void:
 	if mon > 0.0 and pente > 0.05: engine_force += gaz * marche * mass * 9.8 * mon * 0.85 * minf(1.0, tire)
 	if marche < 0 and v < -7.0: engine_force = 0.0
 	# pied leve : l'auto ralentit doucement toute seule
-	if gaz < 0.05 and absf(v) > 0.4: apply_central_force(-global_basis.z * signf(v) * mass * (0.35 + absf(v) * 0.012))
+	if gaz < 0.05 and absf(v) > 0.4: apply_central_force(-global_basis.z * signf(v) * mass * (0.30 + absf(v) * 0.010 + (0.95 * minf(1.0, regime()) if marche > 0 else 0.2)))
 	# l'auto se tient : elle resiste au basculement et se redresse seule
 	var haut := global_basis.y
 	var axe := haut.cross(Vector3.UP)

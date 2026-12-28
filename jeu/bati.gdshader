@@ -4,6 +4,9 @@ global uniform float nuit;
 global uniform float annee;
 varying vec2 uvv;
 varying flat vec4 coul;
+// maisons rachetees pour laisser passer une voie : centre, rayon au carre, numero de la maison
+uniform int rase_n = 0;
+uniform vec4 rase[256];
 varying vec3 monde;
 varying vec3 dehors;
 void vertex() {
@@ -16,6 +19,13 @@ void vertex() {
 	float arrive = floor((UV.x + 200.0) / 1000.0);
 	uvv.x -= 1000.0 * arrive;
 	if (annee < 1900.0 + arrive - 0.5) VERTEX = vec3(0.0, -400.0, 0.0);
+	// le numero de la maison est range dans la hauteur de facade : une maison rachetee disparait tout entiere
+	float num = floor((UV.y + 50.0) / 100.0);
+	uvv.y -= 100.0 * num;
+	for (int i = 0; i < rase_n; i++) {
+		vec2 e = monde.xz - rase[i].xy;
+		if (abs(rase[i].w - num) < 0.5 && dot(e, e) < rase[i].z) { VERTEX = vec3(0.0, -400.0, 0.0); break; }
+	}
 	coul = COLOR;
 }
 float boite(vec2 p, vec2 b, float r) {

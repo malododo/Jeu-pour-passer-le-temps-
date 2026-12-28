@@ -92,7 +92,9 @@ func monter(x: Dictionary) -> void:
 	jeu.vol = []
 	vit0 = jeu.partie.vitesse
 	jeu.partie.vitesse = 1
+	jeu.li.conduire(x)
 	lev = 0; dehors = false; pret = false; urg = 0; tete = Vector2.ZERO; av_l = Vector3.ZERO; acc = 0.0; primes = 0.0; notes = []
+	jeu.voiler()
 	jeu.mode = "poste"
 	jeu.vue_int = true
 	visible = true
@@ -111,6 +113,7 @@ func quitter() -> void:
 	v = {}
 	visible = false
 	jeu.partie.vitesse = maxi(1, vit0)
+	jeu.li.rendre()
 	if q.size(): jeu.cible = q[0]
 	jeu.dist = 260.0
 	jeu.carte()
@@ -152,6 +155,7 @@ func mener(x: Dictionary, W: Dictionary, dt: float) -> void:
 	var i: int = W.i
 	while i < cum.size() - 2 and cum[i + 1] <= W.F: i += 1
 	W.i = i
+	if fer(): jeu.li.rail.rendre_quai(x, W)
 	var fin := _fin(W)
 	reste = fin - W.F
 	var vm := _vmax()
@@ -279,10 +283,10 @@ func portes() -> void:
 	var g0: float = v.gain
 	var B: Dictionary = jeu.li.arret(W.vers)
 	if fer():
-		for q in W.voies: jeu.li.rail._lacher(q)
-		W.voies = []
+		jeu.li.rail.arrive(v, W)
 	var garde: float = W.F
 	jeu.li._arrivee(v, W)
+	jeu.li.attendre(v, B)
 	W.F = garde
 	W.t = 3.0
 	var pas := portee() / 15.0
@@ -457,6 +461,8 @@ func _draw() -> void:
 	zones.clear()
 	if jeu.mode != "poste" or v.is_empty(): return
 	var L := size.x; var H := size.y
+	# gaucher : la manette passe a gauche, les boutons ronds a droite
+	var gau: bool = jeu.partie.reglage("main", "d") == "g"
 	var W := w()
 	var route: bool = W.get("etat", "") == "route"
 	var kmh := vitesse() * 3.6
@@ -531,18 +537,18 @@ func _draw() -> void:
 	draw_arc(cv + Vector2(0, 7), 14, PI * 1.2, PI * 1.8, 16, CREME, 2.2, true)
 	draw_arc(cv - Vector2(0, 7), 14, PI * 0.2, PI * 0.8, 16, CREME, 2.2, true)
 	draw_circle(cv, 4, CREME, true, -1, true)
-	var cs := Vector2(134, H - 44)
+	var cs := Vector2(L - 134 if gau else 134, H - 44)
 	zones.siffler = Rect2(cs - Vector2(32, 32), Vector2(64, 64))
 	Icones.bouton(self, cs, 25, VERT, ("sifflet" if _vapeur() else "klaxon") if fer() else "klaxon" if f().y >= 1906 else "cloche", CREME)
 	# le coup de poing rouge : tout le monde s'accroche
 	if route and kmh > 1.0:
-		var cu := Vector2(L - 180, H - 46)
+		var cu := Vector2(180 if gau else L - 180, H - 46)
 		zones.urgence = Rect2(cu - Vector2(32, 32), Vector2(64, 64))
 		draw_circle(cu, 28, ENCRE, true, -1, true); draw_circle(cu, 25.5, Color("e2b04a"), true, -1, true)
 		draw_circle(cu + Vector2(0, 1.5), 20, Color("7d1c10"), true, -1, true); draw_circle(cu - Vector2(0, 1.0 if not secours else -1.0), 19, ROUGE, true, -1, true)
 		draw_arc(cu - Vector2(0, 2), 13, PI * 1.15, PI * 1.6, 12, Color(1, 1, 1, 0.45), 3.0, true)
 		Icones.dessiner(self, "urgence", cu, 1.0, CREME)
-	var cp := Vector2(58, H - 56)
+	var cp := Vector2(L - 58 if gau else 58, H - 56)
 	zones.portes = Rect2(cp - Vector2(42, 42), Vector2(84, 84))
 	var ok: bool = (W.get("t", 0.0) <= 0.5 and not pret) if not route else reste <= portee() and kmh < 0.4
 	# en pleine voie, ce bouton ne sert a rien : il n'arrive qu'a l'approche de l'arret
@@ -550,7 +556,7 @@ func _draw() -> void:
 	else:
 		Icones.bouton(self, cp, 36, OR if ok else VERT, "portes" if route else "partir", ENCRE if ok else CREME, ok)
 	# la manette : on la glisse, elle reste ou on la laisse
-	var r := Rect2(L - 78, H - 262, 50, 232)
+	var r := Rect2(28 if gau else L - 78, H - 262, 50, 232)
 	zones.levier = r
 	_b(r.grow(5), ENCRE, 30)
 	_b(r.grow(3), VERT, 28)

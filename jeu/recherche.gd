@@ -45,10 +45,28 @@ func _ready() -> void:
 			f.store_string("1")
 			f.close()
 			if ProjectSettings.load_resource_pack(DOS + "code.zip", true): print("MAJ chargee ", etat.n)
+	# le cadre s'efface, l'affiche et le titre restent : l'accueil prend exactement leur place
+	var t0 := t
+	while t - t0 < 0.22:
+		efface = clampf((t - t0) / 0.22, 0.0, 1.0)
+		await get_tree().process_frame
+	efface = 1.0
+	await get_tree().process_frame
 	get_tree().change_scene_to_file("res://principal.tscn")
 
+var efface := 0.0
+var total := 0.0           # octets a telecharger en tout, et deja la
+var deja := 0.0
+var vit := 0.0
+var a_dessin := 0.0
+static func _mo(o: float) -> String: return ("%.1f Go" % (o / 1e9)).replace(".", ",") if o >= 1e9 else "%d Mo" % maxi(1, roundi(o / 1e6))
+func _reste(o: float) -> String:
+	if vit < 1e5: return ""
+	var s := o / vit
+	return ", encore %d min" % ceili(s / 60.0) if s > 70.0 else ", encore %d s" % maxi(1, roundi(s / 5.0) * 5)
+
 func _demo() -> void:
-	titre = "Téléchargement 2 sur 3"; texte = "84 Mo sur 210"; part = 0.4
+	titre = "Mise à jour en cours"; texte = "1,4 Go sur 3,5 Go, encore 4 min"; part = 0.4
 	for k in 20: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("user://maj-demo.jpg", 0.92)
@@ -74,6 +92,10 @@ func _chercher(etat: Dictionary, ici: int) -> Dictionary:
 	for nom in v.gros:
 		if emp_.get(nom, "") != v.gros[nom].sha and not FileAccess.file_exists(DOS + String(v.gros[nom].sha) + ".bin"): reste.append(nom)
 	var rang := 0
+	# les tailles sont connues d'avance : une seule barre pour tout, et le temps qui reste
+	total = float(v.code.get("o", 0))
+	for nom in reste: total += float(v.gros[nom].get("o", 0))
+	if total <= float(v.code.get("o", 0)) and reste.size(): total = 0.0
 	for nom in reste:
 		var g: Dictionary = v.gros[nom]
 		var emp: String = g.sha
@@ -112,13 +134,27 @@ func _fichier(u: String, c: String, sha: String, quoi: String) -> bool:
 	h.request_completed.connect(func(a, b, _c, _d): fin.append([a, b]))
 	if h.request(u) != OK: return false
 	titre = quoi
+	var t0 := t; var o0 := 0.0
 	while fin.is_empty() and not passer:
 		var n := h.get_body_size()
+		if total > 0.0:
+			var la := float(h.get_downloaded_bytes())
+			if t - t0 > 1.0:
+				var q := (la - o0) / (t - t0)
+				vit = q if vit == 0.0 else lerpf(vit, q, 0.25)
+				t0 = t; o0 = la
+			titre = "Mise à jour en cours"
+			part = (deja + la) / total
+			texte = "%s sur %s%s" % [_mo(deja + la), _mo(total), _reste(total - deja - la)]
+			await get_tree().process_frame
+			continue
 		part = float(h.get_downloaded_bytes()) / n if n > 0 else 0.0
 		texte = "%d Mo sur %d" % [h.get_downloaded_bytes() / 1000000, maxi(1, n / 1000000)] if n > 0 else ""
 		await get_tree().process_frame
-	part = -1.0
-	texte = ""
+	if total > 0.0: deja += h.get_downloaded_bytes()
+	else:
+		part = -1.0
+		texte = ""
 	h.cancel_request()
 	h.queue_free()
 	if fin.is_empty() or fin[0][0] != HTTPRequest.RESULT_SUCCESS or fin[0][1] != 200: return false
@@ -135,12 +171,14 @@ func _process(d: float) -> void:
 	t += d
 	queue_redraw()
 
+var modulate_c := 1.0
+func _al(c: Color) -> Color: return Color(c, c.a * modulate_c)
 func _boite(r: Rect2, c: Color, ray: int, bord := Color.TRANSPARENT, ep := 0) -> void:
 	var s := StyleBoxFlat.new()
-	s.bg_color = c
+	s.bg_color = _al(c)
 	s.set_corner_radius_all(ray)
 	s.set_border_width_all(ep)
-	s.border_color = bord
+	s.border_color = _al(bord)
 	s.anti_aliasing = true
 	draw_style_box(s, r)
 
@@ -155,20 +193,24 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 252, z.y), CREME)
 	draw_rect(Rect2(251, 0, 1, z.y), ENCRE)
 	# le meme titre qu'a l'accueil : a cote du logo, loin du cadre meme en grand texte
-	draw_texture_rect(logo, Rect2(18, 26, 52, 52), false)
-	draw_string(P7, Vector2(80, 49), "GRAND", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, VERT)
-	draw_string(P7, Vector2(80, 76), "DÉPART", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, VERT)
-	draw_string(P4, Vector2(18, 102), "Cent ans de voyages, 1900 à 2000", HORIZONTAL_ALIGNMENT_LEFT, 226, 13, GRIS)
+	draw_texture_rect(logo, Rect2(18, 25, 50, 50), false)
+	draw_string(P7, Vector2(78, 47), "GRAND", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, VERT)
+	draw_string(P7, Vector2(78, 74), "DÉPART", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, VERT)
+	draw_string(P4, Vector2(18, 99), "Cent ans de voyages, 1900 à 2000", HORIZONTAL_ALIGNMENT_LEFT, 226, 13, GRIS)
+	if efface >= 1.0: return
+	draw_set_transform(Vector2(0, 14.0 * efface))
+	modulate_c = 1.0 - efface
 	# le cadre de la mise a jour
 	var r := Rect2(16, z.y - 164, 220, 148)
 	_boite(Rect2(r.position + Vector2(0, 3), r.size), Color(ENCRE, 0.18), 16)
 	_boite(r, Color.WHITE, 16, ENCRE, 2)
-	draw_string(P6, r.position + Vector2(16, 30), titre, HORIZONTAL_ALIGNMENT_LEFT, 190, 14, ENCRE)
-	draw_string(P4, r.position + Vector2(16, 50), texte if texte else "Un instant…", HORIZONTAL_ALIGNMENT_LEFT, 190, 12, GRIS)
+	draw_string(P6, r.position + Vector2(16, 30), titre, HORIZONTAL_ALIGNMENT_LEFT, 190, 14, _al(ENCRE))
+	draw_string(P4, r.position + Vector2(16, 50), texte if texte else "Un instant…", HORIZONTAL_ALIGNMENT_LEFT, 190, 12, _al(GRIS))
 	var b := Rect2(r.position + Vector2(16, 62), Vector2(188, 12))
 	_boite(b, Color("e6dfca"), 6)
-	if part >= 0.0: _boite(Rect2(b.position, Vector2(maxf(12.0, b.size.x * part), 12)), Color("e2b04a"), 6)
+	a_dessin = lerpf(a_dessin, maxf(part, 0.0), 0.12)
+	if part >= 0.0: _boite(Rect2(b.position, Vector2(maxf(12.0, b.size.x * a_dessin), 12)), Color("e2b04a"), 6)
 	else: _boite(Rect2(b.position + Vector2((0.5 - 0.5 * cos(t * 2.6)) * (b.size.x - 46.0), 0), Vector2(46, 12)), Color("e2b04a"), 6)
 	bouton = Rect2(r.position + Vector2(16, 92), Vector2(188, 40))
 	_boite(bouton, VERT, 12, ENCRE, 2)
-	draw_string(P6, bouton.position + Vector2(0, 25), "Jouer sans attendre", HORIZONTAL_ALIGNMENT_CENTER, 188, 14, CREME)
+	draw_string(P6, bouton.position + Vector2(0, 25), "Jouer sans attendre", HORIZONTAL_ALIGNMENT_CENTER, 188, 14, _al(CREME))

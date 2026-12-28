@@ -98,7 +98,7 @@ func _poser() -> void:
 ## la voie est-elle prise pour qui veut partir d'ici ?
 func ferme(q: Array) -> bool:
 	var R: Node = li.rail
-	var id: int = q[1].id
+	var id = R.premier_troncon(q[1], q[2])
 	if not R.sens.has(id): return false
 	if R.sens[id][0] != q[2]: return true
 	# un train vient de partir : le signal se referme derriere lui

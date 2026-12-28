@@ -15,7 +15,11 @@ global uniform float papier;
 uniform vec3 coin = vec3(0.0, 0.0, 256.0);
 // tranchees des voies ferrees : la terre y est ouverte
 uniform int coupe_n = 0;
-uniform vec4 coupe[24];
+uniform vec4 coupe[40];
+// l'emprise d'une gare : le sol et ses rues y laissent la place aux quais et a la cour
+uniform int plat_n = 0;
+uniform vec4 plat_a[10];     // centre, cos, sin
+uniform vec4 plat_b[10];     // le long des quais, puis en travers
 varying vec3 mp;
 varying float plat;
 varying flat float genre;
@@ -54,6 +58,12 @@ void fragment() {
 		float ll = sqrt(l2);
 		float t = dot(q, ab) / ll;
 		if (t > -0.25 && t < ll + 0.25 && abs(q.x * ab.y - q.y * ab.x) < 4.35 * ll) discard;
+	}
+	for (int i = 0; i < plat_n; i++) {
+		vec2 q = mp.xz - plat_a[i].xy;
+		vec2 l = vec2(q.x * plat_a[i].z + q.y * plat_a[i].w, -q.x * plat_a[i].w + q.y * plat_a[i].z);
+		vec2 e = max(plat_b[i].xz + 5.0 - l, l - plat_b[i].yw + 5.0);
+		if (length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) < 4.9) discard;
 	}
 	// la mer du dedans s'arrete au bord de la carte : celle du dehors prend la suite, sans bande plus claire
 	if (dehors < 0.5 && genre > 0.3 && genre < 0.9 && (mp.x < 0.0 || mp.z < 0.0 || mp.x > 32000.0 || mp.z > 22000.0)) discard;

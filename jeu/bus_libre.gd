@@ -30,6 +30,7 @@ func monter(x: Dictionary) -> void:
 	var q: Array = li().position_de(x)
 	if q.is_empty(): v = {}; return
 	var p: Vector3 = q[0]; var d: Vector3 = q[1]
+	li().conduire(x)
 	etat = "quai"
 	but = li().arret(x.cur)
 	if W.get("etat", "") == "route": but = li().arret(W.vers); etat = "route"
@@ -70,6 +71,7 @@ func portes() -> void:
 		var g0: float = v.gain
 		W.vers = int(but.id)
 		li()._arrivee(v, W)
+		li().attendre(v, but)
 		etat = "quai"
 		pris = maxf(2.0, minf(5.0, W.get("t", 3.0)))
 		W.t = 1e6
@@ -135,5 +137,6 @@ func quitter() -> void:
 	W.F = 0.0
 	W.erase("p")
 	v = {}
+	li().rendre()
 	portes_o = false
 	jeu.jeton_bus = {}

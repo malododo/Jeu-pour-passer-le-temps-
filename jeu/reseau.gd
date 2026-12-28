@@ -100,6 +100,52 @@ func accrocher(x: float, z: float, r: float) -> Dictionary:
 					s += l
 	return best
 
+## les rues que coupe ce petit segment : [rue, point sur la rue, sens de la rue, part du segment]
+var bacs := {}             # carre de 128 m -> { carre de 16 m -> [rue, premier point] }
+func _bac(i: int, j: int) -> Dictionary:
+	var c := Vector2i(i, j)
+	if bacs.has(c): return bacs[c]
+	var o := {}
+	if i >= 0 and j >= 0 and i < gx and j < gz:
+		for k in range(fcd[j * gx + i], fcd[j * gx + i + 1]):
+			var e := fcl[k]
+			if rues[e * 8 + 4] < 0: continue
+			var d0 := frues[e * 8 + 2]
+			for q in range(d0, d0 + frues[e * 8 + 3] - 1):
+				var a := fpts[q]; var b := fpts[q + 1]
+				for u in range(int(minf(a.x, b.x) / 16.0), int(maxf(a.x, b.x) / 16.0) + 1):
+					for v in range(int(minf(a.z, b.z) / 16.0), int(maxf(a.z, b.z) / 16.0) + 1):
+						if u >> 3 != i or v >> 3 != j: continue
+						var w := Vector2i(u, v)
+						if not o.has(w): o[w] = PackedInt32Array()
+						o[w].append(e); o[w].append(q)
+	bacs[c] = o
+	return o
+func croiser(a: Vector2, b: Vector2) -> Array:
+	var L := []
+	var vus := {}
+	for u in range(int(minf(a.x, b.x) / 16.0), int(maxf(a.x, b.x) / 16.0) + 1):
+		for v in range(int(minf(a.y, b.y) / 16.0), int(maxf(a.y, b.y) / 16.0) + 1):
+			var w: PackedInt32Array = _bac(u >> 3, v >> 3).get(Vector2i(u, v), PackedInt32Array())
+			for k in range(0, w.size(), 2):
+				if vus.has(w[k + 1]): continue
+				vus[w[k + 1]] = true
+				_coupe(a, b, w[k], fpts[w[k + 1]], fpts[w[k + 1] + 1], L)
+	for e in range(ne, rues.size() / 8):
+		if rues[e * 8 + 4] < 0 or not boites[e - ne].grow(4.0).has_point(a): continue
+		var d0 := rues[e * 8 + 2]
+		for q in range(d0, d0 + rues[e * 8 + 3] - 1): _coupe(a, b, e, pts[q], pts[q + 1], L)
+	return L
+func _coupe(a: Vector2, b: Vector2, e: int, c: Vector3, d: Vector3, L: Array) -> void:
+	var r := b - a; var s := Vector2(d.x - c.x, d.z - c.z)
+	var k := r.x * s.y - r.y * s.x
+	if absf(k) < 1e-6: return
+	var ac := Vector2(c.x - a.x, c.z - a.y)
+	var t := (ac.x * s.y - ac.y * s.x) / k
+	var u := (ac.x * r.y - ac.y * r.x) / k
+	if t < 0.0 or t >= 1.0 or u < 0.0 or u >= 1.0: return
+	L.append([e, c.lerp(d, u), Vector3(s.x, 0, s.y).normalized(), t])
+
 ## --- routes ajoutees en cours de partie ---
 var boites: Array[Rect2] = []
 var carref := {}            # rue -> carrefours ajoutes dessus : [distance, noeud]
@@ -154,6 +200,15 @@ func couper(e: int) -> void:
 	if a == b: return
 	etoile.disconnect_points(a, b)
 	arete.erase(mini(a, b) * 65536 + maxi(a, b))
+## la rue qu'une gare recouvrait rouvre quand la gare s'en va
+func rouvrir(e: int, rang_: int) -> void:
+	if e * 8 + 4 >= rues.size(): return
+	var a := rues[e * 8]; var b := rues[e * 8 + 1]
+	rues[e * 8 + 4] = rang_
+	if a == b or not etoile.has_point(a) or not etoile.has_point(b): return
+	etoile.connect_points(a, b)
+	var k := mini(a, b) * 65536 + maxi(a, b)
+	if not arete.has(k): arete[k] = e
 ## une nouvelle partie repart des rues d'origine
 func oublier() -> void:
 	carref.clear()

@@ -286,7 +286,8 @@ def tram(ep):
             for k in(.60,1.0):pl.append((round(s*k,2),.49,round(z,2)))
     for x in((.36,) if ep<2 else (.45,)):ps.append(('essuie',ess(.5 if ep<2 else .8),(x,1.24 if ep<2 else 1.0,zf-.06),ID if ep<2 else rx(-.24)))
     return f,oe,ps,pl
-TOUT={'vapeur':vapeur,'autorail':lambda:rail('autorail'),'diesel':lambda:rail('diesel'),'elec':lambda:rail('elec'),'tgv':lambda:rail('tgv'),**{'bus%d'%i:(lambda i=i:bus(i)) for i in range(4)},**{'tram%d'%i:(lambda i=i:tram(i)) for i in range(3)}}
+exec(compile(open(D+'/postes.py').read(),'postes.py','exec'))
+TOUT={'vapeur':vapeur2,'autorail':lambda:loco50(1),'diesel':lambda:loco70(1),'elec':lambda:loco50(0),'elec2':lambda:loco70(0),'regio':regio,'tgv':lambda:tgv(0),'tgv2':lambda:tgv(1),**{'bus%d'%i:(lambda i=i:bus(i)) for i in range(4)},**{'tram%d'%i:(lambda i=i:tram(i)) for i in range(3)}}
 if __name__=='__main__':
     O=sys.argv[1];B=open(O+'/cabines.bin','wb');off=0;J={'cabines':{},'gens':[]}
     def ecrire(f):

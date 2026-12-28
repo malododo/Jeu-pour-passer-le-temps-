@@ -13,6 +13,7 @@ var mat_bati: ShaderMaterial
 var mat_arbre: ShaderMaterial
 var peinture: ImageTexture
 var mat_modele: ShaderMaterial
+var mat_gare: ShaderMaterial
 var mat_decor: ShaderMaterial
 var mat_maison: ShaderMaterial
 var scen: RID
@@ -83,6 +84,7 @@ func _ready() -> void:
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
 	mat_modele = _mat("res://modele.gdshader")
+	mat_gare = _mat("res://gare.gdshader")
 	mat_decor = _mat("res://decor.gdshader")
 	mat_maison = _mat("res://maison.gdshader")
 	for e in 4:
@@ -293,6 +295,93 @@ func degager(p: PackedVector3Array, r: float) -> void:
 			if deco_pret.has(q) and deco_pret[q] is Array: _oter_deco(q)
 
 ## les tranchees : chaque morceau de sol connait celles qui le traversent
+## --- les maisons rachetees pour une voie : elles disparaissent de pres, de loin et sous les roues ; annuler les rend ---
+var rases := {}            # carre de 64 m -> [[x, z, demi-largeur, demi-profondeur, cos, sin]]
+var rases_l := []
+func est_rase(x: float, z: float) -> bool:
+	if rases_l.is_empty(): return false
+	for i in [-1, 0, 1]: for j in [-1, 0, 1]:
+		for q in rases.get(Vector2i(floori(x / 64.0) + i, floori(z / 64.0) + j), []):
+			var u := Vector2(x - q[0], z - q[1])
+			if absf(u.x * q[4] - u.y * q[5]) < q[2] and absf(u.x * q[5] + u.y * q[4]) < q[3]: return true
+	return false
+func raser(L: Array) -> void:
+	var avant := rases_l
+	if avant == L: return
+	rases_l = L
+	rases.clear()
+	var T := {}
+	for q in L + avant: T[Vector2i(floori(q[0] / 64.0), floori(q[1] / 64.0))] = true
+	for q in L:
+		var c := Vector2i(floori(q[0] / 64.0), floori(q[1] / 64.0))
+		if not rases.has(c): rases[c] = []
+		rases[c].append(q)
+	_parties()
+	for c in T:
+		if detail.has(c):
+			_oter_maisons(c)
+			detail.erase(c); detail_plein.erase(c)
+			_groupe(c, true)
+	for k in vis:
+		var d: Dictionary = vis[k]
+		_rases_de(d, k)
+		if d.corps.is_valid() and T.keys().any(func(c): return Rect2(d.o.origin.x - 64.0, d.o.origin.z - 64.0, (256 << d.l) + 64.0, (256 << d.l) + 64.0).has_point(Vector2(c) * 64.0)): _oter_corps(d)
+## chaque maison cuite porte un numero : on enleve la maison entiere, et elle seule, sans jamais couper sa voisine
+static func numero(x: float, z: float) -> int: return 1 + (roundi(x * 4.0) * 73 + roundi(z * 4.0) * 179) % 499
+var parties := {}          # maison effacee -> Vector4(x, z, rayon au carre, numero)
+func _parties() -> void:
+	parties.clear()
+	var vu := {}
+	for q in rases_l:
+		var r := ceili(Vector2(q[2], q[3]).length() / 64.0)
+		for i in range(-r, r + 1): for j in range(-r, r + 1):
+			var c := Vector2i(floori(q[0] / 64.0) + i, floori(q[1] / 64.0) + j)
+			if vu.has(c) or not pres.has(c): continue
+			vu[c] = true
+			var z: Vector2i = pres[c]
+			for n in z.y:
+				var h := (z.x + n) * 20
+				if not est_rase(pa[h + 1], pa[h + 2]): continue
+				var ra := Vector2(pa[h + 6], pa[h + 7]).length() * 0.65 + 2.5
+				parties[z.x + n] = Vector4(pa[h + 1], pa[h + 2], ra * ra, numero(pa[h + 1], pa[h + 2]))
+func _rases_de(d: Dictionary, _k: int) -> void:
+	if not d.has("bati"): return
+	var tt := float(256 << d.l)
+	var r := Rect2(d.o.origin.x, d.o.origin.z, tt, tt).grow(20.0)
+	var A := []
+	for q: Vector4 in parties.values():
+		if A.size() == 256: break
+		if r.has_point(Vector2(q.x, q.y)): A.append(q)
+	var n := A.size()
+	if n == 0 and not d.has("bati_m"): return
+	if not d.has("bati_m"):
+		d.bati_m = mat_bati.duplicate()
+		for i in d.bati: RenderingServer.instance_geometry_set_material_override(i, d.bati_m.get_rid())
+	for i in 256 - n: A.append(Vector4.ZERO)
+	d.bati_m.set_shader_parameter("rase", A)
+	d.bati_m.set_shader_parameter("rase_n", n)
+## la maison ordinaire posee ici : {id, x, z, l (demi-largeur), p (demi-profondeur), a (angle), prix} ; vide si c'est autre chose
+func maison_en(x: float, z: float, marge: float) -> Dictionary:
+	var L := maisons_en(x, z, marge, true)
+	return L[0] if L.size() else {}
+## toutes celles qui touchent ce point : en ville, deux maisons se chevauchent souvent
+func maisons_en(x: float, z: float, marge: float, une := false) -> Array:
+	var o := []
+	for i in [-1, 0, 1]: for j in [-1, 0, 1]:
+		var c := Vector2i(floori(x / 64.0) + i, floori(z / 64.0) + j)
+		if not pres.has(c): continue
+		var q: Vector2i = pres[c]
+		for n in q.y:
+			var h := (q.x + n) * 20
+			if pa[h + 6] < 1.5 and pa[h + 7] < 1.5: continue
+			var co := cos(pa[h + 3]); var si := sin(pa[h + 3])
+			var u := Vector2(x - pa[h + 1], z - pa[h + 2])
+			if absf(u.x * co - u.y * si) > pa[h + 6] * 0.5 + marge or absf(u.x * si + u.y * co) > pa[h + 7] * 0.5 + marge: continue
+			var la := int(pa[h + 19]) / 2 <= annee - 1900
+			o.append({"id": q.x + n, "x": pa[h + 1], "z": pa[h + 2], "l": pa[h + 6] * 0.5, "p": pa[h + 7] * 0.5, "a": pa[h + 3], "prix": roundf(2500.0 + pa[h + 6] * pa[h + 7] * maxf(3.0, pa[h + 8]) * 9.0) if la else 0.0})
+			if une: return o
+	return o
+
 var coupes := {}
 func couper(cle_: String, L: Array) -> void:
 	if L.is_empty() and not coupes.has(cle_): return
@@ -310,11 +399,37 @@ func _coupes_de(k: int, ms: ShaderMaterial) -> void:
 				if r.has_point(Vector2(q.x, q.y)) or r.has_point(Vector2(q.z, q.w)): o.append(q)
 	if o.is_empty() and not ms.has_meta("coupe"): return
 	ms.set_meta("coupe", true)
-	var n := mini(24, o.size())
-	o.resize(24)
-	for i in range(n, 24): o[i] = Vector4.ZERO
+	var n := mini(40, o.size())
+	o.resize(40)
+	for i in range(n, 40): o[i] = Vector4.ZERO
 	ms.set_shader_parameter("coupe", o)
 	ms.set_shader_parameter("coupe_n", n)
+
+## l'emprise des gares : [centre x, centre z, cos, sin], [u0, u1, v0, v1]
+var plats := {}
+func aplanir(cle_: String, L: Array) -> void:
+	if L.is_empty() and not plats.has(cle_): return
+	if L.is_empty(): plats.erase(cle_)
+	else: plats[cle_] = L
+	for k in vis: _plats_de(k, vis[k].ms)
+func _plats_de(k: int, ms: ShaderMaterial) -> void:
+	var l := k / 1000000
+	if l > 3: return
+	var tt := float(256 << l)
+	var r := Rect2(((k / 1000) % 1000) * tt, (k % 1000) * tt, tt, tt)
+	var A := []; var B := []
+	for c in plats:
+		for q in plats[c]:
+			var m := Vector2((q[1].x + q[1].y) * 0.5, (q[1].z + q[1].w) * 0.5)
+			var ce := Vector2(q[0].x + m.x * q[0].z - m.y * q[0].w, q[0].y + m.x * q[0].w + m.y * q[0].z)
+			if A.size() < 10 and r.grow(Vector2(q[1].y - q[1].x, q[1].w - q[1].z).length() * 0.5 + 2.0).has_point(ce): A.append(q[0]); B.append(q[1])
+	if A.is_empty() and not ms.has_meta("plat"): return
+	ms.set_meta("plat", true)
+	var n := A.size()
+	for i in 10 - n: A.append(Vector4.ZERO); B.append(Vector4.ZERO)
+	ms.set_shader_parameter("plat_a", A)
+	ms.set_shader_parameter("plat_b", B)
+	ms.set_shader_parameter("plat_n", n)
 
 func _poser(r: Dictionary) -> void:
 	var k: int = r.k
@@ -341,9 +456,12 @@ func _poser(r: Dictionary) -> void:
 		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms
 	if coupes.size(): _coupes_de(k, ms)
+	if plats.size(): _plats_de(k, ms)
 	_inst(d, r.sol, ms, o, false)
 	for s in r.s:
 		var ins := _inst(d, s[1], mat_bati, o, l == 0)
+		if not d.has("bati"): d.bati = []
+		d.bati.append(ins)
 		d.grp[s[0]] = ins
 		d.tri += s[1].index_count / 3
 	for e in 4:
@@ -359,6 +477,7 @@ func _poser(r: Dictionary) -> void:
 		if l > 0: RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		d.inst.append(ins)
 		d.mm.append(mm)
+	if rases_l.size(): _rases_de(d, k)
 	vis[k] = d
 	etat[k] = 1
 
@@ -704,7 +823,7 @@ func _faire(c: Vector2i, plein: bool) -> bool:
 	var tous := true
 	var z: Vector2i = pres[c]
 	for n in z.y:
-		if int(pa[(z.x + n) * 20 + 19]) / 2 > annee - 1900: continue
+		if int(pa[(z.x + n) * 20 + 19]) / 2 > annee - 1900 or est_rase(pa[(z.x + n) * 20 + 1], pa[(z.x + n) * 20 + 2]): continue
 		var mo := int(pa[(z.x + n) * 20])
 		if not demander(mo if plein else int(infos.leger[mo])): tous = false
 	if not tous: return false
@@ -712,7 +831,7 @@ func _faire(c: Vector2i, plein: bool) -> bool:
 	var X := []
 	for n in z.y:
 		var h := (z.x + n) * 20
-		if int(pa[h + 19]) / 2 > annee - 1900:
+		if int(pa[h + 19]) / 2 > annee - 1900 or est_rase(pa[h + 1], pa[h + 2]):
 			L.append(RID())
 			continue
 		var mo := int(pa[h])
@@ -750,7 +869,7 @@ func _socles(c: Vector2i, z: Vector2i) -> void:
 	for q in z.y:
 		var h := (z.x + q) * 20
 		var ne := int(pa[h + 19]) / 2
-		if ne > annee - 1900 or pa[h + 18] < -100.0 or pa[h + 6] < 1.5 and pa[h + 7] < 1.5: continue
+		if ne > annee - 1900 or pa[h + 18] < -100.0 or pa[h + 6] < 1.5 and pa[h + 7] < 1.5 or est_rase(pa[h + 1], pa[h + 2]): continue
 		const BAS := 6.0
 		var b := Basis(Vector3.UP, pa[h + 3]) * Basis.from_scale(Vector3(pa[h + 6] + 0.16, BAS + 0.14, pa[h + 7] + 0.16))
 		var o := Vector3(pa[h + 1], pa[h + 18] - BAS * 0.5 + 0.07, pa[h + 2])
@@ -1374,6 +1493,7 @@ func _corps(d: Dictionary) -> void:
 	var o: Vector3 = d.o.origin
 	var h: PackedFloat32Array = d.h
 	for k in range(0, h.size(), 8):
+		if est_rase(h[k], h[k + 2]): continue
 		var b := PhysicsServer3D.box_shape_create()
 		PhysicsServer3D.shape_set_data(b, Vector3(h[k + 4], h[k + 5], h[k + 6]) * 0.5)
 		PhysicsServer3D.body_add_shape(c, b, Transform3D(Basis(Vector3.UP, h[k + 3]), Vector3(h[k], h[k + 1], h[k + 2]) - o))

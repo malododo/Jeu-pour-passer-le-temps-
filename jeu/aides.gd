@@ -195,6 +195,8 @@ func _sol() -> void:
 	adh = lerpf(1.0, 0.76, clampf(t.pluie, 0, 1)) * lerpf(1.0, 0.52, clampf(t.neige, 0, 1))
 	# herbe, sable et terre accrochent moins que la rue
 	if jeu.li.re.pret and (ici.is_empty() or ici.d > jeu.li.re.largeur(ici.e) + 2.5): adh *= 0.78
+	var dans: bool = jeu.li.re.pret and not ici.is_empty() and ici.d <= jeu.li.re.largeur(ici.e) + 0.4
+	auto.rugueux = lerpf(auto.rugueux, (0.62 if jeu.li.pa.an() < 1922 and jeu.li.pa.en_jeu else 0.12) if dans else 0.9, 0.12)
 	# des pneus minces d'autrefois aux larges pneus des sportives
 	adh *= 0.80 if an < 1925 else 0.9 if an < 1950 else 1.0
 	if float(auto.fiche.get("v", 150)) > 195.0: adh *= 1.08
