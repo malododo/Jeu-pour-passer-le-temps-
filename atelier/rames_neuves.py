@@ -133,6 +133,7 @@ def rame(m,nx,q):
 R={}
 def r(k,X,W,H,an,**q):R[k]=dict(X=X,W=W,H=H,an=an,**q)
 exec(open(D+'/rames_liste.py').read())
+exec(open(D+'/attelages.py').read())
 def dessiner(k,fin=1):
     FIN[0]=bool(fin);m=M();q=R[k]
     if callable(q):q(m,bool(fin))

@@ -281,7 +281,7 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 		# au sol : talus ou tranchee, et glissieres
 		for s: float in [-1.0, 1.0]:
 			f.bande(a, b, ta, tb, [[s * (DEMI - 0.35), 0.55], [s * (DEMI - 0.27), 0.70], [s * (DEMI - 0.35), 0.85]] if s > 0 else [[s * (DEMI - 0.35), 0.85], [s * (DEMI - 0.27), 0.70], [s * (DEMI - 0.35), 0.55]], fer)
-			var k: Color = li.rail._champ(a, ta * s)
+			var k: Color = li.rail._champ(a, ta * s).lerp(Color("7d9a4c").srgb_to_linear(), 0.62)      # un talus est en herbe, meme au milieu des bles
 			var za: float = li.rail.haut(a.x + ta.x * s * 14.5, a.z + ta.z * s * 14.5); var zb: float = li.rail.haut(b.x + tb.x * s * 14.5, b.z + tb.z * s * 14.5)
 			var A := a + ta * s * DEMI; var B := b + tb * s * DEMI
 			var c := a + ta * s * 14.5; var d := b + tb * s * 14.5

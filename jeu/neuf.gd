@@ -4,7 +4,7 @@ const P := preload("res://pieces.gd")
 const VERSION := "9"
 const L := [
 	["carte9", "Une France bien plus grande", "Plus du double de surface : 48,8 km sur 33,5 km. De vraies montagnes, des champs entre les villes. Ta partie suit, gares et voies comprises."],
-	["autos9", "176 véhicules redessinés", "81 autos, 20 bus, 35 bateaux, 40 trams et métros : lisses, ronds, avec portes, voiles et passagers. Les roues tournent enfin."],
+	["autos9", "184 véhicules redessinés", "81 autos, 28 bus et attelages, 35 bateaux, 40 trams et métros : lisses, ronds, avec portes, voiles et passagers. Les roues tournent enfin."],
 	["champs9", "La campagne vit", "Tracteurs, vignes, tournesols, camping, au fil des saisons. Dix-sept espèces d’arbres, chacune dans sa région."],
 	["ponts9", "Autoroutes et ronds-points", "Les autoroutes ouvrent à partir de 1955, les ronds-points à partir de 1974. Virages de route adoucis partout."],
 	["feux9", "Feux tricolores", "Tout le monde s’arrête au rouge. Griller un feu coûte 90 €. Le plein se paie, l’auto se salit et se lave."],

@@ -49,7 +49,7 @@ if RAMES or not sys.argv_:
             for x in np.arange(-75,75,1.05):s.boite(x-.17,x+.17,.05,.16,-1.35,1.35,'#4f3729',1)
             for z in(-.74,.74):s.boite(-150,150,.16,.34,z-.06,z+.06,'#8b8c90',1)
         else:
-            s.plat(-150,150,-5.6,5.6,.03,'#efc98a');s.plat(-150,150,-3.9,3.9,.05,'#6d6d70');[s.plat(-150,150,z-.05,z+.05,.056,'#a9acb0') for z in(-.80,.80)]
+            s.plat(-150,150,-5.6,5.6,.03,'#efc98a');s.plat(-150,150,-3.9,3.9,.05,'#6d6d70');[s.plat(-150,150,z-.05,z+.05,.056,'#a9acb0') for z in(-.80,.80) if k[2:] not in r_.SANS_RAIL]
         s.add(P+[0,.34 if rail else .06,0],C,I)
         for x,z in((-6.5,-13),(-1.2,-10),(17,-12)):s.cone(x,z,[(0,.42),(3,.34),(7,.3)],'#7a452f')
         s.cone(8.5,-10.5,[(0,.1),(1.4,.75),(4,1.1),(7,1.2),(11,.3)],'#23421f');return np.concatenate(s.P),np.concatenate(s.C),np.concatenate(s.I),np.concatenate(s.G),l
