@@ -103,6 +103,14 @@ func possibles() -> Array:
 			["Louer un bus", 700.0, "La ligne ne change pas", func(): pass, "Le bus loué est reparti"]]}])
 	return E.filter(func(e): return int(g.mois) - int(d().vus.get(e[1].id, -99)) >= 12)
 
+## jamais deux questions coup sur coup : quatre mois au moins entre deux fenetres, d'ou qu'elles viennent
+func libre() -> bool: return int(pa.g.mois) - int(d().get("der", -99)) >= 4
+func montrer(e: Dictionary) -> void:
+	en_cours = e
+	d()["der"] = int(pa.g.mois)
+	d().pro = maxi(int(d().pro), int(pa.g.mois) + 4)
+	jeu.panneaux.evenement(e)
+
 func tirer() -> Dictionary:
 	var E := possibles()
 	var s := 0.0
@@ -123,7 +131,7 @@ func mois() -> void:
 			pa.notifier(s.t, "")
 			o.suites.erase(s)
 	if mo < int(o.pro) or pa.g.lignes.is_empty(): return
-	if jeu.mode != "carte" or jeu.cadre.visible or jeu.outils.outil != "": return
+	if not libre() or jeu.mode != "carte" or jeu.cadre.visible or jeu.outils.outil != "": return
 	var e := tirer()
 	if e.is_empty(): o.pro = mo + 2; return
 	o.pro = mo + hz.randi_range(4, 6)
@@ -131,8 +139,7 @@ func mois() -> void:
 		repondre(e, 0)
 		pa.notifier("%s : le chef d’atelier s’en est occupé." % e.t, "bon")
 		return
-	en_cours = e
-	jeu.panneaux.evenement(e)
+	montrer(e)
 
 func repondre(e: Dictionary, i: int) -> bool:
 	var c: Array = e.c[i]

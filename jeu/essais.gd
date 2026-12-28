@@ -1898,7 +1898,13 @@ func _poids() -> void:
 	jeu.set_process(true)
 	for i in 3: await get_tree().process_frame
 
-var mois_ms := []; var choix_n := 0
+var mois_ms := []; var choix_n := 0; var bilans_n := 0
+func _accepter_pub() -> void:
+	var pu: Node = jeu.li.pub if "pub" in jeu.li else null
+	if pu == null: return
+	for q in pu.d().offres.duplicate():
+		for l in pu.lignes_ok():
+			if pu.contrat(l.id).is_empty(): pu.signer(int(q.m), l, 0, 3); break
 ## trois joueurs automatiques jouent chacun un siecle : prudent, moyen, expert
 func _joueurs() -> void:
 	var jo := 1; var di := 1; var ans := 100
@@ -1965,15 +1971,24 @@ func _joueurs() -> void:
 		var tm := Time.get_ticks_usec()
 		jeu.partie._mois()
 		tm = Time.get_ticks_usec() - tm; mois_ms.append(tm / 1000.0)
-		if jeu.partie.retenue: choix_n += 1; jeu.cadre.fermer(); jeu.partie.retenue = false
+		if jeu.panneaux.actuel == "bilan_an" and jeu.cadre.visible: bilans_n += 1
+		if li.chx.en_cours.size():          # le joueur repond : la premiere reponse qu'il peut payer
+			choix_n += 1
+			for i in li.chx.en_cours.c.size(): if li.chx.repondre(li.chx.en_cours, i): break
+			li.chx.en_cours = {}
+		if jeu.cadre.visible: jeu.cadre.fermer()
+		jeu.partie.retenue = false
+		# les sponsors : il accepte ce qu'on lui propose
+		if jo > 0 and m % 3 == 0: _accepter_pub()
 		if m < 6: print("ATTENTE mois ", m, " ", Time.get_ticks_msec() - t0, " ms")
 		if m % 60 == 59 or m == 95:
 			var plus := 0.0; var moins := 0.0
 			for k in g.an_avant.plus: plus += g.an_avant.plus[k]
+			print("  PART des sponsors dans les recettes : ", snappedf(100.0 * g.an_avant.plus.get("pub", 0.0) / maxf(1.0, plus), 0.1), " %")
 			for k in g.an_avant.moins: moins += g.an_avant.moins[k]
 			print("JOUEUR %s d%d %s : argent %d, emprunt %d, lignes %d, vehicules %d, voyageurs %d, niveau %d, an passe + %d - %d %s, %d s" % [N, di, jeu.partie.date(), g.argent, g.emprunt, g.lignes.size(), g.vehicules.size(), g.voyageurs, g.niveau, plus, moins, g.an_avant.plus, (Time.get_ticks_msec() - t0) / 1000])
 	mois_ms.sort()
-	print("FIN JOUEUR ", N, " ; questions et annonces en ", ans, " ans : ", choix_n, " ; fin de mois mediane ", snappedf(mois_ms[mois_ms.size() / 2], 0.1), " ms, pire ", snappedf(mois_ms[-1], 0.1), " ms")
+	print("FIN JOUEUR ", N, " ; questions en ", ans, " ans : ", choix_n, ", bilans ", bilans_n, " ; fin de mois mediane ", snappedf(mois_ms[mois_ms.size() / 2], 0.1), " ms, pire ", snappedf(mois_ms[-1], 0.1), " ms")
 
 ## un vrai doigt : on touche l'ecran, on n'appelle jamais la page directement
 func _doigt(p: Vector2) -> void:
@@ -3265,13 +3280,13 @@ func _bilan13() -> void:
 		for k in 20:
 			var u := Time.get_ticks_usec(); await get_tree().process_frame; av.append((Time.get_ticks_usec() - u) / 1000.0)
 		pa._mois(true)
-		var pire_ := 0.0; var qui := ""
+		var pire_ := 0.0; var qui := ""; var c_nom_ := ""
 		while pa.file_mois.size():
 			var c_: Callable = pa.file_mois.pop_front(); var t0 := Time.get_ticks_usec(); c_.call(); var d_ := (Time.get_ticks_usec() - t0) / 1000.0
-			if d_ > pire_: pire_ = d_; qui = String(c_.get_object().get_script().resource_path).get_file()
+			if d_ > pire_: pire_ = d_; c_nom_ = String(c_.get_method()); qui = String(c_.get_object().get_script().resource_path).get_file()
 			if pa.file_mois.is_empty(): pa._fin_mois()
 			await get_tree().process_frame
-		T.append(pire_); print("BILAN13 mois, service le plus lourd : ", qui, " ", snappedf(pire_, 0.1), " ms")
+		T.append(pire_); print("BILAN13 mois, service le plus lourd : ", qui, " ", c_nom_, " ", snappedf(pire_, 0.1), " ms")
 		if jeu.cadre.visible: jeu.cadre.fermer()
 		pa.retenue = false
 		for k in 12: await get_tree().process_frame
@@ -3304,7 +3319,12 @@ func _bilan13() -> void:
 		li.vol.lancer({}); await get_tree().process_frame
 	for v in li.vol.L:
 		if not li.vol.T[v.k][3]: continue
-		v.s = v.q.L * 0.5
+		# la ou il vole le plus haut
+		var hs := -1e9
+		for k in 60:
+			var hq: float = li.vol.en(v.q, v.q.L * k / 60.0)[0].y
+			if hq > hs: hs = hq; v.s = v.q.L * k / 60.0
+		jeu.cible = li.vol.en(v.q, v.s)[0]; jeu.cible.y = 0.0
 		for k in 30: await get_tree().process_frame
 		var o: Vector3 = v.i.global_position if v.i is Node3D else Vector3.ZERO
 		jeu.mode = "attente"; jeu.cam.position = o + Vector3(70, 26, 90); jeu.cam.look_at(o); jeu.cam.near = 0.5
@@ -3316,7 +3336,9 @@ func _bilan13() -> void:
 	for q in [["Paris", "Mantes-la-Jolie"], ["Lyon", "Vienne"], ["Marseille", "Aubagne"], ["Cannes", "Menton"], ["Paris", "Meaux"], ["Paris", "Melun"]]:
 		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("BILAN13 ville absente ", q); continue
 		var A: Dictionary = li.villes[_iv(q[0])]; var B: Dictionary = li.villes[_iv(q[1])]
-		var pt: PackedVector3Array = li.chemin(A, B)
+		var qa: Dictionary = li.re.accrocher(A.x, A.z, 400.0); var qb: Dictionary = li.re.accrocher(B.x, B.z, 400.0)
+		if qa.is_empty() or qb.is_empty(): print("BILAN13 pas de rue au centre ", q); continue
+		var pt: PackedVector3Array = li.re.chemin(qa, qb)
 		var vide := 0.0; var pire := 0.0; var tot := 0.0
 		for k in range(1, pt.size()):
 			var l := pt[k].distance_to(pt[k - 1]); tot += l

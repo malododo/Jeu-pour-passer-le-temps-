@@ -89,7 +89,8 @@ func _ready() -> void:
 	bat = b.slice(12 + (nc + 1) * 4).to_float32_array()
 	couv.resize(villes.size())
 	pop.resize(villes.size())
-	for i in villes.size(): pop[i] = villes[i].pop0
+	# aucune ville ne commence pleine : elle doit pouvoir grandir
+	for i in villes.size(): villes[i].pop0 = minf(villes[i].pop0, _plein(i) * 0.8); pop[i] = villes[i].pop0
 	ech_mois = pa.DUREE_MOIS / 30.0
 	jeu.monde.rues_fixes = re
 	jeu.monde.liberer_terrains(sim.industries)
@@ -1076,6 +1077,8 @@ func habitants() -> void:
 		if m[4]: continue
 		for a in tous():
 			if absf(a.x - m[1]) < 600 and absf(a.z - m[2]) < 600 and Vector2(a.x - m[1], a.z - m[2]).length() < 600: mob[int(a.id)].tou += 400.0 if String(m[0]).get_slice("~", 0) in ["plage", "port", "cathedrale", "notredame", "tour_fer", "basilique", "chateau", "arenes", "opera", "abbaye"] else 120.0
+	# un aeroport amene ses voyageurs, comme une plage ou une gare : de plus en plus, a mesure que l'on prend l'avion
+	for a in tous(): mob[int(a.id)].tou += aeroport(a.x, a.z)
 	var ry := {}
 	for l in pa.g.lignes: ry[l.id] = rythme(l)
 	for a in tous():
@@ -1115,6 +1118,14 @@ func habitants() -> void:
 		m.A = 1.0 - exp(-s / 1800.0)
 		m.dest = vus.size()
 
+func aeroport(x: float, z: float) -> float:
+	if vol == null: return 0.0
+	var t := 0.0
+	for o in vol.ouverts():
+		if absf(o.x - x) > 900.0 or absf(o.z - z) > 900.0: continue
+		var d := Vector2(o.x - x, o.z - z).length()
+		t += remap(clampf(pa.an(), 1920, 2000), 1920, 2000, 250.0, 2400.0) * clampf(1.25 - d / 900.0, 0.0, 1.0)
+	return t
 const ALLURE_PIED := 1.3
 func _mieux(vus: Dictionary, i: int, t: float, l: int, o: int) -> void:
 	if not vus.has(i) or t < vus[i][0]: vus[i] = [t, l, o]
@@ -1204,7 +1215,7 @@ func affluer(part: float) -> void:
 	for a in tous():
 		if not a.servi: continue
 		var m: Dictionary = mob.get(int(a.id), {})
-		if m.is_empty() or m.pop <= 0: continue
+		if m.is_empty() or m.pop <= 0.0 and m.tou <= 0.0: continue
 		var plus: float = (m.pop / 12.0 + m.tou * 0.012) * 1.45 * ech_mois * part
 		for f in facteurs(a, m): plus *= f[1]
 		var pl := places(a)
@@ -1223,15 +1234,19 @@ func soigner() -> void:
 		a.soin = snappedf(move_toward(float(a.get("soin", 0.0)), but, 0.05), 0.01)
 		if a.soin > 0.02: L.append([a.x, a.z, a.soin])
 	jeu.monde.soigner(L)
-func mois() -> void:
-	habitants()
+## le mois des lignes, en quatre morceaux : le jeu en fait un par image (partie.gd), pour ne jamais bloquer
+func mois() -> void: for f in mois_en(): f.call()
+func mois_en() -> Array: return [habitants, _mois_soin, _mois_quartiers, _mois_comptes]
+func _mois_soin() -> void:
 	_salir()
 	soigner()
+func _mois_quartiers() -> void:
 	for a in pa.g.arrets:
 		a.perdus = lerpf(a.get("perdus", 0.0), a.get("perd", 0.0), 0.5)
 		a.perd = 0.0
 	arr.quartiers()
 	if int(pa.g.mois) % 12 == 0: arr.maj()
+func _mois_comptes() -> void:
 	ind.mois()
 	for t in villes.size():
 		var c := couv[t]

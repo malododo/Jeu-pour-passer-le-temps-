@@ -204,7 +204,7 @@ const NEIGE := ["Grenoble", "Chambéry", "Annecy", "Briançon", "Gap", "Isola 20
 func _vacances(hiver: bool) -> void:
 	var V: Array = NEIGE if hiver else PLAGE
 	var LL: Array = pa.g.lignes.filter(func(l): return li.vehicules_de(l.id).size() and V.any(func(n): return _passe(l, [n])))
-	if LL.is_empty() or jeu.mode != "carte" or jeu.cadre.visible or jeu.outils.outil != "" or li.chx.en_cours.size(): return
+	if LL.is_empty() or jeu.mode != "carte" or jeu.cadre.visible or jeu.outils.outil != "" or li.chx.en_cours.size() or not li.chx.libre(): return
 	var l: Dictionary = LL[0]
 	var plus := 0.0
 	for x in LL:
@@ -220,8 +220,7 @@ func _vacances(hiver: bool) -> void:
 		["Ajouter un %s" % ("train" if fer else "bus"), pr, "Il restera sur la ligne", func(): pa.g.argent += pr; if fer: li.rail.acheter(l, v.cons.duplicate()) else: li.acheter(l, v.v), "Le renfort a servi tout l’été" if not hiver else "Le renfort a servi tout l’hiver"],
 		["Louer pour la saison", lo, "Rendu dans trois mois", func(): li.chx.peser(l.id, 1.35, 4), "Les véhicules loués sont repartis"],
 		["Ne rien changer", 0.0, "Du monde restera à quai", func(): pass, "Des vacanciers sont restés à quai"]]}
-	li.chx.en_cours = e
-	jeu.panneaux.evenement(e)
+	li.chx.montrer(e)
 ## la foule des vacances : la mer l'ete a partir de 1936, la neige l'hiver a partir de 1950
 func foule(v: int) -> float:
 	if v < 0: return 1.0
