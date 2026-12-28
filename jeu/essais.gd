@@ -3174,6 +3174,11 @@ func _autos12() -> void:
 			nt += 1
 			if (q.p - e.p).dot(d) > 0.0 and (q.p - e.p).length() < 170.0 and absf((q.p - e.p).cross(Vector3.UP).dot(d)) < 9.0: nv += 1
 		print("TRAFIC12 ", an, " autos ", nt, " dans la rue regardee ", nv)
+		if an < 1940:      # et une route de campagne de la meme epoque
+			var be: Dictionary = li.villes[_iv("Beaune")]; var ca: Dictionary = li.re.accrocher(be.x + be.Rs * 1.9, be.z + be.Rs * 0.4, 500.0)
+			if ca.size():
+				var dc := Vector3(ca.dir.x, 0, ca.dir.z).normalized()
+				await _cadrer("d12-rue-campagne-%d" % an, ca.p + dc.cross(Vector3.UP) * 1.4 + Vector3(0, 2.0, 0), ca.p + dc * 22.0 + Vector3(0, 0.9, 0), 90)
 
 ## Vie sur la route : les feux, qui s'arrete, et l'amende
 func _feux12() -> void:

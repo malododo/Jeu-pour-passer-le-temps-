@@ -13,6 +13,7 @@ vec2 miroir(vec2 p) {
 }
 global uniform float papier;
 global uniform float nuit;
+global uniform float annee;
 uniform vec3 coin = vec3(0.0, 0.0, 256.0);
 uniform float dalles = 1.0;
 // tranchees des voies ferrees : la terre y est ouverte
@@ -26,9 +27,11 @@ uniform vec4 plat_b[10];     // le long des quais, puis en travers
 varying vec3 mp;
 varying float plat;
 varying flat float genre;
+varying float rue_v;      // 1 en ville, 0 sur une route de campagne
 void vertex() {
 	mp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	genre = COLOR.a;
+	rue_v = clamp((COLOR.a * 255.0 - 253.0) * 0.5, 0.0, 1.0);
 	plat = NORMAL.y;
 }
 float bruit(vec2 p) {
@@ -109,14 +112,29 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	if (genre > 0.9) {
 		c = pow(COLOR.rgb, vec3(2.2));
+		// les lignes blanches n'arrivent que dans les annees 1930 a la campagne, puis partout
+		bool trait = abs(genre * 255.0 - 254.0) < 0.4;
+		float neuf = smoothstep(1921.0, 1933.0, annee);
+		if (trait && annee < 1934.0) discard;
 		// goudron et trottoirs : un grain large et doux, plus de grand aplat
 		float dr = length(VERTEX);
 		if (dr < 260.0) c *= 1.0 + 0.10 * (bruit(mp.xz * 0.45) - 0.5) * (1.0 - smoothstep(90.0, 260.0, dr));
 		float lu = dot(c, vec3(0.3, 0.55, 0.15));
+		bool goudron = lu < 0.16;
+		if (goudron && neuf < 0.999) {
+			// avant le goudron : des paves en ville, de la terre claire battue a la campagne, avec ses ornieres plus pales
+			float te = bruit(mp.xz * 0.9) * 0.6 + bruit(mp.xz * 2.7) * 0.4;
+			vec3 terre = vec3(0.46, 0.385, 0.275) * (0.86 + 0.28 * te);
+			if (dr < 60.0) terre *= 1.0 - 0.16 * smoothstep(0.80, 0.93, hz_(floor(mp.xz * 6.0))) * (1.0 - smoothstep(25.0, 60.0, dr));
+			vec3 paves = mix(vec3(0.215, 0.195, 0.170), vec3(0.175, 0.170, 0.170), bruit(mp.xz * 0.35)) * (dr < 70.0 ? mix(couronnes(mp.xz * 4.2), 0.93, smoothstep(40.0, 70.0, dr)) : 0.93);
+			c = mix(mix(terre, paves, smoothstep(0.35, 0.65, rue_v)), c, neuf);
+		}
 		if (dr < 110.0 && plat > 0.9) {
 			float vi = 1.0 - smoothstep(55.0, 110.0, dr);
 			float fl = fwidth(mp.x) + fwidth(mp.z) + 0.001;
-			if (lu < 0.16) {
+			if (goudron && neuf < 0.5) {
+				// ni reprise ni plaque sur les paves
+			} else if (goudron) {
 				// le goudron vecu : une reprise plus sombre aux coins ronds, une plaque d'egout de temps en temps, un grain fin
 				vec2 g = floor(mp.xz / 9.0), q = mp.xz - (g + 0.5) * 9.0;
 				float h = hz_(g), k = hz_(g + 31.7), an = h * 6.283;
