@@ -3360,7 +3360,12 @@ func _bilan13() -> void:
 		print("BILAN13 boutons : opacite ", snappedf(a0, 0.01), " puis ", snappedf(E.self_modulate.a, 0.01), " sans toucher")
 	jeu.carte()
 	# 13.21 : le son faiblit avec la distance, sans se couper
-	print("BILAN13 sons : ", jeu.sons.has_method("volume_a"))
+	var vs := []
+	for d_ in [100.0, 600.0, 1200.0, 2000.0, 3000.0]:
+		jeu.cible = jeu.NICE; jeu.dist = d_; pa.vitesse = 0
+		for k in 150: await get_tree().process_frame
+		vs.append(snappedf(jeu.sons.nappes["ville"].volume_linear, 0.001))
+	print("BILAN13 bruit de la ville a 100, 600, 1200, 2000, 3000 m : ", vs)
 	# 13.13 : Paris vers Nice en volant bas ; ce qui manque encore sous la camera a chaque image
 	var P0: Dictionary = li.villes[_iv("Paris")]; var N0: Dictionary = li.villes[_iv("Nice")]
 	var trous := 0; var nb := 0; var lent := 0.0
