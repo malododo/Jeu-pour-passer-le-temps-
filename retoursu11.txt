@@ -1,0 +1,34 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 136 images, 35686 ms : carte true, maisons 0, decor 0, tuiles 100, manque 0
+INTERFACE11 buts [["Niveau 15 : Trolleybus et stations à quai haut", 1.0], ["Crée ta première ligne", 0.0], ["Dessers un marché ou le centre d’une ville", 0.0]]
+INTERFACE11 prevision ["prix", 0.8] { "voy": 0.00000000065854, "net": -399.99999894634 }
+INTERFACE11 prevision ["prix", 1.25] { "voy": -0.00000000087859, "net": 499.999997803524 }
+INTERFACE11 prevision ["creux", 1] { "voy": -0.13999999699877, "net": -202.999993997537 }
+INTERFACE11 prevision ["creux", 2] { "voy": -0.27999999567292, "net": -427.999991345845 }
+INTERFACE11 prevision ["abo", true] { "voy": 0.00000000328403, "net": -159.999993957394 }
+INTERFACE11 prevision ["red", true] { "voy": 0.0000000027637, "net": -139.999994859526 }
+INTERFACE11 prevision ["ete", true] { "voy": 0.0000000023846, "net": -66.6666620564308 }
+INTERFACE11 reglages intacts 1.0 <null> <null>
+FIN DES ESSAIS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 361 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 421 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 820 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 357 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 421 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 421 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 112 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 842 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134

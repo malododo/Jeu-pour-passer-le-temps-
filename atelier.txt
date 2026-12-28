@@ -1,0 +1,55 @@
+traits 12796 (morceaux 40927), tabliers 533, noeuds 32409
+avant : 2451 traits gardes sur 12796, 533 ponts et tunnels coupes, pas 5.07 m
+trajets des autos : 2208, 317320 points, 1576 km, 46 trop courts
+rues 2208 points 317320 carrefours 2722 etendue mediane 5.555042460313668 max 29.30572377771023 plus de 25 m 2 pas moyen 4.992917153099531
+sans carrefour 229 bouts relies 2410 sur 4416
+total 1858740
+drwxr-xr-x 2 runner runner      4096 Dec 28 01:21 .
+drwxr-xr-x 6 runner runner      4096 Dec 28 01:19 ..
+-rw-r--r-- 1 runner runner    177837 Dec 28 01:20 autoroutes.json
+-rw-r--r-- 1 runner runner         0 Dec 28 01:20 autos_objets.bin
+-rw-r--r-- 1 runner runner   5337688 Dec 28 01:20 batiments.bin
+-rw-r--r-- 1 runner runner   3843983 Dec 28 01:20 cabines.bin
+-rw-r--r-- 1 runner runner     20633 Dec 28 01:20 cabines.json
+-rw-r--r-- 1 runner runner   2261448 Dec 28 01:20 champ.bin
+-rw-r--r-- 1 runner runner    569680 Dec 28 01:20 cout.bin
+-rw-r--r-- 1 runner runner    130628 Dec 28 01:21 croix.bin
+-rw-r--r-- 1 runner runner  28449988 Dec 28 01:20 deco-0.mp4
+-rw-r--r-- 1 runner runner    404184 Dec 28 01:20 deco.idx
+-rw-r--r-- 1 runner runner     46927 Dec 28 01:20 eau.bin
+-rw-r--r-- 1 runner runner      1410 Dec 28 01:21 empreintes.json
+-rw-r--r-- 1 runner runner         0 Dec 28 01:20 figes.bin
+-rw-r--r-- 1 runner runner     17225 Dec 28 01:20 formes.json
+-rw-r--r-- 1 runner runner    498256 Dec 28 01:20 formes.mp4
+-rw-r--r-- 1 runner runner      1352 Dec 28 01:20 formes_noms.json
+-rw-r--r-- 1 runner runner 543919719 Dec 28 01:20 france.mp4
+-rw-r--r-- 1 runner runner     36842 Dec 28 01:20 gares.json
+-rw-r--r-- 1 runner runner  22408587 Dec 28 01:20 gares.mp4
+-rw-r--r-- 1 runner runner      6521 Dec 28 01:20 habitants.json
+-rw-r--r-- 1 runner runner 198970223 Dec 28 01:20 immeubles.mp4
+-rw-r--r-- 1 runner runner    430860 Dec 28 01:20 index.bin
+-rw-r--r-- 1 runner runner     25200 Dec 28 01:20 loin.bin
+-rw-r--r-- 1 runner runner  31380361 Dec 28 01:20 loin.mp4
+-rw-r--r-- 2 runner runner 255960161 Dec 28 01:04 maisons-0.mp4
+-rw-r--r-- 1 runner runner   1855453 Dec 28 01:20 modeles.json
+-rw-r--r-- 1 runner runner 119887860 Dec 28 01:20 modeles.mp4
+-rw-r--r-- 1 runner runner    189652 Dec 28 01:20 monuments.bin
+-rw-r--r-- 1 runner runner   6237901 Dec 28 01:20 neufs.mp4
+-rw-r--r-- 1 runner runner     72030 Dec 28 01:20 partie_v8.json
+-rw-r--r-- 1 runner runner   3718232 Dec 28 01:21 peinture.jpg.bin
+-rw-r--r-- 1 runner runner  18201360 Dec 28 01:20 pres.bin
+-rw-r--r-- 1 runner runner    483488 Dec 28 01:20 pres.idx
+-rw-r--r-- 1 runner runner   8257856 Dec 28 01:20 reseau.bin
+-rw-r--r-- 1 runner runner    396299 Dec 28 01:20 sim.json
+-rw-r--r-- 1 runner runner   7733894 Dec 28 01:20 terrain.bin
+-rw-r--r-- 1 runner runner   3825508 Dec 28 01:21 trafic.bin
+-rw-r--r-- 1 runner runner  53761554 Dec 28 01:20 vehicules.mp4
+-rw-r--r-- 1 runner runner     40182 Dec 28 01:21 vig.json
+-rw-r--r-- 1 runner runner  13319219 Dec 28 01:21 vig.mp4
+-rw-r--r-- 1 runner runner 111912408 Dec 28 01:20 villes-0.mp4
+-rw-r--r-- 1 runner runner 111945600 Dec 28 01:20 villes-1.mp4
+-rw-r--r-- 1 runner runner 111997089 Dec 28 01:20 villes-2.mp4
+-rw-r--r-- 1 runner runner 111590204 Dec 28 01:20 villes-3.mp4
+-rw-r--r-- 1 runner runner 111756563 Dec 28 01:20 villes-4.mp4
+-rw-r--r-- 1 runner runner  10968527 Dec 28 01:20 villes-5.mp4
+-rw-r--r-- 1 runner runner    194176 Dec 28 01:20 villes.bin

@@ -1,0 +1,6 @@
+PHOTO ui-u11-buts : 835261 triangles de sol et maisons, dessins 224, primitives 639224, memoire video 494 Mo
+PHOTO ui-u11-buts-ouverts : 861042 triangles de sol et maisons, dessins 226, primitives 639348, memoire video 495 Mo
+PHOTO ui-u11-prevision : 857919 triangles de sol et maisons, dessins 340, primitives 645940, memoire video 497 Mo
+PHOTO ui-u11-boutique : 895777 triangles de sol et maisons, dessins 248, primitives 638572, memoire video 512 Mo
+PHOTO ui-u11-gaucher-cadre : 895777 triangles de sol et maisons, dessins 340, primitives 645940, memoire video 507 Mo
+PHOTO ui-u11-gaucher : 895777 triangles de sol et maisons, dessins 224, primitives 639222, memoire video 507 Mo
