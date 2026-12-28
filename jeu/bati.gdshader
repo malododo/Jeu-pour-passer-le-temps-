@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode specular_disabled, diffuse_lambert_wrap, cull_back;
+render_mode specular_disabled, diffuse_lambert_wrap, cull_disabled;
 global uniform float nuit;
 global uniform float annee;
 varying vec2 uvv;
@@ -105,6 +105,8 @@ void fragment() {
 			c *= 1.0 - 0.10 * vm * ne2 * (1.0 - smoothstep(0.04, 0.16, abs(fract(cl) - 0.5)));
 		}
 	}
+	// le dessous des toits : du bois sombre, jamais un trou de ciel
+	if (!FRONT_FACING) c = coul.a > 0.9 ? c * 0.5 : vec3(0.10, 0.060, 0.038) + c * 0.12;
 	ALBEDO = chaud(c);
 	EMISSION = vec3(1.0, 0.66, 0.26) * lum * 1.1;
 }
