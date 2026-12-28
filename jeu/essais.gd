@@ -3255,7 +3255,14 @@ func _bilan13() -> void:
 	for m in 4:
 		for k in 20:
 			var u := Time.get_ticks_usec(); await get_tree().process_frame; av.append((Time.get_ticks_usec() - u) / 1000.0)
-		var t0 := Time.get_ticks_usec(); pa._mois(); T.append((Time.get_ticks_usec() - t0) / 1000.0)
+		pa._mois(true)
+		var pire_ := 0.0; var qui := ""
+		while pa.file_mois.size():
+			var c_: Callable = pa.file_mois.pop_front(); var t0 := Time.get_ticks_usec(); c_.call(); var d_ := (Time.get_ticks_usec() - t0) / 1000.0
+			if d_ > pire_: pire_ = d_; qui = String(c_.get_object().get_script().resource_path).get_file()
+			if pa.file_mois.is_empty(): pa._fin_mois()
+			await get_tree().process_frame
+		T.append(pire_); print("BILAN13 mois, service le plus lourd : ", qui, " ", snappedf(pire_, 0.1), " ms")
 		if jeu.cadre.visible: jeu.cadre.fermer()
 		pa.retenue = false
 		for k in 12: await get_tree().process_frame
@@ -3264,7 +3271,9 @@ func _bilan13() -> void:
 	pa.vitesse = 0
 	# 7.5 : l'aeroport attire
 	for ae in li.vol.ouverts() if li.get("vol") else []:
-		var a: Dictionary = li.poser_arret({"x": ae.x, "z": ae.z, "nom": "Aéroport"}, true)
+		var ou_: Dictionary = li.re.accrocher(ae.x, ae.z, 600.0)
+		if ou_.is_empty(): print("BILAN13 aeroport ", ae.get("id", "?"), " : aucune rue a moins de 600 m"); continue
+		var a: Dictionary = li.poser_arret(ou_, true)
 		var iv: int = li.ville_en(ae.x, ae.z, 4000.0)
 		var b := {}
 		for q in g.arrets: if q.id != a.id and (b.is_empty() or Vector2(q.x - a.x, q.z - a.z).length() < Vector2(b.x - a.x, b.z - a.z).length()): b = q
@@ -3306,6 +3315,9 @@ func _bilan13() -> void:
 			else: vide += l; pire = maxf(pire, vide)
 		print("BILAN13 couloir ", q, " : ", roundi(tot), " m, plus long bout sans maison ", roundi(pire), " m")
 		if pt.size() > 4: await vue("b13-couloir-%s-%s" % [q[0].to_lower(), q[1].to_lower().left(6)], pt[pt.size() / 2].x, pt[pt.size() / 2].z, 700.0, 0.5)
+	await jour()
+	for q in [["sud", 0.55, 0.985], ["nord", 0.2, 0.01], ["ouest", 0.01, 0.5]]:
+		await vue("b13-bord-" + q[0], preload("res://carte.gd").W * q[1], preload("res://carte.gd").H * q[2], 2200.0, 0.6)
 	# 8.26 et 8.22 : boutons qui s'effacent, tete qui tourne
 	jeu.cible = jeu.NICE
 	await jeu.conduire()

@@ -298,6 +298,7 @@ func _cote(g: Dictionary, o: Dictionary) -> Array:
 
 func _pourquoi(p: Dictionary) -> int: return 0 if p.ok else 1
 
+var larges := []
 func tracer(A: Dictionary, B: Dictionary, type := 0) -> Dictionary:
 	var meilleur := {"ok": false, "pourquoi": "Aucun tracé possible entre ces gares"}
 	for g in [A, B]:
@@ -305,7 +306,14 @@ func tracer(A: Dictionary, B: Dictionary, type := 0) -> Dictionary:
 			return {"ok": false, "pourquoi": "%s est pleine : ajoute-lui des voies à quai" % g.nom}
 	for ca in _cote(A, B):
 		for cb in _cote(B, A):
+			larges = []
 			var p := _tracer(A, ca, B, cb, type)
+			# un monument sur le passage : on le contourne de loin, deux fois s'il le faut
+			for tour in 2:
+				if p.ok or not p.has("murs"): break
+				larges.append_array(p.murs)
+				p = _tracer(A, ca, B, cb, type)
+			larges = []
 			if p.ok and (not meilleur.ok or p.prix < meilleur.prix * 0.8): meilleur = p
 			elif not meilleur.ok: meilleur.pourquoi = p.pourquoi
 			if meilleur.ok: return meilleur
@@ -492,6 +500,11 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 			P0.append([z, grille.get_point_weight_scale(z)]); grille.set_point_weight_scale(z, 1.6)
 	_alourdir(A, P0); _alourdir(B, P0)
 	_ranger_rails()
+	for c in larges:
+		for i in range(-2, 3): for j in range(-2, 3):
+			var z := Vector2i(c.x + i, c.y + j)
+			if not grille.is_in_boundsv(z): continue
+			P0.append([z, grille.get_point_weight_scale(z)]); grille.set_point_weight_scale(z, 400.0)
 	# longer une voie deja posee coute cher, la traverser presque rien : le trace part de son cote
 	for q in rails_c:
 		P0.append([q, grille.get_point_weight_scale(q)])
@@ -557,7 +570,7 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		elif e < -3.0: prix += l * TUNNEL; tun += l
 	# les maisons ordinaires se rachetent ; un monument ou une gare, jamais
 	var ma := maisons_sous(Array(_doux(o)).slice(2, -2))
-	if ma[1]: return {"ok": false, "pourquoi": "Un monument ou une gare bloque le passage"}
+	if ma[1]: return {"ok": false, "pourquoi": "Un monument ou une gare bloque le passage", "murs": ou_mur.duplicate()}
 	for z in ma[0]: prix += z.prix
 	rm = _rayon_gare(L, ha, hb)
 	if rm < 25.0: return {"ok": false, "pourquoi": "Le virage serait trop serré pour un train"}
@@ -2633,8 +2646,9 @@ func _demeler() -> void:
 ## --- les maisons ordinaires laissent passer les rails, contre un rachat ---
 func maison_en(x: float, z: float) -> Dictionary: return jeu.monde.maison_en(x, z, 3.4)
 ## toutes les maisons sous une bande de rails ; [liste, vrai si un monument ou une gare gene]
+var ou_mur := []        # les cases de l'obstacle rencontre, pour que l'essai suivant passe au large
 func maisons_sous(L: Array) -> Array:
-	var o := {}; var mur := 0
+	var o := {}; var mur := 0; ou_mur = []
 	for i in L.size():
 		# un point tous les trois metres : aucun coin de mur ne passe entre deux
 		for s in (2 if i < L.size() - 1 else 1):
@@ -2643,7 +2657,7 @@ func maisons_sous(L: Array) -> Array:
 			# dans un tunnel ou tres haut au-dessus des toits, rien a racheter
 			if h - q.y > COUVRE or q.y - h > 24.0: continue
 			var M: Array = jeu.monde.maisons_en(q.x, q.z, 3.6)
-			if M.is_empty(): mur += 1 if s == 0 and drap(q.x, q.z) & 1 and _dur(q.x, q.z) else 0
+			if M.is_empty() and s == 0 and drap(q.x, q.z) & 1 and _dur(q.x, q.z): mur += 1; ou_mur.append(Vector2i(int(q.x / 24.0), int(q.z / 24.0)))
 			for m in M: if not jeu.monde.est_rase(m.x, m.z): o[m.id] = m
 	return [o.values(), mur > 1]
 func raser(L: Array, voie: int) -> void:

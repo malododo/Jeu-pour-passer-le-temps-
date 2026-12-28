@@ -88,6 +88,11 @@ func regler(v: int) -> void:
 var conduit := -1          # le vehicule que tu conduis toi-meme
 func _process(dt: float) -> void:
 	if en_jeu and admin() and g.get("infini", true): g.argent = 999999999.0; g.emprunt = 0.0
+	# le bilan du mois se fait un service par image, au lieu de tout d'un coup
+	if file_mois.size():
+		var f: Callable = file_mois.pop_front()
+		if f.is_valid(): f.call()
+		if file_mois.is_empty(): _fin_mois()
 	# aux commandes, la date ne bouge pas : tu prends ton temps, la compagnie t'attend
 	if not en_jeu or vitesse == 0 or retenue or conduit >= 0: return
 	g.frac += dt * vitesse / DUREE_MOIS
@@ -104,9 +109,11 @@ func _mois() -> void:
 	if int(g.mois) % 12 == 0:
 		g.an_avant = g.an
 		g.an = {"plus": {}, "moins": {}}
+	if doux:
+		file_mois = nouveau_mois.get_connections().map(func(c): return c.callable)
+		return
 	nouveau_mois.emit()
-	change.emit()
-	if reglage("autosave", true): sauver()
+	_fin_mois()
 
 var sonner := Callable()
 func _son(k: String) -> void: if sonner.is_valid(): sonner.call(k)

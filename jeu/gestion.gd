@@ -127,37 +127,52 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 	var sp := maxf(3.0, f.vmax / 3.6 * 0.60)
 	var tour := (L if boucle else L * 2.0) / sp + 8.0 * k * (1.0 if boucle else 2.0)
 	var passages: float = pa.DUREE_MOIS / tour * n * (1.0 if boucle else 2.0)
-	# qui habite a pied de chaque arret
-	var H := []; var To := []
+	# le vehicule roule en vrai plus vite que la moyenne prudente de sa fiche : c'est lui qui limite les vieux omnibus
+	var spv := maxf(3.0, f.vmax / 3.6 * 0.88)
+	var tour_v := (L if boucle else L * 2.0) / spv + 8.0 * k * (1.0 if boucle else 2.0)
+	passages = pa.DUREE_MOIS / tour_v * n * (1.0 if boucle else 2.0)
+	# qui habite a pied de chaque arret ; une maison entre deux arrets se partage, comme en jeu
+	var H := []; var To := []; var P := {}; var T := {}
 	var ry: Array = li.RAYON["route"]
-	for s: Vector2 in S:
-		var h := 0.0
+	for i in S.size():
+		var s: Vector2 = S[i]
+		H.append(0.0)
 		for gi in range(int((s.x - ry[1]) / 100.0), int((s.x + ry[1]) / 100.0) + 1):
 			for gj in range(int((s.y - ry[1]) / 100.0), int((s.y + ry[1]) / 100.0) + 1):
 				var g: int = gj * li.bat_gx + gi
 				if g < 0 or g >= li.bat_d.size() - 1: continue
 				for b in range(li.bat_d[g], li.bat_d[g + 1]):
 					var m: float = li._marche(Vector2(li.bat[b * 6] - s.x, li.bat[b * 6 + 1] - s.y).length(), ry[0], ry[1])
-					if m > 0.0: h += li.bat[b * 6 + 2] * li._bati(int(li.bat[b * 6 + 4]), li.bat[b * 6 + 5]) * m
-		H.append(h)
+					if m <= 0.0: continue
+					if not P.has(b): P[b] = []
+					P[b].append([i, m]); T[b] = T.get(b, 0.0) + m
 		# les lieux celebres amenent leurs visiteurs
 		var t := 0.0
 		for m in li.sim.marques:
 			if m[4] or absf(m[1] - s.x) > 600.0 or absf(m[2] - s.y) > 600.0 or Vector2(m[1] - s.x, m[2] - s.y).length() > 600.0: continue
 			t += 400.0 if String(m[0]).get_slice("~", 0) in ["plage", "port", "cathedrale", "notredame", "tour_fer", "basilique", "chateau", "arenes", "opera", "abbaye"] else 120.0
 		To.append(t)
-	var tot := 0.0
-	for i in H.size(): tot += H[i] * 1.5 + To[i]
+	for b in P:
+		var cap: float = li.bat[b * 6 + 2] * li._bati(int(li.bat[b * 6 + 4]), li.bat[b * 6 + 5])
+		for q in P[b]: H[q[0]] += cap * minf(1.0, T[b]) * q[1] / T[b]
 	var c: Dictionary = li.sim.cargo.pax
 	var di: Dictionary = li.sim.diff[int(pa.g.diff)]
-	var kmh := seg / 1000.0 / ((seg / sp + 4.0) / 3600.0)
+	var kmh := seg / 1000.0 / ((seg / spv + 4.0) / 3600.0)
 	var billet: float = li.tarif(false) * (c.b + c.r * maxf(0.2, seg / 1000.0)) * (0.65 + 0.35 * minf(1.0, kmh / 60.0)) * di.rev * service()
+	# l'attente entre deux passages, en minutes, et le temps a bord
+	var att_ := (L * (1.0 if boucle else 2.0) / sp / 60.0 + k * 0.6 * (1.0 if boucle else 2.0)) / n
 	var gain := 0.0
 	for i in H.size():
-		var h: float = H[i]
-		var A := 1.0 - exp(-(tot - h * 1.5 - To[i]) / 1800.0)
-		var att := minf(1.0, 1.3 - tour / 60.0 / n / 40.0)
-		var vient: float = (h / 12.0 + To[i] * 0.012) * A * (0.3 + 0.7 * att) * 1.45 * li.ech_mois
+		var va := 0.0
+		for j in H.size():
+			if i == j: continue
+			var pas := posmod(j - i, k) if boucle else absi(j - i)
+			var pied: float = S[i].distance_to(S[j]) * 1.25 / li.ALLURE_PIED / 60.0
+			# trop court ou trop lent : ils y vont a pied
+			va += (H[j] * 1.5 + To[j]) * clampf(1.3 - 0.4 * (att_ * 0.5 + seg * pas / sp / 60.0) / maxf(1.0, pied), 0.2, 1.1)
+		var A := 1.0 - exp(-va / 1800.0)
+		var q_ := maxf(0.15, minf(1.0, 1.3 - att_ / 40.0))
+		var vient: float = (H[i] / 12.0 + To[i] * 0.012) * A * (0.3 + 0.7 * q_) * 1.45 * li.ech_mois
 		gain += minf(vient, float(f.cap) * passages) * billet
 	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
 	if "--photos" in OS.get_cmdline_user_args(): print("  PREV L %d seg %d v %.1f tour %d s passages %.2f cap %d habitants %s billet %.1f cout %d" % [L, seg, sp, tour, passages, f.cap, H.map(func(h): return roundi(h)), billet, cout])
