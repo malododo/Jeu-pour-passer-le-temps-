@@ -82,6 +82,11 @@ func _ready() -> void:
 	tab = infos.tab
 	# villes refaites a neuf : la ou elles ont bati, l'ancien decor disparait
 	if FileAccess.file_exists("res://donnees/occupe.bin"): cases_prises = FileAccess.get_file_as_bytes("res://donnees/occupe.bin").decompress(16384 * 12288 / 8, FileAccess.COMPRESSION_DEFLATE)
+	# l'annee d'arrivee des rues, un point tous les 16 m
+	var ia := Image.create_empty(4, 4, false, Image.FORMAT_L8)
+	if FileAccess.file_exists("res://donnees/arrivees.bin"): ia = Image.create_from_data(4096, 3072, false, Image.FORMAT_L8, FileAccess.get_file_as_bytes("res://donnees/arrivees.bin").decompress(4096 * 3072, FileAccess.COMPRESSION_DEFLATE))
+	arrivees = ImageTexture.create_from_image(ia)
+	RenderingServer.global_shader_parameter_add("arrivee", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, arrivees)
 	mat_sol = _mat("res://sol.gdshader")
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
@@ -1200,6 +1205,7 @@ func _dedans(T: Array, x: float, z: float, m := 1.5) -> bool:
 ## les autos garees du decor : jamais dans la voie ou roule la circulation, toujours de leur epoque, et solides
 var parkings := []         # rangees de voitures modernes : jamais avant 1955
 var GAREES := {}           # forme -> rang ; reconnues a leur nom, car les numeros changent a chaque fabrication du decor
+var arrivees: ImageTexture
 func _trouver_garees() -> void:
 	formes_t = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes.json"))
 	# par leur nom : a la taille seule, les terrasses de cafe, les kiosques et les etals de marche devenaient des autos

@@ -28,6 +28,7 @@ python3 $A/bat/sommets.py $O/src $O
 python3 $A/bat/eaux.py $O/src $O
 python3 $A/bat/recaler.py $O/src $O
 python3 $A/bat/croiser.py $O/src $O
+python3 $A/bat/arrivees.py $O/src $O
 /tmp/reseau $O/src $O/reseau.bin
 /tmp/terrain $O/src $O/src/maisons.bin $O/monuments.bin /tmp/t.raw; python3 $A/terrain.py /tmp/t.raw $O
 python3 $A/controle.py $O/src $O || echo "CONTROLE en panne"
