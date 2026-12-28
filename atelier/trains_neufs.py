@@ -335,7 +335,7 @@ def plat(m,nx,q):
         for x in(-e,e):
             for s in(1,-1):rn.roue(m,x,.50,.50,.80,s,jante=C(q.get('crr','#a8352a')),etr=1,fin=nx);nx and (m.boite(x-.15,x+.15,.38,.74,*sorted((s*.90,s*1.05)),FER,.04),m.barre((x-.60,.82,s*.98),(x+.60,.82,s*.98),.045,FER,5))
     else:[bogie(m,s*(X-1.75),.46,nx,.95) for s in(-1,1)]
-    for sx in(-1,1):galet(m,*sorted((sx*(X-.10),sx*(X+.03))),.82,1.12,-1.25,1.25,C(q.get('trav',NO)),.05,2 if nx else 1);tampons(m,sx*(X+.0),sx,nx)
+    for sx in(-1,1):galet(m,*sorted((sx*(X-.10),sx*(X+.03))),.82,1.12,-1.25,1.25,C(q.get('trav',NO)),.05,2 if nx else 1);q['cle']=='wneige' and sx>0 or tampons(m,sx*(X+.0),sx,nx)
     if nx:[(m.boite(sx*(X-.45)-.18,sx*(X-.45)+.18,.55,.60,*sorted((s*1.05,s*1.32)),FER,0),[m.barre((sx*(X-.45)+d,.57,s*1.24),(sx*(X-.45)+d,.92,s*1.24),.022,FER,4) for d in(-.15,.15)]) for sx in(-1,1) for s in(-1,1)]
     q['f'](m,nx,X)
 SIM={}
@@ -528,7 +528,7 @@ def ecrire(P,N,C,I,U):
     cu=np.c_[np.round(np.clip(C,0,1)*255).astype('u1'),np.frombuffer(U.astype('<f4').tobytes(),'u1').reshape(len(P),16)].tobytes()
     b=P.astype('<f4').tobytes()+oct(N).tobytes()+cu+I.astype('<u2').tobytes();return zlib.compress(b,9),[len(b),len(P),int(I.size),*[float(v) for v in P.min(0)],*[float(v) for v in P.max(0)],2]
 TOUS=[*vn.V,*R]
-if __name__=='__main__':
+def tout_faire():
     O=sys.argv[1];J=json.load(open(O+'/sim.json'));F=open(O+'/neufs.mp4','ab');F.seek(0,2);to=0;tr=[];pt=[]
     for k in TOUS:
         if 'v_'+k not in J['formes']:print('train inconnu',k);continue
@@ -538,3 +538,4 @@ if __name__=='__main__':
             if fin and ch and 'v_'+k in J['chem']:J['chem']['v_'+k]=ch
         J['formes']['v_'+k]=T_
     F.close();json.dump(J,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));print('trains redessines',len(tr)//2,'triangles',int(np.mean(tr[::2])),'au plus',max(tr[::2]),'de loin',int(np.mean(tr[1::2])),'Mo',round(to/1e6,2))
+if __name__=='__main__':tout_faire()
