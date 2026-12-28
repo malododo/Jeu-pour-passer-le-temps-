@@ -1423,6 +1423,7 @@ func _ready() -> void:
 			"retoursh12": await _bourgs12(); await _herbe12()
 			"retoursm12": await _trains12(); await _autos12()
 			"retoursb13": await _bilan13()
+			"retoursj14": await _bilan14()
 			"retourse13": await _express13()
 			"retoursd12": await _passages12(); await _ecrans12(); await _demolir12()
 			"retoursv8":
@@ -1800,17 +1801,22 @@ func _hitbox() -> void:
 				if s and s.position.y < bas + 0.05: vol += 1
 	print("HITBOX maisons solides %d, traversables %d ; coins controles %d, coins qui flottent %d ; %s" % [ok, rate, n, vol, jeu.monde.hit])
 
-func _robot() -> void:
+func _robot(ici := Vector3(-1, 0, 0), combien := 7, quoi := "") -> void:
 	# le robot prend toutes les grandes rues autour de Nice, l'une apres l'autre
+	if ici.x < 0.0: ici = jeu.NICE
 	jeu.robot = true
 	var liste = []
 	for a in jeu.trafic.traits:
 		if a.size() < 60: continue
 		var m: Vector3 = a[a.size() / 2]
-		if Vector2(m.x - jeu.NICE.x, m.z - jeu.NICE.z).length() < 1500 and Vector2(a[4].x - jeu.NICE.x, a[4].z - jeu.NICE.z).length() < 1800: liste.append(a)
+		if Vector2(m.x - ici.x, m.z - ici.z).length() < 1500 and Vector2(a[4].x - ici.x, a[4].z - ici.z).length() < 1800: liste.append(a)
+	if quoi != "" and liste.size() > combien:          # reparties dans toute la ville
+		var pas_ := liste.size() / combien; var L_ := []
+		for i in combien: L_.append(liste[i * pas_])
+		liste = L_
 	var secs = []
 	var tot = 0.0; var bl = 0; var so = 0; var hors = 0; var rate = []; var sec = 0.0; var ret = 0
-	for n in mini(liste.size(), 7):
+	for n in mini(liste.size(), combien):
 		var a: PackedVector3Array = liste[n]
 		var k = 3
 		var di: Vector3 = (a[k + 1] - a[k]).normalized()
@@ -1855,7 +1861,7 @@ func _robot() -> void:
 			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
 	if secs.size(): print("SECOUSSES ", secs)
 	print("PAUSES pour laisser charger le sol : %d" % jeu.pauses)
-	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 7), tot, bl, rate, so, ret, sec])
+	print("ROBOT " + quoi + " %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), combien), tot, bl, rate, so, ret, sec])
 
 ## ce que pese chaque famille d'objets dans l'image : on la cache, on mesure la difference
 func _prim() -> int:
@@ -3344,6 +3350,66 @@ func _bilan13() -> void:
 		if not jeu.monde.charge(): trous += 1
 		if k % 96 == 48: await photo("b13-vol-%d" % (k / 96))
 	print("BILAN13 vol Paris Nice : ", trous, " images sur ", nb, " ou il manque un bout de carte, la plus lente ", roundi(lent), " ms sur cette machine sans carte graphique")
+## suite du bilan : autos garees, cent touchers, robot en camion et dans huit villes
+func _bilan14() -> void:
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var g: Dictionary = pa.g; var mo: Node3D = jeu.monde
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; g.niveau = 20; g.argent = 9e9; pa.aller_an(1995); jeu.temps.heure = 0.45
+	# 8.3 : aucune auto garee dans une autre, aucune sur la voie
+	var tot := 0; var otees := 0; var paires := 0; var exemples := []
+	for k in mo.deco:
+		var t = mo.deco[k][2]
+		if t == null: continue
+		var f := FileAccess.open(mo.gros[t[7]], FileAccess.READ)
+		f.seek(t[0])
+		var b := f.get_buffer(t[1]).decompress(t[2], FileAccess.COMPRESSION_DEFLATE)
+		var p := 0; var A := []
+		for q in t[3]:
+			var n := b.decode_s32(p + 4)
+			if mo.GAREES.has(b.decode_s32(p)):
+				var fl: PackedFloat32Array = mo._garees(b.slice(p + 8, p + 8 + n * 64).to_float32_array(), k)
+				otees += n - fl.size() / 16; tot += n
+				for i in range(0, fl.size(), 16): A.append([Vector2(fl[i + 3], fl[i + 11]), Vector2(fl[i], fl[i + 8]).normalized()])
+			p += 8 + n * 64
+		for i in A.size(): for j in i:
+			var d: Vector2 = A[i][0] - A[j][0]
+			if absf(d.dot(A[j][1])) < 3.7 and absf(d.cross(A[j][1])) < 1.55:
+				paires += 1
+				if exemples.size() < 5: exemples.append([((k / 1000) % 1000) * 256 + roundi(A[i][0].x), (k % 1000) * 256 + roundi(A[i][0].y)])
+	print("BILAN14 autos garees : ", tot, ", retirees car sur la voie ", otees, ", l'une dans l'autre ", paires, " ", exemples)
+	# 13.5 : cent touchers sur la carte, chacun un peu a cote de l'arret vise
+	for v in ["Nice", "Lyon", "Rouen", "Paris"]:
+		var p: Dictionary = li.plan_express(_iv(v), _iv(v))
+		if p.get("ok", false): li.construire_express(p)
+	jeu.carte()
+	for i in 30: await get_tree().process_frame
+	var bons := 0; var autre := {}; var nb := 0
+	for i in 100:
+		var a: Dictionary = g.arrets[i % g.arrets.size()]
+		jeu.cible = Vector3(a.x, a.y, a.z); jeu.dist = [220.0, 420.0, 800.0][i % 3]
+		for k in 8: await get_tree().process_frame
+		var e: Vector2 = jeu.cam.unproject_position(Vector3(a.x, float(a.y) + 1.5, a.z)) + Vector2.from_angle(i * 2.4) * (4.0 + i % 9)
+		jeu.panneaux.arret = {}; jeu.panneaux.actuel = ""
+		await _doigt(e)
+		nb += 1
+		if jeu.panneaux.actuel == "fiche_arret" and jeu.panneaux.arret.get("id", -1) == a.id: bons += 1
+		else: autre[jeu.panneaux.actuel] = autre.get(jeu.panneaux.actuel, 0) + 1
+		jeu.cadre.fermer()
+	print("BILAN14 touchers : ", bons, " bons sur ", nb, " ; sinon ", autre)
+	# 8.5 : le robot, en camion puis en petite auto, dans huit villes et quatre epoques
+	var gros := ""; var lg := 0.0
+	for q in li.sim.garage:
+		var fo: Array = li.sim.formes["a_" + q.id][0]
+		if fo[8] - fo[5] > lg: lg = fo[8] - fo[5]; gros = q.id
+	print("BILAN14 plus long vehicule du garage : ", gros, " ", snappedf(lg, 0.1), " m")
+	var k_ := 0
+	for v in ["Paris", "Lyon", "Marseille", "Nice", "Rouen", "Reims", "Grenoble", "Bordeaux"]:
+		if _iv(v) < 0: continue
+		pa.aller_an([2000, 1960, 1930, 1900][k_ % 4]); g["auto15"] = gros if k_ % 2 == 0 else "p206"
+		await _robot(Vector3(li.villes[_iv(v)].x, 0, li.villes[_iv(v)].z), 3, "%s %d %s" % [v, pa.an(), g.auto15])
+		k_ += 1
+	jeu.robot = false; jeu.carte()
+
 func _ecrans12() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
