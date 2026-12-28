@@ -78,7 +78,7 @@ def collines(v,rng,but,PO=1000.,plat=False):
     X,Z=np.meshgrid(o[0]+np.arange(W//2)*2+1.,o[1]+np.arange(W//2)*2+1.);H=cv2.remap(h.astype('f4'),(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);H=cv2.GaussianBlur(H,(0,0),5);ob[cv2.dilate((H<1.6).astype('u1'),np.ones((13,13)))>0]=1
     gx=cv2.Sobel(H,5,1,0,ksize=3)/16.;gz=cv2.Sobel(H,5,0,1,ksize=3)/16.;PE=np.hypot(gx,gz);ob[PE>(.70 if v[0]=='Nice' else .52)]=1;ru=np.zeros_like(ob);K=[k for k in range(len(R)) if len(R[k][1])>1 and np.abs(R[k][1][:,0]-x0).min()<W/2 and np.abs(R[k][1][:,1]-z0).min()<W/2]
     for k in K:cv2.polylines(ru,[px(R[k][1][:,:2])],0,1,1,8,4)
-    DE=[]
+    DE=[];nR0=len(R)
     for k in K:
         r,q=R[k]
         if not 1<=r[4]<=7 or r[4]==4 or r[5]>.5 or (q[:,2]>-900).any():continue
@@ -109,7 +109,7 @@ def collines(v,rng,but,PO=1000.,plat=False):
         for _ in range(3):C[1:-1]=(C[:-2]+2*C[1:-1]+C[2:])/4
         def proche(c):
             m,bk=1e9,None
-            for k in range(len(R)):
+            for k in K+list(range(nR0,len(R))):      # les rues d'ici et celles que l'on vient d'ajouter
                 q=R[k][1]
                 if len(q)<2 or np.abs(q[:,0]-c[0]).min()>120 and np.abs(q[:,1]-c[1]).min()>120 or not 1<=R[k][0][4]<=7:continue
                 s_=q[:-1,:2];d=q[1:,:2]-s_;t=np.clip(((c-s_)*d).sum(1)/np.maximum((d**2).sum(1),1e-9),0,1);e=np.hypot(*(s_+d*t[:,None]-c).T).min()
