@@ -1,7 +1,7 @@
 extends RefCounted
 ## « Quoi de neuf » : une petite fenetre apres chaque mise a jour, une seule fois, et toujours disponible dans les reglages.
 const P := preload("res://pieces.gd")
-const VERSION := "11.1"
+const VERSION := "11.2"
 const L := [
 	["villes11", "Un jeu plus juste", "Le gain annoncé avant un achat suit les vraies rues, les compagnies rivales et ta réputation. Les aéroports amènent des voyageurs, Nice et Paris peuvent grandir, et chaque village peut avoir sa ligne. Le bouton retour du téléphone recule d’un pas, et deux questions ne se suivent plus."],
 	["rames10", "TGV et TER comme les vrais", "Nez, hauteurs et couleurs refaits. Les rames s’achètent toutes faites, de 1 à 16 caisses selon le modèle. Les vieux trains quittent la boutique avec les années, les tiens continuent de rouler."],
