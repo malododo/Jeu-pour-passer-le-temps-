@@ -1415,6 +1415,7 @@ func _ready() -> void:
 			"retoursz10": await _villes10()
 			"retoursu11": await _interface11()
 			"retoursr12": await _feux12()
+			"retoursl12": await _lieux12()
 			"retoursh12": await _bourgs12(); await _herbe12(); await _autos12()
 			"retoursv8":
 				await _rails8()
@@ -3042,6 +3043,16 @@ func _champs12() -> void:
 	print("CHAMPS12 total : ", ch.T.size(), " carres, ", g, " groupes, ", ob, " objets")
 
 ## les bourgs : de vraies ruelles et des maisons le long, vus de haut et depuis la rue
+func _lieux12() -> void:
+	var li: Node3D = jeu.li; jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(1992)
+	for q in [["giverny", 17564.4, 7026.8, -2.28, 34], ["cnit", 19328.8, 6063.5, 0.0, 46], ["arche", 19238.8, 6126.5, 1.57, 60], ["isle", 31501.3, 13172.7, 0.0, 34], ["rotonde", 19838.3, 27654.1, -2.07, 14], ["horloge", 17227.6, 5030.3, 2.36, 30], ["arenes", 25440.6, 8559.3, -1.57, 44], ["menton", 41769.8, 28151.8, -1.74, 36], ["pneus", 10233.0, 18817.0, 0.0, 44], ["gratteciel", 23969.9, 19773.7, 0.0, 46], ["elephants", 30440.1, 15852.6, -2.09, 17], ["craffe", 41396.8, 8107.7, 0.0, 26]]:
+		var x: float = q[1]; var z: float = q[2]; var a: float = q[3]; var r: float = q[4]
+		var c := Vector3(x, li.rail.haut(x, z) + r * 0.3, z)
+		var d := Vector3(sin(a + 0.45), 0, cos(a + 0.45))
+		await _cadrer("l12-%s" % q[0], c + d * r * 1.7 + Vector3(0, r * 0.75, 0), c, 90)
+		if q[0] in ["giverny", "isle", "rotonde", "elephants"]: await _cadrer("l12-%s-pres" % q[0], c + d * r * 0.95 + Vector3(0, r * 0.12, 0), c, 90)
+
 func _bourgs12() -> void:
 	var li: Node3D = jeu.li; jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
 	jeu.partie.aller_an(1985)
