@@ -1,15 +1,15 @@
 extends RefCounted
 ## « Quoi de neuf » : une petite fenetre apres chaque mise a jour, une seule fois, et toujours disponible dans les reglages.
 const P := preload("res://pieces.gd")
-const VERSION := "8"
+const VERSION := "9"
 const L := [
-	["cabines", "Des cabines comme en vrai", "Huit postes de conduite de train refaits, du foyer de la vapeur aux écrans du TGV, pupitre au centre."],
-	["nice", "Toutes les gares", "Plus de cent bâtiments, posés le long de la rue que tu touches. Les maisons sont rachetées, et rendues si tu annules."],
-	["tunnels", "Sous terre et plus longs", "Des gares souterraines avec leur bouche d’entrée, et des quais de 120 à 400 m que tu peux agrandir."],
-	["marche", "Ponts et passages à niveau", "Quinze ponts selon l’époque, des barrières de 1900 à aujourd’hui, une 2e ou une 3e voie où tu veux."],
-	["boutiques", "Fais passer la voie", "Le tracé est vert ou rouge. Touche la carte pour le faire passer ailleurs, sous un monument s’il le faut."],
-	["cabines", "Le train express malin", "Une liaison express reprend les voies déjà posées et ne construit que le bout manquant. Les trains modernes ont une cabine à chaque bout."],
-	["lieux", "Funiculaires et horaires", "Montmartre arrive au pied de la basilique. Chaque ligne a ses horaires : cadence, nuit et prochains départs."],
+	["carte9", "Une France bien plus grande", "Plus du double de surface : 48,8 km sur 33,5 km. De vraies montagnes, des champs entre les villes. Ta partie suit, gares et voies comprises."],
+	["autos9", "77 autos et camions redessinés", "Carrosseries lisses et rondes, phares, calandres et chargements propres à chaque modèle."],
+	["champs9", "La campagne vit", "Tracteurs, fermes, vignes, tournesols, camping. Tout change avec la saison et l’époque."],
+	["ponts9", "Autoroutes et ronds-points", "Les autoroutes ouvrent à partir de 1955, les ronds-points à partir de 1974. Virages de route adoucis partout."],
+	["feux9", "Feux tricolores", "Tout le monde s’arrête au rouge. Griller un feu coûte 90 €. Le plein se paie, l’auto se salit et se lave."],
+	["rues9", "Chaque région a ses maisons", "Colombages, brique, arcades de Savoie, jardins du Midi. Plus de 50 000 maisons différentes."],
+	["zones", "Trois buts et mode gaucher", "Trois buts à suivre, l’effet de chaque réglage annoncé avant, le temps pour rembourser un achat."],
 ]
 
 static func montrer(jeu: Node3D, force: bool) -> void:
