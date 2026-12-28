@@ -3319,10 +3319,12 @@ func _bilan13() -> void:
 		li.vol.lancer({}); await get_tree().process_frame
 	for v in li.vol.L:
 		if not li.vol.T[v.k][3]: continue
-		v.s = v.q.L * 0.5
-		for k in 400:
-			if v.i is Node3D and v.i.global_position.y - jeu.hauteur(v.i.global_position.x, v.i.global_position.z) > 120.0: break
-			await get_tree().process_frame
+		# la ou il vole le plus haut
+		var hs := -1e9
+		for k in 60:
+			var hq: float = li.vol.en(v.q, v.q.L * k / 60.0)[0].y
+			if hq > hs: hs = hq; v.s = v.q.L * k / 60.0
+		jeu.cible = li.vol.en(v.q, v.s)[0]; jeu.cible.y = 0.0
 		for k in 30: await get_tree().process_frame
 		var o: Vector3 = v.i.global_position if v.i is Node3D else Vector3.ZERO
 		jeu.mode = "attente"; jeu.cam.position = o + Vector3(70, 26, 90); jeu.cam.look_at(o); jeu.cam.near = 0.5
