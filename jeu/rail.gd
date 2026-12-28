@@ -769,6 +769,9 @@ func poser_voie(p: Dictionary, A: Dictionary, B: Dictionary) -> Dictionary:
 	var v := {"id": li.nouvel_id(), "a": A.id, "b": B.id, "ca": p.ca, "cb": p.cb, "ea": p.get("ea", 0), "eb": p.get("eb", 0), "type": p.type, "elec": false, "an": pa.an(), "long": snappedf(p.long, 1.0), "pts": t}
 	pa.g.voies.append(v)
 	if p.get("maisons", []).size(): raser(p.maisons, v.id)
+	# la voie telle qu'elle est posee, bouts compris : aucune maison ne reste sur les rails
+	var reste: Array = maisons_sous(points(v))[0]
+	if reste.size(): raser(reste, v.id)
 	change += 1
 	pa.payer(p.prix, "build")
 	_dessiner_voie(v)
@@ -1951,6 +1954,9 @@ func doubler(v: Dictionary, p: Dictionary) -> void:
 	v.plus = p.garde + [p.q]
 	v.plus.sort_custom(func(x, y): return x.a < y.a)
 	raser(p.maisons, int(v.id))
+	for w in pa.g.voies:
+		var reste: Array = maisons_sous(points(w))[0] if int(w.id) == int(v.id) else []
+		if reste.size(): raser(reste, int(w.id))
 	change += 1
 	_dessiner_voie(v)
 	_ranger_tout()
