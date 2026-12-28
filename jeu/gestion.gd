@@ -172,8 +172,11 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 			va += (H[j] * 1.5 + To[j]) * clampf(1.3 - 0.4 * (att_ * 0.5 + seg * pas / sp / 60.0) / maxf(1.0, pied), 0.2, 1.1)
 		var A := 1.0 - exp(-va / 1800.0)
 		var q_ := maxf(0.15, minf(1.0, 1.3 - att_ / 40.0))
+		if H[i] <= 0.0: continue          # personne n'habite la : en jeu non plus, l'arret reste vide
+		var vi: int = li.ville_en(S[i].x, S[i].y)
 		var vient: float = (H[i] / 12.0 + To[i] * 0.012) * A * (0.3 + 0.7 * q_) * 1.45 * li.ech_mois
-		gain += minf(vient, float(f.cap) * passages) * billet
+		vient *= li.riv.part({"x": S[i].x, "z": S[i].y}) * attrait(vi) * li.pro.attrait()
+		gain += minf(vient, minf(float(f.cap), li.Arrets.PLACES[0]) * passages) * billet
 	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
 	if "--photos" in OS.get_cmdline_user_args(): print("  PREV L %d seg %d v %.1f tour %d s passages %.2f cap %d habitants %s billet %.1f cout %d" % [L, seg, sp, tour, passages, f.cap, H.map(func(h): return roundi(h)), billet, cout])
 	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0 * 0.88}

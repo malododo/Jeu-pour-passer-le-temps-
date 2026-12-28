@@ -1353,7 +1353,10 @@ func _reseau() -> void:
 		var l: Dictionary = jeu.li.construire_express(p)
 		if v != "Rambouillet": jeu.li.acheter(l, p.v)
 		_couler(12)
-		print("PREVISION %s : %d par an prevus, %d obtenus" % [v, pr.net, l.gain_avant if l.get("gain_avant", 0.0) != 0.0 else l.gain])
+		# la deuxieme annee, quand la ligne roule pour de bon, arrets payes comme dans la prevision
+		_couler(12)
+		var ob_: float = (l.gain_avant if l.get("gain_avant", 0.0) != 0.0 else l.gain) - 120.0 * jeu.li.ech_mois * l.arrets.size()
+		print("PREVISION %s : %d par an prevus, %d obtenus, ecart %d %%" % [v, pr.net, ob_, roundi(100.0 * (pr.net / maxf(1.0, ob_) - 1.0))])
 		print("RENTABLE ", v, " ", _bilan(l))
 
 func _ready() -> void:
