@@ -611,7 +611,7 @@ func _vie() -> void:
 	_couler(24)
 	print("RIVAUX ", jeu.li.riv.d().liste.map(func(R): return [R.nom, roundi(R.argent), R.vivant]), " lignes ", jeu.li.riv.d().lignes.map(func(l): return l.nom), " bus ", jeu.li.riv.d().bus.size())
 	print("VIE missions ", g_().missions.map(func(m): return [m.e, jeu.li.vie.texte(m), m.id, m.get("duel"), jeu.li.vie.rivale(m).get("id")]), " trophees ", g_().trophees.keys(), " objectifs ", g_().obj, " evenements ", g_().evenements)
-	for k in ["fin", "stats", "conc", "even", "obj", "tro"]:
+	for k in ["fin", "gest", "conc", "obj", "tro"]:
 		jeu.panneaux.onglet_co = k
 		jeu.panneaux.ouvrir("compagnie")
 		for i in 5: await get_tree().process_frame
@@ -707,7 +707,7 @@ func _vie() -> void:
 	await photo("ui-histoire-chapitre")
 	jeu.cadre.fermer()
 	print("SIECLE ", vus, " argent ", roundi(g_().argent), " sncf ", g_().get("sncf"), " rivales ", jeu.li.riv.d().liste.map(func(R): return R.nom))
-	for k in ["fin", "stats", "conc", "tro"]:
+	for k in ["fin", "gest", "conc", "tro"]:
 		jeu.panneaux.onglet_co = k
 		jeu.panneaux.ouvrir("compagnie")
 		for i in 5: await get_tree().process_frame
@@ -772,7 +772,7 @@ func _transports() -> void:
 	for k in 2: jeu.li.acheter(l, jeu.li.meilleur_bus(true))
 	_couler(2)
 	print("BILAN 2 mois ", _bilan(l))
-	for k in ["b", "a", "c", "v"]:
+	for k in ["b", "a", "h", "v"]:
 		jeu.panneaux.vue_l = k
 		jeu.panneaux.ouvrir("fiche_ligne")
 		for i in 5: await get_tree().process_frame

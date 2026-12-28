@@ -34,6 +34,7 @@ var incline := 0.0         # angle choisi avec deux doigts, en plus de celui de 
 var geste := {}            # deux doigts : on incline, ou on zoome et tourne
 const Neuf := preload("res://neuf.gd")
 const Roues := preload("res://roues.gd")
+const PAYS := preload("res://carte.gd")
 const RouesAutos := preload("res://roues_autos.gd")
 var corps_l := {}
 var elan := Vector2.ZERO
@@ -401,7 +402,7 @@ func photo_libre() -> void:
 func photo_plan() -> void:
 	cadre.fermer()
 	partie.poser_reglage("plan", true)
-	voir(24400.0, 16775.0, 31000.0)
+	voir(PAYS.W * 0.5, PAYS.H * 0.5, PAYS.W * 0.635)
 	for k in 90: await get_tree().process_frame
 	var ui_: Array = [barre, cadre].filter(func(c): return c.visible)
 	for c in ui_: c.visible = false
