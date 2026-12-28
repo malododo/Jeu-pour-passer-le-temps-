@@ -174,6 +174,22 @@ for C,plat,x0,z0,Rv in NV:
 if NM:p=np.vstack([p,np.array(NM,'<f4')])
 print('maisons des faubourgs et des collines',len(NM))
 c=(p[:,1:3]//64).astype(int);o=np.lexsort((c[:,1],c[:,0]));p=p[o];c=c[o];p.astype('<f4').tofile(O+'/pres.bin');a,b,n=np.unique(c,axis=0,return_index=True,return_counts=True);np.c_[a,b,n].astype('<i4').tofile(O+'/pres.idx')
+# --- un pont ne se plie pas d'un coup sec au milieu : ses deux moities se separaient
+np_=0
+for r,s in R:
+    if r[5]>.5 or len(s)<4 or not (s[:,2]>-900).any():continue
+    i=6
+    while i<len(s)-6:
+        i+=1
+        if i>=len(s)-6 or s[i-6:i+7,2].min()<-900:continue
+        u,w=s[i-2,:2]-s[i-6,:2],s[i+6,:2]-s[i+2,:2]
+        if abs(np.degrees(np.arctan2(u[0]*w[1]-u[1]*w[0],u@w)))<50:continue
+        np_+=1;i0,i1=max(0,i-14),min(len(s)-1,i+18)
+        while s[i0,2]<-900:i0+=1
+        while s[i1,2]<-900:i1-=1
+        for _ in range(140):s[i0+1:i1]=(s[i0:i1-1]+2*s[i0+1:i1]+s[i0+2:i1+1])/4
+        i=i1
+print('ponts plies, arrondis',np_)
 P=[];q=[];a=0
 for i,(r,s) in enumerate(R):r=r.copy();r[0]=a;r[1]=len(s);r[7]=i;a+=len(s);P.append(r);q.append(s)
 np.array(P,'<f4').tofile(S+'/routes.bin');np.vstack(q).astype('<f4').tofile(S+'/points.bin');print('rues',n0,'puis',len(R))

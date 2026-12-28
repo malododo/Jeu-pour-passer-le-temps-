@@ -44,6 +44,12 @@ func _choisir() -> void:
 		for k in A.size(): if fposmod(A[(k + 1) % A.size()][0] - A[k][0], TAU) < 0.66: ok = false
 		if ok: C.append([mi * 10 - B.size() + float(absi(hash(i)) % 100) * 0.12, c, A, i])
 	C.sort_custom(func(x, y): return x[0] < y[0])
+	# pas de rond-point sous une autoroute ni contre elle
+	var pa_ := {}
+	for q in li.aut.L: for w in q.p: pa_[Vector2i(int(w.x / 32.0), int(w.z / 32.0))] = true
+	C = C.filter(func(q):
+		for i in [-1, 0, 1]: for j in [-1, 0, 1]: if pa_.has(Vector2i(int(q[1].x / 32.0) + i, int(q[1].z / 32.0) + j)): return false
+		return true)
 	var G := {}
 	var o := []
 	for q in C:

@@ -149,6 +149,16 @@ func calculer(i: int) -> Dictionary:
 			if P.size() < 80 or R._rayon(P.slice(-34)) >= 150.0: break
 			P.resize(P.size() - 1)
 		P.reverse()
+	# les deux bouts partent d'un endroit sans route : il faut une centaine de metres pour passer au-dessus de la premiere
+	for bout in 2:
+		var ote := 0
+		while ote < 70 and P.size() > 90:
+			var k := -1
+			for i in 11: if li.re.croiser(P[i], P[i + 1]).size(): k = i
+			if k < 0: break
+			P = P.slice(k + 2); ote += k + 2
+		P.reverse()
+	a = P[0]; b = P[P.size() - 1]
 	var mur := 0
 	for x in P: if R.drap(x.x, x.y) & 1: mur += 1
 	R.pn_cout = 300.0

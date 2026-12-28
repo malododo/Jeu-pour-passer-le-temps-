@@ -656,6 +656,12 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 		# sous un monument, la voie passe en tunnel : elle ne s'arrete plus devant
 		var cd := Vector2(-d.y, d.x) * 4.0
 		murs.append(1 if i > 3 and i < n - 4 and (_dur(L[i].x, L[i].y) or _dur(L[i].x + cd.x, L[i].y + cd.y) or _dur(L[i].x - cd.x, L[i].y - cd.y)) else 0)
+	# une autoroute ne coupe jamais une route a plat : la grille du terrain en rate, on prend les croisements exacts
+	var auto_ := pn_cout > 100.0
+	if auto_ and li.re.pret:
+		for i in range(1, n - 2):
+			if li.re.croiser(L[i], L[i + 1]).size():
+				for k in range(maxi(0, i - 1), mini(n, i + 3)): rue[k] = 2
 	for it in 40:
 		var N := c.duplicate()
 		for i in range(1, n - 1): N[i] = (c[i - 1] + c[i] * 2.0 + c[i + 1]) * 0.25
@@ -697,7 +703,7 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			# une riviere se passe sur un pont ou bien en dessous de son lit, jamais dans l'eau
 			if eau: co = 6.0 if (base[i] + k) * Q > 4.4 else 14.0 if e < -9.0 else 400.0
 			elif e < -9.0: co = 11.0
-			elif e < 0.1: co = 34.0
+			elif e < 0.1: co = pn_cout if auto_ and rue[i] else 34.0
 			elif rue[i]: co = pn_cout if e < 0.8 else maxf(40.0, pn_cout) if e < 6.4 else 4.0 + (e - 5.0) * 0.3
 			elif e < 5.0: co = e * 0.7
 			else: co = 4.0 + (e - 5.0) * 0.3
