@@ -3200,9 +3200,9 @@ func _express13() -> void:
 		for k in 25: await get_tree().process_frame
 		var tw: Dictionary = li.vif.get(t.id, {})
 		if tw.is_empty(): print("RAMES10 pas de train ", id); continue
-		var ta: Vector3 = R.point_a(tw, tw.F - tw.inf.long * 0.5)
+		var ta: Vector3 = R.point_a(tw, tw.F - 9.0)
 		print("RAMES10 ", id, " ", t.cons, " long ", roundi(tw.inf.long), " m, ", roundi(tw.inf.cap), " places")
-		await vue("e13-rame-" + id, ta.x, ta.z, 70.0, 0.75)
+		await vue("e13-rame-" + id, ta.x, ta.z, 34.0, 0.45)
 		li.vendre(t)
 		for k in 5: await get_tree().process_frame
 func _ecrans12() -> void:

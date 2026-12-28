@@ -3,6 +3,7 @@ extends RefCounted
 const P := preload("res://pieces.gd")
 const VERSION := "10"
 const L := [
+	["rames10", "TGV et TER comme les vrais", "Nez, hauteurs et couleurs refaits. Les rames s’achètent toutes faites, de 1 à 16 caisses selon le modèle. Les vieux trains quittent la boutique avec les années, les tiens continuent de rouler."],
 	["express10", "Express de gare à gare", "Touche deux gares ou deux villes. Le jeu reprend tes voies et en ajoute à côté, jusqu’à trois. Le TGV a sa propre ligne, à une ou deux voies, et prend ses virages bien plus vite."],
 	["trains9", "210 trains redessinés", "93 machines, 36 voitures et 81 wagons : vapeurs aux bielles qui bougent, autorails, TGV, wagons chargés pour de vrai. Les nouvelles voies montent plus doucement."],
 	["carte9", "Une France bien plus grande", "Plus du double de surface : 48,8 km sur 33,5 km. De vraies montagnes, des champs entre les villes. Ta partie suit, gares et voies comprises."],
