@@ -124,8 +124,8 @@ def verre(m,K,z0,z1,y0,y1,co,s=1,e=.016,nz=5,ny=4):
     B=np.vstack([G[0],G[1:,-1],G[-1][::-1][1:],G[:0:-1,0][1:],G[:1,0]]);c=G.reshape(-1,3).mean(0)
     for a,b in zip(B[:-1],B[1:]):n=(a+b)/2-c;n[0]=0;m.quad(a,b,b-[s*.05,0,0],a-[s*.05,0,0],sb(co,.8),n/max(1e-6,np.linalg.norm(n)))
 def s_base(K,x):return K.haut(x)-.03
-def moderne(q):
-    m=M();K=Corps(q);sep=K.pl is not None;RO=K.R;K.R=[] if sep else K.R;pe=q['pe'];to=q.get('toitc') or pe;nx=q.get('fin',1)
+def moderne(q,m=None):
+    m=m or M();K=Corps(q);sep=K.pl is not None;RO=K.R;K.R=[] if sep else K.R;pe=q['pe'];to=q.get('toitc') or pe;nx=q.get('fin',1)
     X=stations(K,30 if nx else 12) if nx else sorted({*np.linspace(K.a,K.b,6).round(3),*[round(K.b-K.rn*t,3) for t in(.1,.4)],*[round(K.a+K.rt*t,3) for t in(.1,.4)],*[round(c+r*ARC*np.cos(u),3) for c,_,r in K.R for u in np.linspace(0,pi,4)]})
     G=[[(x,y,z) for z,y in K.flanc(x)] for x in X];G=np.array(G);G=G if nx else G[:,[0,2,4,6,8]];nappe(m,dehors(G,(0,.6,1)),pe)
     for x,s in((K.b,1),(K.a,-1)):      # le nez et l'arriere
@@ -172,7 +172,7 @@ def moderne(q):
         # portes, poignees, bas de caisse et retroviseurs
         cr,cf=RO[0],RO[-1]
         for i,x in enumerate(q.get('portes',[bx[1],bx[-1]-.02])):
-            x=float(np.clip(x,cr[0]+cr[2]*ARC+.05,cf[0]-cf[2]*ARC-.06))
+            x=x if q.get('camion') else float(np.clip(x,cr[0]+cr[2]*ARC+.05,cf[0]-cf[2]*ARC-.06))
             for s in(1,-1):
                 P=[p for p in K.flanc(x)[:5]];[m.barre((x,a[1],s*(a[0]+.002)),(x,b[1],s*(b[0]+.002)),.0075,sb(NOIR,1.1),4) for a,b in zip(P[:-1],P[1:]) if np.hypot(a[0]-b[0],a[1]-b[1])>.01]
         for x in q.get('poig',[bx[i]+.16 for i in range(1,len(bx)-1)]):
@@ -184,7 +184,7 @@ def moderne(q):
                     if b-a<.45:m.barre((a,q['bag'],s*(K.larg(a)*1.0)),(b,q['bag'],s*(K.larg(b)*1.0)),.018,q.get('bagc',CHR),5)
         for s in(1,-1) if q['an']>1945 else ():
             x=K.x1-.20;P=K.serre(x);z=P[0][0];y=P[0][1]+.07;m.barre((x,y-.03,s*z),(x,y+.02,s*(z+.11)),.018,q.get('chr',CHR),5);b=M();r=q.get('retror',.075);b.tour(0,0,[(0,-.035),(r*.9,-.03),(r,.0),(r*.8,.05),(0,.075)],pe if q.get('chr',CHR)!=CHR else CHR,12);P_,N,C,I=b.fin();m.add(np.c_[P_[:,1],P_[:,2]*.75,P_[:,0]*1.15]+[x,y+.05,s*(z+.15)],np.c_[N[:,1],N[:,2],N[:,0]],C,I)
-        m.barre((K.a+.06,K.y0+.02,K.w*.45),(K.a-.05,K.y0+.01,K.w*.45),.028,GRI,7)
+        if not q.get('camion'):m.barre((K.a+.06,K.y0+.02,K.w*.45),(K.a-.05,K.y0+.01,K.w*.45),.028,GRI,7)
     (vieux(m,K,q,nx,RO) if sep else face(m,K,q,nx))
     for c,cy,r in RO:
         for s in(1,-1):roue(m,c,cy,r,q['W']/2-.035 if sep else K.larg(c)-(.075 if q.get('cache') and c<0 else .005),s,jante=q.get('jante',JANTE),etr=q.get('etroit',False),fin=nx)
@@ -192,7 +192,7 @@ def moderne(q):
 def face(m,K,q,nx):
     """phares, calandre, feux, pare-chocs, plaques"""
     pe=q['pe'];pc=q.get('pc','c');co={'c':CHR,'n':(.24,.25,.27,0),'p':pe,'g':(.42,.44,.47,0)}[pc];yh=lambda s:K.haut(K.b-.20 if s>0 else K.a+.18)
-    for s in(1,-1):      # pare-chocs : une barre ronde qui epouse le nez
+    for s in((1,) if q.get('camion') else (1,-1)):      # pare-chocs : une barre ronde qui epouse le nez
         y=q.get('yp',.40);ep=q.get('epc',.055 if pc=='c' else .085);xe=K.b if s>0 else K.a;ld=.34 if q['an']>1970 else .20;D_=[];zz=K.larg(xe)
         for z in np.linspace(0,zz*.86,3 if nx else 2):D_.append((xe+s*(.045-.03*(z/zz)**2),z,1.,0.))
         for d in ((.0,.05,.12,.22,ld) if nx else (.02,ld)):x=xe-s*d;u=min(1,d/.10);D_.append((x+s*.02*(1-u),K.larg(x)+.018*u+.004,1-u*.98,u))
@@ -210,6 +210,7 @@ def face(m,K,q,nx):
             w=q.get('lf',.17);verre(m,K,*sorted((s*(z-w),s*(z+w*.55))),y-r*.75,y+r*.75,PHA,1,.02,6)
             if nx and z+w*.62<K.larg(K.b)*.93:verre(m,K,*sorted((s*(z+w*.58),s*min(z+w*.92,K.larg(K.b)*.98))),y-r*.70,y+r*.70,ORA,1,.022,3,3)
         if t in 'rR' and nx and q['an']>1950:oeil(m,suit(K,z,y-.17,1)-.02,y-.17,s*z,.032,ORA,p=.02)
+        if q.get('camion'):continue
         # feux arriere
         f=q.get('ar','v');ya=q.get('ya',y+.02);za=q.get('za',K.w*.76);xa=suit(K,za,ya,-1);l,hh={'v':(.085,.26),'h':(.21,.13),'p':(.075,.10),'b':(.09,.46),'V':(.12,.34)}[f];verre(m,K,*sorted((s*(za-l/2),s*(za+l/2))),ya-hh/2,min(ya+hh/2,K.haut(K.a+.10)+(.5 if f=='b' else .0)) if f!='b' else ya+hh/2,ROUG,-1,.022,4)
         if nx and f!='p':verre(m,K,*(sorted((s*(za-l/2),s*(za+l/2))) if f!='h' else sorted((s*(za-l*.95),s*(za-l*.55)))),ya-hh/2-(.0 if f=='h' else .075),ya-hh/2+(hh if f=='h' else -.01),ORA,-1,.020,3,3)
@@ -246,7 +247,6 @@ def vieux(m,K,q,nx,RO):
         if np.hypot(a_[0]-b_[0],a_[1]-b_[1])>.004:m.barre((x+e,a_[1],a_[0]),(x+e,b_[1],b_[0]),.026,h,6 if nx else 4);m.quad((x+e,a_[1],a_[0]),(x+e,b_[1],b_[0]),(x-.10,b_[1],b_[0]),(x-.10,a_[1],a_[0]),q['pe'],(0,(a_[1]+b_[1])/2-(y0+y1)/2,(a_[0]+b_[0])/2))
     if nx:
         for z in np.linspace(-.8,.8,q.get('nbc',7))*w:m.barre((x+e+.008,y0+.02,z),(x+e+.008,y1-.10*(1-0)*(z/w)**2-.05,z),.008,h,4)
-        if q.get('chevrons'):[m.barre((x+e+.03,yy,-w*.8*s),(x+e+.03,yy+.12,0),.018,CREM,5) for yy in(.52,.62) for s in(1,-1)]
         mo.boule(m,x+.02,y1+.01,0,.045,.09,h,8)
     zp=q.get('zp',.46);yp=q.get('yp_',.78);xp=x-q.get('xp',.16);rp=q.get('rp',.125)
     for s in(1,-1):
@@ -318,18 +318,204 @@ auto('berlinee',[(-.5,.86),(-.40,.90),(-.2,.90),(.05,.86),(.24,.80),(.40,.68),(.
 P1=[(-.5,.54),(-.3,.66),(.05,.68),(.17,.56),(.30,.40),(.5,.27)]
 CAB=[(-.5,.60),(-.36,.70),(.05,.72),(.12,.62),(.17,.44),(.5,.36)]
 auto('p201',[(-.5,.84),(-.3,.94),(0,.98),(.14,1.0),(.3,.97),(.42,.94)],[(-.46,.90),(-.40,1.58),(-.05,1.70),(.10,1.60),(.14,.98)],plan=P1,nez=.10,cul=.30,L_=.92,mont=[-.10],jante=h_('#d8b45a'),cal=(.20,.46,.98),yp_=.86,zp=.44,bas=.40,ep=.10,bomb=.07,roue_s='ar',vb=1.2,vh=.64,portes=[-.11,.08],poig=[-.05])
-auto('rosalie',[(-.5,.80),(-.3,.92),(0,.98),(.14,1.0),(.3,.96),(.44,.92)],[(-.44,.90),(-.36,1.52),(-.05,1.66),(.09,1.57),(.14,.98)],plan=P1,nez=.10,cul=.40,L_=.93,mont=[-.10],chevrons=1,cal=(.21,.44,.96),yp_=.84,zp=.46,bas=.38,ep=.11,bomb=.08,vb=1.2,vh=.66,portes=[-.11,.08],poig=[-.05],jante=CREM)
-auto('traction',[(-.5,.74),(-.34,.88),(0,.94),(.12,.95),(.3,.92),(.42,.88)],[(-.42,.84),(-.30,1.40),(-.06,1.52),(.07,1.44),(.12,.94)],plan=[(-.5,.60),(-.3,.74),(.03,.76),(.14,.62),(.28,.46),(.5,.32)],nez=.10,cul=.50,L_=.90,mont=[-.11],chevrons=1,cal=(.24,.38,.92),yp_=.78,zp=.50,rp=.13,bas=.30,ep=.13,bomb=.08,vb=1.2,vh=.68,la=.34,portes=[-.12,.06],poig=[-.06],jante=CREM)
-auto('tracab',[(-.5,.78),(-.34,.88),(0,.92),(.12,.94),(.3,.92),(.42,.88)],[(-.4,.8),(0,1.4),(.1,.9)],plan=[(-.5,.60),(-.3,.74),(.03,.76),(.14,.62),(.28,.46),(.5,.32)],nez=.10,cul=.50,L_=.90,chevrons=1,cal=(.24,.38,.92),yp_=.78,zp=.50,rp=.13,bas=.30,ep=.13,bomb=.05,la=.34,pb=.09*4.5,sieges=[-.50],cuir=(.90,.80,.62,0),toile=(.88,.82,.70,0),jante=CREM)
+auto('rosalie',[(-.5,.80),(-.3,.92),(0,.98),(.14,1.0),(.3,.96),(.44,.92)],[(-.44,.90),(-.36,1.52),(-.05,1.66),(.09,1.57),(.14,.98)],plan=P1,nez=.10,cul=.40,L_=.93,mont=[-.10],cal=(.21,.44,.96),yp_=.84,zp=.46,bas=.38,ep=.11,bomb=.08,vb=1.2,vh=.66,portes=[-.11,.08],poig=[-.05],jante=CREM)
+auto('traction',[(-.5,.74),(-.34,.88),(0,.94),(.12,.95),(.3,.92),(.42,.88)],[(-.42,.84),(-.30,1.40),(-.06,1.52),(.07,1.44),(.12,.94)],plan=[(-.5,.60),(-.3,.74),(.03,.76),(.14,.62),(.28,.46),(.5,.32)],nez=.10,cul=.50,L_=.90,mont=[-.11],cal=(.24,.38,.92),yp_=.78,zp=.50,rp=.13,bas=.30,ep=.13,bomb=.08,vb=1.2,vh=.68,la=.34,portes=[-.12,.06],poig=[-.06],jante=CREM)
+auto('tracab',[(-.5,.78),(-.34,.88),(0,.92),(.12,.94),(.3,.92),(.42,.88)],[(-.4,.8),(0,1.4),(.1,.9)],plan=[(-.5,.60),(-.3,.74),(.03,.76),(.14,.62),(.28,.46),(.5,.32)],nez=.10,cul=.50,L_=.90,cal=(.24,.38,.92),yp_=.78,zp=.50,rp=.13,bas=.30,ep=.13,bomb=.05,la=.34,pb=.09*4.5,sieges=[-.50],cuir=(.90,.80,.62,0),toile=(.88,.82,.70,0),jante=CREM)
 auto('p402',[(-.5,.66),(-.34,.86),(0,.94),(.12,.95),(.3,.88),(.44,.72)],[(-.42,.80),(-.26,1.46),(-.05,1.61),(.07,1.52),(.13,.94)],plan=[(-.5,.56),(-.3,.74),(.03,.78),(.14,.68),(.30,.52),(.5,.34)],nez=.55,cul=1.0,L_=.94,mont=[-.10],cal=(.20,.40,.74),yp_=.62,zp=.16,xp=.02,rp=.09,bas=.30,ep=.18,bomb=.10,vb=1.2,vh=.68,la=.38,portes=[-.11,.07],poig=[-.05])
 auto('juva',[(-.5,.70),(-.34,.84),(0,.92),(.12,.93),(.3,.88),(.45,.78)],[(-.44,.80),(-.28,1.38),(-.05,1.50),(.08,1.42),(.14,.92)],plan=[(-.5,.54),(-.3,.68),(.03,.70),(.14,.60),(.30,.46),(.5,.32)],nez=.30,cul=.70,L_=.95,mont=[-.08],cal=(.18,.44,.80),yp_=.72,zp=.50,rp=.105,xp=.22,bas=.32,ep=.15,bomb=.09,vb=1.2,vh=.62,la=.32,portes=[-.09,.08],poig=[-.03])
-auto('cv2',[(-.5,.74),(-.36,.86),(0,.90),(.13,.92),(.3,.86),(.48,.66)],[(-.47,.80),(-.32,1.42),(-.06,1.58),(.08,1.48),(.15,.91)],plan=[(-.5,.52),(-.3,.64),(.05,.66),(.16,.58),(.32,.44),(.5,.30)],nez=.55,cul=.55,L_=.97,mont=[-.24,-.05],cal=(.17,.46,.72),calc=(.72,.74,.76,0),yp_=.80,zp=.44,rp=.105,xp=.30,bas=.34,ep=.13,bomb=.10,vb=1.2,vh=.62,la=.28,ar_=1.05,portes=[-.06,.09],poig=[-.19,-.02],jante=CREM,phc=(.72,.74,.76,0),nbc=5,chevrons=0)
+auto('cv2',[(-.5,.74),(-.36,.86),(0,.90),(.13,.92),(.3,.86),(.48,.66)],[(-.47,.80),(-.32,1.42),(-.06,1.58),(.08,1.48),(.15,.91)],plan=[(-.5,.52),(-.3,.64),(.05,.66),(.16,.58),(.32,.44),(.5,.30)],nez=.55,cul=.55,L_=.97,mont=[-.24,-.05],cal=(.17,.46,.72),calc=(.72,.74,.76,0),yp_=.80,zp=.44,rp=.105,xp=.30,bas=.34,ep=.13,bomb=.10,vb=1.2,vh=.62,la=.28,ar_=1.05,portes=[-.06,.09],poig=[-.19,-.02],jante=CREM,phc=(.72,.74,.76,0),nbc=5)
 auto('taxiag',[(-.5,.90),(-.3,1.02),(-.02,1.04),(.12,1.02),(.17,.98),(.30,.92),(.42,.84)],[(-.45,1.0),(-.43,1.86),(-.20,1.98),(-.06,1.96),(-.02,1.02)],plan=CAB,nez=.55,cul=.12,L_=.92,mont=[-.24],cal=(.16,.52,.70),yp_=.86,zp=.42,rp=.11,bas=.50,ep=.09,bomb=.06,vb=1.2,vh=.72,rt=.08,ymp=.44,etroit=True,jante=h_('#c8433a'),choc=0,ailes=NOIR,portes=[-.24],poig=[-.10],calc=h_('#d2a94e'),phc=h_('#d2a94e'),toitc=(.18,.18,.20,0),av=.5,retro2=0)
 auto('fordt',[(-.5,.92),(-.3,1.02),(0,1.04),(.12,1.04),(.17,.98),(.42,.92)],[(-.45,1.0),(-.42,1.88),(-.10,2.0),(.08,1.96),(.11,1.03)],plan=CAB,nez=.06,cul=.14,L_=.90,mont=[-.10],cal=(.20,.52,1.02),yp_=.92,zp=.42,rp=.115,bas=.54,ep=.08,bomb=.05,vb=1.2,vh=.68,rt=.09,ymp=.46,etroit=True,jante=h_('#c9a368'),choc=0,ailes=NOIR,portes=[-.11,.06],poig=[-.05],calc=h_('#d2a94e'),phc=h_('#d2a94e'),toitc=(.18,.18,.20,0),av=.5,retro2=0)
 auto('limou',[(-.5,.94),(-.3,1.08),(0,1.10),(.10,1.10),(.16,1.02),(.42,.96)],[(-.45,1.06),(-.43,2.16),(-.20,2.29),(.04,2.26),(.09,1.10)],plan=[(-.5,.66),(-.36,.78),(.03,.80),(.10,.70),(.16,.48),(.5,.38)],nez=.06,cul=.12,L_=.91,mont=[-.26,-.07],cal=(.22,.54,1.06),yp_=.96,zp=.50,rp=.135,bas=.54,ep=.09,bomb=.06,vb=1.2,vh=.80,rt=.10,ymp=.46,etroit=True,jante=h_('#d8b45a'),choc=0,ailes=NOIR,portes=[-.27,-.08],poig=[-.22,-.02],calc=h_('#d2a94e'),phc=h_('#d2a94e'),toitc=(.18,.18,.20,0),roue_s='av',av=.5,retro2=0)
-auto('ctypea',[(-.5,.80),(-.4,.92),(-.05,.96),(.10,.98),(.2,.94),(.42,.88)],[(-.4,.8),(0,1.4),(.1,.9)],plan=[(-.5,.42),(-.36,.62),(0,.66),(.14,.52),(.30,.38),(.5,.28)],nez=.08,cul=.35,L_=.92,cal=(.20,.46,.94),yp_=.84,zp=.44,bas=.44,ep=.09,bomb=.02,pb=.08*4,sieges=[-.10,-1.05],ymp=.40,jante=h_('#e2c878'),choc=0,ailes=NOIR,etroit=True,chevrons=0,roue_s='av')
+auto('ctypea',[(-.5,.80),(-.4,.92),(-.05,.96),(.10,.98),(.2,.94),(.42,.88)],[(-.4,.8),(0,1.4),(.1,.9)],plan=[(-.5,.42),(-.36,.62),(0,.66),(.14,.52),(.30,.38),(.5,.28)],nez=.08,cul=.35,L_=.92,cal=(.20,.46,.94),yp_=.84,zp=.44,bas=.44,ep=.09,bomb=.02,pb=.08*4,sieges=[-.10,-1.05],ymp=.40,jante=h_('#e2c878'),choc=0,ailes=NOIR,etroit=True,roue_s='av')
 auto('trefle',[(-.5,.60),(-.4,.80),(-.1,.90),(.08,.92),(.2,.88),(.42,.82)],[(-.4,.8),(0,1.4),(.1,.9)],plan=[(-.5,.14),(-.38,.36),(-.12,.56),(.06,.54),(.22,.38),(.5,.26)],nez=.08,cul=.55,L_=.92,cal=(.18,.44,.88),yp_=.80,zp=.42,rp=.11,bas=.42,ep=.10,bomb=.02,pb=.08*3.3,sieges=[-.16],capt=0,ymp=.38,jante=h_('#c8433a'),choc=0,ailes=NOIR,etroit=True)
 auto('delahaye',[(-.5,.50),(-.38,.76),(-.1,.88),(.08,.90),(.25,.86),(.45,.70)],[(-.4,.8),(0,1.4),(.1,.9)],plan=[(-.5,.40),(-.3,.68),(0,.74),(.14,.62),(.30,.44),(.5,.26)],nez=.45,cul=1.2,L_=.94,cal=(.16,.36,.72),yp_=.60,zp=.60,rp=.12,xp=.40,bas=.28,ep=.17,bomb=.06,la=.42,pb=.06*5,sieges=[-.50],cuir=(.86,.72,.52,0),toile=(.86,.80,.68,0),ar_=.05)
+# ---------------------------------------------------------------- fourgons et camions
+BOI=(.70,.50,.32,0);BOF=(.52,.36,.23,0);BEI=(.80,.72,.56,0);PAI=(.90,.76,.44,0);TER_=(.62,.47,.33,0);GRF=(.34,.36,.39,0);BLU=(.20,.42,.74,0);ALU=(.78,.81,.83,0);ROF=(.72,.20,.16,0)
+def tole(m,L,z0,z1,co,nx):      # une tole pliee : profil [x, y] tire en largeur
+    G=np.array([[(x,y,z) for z in(z0,z1)] for x,y in L]);nappe(m,G,co,False);nappe(m,G[::-1]-[0,.02,0],co,False)
+def caisson(m,x0,x1,y0,y1,w,co,r=.16,nx=1,toit=None):
+    """une caisse aux aretes rondes : coupe arrondie dans les deux sens"""
+    A=np.linspace(0,pi/2,4 if nx else 2);C=[(w,y0)]+[(w-r+r*np.cos(a),y1-r+r*np.sin(a)) for a in A]+[(0,y1+.04)];X=[(x0,.93),(x0+.03,.975),(x0+.10,1.),((x0+x1)/2,1.),(x1-.10,1.),(x1-.03,.975),(x1,.93)] if nx else [(x0,1),(x1,1)]
+    G=np.array([[(x,y0+(y-y0)*(1-(1-k)*.5),z*(1-(1-k)*.6)) for z,y in C] for x,k in X]);n=len(C)
+    if toit is not None:cc=np.array([[co if j<2 else toit for j in range(n)] for _ in X]);nappe(m,dehors(G,(0,.6,1)),cc)
+    else:nappe(m,dehors(G,(0,.6,1)),co)
+    for i,s in((0,-1),(-1,1)):P=G[i];P=np.vstack([P,P[::-1][1:]*[1,1,-1]]);m.add([P.mean(0)]+list(P),(s,0,0),co,[[0,j+1,j+2] for j in range(len(P)-1)]+[[0,len(P),1]])
+def bande(m,x0,x1,y0,y1,w,co,e=.012,nx=1,r=.03):
+    for s in(1,-1):b=M();b.boite(x0,x1,y0,y1,-.02,e,co,r if nx else 0);P,N,C,I=b.fin();m.add(P*[s,1,1] if 0 else np.c_[P[:,0],P[:,1],s*(P[:,2]+w)],np.c_[N[:,0],N[:,1],s*N[:,2]],C,I)
+def gyro(m,x,y,z,co=BLU,nx=1):m.tour(x,z,[(.085,y),(.085,y+.03),(.07,y+.05),(.075,y+.13),(.04,y+.18),(0,y+.19)],co,12 if nx else 5)
+def fond_ch(m,x0,x1,R,nx):
+    for s in(1,-1):m.boite(x0,x1,.72,.92,*sorted((s*.34,s*.48)),FOND,0);[m.barre((c,y,s*.2),(c,y,s*.9),.06,FOND,6) for c,y,_ in R]
+def garde(m,R,w,co,nx):      # garde-boue au-dessus des roues arriere
+    for c,y,r in R:
+        A=np.linspace(.35,pi-.35,7 if nx else 4);G=np.array([[(c+r*1.14*np.cos(a),y+r*1.14*np.sin(a),z) for z in(w-.36,w)] for a in A]);nappe(m,dehors(G,(0,1,0)),co);nappe(m,dehors(G,(0,1,0))[::-1]*1.,FOND)
+CAM={}
+def camion(k,cab,arr,**q):CAM[k]=dict(cab=cab,arr=arr,**q)
+# cabine : longueur, haut de caisse, toit, et le nez (0 : cabine avancee)
+def cabine(m,q,R,xa,xb,W,H,an,pe,nx):
+    """xa..xb : la cabine. Vieux nez long, ou cabine avancee"""
+    L=xb-xa;nz=q.get('nezl',0.);yc=q.get('yc',1.28);X0=(xa+xb)/2;F=R[-1];x1=.5*L-nz-.05;cq=dict(L=L,W=W,H=H,an=an,R=[(F[0]-X0,F[1],F[2])],pe=pe,camion=1,bas=q.get('bas',.52),fin=nx,mont=[],lat=1,nez=q.get('nez',.20),cul=.08,ep=.13,bomb=.05,vb=.95,vh=q.get('vh',.82),rt=.16,yp=q.get('yp',.60),pc=q.get('pc','c' if an<1970 else 'n'),epc=q.get('epc',.09),ph=q.get('ph','r'),rf=q.get('rf',.12),yf=q.get('yf',.92 if nz else .88),zf=W*.36,gr=q.get('gr','b'),lg=W*q.get('lgr',.22),hg=q.get('hg',.17),yg=q.get('yg',.98 if nz else .92),nb=5,toitc=q.get('toitc'),jante=q.get('jante',CREM),retror=.10,embl=1,ar='p')
+    if nz:cq['capot']=[(-.5*L,yc),(x1-.05,yc),(x1+.12,yc-.02),(.5*L-.35,yc-.10),(.5*L,yc-.20)] if nz>.6 else [(-.5*L,yc),(x1-.05,yc),(.5*L,yc-.16)];cq['toit']=[(-.49*L,yc-.02),(-.485*L,H-.07),(x1-.30,H-.06),(x1,yc)]
+    else:cq['capot']=[(-.5*L,yc),(.5*L,yc-.04)];cq['toit']=[(-.49*L,yc-.02),(-.485*L,H-.07),(x1-q.get('inc',.30),H-.06),(x1+.01,yc-.02)]
+    p=cq['toit'][0][0]+.10*L;cq['portes']=[p,min(x1-.10,F[0]-X0+F[2]*1.0)] if not nz else [p,x1-.02];cq['poig']=[p+.16]
+    b=moderne(cq);P,N,C,I=b.fin();m.add(P+[X0,0,0],N,C,I)
+def dess_cam(k,g,W_,f,fin=1):
+    q=CAM[k];FIN[0]=bool(fin);m=M();nx=fin;L=f[8]-f[5];H=q.get('H',f[9]);Ro=sorted((w[0],w[1],w[2]) for w in W_ if w[4]>0);W=2*max(w[4] for w in W_)+.02;an=g['y'];pe=PEINT if g['co']=='#ffffff' and not q.get('co') else h_(q.get('co') or g['co']);xb=q.get('xb',f[8]-.08);xa=xb-q['cab'].get('L',1.75);cabine(m,q['cab'],Ro,xa,xb,q['cab'].get('W',W-.10),q['cab'].get('H',2.3),an,pe,nx);x0=q.get('x0',f[5]+.04)
+    q['arr'](m,x0,xa-q.get('ec',.10),W/2,Ro[:-1],pe,nx,H)
+    if q.get('ch',1):fond_ch(m,x0+.15,xa+.4,Ro[:-1],nx)
+    for c,y,r in Ro[:-1]:
+        for s in(1,-1):roue(m,c,y,r,W/2+(.028 if not q.get('ch',1) and k!='balayeuse' else -.02),s,jante=q['cab'].get('jante',CREM),fin=nx)
+    for s in(1,-1):pave(m,x0+.02,.78,.92,*sorted((s*(W/2-.36),s*(W/2-.10))),ROUG,.03,-1,.02);nx and pave(m,x0+.02,.78,.92,*sorted((s*(W/2-.46),s*(W/2-.37))),ORA,.03,-1,.02)
+    if nx:pave(m,x0+.02,.62,.74,-.26,.26,JAU if an<2007 else PLQ,.03,-1,.01)
+    if q['cab'].get('gyro'):[gyro(m,xa+.55,q['cab'].get('H',2.3)-.01,z,q['cab']['gyro'],nx) for z in((-.5,.5) if q['cab']['gyro']==BLU else (.0,))]
+    P,N,C,I=m.fin();return P.astype('f4'),N,C,I
+def ridelle(m,x0,x1,w,R,pe,nx,H,co=BOI,h=.52,fond=1.06):
+    m.boite(x0,x1,fond-.10,fond,-w,w,BOF,.02)
+    for s in(1,-1):bande(m,x0,x1,fond,fond+h,w-.03,co,.02,nx);nx and [bande(m,x,x+.06,fond-.08,fond+h+.03,w-.02,GRF,.03,nx,.0) for x in np.linspace(x0+.12,x1-.18,5)];nx and [bande(m,x0+.02,x1-.02,y,y+.015,w-.02,BOF,.03,nx,0) for y in(fond+h*.33,fond+h*.66)]
+    for x,s in((x0,-1),(x1,1)):pave(m,x,fond,fond+h,-w+.02,w-.02,co,.03,s,.02);pave(m,x-s*.05,fond,fond+h,-w+.02,w-.02,co,.03,-s,.02)
+    garde(m,R,w,FOND,nx)
+def a_sacs(m,x0,x1,w,R,pe,nx,H):
+    ridelle(m,x0,x1,w,R,pe,nx,H);g=np.random.default_rng(3);n=0
+    for i,x in enumerate(np.arange(x0+.4,x1-.3,.62)):
+        for j,z in enumerate(np.linspace(-w+.38,w-.38,3)):mo.boule(m,x+g.normal()*.03,1.04+.0,z,.36,.62+.12*g.random(),[BEI,PAI,sb(BEI,.92)][(i+j)%3],9 if nx else 5)
+def a_caisses(m,x0,x1,w,R,pe,nx,H):
+    ridelle(m,x0,x1,w,R,pe,nx,H)
+    for i,x in enumerate(np.arange(x0+.2,x1-.7,.82)):
+        for z in(-.48,.48):
+            m.boite(x,x+.74,1.06,1.62,z-.42,z+.42,BOI if i%2 else PAI,.03)
+            m.boite(x+.02,x+.72,1.60,1.64,z-.40,z+.40,BOF,0)
+def a_bache(m,x0,x1,w,R,pe,nx,H,co=(.72,.68,.52,0)):
+    ridelle(m,x0,x1,w,R,pe,nx,H,pe,.36);X=np.linspace(x0+.02,x1-.02,13 if nx else 4);A=np.linspace(0,pi/2,7 if nx else 4);h=min(H-.05,2.5)-1.36
+    G=np.array([[(x,1.36+h*np.sin(a)**.75*(1-.035*(i%3>0)),(w-.05)*np.cos(a)**.5*(1-.02*(i%3>0))) for a in A] for i,x in enumerate(X)]);nappe(m,dehors(G,(0,.6,1)),co)
+    for i,s in((0,-1),(-1,1)):P=G[i];P=np.vstack([P,P[::-1][1:]*[1,1,-1]]);m.add([P.mean(0)]+list(P),(s,0,0),sb(co,.85),[[0,j+1,j+2] for j in range(len(P)-1)]+[[0,len(P),1]])
+def a_benne(m,x0,x1,w,R,pe,nx,H):
+    co=pe;L=[(x0-.02,1.95),(x0+.35,1.02),(x1,1.02),(x1,2.12)]
+    for s in(1,-1):
+        P=[(x0-.02,1.95),(x0+.35,1.02),(x1,1.02),(x1,2.12),(x0+.3,2.02)];[m.add([(x,y,s*(w-.02 if y>1.5 else w-.18)-(e<0)*s*.07) for x,y in P],(0,-.1*e,s*e),co if e>0 else sb(co,.75),[[0,1,2],[0,2,3],[0,3,4]]) for e in(1,-1)]
+        if nx:[m.barre((x,1.02,s*(w-.16)),(x,2.03,s*(w-.0)),.05,sb(co,.92),6) for x in np.linspace(x0+.42,x1-.10,5)]
+        m.barre((x0+.28,2.03,s*(w-.02)),(x1,2.13,s*(w-.02)),.06,co,8)
+    m.quad((x1,1.02,-w+.18),(x1,1.02,w-.18),(x1,2.12,w-.02),(x1,2.12,-w+.02),co,(1,0,0));m.quad((x1-.07,1.02,-w+.18),(x1-.07,1.02,w-.18),(x1-.07,2.12,w-.02),(x1-.07,2.12,-w+.02),sb(co,.75),(-1,0,0));m.quad((x0+.35,1.02,-w+.18),(x0+.35,1.02,w-.18),(x0-.02,1.95,w-.02),(x0-.02,1.95,-w+.02),co,(-1,-.4,0));m.quad((x0+.4,1.04,-w+.18),(x0+.4,1.04,w-.18),(x0+.04,1.95,w-.02),(x0+.04,1.95,-w+.02),sb(co,.75),(1,.4,0))
+    g=np.random.default_rng(2);[mo.boule(m,x,1.5+.12*g.random(),z,.52,.80,[TER_,sb(TER_,1.1),sb(TER_,.9)][(i+j)%3],10 if nx else 5) for i,x in enumerate(np.linspace(x0+.75,x1-.5,5)) for j,z in enumerate((-.55,.0,.55))]
+    garde(m,R,w,FOND,nx)
+def a_toupie(m,x0,x1,w,R,pe,nx,H):
+    g=M();l=x1-x0-.35;prof=[(0,0),(.42,0),(.80,.35),(1.10,l*.32),(1.14,l*.45),(1.02,l*.62),(.62,l*.90),(.52,l),(.40,l),(0,l-.1)];n=20 if nx else 9
+    for i in range(4):      # des quartiers blancs et rouges
+        for q_ in(0,1):a0=(i+q_*.5)*pi/2;g.tour(0,0,prof,CREM if q_ else ROF,n//4 if n>=16 else 2,a0,a0+pi/4)
+    P,N,C,I=g.fin();t=.24;c,s=np.cos(t),np.sin(t);T=lambda P:np.c_[-(P[:,1]*c-P[:,0]*s),P[:,1]*s+P[:,0]*c,P[:,2]];P,N=T(P),T(N);m.add(P+[x1-.10,1.72,0],N,C,I)
+    m.boite(x1-.30,x1-.06,.92,2.0,-.55,.55,GRF,.05);[m.barre((x0+.35,.9,s*.75),(x0+.45,2.05,s*.42),.07,GRF,7) for s in(1,-1)];tole(m,[(x0-.05,2.55),(x0+.30,2.85),(x0+.72,3.05)],-.36,.36,GRF,nx);tole(m,[(x0+.05,2.2),(x0-.18,1.6),(x0-.25,1.15)],-.20,.20,GRF,nx);garde(m,R,w,FOND,nx)
+def a_citerne(m,x0,x1,w,R,pe,nx,H,co=ALU,ban=None):
+    g=M();l=x1-x0-.05;g.tour(0,0,[(0,-.10),(.62,-.03),(.93,.10),(1.,.24),(1.,l-.24),(.93,l-.10),(.62,l+.03),(0,l+.10)],co,24 if nx else 9);nx and [g.tour(0,0,[(1.,y-.05),(1.025,y),(1.,y+.05)],sb(co,.88),24) for y in np.linspace(.5,l-.5,4)];P,N,C,I=g.fin();ry=.72;m.add(np.c_[P[:,1]+x0+.02,P[:,0]*ry+1.66,P[:,2]*(w-.10)],np.c_[N[:,1],N[:,0]/ry,N[:,2]],C,I)
+    for x in np.linspace(x0+.7,x1-.7,2):m.tour(x,0,[(.24,2.30),(.24,2.46),(.20,2.50),(0,2.50)],GRF,12)
+    for s in(1,-1):m.boite(x0+.05,x1-.05,.88,1.10,*sorted((s*.52,s*(w-.05))),GRF,.04);bande(m,x0+.6,x1-.6,1.52,1.80,w-.105,ban or BLU,.012,nx,.08)
+    if nx:[m.barre((x0-.05,y,-.2),(x0-.05,y,.2),.02,GRF,5) for y in np.arange(1.0,2.3,.26)];[m.barre((x0-.05,.9,z),(x0-.05,2.4,z),.025,GRF,5) for z in(-.2,.2)]
+    garde(m,R,w,FOND,nx)
+def a_ordures(m,x0,x1,w,R,pe,nx,H):
+    caisson(m,x0+.75,x1,1.0,H-.10,w-.02,pe,.26,nx);caisson(m,x0+.02,x0+.98,.86,H-.28,w-.02,sb(pe,.90),.30,nx)
+    if nx:[bande(m,x-.045,x+.045,1.02,H-.42,w-.03,sb(pe,.92),.05,nx,.02) for x in np.linspace(x0+1.15,x1-.25,5)]
+    pave(m,x0+.0,1.02,1.75,-w+.25,w-.25,(.16,.17,.18,0),.02,-1,.08);[m.barre((x0-.06,.60,s*(w-.25)),(x0+.12,1.0,s*(w-.25)),.04,GRF,6) for s in(1,-1)];m.boite(x0-.16,x0+.10,.52,.57,-w+.1,w-.1,GRF,.0);nx and [bande(m,x0+.10+.18*i,x0+.20+.18*i,1.0,1.12,w-.02,ORA if i%2 else CREM,.014,nx,0) for i in range(4)];garde(m,R,w,FOND,nx)
+def a_fourgon(m,x0,x1,w,R,pe,nx,H,ban=CREM,cap=0):
+    caisson(m,x0,x1,.92,H-.06,w,pe,.16,nx);bande(m,x0+.10,x1-.10,1.55,1.86,w,ban,.012,nx,.04)
+    if cap:caisson(m,x1-.10,x1+cap,2.32,H-.08,w-.02,pe,.18,nx)
+    if nx:pave(m,x0,1.05,H-.30,-w+.18,-.02,sb(pe,.94),.02,-1,.05);pave(m,x0,1.05,H-.30,.02,w-.18,sb(pe,.94),.02,-1,.05);[m.barre((x0-.05,1.2,z),(x0-.05,H-.5,z),.018,CHR,5) for z in(-.10,.10)]
+    garde(m,R,w-.02,FOND,nx)
+def a_fpt(m,x0,x1,w,R,pe,nx,H):
+    y1=H-.30;caisson(m,x0,x1,.82,y1,w,pe,.14,nx);n=3;l=(x1-x0-.3)/n
+    for i in range(n):
+        a=x0+.12+i*(l+.02);bande(m,a+.05,a+l-.05,1.10 if not any(abs(a+l/2-c)<.7 for c,_,_ in R) else 1.22,y1-.24,w,ALU,.012,nx,.04)
+        if nx:[bande(m,a+.07,a+l-.07,y,y+.012,w,sb(ALU,.72),.018,nx,0) for y in np.arange(1.26,y1-.28,.11)]
+    bande(m,x0+.06,x1-.06,.96,1.06,w,CREM,.014,nx,.02);garde(m,R,w-.02,FOND,nx)
+    for z in(-.62,.10):      # les echelles sur le toit
+        [m.barre((x0+.1,y1+.16,z+e),(x1+1.0,y1+.16,z+e),.035,BOI if z<0 else ALU,6) for e in(0,.42)];nx and [m.barre((x,y1+.16,z),(x,y1+.16,z+.42),.022,BOI if z<0 else ALU,5) for x in np.arange(x0+.3,x1+.9,.34)]
+    nx and m.tour(x0+.02,0,[(0,.0)]*2,ROF,6) if False else None
+def a_echelle(m,x0,x1,w,R,pe,nx,H):
+    caisson(m,x0,x1,.92,1.42,w,pe,.10,nx);bande(m,x0+.1,x1-.1,1.06,1.18,w,CREM,.014,nx,.02);xt=x0+1.7;m.tour(xt,0,[(.72,1.42),(.72,1.58),(.52,1.64),(.46,2.0),(0,2.02)],GRF,18 if nx else 8);galet(m,xt-.45,xt+.55,1.95,2.35,-.62,.62,pe,.12,3)
+    a=.13;L_=7.4;f=lambda u,v,z:(xt-.5+u*np.cos(a)-v*np.sin(a),2.42+u*np.sin(a)+v*np.cos(a),z)
+    for j,(w_,h,u0,u1) in enumerate(((.46,.34,0,5.6),(.36,.28,1.2,L_))):
+        for s in(1,-1):
+            m.barre(f(u0,.05+.05*j,s*w_),f(u1,.05+.05*j,s*w_),.045,ALU,6);m.barre(f(u0,h+.05*j,s*w_),f(u1,h+.05*j,s*w_),.035,ALU,6)
+            if nx:U=np.linspace(u0,u1,14);[m.barre(f(U[i],(.05 if i%2 else h)+.05*j,s*w_),f(U[i+1],(h if i%2 else .05)+.05*j,s*w_),.018,ALU,4) for i in range(13)]
+        nx and [m.barre(f(u,.05+.05*j,-w_),f(u,.05+.05*j,w_),.022,ALU,5) for u in np.arange(u0+.2,u1,.36)]
+    c=f(L_+.35,0,0);galet(m,c[0]-.38,c[0]+.38,c[1]-.15,c[1]+.75,-.52,.52,CREM,.12,3);galet(m,c[0]-.33,c[0]+.33,c[1]+.70,c[1]+.765,-.46,.46,GRF,.10,3);garde(m,R,w-.02,FOND,nx)
+def a_depan(m,x0,x1,w,R,pe,nx,H):
+    caisson(m,x0,x1,.90,1.28,w,pe,.10,nx);nx and [bande(m,x0+.1+.30*i,x0+.25+.30*i,1.0,1.14,w,NOIR if i%2 else CREM,.014,nx,.0) for i in range(int((x1-x0-.3)/.30))]
+    for s in(1,-1):m.barre((x1-.25,1.25,s*.75),(x0+.55,H-.25,s*.22),.075,ROF,8);m.barre((x0+.35,1.25,s*.80),(x0+.55,H-.25,s*.22),.06,ROF,8);nx and m.barre((x1-1.0,1.9,s*.50),(x0+.42,1.8,s*.56),.045,ROF,6)
+    m.barre((x0+.55,H-.25,-.30),(x0+.55,H-.25,.30),.09,GRF,9);m.barre((x0+.50,H-.3,0),(x0+.05,1.55,0),.018,NOIR,4);m.tour(x0+.05,0,[(0,1.30),(.07,1.36),(.08,1.46),(.04,1.56),(0,1.57)],GRF,9);g=M();g.tour(0,0,[(.20,-.4),(.20,.4),(0,.41)],GRF,14);P,N,C,I=g.fin();m.add(np.c_[P[:,0]+x1-.7,P[:,2]+1.48,P[:,1]],np.c_[N[:,0],N[:,2],N[:,1]],C,I);garde(m,R,w-.02,FOND,nx)
+def a_balai(m,x0,x1,w,R,pe,nx,H):
+    caisson(m,x0,x1,.62,H-.12,.98,CREM,.30,nx);bande(m,x0+.12,x1-.08,.78,1.10,.985,h_('#5fa04f'),.014,nx,.05)
+    for s in(1,-1):m.tour((x0+x1)/2+.35,s*1.02,[(.42,.05),(.40,.16),(.22,.26),(.07,.30),(.07,.60),(0,.62)],h_('#d9a23c'),16 if nx else 7);m.barre(((x0+x1)/2+.35,.55,s*1.02),((x0+x1)/2+.2,.85,s*.7),.045,GRF,6)
+    pave(m,x0,1.0,1.7,-.6,.6,sb(CREM,.88),.02,-1,.08)
+def a_grumes(m,x0,x1,w,R,pe,nx,H):
+    for s in(1,-1):[m.barre((x,.95,s*(w-.10)),(x,H-.45,s*(w-.02)),.06,ROF,7) for x in(x0+1.0,x1-1.2,(x0+x1)/2)]
+    [m.boite(x-.12,x+.12,.90,1.06,-w+.06,w-.06,ROF,.02) for x in(x0+1.0,x1-1.2,(x0+x1)/2)];g=np.random.default_rng(4);r=.29
+    for j in range(4):
+        for i in range(4-j):
+            z=(i-(3-j)/2)*.60;y=1.36+j*.52;a,b=x0+.05+g.random()*.4,x1-.15-g.random()*.4;m.barre((a,y,z),(b,y,z),r,[BOF,sb(BOF,1.12),sb(BOF,.9)][(i+j)%3],12 if nx else 6)
+            for x,s in((a,-1),(b,1)):
+                for rr,cc in((r*.97,PAI),(r*.5,sb(PAI,.86))) if nx else ((r*.97,PAI),):A=np.arange(12)*pi/6;m.add([(x+s*(.004 if rr>r*.6 else .010),y,z)]+[(x+s*(.004 if rr>r*.6 else .010),y+rr*np.sin(t),z+rr*np.cos(t)) for t in A],(s,0,0),cc,[[0,q+1,(q+1)%12+1] for q in range(12)])
+    garde(m,R,w,FOND,nx)
+def a_semi(m,x0,x1,w,R,pe,nx,H,co=(.55,.60,.48,0)):
+    caisson(m,x0,x1-.0,1.10,H-.05,w,co,.22,nx);bande(m,x0+.05,x1-.05,1.02,1.16,w,GRF,.02,nx,.0)
+    if nx:[bande(m,x-.025,x+.025,1.14,1.28,w,CREM,.018,nx,0) for x in np.arange(x0+.4,x1-.2,.55)];[bande(m,x-.012,x+.012,1.30,H-.30,w,sb(co,.90),.008,nx,0) for x in np.arange(x0+1.1,x1-.6,1.35)];[m.barre((x1-2.2,.25,s*.62),(x1-2.2,1.05,s*.62),.06,GRF,7) for s in(1,-1)]
+    garde(m,R,w-.02,FOND,nx)
+def a_frigo(m,x0,x1,w,R,pe,nx,H):
+    a_semi(m,x0,x1,w,R,pe,nx,H,CREM);bande(m,x0+1.2,x1-1.2,1.95,2.55,w,pe,.014,nx,.08);bande(m,x0+1.5,x1-1.5,2.08,2.18,w,CREM,.02,nx,.04);m.boite(x1-.02,x1+.22,2.3,H-.25,-.8,.8,GRF,.06)
+def a_bouteille(m,x0,x1,w,R,pe,nx,H):
+    caisson(m,x0,x1,.86,1.40,w,pe,.14,nx);g=M();l=x1-x0-.35;V=h_('#3c8a4c');T=[(0,0),(.40,.02),(.50,.10),(.50,l*.55),(.42,l*.68),(.18,l*.80),(.15,l*.97),(0,l*.97)];g.tour(0,0,T,V,18 if nx else 8);g.tour(0,0,[(.505,l*.14),(.51,l*.16),(.51,l*.46),(.505,l*.48)],CREM,18 if nx else 8);g.tour(0,0,[(.17,l*.90),(.18,l*.92),(.18,l),(0,l+.02)],h_('#d2a94e'),14 if nx else 6);P,N,C,I=g.fin();m.add(np.c_[P[:,1]+x0+.12,P[:,0]+1.95,P[:,2]],np.c_[N[:,1],N[:,0],N[:,2]],C,I);[m.boite(x-.10,x+.10,1.38,1.62,-.45,.45,BOF,.03) for x in(x0+.5,x0+l*.5)];garde(m,R,w-.02,FOND,nx)
+camion('berliet',dict(L=2.35,H=2.25,nezl=1.05,yc=1.30,vh=.84,rf=.13,jante=h_('#8c7a4a'),pc='c',lgr=.18,hg=.20,yg=.95),a_caisses,co='#5d6a3c')
+camion('latil',dict(L=2.45,H=2.25,nezl=1.10,yc=1.30,vh=.84,rf=.13,lgr=.18,hg=.20,yg=.95),a_bache)
+camion('u23',dict(L=2.55,H=2.05,nezl=1.15,yc=1.24,vh=.80,rf=.13,lgr=.18,hg=.20,yg=.90,nez=.35),a_sacs,co='#3f6a4a')
+camion('fpt',dict(L=2.9,H=2.45,nezl=.55,yc=1.38,vh=.86,gyro=BLU,rf=.13),a_fpt)
+camion('echelle',dict(L=2.5,H=2.4,nezl=.75,yc=1.38,vh=.86,gyro=BLU,rf=.13),a_echelle)
+camion('benne',dict(L=1.95,H=2.45,nezl=.35,yc=1.40,vh=.86,rf=.13),a_benne,co='#e08a34')
+camion('toupie',dict(L=1.85,H=2.45,yc=1.40,vh=.88,rf=.13),a_toupie,co='#d6dadd')
+camion('citerne_l',dict(L=2.1,H=2.4,nezl=.45,yc=1.36,vh=.86,rf=.13),a_citerne,co='#3f8a80')
+camion('ordures',dict(L=1.85,H=2.45,yc=1.40,vh=.88,gyro=ORA,rf=.13),a_ordures,co='#4f9a4a')
+camion('depan',dict(L=2.5,H=2.2,nezl=1.0,yc=1.30,vh=.84,gyro=ORA,rf=.13),a_depan,H=3.0)
+camion('balayeuse',dict(L=1.45,H=2.15,yc=1.25,vh=.90,W=1.75,gyro=ORA,rf=.09,lgr=.18,hg=.08,yg=.80,yf=.78,bas=.40,yp=.50,epc=.06),a_balai,co='#fff7ef',ch=0)
+camion('semi',dict(L=2.45,H=2.5,nezl=.80,yc=1.42,vh=.86,rf=.13),a_semi,co='#ded4be',ec=.55)
+camion('magnum',dict(L=2.0,H=3.25,yc=1.75,vh=.92,ph='q',rf=.11,yf=.92,lgr=.30,hg=.22,yg=1.22,inc=.18,pc='p',epc=.16),a_frigo,co='#8a2f4a',ec=.60)
+camion('grumier',dict(L=2.5,H=2.4,nezl=.85,yc=1.38,vh=.86,rf=.13),a_grumes,co='#3f6a44',ec=.30)
+camion('demenag',dict(L=2.0,H=2.35,yc=1.38,vh=.88,rf=.13,nezl=.30),lambda *a:a_fourgon(*a,cap=.95))
+camion('expo',dict(L=2.3,H=2.3,nezl=.70,yc=1.34,vh=.86,rf=.13),a_bouteille,H=2.6)
+camion('salade',dict(L=2.5,H=2.25,nezl=1.05,yc=1.30,vh=.84,rf=.13,lgr=.18,hg=.20,yg=.95),lambda m,x0,x1,w,R,pe,nx,H:(caisson(m,x0,x1+.2,.80,H-.08,w-.02,pe,.18,nx),[[bande(m,x,x+.035,1.55,1.95,w-.02,CREM,.014,nx,0) for x in(x_+np.arange(4)*.075)] for x_ in np.linspace(x0+.4,x1-.6,4)] if nx else None,garde(m,R,w,pe,nx)))
+def van(ban=None,vit=0,cote=1,nerv=0,extra=None,co2=None):
+    def f(m,x0,x1,w,R,pe,nx,H):
+        c=co2 or pe;y1=H;caisson(m,x0,x1+.16,.40,y1,w,c,.20,nx)
+        for cx,cy,r in R:      # le passage de roue, creuse d'un arc sombre et borde
+            A=np.linspace(0,pi,10 if nx else 5)
+            for s in(1,-1):
+                m.add([(cx,cy,s*(w+.012))]+[(cx+r*1.12*np.cos(t),cy+r*1.12*np.sin(t),s*(w+.012)) for t in A],(0,0,s),FOND,[[0,i+1,i+2] for i in range(len(A)-1)]);m.quad((cx-r*1.12,.38,s*(w+.012)),(cx+r*1.12,.38,s*(w+.012)),(cx+r*1.12,cy,s*(w+.012)),(cx-r*1.12,cy,s*(w+.012)),FOND,(0,0,s));nx and [m.barre((cx+r*1.14*np.cos(a_),cy+r*1.14*np.sin(a_),s*(w+.01)),(cx+r*1.14*np.cos(b_),cy+r*1.14*np.sin(b_),s*(w+.01)),.025,c,5) for a_,b_ in zip(A[:-1],A[1:])]
+        if ban:bande(m,x0+.10,x1+.06,1.02,1.20,w,ban,.014,nx,.03)
+        l=(x1-x0-.25)
+        for i in range(vit):a_=x0+.16+i*l/vit;bande(m,a_+.05,a_+l/vit-.05,1.32,1.32+min(.52,y1-1.62),w-.012,VIT,.02,nx,.07)
+        if nerv and nx:[bande(m,x0+.08,x1+.05,y,y+.035,w,sb(c,.90) if c!=PEINT else (.86,.86,.86,1),.022,nx,.0) for y in np.arange(.62,y1-.35,.13)]
+        if nx:pave(m,x0,.62,y1-.32,-w+.16,-.02,sb(c,.94),.018,-1,.05);pave(m,x0,.62,y1-.32,.02,w-.16,sb(c,.94),.018,-1,.05);pave(m,x0-.015,1.32,y1-.42,-w+.28,-.12,VIT,.02,-1,.05);pave(m,x0-.015,1.32,y1-.42,.12,w-.28,VIT,.02,-1,.05)
+        m.boite(x0-.10,x0+.05,.42,.54,-w+.06,w-.06,CHR,.03)
+        if extra:extra(m,x0,x1,w,pe,nx,H)
+    return f
+def comptoir(co1,co2,den):
+    def f(m,x0,x1,w,pe,nx,H):
+        a,b=x0+.35,x1-.15
+        for s in(1,):
+            bande(m,a,b,1.20,H-.38,w,den,.02,nx,.04);m.boite(a-.08,b+.08,1.12,1.20,w-.02,w+.42,CREM,.03);n=max(4,int((b-a)/.30));X=np.linspace(a-.10,b+.10,n+1)
+            for i in range(n):c=co1 if i%2 else co2;y0,y1=H-.30,H-.62;[m.quad((X[i],y0+e,w+.0),(X[i+1],y0+e,w+.0),(X[i+1],y1+e,w+.72),(X[i],y1+e,w+.72),c,(0,1 if e==0 else -1,.4 if e==0 else -.4)) for e in(0,-.02)];m.quad((X[i],y1,w+.72),(X[i+1],y1,w+.72),(X[i+1],y1-.14,w+.73),(X[i],y1-.14,w+.73),c,(0,0,1))
+            if nx:[mo.boule(m,a+.14+.20*i,1.19,w+.10+.13*(i%2),.085,.16,[ROUG,(.95,.62,.22,0),(.55,.72,.34,0),JAU][i%4],7) for i in range(int((b-a-.2)/.20))]
+    return f
+def cornet(m,x0,x1,w,pe,nx,H):
+    comptoir((.96,.70,.80,0),CREM,(.42,.28,.30,0))(m,x0,x1,w,pe,nx,H-.0);x=(x0+x1)/2;y=H;n=16 if nx else 7;m.tour(x,0,[(.05,y),(.30,y+.95),(.34,y+1.0)],h_('#d9a25c'),n);nx and [m.tour(x,0,[(.05+.25*t,y+.95*t-.02),(.075+.25*t,y+.95*t),(.05+.25*t,y+.95*t+.02)],h_('#c08a48'),n) for t in(.3,.5,.7,.9)];[mo.boule(m,x+dx,y+dy,dz,r,r*1.8,c,n) for dx,dy,dz,r,c in((0,.92,0,.40,(.97,.80,.86,0)),(.02,1.25,0,.30,CREM))];mo.boule(m,x,y+1.72,0,.09,.17,ROUG,8)
+def barquette(m,x0,x1,w,pe,nx,H):
+    comptoir(ROF,CREM,(.40,.26,.20,0))(m,x0,x1,w,pe,nx,H);x=(x0+x1)/2-.2;y=H;g=np.random.default_rng(1);galet(m,x-.30,x+.30,y-.02,y+.55,-.22,.22,ROF,.06,2);galet(m,x-.315,x+.315,y+.20,y+.32,-.235,.235,CREM,.06,2)
+    for i in range(16 if nx else 7):a,b=g.uniform(-.22,.22),g.uniform(-.14,.14);m.barre((x+a,y+.35,b),(x+a*1.35,y+.78+.30*g.random(),b*1.3),.045,h_('#f0c04c'),4)
+CV=dict(L=1.50,vh=.88,yc=1.22,rf=.10,bas=.36,yp=.46,epc=.05,yf=.76,lgr=.18,hg=.08,yg=.74,inc=.34,nez=.24)
+camion('typeh',dict(CV,H=2.16,nezl=.42,yc=1.18,lgr=.17,hg=.17,yg=.76,L=1.65),van(nerv=1),H=2.18,ch=0,ec=0)
+camion('hepicier',dict(CV,H=2.16,nezl=.42,yc=1.18,lgr=.17,hg=.17,yg=.76,L=1.65),van(extra=comptoir(ROUG,CREM,(.40,.28,.20,0))),H=2.30,ch=0,ec=0)
+camion('estafette',dict(CV,H=1.95,yc=1.14),van(CREM,2),H=1.98,ch=0,ec=0)
+camion('j7',dict(CV,H=2.10,gyro=BLU),van(CREM,1),H=2.12,ch=0,ec=0)
+camion('postale',dict(CV,H=1.72,nezl=.55,yc=1.02,L=1.95,yf=.66,yg=.64,ph='q',lgr=.15,hg=.06,gr='n',W=1.56),van(h_('#2f4f8a')),H=1.80,ch=0,ec=0)
+camion('ambul',dict(CV,H=2.10,nezl=.35,L=1.75,ph='q',gr='n',gyro=BLU),van(h_('#e0702c'),0,extra=lambda m,x0,x1,w,pe,nx,H:[bande(m,x1-.45+a,x1-.45+b,H-.62+c,H-.62+d,w,BLU,.02,nx,.0) for a,b,c,d in((-.05,.05,-.17,.17),(-.17,.17,-.05,.05))]),H=2.36,ch=0,ec=0)
+camion('police',dict(CV,H=2.05,gyro=BLU),van(CREM,3),H=2.08,ch=0,ec=0)
+camion('glacier',dict(CV,H=2.10),van(extra=cornet),H=2.24,ch=0,ec=0)
+camion('frites',dict(CV,H=2.25,yc=1.26),van(extra=barquette),H=2.50,ch=0,ec=0)
 def prendre(k,J,g,W):
     e=J['formes']['a_'+k][0];q=dict(MOD[k]);L=(e[8]-e[5]-.07)*q.pop('L_',1.);R=sorted((w[0],w[1],w[2]) for w in W if w[4]>0);w=2*max(w_[4] for w_ in W)+.03
     q.update(L=L,W=min(w,q.pop('W_',9)),an=g['y'],R=R,pe=PEINT if g['co']=='#ffffff' else h_(g['co']))
@@ -359,8 +545,8 @@ if __name__=='__main__':
     O=sys.argv[1];J=json.load(open(O+'/sim.json'));W=json.loads(re.search(r'const R := (\{.*\})',open(D+'/../jeu/roues_autos.gd').read()).group(1));F=open(O+'/vehicules.mp4','ab');F.seek(0,2);n=0;to=0;tr=[]
     for g in J['garage']:
         k=g['id']
-        if k not in MOD or 'a_'+k not in W:continue
-        q=prendre(k,J,g,W['a_'+k]);T=[]
-        for fin in(1,0):P,N,C,I=dessiner(q,fin);z,e=range_(P,N,C,I);T.append([F.tell(),len(z),*e]);F.write(z);to+=len(z);tr.append(len(I))
+        if k not in MOD and k not in CAM or 'a_'+k not in W:continue
+        q=prendre(k,J,g,W['a_'+k]) if k in MOD else None;T=[];f0=J['formes']['a_'+k][0]
+        for fin in(1,0):P,N,C,I=dessiner(q,fin) if q else dess_cam(k,g,W['a_'+k],f0,fin);z,e=range_(P,N,C,I);T.append([F.tell(),len(z),*e]);F.write(z);to+=len(z);tr.append(len(I))
         J['formes']['a_'+k]=T;n+=1
     F.close();json.dump(J,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));print('autos redessinees',n,'triangles',int(np.mean(tr[::2])),int(np.mean(tr[1::2])),'Mo',round(to/1e6,2))
