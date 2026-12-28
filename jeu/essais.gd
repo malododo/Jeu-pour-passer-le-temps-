@@ -1383,6 +1383,13 @@ func _ready() -> void:
 			await _joueurs()
 			get_tree().quit()
 			return
+		if suite == "retoursj14":
+			await jeu.admin.nouveau()
+			for i in 20: await get_tree().process_frame
+			await _bilan14(); await _retour14()
+			print("FIN DES ESSAIS")
+			get_tree().quit()
+			return
 		if est("lignes"): await _reseau()
 		if est("robot"): await _controles()
 		get_tree().quit()
