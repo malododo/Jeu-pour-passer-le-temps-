@@ -3327,8 +3327,12 @@ func _bilan13() -> void:
 		jeu.cible = li.vol.en(v.q, v.s)[0]; jeu.cible.y = 0.0
 		for k in 30: await get_tree().process_frame
 		var o: Vector3 = v.i.global_position if v.i is Node3D else Vector3.ZERO
-		jeu.mode = "attente"; jeu.cam.position = o + Vector3(70, 26, 90); jeu.cam.look_at(o); jeu.cam.near = 0.5
-		for k in 10: await get_tree().process_frame
+		jeu.mode = "attente"; jeu.cam.near = 0.5
+		for k in 12:          # la camera suit l'avion jusqu'a la photo
+			await get_tree().process_frame
+			o = v.i.global_position
+			jeu.cam.position = o + Vector3(60, 22, 80); jeu.cam.look_at(o)
+		pa.vitesse = 0
 		await photo("b13-trainee"); print("BILAN13 avion ", v.k, " a ", roundi(o.y), " m"); break
 	pa.vitesse = 0; jeu.carte()
 	# 6.12, 6.13, 6.17 : les sorties de ville et les couloirs habites, vus d'en haut le long de la route

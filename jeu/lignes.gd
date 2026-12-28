@@ -1406,7 +1406,7 @@ func plan_express(ia: int, ib: int) -> Dictionary:
 		S = []
 		if ia == ib:
 			var n := 8 if A.rang <= 1 else 5 if A.rang == 2 else 3
-			var rr := maxf(minf(A.Rs * 0.45, n * 200.0 / TAU), 75.0) * ech
+			var rr: float = maxf(minf(A.Rs * 0.45, n * 200.0 / TAU), 75.0) * float(ech)
 			var C := [Vector2(A.x, A.z)]
 			for k in n: C.append(Vector2(A.x + cos(TAU * k / n) * rr, A.z + sin(TAU * k / n) * rr))
 			S = _arrets_pour(A, C, pr)
@@ -1414,7 +1414,7 @@ func plan_express(ia: int, ib: int) -> Dictionary:
 			var u := Vector2(B.x - A.x, B.z - A.z).normalized()
 			for T in [A, B]:
 				var n := 5 if T.rang <= 1 else 3 if T.rang == 2 else 2
-				var et := minf(T.Rs * 0.9, (n - 1) * 210.0) * minf(ech, 1.0)
+				var et: float = minf(T.Rs * 0.9, (n - 1) * 210.0) * minf(ech, 1.0)
 				var C := []
 				for i in n: C.append(Vector2(T.x, T.z) + u * (-et / 2 + et * i / (n - 1)))
 				S.append_array(_arrets_pour(T, C, pr))
