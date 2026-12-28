@@ -2,7 +2,7 @@
 import numpy as np,json,sys,cv2,zlib,struct
 from scipy.interpolate import LinearNDInterpolator
 D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);import champ as ch
-S,O,CO=sys.argv[1:4];s=json.load(open(O+'/sim.json'));A,T=ch.champ(s['villes']);K,C=ch.K,ch.C;W,H=ch.W,ch.H;W2,H2=round(W*K),round(H*K);LX,LZ=49152,40960
+S,O,CO=sys.argv[1:4];s=json.load(open(O+'/sim.json'));A,T=ch.champ(s['villes']);K,C=ch.K,ch.C;W,H=ch.W,ch.H;W2,H2=round(W*K),round(H*K);LX,LZ=65536,49152
 A.astype('<f4').tofile(O+'/champ.bin');bouge=lambda x,z:ch.lire(A,x,z)
 RU=ch.Rues(A,S);print('carrefours replaces',RU.libres,'rues redressees',RU.redressees)
 def pose(a,i,j):q=RU.suivre(a[:,i],a[:,j]);a[:,i]+=q[:,0].astype(a.dtype);a[:,j]+=q[:,1].astype(a.dtype)
