@@ -3091,7 +3091,7 @@ func _autos12() -> void:
 		if not li.sim.formes.has("b_" + String(BT[i])): print("ECHEC bateau absent ", BT[i]); continue
 		var q := R.instance_create2(li._forme("b_" + String(BT[i]), 0), get_viewport().find_world_3d().scenario)
 		var gros := i >= 15; var x := la.x + ((i % 5) * 46.0 - 92.0 if not gros else ((i - 15) % 2) * 150.0 - 75.0); z0 = la.z + (float(i / 5) * 26.0 - 40.0 if not gros else float((i - 15) / 2) * 34.0 - 100.0)
-		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.35), Vector3(x, 0.45, z0)))
+		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.35), Vector3(x, 0.05, z0)))
 		R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid())
 		R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(T[i % 6].r, T[i % 6].g, T[i % 6].b, 1)); R.instance_set_visible(q, not gros); ins.append(q)
 	if la != Vector3.ZERO:
