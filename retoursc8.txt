@@ -1,0 +1,55 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 156 images, 35101 ms : carte true, maisons 0, decor 0, tuiles 110, manque 0
+CABINE pacific genre vapeur
+CABINE micheline genre autorail
+CABINE x3800 genre autorail
+CABINE bb9200 genre elec
+CABINE cc72 genre diesel
+CABINE bb22200 genre elec2
+CABINE x72500 genre regio
+CABINE tgv genre tgv
+CABINE tgvdx genre tgv2
+FIN DES ESSAIS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 389 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 636 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 812 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 389 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 636 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 636 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 314 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1272 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+
+================================================================
+handle_crash: Program crashed with signal 11
+Engine version: Godot Engine v4.5.1.stable.official (f62fdbde15035c5576dad93e586201f4d41ef0cb)
+Dumping the backtrace. 
+[1] /usr/lib/x86_64-linux-gnu/libc.so.6(+0x47dd0) [0x7fc141c47dd0] (??:0)
+[2] /usr/lib/x86_64-linux-gnu/libc.so.6(pthread_mutex_lock+0x4) [0x7fc141caf704] (??:0)
+[3] /tmp/godot() [0x982baa] (??:0)
+[4] /tmp/godot() [0x9a6b9e] (??:0)
+[5] /tmp/godot() [0x49b35b] (??:0)
+[6] /tmp/godot() [0xb041f1] (??:0)
+[7] /tmp/godot() [0x454e1be] (??:0)
+[8] /tmp/godot() [0x47fa9bc] (??:0)
+[9] /tmp/godot() [0x484ee85] (??:0)
+[10] /tmp/godot() [0x42a98bb] (??:0)
+[11] /tmp/godot() [0x4325d41] (??:0)
+[12] /tmp/godot() [0x42ee65] (??:0)
+[13] /usr/lib/x86_64-linux-gnu/libc.so.6(+0x2a8c1) [0x7fc141c2a8c1] (??:0)
+[14] /usr/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x88) [0x7fc141c2a9d8] (??:0)
+[15] /tmp/godot() [0x46ca2a] (??:0)
+-- END OF C++ BACKTRACE --
+================================================================
+Aborted (core dumped)
+SORTIE 134
