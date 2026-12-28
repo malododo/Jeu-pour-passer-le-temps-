@@ -1,0 +1,9 @@
+PHOTO n9-gare0 : 947793 triangles de sol et maisons, dessins 166, primitives 926736, memoire video 587 Mo
+PHOTO n9-gare1 : 743271 triangles de sol et maisons, dessins 183, primitives 612778, memoire video 610 Mo
+PHOTO n9-gare2 : 581408 triangles de sol et maisons, dessins 217, primitives 540941, memoire video 622 Mo
+PHOTO n9-gare3 : 799873 triangles de sol et maisons, dessins 167, primitives 918384, memoire video 625 Mo
+PHOTO n9-gare4 : 707782 triangles de sol et maisons, dessins 173, primitives 2737988, memoire video 636 Mo
+PHOTO n9-voie0 : 826164 triangles de sol et maisons, dessins 418, primitives 1418754, memoire video 621 Mo
+PHOTO n9-voie1 : 854555 triangles de sol et maisons, dessins 337, primitives 961792, memoire video 612 Mo
+PHOTO n9-voie2 : 929604 triangles de sol et maisons, dessins 349, primitives 1017413, memoire video 600 Mo
+PHOTO n9-voie3 : 790803 triangles de sol et maisons, dessins 238, primitives 2828845, memoire video 633 Mo

@@ -1,0 +1,55 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 192 images, 33516 ms : carte true, maisons 0, decor 0, tuiles 136, manque 0
+GARE RAMENEE Gare de Nice de 286 m, a 230 m de sa place
+GARE RAMENEE Gare de Cannes de 397 m, a 25 m de sa place
+GARE RAMENEE Gare de Dijon de 1088 m, a 0 m de sa place
+GARE RAMENEE Gare de Besançon de 374 m, a 80 m de sa place
+GARE RAMENEE Gare de Lyon de 1872 m, a 0 m de sa place
+GARE RAMENEE Gare d’Orléans de 269 m, a 0 m de sa place
+VOIES retracees 8 sur 8, gardees 0
+CONVERSION ouverte en 6850 ms, carte 3, gares 12 voies 8 arrets 0 lignes 10 vehicules 10
+NOMS9 324 noms, mal places ou inconnus 0 []
+CONVERSION gare Gare de Nice -> Gare de Nice glisse 30136 m, hauteur au sol 0.8, ville Nice
+CONVERSION gare Gare de Cannes -> Gare de Cannes glisse 28892 m, hauteur au sol 6.5, ville Cannes
+CONVERSION gare Gare de Menton -> Gare de Menton glisse 32922 m, hauteur au sol 0.4, ville Menton
+CONVERSION gare Gare de Grasse -> Gare de Grasse glisse 28223 m, hauteur au sol 0.5, ville Grasse
+CONVERSION gare Gare de Dijon -> Gare de Dijon glisse 19251 m, hauteur au sol 3.4, ville Dijon
+CONVERSION gare Gare de Beaune -> Gare de Beaune glisse 19321 m, hauteur au sol 0.5, ville Beaune
+CONVERSION gare Gare de Besançon -> Gare de Besançon glisse 20888 m, hauteur au sol 0.9, ville Besançon
+CONVERSION gare Gare de Lyon -> Gare de Lyon glisse 19535 m, hauteur au sol 0.4, ville Caluire
+CONVERSION gare Gare de Vienne -> Gare de Vienne glisse 21215 m, hauteur au sol 0.5, ville Vienne
+CONVERSION gare Gare d’Orléans -> Gare d’Orléans glisse 13014 m, hauteur au sol 1.8, ville Orléans
+CONVERSION gare Gare de Chartres -> Gare de Chartres glisse 12682 m, hauteur au sol 1.2, ville Chartres
+CONVERSION gare Gare de Fréjus -> Gare de Fréjus glisse 27931 m, hauteur au sol 1.5, ville Fréjus
+CONVERSION voie 6 long 4380 m, pente 5.7 %, plus haut 9 m, plus profond -3 m
+CONVERSION voie 10 long 10284 m, pente 5.1 %, plus haut 32 m, plus profond -126 m
+CONVERSION voie 14 long 5748 m, pente 6.3 %, plus haut 22 m, plus profond -90 m
+CONVERSION voie 21 long 1872 m, pente 5.4 %, plus haut 9 m, plus profond 0 m
+CONVERSION voie 25 long 8100 m, pente 8.0 %, plus haut 13 m, plus profond -1 m
+CONVERSION voie 31 long 7872 m, pente 8.0 %, plus haut 10 m, plus profond -1 m
+CONVERSION voie 38 long 3324 m, pente 5.6 %, plus haut 9 m, plus profond -2 m
+CONVERSION voie 46 long 6672 m, pente 5.6 %, plus haut 7 m, plus profond -49 m
+CONVERSION raccords gare-voie : pire ecart 0.03 m, mauvais 0
+CONVERSION arrets loin d'une rue : 0 sur 0
+CONVERSION villes inconnues dans la partie : 0
+CONVERSION vehicules qui roulent 8 sur 10 [[12, "attend", "Attend une voie libre"], [48, "attend", "Attend un quai libre à Gare de Nice"]]
+FIN DES ESSAIS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 473 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 980 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 1212 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 473 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 980 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 980 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 362 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1960 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
