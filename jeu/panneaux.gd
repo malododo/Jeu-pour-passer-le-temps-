@@ -591,13 +591,19 @@ func _famille(v: Dictionary) -> String:
 var voitures := 3
 var wag_c := "pax"
 var fam_t := "Vapeur"
-const FAM_T := [["Vapeur", "Vapeur"], ["Diesel", "Diesel"], ["Électrique", "Électrique"], ["Autorails", "Autorails"]]
+const FAM_T := [["Vapeur", "Vapeur"], ["Diesel", "Diesel"], ["Électrique", "Électrique"], ["Autorails", "Rames"], ["TGV", "TGV"]]
+var taille := {}
 func _famille_t(v: Dictionary) -> String:
+	if v.id in jeu.li.rail.RAMES: return "TGV"
+	if jeu.li.rail.entier(v.id): return "Autorails"
 	if v.get("elec", false): return "Électrique"
-	if v.get("cap", 0) and v.k == "loco" or String(v.get("mod", "")).begins_with("railcar") or v.get("mod", "") == "ter": return "Autorails"
 	if String(v.get("mod", "")).begins_with("steam"): return "Vapeur"
 	return "Diesel"
 
+func _caisses(c: Array) -> String:
+	var nb: int = c.count(c[0]) if jeu.li.fiches[c[0]].has("seul") else c.count(c[0]) / 2
+	var n: int = c.size() / nb
+	return ("%d rames de " % nb if nb > 1 else "") + ("%d caisses" % n if n > 1 else "1 caisse")
 ## --- composer son train, voiture par voiture ---
 var compo := []
 var compo_f := "loco"
@@ -636,14 +642,6 @@ func composer() -> void:
 	if compo.size():
 		var ch := ", ".join(f.caps.keys().map(func(c): return "%d %s" % [int(f.caps[c]), "places" if c == "pax" else "t, " + String(li.sim.cargo[c].n).to_lower()]))
 		L.append(P.chiffres([["%d m" % roundi(f.long), "sur %d m de quai" % int(li.rail.quai_min(boutique_l)), "" if place else "ne"], ["%d km/h" % int(f.vmax), "au plus"], [ch if ch else "aucune place", "à bord", "" if ch else "ne"]]))
-		# autorails et TGV roulent aussi a deux rames accrochees, comme les vrais
-		var m0: Dictionary = li.fiches[compo[0]]
-		if tete and (m0.get("cap", 0) > 0 or String(m0.get("mod", "")).begins_with("tgv")):
-			var mi := compo.size() / 2
-			var deux: bool = compo.size() % 2 == 0 and compo.slice(0, mi) == compo.slice(mi)
-			L.append(P.op("Rames accrochées", P.choix([[false, "Une"], [true, "Deux"]], deux, func(k):
-				if k != deux: compo = compo + compo if k else compo.slice(0, mi)
-				composer())))
 		var pq := ""
 		if not tete: pq = "Il faut une machine en tête."
 		elif not place: pq = "Trop long pour les quais : enlève une voiture."
@@ -663,7 +661,8 @@ func composer() -> void:
 	var G := []
 	for i in range(li.sim.veh.size() - 1, -1, -1):
 		var v: Dictionary = li.sim.veh[i]
-		if v.has("reg") or not jeu.partie.dispo(v): continue
+		# les rames toutes faites s'achetent entieres, dans la boutique
+		if v.has("reg") or not jeu.partie.dispo(v) or li.rail.entier(v.id): continue
 		if (compo_f == "loco") != (v.k == "loco"): continue
 		if compo_f != "loco" and (v.get("cg", "") == "pax") != (compo_f == "pax"): continue
 		if v.k == "loco":
@@ -696,16 +695,23 @@ func boutique_train() -> void:
 	if wag == "": wag_c = "pax"; wag = "v1"
 	var L := []
 	var plein: bool = not li.rail.place_pour(boutique_l)
-	if C.size() > 1: L.append(P.op("Transport", P.choix(C.map(func(c): return [c, li.sim.cargo[c].n]), wag_c, func(k): wag_c = k; boutique_train())))
-	L.append(P.rangee([P.large(P.texte("Compose ton train voiture par voiture", 12.5, 0, P.T, true)), _petit(P.bouton("Composer", func(): ouvrir("composer"), 2))], 10))
-	L.append(P.op("Voitures : " + li.fiches[wag].n, P.choix([[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], voitures, func(k): voitures = k; boutique_train())))
+	var entieres := fam_t in ["Autorails", "TGV"]
+	if C.size() > 1 and not entieres: L.append(P.op("Transport", P.choix(C.map(func(c): return [c, li.sim.cargo[c].n]), wag_c, func(k): wag_c = k; boutique_train())))
+	if not entieres: L.append(P.rangee([P.large(P.texte("Compose ton train voiture par voiture", 12.5, 0, P.T, true)), _petit(P.bouton("Composer", func(): ouvrir("composer"), 2))], 10))
+	if not entieres: L.append(P.op("Voitures : " + li.fiches[wag].n, P.choix([[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], voitures, func(k): voitures = k; boutique_train())))
 	var courant: bool = li.rail.voies_de(boutique_l).all(func(q): return q.elec)
-	if fam_t == "Électrique" and not courant: L.append(P.note("Ces trains ont besoin de courant : électrifie d’abord la ligne, depuis sa fiche, onglet Flotte." if an >= li.rail.ELEC_AN else "Les voies électriques arrivent en 1920."))
+	if (fam_t == "Électrique" or fam_t == "TGV") and not courant: L.append(P.note("Ces trains ont besoin de courant : électrifie d’abord la ligne, depuis sa fiche, onglet Flotte." if an >= li.rail.ELEC_AN else "Les voies électriques arrivent en 1920."))
 	if plein: L.append(P.note("Les quais sont pleins : un train de plus bloquerait la ligne. Ajoute une gare ou une ligne."))
-	L.append(P.ligne())
+	if L.size(): L.append(P.ligne())
+	var quai: float = li.rail.quai_min(boutique_l)
 	for v in T:
 		var cons := [v.id]
-		for i in voitures: cons.append(wag)
+		var tl := []; var cons_i := 0
+		if entieres:
+			tl = li.rail.tailles(v.id, quai)
+			cons_i = mini(int(taille.get(v.id, 0)), tl.size() - 1)
+			cons = tl[cons_i]
+		else: for i in voitures: cons.append(wag)
 		var f: Dictionary = li.rail.infos(cons)
 		var cher: bool = f.prix > jeu.partie.g.argent
 		var b := P.bouton("Acheter", func():
@@ -718,7 +724,7 @@ func boutique_train() -> void:
 		if not jeu.partie.a(nt): b = P.bouton("Niveau %d" % nt, Callable(), 2, true, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte(("%d places" % int(f.cap) if wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, depuis %d" % [int(f.vmax), int(v.y)], 12, 0, P.S, true), P.texte(_dire(v), 12, 0, P.S, true) if _dire(v) else null] + (_rembourse(boutique_l, float(f.prix), float(f.cap), float(f.run)) if wag_c == "pax" else []), 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
+		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte((("%d places" % int(f.cap) if f.cap > 0.0 else "%d t de courrier" % int(f.caps.get("march", 0))) if entieres or wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, %s" % [int(f.vmax), "%d m" % roundi(f.long) if entieres else "depuis %d" % int(v.y)], 12, 0, P.S, true), P.texte("Fabriqué de %d à %d" % [int(v.y), int(v.fin)] if v.has("fin") else "Fabriqué depuis %d" % int(v.y), 12, 0, P.S, true), P.rangee([P.menu(range(tl.size()).map(func(q): return [q, _caisses(tl[q])]), cons_i, func(q): taille[v.id] = q; boutique_train())]) if tl.size() > 1 else P.texte(_caisses(cons), 12, 0, P.S, true) if entieres else P.texte(_dire(v), 12, 0, P.S, true) if _dire(v) else null] + (_rembourse(boutique_l, float(f.prix), float(f.cap), float(f.run)) if f.cap > 0.0 else []), 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
 		L.append(P.ligne())
 	if T.is_empty(): L.append(P.note("Aucun modèle de cette famille en %d. Ils arriveront avec les années." % an))
 	cadre.montrer("boutique_t" + fam_t, "Acheter un train", "pour " + boutique_l.nom, L, {"grand": [620.0, 342.0], "onglets": FAM_T, "onglet": fam_t, "choisir": func(k): fam_t = k; boutique_train()})
@@ -821,6 +827,9 @@ func _im_express(p: Dictionary, mode: String) -> String:
 	if p.has("v") and P.a_vignette("b_" + p.v): return "b_" + p.v
 	var an: int = jeu.partie.an(); var b := ""; var bd := -1
 	var li: Node3D = jeu.li
+	# le meme train que celui qui sera achete
+	var c: Array = li.rail.rame_tgv() if mode == "tgv" else li.rail.meilleur_train() if mode == "rail" else []
+	if c.size() and P.a_vignette("v_" + c[0]): return "v_" + c[0]
 	for k in li.fiches:
 		var f: Dictionary = li.fiches[k]
 		var pre := "b_" if mode == "bus" else "v_"

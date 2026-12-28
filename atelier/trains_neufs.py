@@ -519,8 +519,10 @@ fr('wtole',4,lambda m,n,X:[loft(m,[(a,w_*.93,1.10,h-.08,.6),(a+.10,w_,1.10,h,.6)
 fr('xfroid2',4,lambda m,n,X:(couvert(m,n,X,'#dfe3e4','#c9ced0',lat=0,cb='#3f8ad0',H=3.40,ht=.30),[(vitre(m,-X*.66-.5,-X*.66+.5,2.0,2.8,1.40,C('#8fc4dc'),s,.02,.10,n)) for s in(-1,1)]))
 fr('xcaisse',4,lambda m,n,X:(boites(m,n,[(-X+.15,-.08,'#eef0ec'),(.08,X-.15,'#eef0ec')],3.45),[vitre(m,x-1.1,x+1.1,2.05,2.65,1.31,C(co),s,.02,.28,n) for x,co in((-X*.5,'#3f8ad0'),(X*.5,'#4f9a6a')) for s in(-1,1)]))
 fr('xbob2',4,lambda m,n,X:[loft(m,[(a,1.24,1.10,2.9,.7),(a+.1,1.36,1.10,3.05,.7),(b-.1,1.36,1.10,3.05,.7),(b,1.24,1.10,2.9,.7)],C(co),7 if n else 2) for a,b,co in((-X+.15,-X*.35,'#5c7a94'),(-X*.33,X*.33,'#6f8ea8'),(X*.35,X-.15,'#5c7a94'))])
+exec(compile(open(D+'/modernes.py').read(),'modernes.py','exec'))
+from fiches_trains import fiches
 LONG={x['id']:x.get('len',8.) for x in json.load(open(D+'/../donnees/tout/sim.json'))['veh']}
-SEULS={k for k,(f,_) in R.items() if f is remorque}      # celles-ci gardent leur milieu : le bogie depasse derriere
+SEULS={k for k,(f,_) in R.items() if f in(remorque,moderne,tete_v,mil_v,deuxcab)}      # celles-ci gardent leur milieu : le bogie depasse derriere
 def dessiner(k,fin=1):
     """points, normales, couleurs, triangles, mouvement, cheminee"""
     if k in vn.V:P,N,C,I,U=vn.dessiner(k,fin);return P,N,C,I,U,vn.V[k]['_c']
@@ -533,7 +535,7 @@ def ecrire(P,N,C,I,U):
     b=P.astype('<f4').tobytes()+oct(N).tobytes()+cu+I.astype('<u2').tobytes();return zlib.compress(b,9),[len(b),len(P),int(I.size),*[float(v) for v in P.min(0)],*[float(v) for v in P.max(0)],2]
 TOUS=[*vn.V,*R]
 def tout_faire():
-    O=sys.argv[1];J=json.load(open(O+'/sim.json'));F=open(O+'/neufs.mp4','ab');F.seek(0,2);to=0;tr=[];pt=[]
+    O=sys.argv[1];J=fiches(json.load(open(O+'/sim.json')),R);F=open(O+'/neufs.mp4','ab');F.seek(0,2);to=0;tr=[];pt=[]
     for k in TOUS:
         if 'v_'+k not in J['formes']:print('train inconnu',k);continue
         T_=[]
@@ -541,5 +543,5 @@ def tout_faire():
             P,N,C,I,U,ch=dessiner(k,fin);z,e_=ecrire(P,N,C,I,U);T_.append([F.tell(),len(z),*e_]);F.write(z);to+=len(z);tr.append(len(I));fin and (U[:,0]>0).sum()==0 and print('sans roue',k)
             if fin and ch and 'v_'+k in J['chem']:J['chem']['v_'+k]=ch
         J['formes']['v_'+k]=T_
-    F.close();json.dump(J,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));print('trains redessines',len(tr)//2,'triangles',int(np.mean(tr[::2])),'au plus',max(tr[::2]),'de loin',int(np.mean(tr[1::2])),'Mo',round(to/1e6,2))
+    F.close();json.dump(J,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));print('sans dessin',[v['id'] for v in J['veh'] if J['formes']['v_'+v['id']][0][1]==0]);print('trains redessines',len(tr)//2,'triangles',int(np.mean(tr[::2])),'au plus',max(tr[::2]),'de loin',int(np.mean(tr[1::2])),'Mo',round(to/1e6,2))
 if __name__=='__main__':tout_faire()

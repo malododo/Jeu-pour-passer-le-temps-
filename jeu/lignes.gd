@@ -1267,6 +1267,13 @@ func mois() -> void:
 			o.erase("cpt")
 		for v in sim.rveh:
 			if int(v.y) == pa.an() and not v.has("m") and not v.has("cg") and not v.has("reg"): pa.notifier("Nouveau véhicule : " + v.n, "bon")
+		var F := []; var N := []
+		for v in sim.veh:
+			if v.k != "loco" or v.has("reg"): continue
+			if int(v.y) == pa.an(): N.append(v.n)
+			if int(v.get("fin", 0)) == pa.an(): F.append(v.n)
+		if N.size() and pa.g.voies.size(): pa.notifier("Nouveau train : " + P.liste(N), "bon")
+		if F.size() and pa.g.voies.size(): pa.notifier("Dernière année pour acheter : " + P.liste(F), "info")
 
 ## le chef de ligne : il renouvelle, ajoute ou retire un vehicule, un geste par mois au plus, et garde toujours une reserve
 func _chef(l: Dictionary) -> void:
@@ -1288,9 +1295,11 @@ func _chef(l: Dictionary) -> void:
 	if att / maxf(1.0, pl) > 0.6 and vs.size() < l.arrets.size() * 2 and (not fer or rail.place_pour(l)):
 		var v: Dictionary = vs[-1]
 		var id: String = "" if fer else vie.modele_neuf(v)
-		var prix: float = rail.infos(v.cons).prix if fer else fiches[id].p if id != "" else 1e12
+		var cons: Array = rail.actuel(v.cons) if fer else []
+		if fer and cons.is_empty(): return
+		var prix: float = rail.infos(cons).prix if fer else fiches[id].p if id != "" else 1e12
 		if pa.g.argent < prix * 2.5: return
-		if fer: rail.acheter(l, v.cons)
+		if fer: rail.acheter(l, cons)
 		else: acheter(l, id)
 		l.chef_m = int(pa.g.mois) + 2
 		pa.notifier("Le chef de la ligne %s ajoute un véhicule" % nom, "bon")
@@ -1592,7 +1601,7 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 	var L: float = w.inf.long
 	for n in v.cons.size():
 		var id_: String = v.cons[n]
-		var lg: float = rail.ARTICULES[id_][0] * 2.0 if rail.ARTICULES.has(id_) else fiches[id_].len
+		var lg: float = fiches[id_].len
 		var fa: float = w.F - o; var fb := fa - lg
 		if v.inv:
 			fa = w.F - L + o
@@ -1600,7 +1609,7 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 		var A: Vector3 = rail.point_a(w, fa); var B: Vector3 = rail.point_a(w, fb)
 		var av := (A - B).normalized()
 		# la motrice de queue regarde de l'autre cote
-		if n and n == v.cons.size() - 1 and id_ in rail.DOUBLES: av = -av
+		if n and rail.retournee(v.cons, n): av = -av
 		var co := av.cross(Vector3.UP).normalized()
 		var m := (A + B) * 0.5 + Vector3(0, 0.34, 0)
 		var r: Array = w.wagons[n]
