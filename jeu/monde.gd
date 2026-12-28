@@ -1377,6 +1377,8 @@ func _epoque_lampe(k: int) -> int:
 func _lampe(i: int, k: int) -> int:
 	if noms_f.is_empty(): noms_f = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes_noms.json")) if FileAccess.file_exists("res://donnees/formes_noms.json") else {"rien": -1}
 	var e := _epoque_lampe(k)
+	# les piscines arrivent avec les annees 60 ; avant, le jardin a son bassin
+	if e < 2 and (int(noms_f.get("piscine0", -1)) == i or int(noms_f.get("piscine1", -1)) == i): return int(noms_f.get("bassin", i))
 	if e == 0: return i
 	for n in ["lampe", "lampe2"]:
 		if int(noms_f.get(n, -1)) == i: return int(noms_f.get(n + ["", "_50", "_80"][e], i))

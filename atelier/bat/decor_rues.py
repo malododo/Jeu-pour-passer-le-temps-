@@ -82,10 +82,63 @@ def _fon(m):
     import civils as cv;g=cv.C['fontaine']('idf',2);P,N,C,I=g if isinstance(g,tuple) else g.fin();m.add(P,N,C,I)
 F+=[('grille',lambda m:mo.grille(m,0,0,0,0),None,.5),('pilier',lambda m:mo.pilier(m,0,0,0),.3,.5),('bassin',lambda m:mo.bassin(m,0,0,0,2.6),1.8,2.9),('kiosque',_kio,2.2,4.4),('statue',_sta,.8,1.6),('fontaine',_fon,1.4,2.6),('manege',lambda m:mo.manege(m,0,0,0,4.0),2.6,4.6),('toboggan',lambda m:mo.toboggan(m,0,0,0,0),None,1.8),('balancoire',lambda m:mo.balancoire(m,0,0,0,0),None,1.8),('porche',_porche,None,1.5),('portail',_portail,None,1.6),('buis',lambda m:(mo.boule(m,0,-.05,0,.55,1.15,(.30,.48,.26,0),12),None)[1],None,.55)]
 F+=[('lampe_50',lambda m:mo.lampe_50(m),None,.3),('lampe2_50',lambda m:mo.lampe_50(m,True),None,.3),('lampe_80',lambda m:mo.lampe_80(m),None,.3),('lampe2_80',lambda m:mo.lampe_80(m,True),None,.3)]      # memes places que 'lampe' : le jeu choisit selon l'annee
+# ---- les jardins du Midi : piscine, lavande, jarre, tonnelle fleurie, laurier-rose, agave, olivier, citronnier. Ajoutes a la fin : les numeros des autres formes ne bougent pas
+MARG=(.95,.89,.77,0);EAUP=(.36,.76,.82,0);EAUF=(.26,.66,.76,0);LAV=(.56,.44,.76,0);BOU=[(.86,.24,.52,0),(.95,.50,.24,0),(.95,.93,.90,0)]
+def parasol(m,x,z,co,h=2.3,r=1.5):
+    m.barre((x,0,z),(x,h,z),.045,BO,6);n=8;A=np.arange(n)*2*pi/n
+    for i in range(n):
+        c=co if i%2 else BLC;p=[(x+r*np.cos(q),h-.12,z+r*np.sin(q)) for q in(A[i],A[i]+pi/n,A[i]+2*pi/n)];t=(x,h+.38,z)
+        for s in(1,-1):m.add([t]+[(a,b-(.02 if s<0 else 0),c_) for a,b,c_ in p],(np.cos(A[i]+pi/n)*.5,s,np.sin(A[i]+pi/n)*.5),c,[[0,1,2],[0,2,3]])
+    mo.boule(m,x,h+.34,z,.08,.16,co,6)
+def transat(m,x,z,co):
+    m.boite(x-.30,x+.30,.26,.36,z-.55,z+.55,co,.04);m.quad((x-.30,.33,z-.5),(x+.30,.33,z-.5),(x+.30,.86,z-1.0),(x-.30,.86,z-1.0),co,(0,.7,.7));m.quad((x-.30,.31,z-.5),(x+.30,.31,z-.5),(x+.30,.84,z-1.0),(x-.30,.84,z-1.0),BLC,(0,-.7,-.7))
+    for a in(-.26,.26):
+        for b in(-.45,.45):m.barre((x+a,0,z+b),(x+a,.28,z+b),.03,BO,5)
+def piscine(m,k):
+    a,b,r=(3.4,1.7,.55) if k==0 else (2.9,1.9,1.75)      # rectangle aux coins ronds, ou haricot presque ovale
+    galet(m,-a-.55,a+.55,-.6,.16,-b-.55,b+.55,MARG,r+.4,5);q=contour(a,b,r,6);n=len(q)
+    m.add([(0,.175,0)]+[(x,.175,z) for x,z in q[:,:2]],(0,1,0),np.vstack([[EAUF],np.tile(EAUP,(n,1))]),[[0,i+1,(i+1)%n+1] for i in range(n)])
+    balaye(m,a,b,r,[(-.02,.10),(.10,.20),(.02,.24),(-.10,.19)],(1.,.97,.90,0),5)
+    for i,(x,z,l) in enumerate(((-1.4,.5,.55),(.6,-.6,.7),(1.5,.6,.45),(-.3,.2,.5))):m.quad((x-l,.182,z-.03),(x+l,.182,z-.03),(x+l*.8,.182,z+.04),(x-l*.8,.182,z+.04),(.80,.95,.96,0),(0,1,0))
+    for z in(-.22,.22):L=[(a-.35,.05),(a-.30,.72),(a-.02,.92),(a+.26,.72),(a+.30,.16)];[m.barre((x0,y0,z),(x1,y1,z),.03,BLC,6) for (x0,y0),(x1,y1) in zip(L[:-1],L[1:])]
+    for j,x in enumerate((-1.7,-.6)):transat(m,x,-b-1.35,[BLE,ROU,JAU][(k+j)%3])
+    parasol(m,-2.7,-b-1.2,[ROU,BLE][k%2])
+def lavande(m,k):
+    for j in range(3):
+        for i in range(5):
+            x,z=-1.5+i*.75+(.1 if j%2 else 0),-.95+j*.95;mo.boule(m,x,-.02,z,.36,.44,(.52,.62,.42,0),6)
+            for q in range(3):t=q*2.094+i;mo.boule(m,x+.19*np.cos(t),.26,z+.19*np.sin(t),.15,.50,LAV if q%2 else (.64,.52,.82,0),4)
+            mo.boule(m,x,.32,z,.14,.56,LAV,4)
+def jarre(m,k):m.tour(0,0,[(.20,0),(.40,.30),(.46,.60),(.38,.92),(.27,1.04),(.33,1.10),(.33,1.17),(.24,1.17),(.20,1.02)],(.86,.58,.38,0),14);mo.boule(m,0,1.06,0,.42,.62,(.55,.66,.46,0),9);[mo.boule(m,.36*np.cos(t),1.28+.12*np.sin(3*t),.36*np.sin(t),.10,.18,BOU[k%3],5) for t in np.arange(6)*1.047]
+def tonnelle(m,k):
+    for x in(-1.5,1.5):
+        for z in(-1.1,1.1):m.tour(x,z,[(.17,-.1),(.17,.12),(.12,.16),(.12,2.2),(.17,2.26),(.17,2.36)],PI2,10)
+    for z in(-1.1,1.1):m.barre((-1.85,2.42,z),(1.85,2.42,z),.07,BO,6)
+    for i in range(7):x=-1.65+i*.55;m.barre((x,2.52,-1.5),(x,2.52,1.5),.045,BO,6)
+    g=rn(k+3)
+    for i in range(26):x,z=g.uniform(-1.7,1.7),g.uniform(-1.3,1.3);mo.boule(m,x,2.46,z,.30,.34,(.40,.58,.30,0) if i%3==0 else BOU[k%3],7)
+    for i in range(9):y=.25+i*.25;mo.boule(m,-1.5+.13*np.cos(i*2.1),y,1.1+.13*np.sin(i*2.1),.19,.27,(.40,.58,.30,0) if i%2 else BOU[k%3],6)
+    galet(m,-.62,.62,.66,.74,-.42,.42,(.80,.62,.42,0),.35,4);m.barre((0,0,0),(0,.68,0),.07,FE,7)
+    for s in(-1,1):galet(m,s*1.0-.2,s*1.0+.2,.40,.47,-.2,.2,VEF,.12,3);[m.barre((s*1.0+a,0,b),(s*1.0+a,.42,b),.025,VEF,5) for a in(-.15,.15) for b in(-.15,.15)];m.boite(*sorted((s*1.17,s*1.21)),.47,.92,-.2,.2,VEF,.02)
+def laurier(m,k):
+    mo.boule(m,0,-.05,0,.85,1.75,(.36,.54,.32,0),11);mo.boule(m,.5,-.05,.25,.6,1.3,(.41,.59,.35,0),10)
+    for i in range(18):a=i*2.4;s=-.35+1.2*i/17;c=np.sqrt(max(0,1-s*s));mo.boule(m,.13+.80*c*np.cos(a),.74+.78*s,.06+.76*c*np.sin(a),.14,.24,BOU[k%3] if k<2 else (.96,.62,.72,0),5)
+def agave(m,k):
+    for i in range(13):
+        a=i*2.4;e=.35+.65*(i/12);l=.95-.25*e;x,z=np.cos(a),np.sin(a);y=.25+.75*e*l;n=np.array([-z,0,x])*.11;p=np.array([x*.10,.02,z*.10]);q=np.array([x*l*.55,y*.62,z*l*.55]);t=np.array([x*l*(1.1-.45*e),y,z*l*(1.1-.45*e)])
+        b=q+np.array([x*.05,-.07,z*.05]);co=(.50,.66,.58,0) if i%2 else (.55,.70,.60,0);m.add([p-n,p+n,q+n*1.2,t,q-n*1.2],(-x*.5,1,-z*.5),co,[[0,1,2],[0,2,4],[4,2,3]]);m.add([p-n,p+n,q+n*1.2,t,q-n*1.2,b],(x*.5,-1,z*.5),(.42,.58,.50,0),[[0,1,5],[1,2,5],[2,3,5],[3,4,5],[4,0,5]])
+def olivier(m,k):
+    for a,b,r in(((0,-.2,0),(.10,.75,.05),.22),((.10,.7,.05),(-.35,1.55,.1),.14),((.10,.7,.05),(.48,1.6,-.12),.14)):m.barre(a,b,r,(.60,.52,.42,0),8)
+    for i,(x,y,z,r) in enumerate(((-.55,1.35,.15,.85),(.60,1.45,-.15,.90),(.05,1.9,.25,.95),(0,1.5,-.55,.75))):mo.boule(m,x,y,z,r,r*1.25,[(.56,.64,.47,0),(.62,.69,.52,0)][i%2],10)
+def citron(m,k):
+    m.barre((0,-.2,0),(0,1.0,0),.12,TR,7);mo.boule(m,0,.75,0,1.0,1.75,(.34,.56,.28,0),11)
+    for i in range(14):a=i*2.4;s=-.6+1.4*i/13;c=np.sqrt(max(0,1-s*s));mo.boule(m,.93*c*np.cos(a),1.53+.80*s,.93*c*np.sin(a),.12,.23,JAU if k==0 else (.95,.56,.20,0),6)
+for n,f,k,s,r in(('piscine',piscine,2,None,4.6),('lavande',lavande,1,None,1.9),('jarre',jarre,2,.35,.5),('tonnelle',tonnelle,3,None,2.1),('laurier',laurier,3,None,.9),('agave',agave,1,None,.9),('olivier',olivier,1,.25,1.0),('citron',citron,2,.2,.9)):
+    F+=[(n+(str(q) if k>1 else ''),(lambda f,q:lambda m:f(m,q))(f,q),s,r) for q in range(k)]
 ID={q[0]:i for i,q in enumerate(F)}
 def forme(i):
     FIN[0]=True;m=M();F[i][1](m);P,N,C,I=m.fin();C=C.copy();C[:,3]=0;o=[range_(P,N,C,I)]
-    q=leger((P,N,C,I)) if i>13 else (P,N,C,I)
+    q=leger((P,N,C,I)) if i>13 else (P,N,C,I);n_=F[i][0]
     if i<=13:       # les arbres, de loin : les memes boules, moins fines
         b=M();n=F[i][0];r_=rn(1)
         if n[:4] in('rond','frui','vill'):mo.arbre(b,0,0,0,1.15 if n[:4]=='frui' else .8 if n=='ville0' else .72 if n=='ville1' else 1,rn({'rond0':1,'rond1':2,'rond2':5,'ville0':3,'ville1':7,'fruit0':0,'fruit1':1}[n]),0,1)
@@ -95,6 +148,10 @@ def forme(i):
         elif n[:4]=='palm':mo.palmier(b,0,0,0,1 if n[-1]=='0' else 1.1,rn(1 if n[-1]=='0' else 9),1)
         elif n=='sapin':[b.tour(0,0,[(r,y),(0,y+h)],(.28,.49,.31,0),6) for r,y,h in((1.7,.9,2.8),(1.1,2.9,3.3))]
         else:b.tour(0,0,[(0,.6),(.9,3),(.8,5.6),(0,8.3)],(.42,.60,.30,0),6)
+        q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
+    if n_==('lavande'):
+        b=M();[mo.boule(b,0,-.02,-.95+j*.95,.01,.01,LAV,3) for j in range(1)]
+        for j in range(3):b.quad((-1.9,.05,-1.25+j*.95),(1.9,.05,-1.25+j*.95),(1.9,.70,-.95+j*.95),(-1.9,.70,-.95+j*.95),LAV,(0,.7,-.7));b.quad((-1.9,.70,-.95+j*.95),(1.9,.70,-.95+j*.95),(1.9,.05,-.65+j*.95),(-1.9,.05,-.65+j*.95),(.50,.42,.66,0),(0,.7,.7))
         q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
     o.append(range_(*q) if len(q[3]) else None);return o
 # ---------------------------------------------------------------------------------------------------------------- pose, ville par ville
@@ -192,7 +249,7 @@ def ville(i):
     else:        # Nice a deja ses parcs et son mobilier : on ne remplit que ses places et ses cours vides
         N_=G['nice'];gx=np.clip(((ox+(np.arange(W)+.5)/K-23440)*2).astype(int),0,N_.shape[1]-1);gz=np.clip(((oz+(np.arange(W)+.5)/K-18080)*2).astype(int),0,N_.shape[0]-1);occ|=((N_[np.ix_(gz,gx)]>0)&(ZM>0)).astype('u1')
         for q in G['nob']:cv2.circle(occ,tuple(int(a) for a in px(q)),int(1.5*16*K),1,-1,8,4)
-    X,Z=np.meshgrid(ox+(np.arange(W)+.5)/K,oz+(np.arange(W)+.5)/K);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);occ[hh<1.1]=1;U=urb(0,X,Z)>127;U|=(ZM>0)&nic;DD=(np.hypot(X-x0,Z-z0)/R).astype('f4');del hh
+    X,Z=np.meshgrid(ox+(np.arange(W)+.5)/K,oz+(np.arange(W)+.5)/K);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);occ[hh<1.1]=1;U=urb(0,X,Z)>127;U|=(ZM>0)&nic;DD=(np.hypot(X-x0,Z-z0)/R).astype('f4');PT_=cv2.blur(np.hypot(cv2.Sobel(hh,5,1,0,ksize=3),cv2.Sobel(hh,5,0,1,ksize=3))/8*K,(9,9));del hh
     for j in G['jd'].get(i,[]):cv2.fillPoly(occ,[px(j['c'])],1,8,4)
     dtB=cv2.distanceTransform(1-occ,cv2.DIST_L2,5)/K;dtR=cv2.distanceTransform(1-rue,cv2.DIST_L2,5)/K;pris=np.zeros((W,W),'u1')
     def met(n,x,z,a=0,s=1.,mb=None,mr=.35,ray=None):
@@ -240,6 +297,24 @@ def ville(i):
                 if g.random()<.72:continue
                 c,t=at(u);sg=1 if g.random()<.5 else -1;n=np.array([-t[1],t[0]])*sg;q=c+n*(r[3]+1.25)
                 if np.hypot(c[0]-x0,c[1]-z0)/R<1:met('auto%d'%g.integers(8),*q,float(np.arctan2(-t[1],t[0])),1.,1.0,1.2,2.0)
+    # le jardin du Midi : la piscine la ou le terrain est plat et assez large, une par maison ; autour, tonnelle, lavande, oliviers et lauriers
+    npi=[0]
+    def midi(e,lo,pt,x,z,a,dd):
+        if e<1.4 or lo>16:return False
+        a=pi/2*round(a/(pi/2))+.3*np.sin(x*.01)
+        if e>5.2 and pt<.05 and dd>.42 and npi[0]<R/14 and met('piscine%d'%g.integers(2),x,z,a,1.,4.3,4.3,4.6):
+            npi[0]+=1
+            for n,r_ in(('laurier%d'%g.integers(3),6.2),('palmier0',6.6),('jarre%d'%g.integers(2),5.6),('laurier%d'%g.integers(3),6.4),('agave',5.9)):t=g.random()*6.28;met(n,x+r_*np.cos(t),z+r_*np.sin(t),t,.9+.25*g.random())
+            return True
+        q=g.random()
+        if e>2.9 and q<.10 and pt<.12:return met('tonnelle%d'%g.integers(3),x,z,a,1.,2.2)
+        if e>2.2 and q<.26 and pt<.22 and (reg!='azu' or dd>.5):
+            ok=met('lavande',x,z,a)
+            for t in(1,2):ok and met('lavande',x+3.9*t*np.cos(a),z-3.9*t*np.sin(a),a)
+            return ok
+        if e>1.9 and q<.50:return met(J('olivier','olivier','citron0','citron1'),x,z,a*3,.85+.4*g.random(),1.7)
+        if q<.78:return met('laurier%d'%g.integers(3),x,z,a*5,.7+.5*g.random())
+        return met(J('agave','jarre0','jarre1','agave'),x,z,a*7,.85+.4*g.random())
     # --- les espaces libres
     lib=np.minimum(dtB,dtR);jj,ii=np.where((lib>1.3)&(DD<1.0));o=g.permutation(len(jj))[:int(R*R*.075)];nc=ne=0
     for k in o:
@@ -257,6 +332,7 @@ def ville(i):
             q=g.random();lo=dtB[j,c]
             if lo>13 and g.random()<(.93 if lo>26 else .72):continue
             if lo>13:q=max(q,.3)
+            if sud and g.random()<.62 and midi(e,lo,PT_[j,c],x,z,a,DD[j,c]):continue
             if e>3.0 and q<.10 and not gv:met('potager%d'%g.integers(2),x,z,a,1.,2.2,1.5)
             elif e>2.4 and q<.12:met('linge%d'%g.integers(2),x,z,a)
             elif q<.16:met(J('puits','bois','niche','charrette','tonneaux','banc','pot0'),x,z,a)
