@@ -21,13 +21,13 @@ V='''1.9 C Étalé sur une vingtaine d’images. Le plus gros morceau passe de 1
 9.25 F Toutes les rames TGV refaites, chacune avec ses voitures
 10.18 F Trois choix : plein, normal, réduit
 11.3 F Relu : chaque transport arrive avec sa raison
-11.10 C Les questions pouvaient revenir chaque mois. Il y a maintenant quatre mois au moins entre deux
+11.10 P Jamais deux questions à moins de quatre mois. Mais mesuré : 91 en cent ans avec quatre lignes, il en faudrait 200 à 300
 13.3 C L’arrêt brutal vient de Godot, à la fermeture. Le jeu sauve puis se ferme net
 13.18 F La pluie, la neige, les bus et le freinage changent
 13.21 C Moteurs en fondu, volume selon la hauteur
 2.6 F Tous les cadres contrôlés, en texte normal et en très grand : plus rien ne dépasse
 1.21 F Autos, bus, camions, objets de campagne et 210 trains : vus en photo dans le jeu
-3.1 F Voies posées dans huit grandes villes : aucun immeuble sur les rails, vu en photo
+3.1 F Voies posées à Paris, Lyon, Marseille et Nice : aucun immeuble sur les rails, vu en photo
 3.12 P 31 lieux restent à plus de 1,5 km de leur vraie place, voir 6.25
 5.6 P 34 km de ponts inutiles viennent d’être reposés au sol dans la carte double : en essai
 5.8 F 25 autoroutes, circulation et phares la nuit vus en photo
@@ -38,7 +38,7 @@ V='''1.9 C Étalé sur une vingtaine d’images. Le plus gros morceau passe de 1
 8.5 P En camion de 14 m et en petite auto, dans sept villes et quatre époques : 19 trajets réussis sur 21
 9.17 F Temps de remboursement affiché dans la boutique
 9.24 F Vu en photo dans le jeu
-10.4 F Buts, événements, chapitres et missions : une question tous les ans même avec quatre lignes
+10.4 P Buts, missions et chapitres présents. Les questions tombent une fois par an avec quatre lignes, le plan en demande deux ou trois
 10.11 C Écart de 14 à 48 % au dernier essai. Recalée depuis, nouvel essai en cours
 10.13 C Impôt sur les très gros bénéfices ajouté. Nouvelles parties automatiques en cours
 10.14 P En difficile, le joueur moyen finissait en faillite et l’expert passait sous zéro. Corrigé dans la V11, à confirmer
@@ -46,6 +46,6 @@ V='''1.9 C Étalé sur une vingtaine d’images. Le plus gros morceau passe de 1
 10.37 F Mesuré : 3 à 4 % des recettes en mode facile, pour 10 % permis
 13.4 F 394 véhicules refaits, vus en photo dans le jeu
 13.5 C 100 touchers sur la carte : essai en cours
-13.7 F Voies, gares et routes posées dans huit villes, avec leur prix
+13.7 F Voies et gares posées dans quatre grandes villes, avec leur prix
 13.14 F Eau dessinée, vue en photo'''
 for l in V.strip().split('\n'):k,e,n=l.split(' ',2);assert k in S,k;S[k]=(e,n)
