@@ -3052,6 +3052,19 @@ func _lieux12() -> void:
 		var d := Vector3(sin(a + 0.45), 0, cos(a + 0.45))
 		await _cadrer("l12-%s" % q[0], c + d * r * 1.7 + Vector3(0, r * 0.75, 0), c, 90)
 		if q[0] in ["giverny", "isle", "rotonde", "elephants"]: await _cadrer("l12-%s-pres" % q[0], c + d * r * 0.95 + Vector3(0, r * 0.12, 0), c, 90)
+	# les monuments des petites villes, retrouves par leur repere sur la carte
+	for k in ["vezelay", "conques", "cabourg", "tournon", "riquewihr", "eguisheim", "obernai", "chinon", "moret", "jumieges", "ambert", "bort", "laguiole", "camembert", "lyons", "verzenay"]:
+		var vu := false
+		for m in li.sim.marques:
+			if m[0] != "gv_" + k: continue
+			vu = true
+			var a: float = m[3]; var d := Vector3(sin(a + 0.4), 0, cos(a + 0.4)); var c := Vector3(m[1], li.rail.haut(m[1], m[2]) + 8.0, m[2])
+			await _cadrer("l12-b-%s" % k, c + d * 52.0 + Vector3(0, 17, 0), c, 90)
+		if not vu: print("ECHEC lieu absent ", k)
+	# les chemins de colline au-dessus de Nice et de Cannes
+	for n in ["Nice", "Cannes", "Grasse"]:
+		var w: Dictionary = li.villes[_iv(n)]; var e := Vector3(w.x, li.rail.haut(w.x, w.z), w.z)
+		await _cadrer("l12-colline-%s" % n.to_lower(), e + Vector3(0, 420, w.Rs * 0.9), e + Vector3(0, 30, -w.Rs * 1.2), 120)
 
 func _bourgs12() -> void:
 	var li: Node3D = jeu.li; jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
