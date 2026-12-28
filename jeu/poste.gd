@@ -194,7 +194,7 @@ func mener(x: Dictionary, W: Dictionary, dt: float) -> void:
 	if arret < fin - 1.0: devant = maxf(0.1, da)
 	var a := 0.0
 	if lev > 0 and W.sp < vm:
-		if fer(): a = clampf(W.inf.pw / ((W.inf.masse + x.q * 0.08) * maxf(W.sp, 3.0)) * 1.25, 0.09, 1.1) * lev / 3.0
+		if fer(): a = clampf(W.inf.pw / ((W.inf.masse + x.q * 0.08) * maxf(W.sp, 3.0)) * (2.2 if W.get("vite", false) else 1.25), 0.18 if W.get("vite", false) else 0.09, 1.3 if W.get("vite", false) else 1.1) * lev / 3.0
 		else: a = 1.25 * lev / 3.0 * (1.0 - 0.6 * W.sp / vm)
 	elif lev < 0: a = -[0.35, 0.75, 1.25][-lev - 1] * (1.0 if fer() else 1.9)
 	if secours:
