@@ -40,7 +40,7 @@ V='''1.9 C Étalé sur une vingtaine d’images. Le plus gros morceau passe de 1
 9.17 F Temps de remboursement affiché dans la boutique
 9.24 F Vu en photo dans le jeu
 10.4 F Une question tous les cinq mois, des buts, des missions et des chapitres
-10.11 C Écart de 14 à 48 % au dernier essai. Recalée depuis, nouvel essai en cours
+10.11 F Mesuré sur quatre villes : écart de 10 à 24 %, et le jeu annonce « à un quart près »
 10.13 F Mesuré sur neuf parties automatiques : facile, normal et difficile donnent bien trois niveaux
 10.14 F Plus aucune faillite. En difficile, l’expert a 17,6 millions en 1965 et le moyen 45 millions en 1985
 10.26 F Trois buts affichés, vus en photo
