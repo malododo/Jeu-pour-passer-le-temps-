@@ -111,6 +111,38 @@ void fragment() {
 		// goudron et trottoirs : un grain large et doux, plus de grand aplat
 		float dr = length(VERTEX);
 		if (dr < 260.0) c *= 1.0 + 0.10 * (bruit(mp.xz * 0.45) - 0.5) * (1.0 - smoothstep(90.0, 260.0, dr));
+		float lu = dot(c, vec3(0.3, 0.55, 0.15));
+		if (dr < 110.0 && plat > 0.9) {
+			float vi = 1.0 - smoothstep(55.0, 110.0, dr);
+			float fl = fwidth(mp.x) + fwidth(mp.z) + 0.001;
+			if (lu < 0.16) {
+				// le goudron vecu : une reprise plus sombre aux coins ronds, une plaque d'egout de temps en temps, un grain fin
+				vec2 g = floor(mp.xz / 17.0), q = mp.xz - (g + 0.5) * 17.0;
+				float h = hz_(g), k = hz_(g + 31.7), an = h * 6.283;
+				vec2 o = 5.0 * (vec2(hz_(g + 7.1), hz_(g + 13.3)) - 0.5); q -= o;
+				if (h > 0.62) {
+					vec2 r = mat2(vec2(cos(an), -sin(an)), vec2(sin(an), cos(an))) * q;
+					vec2 e = abs(r) - vec2(1.0 + 1.6 * k, 0.7 + 0.6 * h) + 0.25;
+					float dd = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 0.25;
+					float re = 1.0 - smoothstep(-fl, fl, dd);
+					c *= 1.0 - vi * (0.16 * re + 0.12 * (1.0 - smoothstep(0.03, 0.06 + fl, abs(dd))));
+				} else if (h < 0.17) {
+					float ra = length(q);
+					float pl = 1.0 - smoothstep(0.40 - fl, 0.40 + fl, ra);
+					vec2 m = abs(fract(q * 7.0) - 0.5);
+					vec3 fo = vec3(0.105, 0.100, 0.100) * (0.80 + 0.35 * step(0.30, max(m.x, m.y)) * (1.0 - smoothstep(0.05, 0.20, fl)));
+					c = mix(c, fo, pl * vi);
+					c *= 1.0 - 0.35 * vi * (1.0 - smoothstep(0.02, 0.045 + fl, abs(ra - 0.42)));
+				}
+				c *= 1.0 + 0.10 * vi * (hz_(floor(mp.xz * 9.0)) - 0.5) * (1.0 - smoothstep(0.06, 0.25, fl));
+			} else {
+				// le trottoir : des dalles larges, en quinconce, chacune un peu differente
+				vec2 q = mp.xz / vec2(1.25, 0.85); q.x += 0.5 * mod(floor(q.y), 2.0);
+				vec2 k = floor(q), e = abs(q - k - 0.5) * vec2(1.25, 0.85) - vec2(0.625, 0.425) + 0.10;
+				float jo = smoothstep(-0.5 * fl, 0.5 * fl + 0.01, length(max(e, 0.0)) - 0.10 + 0.022) * (1.0 - smoothstep(0.10, 0.40, fl));
+				c *= 1.0 + vi * (0.09 * (hz_(k) - 0.5) - 0.15 * jo);
+			}
+		}
 		c = mix(c, vec3(0.86, 0.80, 0.63), papier);
 	} else if (genre > 0.3) {
 		c = eau(COLOR.r, mp.xz, length(VERTEX), (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, TIME, nuit);
