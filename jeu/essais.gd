@@ -1431,6 +1431,7 @@ func _ready() -> void:
 			"retoursm12": await _trains12(); await _autos12()
 			"retoursb13": await _bilan13()
 			"retoursv15": await _bilan15()
+			"retoursw15": await _autoroutes15()
 			"retoursj14": await _bilan14(); await _retour14()
 			"retourse13": await _express13()
 			"retoursd12": await _passages12(); await _ecrans12(); await _demolir12()
@@ -3519,6 +3520,37 @@ func _bilan15() -> void:
 				if vu.size() == 3 and c == int(ids[0]) and k > vu[int(ids[2])] : print("BILAN15 train revenu ", k); break
 			print("BILAN15 train passe par ", vu.size(), " gares sur 3, etat ", li.vif.get(v.id, {}).get("etat", ""), " ", li.vif.get(v.id, {}).get("msg", ""))
 	print("BILAN15 fini")
+## les bouts, les bretelles et les tunnels de chaque autoroute
+func _autoroutes15() -> void:
+	var li: Node3D = jeu.li; var A: Node3D = li.aut; var pa: Node = jeu.partie
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; pa.g.niveau = 20; pa.aller_an(1996); jeu.temps.heure = 0.45
+	for i in 1600:
+		await get_tree().process_frame
+		if A.L.all(func(q): return q.vu): break
+	print("AUTOROUTES15 dessinees ", A.L.filter(func(q): return q.vu).size(), " sur ", A.L.size())
+	var k := 0
+	for q in A.L:
+		if not q.has("suite") or q.suite.size() < 2: continue
+		var p: PackedVector3Array = q.p; var n := p.size() - 1
+		var tu := 0; for i in n: tu += int(q.U[i])
+		print("AUTOROUTES15 ", q.n, " ", q.de, " - ", q.a, " ", n * 12, " m, tunnel ", tu * 12, " fins ", q.fin, " bretelles ", q.ech)
+		for b in 2:
+			if q.suite[b] and b == 1: continue
+			var i := 0 if b == 0 else n; var st := 1 if b == 0 else -1
+			var o := p[i]; var d := (p[i + st * 4] - o); d.y = 0.0; d = d.normalized(); var t := Vector3(-d.z, 0, d.x)
+			var bas := maxf(o.y, li.rail.haut(o.x, o.z))
+			if q.suite[b]: await _cadrer("w15-ech-%s-%s" % [q.n.to_lower(), String(q.de).left(4).to_lower().replace("é", "e")], Vector3(o.x, bas + 95.0, o.z) + t * 120.0 * float(q.ech[b] if q.ech[b] else 1), o, 55)
+			else: await _cadrer("w15-fin-%s-%s" % [q.n.to_lower(), String(q.de if b == 0 else q.a).left(4).to_lower().replace("é", "e")], Vector3(o.x, bas + 70.0, o.z) - d * 95.0 + t * 40.0, o + d * 25.0, 55)
+	pa.aller_an(1963)
+	for i in 1200:
+		await get_tree().process_frame
+		if A.L.all(func(q): return q.vu == A.ouverte(q)): break
+	for q in A.L:
+		if q.n != "A8" or q.de != "Fréjus": continue
+		var p: PackedVector3Array = q.p; var o := p[p.size() - 1]; var d := (p[p.size() - 5] - o).normalized(); var t := Vector3(-d.z, 0, d.x)
+		await _cadrer("w15-attente-1963", Vector3(o.x, o.y + 45.0, o.z) - d * 50.0 + t * 45.0, o + d * 20.0, 50)
+	print("AUTOROUTES15 fini")
 func _bilan14() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var g: Dictionary = pa.g; var mo: Node3D = jeu.monde
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
