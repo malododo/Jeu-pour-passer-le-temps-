@@ -734,11 +734,15 @@ func boutique_train() -> void:
 		if not jeu.partie.a(nt): b = P.bouton("Niveau %d" % nt, Callable(), 2, true, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte(("%d places" % int(f.cap) if wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, depuis %d" % [int(f.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)], 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
+		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte(("%d places" % int(f.cap) if wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, depuis %d" % [int(f.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)] + (_rembourse(boutique_l, float(f.prix), float(f.cap), float(f.run)) if wag_c == "pax" else []), 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
 		L.append(P.ligne())
 	if T.is_empty(): L.append(P.note("Aucun modèle de cette famille en %d. Ils arriveront avec les années." % an))
 	cadre.montrer("boutique_t" + fam_t, "Acheter un train", "pour " + boutique_l.nom, L, {"grand": [620.0, 342.0], "onglets": FAM_T, "onglet": fam_t, "choisir": func(k): fam_t = k; boutique_train()})
 
+## sous chaque modele : le temps qu'il met a payer son prix sur cette ligne ; rien tant que la ligne n'a pas de comptes
+func _rembourse(l: Dictionary, prix: float, cap: float, run: float) -> Array:
+	var q: Array = jeu.li.pro.remboursement(l, prix, cap, run)
+	return [] if q.is_empty() else [P.texte(q[0], 12, 1, P.V if q[1] else P.R, true)]
 func boutique() -> void:
 	var li: Node3D = jeu.li
 	var an: int = jeu.partie.an()
@@ -768,7 +772,7 @@ func boutique() -> void:
 		if not jeu.partie.a(nv): b = P.bouton("Niveau %d" % nv, Callable(), 2, true, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		L.append(P.rangee([P.photo(P.vignette("x_b_" + v.id if P.a_vignette("x_b_" + v.id) else "b_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte("%d places, %d km/h, depuis %d" % [int(v.cap), int(v.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)], 1)), P.colonne([P.texte(P.eur(v.p), 13, 2, P.R if cher else P.T), b], 3)], 12))
+		L.append(P.rangee([P.photo(P.vignette("x_b_" + v.id if P.a_vignette("x_b_" + v.id) else "b_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte("%d places, %d km/h, depuis %d" % [int(v.cap), int(v.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)] + _rembourse(boutique_l, float(v.p), float(v.cap), float(v.run)), 1)), P.colonne([P.texte(P.eur(v.p), 13, 2, P.R if cher else P.T), b], 3)], 12))
 		L.append(P.ligne())
 	if L.is_empty(): L.append(P.note("Aucun modèle de cette famille en %d. Ils arriveront avec les années." % an))
 	if mo != "route":
