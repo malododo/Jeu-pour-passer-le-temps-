@@ -2268,6 +2268,51 @@ func _poteaux(c: Vector3) -> void:
 ## une partie d'avant l'agrandissement : chaque voie est retracee entre ses deux gares, sur le vrai terrain, l'une apres l'autre.
 ## etirer l'ancien trace le faisait onduler et manquer les quais
 var refaites := [0, 0]
+## la carte s'est etiree : une gare posee au bord de sa ville y revient, au meme endroit de cette ville, au lieu de rester dans les champs
+func ramener_gares() -> void:
+	var L: Array = pa.g.gares.filter(func(g): return g.has("avant"))
+	if L.is_empty(): return
+	var C := []      # ou etait le centre de chaque ville
+	for v in li.villes: C.append(Carte.d_ou(v.x, v.z))
+	var aller := []
+	for g in L:
+		var a := Vector2(g.avant[0], g.avant[1]); g.erase("avant")
+		var t := int(g.get("ville", -1))
+		if t < 0 or t >= C.size():
+			t = -1; var bd := 2.6
+			for i in C.size():
+				var d: float = a.distance_to(C[i]) / maxf(60.0, li.villes[i].Rs)
+				if String(g.nom).contains(li.villes[i].nom): d *= 0.5
+				if d < bd: bd = d; t = i
+		if t < 0 or String(g.nom).begins_with("Gare, "): continue
+		var v: Dictionary = li.villes[t]
+		if a.distance_to(C[t]) > maxf(60.0, v.Rs) * 2.8: continue
+		var c: Vector2 = Vector2(v.x, v.z) + a - C[t]
+		if c.distance_to(Vector2(g.x, g.z)) > 40.0: aller.append([g, c])
+	# celles qui restent prennent leur place, puis chacune des autres cherche la sienne
+	for g in pa.g.gares: if not aller.any(func(q): return q[0] == g): _occuper(g)
+	for q in aller:
+		var g: Dictionary = q[0]; var c: Vector2 = q[1]; var x0: float = g.x; var z0: float = g.z; var mieux := {}
+		if g.get("sous", false): mieux = _gare(c.x, c.y, g.ang, float(g.y) - 0.35, int(g.n))
+		else:
+			for r: float in [0.0, 25.0, 50.0, 80.0, 120.0, 170.0, 230.0, 300.0, 380.0, 470.0, 560.0]:
+				var bs := 1e8
+				for k in (1 if r == 0.0 else 12):
+					var p := c + Vector2(cos(k * TAU / 12.0), sin(k * TAU / 12.0)) * r
+					for da: float in [0.0, 0.2, -0.2, 0.45, -0.45, 0.8, -0.8, 1.2, -1.2, 1.57]:
+						var n := _note(p.x, p.y, float(g.ang) + da, demi(g))
+						if n[0] + absf(da) * 14.0 >= bs: continue
+						var e := _gare(p.x, p.y, float(g.ang) + da, n[1], int(g.n))
+						if _sans_route(e): bs = n[0] + absf(da) * 14.0; mieux = e
+				if mieux.size(): break
+		if mieux.size():
+			for k in ["x", "z", "y", "ang"]: g[k] = mieux[k]
+			g.rase = []; g.ru = []; g.refaire = true
+			# sa rue d'acces sera refaite a sa nouvelle place
+			for r in pa.g.get("routes", []).duplicate(): if int(r.get("gare", -1)) == int(g.id): pa.g.routes.erase(r)
+		print("GARE RAMENEE ", g.nom, " de ", roundi(Vector2(g.x - x0, g.z - z0).length()), " m, a ", roundi(c.distance_to(Vector2(g.x, g.z))), " m de sa place" if mieux.size() else " m : pas de terrain, elle reste")
+		_occuper(g)
+	change += 1
 func voies_a_refaire() -> Array: return pa.g.voies.filter(func(v): return v.get("refaire", false))
 func refaire_voies(dire_: Callable) -> void:
 	var V := voies_a_refaire()
@@ -2299,15 +2344,20 @@ func refaire_voies(dire_: Callable) -> void:
 			var P := points(v); var L := PackedVector2Array()
 			var a0 := bout(A, int(v.ca), 0.0, int(v.get("ea", 0))); var b0 := bout(B, int(v.cb), 0.0, int(v.get("eb", 0)))
 			for i in P.size(): L.append(Vector2(P[i].x, P[i].z))
-			var n := L.size(); var m := mini(15, n / 2)
+			var n := L.size()
+			# une gare revenue dans sa ville entraine sa voie sur une longueur en rapport
+			var ec := maxf(Vector2(a0.x - P[0].x, a0.z - P[0].z).length(), Vector2(b0.x - P[n - 1].x, b0.z - P[n - 1].z).length())
+			var m := mini(maxi(15, int(ec / 4.0)), n / 2)
 			for i in m:
 				var f := 1.0 - smoothstep(0.0, 1.0, float(i) / m)
 				L[i] += (Vector2(a0.x, a0.z) - Vector2(P[0].x, P[0].z)) * f; L[n - 1 - i] += (Vector2(b0.x, b0.z) - Vector2(P[n - 1].x, P[n - 1].z)) * f
 			for k in 6: for i in range(2, n - 2): L[i] = L[i] * 0.5 + (L[i - 1] + L[i + 1]) * 0.25
+			# des points a ecart regulier : la pente se compte par pas
+			L = _regulier(L, 11.0); n = L.size()
 			var y := _profil(L, A.y, B.y)
 			var t := []; var lo := 0.0
 			for i in n:
-				t.append_array([snappedf(L[i].x, 0.05), snappedf(y[i] if y.size() == n else P[i].y, 0.05), snappedf(L[i].y, 0.05)])
+				t.append_array([snappedf(L[i].x, 0.05), snappedf(y[i] if y.size() == n else haut(L[i].x, L[i].y) + 0.3, 0.05), snappedf(L[i].y, 0.05)])
 				if i: lo += L[i].distance_to(L[i - 1])
 			v.pts = t; v.long = snappedf(lo, 1.0)
 			print("VOIE GARDEE ", v.id, " ", A.get("nom", ""), " - ", B.get("nom", ""), " : ", motifs)

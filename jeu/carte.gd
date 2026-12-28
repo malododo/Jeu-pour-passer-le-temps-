@@ -22,6 +22,14 @@ static func renomme(t: String) -> String:
 		if q.length() > 2 and q[-1].is_valid_int() and q[-2] == " ": fin = q.right(2); q = q.left(-2)
 		if RENOMS.has(q): return "Gare de " + RENOMS[q] + fin if p.begins_with("Gare") else p + RENOMS[q] + fin
 	return t
+## d'ou venait ce point de la grande carte ?
+static func d_ou(x: float, z: float) -> Vector2:
+	var o := Vector2(x, z) / 1.525
+	for i in 40:
+		var e := Vector2(x, z) - glisse(o.x, o.y)
+		if e.length() < 0.05: break
+		o += e * 0.7
+	return o
 static var champ := PackedFloat32Array()
 ## de l'ancienne carte (32 km sur 22) a la nouvelle
 static func glisse(x: float, z: float) -> Vector2:

@@ -339,6 +339,7 @@ func continuer(p := 0) -> void:
 ## la premiere fois qu'une partie s'ouvre sur la grande carte, ses voies sont retracees : on montre ou l'on en est
 func _agrandie() -> void:
 	while not li.re.pret or not li.rail.pret: OS.delay_msec(5)
+	li.rail.ramener_gares()
 	if li.rail.voies_a_refaire().is_empty(): return
 	partie.en_jeu = false
 	var t := P_SON.texte("", 14, 1, P_SON.V)

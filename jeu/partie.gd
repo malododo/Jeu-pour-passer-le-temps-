@@ -252,6 +252,7 @@ func reprendre(p := 0) -> bool:
 
 ## la carte a grandi : gares, arrets, voies et routes glissent avec leur ville, les voies s'allongent entre elles
 func agrandir(o: Dictionary) -> void:
+	for q in o.get("gares", []): q.avant = [q.x, q.z]      # chaque gare suivra sa ville (rail.gd, ramener_gares)
 	_glisser(o)
 	_renommer(o)
 	for v in o.get("voies", []):
