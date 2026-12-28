@@ -3158,6 +3158,15 @@ func _express13() -> void:
 		var V: Array = R.voies_de(l4)
 		print("EXPRESS13 le TGV roule sur ", V.map(func(v): return [int(v.type), R.voies_cote(v), v.elec]))
 		if l2.size(): print("EXPRESS13 les autres trains evitent la ligne TGV : ", R.voies_de(l2).all(func(v): return int(v.type) != 2))
+		# la vitesse permise le long de la ligne, sans les gares : la part du trajet au-dessus de chaque allure
+		for v_ in V:
+			var Z: PackedVector3Array = R.points(v_); var cl := [0, 0, 0, 0]; var nn := 0
+			for i in range(6, Z.size() - 6):
+				var t_ := absf(Vector2(Z[i].x - Z[i - 2].x, Z[i].z - Z[i - 2].z).angle_to(Vector2(Z[i + 2].x - Z[i].x, Z[i + 2].z - Z[i].z)))
+				var kmh := minf(300.0, 15.0 * sqrt(Vector2(Z[i + 2].x - Z[i - 2].x, Z[i + 2].z - Z[i - 2].z).length() * 0.5 / maxf(t_, 0.004)))
+				nn += 1
+				for q in 4: if kmh >= [100, 150, 200, 280][q]: cl[q] += 1
+			print("EXPRESS13 vitesse LGV : ", roundi(v_.long), " m, rayon ", roundi(R.rayon_de(v_)), " m ; part du trajet a 100, 150, 200, 280 km/h : ", cl.map(func(x): return "%d %%" % (100 * x / maxi(1, nn))))
 		var P: PackedVector3Array = R.points(V[0]); var m: Vector3 = P[P.size() / 2]
 		await vue("e13-tgv", m.x, m.z, 160.0, 0.5)
 	var v1: Dictionary = R.voies_de(l1)[0]; var Q: PackedVector3Array = R.points(v1); var o: Vector3 = Q[Q.size() / 2]

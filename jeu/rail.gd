@@ -3,11 +3,20 @@ const Carte := preload("res://carte.gd")
 ## Gares, voies ferrees et trains. Le trace contourne les maisons, suit le relief, passe en pont ou en tunnel.
 const P := preload("res://pieces.gd")
 const Reseau := preload("res://reseau.gd")
+<<<<<<< HEAD
 const TV := 8192
 const TH := 6144
 const CW := 2730
 const CH := 2048
 const DEVERS := [4.6, 5.0, 7.4]
+=======
+const TV := 6144
+const TH := 5120
+const CW := 2048
+const CH := 1706
+## vitesse dans une courbe : ce nombre fois la racine du rayon. La carte est petite, ses courbes aussi : elles se prennent plus vite qu'en vrai
+const DEVERS := [6.4, 8.5, 15.0]
+>>>>>>> godot-carte
 const LONG := 120.0          # longueur des quais
 const GORGE := 70.0          # aiguillages entre les quais et la ligne
 const VOIES := [["Standard", 120.0, 110.0, 1850], ["Renforcée", 160.0, 170.0, 1920], ["LGV", 300.0, 330.0, 1975]]
@@ -421,6 +430,36 @@ func _sortie(L: PackedVector2Array, ha: Vector2, hb: Vector2) -> PackedVector2Ar
 	L = _relacher(L, 3, k, 420)
 	return _relacher(L, n - k, n - 3, 420)
 
+## une ligne a grande vitesse rachete les maisons qui la genent : ses courbes s'ouvrent jusqu'a ce qu'un monument l'arrete
+func _elargir(L: PackedVector2Array, but := 420.0) -> PackedVector2Array:
+	var n := L.size()
+	if n < 40: return L
+	for tour in 14:
+		var pire := but; var k := -1
+		for i in range(8, n - 8):
+			var t := absf((L[i] - L[i - 4]).angle_to(L[i + 4] - L[i]))
+			if t < 0.02: continue
+			var r := L[i].distance_to(L[i - 4]) / t
+			if r < pire: pire = r; k = i
+		if k < 0: break
+		# plus la fenetre est longue, plus la courbe s'ouvre
+		var de := 26 + tour * 4
+		var i0 := maxi(4, k - de); var i1 := mini(n - 4, k + de)
+		if i1 - i0 < 12: break
+		var N := L.duplicate()
+		var a := L[i0]; var b := L[i1]; var ta := (L[i0] - L[i0 - 2]).normalized(); var tb := (L[i1 + 2] - L[i1]).normalized() if i1 + 2 < n else (L[i1] - L[i1 - 2]).normalized()
+		var d := a.distance_to(b)
+		var bon := true
+		for i in range(i0 + 1, i1):
+			var u := float(i - i0) / (i1 - i0)
+			N[i] = a.bezier_interpolate(a + ta * d * 0.38, b - tb * d * 0.38, b, u)
+			if _dur(N[i].x, N[i].y): bon = false; break
+		if not bon: continue
+		N = _regulier(N)
+		if N.size() < 40 or _rayon(N) < _rayon(L) * 0.98: continue
+		L = N; n = L.size()
+	return L
+
 ## un coin reste quand une maison retient la courbe : les points voisins s'ecartent alors pour l'arrondir
 func _arrondir(L: PackedVector2Array, mini_r := 90.0) -> PackedVector2Array:
 	var n := L.size()
@@ -498,6 +537,9 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		if _durs(L4) <= maxi(1, _durs(L)) and _rayon_gare(L4, ha, hb) > 25.0 and (_sur(A, B, L) or not _sur(A, B, L4)): L = L4
 	var L5 := _ecarter(L)
 	if _durs(L5) <= maxi(1, _durs(L)) and _rayon_gare(L5, ha, hb) > minf(30.0, _rayon_gare(L, ha, hb)): L = L5
+	if type == 2:
+		var L6 := _elargir(L)
+		if _durs(L6) <= maxi(1, _durs(L)) and _rayon_gare(L6, ha, hb) > _rayon_gare(L, ha, hb) and not _sur(A, B, L6): L = L6
 	var n := L.size()
 	if n < 12: return {"ok": false, "pourquoi": "Les deux gares sont trop proches"}
 	if _sur(A, B, L): return {"ok": false, "pourquoi": "La voie repasserait par-dessus la gare"}
@@ -1462,11 +1504,12 @@ func depart(v: Dictionary, w: Dictionary) -> void:
 		if w.tour[i] > 0.004:
 			var ra: float = (cum[i + 1] - cum[i - 1]) * 0.5 / w.tour[i]
 			# les courbes d'une ligne rapide sont relevees : on y passe plus vite
-			vm[i] = maxf(5.0, DEVERS[mini(ty, 2)] * sqrt(ra) / 3.6)
+			vm[i] = maxf(27.8 if ty == 2 and ra > 38.0 else 5.0, DEVERS[mini(ty, 2)] * sqrt(ra) / 3.6)
 	# un point froisse ne freine pas un train : la courbe compte sur trois points
 	var vs := vm.duplicate()
 	for i in range(1, vm.size() - 1): vs[i] = maxf(vm[i], minf(vm[i - 1], vm[i + 1]))
 	w.vm = vs
+	w.vite = ty == 2
 	w.vl = VOIES[int(it[0][0].type)][1] / 3.6
 	w.F = lo(A) / 2.0 + w.inf.long / 2.0
 	w.qlo = lo(A)
@@ -1570,7 +1613,8 @@ func avancer(v: Dictionary, dt: float) -> void:
 	# la queue est passee : le troncon est rendu aux autres
 	while w.voies.size() > 1 and w.voies[0].size() > 3 and w.F - w.inf.long > w.voies[0][3] + 4.0: _lacher(w.voies.pop_front())
 	var m: float = w.inf.masse + v.q * 0.08
-	var ac := clampf(w.inf.pw / (m * maxf(w.sp, 3.0)), 0.06, 1.1)
+	# sur sa ligne, un TGV s'elance plus franchement : le pays est petit, il faut avoir le temps de rouler vite
+	var ac := clampf(w.inf.pw / (m * maxf(w.sp, 3.0)) * (1.9 if w.get("vite", false) else 1.0), 0.16 if w.get("vite", false) else 0.06, 1.3 if w.get("vite", false) else 1.1)
 	w.sp = minf(va, w.sp + ac * dt) if w.sp < va else maxf(va, w.sp - 1.5 * dt)
 	w.F += w.sp * dt
 	if w.F < w.fin - 0.05: return
