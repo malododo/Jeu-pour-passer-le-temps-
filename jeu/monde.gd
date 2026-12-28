@@ -1657,11 +1657,53 @@ func _faces(s: Dictionary, nv: int) -> PackedVector3Array:
 		for k in n: f[k] = v[ib.decode_u32(k * 4)]
 	return f
 
+## le sol dur s'ouvre comme le sol visible sous une autoroute : dans une tranchee, on roule sur la chaussee, pas sur l'herbe d'avant
+func _trouer(f: PackedVector3Array, d: Dictionary) -> PackedVector3Array:
+	var o: Vector3 = d.o.origin; var t := float(256 << int(d.l)); var S := []
+	for c in coupes:
+		if not String(c).begins_with("a") or not (coupes_b[c] as Rect2).intersects(Rect2(o.x, o.z, t, t)): continue
+		var w: float = coupes_l[c]
+		for q: Vector4 in coupes[c]:
+			var a := Vector2(q.x - o.x, q.y - o.z); var b := Vector2(q.z - o.x, q.w - o.z)
+			if maxf(a.x, b.x) < -w or maxf(a.y, b.y) < -w or minf(a.x, b.x) > t + w or minf(a.y, b.y) > t + w: continue
+			S.append([a, b, w, Rect2(a, Vector2.ZERO).expand(b).grow(w)])
+	if S.is_empty(): return f
+	var r := PackedVector3Array()
+	for i in range(0, f.size(), 3):
+		var A := f[i]; var B := f[i + 1]; var C := f[i + 2]
+		var bo := Rect2(A.x, A.z, 0, 0).expand(Vector2(B.x, B.z)).expand(Vector2(C.x, C.z)); var K := []
+		for q in S: if (q[3] as Rect2).intersects(bo, true): K.append(q)
+		if K.is_empty(): r.append(A); r.append(B); r.append(C)
+		else: _decouper(A, B, C, K, r, 0)
+	return r
+func _decouper(A: Vector3, B: Vector3, C: Vector3, K: Array, r: PackedVector3Array, n: int) -> void:
+	var m := Vector2(A.x + B.x + C.x, A.z + B.z + C.z) / 3.0
+	var ray := maxf(Vector2(A.x, A.z).distance_to(m), maxf(Vector2(B.x, B.z).distance_to(m), Vector2(C.x, C.z).distance_to(m)))
+	var pres := 1e9
+	for q in K: pres = minf(pres, Geometry2D.get_closest_point_to_segment(m, q[0], q[1]).distance_to(m) - float(q[2]))
+	if pres > ray: r.append(A); r.append(B); r.append(C); return
+	if pres < -ray: return
+	if ray < 2.2 or n > 6:
+		if pres > -0.4: r.append(A); r.append(B); r.append(C)
+		return
+	# le plus long cote se coupe en deux
+	var a := A.distance_squared_to(B); var b := B.distance_squared_to(C); var c := C.distance_squared_to(A)
+	if a >= b and a >= c: var M := (A + B) * 0.5; _decouper(A, M, C, K, r, n + 1); _decouper(M, B, C, K, r, n + 1)
+	elif b >= c: var M := (B + C) * 0.5; _decouper(A, B, M, K, r, n + 1); _decouper(A, M, C, K, r, n + 1)
+	else: var M := (C + A) * 0.5; _decouper(A, B, M, K, r, n + 1); _decouper(M, B, C, K, r, n + 1)
+## une autoroute vient d'ouvrir ou de fermer : le sol dur alentour se refait
+func refaire_corps(p: PackedVector3Array) -> void:
+	for k in vis:
+		var d: Dictionary = vis[k]
+		if not d.corps.is_valid(): continue
+		var z := Rect2(d.o.origin.x, d.o.origin.z, 256 << int(d.l), 256 << int(d.l)).grow(20.0)
+		for i in range(0, p.size(), 3):
+			if z.has_point(Vector2(p[i].x, p[i].z)): _oter_corps(d); break
 func _corps(d: Dictionary) -> void:
 	var c := PhysicsServer3D.body_create()
 	PhysicsServer3D.body_set_mode(c, PhysicsServer3D.BODY_MODE_STATIC)
 	var fo := PhysicsServer3D.concave_polygon_shape_create()
-	PhysicsServer3D.shape_set_data(fo, {"faces": _faces(d.sol, d.sol.vertex_count), "backface_collision": true})
+	PhysicsServer3D.shape_set_data(fo, {"faces": _trouer(_faces(d.sol, d.sol.vertex_count), d), "backface_collision": true})
 	PhysicsServer3D.body_add_shape(c, fo)
 	d.fo = [fo]
 	d.dates = []

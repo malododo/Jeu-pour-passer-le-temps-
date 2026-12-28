@@ -586,6 +586,14 @@ func _reseau() -> void:
 					draw_polyline(t, ENCRE, 8.0, true)
 					draw_polyline(t, z[1], 5.0, true)
 				t.clear()
+	if u.outil == "rail" and jeu.papier < 0.5:
+		# une fleche a chaque bout de gare : or quand elle est choisie, grise quand ce cote est complet
+		for q in u.bouts_gare():
+			var e: Vector2 = q.e; var d: Vector2 = q.dir; var n := Vector2(-d.y, d.x)
+			draw_circle(e, 14.0, ENCRE, true, -1, true)
+			draw_circle(e, 11.8, OR if q.pris else Color("8f978f") if q.plein else CREME, true, -1, true)
+			var fl := PackedVector2Array([e - d * 5.0, e + d * 5.2])
+			draw_polyline(fl, ENCRE, 2.8, true); draw_polyline(PackedVector2Array([e + d * 0.8 + n * 4.6, e + d * 5.6, e + d * 0.8 - n * 4.6]), ENCRE, 2.8, true)
 	if u.outil == "rail":
 		for q: Vector2 in u.passe:
 			var p := Vector3(q.x, jeu.hauteur(q.x, q.y) + 2.0, q.y)

@@ -149,6 +149,7 @@ func acces(g: Dictionary) -> void:
 	if liste().any(func(r): return int(r.get("gare", -1)) == int(g.id)): return
 	var c := Vector2(-sin(g.ang), cos(g.ang))
 	var p: Vector2 = Vector2(g.x, g.z) + c * (li.rail.demi(g) + 33.0)
+	if g.get("cul", false): c = li.rail.axe(g); p = Vector2(g.x, g.z) + c * (li.rail.ga.bf(g) + 26.0)
 	var q: Dictionary = li.re.accrocher(p.x, p.y, 26.0)
 	if q.size(): return
 	var a := {"x": p.x, "y": g.y + 0.05, "z": p.y, "e": -1, "s": 0.0, "fixe": true}

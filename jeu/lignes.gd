@@ -903,6 +903,11 @@ func _arrivee(v: Dictionary, w: Dictionary) -> void:
 	w.sp = 0.0
 	if B.is_empty() or l.is_empty(): return
 	pro.retard(l, "n", 1.0)
+	# un demi-tour en route, dans un terminus : le train change de sens et repart vers le meme arret
+	if v.has("cons") and not l.arrets.any(func(i): return int(i) == int(B.id)):
+		if w.has("cum") and w.cum.size(): v.km = v.get("km", 0.0) + w.cum[w.cum.size() - 1] / 1000.0
+		w.t = 5.0
+		return
 	if w.has("cum") and w.cum.size(): v.km = v.get("km", 0.0) + w.cum[w.cum.size() - 1] / 1000.0
 	if w.get("rt", 0.0) > 0.0: pro.retard(l, "trafic", w.rt); w.rt = 0.0
 	if w.get("rm", 0.0) > 0.0: pro.retard(l, "meteo", w.rm); w.rm = 0.0

@@ -17,7 +17,7 @@ var mode := "bus"
 var calcul := false         # un trace se calcule
 var gare_n := 2
 var gare_s := 2
-var gare := {"n": 2, "lq": 120, "sous": false, "mod": ""}   # la gare que l'on va poser
+var gare := {"n": 2, "lq": 120, "sous": false, "mod": "", "cul": false}   # la gare que l'on va poser
 var gare_p := Vector3.INF
 var gare_t := 0            # quarts de tour donnes par le joueur
 var gare_c := 1            # quel cote de la rue
@@ -109,7 +109,7 @@ var route_a := {}
 
 func prendre(k: String) -> void:
 	outil = k
-	gare_p = Vector3.INF; gare_t = 0; gare_c = 1; passe = []
+	gare_p = Vector3.INF; gare_t = 0; gare_c = 1; passe = []; cote = [0, 0]
 	if li.rail and li.rail.pret: li.rail.apercu({})
 	choix = []
 	modifie = {}
@@ -126,7 +126,7 @@ func prendre(k: String) -> void:
 		"road": jeu.barre.dire("Touche le <b>départ</b> de la route.")
 		"depot": jeu.barre.dire("Touche une ville, près d’une rue, pour poser un dépôt.")
 		"port": li.vouloir_eau(); jeu.barre.dire("Touche une rive pour poser un port.")
-		"rail": jeu.barre.dire("Touche la <b>gare de départ</b>.")
+		"rail": jeu.barre.dire("Touche la flèche du côté de <b>départ</b>.")
 		"ligne": jeu.barre.dire("Touche les arrêts dans l’ordre.")
 		"demolish": jeu.barre.dire("Touche l’arrêt ou le dépôt que tu veux enlever.")
 		_: jeu.barre.dire("")
@@ -156,6 +156,52 @@ func _sol(e: Vector2) -> Vector3:
 		if absf(q.p.y - y) < 0.5: break
 		y = q.p.y
 	return p
+
+## --- les deux bouts de chaque gare : on part d'un cote, on arrive de l'autre ---
+var cote := [0, 0]         # le cote choisi au depart et a l'arrivee ; 0 : le jeu prend le plus logique
+func bouts_gare() -> Array:
+	var o := []
+	if outil != "rail" or li == null or li.rail == null or not li.rail.pret: return o
+	var R: Node3D = li.rail; var ecran := Rect2(Vector2.ZERO, jeu.cam.get_viewport().get_visible_rect().size).grow(40.0)
+	for g in pa.g.gares:
+		var i := choix.find(g.id)
+		if jeu.dist > 9000.0 and i < 0: continue
+		var p := Vector3(g.x, (R.ga.sol_y(g) if g.get("sous", false) else float(g.y)) + 1.5, g.z)
+		if jeu.cam.is_position_behind(p): continue
+		var O: Vector2 = jeu.cam.unproject_position(p)
+		if not ecran.has_point(O): continue
+		for c: int in [-1, 1]:
+			if c > 0 and g.get("cul", false): continue
+			var b: Vector3 = R.bout(g, c, R.lo(g) / 2.0 + 16.0); b.y = p.y
+			if jeu.cam.is_position_behind(b): continue
+			var e: Vector2 = jeu.cam.unproject_position(b); var d := e - O
+			var dir := d.normalized() if d.length() > 1.0 else Vector2(c, 0)
+			if d.length() < 33.0: e = O + dir * 33.0
+			var pris := i >= 0 and int(cote[i]) == c
+			if i >= 0 and plan.has("voie"): pris = int(plan.voie.ca if i == 0 else plan.voie.cb) == c
+			o.append({"g": g, "c": c, "e": e, "dir": dir, "plein": R.pleine(g, c) and not pris, "pris": pris, "i": i})
+	return o
+func _bout_sous(e: Vector2) -> Dictionary:
+	var b := {}; var bd := 24.0
+	for q in bouts_gare():
+		var d: float = q.e.distance_to(e)
+		if d < bd: bd = d; b = q
+	return b
+func changer_cote(i: int, c: int) -> void:
+	cote[i] = c
+	if choix.size() == 2: retracer()
+	else: jeu.panneaux.rafraichir()
+func _prendre_gare(g: Dictionary, c: int) -> void:
+	passe = []
+	if choix.size() == 2: choix = []
+	if choix.is_empty():
+		choix = [g.id]; cote = [c, 0]; plan = {}
+		jeu.barre.dire("Touche la flèche du côté d’<b>arrivée</b>.")
+	elif g.id != choix[0]:
+		if li.rail.voie_entre(choix[0], g.id).size(): jeu.dire("Ces gares sont déjà reliées", "mal"); return
+		choix = [choix[0], g.id]; cote[1] = c
+		retracer(); return
+	jeu.panneaux.rafraichir()
 
 func _arret_sous(e: Vector2) -> Dictionary:
 	var b := {}
@@ -241,6 +287,12 @@ func _toucher(e: Vector2) -> bool:
 			jeu.panneaux.rafraichir()
 			return true
 		"rail":
+			var bo := _bout_sous(e)
+			if bo.size():
+				if bo.plein: jeu.dire("Ce côté de la gare est complet", "mal"); return true
+				if bo.i >= 0: changer_cote(bo.i, bo.c)
+				else: _prendre_gare(bo.g, bo.c)
+				return true
 			var a := _arret_sous(e)
 			# le trace est la : toucher la carte le fait passer par cet endroit
 			if choix.size() == 2 and not a.has("gare"):
@@ -256,16 +308,7 @@ func _toucher(e: Vector2) -> bool:
 				retracer()
 				return true
 			if not a.has("gare"): jeu.dire("Touche une gare", "mal"); return true
-			passe = []
-			if choix.size() == 2: choix = []
-			if choix.is_empty():
-				choix = [a.id]; plan = {}
-				jeu.barre.dire("Touche la <b>gare d’arrivée</b>.")
-			elif a.id != choix[0]:
-				if li.rail.voie_entre(choix[0], a.id).size(): jeu.dire("Ces gares sont déjà reliées", "mal"); return true
-				choix = [choix[0], a.id]
-				_calculer(func(): return _voie_seule(choix[0], choix[1]))
-			jeu.panneaux.rafraichir()
+			_prendre_gare(a, 0)
 			return true
 		"demolish":
 			var a := _arret_sous(e)
@@ -395,9 +438,9 @@ func retracer() -> void:
 	var a: int = choix[0]; var b: int = choix[1]
 	_calculer(func(): return _voie_seule(a, b))
 func _voie_seule(a: int, b: int) -> Dictionary:
-	li.rail.etapes = passe.duplicate()
+	li.rail.etapes = passe.duplicate(); li.rail.cote_a = int(cote[0]); li.rail.cote_b = int(cote[1])
 	var r := _voie_seule2(a, b)
-	li.rail.etapes = []
+	li.rail.etapes = []; li.rail.cote_a = 0; li.rail.cote_b = 0
 	return r
 func _voie_seule2(a: int, b: int) -> Dictionary:
 	var A: Dictionary = li.arret(a); var B: Dictionary = li.arret(b)
@@ -436,7 +479,8 @@ func _calcule(r: Dictionary) -> void:
 	if outil != "road" and r.has("a"): _montrer_plan(r.a, r.b)
 	else:
 		jeu.barre.dire("Touche la carte pour faire passer la voie ailleurs." if outil == "rail" else "Vérifie le tracé puis touche <b>Construire</b>." if r.ok else "")
-		if not r.ok and not r.has("voie") and passe.is_empty(): choix = []
+		# un refus garde les deux gares : on change de cote sans tout recommencer
+		if not r.ok and not r.has("voie") and passe.is_empty() and outil != "rail": choix = []
 		jeu.panneaux.rafraichir()
 	calcule.emit()
 
@@ -457,10 +501,10 @@ func _confirmer() -> void:
 	if not plan.get("ok", false): return
 	if plan.has("seule"):
 		li.rail.poser_voie(plan.voie, plan.gares[0], plan.gares[1])
-		choix = []; passe = []
+		choix = []; passe = []; cote = [0, 0]
 		plan = {}
 		jeu.dire("La voie est posée", "bon")
-		jeu.barre.dire("Touche la <b>gare de départ</b>.")
+		jeu.barre.dire("Touche la flèche du côté de <b>départ</b>.")
 		jeu.panneaux.rafraichir()
 		return
 	var l: Dictionary = li.rail.construire_express(plan) if plan.has("rail") else li.construire_express(plan)
