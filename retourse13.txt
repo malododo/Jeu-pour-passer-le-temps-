@@ -1,0 +1,55 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 152 images, 30569 ms : carte true, maisons 0, decor 0, tuiles 110, manque 0
+EXPRESS13 ville a ville ok true  en 888 ms, conseil 1, voies neuves 1, reprises 0, ["Gare de Nice 218000", "Gare de Cannes 100000", "Voie de 3,0 km 1466839", "7 maisons à racheter 21561", "CC Diesel 72000 et 3 voitures 750000"] note 
+EXPRESS13 gare a ville ok true  en 9253 ms, conseil 1, voies neuves 1, reprises 0, ["Gare de Marseille 217000", "Voie de 19,4 km 5553520", "14 maisons à racheter 34580", "CC Diesel 72000 et 3 voitures 750000", "2e voie, sur 15,6 km 2872100"] note Une partie du trajet garde moins de voies : la place manque.
+EXPRESS13 depart de la gare touchee true, voies cote a cote [2]
+EXPRESS13 gare a gare, tout existe ok true  en 65 ms, conseil 2, voies neuves 0, reprises 2, ["Voies déjà posées, 22,5 km 0", "CC Diesel 72000 et 3 voitures 750000", "2e et 3e voies, sur 8,1 km 3379000"] note Une partie du trajet garde moins de voies : la place manque.
+EXPRESS13 trois voies [1, 2], voies en tout 2
+EXPRESS13 TGV, deux sens ok true  en 15722 ms, conseil 1, voies neuves 1, reprises 0, ["Voie de 25,0 km 13050994", "7 maisons à racheter 35806", "Fils électriques 2397400", "TGV Réseau, 6 caisses 2150000", "2e voie, sur 21,3 km 9290000"] note Une partie du trajet garde moins de voies : la place manque.
+EXPRESS13 le TGV roule sur [[2, 2, true]]
+EXPRESS13 les autres trains evitent la ligne TGV : true
+EXPRESS13 vitesse LGV : 24996 m, rayon 35 m ; part du trajet a 100, 150, 200, 280 km/h : ["99 %", "98 %", "96 %", "91 %"]
+AEROTRAIN de (13890.0, 12638.0) vers (13890.0, 11138.0) cout 6.1
+  ATTENTE 123 images, 14048 ms : carte true, maisons 0, decor 0, tuiles 216, manque 0
+EXPRESS13 trains [["Train 1", "route", "Attend au feu rouge"], ["Train 2", "route", ""], ["Train 3", "route", ""], ["Train 4", "attend", "Attend une voie libre"]]
+RAMES10 1905 express ["atl221", "vbois3", "vbois3", "vbois3"] tgv ["tgv001", "v001", "v001", "v001", "tgv001"]
+RAMES10 1935 express ["mistralc", "v2", "v2", "v2"] tgv ["tgv001", "v001", "v001", "v001", "tgv001"]
+RAMES10 1965 express ["bb67000", "vinox", "vinox", "vinox"] tgv ["tgv001", "v001", "v001", "v001", "tgv001"]
+RAMES10 1985 express ["cc72", "v3", "v3", "v3"] tgv ["tgv", "vt", "vt", "vt", "vt", "tgv"]
+RAMES10 1995 express ["cc72", "v3", "v3", "v3"] tgv ["tgvr", "vr", "vr", "vr", "vr", "tgvr"]
+RAMES10 2005 express ["agc", "agc_i", "agc"] tgv ["tgvdx", "vdd", "vdd", "vbar", "vdd", "tgvdx"]
+RAMES10 2015 express ["regiolis", "regiolis_i", "regiolis_i", "regiolis"] tgv ["tgv2n2", "v2n2", "v2n2", "v2n2", "v2n2", "tgv2n2"]
+RAMES10 2030 express ["regiolis", "regiolis_i", "regiolis_i", "regiolis"] tgv ["tgvm", "vtgvm", "vtgvm", "vtgvm", "vtgvm", "tgvm"]
+AEROTRAIN de (13890.0, 12638.0) vers (13890.0, 11138.0) cout 6.1
+RAMES10 tgvdx ["tgvdx", "vdd", "vdd", "vbar", "vdd", "tgvdx"] long 96 m, 340 places
+RAMES10 tgv2n2 ["tgv2n2", "v2n2", "v2n2", "v2n2", "v2n2", "tgv2n2"] long 96 m, 424 places
+RAMES10 tgvm ["tgvm", "vtgvm", "vtgvm", "vtgvm", "vtgvm", "tgvm"] long 91 m, 480 places
+RAMES10 tgva ["tgva", "vta", "vta", "vta", "vta", "tgva"] long 96 m, 264 places
+RAMES10 agc ["agc", "agc_i", "agc"] long 45 m, 219 places
+RAMES10 regiolis ["regiolis", "regiolis_i", "regiolis_i", "regiolis"] long 59 m, 220 places
+RAMES10 regio2n ["regio2n", "regio2n_i", "regio2n_j", "regio2n_j", "regio2n_i", "regio2n"] long 62 m, 420 places
+RAMES10 ter2nng ["ter2nng", "ter2nng_i", "ter2nng"] long 63 m, 360 places
+RAMES10 x73500 ["x73500"] long 22 m, 62 places
+FIN DES ESSAIS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 628 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1141 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 1409 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 628 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1140 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1140 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 351 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 2282 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134
