@@ -30,7 +30,26 @@ class Bete:
 	var uv := PackedVector2Array(); var uv2 := PackedVector2Array()
 	func piece(p: float, ax: float, ay: float) -> void:
 		while uv.size() < t.m.P_.size(): uv.append(Vector2(p, ay)); uv2.append(Vector2(ax, 0))
+	## les volumes qui se touchent ne forment qu'une seule bete : la lumiere passe de l'un a l'autre sans couture
+	func fondre(r := 0.17) -> void:
+		var P: PackedVector3Array = t.m.P_; var N: PackedVector3Array = t.m.N; var K: PackedColorArray = t.m.C
+		var H := {}
+		for i in P.size():
+			var c := Vector3i((P[i] / r).floor())
+			if not H.has(c): H[c] = PackedInt32Array()
+			H[c].append(i)
+		var o := N.duplicate()
+		for i in P.size():
+			var c := Vector3i((P[i] / r).floor()); var s := N[i] * 0.35
+			for x in [-1, 0, 1]: for y in [-1, 0, 1]: for z in [-1, 0, 1]:
+				for j: int in H.get(c + Vector3i(x, y, z), PackedInt32Array()):
+					if uv[j].x != uv[i].x or absf(K[j].r - K[i].r) + absf(K[j].g - K[i].g) > 0.02: continue
+					var d := P[i].distance_to(P[j])
+					if d < r and N[i].dot(N[j]) > -0.2: s += N[j] * (1.0 - d / r)
+			o[i] = s.normalized() if s.length() > 0.01 else N[i]
+		t.m.N = o
 	func fini() -> ArrayMesh:
+		fondre()
 		var a := []; a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = t.m.P_; a[Mesh.ARRAY_NORMAL] = t.m.N; a[Mesh.ARRAY_COLOR] = t.m.C; a[Mesh.ARRAY_INDEX] = t.m.I
 		a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = uv2
