@@ -18,7 +18,7 @@ def grand_(a):
 def parc_(a):r,ra,g=a;return a,[range_(*pq.parc(r,ra,g,n)) for n in(0,1)]
 if __name__=='__main__':
     with Pool(int(os.environ.get('COEURS',os.cpu_count()))) as P:Q=P.map(comble,range(len(V)),chunksize=4)
-    AJ=np.array([q for a,_,_,_,_ in Q for q in a],'f8').reshape(-1,7);PA=[(*q,{'mon':'azu'}.get(V[i][9],V[i][9])) for i,(_,b,_,_,_) in enumerate(Q) for q in b];print('batiments ajoutes',len(AJ),'dont cours',int(AJ[:,6].sum()),'squares',len(PA))
+    AJ=[q for a,_,_,_,_ in Q for q in a];import bord;AJ=np.array(AJ+bord.bord(S,O,p,V,rp.G['F'],AJ),'f8').reshape(-1,7);PA=[(*q,{'mon':'azu'}.get(V[i][9],V[i][9])) for i,(_,b,_,_,_) in enumerate(Q) for q in b];print('batiments ajoutes',len(AJ),'dont cours',int((AJ[:,6]>0).sum()),'squares',len(PA))
     ot=np.unique([k for q in Q for k in q[3]]).astype(int);json.dump([dict(j,v=i) for i,q in enumerate(Q) for j in q[4]],open(S+'/jardins.json','w'));tr=np.array([j['t'] for q in Q for j in q[4] if j['g']=='porches']);print('facades',int(tr[:,2].sum()),'m, trous',int(tr[:,0].sum()),'soit',int(tr[:,1].sum()),'m');print('maisons isolees retirees du coeur des villes',len(ot),'jardins et cours',sum(len(q[4]) for q in Q));p=np.delete(p,ot,0)
     z=np.zeros((len(AJ),20),'f4');z[:,1:4]=AJ[:,:3];z[:,4:6]=1;z[:,6:9]=AJ[:,3:6];z[:,17]=1;z[:,18]=.4;p=np.vstack([p,z])
     UR=np.zeros((12288,16384,2),'u1')
@@ -79,7 +79,7 @@ ok&=~CH;print('batiments emmeles',len(EM),'dont avales',int(CH.sum()),'hauteurs 
 com=np.where((ih>=2)&(ih<=5)&(dv<.62)&(u[:,1]<np.where(dv<.3,.72,.42)),1,0)
 # les faubourgs se batissent peu a peu : plus on s'eloigne du centre, plus la maison arrive tard (0 : deja la en 1900)
 rv_=X[iv,2];seuil=np.where(rv_>330,.60,np.where(rv_>200,.55,.62));tard=(dv>seuil)&ok&(u[:,1]<np.where(rv_>330,.72,.45))&(iv!=NI)&(np.hypot(p[:,1]-24060,p[:,2]-18640)>950);AN=np.where(tard,np.clip(6+48*(dv-seuil)/(1.02-seuil)+22*u[:,2]-6,4,72),0).astype(int)
-AN[cour&(u[:,2]<.4)&~tard]=(5+50*u[cour&(u[:,2]<.4)&~tard,3]).astype(int);print('maisons qui arrivent apres 1900',int((AN>0).sum()))
+AN[cour&(u[:,2]<.4)&~tard]=(5+50*u[cour&(u[:,2]<.4)&~tard,3]).astype(int);bo_=np.zeros(len(p),bool);bo_[len(p)-len(AJ):]=AJ[:,6]<-.5;AN[bo_]=np.where(u[bo_,1]<.62,8+62*u[bo_,2],0).astype(int);print('maisons qui arrivent apres 1900',int((AN>0).sum()))
 # les murs de cote que l'on voit : le voisin manque a droite (1), a gauche (2) ou des deux cotes (3)
 from scipy.spatial import cKDTree
 HN=np.where(ok,LH[ih],p[:,8]);mai=np.where(p[:,6]>1.5)[0];Q_=p[mai];K_=cKDTree(Q_[:,1:3]);ex=np.zeros(len(p),int)
