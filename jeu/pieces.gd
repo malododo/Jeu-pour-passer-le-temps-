@@ -279,7 +279,7 @@ static func kv(L: Array) -> VBoxContainer:
 		# une ligne trop longue passe sur deux lignes : elle n'elargit jamais le cadre
 		var lk: float = F4.get_string_size(String(q[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		var lv: float = F6.get_string_size(String(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		var serre := lk + lv > (198.0 if q.size() < 4 else 178.0)
+		var serre := lk + lv > (198.0 if q.size() < 4 else 142.0)
 		var va := texte(q[1], 12.5, 1, co, serre)
 		if serre:
 			va.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
