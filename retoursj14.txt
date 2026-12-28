@@ -1,0 +1,140 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _bilan14 (res://essais.gd:3423)
+       [1] _ready (res://essais.gd:1389)
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _bilan14 (res://essais.gd:3423)
+       [1] _ready (res://essais.gd:1389)
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _bilan14 (res://essais.gd:3423)
+       [1] _ready (res://essais.gd:1389)
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _bilan14 (res://essais.gd:3423)
+       [1] _ready (res://essais.gd:1389)
+BILAN14 autos garees : 4027, retirees car sur la voie 0, l'une dans l'autre 0 []
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+BILAN14 touchers : 88 bons sur 100 ; sinon { "fiche_vehicule": 12 }
+BILAN14 plus long vehicule du garage : magnum 14.4 m
+  route 0 : 311 m au total ; fin (27050.0, 2.0, 9659.0) repere 67/351 ; par image 4.8 ms en tout, carte 0.07, details 0.09, circulation 2.67
+  route 1 : 672 m au total ; fin (27069.0, 6.0, 10658.0) repere 77/83 ; par image 5.4 ms en tout, carte 0.05, details 0.12, circulation 2.75
+  route 2 : 966 m au total ; fin (27232.0, 3.0, 9141.0) repere 64/77 ; par image 5.0 ms en tout, carte 0.05, details 0.10, circulation 2.59
+PAUSES pour laisser charger le sol : 0
+ROBOT Paris 2000 magnum 3 routes, 966 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 3.1 m/s
+  route 0 : 293 m au total ; fin (28730.0, 3.0, 27002.0) repere 64/850 ; par image 4.4 ms en tout, carte 0.04, details 0.13, circulation 2.41
+  choc absorbe 1 fois sur la route 0, pres de (28730.0, 3.0, 27002.0)
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1689)
+       [1] collisions (res://monde.gd:1619)
+       [2] _physics_process (res://principal.gd:872)
+  route 1 : 661 m au total ; fin (29468.0, 4.0, 26996.0) repere 78/99 ; par image 4.3 ms en tout, carte 0.05, details 0.12, circulation 2.37
+  route 2 : 1024 m au total ; fin (29845.0, 3.0, 25842.0) repere 78/138 ; par image 4.1 ms en tout, carte 0.05, details 0.10, circulation 2.23
+SECOUSSES [[0, 1512, (28724.0, 3.0, 26987.0), (137.0, -40.0, -461.0)]]
+PAUSES pour laisser charger le sol : 0
+ROBOT Lyon 1960 p206 3 routes, 1024 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 39.7 m/s
+  route 0 : 332 m au total ; fin (26590.0, 1.0, 39283.0) repere 72/339 ; par image 2.8 ms en tout, carte 0.05, details 0.11, circulation 1.12
+  route 1 : 582 m au total ; fin (26596.0, 2.0, 38754.0) repere 56/141 ; par image 2.8 ms en tout, carte 0.04, details 0.13, circulation 1.13
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1689)
+       [1] collisions (res://monde.gd:1619)
+       [2] conduire (res://principal.gd:723)
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1689)
+       [1] collisions (res://monde.gd:1619)
+       [2] conduire (res://principal.gd:723)
+  route 2 : 864 m au total ; fin (24946.0, 6.0, 38439.0) repere 62/69 ; par image 3.0 ms en tout, carte 0.04, details 0.12, circulation 1.15
+PAUSES pour laisser charger le sol : 0
+ROBOT Marseille 1930 magnum 3 routes, 864 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 3.1 m/s
+  route 0 : 349 m au total ; fin (48956.0, 4.0, 37332.0) repere 76/248 ; par image 2.4 ms en tout, carte 0.05, details 0.11, circulation 0.90
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1689)
+       [1] collisions (res://monde.gd:1619)
+       [2] conduire (res://principal.gd:723)
+  route 1 : 718 m au total ; fin (47934.0, 8.0, 37179.0) repere 79/122 ; par image 3.2 ms en tout, carte 0.06, details 0.28, circulation 0.92
+  route 2 : 738 m au total, COINCE ; fin (48200.0, 11.0, 37265.0) repere 9/72 ; par image 3.2 ms en tout, carte 0.03, details 0.36, circulation 0.92
+  CONTACTS [(-1.4, 0.6, 2.5), (-1.4, 0.6, 2.1), (-1.4, 2.8, 2.5), (-1.4, 2.8, 2.3), (-0.8, 2.8, 2.5), (-0.8, 2.8, 2.2), (-0.8, 0.6, 2.5), (-0.8, 0.6, 2.0)] demi (1.070312, 2.070312) volant -0.23 cap voulu 0.0 largeur de voie 1.8
+PAUSES pour laisser charger le sol : 0
+ROBOT Nice 1900 p206 3 routes, 738 m parcourus, coince 1 fois [[2, 48200, 37265, 9, 72]], sous le sol 0, retourne 0, secousse max 3.1 m/s
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1689)
+       [1] collisions (res://monde.gd:1619)
+       [2] conduire (res://principal.gd:723)
+  route 0 : 313 m au total ; fin (17298.0, 3.0, 5956.0) repere 68/259 ; par image 7.2 ms en tout, carte 0.07, details 0.21, circulation 2.69
+  route 1 : 324 m au total, COINCE ; fin (16928.0, 3.0, 5784.0) repere 5/63 ; par image 5.1 ms en tout, carte 0.03, details 0.13, circulation 2.64
+  CONTACTS [(-0.6, 2.8, 7.6), (-0.6, 2.8, 7.0), (-0.6, 0.6, 7.6), (-0.6, 0.6, 7.0)] demi (1.476562, 7.1875) volant -1.0 cap voulu 92.0 largeur de voie 1.8
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1689)
+       [1] collisions (res://monde.gd:1619)
+       [2] _physics_process (res://principal.gd:872)
+  route 2 : 574 m au total ; fin (16271.0, 19.0, 4764.0) repere 55/67 ; par image 4.7 ms en tout, carte 0.04, details 0.12, circulation 2.56
+PAUSES pour laisser charger le sol : 0
+ROBOT Rouen 2000 magnum 3 routes, 574 m parcourus, coince 1 fois [[1, 16928, 5784, 5, 63]], sous le sol 0, retourne 0, secousse max 3.1 m/s
+  route 0 : 363 m au total ; fin (40735.0, 2.0, 6679.0) repere 78/228 ; par image 4.1 ms en tout, carte 0.05, details 0.14, circulation 2.24
+  route 1 : 708 m au total ; fin (40126.0, 1.0, 6213.0) repere 75/164 ; par image 4.1 ms en tout, carte 0.05, details 0.13, circulation 2.27
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1689)
+       [1] collisions (res://monde.gd:1619)
+       [2] conduire (res://principal.gd:723)
+  route 2 : 1003 m au total ; fin (40682.0, 9.0, 5546.0) repere 65/69 ; par image 3.7 ms en tout, carte 0.05, details 0.10, circulation 2.24
+PAUSES pour laisser charger le sol : 0
+ROBOT Reims 1960 p206 3 routes, 1003 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 3.1 m/s
+  route 0 : 39 m au total, COINCE ; fin (38336.0, 3.0, 23135.0) repere 13/251 ; par image 2.8 ms en tout, carte 0.03, details 0.12, circulation 1.14
+  CONTACTS [(1.8, 0.6, 1.5), (1.4, 0.6, 1.5), (1.8, 1.5, 1.5), (1.4, 1.5, 1.5)] demi (1.476562, 7.1875) volant -1.0 cap voulu 66.0 largeur de voie 1.8
+  route 1 : 70 m au total, COINCE ; fin (38159.0, 1.0, 23555.0) repere 12/249 ; par image 2.9 ms en tout, carte 0.03, details 0.14, circulation 1.12
+  CONTACTS [(-1.0, 0.6, 7.6), (-1.0, 0.6, 7.0), (-1.0, 2.8, 7.6), (-1.0, 2.8, 7.0), (-0.6, 2.8, 7.6), (-0.6, 2.8, 7.3), (-0.6, 0.6, 7.6), (-0.6, 0.6, 7.3), (-1.4, 0.6, 7.6), (-1.4, 0.6, 7.0), (-1.4, 1.6, 7.6), (-1.4, 1.6, 7.0), (-0.6, 1.6, 7.6), (-0.6, 1.6, 7.0), (-0.6, 0.6, 7.6), (-0.6, 0.6, 7.0)] demi (1.476562, 7.1875) volant -1.0 cap voulu 58.0 largeur de voie 1.8
+  route 2 : 412 m au total ; fin (38218.0, 44.0, 22414.0) repere 74/126 ; par image 2.7 ms en tout, carte 0.06, details 0.09, circulation 1.16
+PAUSES pour laisser charger le sol : 0
+ROBOT Grenoble 1930 magnum 3 routes, 412 m parcourus, coince 2 fois [[0, 38336, 23135, 13, 251], [1, 38159, 23555, 12, 249]], sous le sol 0, retourne 0, secousse max 3.1 m/s
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+  route 0 : 631 m au total ; fin (29142.0, 3.0, 26737.0) repere 105/616 ; par image 5.9 ms en tout, carte 0.02, details 0.14, circulation 3.05
+PAUSES pour laisser charger le sol : 0
+ROBOT voyage Lyon-Vienne, 4809 m a faire 1 routes, 631 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 3.1 m/s
+  route 0 : 1140 m au total ; fin (44177.0, 11.0, 38759.0) repere 137/274 ; par image 4.8 ms en tout, carte 0.03, details 0.09, circulation 2.70
+PAUSES pour laisser charger le sol : 0
+ROBOT voyage Cannes-Antibes, 2297 m a faire 1 routes, 1140 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 3.1 m/s
+  route 0 : 416 m au total ; fin (16946.0, 3.0, 5756.0) repere 93/438 ; par image 5.3 ms en tout, carte 0.02, details 0.12, circulation 2.87
+PAUSES pour laisser charger le sol : 0
+ROBOT voyage Rouen-Elbeuf, 3676 m a faire 1 routes, 416 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 3.1 m/s
+  route 0 : 812 m au total ; fin (27960.0, 7.0, 9722.0) repere 130/485 ; par image 5.4 ms en tout, carte 0.02, details 0.14, circulation 2.89
+  choc absorbe 1 fois sur la route 0, pres de (27960.0, 7.0, 9722.0)
+SECOUSSES [[0, 1802, (28123.0, 6.0, 10257.0), (-397.0, -45.0, 264.0)]]
+PAUSES pour laisser charger le sol : 0
+ROBOT voyage Paris-Saint-Denis, 4244 m a faire 1 routes, 812 m parcourus, coince 0 fois [], sous le sol 0, retourne 0, secousse max 44.9 m/s
+RETOUR cadre ouvert true puis false
+RETOUR outil lache true
+RETOUR au volant puis carte
+RETOUR carte puis accueil
+FIN DES ESSAIS
+ERROR: 2679 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 24 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 773 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 1740 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 1391 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+double free or corruption (!prev)
+SORTIE 134
