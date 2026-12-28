@@ -1,6 +1,7 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 const P_SON := preload("res://pieces.gd")
-const NICE := Vector3(24050, 0, 18620)
+const NICE := Vector3(36676, 0, 28396)
 var monde: Node3D
 var cam: Camera3D
 var soleil: DirectionalLight3D
@@ -25,8 +26,8 @@ var jeton_bus := {}
 const Cabine := preload("res://cabine.gd")
 const P := preload("res://pieces.gd")
 var mode := "carte"
-var cible := Vector3(16400, 0, 11200)
-var dist := 21000.0
+var cible := Vector3(25000, 0, 17080)
+var dist := 31000.0
 var lacet := 0.0
 var des: Node3D            # les endroits mal desservis
 var incline := 0.0         # angle choisi avec deux doigts, en plus de celui de la distance
@@ -120,7 +121,7 @@ func _ready() -> void:
 	var pl := PlaneMesh.new()
 	pl.size = Vector2(300000, 300000)
 	mer.mesh = pl
-	mer.position = Vector3(16000, -6, 11000)
+	mer.position = Vector3(24400, -6, 16775)
 	var mm := StandardMaterial3D.new()
 	# eclairee comme la mer du dedans : aucune ligne entre les deux
 	mm.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
@@ -317,16 +318,41 @@ func commencer(o: Dictionary) -> void:
 	if o.mode == "histoire": panneaux.chapitre(0)
 	elif partie.g.get("lecon", 99) > 7 and not partie.admin(): barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
 
+var ouvre := false         # une partie est deja en train de s'ouvrir
 func continuer(p := 0) -> void:
+	if ouvre: return
 	if not partie.reprendre(p): return
 	var h_: float = (Time.get_unix_time_from_system() - float(partie.g.get("vu", 1e18))) / 3600.0
+	var neuve: bool = partie.g.voies.any(func(v): return v.get("refaire", false))
+	ouvre = true
+	await _agrandie()
+	ouvre = false
 	li.reprendre()
 	_entrer()
+	if neuve: partie.sauver()
 	var c: Array = partie.g.camera
 	if c.size() == 4:
 		voir(c[0], c[1], c[2])
 		lacet = c[3]
 	if h_ > 6.0 and h_ < 1e6: panneaux.absence(h_)
+
+## la premiere fois qu'une partie s'ouvre sur la grande carte, ses voies sont retracees : on montre ou l'on en est
+func _agrandie() -> void:
+	while not li.re.pret or not li.rail.pret: OS.delay_msec(5)
+	li.rail.ramener_gares()
+	if li.rail.voies_a_refaire().is_empty(): return
+	partie.en_jeu = false
+	var t := P_SON.texte("", 14, 1, P_SON.V)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var c := PanelContainer.new()
+	c.add_theme_stylebox_override("panel", P_SON.boite(P_SON.C, 14, P_SON.N, 2, 4, [18, 12, 18, 12]))
+	c.add_child(P_SON.colonne([t, P_SON.texte("Une seule fois, pour cette partie", 12, 0, P_SON.S)], 3))
+	accueil.add_child(c)
+	c.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	c.grow_horizontal = Control.GROW_DIRECTION_BOTH; c.grow_vertical = Control.GROW_DIRECTION_BOTH
+	await li.rail.refaire_voies(func(i, n): t.text = "La carte a grandi : tes voies s’y installent, %d sur %d" % [i + 1, n])
+	c.queue_free()
+	partie.en_jeu = true
 
 func voir(x: float, z: float, d: float) -> void:
 	vol = []
@@ -375,7 +401,7 @@ func photo_libre() -> void:
 func photo_plan() -> void:
 	cadre.fermer()
 	partie.poser_reglage("plan", true)
-	voir(16000.0, 11000.0, 21000.0)
+	voir(24400.0, 16775.0, 31000.0)
 	for k in 90: await get_tree().process_frame
 	var ui_: Array = [barre, cadre].filter(func(c): return c.visible)
 	for c in ui_: c.visible = false
@@ -416,6 +442,7 @@ func appliquer(k: String, v) -> void:
 var omb := 1.0             # portee des ombres et des details
 func regler_qualite(q: String) -> void:
 	omb = {"flu": 1.0, "equ": 1.35, "beau": 1.8}.get(q, 1.0)
+	if li and li.hrb: li.hrb.part = {"flu": 0.30, "equ": 0.65, "beau": 1.0}.get(q, 0.65); li.hrb.refaire(); li.chp.part = li.hrb.part; li.chp.vider()
 	RenderingServer.directional_shadow_atlas_set_size({"flu": 2048, "equ": 3072, "beau": 4096}.get(q, 2048), true)
 	soleil.shadow_blur = {"flu": 1.2, "equ": 1.4, "beau": 1.7}.get(q, 1.2)
 	qual_b = q == "beau"
@@ -478,8 +505,8 @@ func aller(v: Array) -> void:
 
 func hauteur(x: float, z: float) -> float:
 	# le vrai relief des qu'il est charge ; avant, une moyenne grossiere laissait la camera sous les montagnes
-	if li and li.rail and li.rail.pret: return maxf(0.0, li.rail.haut(clampf(x, 0, 32000), clampf(z, 0, 22000)))
-	var k = monde.tuiles.get(monde.cle(2, floori(clampf(x, 0, 32767) / 1024), floori(clampf(z, 0, 24575) / 1024)))
+	if li and li.rail and li.rail.pret: return maxf(0.0, li.rail.haut(clampf(x, 0, Carte.W), clampf(z, 0, Carte.H)))
+	var k = monde.tuiles.get(monde.cle(2, floori(clampf(x, 0, Carte.LX - 1.0) / 1024), floori(clampf(z, 0, Carte.LZ - 1.0) / 1024)))
 	return clampf((k[0] + k[1]) * 0.5, 0, 400) if k else 0.0
 
 func pente() -> float:
@@ -519,7 +546,7 @@ func _process(dt: float) -> void:
 			bouge = 1.0
 		# le zoom et la rotation continuent un peu, puis se posent en douceur
 		if doigts.size() < 2 and absf(elan_z) + absf(elan_l) > 0.02:
-			dist = clampf(dist * exp(elan_z * dt), 70.0, 24000.0)
+			dist = clampf(dist * exp(elan_z * dt), 70.0, 36000.0)
 			lacet += elan_l * dt
 			elan_z *= exp(-4.2 * dt)
 			elan_l *= exp(-5.0 * dt)
@@ -731,6 +758,9 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	co.set_instance_shader_parameter("fuseau", Vector4(0, 0, 1, 1))
 	auto.preparer(co, ab, q)
 	if bus_ and li.PLIS.has(ida.trim_prefix("b_")): auto.articuler(li.PLIS[ida.trim_prefix("b_")], fo[5])
+	# le reservoir et la boue se retrouvent d'une fois sur l'autre
+	if bus_: auto.plein = float(bus.v.get("plein", 1.0)); auto.sale = float(bus.v.get("sale", 0.0))
+	else: auto.plein = float(partie.g.get("auto_plein", 1.0)); auto.sale = float(partie.g.get("auto_sale", 0.0))
 	auto_an = int(q.get("y", 1998))
 	auto.roues_vues(Roues.monter(co, RW, auto_an, monde.mat_modele))
 	Roues.ouvrir(co, ida, RW, auto_an, monde.mat_modele)
@@ -806,6 +836,7 @@ func carte() -> void:
 	if auto:
 		cible = auto.global_position
 		dernier = cible
+		if not bus.en_cours(): partie.g.auto_plein = snappedf(auto.plein, 0.01); partie.g.auto_sale = snappedf(auto.sale, 0.01)
 		bus.quitter()
 		dist = 420
 		auto.queue_free()
@@ -829,12 +860,18 @@ func _physics_process(_d: float) -> void:
 func _glisser(d: Vector2) -> void:
 	var e := dist * 2.0 * tan(deg_to_rad(cam.fov) / 2.0) / get_viewport().get_visible_rect().size.y
 	var a := Vector2(d.x, d.y / maxf(0.5, sin(pente()))).rotated(-lacet) * e
-	cible.x = clampf(cible.x - a.x, 0, 32000)
-	cible.z = clampf(cible.z - a.y, 0, 22000)
+	cible.x = clampf(cible.x - a.x, 0, Carte.W)
+	cible.z = clampf(cible.z - a.y, 0, Carte.H)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if mode != "carte": return
 	if e is InputEventScreenTouch:
+		if e.pressed and doigts.is_empty() and outils.saisir(e.position):
+			touche = []; elan = Vector2.ZERO
+			return
+		if outils.tire.size():
+			if not e.pressed: outils.poser_tire()
+			return
 		if e.pressed:
 			doigts[e.index] = e.position
 			# un nouveau geste dans le meme sens s'ajoute a la lancee d'avant
@@ -864,6 +901,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			geste = {}
 			if touche.size() and e.position.distance_to(touche[0]) < 12.0 and Time.get_ticks_msec() - touche[1] < 400 and not _depart_ici(e.position) and not outils.toucher(e.position): ui.toucher(e.position)
 			touche = []
+		bouge = 2.0
+	elif e is InputEventScreenDrag and outils.tire.size():
+		outils.tirer(e.position)
 		bouge = 2.0
 	elif e is InputEventScreenDrag and doigts.has(e.index):
 		bouge = 2.0
@@ -895,7 +935,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				doigts[e.index] = e.position
 				return
 			if a.length() > 10 and b.length() > 10:
-				dist = clampf(dist * a.length() / b.length(), 70.0, 24000.0)
+				dist = clampf(dist * a.length() / b.length(), 70.0, 36000.0)
 				lacet += a.angle_to(b)
 				elan_z = clampf(lerpf(elan_z, log(a.length() / b.length()) / dt_, 0.35), -5.0, 5.0)
 				elan_l = clampf(lerpf(elan_l, a.angle_to(b) / dt_, 0.3), -3.0, 3.0)

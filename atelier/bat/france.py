@@ -3,7 +3,7 @@ import numpy as np,json,sys,zlib,os
 from multiprocessing import get_context;Pool=get_context('fork').Pool
 D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);S,O=sys.argv[1:3];import regions as rg,nice as ni
 from pieces import hexa,FIN
-from cuisson import range_,leger
+from cuisson import range_s as range_,leger
 from collections import Counter,defaultdict
 import remplir as rp,parcs as pq,cv2,civils as cv,grands as gd
 J=json.load(open(O+'/modeles.json'));V=json.load(open(O+'/sim.json'))['villes'];p=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);t=J['tab'];NM=J['nmod']
@@ -18,7 +18,7 @@ def grand_(a):
 def parc_(a):r,ra,g=a;return a,[range_(*pq.parc(r,ra,g,n)) for n in(0,1)]
 if __name__=='__main__':
     with Pool(int(os.environ.get('COEURS',os.cpu_count()))) as P:Q=P.map(comble,range(len(V)),chunksize=4)
-    AJ=np.array([q for a,_,_,_,_ in Q for q in a],'f8').reshape(-1,7);PA=[(*q,{'mon':'azu'}.get(V[i][9],V[i][9])) for i,(_,b,_,_,_) in enumerate(Q) for q in b];print('batiments ajoutes',len(AJ),'dont cours',int(AJ[:,6].sum()),'squares',len(PA))
+    AJ=[q for a,_,_,_,_ in Q for q in a];import bord;AJ=np.array(AJ+bord.bord(S,O,p,V,rp.G['F'],AJ),'f8').reshape(-1,7);PA=[(*q,{'mon':'azu'}.get(V[i][9],V[i][9])) for i,(_,b,_,_,_) in enumerate(Q) for q in b];print('batiments ajoutes',len(AJ),'dont cours',int((AJ[:,6]>0).sum()),'squares',len(PA))
     ot=np.unique([k for q in Q for k in q[3]]).astype(int);json.dump([dict(j,v=i) for i,q in enumerate(Q) for j in q[4]],open(S+'/jardins.json','w'));tr=np.array([j['t'] for q in Q for j in q[4] if j['g']=='porches']);print('facades',int(tr[:,2].sum()),'m, trous',int(tr[:,0].sum()),'soit',int(tr[:,1].sum()),'m');print('maisons isolees retirees du coeur des villes',len(ot),'jardins et cours',sum(len(q[4]) for q in Q));p=np.delete(p,ot,0)
     z=np.zeros((len(AJ),20),'f4');z[:,1:4]=AJ[:,:3];z[:,4:6]=1;z[:,6:9]=AJ[:,3:6];z[:,17]=1;z[:,18]=.4;p=np.vstack([p,z])
     UR=np.zeros((12288,16384,2),'u1')
@@ -39,10 +39,11 @@ def pres_ville(q):
     b=np.zeros(len(q),int);d=np.full(len(q),1e18)
     for i,(x,z,r,_) in enumerate(X):e=np.hypot(q[:,0]-x,q[:,1]-z)/max(r,120)*(1 if r>300 else 1.15);m=e<d;d[m]=e[m];b[m]=i
     return b,d
-iv,dv=pres_ville(p[:,1:3]);BOU={'Auxerre','Dijon','Beaune','Vézelay','Semur-en-Auxois','Avallon','Besançon','Chenôve','Talant','Longvic','Quetigny','Fontaine-lès-Dijon','Saint-Apollinaire','Langres','Saulieu'};R_=['cha' if V[i][0] in BOU else r for i,r in enumerate(R_)];AUV={'Le Puy-en-Velay','Saint-Étienne','Clermont-Ferrand','Meyrueis','Langogne','Saugues','Le Chambon-sur-Lignon','La Chaise-Dieu','Marvejols','Florac','Bagnols-les-Bains','Ambert','Brioude','Yssingeaux','Tence','Villefort','Mende','Les Vans','Saint-Jean-du-Gard','Le Vigan','Anduze'}
-APR={'Sisteron','Digne-les-Bains','Peillon','Sainte-Agnès','Coaraze','Lucéram','Utelle','Saorge','Sospel','Breil-sur-Roya','Tende','Puget-Théniers','Entrevaux','Castellane','Annot','Lantosque','Fontan','L’Escarène','Venanson','Saint-Sauveur-sur-Tinée','Berre-les-Alpes','La Brigue','Moulinet','Thorame','Belvédère','Ilonse','Saint-Dalmas-de-Tende','Roure','Thorenc','La Bollène-Vésubie','Touët-sur-Var','Roquebillière'}
+iv,dv=pres_ville(p[:,1:3]);BOU={'Auxerre','Dijon','Beaune','Vézelay','Semur-en-Auxois','Avallon','Besançon','Chenôve','Talant','Longvic','Quetigny','Fontaine-lès-Dijon','Saint-Apollinaire','Saint-Sauveur-en-Puisaye','Saulieu'};R_=['cha' if V[i][0] in BOU else r for i,r in enumerate(R_)];AUV={'Laguiole','Bort-les-Orgues','Mauriac','Conques','Rodez','Aubusson','Bourganeuf','Saint-Affrique','Lodève','Le Puy-en-Velay','Saint-Étienne','Clermont-Ferrand','Meyrueis','Langogne','Saugues','Le Chambon-sur-Lignon','La Chaise-Dieu','Marvejols','Florac','Bagnols-les-Bains','Ambert','Brioude','Yssingeaux','Tence','Villefort','Mende','Les Vans','Saint-Jean-du-Gard','Le Vigan','Anduze'}
+APR={'Piène-Haute','Sisteron','Digne-les-Bains','Peillon','Sainte-Agnès','Coaraze','Lucéram','Utelle','Saorge','Sospel','Breil-sur-Roya','Tende','Puget-Théniers','Entrevaux','Castellane','Annot','Lantosque','Fontan','L’Escarène','Venanson','Saint-Sauveur-sur-Tinée','Berre-les-Alpes','La Brigue','Moulinet','Thorame','Belvédère','Ilonse','Saint-Dalmas-de-Tende','Roure','Thorenc','La Bollène-Vésubie','Touët-sur-Var','Roquebillière'}
 # les maisons ont la pierre de leur pays : volcans d'Auvergne, arriere-pays nicois et provencal, Bourgogne
-RM=['auv' if v[0] in AUV else 'apr' if v[0] in APR else 'bou' if v[0] in BOU or v[0] in('Clamecy','Corbigny','Lormes','Quarré-les-Tombes','Nevers') else {'mon':'azu'}.get(R_[i],R_[i]) for i,v in enumerate(V)];reg=np.array([RM[i] for i in iv])      # la Bourgogne et la Franche-Comte : pierre et tuiles plates, pas le Midi
+ALS={'Riquewihr','Eguisheim','Obernai','Sélestat','Phalsbourg','Thann','Gérardmer'};PIC={'Amiens','Beauvais','Saint-Quentin','Guise','Hirson','Rozoy-sur-Serre'}
+RM=['als' if v[0] in ALS else 'tro' if v[0]=='Troyes' else 'sav' if v[0] in('Annecy','Chambéry') else 'pic' if v[0] in PIC else 'auv' if v[0] in AUV else 'apr' if v[0] in APR else 'bou' if v[0] in BOU or v[0] in('Clamecy','Corbigny','Lormes','Quarré-les-Tombes','Nevers') else {'mon':'azu'}.get(R_[i],R_[i]) for i,v in enumerate(V)];reg=np.array([RM[i] for i in iv])      # la Bourgogne et la Franche-Comte : pierre et tuiles plates, pas le Midi
 # en montagne, au-dela des Alpes : la hauteur du lieu commande le chalet
 u=np.random.default_rng(1900).random((len(p),4));gr=(p[:,0]<NM)&~ok
 # les grands batiments : au-dessus de 18 m, un immeuble d'apres-guerre qui n'arrive qu'a son epoque ; plus bas, un atelier ou un entrepot
@@ -53,6 +54,8 @@ ib=np.argmin(np.abs(p[:,6:7]-LB),1);h=p[:,8].copy();h[h<5]=3.4;ih=np.argmin(np.a
 cour=np.zeros(len(p),bool);cour[len(p)-len(AJ):]=AJ[:,6]>.5;pat=np.zeros(len(p),bool);pat[len(p)-len(AJ):]=True
 rv=X[iv,2];big=rv>330;co_=np.where(rv>900,.74,np.where(rv>600,.6,np.where(big,.42,0.)));mi=np.where(rv>900,4,3)-(dv>co_*.62)-(p[:,6]<6.2)
 m=big&(dv<co_)&~cour&(ih<mi)&(u[:,0]<.93);ih[m]=mi[m]+((u[m,0]<.25)&(rv[m]>600)&(dv[m]<co_[m]*.5));print('coeurs de ville rehausses',int(m.sum()))
+# les pans de bois ne depassent pas quatre etages, les arcades cinq niveaux
+ih=np.where(np.isin(reg,('als','tro')),np.minimum(ih,3),np.where(reg=='sav',np.minimum(ih,4),ih))
 # deux batiments qui se touchent n'ont jamais leurs toits emmeles : le plus petit est plus bas que l'autre ; tout entier dans l'autre, il disparait
 from scipy.spatial import cKDTree as KD
 CH=np.zeros(len(p),bool)
@@ -76,7 +79,7 @@ ok&=~CH;print('batiments emmeles',len(EM),'dont avales',int(CH.sum()),'hauteurs 
 com=np.where((ih>=2)&(ih<=5)&(dv<.62)&(u[:,1]<np.where(dv<.3,.72,.42)),1,0)
 # les faubourgs se batissent peu a peu : plus on s'eloigne du centre, plus la maison arrive tard (0 : deja la en 1900)
 rv_=X[iv,2];seuil=np.where(rv_>330,.60,np.where(rv_>200,.55,.62));tard=(dv>seuil)&ok&(u[:,1]<np.where(rv_>330,.72,.45))&(iv!=NI)&(np.hypot(p[:,1]-24060,p[:,2]-18640)>950);AN=np.where(tard,np.clip(6+48*(dv-seuil)/(1.02-seuil)+22*u[:,2]-6,4,72),0).astype(int)
-AN[cour&(u[:,2]<.4)&~tard]=(5+50*u[cour&(u[:,2]<.4)&~tard,3]).astype(int);print('maisons qui arrivent apres 1900',int((AN>0).sum()))
+AN[cour&(u[:,2]<.4)&~tard]=(5+50*u[cour&(u[:,2]<.4)&~tard,3]).astype(int);bo_=np.zeros(len(p),bool);bo_[len(p)-len(AJ):]=AJ[:,6]<-.5;AN[bo_]=np.where(u[bo_,1]<.62,8+62*u[bo_,2],0).astype(int);print('maisons qui arrivent apres 1900',int((AN>0).sum()))
 # les murs de cote que l'on voit : le voisin manque a droite (1), a gauche (2) ou des deux cotes (3)
 from scipy.spatial import cKDTree
 HN=np.where(ok,LH[ih],p[:,8]);mai=np.where(p[:,6]>1.5)[0];Q_=p[mai];K_=cKDTree(Q_[:,1:3]);ex=np.zeros(len(p),int)
@@ -88,9 +91,9 @@ for bit,sg in((1,1),(2,-1)):
         ex|=np.where(pris,0,bit)
 ex[ex>0]=7;ex[(ih<3)&(reg!='azu')]=0        # les petites maisons ont toujours leurs fenetres de cote
 print('cotes visibles : aucun, droite, gauche, deux',np.bincount(ex[ok],minlength=8))
-cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist(),ex[ok].tolist()));tot=int(os.environ.get('MODELES','27900'));po={k:n**.5 for k,n in cles.items()};NB={}
+cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist(),ex[ok].tolist()));tot=int(os.environ.get('MODELES','52000'));po={k:n**.5 for k,n in cles.items()};NB={}
 # au plus une version pour 2 maisons, au plus 90 par format : on repartit jusqu'a tomber sur le total voulu
-def part(f):return {k:int(np.clip(round(v*f),1,max(1,min(140,(cles[k]+1)//2)))) for k,v in po.items()}
+def part(f):return {k:int(np.clip(round(v*f),1,max(1,min(420,(cles[k]+1)//2)))) for k,v in po.items()}
 f0,f1=0.,float(tot)
 for _ in range(50):
     fm=(f0+f1)/2;NB=part(fm);f0,f1=(fm,f1) if sum(NB.values())<tot else (f0,fm)

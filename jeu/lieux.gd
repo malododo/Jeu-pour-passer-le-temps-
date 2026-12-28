@@ -11,7 +11,11 @@ const R := [
 	["Paris", "#c9a23a", "or de Versailles", [["notredame", "Notre-Dame", "Paris"], ["tour_fer", "La tour Eiffel", "Paris"], ["arc", "L’Arc de triomphe", "Paris"], ["opera", "L’Opéra", "Paris"], ["basilique", "Le Sacré-Cœur", "Paris"], ["versailles", "Le château", "Versailles"]]],
 	["Normandie", "#7f97a3", "gris des falaises", [["gros_horloge", "Le Gros-Horloge", "Rouen"], ["cath_rouen", "La cathédrale", "Rouen"], ["falaises", "Les falaises", "Étretat"], ["giverny", "La maison du peintre", "Giverny"], ["eglise_bois", "L’église en bois", "Honfleur"], ["cath_bayeux", "La cathédrale", "Bayeux"]]],
 	["Provence", "#c9772f", "ocre de Provence", [["bonne_mere", "La Bonne Mère", "Marseille"], ["fort_stjean", "Le fort Saint-Jean", "Marseille"], ["palais_papes", "Le palais des Papes", "Avignon"], ["rotonde", "La fontaine de la Rotonde", "Aix-en-Provence"], ["citadelle", "La citadelle", "Saint-Tropez"], ["chantier_naval", "Le chantier naval", "La Ciotat"]]],
-	["Côte d’Azur", "#2f9fc8", "bleu Riviera", [["negresco", "Le grand hôtel rose", "Nice"], ["bellanda", "La tour Bellanda", "Nice"], ["cath_nice", "Le Vieux-Nice", "Nice"], ["carlton", "Le palace de la Croisette", "Cannes"], ["basil_menton", "La basilique", "Menton"], ["casino_mc", "Le casino", "Monaco"]]]]
+	["Côte d’Azur", "#2f9fc8", "bleu Riviera", [["negresco", "Le grand hôtel rose", "Nice"], ["bellanda", "La tour Bellanda", "Nice"], ["cath_nice", "Le Vieux-Nice", "Nice"], ["carlton", "Le palace de la Croisette", "Cannes"], ["basil_menton", "La basilique", "Menton"], ["casino_mc", "Le casino", "Monaco"]]],
+	["Alsace", "#a8412f", "rouge d’Alsace", [["gv_riquewihr", "La tour du Dolder", "Riquewihr"], ["gv_eguisheim", "Le château rond", "Eguisheim"], ["gv_obernai", "Le puits aux six seaux", "Obernai"], ["gv_selestat", "Sainte-Foy", "Sélestat"], ["gv_thann", "La collégiale", "Thann"], ["gv_phalsbourg", "La porte de France", "Phalsbourg"]]],
+	["Bourgogne", "#b98a3a", "moutarde de Dijon", [["gv_vezelay", "La basilique", "Vézelay"], ["gv_cluny", "L’abbaye", "Cluny"], ["gv_semur", "Les quatre tours", "Semur-en-Auxois"], ["gv_chinon", "La forteresse", "Chinon"], ["gv_trinite", "La Trinité", "Vendôme"], ["gv_issoudun", "La tour Blanche", "Issoudun"]]],
+	["Auvergne", "#5f5a66", "gris de lave", [["gv_conques", "L’abbatiale", "Conques"], ["gv_rodez", "La cathédrale rose", "Rodez"], ["gv_laguiole", "Le taureau", "Laguiole"], ["gv_ambert", "La mairie ronde", "Ambert"], ["gv_bort", "Les orgues de lave", "Bort-les-Orgues"], ["gv_brioude", "Saint-Julien", "Brioude"]]],
+	["Côte fleurie", "#e9d9b0", "crème de Normandie", [["gv_deauville", "Le casino", "Deauville"], ["gv_trouville", "La poissonnerie", "Trouville"], ["gv_cabourg", "Le grand hôtel", "Cabourg"], ["gv_sainte_adresse", "Le pain de sucre", "Sainte-Adresse"], ["gv_camembert", "La ferme du fromage", "Camembert"], ["gv_jumieges", "L’abbaye en ruine", "Jumièges"]]]]
 var ou := {}      # cle -> marque
 
 func _ready() -> void:
@@ -31,20 +35,51 @@ func _process(dt: float) -> void:
 	var p := Vector3.ZERO
 	if jeu.mode == "auto" and jeu.auto and absf(jeu.auto.vitesse()) < 1.2: p = jeu.auto.global_position
 	elif jeu.mode == "poste" and jeu.poste.vitesse() < 0.5: p = jeu.cam.global_position
-	else: return
+	else: lave = 0.0; return
 	arret(p)
 	if jeu.mode == "auto": _essence(p)
 
-## le plein se fait a l'arret devant une station ; avant les stations, ou loin de tout, un bidon depanne
-var dit := 0
+## la station-service : on s'arrete devant, le reservoir se remplit litre par litre et se paie, puis la carrosserie passe au lavage.
+## Avant les stations, ou loin de tout, un bidon depanne.
+var verse := 0.0           # litres deja payes pour ce plein
+var lave := 0.0
+func stations() -> Array: return li.sim.marques.filter(func(m): return String(m[0]).ends_with("station_service") and int(m[5]) <= pa.an())
+func station_ici(p: Vector3) -> bool: return stations().any(func(m): return Vector2(m[1] - p.x, m[2] - p.z).length() < 60.0)
+func vers_station() -> void:
+	var p: Vector3 = jeu.auto.global_position; var b := []; var bd := 1e9
+	for m in stations():
+		var e := Vector2(m[1] - p.x, m[2] - p.z).length()
+		if e < bd: bd = e; b = m
+	if b.is_empty(): jeu.dire("Pas encore de station-service en %d : ton bidon dépannera" % pa.an()); return
+	jeu.guider(Vector3(b[1], 0, b[2]), "la station-service")
 func _essence(p: Vector3) -> void:
 	var a: Node = jeu.auto
-	if a.plein > 0.9: return
-	for m in li.sim.marques:
-		if not String(m[0]).ends_with("station_service") or int(m[5]) > pa.an() or Vector2(m[1] - p.x, m[2] - p.z).length() > 60.0: continue
-		a.plein = 1.0
-		jeu.dire("Le plein est fait", "bon")
-		return
+	var bus: bool = jeu.bus.en_cours()
+	if a.plein < 0.995 or a.sale > 0.12 or lave > 0.0:
+		if station_ici(p):
+			var an: int = pa.an()
+			if a.plein < 0.995:
+				# un plein entier : quatre euros en 1925, trente en 1995 ; un bus boit trois fois plus
+				var pa_: float = minf(0.16, 1.0 - a.plein)
+				a.plein += pa_
+				verse += pa_ * (4.0 if an < 1950 else 12.0 if an < 1970 else 30.0) * (3.0 if bus else 1.0)
+				if a.plein >= 0.995:
+					a.plein = 1.0
+					pa.payer(roundf(verse), "event"); pa._son("cash")
+					jeu.dire("Le plein est fait : %s" % P.eur(roundf(verse)), "bon")
+					verse = 0.0
+				return
+			if a.sale > 0.12 and lave <= 0.0:
+				lave = 4.0; jeu.dire("Lavage en cours, reste devant la station")
+			elif lave > 0.0:
+				lave -= 1.0; a.sale = maxf(0.0, a.sale - 0.3)
+				if lave <= 0.0:
+					a.sale = 0.0
+					var pr: float = (2.0 if an < 1950 else 4.0 if an < 1970 else 8.0) * (3.0 if bus else 1.0)
+					pa.payer(pr, "event"); pa._son("cash")
+					jeu.dire("Tout propre : %s" % P.eur(pr), "bon")
+			return
+	lave = 0.0
 	if a.plein < 0.05:
 		a.plein = 0.35
 		jeu.dire("Tu verses ton bidon de secours", "bon")

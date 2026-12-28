@@ -10,6 +10,9 @@ var brume := 0.0
 var gris := 0.0
 var eclair := 0.0
 var gouttes := []
+var ouvert := 1.0          # 1 a ciel ouvert, 0 sous terre ou sous une grande verriere : rien n'y tombe
+var _t_abri := 0.0
+var _abri := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -17,7 +20,23 @@ func _ready() -> void:
 	for i in 170: gouttes.append([randf(), randf(), randf_range(0.6, 1.4)])
 
 func pleut() -> bool: return jeu.partie.reglage("meteo", true) and jeu.partie.g.get("meteo", "") in ["pluie", "orage"]
+## l'oeil est-il a l'abri ? sous le sol (tunnel, gare souterraine) ou sous la halle d'une gare
+func a_l_abri() -> bool:
+	if jeu.mode == "carte" and jeu.dist > 600.0 or jeu.li == null or jeu.li.rail == null: return false
+	var R = jeu.li.rail; var c: Vector3 = jeu.cam.global_position
+	if R.terr.size() > 0 and c.y < R.haut(c.x, c.z) - 0.5: return true
+	for g in jeu.partie.g.get("gares", []):
+		if absf(g.x - c.x) > 260.0 or absf(g.z - c.z) > 260.0: continue
+		var h: Vector4 = R.ga.halles.get(int(g.id), Vector4.ZERO)
+		if h.x <= 0.0: continue
+		var d: Vector2 = R.axe(g); var o := Vector2(c.x - g.x, c.z - g.z)
+		var u := o.dot(d); var v := o.dot(Vector2(-d.y, d.x)); var y: float = c.y - g.y
+		if absf(u) < h.x and v > h.y and v < h.z and y > -1.0 and y < h.w: return true
+	return false
 func _process(dt: float) -> void:
+	_t_abri -= dt
+	if _t_abri <= 0.0: _t_abri = 0.15; _abri = a_l_abri()
+	ouvert = move_toward(ouvert, 0.0 if _abri else 1.0, dt * 4.0)
 	var pa: Node = jeu.partie
 	var on: bool = pa.en_jeu and pa.reglage("meteo", true)
 	if pa.en_jeu and pa.vitesse > 0 and not pa.retenue: heure = fmod(heure + dt / (60.0 * float(pa.reglage("journee", 8))), 1.0)
@@ -74,7 +93,7 @@ func _cabine() -> Node3D:
 	return null
 func _dehors() -> bool:
 	var c := _cabine()
-	var f := maxf(pluie, neige)
+	var f := maxf(pluie, neige) * ouvert
 	if c == null or f < 0.02:
 		if averse: averse.visible = false
 		return c != null
@@ -108,7 +127,7 @@ func _draw() -> void:
 	if jeu.vue_int or jeu.mode == "poste": if _cabine() != null: return
 	if jeu.papier > 0.5 or jeu.mode == "carte" and jeu.dist > 5000.0: return
 	var bl := neige > pluie
-	var n := int(gouttes.size() * maxf(pluie, neige))
+	var n := int(gouttes.size() * maxf(pluie, neige) * ouvert)
 	for i in n:
 		var g: Array = gouttes[i]
 		var p := Vector2(g[0] * size.x, g[1] * size.y)

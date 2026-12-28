@@ -1,11 +1,12 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 ## Gares, voies ferrees et trains. Le trace contourne les maisons, suit le relief, passe en pont ou en tunnel.
 const P := preload("res://pieces.gd")
 const Reseau := preload("res://reseau.gd")
-const TV := 4096
-const TH := 3072
-const CW := 1365
-const CH := 1024
+const TV := 6144
+const TH := 5120
+const CW := 2048
+const CH := 1706
 const DEVERS := [4.6, 5.0, 7.4]
 const LONG := 120.0          # longueur des quais
 const GORGE := 70.0          # aiguillages entre les quais et la ligne
@@ -121,7 +122,7 @@ func _note(x: float, z: float, a: float, dm: float) -> Array:
 		var v := -dm - 8.0
 		while v <= dm + 38.0:
 			var px := x + d.x * u + c.x * v; var pz := z + d.y * u + c.y * v
-			if px < 100 or pz < 100 or px > 31900 or pz > 24300 or drap(px, pz): return [1e9, 0.0]
+			if px < 100 or pz < 100 or px > Carte.W - 100.0 or pz > Carte.H - 100.0 or drap(px, pz): return [1e9, 0.0]
 			var h := haut(px, pz)
 			lo = minf(lo, h); hi = maxf(hi, h)
 			v += 7.0
@@ -615,6 +616,7 @@ func _regulier(L: PackedVector2Array, ecart := PAS) -> PackedVector2Array:
 ## hauteur des rails : programmation dynamique, 160 hauteurs possibles autour du sol
 ## profil en long ; en montagne, un second essai perce la colline au lieu de suivre sa pente
 var pn_cout := 1.5
+var autres := {}           # carre de 24 m -> hauteur d'une autoroute deja tracee
 func _profil(L: PackedVector2Array, ya: float, yb: float) -> PackedFloat32Array:
 	var o := _profil_sur(L, ya, yb, false)
 	return o if o.size() else _profil_sur(L, ya, yb, true)
@@ -639,6 +641,11 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 		if q.is_empty(): continue
 		var u := (L[i + 1] - L[i - 1]).normalized()
 		if absf(u.x * q[5] - u.y * q[4]) > 0.3: fer[i] = q[1]
+	# une autre autoroute : dessus ou dessous, jamais dedans
+	if autres.size():
+		for i in range(3, n - 3):
+			var ca := Vector2i(int(L[i].x / 24.0), int(L[i].y / 24.0))
+			if autres.has(ca): fer[i] = autres[ca]
 	for i in n:
 		var d := (L[mini(n - 1, i + 1)] - L[maxi(0, i - 1)]).normalized()
 		var h := -1e9; var r := 0
@@ -649,6 +656,12 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 		# sous un monument, la voie passe en tunnel : elle ne s'arrete plus devant
 		var cd := Vector2(-d.y, d.x) * 4.0
 		murs.append(1 if i > 3 and i < n - 4 and (_dur(L[i].x, L[i].y) or _dur(L[i].x + cd.x, L[i].y + cd.y) or _dur(L[i].x - cd.x, L[i].y - cd.y)) else 0)
+	# une autoroute ne coupe jamais une route a plat : la grille du terrain en rate, on prend les croisements exacts
+	var auto_ := pn_cout > 100.0
+	if auto_ and li.re.pret:
+		for i in range(1, n - 2):
+			if li.re.croiser(L[i], L[i + 1]).size():
+				for k in range(maxi(0, i - 1), mini(n, i + 3)): rue[k] = 2
 	for it in 40:
 		var N := c.duplicate()
 		for i in range(1, n - 1): N[i] = (c[i - 1] + c[i] * 2.0 + c[i + 1]) * 0.25
@@ -687,9 +700,10 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 			if bg > 1e8: continue
 			var e := (base[i] + k) * Q - s
 			var co := 0.0
-			if eau: co = 6.0 if (base[i] + k) * Q > 4.4 else 60.0
+			# une riviere se passe sur un pont ou bien en dessous de son lit, jamais dans l'eau
+			if eau: co = 6.0 if (base[i] + k) * Q > 4.4 else 14.0 if e < -9.0 else 400.0
 			elif e < -9.0: co = 11.0
-			elif e < 0.1: co = 34.0
+			elif e < 0.1: co = pn_cout if auto_ and rue[i] else 34.0
 			elif rue[i]: co = pn_cout if e < 0.8 else maxf(40.0, pn_cout) if e < 6.4 else 4.0 + (e - 5.0) * 0.3
 			elif e < 5.0: co = e * 0.7
 			else: co = 4.0 + (e - 5.0) * 0.3
@@ -725,6 +739,15 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 		var e := y[i] - sol[i]
 		if e < 0.22 and e > -2.0: y[i] = sol[i] + 0.22
 	for i in 3: y[i] = ya; y[n - 1 - i] = yb
+	# suivre le sol ne doit jamais creer de marche : la ou cela monte trop vite, le remblai s'allonge ; pres des gares, on entaille
+	const MARCHE := 0.92
+	for i in range(3, n - 3): y[i] = maxf(y[i], y[i - 1] - MARCHE)
+	for i in range(n - 4, 2, -1): y[i] = maxf(y[i], y[i + 1] - MARCHE)
+	for i in range(3, n - 3): y[i] = minf(y[i], minf(ya + MARCHE * (i - 2), yb + MARCHE * (n - 3 - i)))
+	for it in 3:
+		var N := y.duplicate()
+		for i in range(3, n - 3): N[i] = (y[i - 1] + y[i] * 2.0 + y[i + 1]) * 0.25
+		y = N
 	_caler(L, y)
 	return y
 
@@ -741,10 +764,10 @@ func _caler(L: PackedVector2Array, y: PackedFloat32Array) -> void:
 			if absf(h - but) > 2.4: continue
 			var e := but - h
 			# on suit la pente de la voie, et l'ecart s'efface en soixante metres de chaque cote
-			for k in range(-5, 7):
+			for k in range(-9, 11):
 				var j := i + k
 				if j < 3 or j > n - 4: continue
-				var f := 1.0 if k == 0 or k == 1 else 1.0 - smoothstep(0.0, 6.0, float(-k if k < 0 else k - 1))
+				var f := 1.0 if k == 0 or k == 1 else 1.0 - smoothstep(0.0, 10.0, float(-k if k < 0 else k - 1))
 				y[j] += e * f
 
 ## ce que coute une voie, ligne par ligne : on sait avant de payer
@@ -761,6 +784,9 @@ func poser_voie(p: Dictionary, A: Dictionary, B: Dictionary) -> Dictionary:
 	var v := {"id": li.nouvel_id(), "a": A.id, "b": B.id, "ca": p.ca, "cb": p.cb, "ea": p.get("ea", 0), "eb": p.get("eb", 0), "type": p.type, "elec": false, "an": pa.an(), "long": snappedf(p.long, 1.0), "pts": t}
 	pa.g.voies.append(v)
 	if p.get("maisons", []).size(): raser(p.maisons, v.id)
+	# la voie telle qu'elle est posee, bouts compris : aucune maison ne reste sur les rails
+	var reste: Array = maisons_sous(points(v))[0]
+	if reste.size(): raser(reste, v.id)
 	change += 1
 	pa.payer(p.prix, "build")
 	_dessiner_voie(v)
@@ -1789,11 +1815,18 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 				var nb := maxi(1, ceili(l / 2.0))
 				for q in nb:
 					var f0 := float(q) / nb; var f1 := float(q + 1) / nb
-					if lerpf(e0, e1, f0) < 2.2: _talus(m, a.lerp(b, f0), a.lerp(b, f1), ta.lerp(tb, f0), ta.lerp(tb, f1), lerpf(e0, e1, f0), lerpf(e0, e1, f1), m.ea.lerp(m.eb, f0), m.ea.lerp(m.eb, f1), rs[i] > 0)
+					var ec := lerpf(e0, e1, f0); var ed := lerpf(e0, e1, f1)
+					# le remblai s'arrete sous le pont : un mur le ferme
+					if ec < 2.2 and ed >= 2.2: _culee(m, a.lerp(b, f1), ta.lerp(tb, f1), ed, m.ea.lerp(m.eb, f1), pierre)
+					elif ec >= 2.2 and ed < 2.2: _culee(m, a.lerp(b, f0), ta.lerp(tb, f0), ec, m.ea.lerp(m.eb, f0), pierre)
+					if ec < 2.2: _talus(m, a.lerp(b, f0), a.lerp(b, f1), ta.lerp(tb, f0), ta.lerp(tb, f1), lerpf(e0, e1, f0), lerpf(e0, e1, f1), m.ea.lerp(m.eb, f0), m.ea.lerp(m.eb, f1), rs[i] > 0)
 		else:
 			m.bande(a, b, ta, tb, [[-2.6, -0.62], [-1.75, -0.02]], gravier)
 			m.bande(a, b, ta, tb, BALLAST, gravier)
 			m.bande(a, b, ta, tb, [[1.75, -0.02], [2.6, -0.62]], gravier)
+			if not plat and ru.size():
+				if i > 0 and ru[i - 1] != null and e0 >= 2.0: _culee(m, a, ta, e0, m.ea, pierre)
+				if i + 1 < ru.size() and ru[i + 1] != null and e1 >= 2.0: _culee(m, b, tb, e1, m.eb, pierre)
 			# sur une rue : pas de talus, le passage a niveau pose ses planches (passages.gd)
 			if not plat:
 				# pres d'une rue, le talus se pose par bouts de deux metres et s'arrete exactement a son bord
@@ -1849,6 +1882,13 @@ func _talus(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, e0: flo
 		var o := m.C.size()
 		m.C[o - 3] = k1; m.C[o - 2] = k1
 
+## le bout d'un remblai contre un pont : un mur de pierre, de la voie jusqu'au pied des deux talus
+func _culee(m: Maille, o: Vector3, t: Vector3, e: float, ec: Vector2, k: Color) -> void:
+	var P := []
+	for s: float in [-1.0, 1.0]:
+		var u := m.large(2.6 * s, ec); var g := maxf(0.4, maxf(e, o.y - _haut_cote(o, t, u + 3.0 * s))) + 1.6
+		P.append([o + t * u + Vector3(0, -0.62, 0), o + t * (u + g * 1.25 * s) + Vector3(0, -g, 0)])
+	m.quad(P[0][0], P[1][0], P[1][1], P[0][1], k); m.quad(P[0][1], P[1][1], P[1][0], P[0][0], k)
 func _rails(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, fer: Color, noir: Color, v: Dictionary, plus: Array, cu: PackedFloat32Array, i: int) -> void:
 	var x := m.ea; var y := m.eb
 	m.ea = Vector2.ZERO; m.eb = Vector2.ZERO
@@ -1943,6 +1983,9 @@ func doubler(v: Dictionary, p: Dictionary) -> void:
 	v.plus = p.garde + [p.q]
 	v.plus.sort_custom(func(x, y): return x.a < y.a)
 	raser(p.maisons, int(v.id))
+	for w in pa.g.voies:
+		var reste: Array = maisons_sous(points(w))[0] if int(w.id) == int(v.id) else []
+		if reste.size(): raser(reste, int(w.id))
 	change += 1
 	_dessiner_voie(v)
 	_ranger_tout()
@@ -1968,7 +2011,7 @@ func _etats(p: PackedVector3Array) -> Array:
 	var E := PackedByteArray(); E.resize(n)
 	for i in n:
 		var c := haut(p[i].x, p[i].z) - p[i].y
-		E[i] = 0 if c < 0.7 else 2 if c > COUVRE or c > 4.2 and drap(p[i].x, p[i].z) & 2 else 1
+		E[i] = 0 if c < 0.7 else 2 if c > COUVRE or c > 4.2 and drap(p[i].x, p[i].z) & 2 or c + p[i].y < 0.5 else 1
 	# ni tunnel de deux pas, ni jour de trois pas au milieu d'un tunnel
 	for tour in [[2, 1, 3], [1, 2, 4]]:
 		var i := 0
@@ -2228,6 +2271,115 @@ func _poteaux(c: Vector3) -> void:
 	for i in T.size(): pot.set_instance_transform(i, T[i])
 	pot.visible_instance_count = T.size()
 
+## une partie d'avant l'agrandissement : chaque voie est retracee entre ses deux gares, sur le vrai terrain, l'une apres l'autre.
+## etirer l'ancien trace le faisait onduler et manquer les quais
+var refaites := [0, 0]
+## la carte s'est etiree : une gare posee au bord de sa ville y revient, au meme endroit de cette ville, au lieu de rester dans les champs
+func ramener_gares() -> void:
+	var L: Array = pa.g.gares.filter(func(g): return g.has("avant"))
+	if L.is_empty(): return
+	var C := []      # ou etait le centre de chaque ville
+	for v in li.villes: C.append(Carte.d_ou(v.x, v.z))
+	var aller := []
+	for g in L:
+		var a := Vector2(g.avant[0], g.avant[1]); g.erase("avant")
+		var t := int(g.get("ville", -1))
+		if t < 0 or t >= C.size():
+			t = -1; var bd := 2.6
+			for i in C.size():
+				var d: float = a.distance_to(C[i]) / maxf(60.0, li.villes[i].Rs)
+				if String(g.nom).contains(li.villes[i].nom): d *= 0.5
+				if d < bd: bd = d; t = i
+		if t < 0 or String(g.nom).begins_with("Gare, "): continue
+		var v: Dictionary = li.villes[t]
+		if a.distance_to(C[t]) > maxf(60.0, v.Rs) * 2.8: continue
+		var c: Vector2 = Vector2(v.x, v.z) + a - C[t]
+		if c.distance_to(Vector2(g.x, g.z)) > 40.0: aller.append([g, c])
+	# celles qui restent prennent leur place, puis chacune des autres cherche la sienne
+	for g in pa.g.gares: if not aller.any(func(q): return q[0] == g): _occuper(g)
+	for q in aller:
+		var g: Dictionary = q[0]; var c: Vector2 = q[1]; var x0: float = g.x; var z0: float = g.z; var mieux := {}
+		if g.get("sous", false): mieux = _gare(c.x, c.y, g.ang, float(g.y) - 0.35, int(g.n))
+		else:
+			for r: float in [0.0, 25.0, 50.0, 80.0, 120.0, 170.0, 230.0, 300.0, 380.0, 470.0, 560.0]:
+				var bs := 1e8
+				for k in (1 if r == 0.0 else 12):
+					var p := c + Vector2(cos(k * TAU / 12.0), sin(k * TAU / 12.0)) * r
+					for da: float in [0.0, 0.2, -0.2, 0.45, -0.45, 0.8, -0.8, 1.2, -1.2, 1.57]:
+						var n := _note(p.x, p.y, float(g.ang) + da, demi(g))
+						if n[0] + absf(da) * 14.0 >= bs: continue
+						var e := _gare(p.x, p.y, float(g.ang) + da, n[1], int(g.n))
+						if _sans_route(e): bs = n[0] + absf(da) * 14.0; mieux = e
+				if mieux.size(): break
+		if mieux.size():
+			for k in ["x", "z", "y", "ang"]: g[k] = mieux[k]
+			g.rase = []; g.ru = []; g.refaire = true
+			# sa rue d'acces sera refaite a sa nouvelle place
+			for r in pa.g.get("routes", []).duplicate(): if int(r.get("gare", -1)) == int(g.id): pa.g.routes.erase(r)
+		print("GARE RAMENEE ", g.nom, " de ", roundi(Vector2(g.x - x0, g.z - z0).length()), " m, a ", roundi(c.distance_to(Vector2(g.x, g.z))), " m de sa place" if mieux.size() else " m : pas de terrain, elle reste")
+		_occuper(g)
+	change += 1
+func voies_a_refaire() -> Array: return pa.g.voies.filter(func(v): return v.get("refaire", false))
+func refaire_voies(dire_: Callable) -> void:
+	var V := voies_a_refaire()
+	refaites = [0, V.size()]
+	if V.is_empty(): return
+	var ordre: Array = pa.g.voies.duplicate()
+	for g in pa.g.gares: _occuper(g)
+	pa.g.voies = ordre.filter(func(v): return not v in V)
+	change += 1
+	var et0 := etapes; etapes = []
+	# les plus courtes d'abord : elles prennent les bonnes entrees des gares, les longues ont toute la place pour s'ecarter
+	V.sort_custom(func(a, b): return a.long < b.long)
+	var rate := 0
+	for v in V:
+		dire_.call(refaites[0], V.size())
+		var A: Dictionary = li.arret(int(v.a)); var B: Dictionary = li.arret(int(v.b))
+		if A.is_empty() or B.is_empty(): v.erase("refaire"); pa.g.voies.append(v); refaites[0] += 1; continue
+		var R := [{}]; var motifs := []
+		var id := WorkerThreadPool.add_task(func():
+			for c in [[1, 1], [1, -1], [-1, 1], [-1, -1]]:
+				var p := _tracer(A, int(v.ca) * c[0], B, int(v.cb) * c[1], int(v.type))
+				if p.ok: R[0] = p; return
+				motifs.append(p.get("pourquoi", p.get("raison", "?"))))
+		while not WorkerThreadPool.is_task_completed(id): await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(id)
+		if R[0].is_empty():
+			# aucun trace neuf : l'ancien reste, adouci, avec un profil refait pour le terrain
+			rate += 1
+			var P := points(v); var L := PackedVector2Array()
+			var a0 := bout(A, int(v.ca), 0.0, int(v.get("ea", 0))); var b0 := bout(B, int(v.cb), 0.0, int(v.get("eb", 0)))
+			for i in P.size(): L.append(Vector2(P[i].x, P[i].z))
+			var n := L.size()
+			# une gare revenue dans sa ville entraine sa voie sur une longueur en rapport
+			var ec := maxf(Vector2(a0.x - P[0].x, a0.z - P[0].z).length(), Vector2(b0.x - P[n - 1].x, b0.z - P[n - 1].z).length())
+			var m := mini(maxi(15, int(ec / 4.0)), n / 2)
+			for i in m:
+				var f := 1.0 - smoothstep(0.0, 1.0, float(i) / m)
+				L[i] += (Vector2(a0.x, a0.z) - Vector2(P[0].x, P[0].z)) * f; L[n - 1 - i] += (Vector2(b0.x, b0.z) - Vector2(P[n - 1].x, P[n - 1].z)) * f
+			for k in 6: for i in range(2, n - 2): L[i] = L[i] * 0.5 + (L[i - 1] + L[i + 1]) * 0.25
+			# des points a ecart regulier : la pente se compte par pas
+			L = _regulier(L, 11.0); n = L.size()
+			var y := _profil(L, A.y, B.y)
+			var t := []; var lo := 0.0
+			for i in n:
+				t.append_array([snappedf(L[i].x, 0.05), snappedf(y[i] if y.size() == n else haut(L[i].x, L[i].y) + 0.3, 0.05), snappedf(L[i].y, 0.05)])
+				if i: lo += L[i].distance_to(L[i - 1])
+			v.pts = t; v.long = snappedf(lo, 1.0)
+			print("VOIE GARDEE ", v.id, " ", A.get("nom", ""), " - ", B.get("nom", ""), " : ", motifs)
+		else:
+			var p: Dictionary = R[0]; var t := []
+			for q in p.pts: t.append_array([snappedf(q.x, 0.05), snappedf(q.y, 0.05), snappedf(q.z, 0.05)])
+			# les doubles voies gardent leur place, en proportion
+			var k: float = float(p.long) / maxf(1.0, float(v.long))
+			for q in v.get("plus", []): q.a *= k; q.b *= k
+			v.pts = t; v.ca = p.ca; v.cb = p.cb; v.ea = p.get("ea", 0); v.eb = p.get("eb", 0); v.long = snappedf(p.long, 1.0)
+		v.erase("rase"); v.erase("refaire")
+		pa.g.voies.append(v); change += 1; refaites[0] += 1
+	etapes = et0
+	pa.g.voies = ordre
+	change += 1
+	print("VOIES retracees ", V.size() - rate, " sur ", V.size(), ", gardees ", rate)
 func reprendre() -> void:
 	for k in objets.keys(): _effacer(k)
 	occ.clear(); sens.clear(); gorges.clear()

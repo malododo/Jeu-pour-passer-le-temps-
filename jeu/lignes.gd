@@ -14,7 +14,7 @@ var ech_mois := 2.5
 ## Une partie commencee avant ce reglage garde ses anciens prix.
 var tarif_route := 0.26
 var tarif_rail := 0.65
-func tarif(train: bool) -> float: return 1.0 if int(pa.g.get("eco", 1)) < 2 else tarif_rail if train else tarif_route
+func tarif(train: bool) -> float: return (1.0 if int(pa.g.get("eco", 1)) < 2 else tarif_rail if train else tarif_route) * ges.niveau_de_vie()
 var jeu: Node3D
 var pa: Node
 var rail: Node3D
@@ -27,6 +27,10 @@ var dep: Node3D
 var rou: Node3D
 var vol: Node3D
 var cab: Node3D
+var bet: Node3D
+var aut: Node3D
+var aer: Node3D
+var rnd: Node3D
 var flu: Node
 var ges: Node
 var chx: Node
@@ -40,6 +44,9 @@ var fum: MultiMeshInstance3D
 var tra: Node3D
 var signaux: Node3D
 var passages: Node3D
+var feu: Node3D
+var hrb: Node3D
+var chp: Node3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -96,9 +103,7 @@ func _ready() -> void:
 	add_child(rail)
 	rail.ga.rail = rail; rail.ga.li = self; rail.ga.jeu = jeu; rail.ga.pa = pa
 	rail.ga.charger()
-	WorkerThreadPool.add_task(func():
-		rail.charger()
-		_eaux(), true, "terrain")
+	WorkerThreadPool.add_task(rail.charger, true, "terrain")
 	ind = Node3D.new()
 	ind.set_script(load("res://industries.gd"))
 	ind.jeu = jeu
@@ -140,6 +145,20 @@ func _ready() -> void:
 	vol.set_script(load("res://vols.gd"))
 	cab = Node3D.new()
 	cab.set_script(load("res://cables.gd"))
+	bet = Node3D.new()
+	bet.set_script(load("res://betes.gd"))
+	aut = Node3D.new()
+	aut.set_script(load("res://autoroutes.gd"))
+	aer = Node3D.new()
+	aer.set_script(load("res://aerotrain.gd"))
+	rnd = Node3D.new()
+	rnd.set_script(load("res://ronds.gd"))
+	hrb = Node3D.new()
+	hrb.set_script(load("res://herbes.gd"))
+	chp = Node3D.new()
+	chp.set_script(load("res://champs.gd"))
+	feu = Node3D.new()
+	feu.set_script(load("res://feux.gd"))
 	arr = Arrets.new()
 	arr.jeu = jeu
 	arr.li = self
@@ -177,7 +196,7 @@ func _ready() -> void:
 	add_child(signaux)
 	tra = Node3D.new()
 	tra.set_script(load("res://travaux.gd"))
-	for n in [dep, rou, car, vol, cab, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
+	for n in [dep, rou, car, vol, cab, bet, aut, aer, rnd, feu, hrb, chp, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -186,31 +205,37 @@ func _ready() -> void:
 
 ## cases d'eau navigables, de 16 m
 var eau_pret := false
+var eau_lance := false
+## la carte des bateaux pese lourd : elle ne se charge que pour celui qui prend l'outil port ou qui a deja des bateaux
+func vouloir_eau() -> bool:
+	if not eau_lance: eau_lance = true; WorkerThreadPool.add_task(_eaux, true, "eau")
+	return eau_pret
 func _eaux() -> void:
 	var im := Image.new()
 	im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://donnees/eau.bin"))
 	im.convert(Image.FORMAT_L8)
 	var c := im.get_data()
-	eaux.region = Rect2i(0, 0, 2048, 1536)
+	eaux.region = Rect2i(0, 0, 3072, 2560)
 	eaux.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	eaux.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	eaux.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	eaux.update()
-	for j in 1536:
-		for i in 2048:
-			var v := c[j * 2048 + i]
+	for j in 2560:
+		for i in 3072:
+			var v := c[j * 3072 + i]
 			if v == 0: eaux.set_point_solid(Vector2i(i, j))
 			elif v < 200: eaux.set_point_weight_scale(Vector2i(i, j), 1.0 + (200 - v) * 0.02)
 	eau_pret = true
 
 func _mer(a: Dictionary) -> Vector2i:
 	# la case d'eau devant le port
+	while not vouloir_eau(): OS.delay_msec(5)
 	var b := Vector2i(-1, -1); var bd := 1e9
 	for d in range(16, 220, 10):
 		for s in range(-60, 61, 20):
 			var x: float = a.x + a.dx * d - a.dz * s; var z: float = a.z + a.dz * d + a.dx * s
 			var c := Vector2i(int(x / 16.0), int(z / 16.0))
-			if c.x < 0 or c.y < 0 or c.x > 2047 or c.y > 1535 or eaux.is_point_solid(c): continue
+			if c.x < 0 or c.y < 0 or c.x > 3071 or c.y > 2559 or eaux.is_point_solid(c): continue
 			if d + absf(s) * 0.5 < bd: bd = d + absf(s) * 0.5; b = c
 	return b
 
@@ -218,6 +243,7 @@ func _par_eau(a: Dictionary, b: Dictionary) -> PackedVector3Array:
 	var o := PackedVector3Array()
 	var A := _mer(a); var B := _mer(b)
 	if A.x < 0 or B.x < 0: return o
+	while not vouloir_eau(): OS.delay_msec(5)
 	var ids := eaux.get_id_path(A, B)
 	if ids.size() < 2: return o
 	var L := PackedVector2Array()
@@ -436,7 +462,7 @@ func ville_en(x: float, z: float, marge := 220.0) -> int:
 		if d < bd: bd = d; b = i
 	return b
 
-const NOMS := {"notredame": "Notre-Dame", "cathedrale": "Cathédrale", "eglise": "Église", "chapelle": "Chapelle", "mairie": "Mairie", "beffroi": "Beffroi", "halle": "Halle", "chateau_eau": "Château d’eau", "moulin": "Moulin", "chateau": "Château", "phare": "Phare", "tour_fer": "Tour Eiffel", "arc": "Étoile", "kiosque": "Kiosque", "fontaine": "Fontaine", "statue": "Statue", "theatre": "Théâtre", "marche": "Marché", "grande_roue": "Grande roue", "arenes": "Arènes", "abbaye": "Abbaye", "ecole": "École", "poste": "Poste", "cinema": "Cinéma", "jardin": "Jardin", "jardin2": "Square", "basilique": "Sacré-Cœur", "opera": "Opéra", "louvre": "Louvre", "pantheon": "Panthéon", "invalides": "Invalides", "concorde": "Concorde", "trocadero": "Trocadéro", "madeleine": "Madeleine", "pompidou": "Beaubourg", "gare": "Gare", "nice_gare_nice": "Gare de Nice", "nice_gare_sud": "Gare du Sud", "nice_russe": "Cathédrale russe", "nice_massena": "Villa Masséna", "nice_westend": "Grand hôtel", "nice_mediterranee": "Palais de la mer", "nice_jetee": "Casino de la Jetée", "nice_prefecture": "Préfecture", "nice_gesu": "Le Gesù", "nice_justice": "Palais de justice", "nice_port_eglise": "Église du Port", "nice_morts": "Monument aux morts", "nice_garibaldi": "Garibaldi", "nice_lycee": "Lycée", "nice_mamac": "Musée d’art", "nice_anglais": "Château de l’Anglais", "nice_cascade": "Cascade du Château", "nice_kiosque": "Kiosque", "nice_misericorde": "Miséricorde", "nice_augustin": "Saint-Augustin", "nice_hopital": "Hôpital", "nice_jeanne": "Sainte-Jeanne-d’Arc", "nice_cinema": "Cinéma", "nice_magasin": "Grand magasin", "nice_pompiers": "Pompiers", "nice_gazometre": "Usine à gaz", "nice_tram": "Dépôt des trams", "nice_entrepot": "Docks du port", "nice_synagogue": "Synagogue", "nice_ecole2": "École du port", "gv_gare_lyon": "Gare de Lyon", "gv_gare_nord": "Gare du Nord", "gv_hdv_paris": "Hôtel de Ville", "gv_conciergerie": "Conciergerie", "gv_ste_chapelle": "Sainte-Chapelle", "gv_vendome": "Colonne Vendôme", "gv_bastille": "Bastille", "gv_st_jacques": "Tour Saint-Jacques", "gv_porte_denis": "Porte Saint-Denis", "gv_st_sulpice": "Saint-Sulpice", "gv_st_germain": "Saint-Germain-des-Prés", "gv_val_grace": "Val-de-Grâce", "gv_orsay": "Gare d’Orsay", "gv_institut": "Institut", "gv_cabaret": "Cabaret du Moulin", "gv_bazar": "Grand Bazar", "gv_bourse_paris": "Bourse", "gv_cirque": "Cirque", "gv_vosges": "Place des Vosges", "gv_opera_bastille": "Opéra Bastille", "gv_arche": "Grande Arche", "gv_bibliotheque": "Bibliothèque", "gv_st_charles": "Gare Saint-Charles", "gv_longchamp": "Palais Longchamp", "gv_reformes": "Les Réformés", "gv_porte_aix": "Porte d’Aix", "gv_charite": "Vieille Charité", "gv_bourse_marseille": "Bourse", "gv_radieuse": "Cité radieuse", "gv_pharo": "Palais du Pharo", "gv_savonnerie": "Savonnerie", "gv_fourviere": "Fourvière", "gv_tour_metal": "Tour de Fourvière", "gv_opera_lyon": "Opéra", "gv_opera_verriere": "Opéra", "gv_hotel_dieu": "Hôtel-Dieu", "gv_brotteaux": "Gare des Brotteaux", "gv_perrache": "Gare de Perrache", "gv_colonnes24": "Palais de justice", "gv_crayon": "Le Crayon", "gv_bourse_lyon": "Palais de la Bourse", "gv_hdv_lyon": "Hôtel de Ville", "gv_antique": "Théâtre antique", "gv_halle_lyon": "Grande Halle", "gv_cavalier": "Place Bellecour", "gv_fontaine_lyon": "Fontaine des Terreaux"}
+const NOMS := {"notredame": "Notre-Dame", "cathedrale": "Cathédrale", "eglise": "Église", "chapelle": "Chapelle", "mairie": "Mairie", "beffroi": "Beffroi", "halle": "Halle", "chateau_eau": "Château d’eau", "moulin": "Moulin", "chateau": "Château", "phare": "Phare", "tour_fer": "Tour Eiffel", "arc": "Étoile", "kiosque": "Kiosque", "fontaine": "Fontaine", "statue": "Statue", "theatre": "Théâtre", "marche": "Marché", "grande_roue": "Grande roue", "arenes": "Arènes", "abbaye": "Abbaye", "ecole": "École", "poste": "Poste", "cinema": "Cinéma", "jardin": "Jardin", "jardin2": "Square", "basilique": "Sacré-Cœur", "opera": "Opéra", "louvre": "Louvre", "pantheon": "Panthéon", "invalides": "Invalides", "concorde": "Concorde", "trocadero": "Trocadéro", "madeleine": "Madeleine", "pompidou": "Beaubourg", "gare": "Gare", "nice_gare_nice": "Gare de Nice", "nice_gare_sud": "Gare du Sud", "nice_russe": "Cathédrale russe", "nice_massena": "Villa Masséna", "nice_westend": "Grand hôtel", "nice_mediterranee": "Palais de la mer", "nice_jetee": "Casino de la Jetée", "nice_prefecture": "Préfecture", "nice_gesu": "Le Gesù", "nice_justice": "Palais de justice", "nice_port_eglise": "Église du Port", "nice_morts": "Monument aux morts", "nice_garibaldi": "Garibaldi", "nice_lycee": "Lycée", "nice_mamac": "Musée d’art", "nice_anglais": "Château de l’Anglais", "nice_cascade": "Cascade du Château", "nice_kiosque": "Kiosque", "nice_misericorde": "Miséricorde", "nice_augustin": "Saint-Augustin", "nice_hopital": "Hôpital", "nice_jeanne": "Sainte-Jeanne-d’Arc", "nice_cinema": "Cinéma", "nice_magasin": "Grand magasin", "nice_pompiers": "Pompiers", "nice_gazometre": "Usine à gaz", "nice_tram": "Dépôt des trams", "nice_entrepot": "Docks du port", "nice_synagogue": "Synagogue", "nice_ecole2": "École du port", "gv_gare_lyon": "Gare de Lyon", "gv_gare_nord": "Gare du Nord", "gv_hdv_paris": "Hôtel de Ville", "gv_conciergerie": "Conciergerie", "gv_ste_chapelle": "Sainte-Chapelle", "gv_vendome": "Colonne Vendôme", "gv_bastille": "Bastille", "gv_st_jacques": "Tour Saint-Jacques", "gv_porte_denis": "Porte Saint-Denis", "gv_st_sulpice": "Saint-Sulpice", "gv_st_germain": "Saint-Germain-des-Prés", "gv_val_grace": "Val-de-Grâce", "gv_orsay": "Gare d’Orsay", "gv_institut": "Institut", "gv_cabaret": "Cabaret du Moulin", "gv_bazar": "Grand Bazar", "gv_bourse_paris": "Bourse", "gv_cirque": "Cirque", "gv_vosges": "Place des Vosges", "gv_opera_bastille": "Opéra Bastille", "gv_arche": "Grande Arche", "gv_bibliotheque": "Bibliothèque", "gv_st_charles": "Gare Saint-Charles", "gv_longchamp": "Palais Longchamp", "gv_reformes": "Les Réformés", "gv_porte_aix": "Porte d’Aix", "gv_charite": "Vieille Charité", "gv_bourse_marseille": "Bourse", "gv_radieuse": "Cité radieuse", "gv_pharo": "Palais du Pharo", "gv_savonnerie": "Savonnerie", "gv_fourviere": "Fourvière", "gv_tour_metal": "Tour de Fourvière", "gv_opera_lyon": "Opéra", "gv_opera_verriere": "Opéra", "gv_hotel_dieu": "Hôtel-Dieu", "gv_brotteaux": "Gare des Brotteaux", "gv_perrache": "Gare de Perrache", "gv_colonnes24": "Palais de justice", "gv_crayon": "Le Crayon", "gv_bourse_lyon": "Palais de la Bourse", "gv_hdv_lyon": "Hôtel de Ville", "gv_antique": "Théâtre antique", "gv_halle_lyon": "Grande Halle", "gv_cavalier": "Place Bellecour", "gv_fontaine_lyon": "Fontaine des Terreaux", "gv_vezelay": "Basilique de Vézelay", "gv_cluny": "Abbaye de Cluny", "gv_semur": "Tours de Semur", "gv_conques": "Abbatiale de Conques", "gv_trinite": "La Trinité", "gv_verneuil": "Tour Grise", "gv_deauville": "Casino de Deauville", "gv_trouville": "La Poissonnerie", "gv_cabourg": "Grand Hôtel", "gv_tournon": "Château de Tournon", "gv_rodez": "Cathédrale de Rodez", "gv_longwy": "Porte des Émaux", "gv_riquewihr": "Tour du Dolder", "gv_selestat": "Sainte-Foy", "gv_eguisheim": "Château d’Eguisheim", "gv_saint_quentin": "Hôtel de Ville", "gv_guise": "Palais social", "gv_obernai": "Puits aux six seaux", "gv_thann": "Collégiale de Thann", "gv_phalsbourg": "Porte de France", "gv_chinon": "Forteresse de Chinon", "gv_moret": "Vieux pont de Moret", "gv_jumieges": "Ruines de Jumièges", "gv_bar_le_duc": "Tour de l’Horloge", "gv_auvers": "Église d’Auvers", "gv_hautvillers": "Abbaye d’Hautvillers", "gv_milly": "Halle de Milly", "gv_lyons": "Halle de Lyons", "gv_barbizon": "Auberge des peintres", "gv_verzenay": "Phare des vignes", "gv_laguiole": "Taureau de Laguiole", "gv_camembert": "Ferme du camembert", "gv_ambert": "Mairie ronde", "gv_bort": "Les Orgues de Bort", "gv_brioude": "Saint-Julien", "gv_chevreuse": "Château de la Madeleine", "gv_issoudun": "Tour Blanche", "gv_marvejols": "Porte de Marvejols", "gv_sierck": "Château de Sierck", "gv_sainte_adresse": "Pain de Sucre"}
 func _nom(x: float, z: float) -> String:
 	var t: Dictionary = villes[0]; var bd := 1e9
 	for o in villes:
@@ -540,6 +566,32 @@ func _crasse(v: Dictionary, w: Dictionary, L: Array) -> void:
 	if w.get("cr", -1.0) == s and w.get("crn", -1) == L[0].get_id(): return
 	w.cr = s; w.crn = L[0].get_id()
 	for i in L: RenderingServer.instance_geometry_set_shader_parameter(i, "crasse", s)
+
+## les voyageurs se voient derriere les vitres : on cherche une fois par modele la hauteur de ses vitres de cote
+var vitres := {}
+func _vitre(id: String) -> float:
+	if vitres.has(id): return vitres[id]
+	var y := []
+	var a := RenderingServer.mesh_surface_get_arrays(_forme(id, 1), 0)
+	if a.size() > Mesh.ARRAY_COLOR and a[Mesh.ARRAY_COLOR] != null and a[Mesh.ARRAY_NORMAL] != null:
+		var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var C: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		for i in V.size():
+			var c := C[i]
+			if absf(N[i].z) > 0.7 and c.b > 0.60 and c.b - c.r > 0.15 and c.g - c.r > 0.08 and c.b - c.g < 0.18: y.append(V[i].y)
+	y.sort()
+	var h := 0.0
+	if y.size() >= 8:
+		var bas: float = y[y.size() / 8]; var haut_: float = y[y.size() * 7 / 8]
+		h = bas + clampf((haut_ - bas) * 0.60, 0.20, 0.44)
+	vitres[id] = h
+	return h
+func _voyageurs(w: Dictionary, L: Array, ids: Array, plein: float) -> void:
+	var s := snappedf(clampf(plein, 0.0, 1.0), 0.05)
+	if w.get("vy", -1.0) == s and w.get("vyn", -1) == L[0].get_id(): return
+	w.vy = s; w.vyn = L[0].get_id()
+	for i in L.size():
+		var h := _vitre(ids[i]) if s > 0.0 else 0.0
+		RenderingServer.instance_geometry_set_shader_parameter(L[i], "voyageurs", Vector4(s * 0.92 if h > 0.0 else 0.0, h, float(i % 17) + float(w.vyn % 11), 0))
 
 func supprimer_ligne(l: Dictionary) -> void:
 	for v in vehicules_de(l.id): vendre(v)
@@ -666,9 +718,12 @@ func reprendre() -> void:
 	for v in pa.g.vehicules: if not v.has("cons"): vif[v.id] = {"etat": "quai", "t": 1.0 + hasard.randf() * 6.0, "sp": 0.0, "F": 0.0}
 	vol.vider()
 	for k in cab.fixe.size(): cab._vider(k)
+	bet.vider()
+	chp.vider()
 	rail.reprendre()
 	dep.reprendre()
 	for g in pa.g.gares: rou.acces(g)
+	jeu.monde.soigner(tous().filter(func(a): return a.get("soin", 0.0) > 0.02).map(func(a): return [a.x, a.z, a.soin]))
 	ver += 1
 
 func garder() -> void:
@@ -829,6 +884,12 @@ func _avancer(v: Dictionary, dt: float) -> void:
 		if pos.size():
 			var g: float = passages.libre(pos[0], pos[1]) - 3.0
 			if g < 60.0: va = minf(va, sqrt(3.0 * maxf(0.0, g)))
+	# au feu rouge, le bus attend comme les autos ; en avance rapide il passe, sinon il perdrait des minutes
+	if feu.pres.size() and pa.vitesse <= 1 and not fiches[v.v].get("m", "") in ["metro", "eau"]:
+		var pos := position_de(v)
+		if pos.size():
+			var g: float = feu.libre(pos[0], pos[1], w.sp) - 3.0
+			if g < 60.0: va = minf(va, sqrt(3.0 * maxf(0.0, g)))
 	if bouchon < 1.0 and not fiches[v.v].get("m", "") in ["metro", "eau"] and va > 3.0:
 		va *= bouchon
 		w.rt = w.get("rt", 0.0) + dt * (1.0 - bouchon)
@@ -918,7 +979,7 @@ func _livrer_fret(v: Dictionary, B: Dictionary, l: Dictionary) -> void:
 		var dist := Vector2(A.x - B.x, A.z - B.z).length() / 1000.0 if A.size() else 0.5
 		var secs := maxf(5.0, (pa.g.mois + pa.g.frac - f.t0) * pa.DUREE_MOIS)
 		var k: Dictionary = sim.cargo[c]
-		tot += f.q * (k.b + maxf(0.3, dist) * k.r) * (0.65 + 0.35 * minf(1.0, dist / (secs / 3600.0) / 90.0)) * sim.diff[int(pa.g.diff)].rev * (1.1 if pa.g.comp == "est" and pa.an() < 1938 else 1.0)
+		tot += f.q * (k.b + maxf(0.3, dist) * k.r) * (0.65 + 0.35 * minf(1.0, dist / (secs / 3600.0) / 90.0)) * sim.diff[int(pa.g.diff)].rev * ges.niveau_de_vie() * (1.1 if pa.g.comp == "est" and pa.an() < 1938 else 1.0)
 		pa.g.tonnes = pa.g.get("tonnes", 0.0) + f.q
 		ind.livre(B, c, f.q)
 		vie.livre(B, c, f.q)
@@ -1159,9 +1220,19 @@ func affluer(part: float) -> void:
 
 ## une ligne avec au moins un vehicule passe-t-elle ici ?
 func cou(a: Dictionary) -> bool: return pa.g.lignes.any(func(l): return a.id in l.arrets and vehicules_de(l.id).size() > 0)
+## les quartiers ou l'on attend peu et ou personne ne renonce repeignent leurs volets, un peu plus chaque mois
+func soigner() -> void:
+	var L := []
+	for a in tous():
+		if not a.servi: a.erase("soin"); continue
+		var but: float = clampf(1.15 - a.get("perdus", 0.0) / maxf(1.0, places(a)), 0.0, 1.0) * clampf(mob.get(int(a.id), {}).get("q", 0.0) * 1.25, 0.0, 1.0)
+		a.soin = snappedf(move_toward(float(a.get("soin", 0.0)), but, 0.05), 0.01)
+		if a.soin > 0.02: L.append([a.x, a.z, a.soin])
+	jeu.monde.soigner(L)
 func mois() -> void:
 	habitants()
 	_salir()
+	soigner()
 	for a in pa.g.arrets:
 		a.perdus = lerpf(a.get("perdus", 0.0), a.get("perd", 0.0), 0.5)
 		a.perd = 0.0
@@ -1267,7 +1338,7 @@ func _directeur() -> void:
 		acheter(l, vs[0].v)
 		pa.notifier("Ton directeur ajoute un véhicule : ligne %s" % nom, "bon")
 
-func _age(v: Dictionary) -> float: return 1.0 + maxf(0.0, (pa.an() - v.an) - vie.duree(v)) * 0.07
+func _age(v: Dictionary) -> float: return minf(1.55, 1.0 + maxf(0.0, (pa.an() - v.an) - vie.duree(v)) * 0.05)
 
 func servie(nom: String) -> bool:
 	for i in villes.size():
@@ -1476,6 +1547,7 @@ func _dessiner(dt: float) -> void:
 		if lb > 0.0: taches.append(Transform3D(Basis(co * ech, up * ech, -w.av * ech * lb / 5.2), q[0]))
 		pub.poser(v, w, tr)
 		_crasse(v, w, [w.ins])
+		if w.niv < 2 and not fiches[v.v].has("cg"): _voyageurs(w, [w.ins], ["b_" + String(v.v)], v.q / maxf(1.0, fiches[v.v].cap))
 	if tache_mm.instance_count < taches.size(): tache_mm.instance_count = taches.size() + 16
 	tache_mm.visible_instance_count = taches.size()
 	for i in taches.size(): tache_mm.set_instance_transform(i, taches[i])
@@ -1515,6 +1587,10 @@ func _dessiner_train(v: Dictionary, w: Dictionary, c: Vector3, h: float, vu: boo
 			RenderingServer.instance_geometry_set_shader_parameter(i, "fuseau", Vector4(0, 0, 1, 1))
 			w.wagons.append([i, 1])
 	_crasse(v, w, w.wagons.map(func(x): return x[0]))
+	if v.get("q", 0.0) > 0.0 or w.get("vy", 0.0) > 0.0:
+		var pl := 0.0
+		for id in v.cons: if fiches[id].get("cg", "") == "pax" or fiches[id].k != "loco": pl += float(fiches[id].get("cap", 0.0))
+		if pl > 0.0 and c.distance_to(rail.point_a(w, w.F)) < 600.0: _voyageurs(w, w.wagons.map(func(x): return x[0]), v.cons.map(func(x): return "v_" + String(x)), v.q / pl if v.cons.any(func(x): return fiches[x].get("cg", "pax") == "pax") else 0.0)
 	if fumeurs.is_empty(): for k_ in sim.chem: fumeurs[String(k_).substr(2)] = true
 	# a l'arret, un petit souffle ; en pause, rien ne bouge
 	var fume: bool = pa.vitesse > 0 or jeu.mode == "poste"

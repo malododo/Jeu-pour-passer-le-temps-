@@ -1,4 +1,5 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 ## La France, chargee par morceaux en arriere-plan. Rien n'est calcule pendant l'affichage : tout est pret dans le fichier.
 const PORTEE := 1.45
 ## au volant, le sol tres fin s'arrete plus pres : au ras de la rue, on ne voit pas la difference a 200 m
@@ -11,6 +12,7 @@ var fil_n := 0
 var mat_sol: ShaderMaterial
 var mat_bati: ShaderMaterial
 var mat_arbre: ShaderMaterial
+var mat_arbre_loin: ShaderMaterial
 var peinture: ImageTexture
 var mat_modele: ShaderMaterial
 var mat_gare: ShaderMaterial
@@ -79,10 +81,11 @@ func _ready() -> void:
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
 	# villes refaites a neuf : la ou elles ont bati, l'ancien decor disparait
-	if FileAccess.file_exists("res://donnees/occupe.bin"): cases_prises = FileAccess.get_file_as_bytes("res://donnees/occupe.bin").decompress(8192 * 6144 / 8, FileAccess.COMPRESSION_DEFLATE)
+	if FileAccess.file_exists("res://donnees/occupe.bin"): cases_prises = FileAccess.get_file_as_bytes("res://donnees/occupe.bin").decompress(12288 * 10240 / 8, FileAccess.COMPRESSION_DEFLATE)
 	mat_sol = _mat("res://sol.gdshader")
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
+	mat_arbre_loin = _mat("res://arbre_loin.gdshader")
 	mat_modele = _mat("res://modele.gdshader")
 	mat_gare = _mat("res://gare.gdshader")
 	mat_decor = _mat("res://decor.gdshader")
@@ -188,7 +191,7 @@ func _arbre(e: int, p: bool) -> ArrayMesh:
 			_boule(st, Vector3(0, 4.6, 0), Vector3(0.95, 3.5, 0.95), Color("57803f"), n, h)
 	st.index()
 	var m := st.commit()
-	m.surface_set_material(0, mat_arbre)
+	m.surface_set_material(0, mat_arbre if p else mat_arbre_loin)
 	return m
 
 ## --- lecture d'une tuile : dans un fil a part ---
@@ -223,6 +226,7 @@ func _lire(k: int) -> void:
 			var n := b.decode_u32(24 + e * 4)
 			r.arbres.append(_sans_arbres(b.slice(p, p + n * 64).to_float32_array(), k) if n else PackedFloat32Array())
 			p += n * 64
+		if l <= 1: r.arl = Arbres.de_loin(r.arbres, (k % 1000) * tt)
 		r.h = b.slice(p, p + nh * 32).to_float32_array() if nh else PackedFloat32Array()
 		p += nh * 32
 		r.im = Image.create_from_data(128, 128, false, Image.FORMAT_RGB8, b.slice(p, p + 49152))
@@ -236,13 +240,13 @@ func _lire(k: int) -> void:
 var peint_im: Image = null
 func teinte(x: float, z: float) -> Color:
 	if peint_im == null: return Color("8fae5d").srgb_to_linear()
-	var c := peint_im.get_pixel(clampi(int(x / 16.0), 0, 2047), clampi(int(z / 16.0), 0, 1535)).srgb_to_linear()
+	var c := peint_im.get_pixel(clampi(int(x / 16.0), 0, 3071), clampi(int(z / 16.0), 0, 2559)).srgb_to_linear()
 	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
 	return Color(clampf(lerpf(l, c.r, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.g, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.b, 1.18) * 1.13, 0, 1), 1.0)
 
 ## --- rien ne pousse sur ce que le joueur construit ---
 var degage := {}
-func _case(x: float, z: float) -> int: return int(x / 4.0) * 8192 + int(z / 4.0)
+func _case(x: float, z: float) -> int: return int(x / 4.0) * 16384 + int(z / 4.0)
 func _sans_arbres(a: PackedFloat32Array, k: int) -> PackedFloat32Array:
 	if degage.is_empty(): return a
 	var tt := float(256 << (k / 1000000))
@@ -276,18 +280,21 @@ func degager(p: PackedVector3Array, r: float) -> void:
 		var i: int = (k / 1000) % 1000; var j: int = k % 1000
 		if not T.keys().any(func(t): return t.x >> l == i and t.y >> l == j): continue
 		var d: Dictionary = vis[k]
-		var n := 0
+		if l == 0 and deco.has(k): continue
+		var moins := false
 		for e in 4:
-			var av: PackedFloat32Array = d.ar[e]
-			if av.is_empty() or l == 0 and deco.has(k): continue
-			var ap := _sans_arbres(av, k)
-			if ap.size() < av.size():
-				d.ar[e] = ap
-				var mm: RID = d.mm[n]
+			var ap := _sans_arbres(d.ar[e], k)
+			if ap.size() < d.ar[e].size(): d.ar[e] = ap; moins = true
+		if not moins: continue
+		d.ne = Time.get_ticks_msec()
+		var loin_: Array = Arbres.de_loin(d.ar, j * float(256 << l))
+		for e in 4:
+			var ap: PackedFloat32Array = loin_[e]
+			if d.mma[e].is_valid():
+				var mm: RID = d.mma[e]
 				RenderingServer.multimesh_allocate_data(mm, maxi(1, ap.size() / 16), RenderingServer.MULTIMESH_TRANSFORM_3D, true)
 				if ap.is_empty(): RenderingServer.multimesh_set_visible_instances(mm, 0)
 				else: RenderingServer.multimesh_set_buffer(mm, ap)
-			n += 1
 	# le decor de ville revient sans ses arbres
 	for t in T:
 		for n in [2, 4, 5]:
@@ -382,28 +389,86 @@ func maisons_en(x: float, z: float, marge: float, une := false) -> Array:
 			if une: return o
 	return o
 
+## les tranchees : la ou une voie, une autoroute ou un rond-point passe, l'herbe s'ouvre. Chaque carre de sol a son masque,
+## une carte des distances au bord : autant de decoupes que l'on veut, et des bords nets
+## l'image du sol sous ce point, si la tuile de pres est la (herbes.gd)
+func image_en(x: float, z: float) -> Array:
+	for l in 2:
+		var tt := float(256 << l); var k := cle(l, floori(x / tt), floori(z / tt))
+		if vis.has(k) and vis[k].vu and vis[k].get("im") != null: return [vis[k].im, tt]
+	return []
+## des dalles seulement la ou il y a des maisons : jamais sur la garrigue ni sur un chemin clair
+func _bati_en(k: int) -> bool:
+	var l := k / 1000000; var n := 4 << l; var a := ((k / 1000) % 1000) * n; var b := (k % 1000) * n; var m := 0
+	for i in range(a - 1, a + n + 1): for j in range(b - 1, b + n + 1):
+		var q = pres.get(Vector2i(i, j))
+		if q != null: m += q.y
+		if m > 5: return true
+	return false
+
 var coupes := {}
-func couper(cle_: String, L: Array) -> void:
+var coupes_l := {}         # demi-largeur, quand elle n'est pas celle d'une voie
+var coupes_b := {}         # le rectangle de chaque trace
+var sales := {}            # les carres dont le masque est a refaire
+func couper(cle_: String, L: Array, demi := 4.35) -> void:
 	if L.is_empty() and not coupes.has(cle_): return
-	if L.is_empty(): coupes.erase(cle_)
-	else: coupes[cle_] = L
-	for k in vis: _coupes_de(k, vis[k].ms)
+	var B: Array = [coupes_b[cle_]] if coupes_b.has(cle_) else []
+	if L.is_empty():
+		coupes.erase(cle_); coupes_l.erase(cle_); coupes_b.erase(cle_)
+	else:
+		coupes[cle_] = L; coupes_l[cle_] = demi
+		var b := Rect2(L[0].x, L[0].y, 0, 0)
+		for q: Vector4 in L:
+			if q.z < -9e4: b = b.merge(Rect2(q.x - q.w, q.y - q.w, q.w * 2.0, q.w * 2.0))
+			else: b = b.expand(Vector2(q.x, q.y)).expand(Vector2(q.z, q.w))
+		coupes_b[cle_] = b.grow(demi + 2.0); B.append(coupes_b[cle_])
+	for k in vis:
+		if k >= 3000000: continue
+		var tt := float(256 << (k / 1000000)); var r := Rect2(((k / 1000) % 1000) * tt, (k % 1000) * tt, tt, tt)
+		for b: Rect2 in B: if b.intersects(r): sales[k] = true
+func _masques() -> void:
+	var t0 := Time.get_ticks_usec()
+	for k in sales.keys():
+		sales.erase(k)
+		if vis.has(k): _coupes_de(k, vis[k].ms)
+		if Time.get_ticks_usec() - t0 > 4000: return
+const MASQUE := 256
 func _coupes_de(k: int, ms: ShaderMaterial) -> void:
 	var l := k / 1000000
-	var tt := float(256 << l)
-	var r := Rect2(((k / 1000) % 1000) * tt, (k % 1000) * tt, tt, tt).grow(6.0)
-	var o := []
-	if l <= 2:
-		for c in coupes:
-			for q: Vector4 in coupes[c]:
-				if r.has_point(Vector2(q.x, q.y)) or r.has_point(Vector2(q.z, q.w)): o.append(q)
-	if o.is_empty() and not ms.has_meta("coupe"): return
+	if l > 2: return
+	var tt := float(256 << l); var x0 := ((k / 1000) % 1000) * tt; var z0 := (k % 1000) * tt
+	var r := Rect2(x0, z0, tt, tt); var px := tt / MASQUE
+	var b := PackedByteArray(); var rien := true
+	for c in coupes:
+		if not (coupes_b[c] as Rect2).intersects(r): continue
+		var w: float = coupes_l[c]
+		for q: Vector4 in coupes[c]:
+			var rond := q.z < -9e4
+			var m: float = (q.w if rond else w) + 2.0 * px + 0.5
+			var ax := q.x - x0; var az := q.y - z0
+			var bx := ax if rond else q.z - x0; var bz := az if rond else q.w - z0
+			var i0 := maxi(0, int((minf(ax, bx) - m) / px)); var i1 := mini(MASQUE - 1, int((maxf(ax, bx) + m) / px))
+			var j0 := maxi(0, int((minf(az, bz) - m) / px)); var j1 := mini(MASQUE - 1, int((maxf(az, bz) + m) / px))
+			if i1 < i0 or j1 < j0 or maxf(ax, bx) + m < 0.0 or maxf(az, bz) + m < 0.0: continue
+			if rien:
+				rien = false
+				b.resize(MASQUE * MASQUE); b.fill(255)
+			var ll := maxf(0.01, Vector2(bx - ax, bz - az).length()); var ux := (bx - ax) / ll; var uz := (bz - az) / ll
+			for j in range(j0, j1 + 1):
+				var z := (j + 0.5) * px - az
+				for i in range(i0, i1 + 1):
+					var x := (i + 0.5) * px - ax
+					var d: float
+					if rond: d = sqrt(x * x + z * z) - q.w
+					else:
+						var t := x * ux + z * uz
+						d = maxf(absf(x * uz - z * ux) - w, maxf(-t, t - ll) - 0.25)
+					var v := clampi(int(d * 8.0 + 128.0), 0, 255)
+					if v < b[j * MASQUE + i]: b[j * MASQUE + i] = v
+	if rien and not ms.has_meta("coupe"): return
 	ms.set_meta("coupe", true)
-	var n := mini(40, o.size())
-	o.resize(40)
-	for i in range(n, 40): o[i] = Vector4.ZERO
-	ms.set_shader_parameter("coupe", o)
-	ms.set_shader_parameter("coupe_n", n)
+	ms.set_shader_parameter("coupe_o", not rien)
+	if not rien: ms.set_shader_parameter("coupe_t", ImageTexture.create_from_image(Image.create_from_data(MASQUE, MASQUE, false, Image.FORMAT_R8, b)))
 
 ## l'emprise des gares : [centre x, centre z, cos, sin], [u0, u1, v0, v1]
 var plats := {}
@@ -438,7 +503,7 @@ func _poser(r: Dictionary) -> void:
 	var j := k % 1000
 	var tt := float(256 << l)
 	var o := Transform3D(Basis(), Vector3(i * tt, 0, j * tt))
-	var d := {"ne": Time.get_ticks_msec(), "l": l, "o": o, "inst": [], "mail": [], "grp": {}, "h": r.h, "tri": r.tri, "vu": true, "mm": [], "corps": RID(), "sol": r.sol if l <= 1 else null, "ar": r.arbres if l <= 1 else null}
+	var d := {"ne": Time.get_ticks_msec(), "l": l, "o": o, "inst": [], "mail": [], "grp": {}, "h": r.h, "tri": r.tri, "vu": true, "mm": [], "mma": [RID(), RID(), RID(), RID()], "corps": RID(), "sol": r.sol if l <= 1 else null, "ar": r.arbres if l <= 1 else null}
 	var ms: ShaderMaterial = mat_sol.duplicate()
 	ms.set_shader_parameter("couleurs", ImageTexture.create_from_image(r.im))
 	ms.set_shader_parameter("coin", Vector3(i * tt, j * tt, tt))
@@ -449,13 +514,15 @@ func _poser(r: Dictionary) -> void:
 			im.generate_mipmaps()
 			peinture = ImageTexture.create_from_image(im)
 			im.clear_mipmaps()
-			im.resize(2048, 1536, Image.INTERPOLATE_BILINEAR)
+			im.resize(3072, 2560, Image.INTERPOLATE_BILINEAR)
 			im.convert(Image.FORMAT_RGB8)
 			peint_im = im
 		ms.set_shader_parameter("peinture", peinture)
 		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms
-	if coupes.size(): _coupes_de(k, ms)
+	d.im = r.im if l <= 1 else null
+	if l <= 1: ms.set_shader_parameter("dalles", 1.0 if _bati_en(k) else 0.0)
+	if coupes.size() and k < 3000000: sales[k] = true
 	if plats.size(): _plats_de(k, ms)
 	_inst(d, r.sol, ms, o, false)
 	for s in r.s:
@@ -465,18 +532,18 @@ func _poser(r: Dictionary) -> void:
 		d.grp[s[0]] = ins
 		d.tri += s[1].index_count / 3
 	for e in 4:
-		var a: PackedFloat32Array = r.arbres[e]
+		var a: PackedFloat32Array = r.arl[e] if l <= 1 else r.arbres[e]
 		if a.is_empty() or (l == 0 and deco.has(k)): continue
 		var mm := RenderingServer.multimesh_create()
 		RenderingServer.multimesh_allocate_data(mm, a.size() / 16, RenderingServer.MULTIMESH_TRANSFORM_3D, true)
-		RenderingServer.multimesh_set_mesh(mm, (arbres_pres if l == 0 else arbres_loin)[e].get_rid())
+		RenderingServer.multimesh_set_mesh(mm, _de_loin(e))
 		RenderingServer.multimesh_set_buffer(mm, a)
 		RenderingServer.multimesh_set_custom_aabb(mm, r.sol.aabb.grow(8))
 		var ins := RenderingServer.instance_create2(mm, scen)
 		RenderingServer.instance_set_transform(ins, o)
 		if l > 0: RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		d.inst.append(ins)
-		d.mm.append(mm)
+		d.mm.append(mm); d.mma[e] = mm
 	if rases_l.size(): _rases_de(d, k)
 	vis[k] = d
 	etat[k] = 1
@@ -521,12 +588,102 @@ func noter(nom: String, t0: int) -> void:
 		pire_ms = m
 		pire_nom = nom
 
+## --- les quartiers bien desservis se refont une beaute ---
+var soin_im: Image; var soin_t: ImageTexture
+func soigner(L: Array) -> void:      # [x, z, force de 0 a 1]
+	var im := Image.create_empty(768, 640, false, Image.FORMAT_L8)
+	for q in L:
+		var cx: float = q[0] / 64.0; var cz: float = q[1] / 64.0
+		for i in range(maxi(0, int(cx) - 7), mini(767, int(cx) + 7) + 1): for j in range(maxi(0, int(cz) - 7), mini(639, int(cz) + 7) + 1):
+			var f: float = q[2] * (1.0 - smoothstep(2.5, 6.8, Vector2(i + 0.5 - cx, j + 0.5 - cz).length()))
+			if f > im.get_pixel(i, j).r: im.set_pixel(i, j, Color(f, f, f))
+	soin_im = im
+	if soin_t == null: soin_t = ImageTexture.create_from_image(im); mat_maison.set_shader_parameter("soin", soin_t)
+	else: soin_t.update(im)
+
+## --- autour de l'oeil, partout en France, chaque arbre de campagne prend sa forme ronde ---
+const RONDS := 165.0
+const Arbres := preload("res://arbres.gd")
+var loin_a := []
+## la forme de loin de chaque famille d'arbres
+func _de_loin(e: int) -> RID:
+	if loin_a.is_empty():
+		for f in 4:
+			var m: RID = _forme(_nom_f("t_loin%d" % f), 0) if _nom_f("t_loin%d" % f) >= 0 else arbres_loin[f].get_rid()
+			RenderingServer.mesh_surface_set_material(m, 0, mat_arbre_loin.get_rid())
+			loin_a.append(m)
+	return loin_a[e]
+func _nom_f(n: String) -> int:
+	if noms_f.is_empty(): noms_f = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes_noms.json")) if FileAccess.file_exists("res://donnees/formes_noms.json") else {"rien": -1}
+	return int(noms_f.get(n, -1))
+var ronds := []            # [multimesh, instance] pour chaque espece
+var ronds_c := Vector3(1e9, 0, 0)
+var ronds_t := -1
+var ronds_n := 0
+func _arbres_ronds(cam: Vector3) -> void:
+	if ronds.is_empty():
+		for q in Arbres.E:
+			var mm := RenderingServer.multimesh_create()
+			var id := _nom_f(q[0])
+			RenderingServer.multimesh_set_mesh(mm, _forme(id, 0) if id >= 0 else arbres_pres[q[1]].get_rid())
+			var ins := RenderingServer.instance_create2(mm, scen)
+			RenderingServer.instance_geometry_set_material_override(ins, mat_decor.get_rid())
+			ronds.append([mm, ins])
+	if ronds_t != -1:
+		if not WorkerThreadPool.is_task_completed(ronds_t): return
+		WorkerThreadPool.wait_for_task_completion(ronds_t); ronds_t = -1
+		ronds_n = 0
+		for e in ronds.size():
+			var a: PackedFloat32Array = ronds_b[e]; var n := a.size() / 16; ronds_n += n
+			RenderingServer.multimesh_allocate_data(ronds[e][0], maxi(1, n), RenderingServer.MULTIMESH_TRANSFORM_3D, true)
+			if n: RenderingServer.multimesh_set_buffer(ronds[e][0], a)
+			RenderingServer.instance_set_visible(ronds[e][1], n > 0)
+		mat_arbre_loin.set_shader_parameter("oeil", Vector4(ronds_c.x, 0, ronds_c.z, RONDS))
+		return
+	var k := cle(1, int(cam.x / 512.0), int(cam.z / 512.0))
+	var haut_: bool = not tuiles.has(k) or cam.y > float(tuiles[k][1]) + 260.0
+	if haut_:
+		if ronds_c.x < 1e8:
+			ronds_c = Vector3(1e9, 0, 0); ronds_n = 0
+			for q in ronds: RenderingServer.instance_set_visible(q[1], false)
+			mat_arbre_loin.set_shader_parameter("oeil", Vector4.ZERO)
+		return
+	# de nouveau quand l'oeil a bouge, ou qu'un morceau vient d'arriver
+	var T := []; var s := 0
+	for i in range(int((cam.x - RONDS) / 512.0), int((cam.x + RONDS) / 512.0) + 1):
+		for j in range(int((cam.z - RONDS) / 512.0), int((cam.z + RONDS) / 512.0) + 1):
+			var c := cle(1, i, j)
+			if vis.has(c) and vis[c].vu and vis[c].ar != null: T.append([vis[c].ar.duplicate(), i * 512.0, j * 512.0]); s = hash([s, c, vis[c].ne])
+			for u in 4:
+				# tout pres, les tuiles fines ; en ville, le decor a ses propres arbres
+				var f := cle(0, i * 2 + u % 2, j * 2 + u / 2)
+				if vis.has(f) and vis[f].vu and vis[f].ar != null and not deco.has(f): T.append([vis[f].ar.duplicate(), (i * 2 + u % 2) * 256.0, (j * 2 + u / 2) * 256.0]); s = hash([s, f, vis[f].ne])
+	if ronds_c.distance_to(Vector3(cam.x, 0, cam.z)) < 22.0 and s == ronds_s: return
+	ronds_c = Vector3(cam.x, 0, cam.z); ronds_s = s
+	ronds_t = WorkerThreadPool.add_task(_ranger_ronds.bind(T, ronds_c), false, "arbres")
+var ronds_s := 0
+var ronds_b := []
+func _ranger_ronds(T: Array, c: Vector3) -> void:
+	var o := []
+	for q in Arbres.E: o.append(PackedFloat32Array())
+	for e in 4:
+		for t in T:
+			var a: PackedFloat32Array = t[0][e]
+			for i in range(0, a.size(), 16):
+				var x: float = a[i + 3] + t[1]; var z: float = a[i + 11] + t[2]
+				if (x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) >= RONDS * RONDS: continue
+				var q := a.slice(i, i + 16); q[3] = x; q[11] = z
+				o[Arbres.espece(e, a, i, z)].append_array(q)
+	ronds_b = o
+
 func suivre(cam: Vector3) -> void:
+	_arbres_ronds(cam)
 	voulu.clear(); montre.clear(); manque.clear()
-	for i in 4:
-		for j in 3:
+	for i in int(Carte.LX / 8192.0):
+		for j in int(Carte.LZ / 8192.0):
 			_choisir(5, i, j, cam)
 	var pret := _prendre()
+	if sales.size(): _masques()
 	for k in vis: _montrer(k, montre.has(k))
 	manque.sort_custom(func(a, b): return a[0] < b[0])
 	for q in manque:
@@ -656,6 +813,17 @@ func _tirer(nom: String, t: Array) -> Dictionary:
 	# de pres, les modeles refaits disent aussi autour de quoi tournent roues et bielles
 	var mob: bool = t.size() > 11 and not t[11] is String and int(t[11]) == 2
 	var fin := nv * (36 if mob else 20)
+	if b.size() & 1:
+		# les triangles sont notes en ecarts : on refait la somme
+		var n := b.size() - 1; var v := 0
+		var ecarts := b[n] == 1
+		for k in range(fin, n, 2): v = (v + b.decode_u16(k)) & 65535; b.encode_u16(k, v)
+		b.resize(n)
+		if ecarts:
+			# les sommets aussi : chacun est note par rapport au precedent
+			var V := b.slice(0, nv * 12).to_vector3_array(); var p := Vector3.ZERO
+			for k in nv: p += V[k]; V[k] = p
+			b = V.to_byte_array() + b.slice(nv * 12)
 	return {"primitive": 3, "format": FMT | 48 if mob else FMT, "vertex_data": b.slice(0, nv * 16), "attribute_data": b.slice(nv * 16, fin), "vertex_count": nv, "index_data": b.slice(fin), "index_count": ni, "aabb": AABB(a, Vector3(t[8], t[9], t[10]) - a)}
 
 var det_n := 0
@@ -1008,14 +1176,14 @@ var terrains := []          # [x, z, cos, sin] de chaque industrie
 ## une case de 4 m deja prise par la ville refaite : l'ancien decor n'y revient pas
 var cases_prises := PackedByteArray()
 func _pris(x: float, z: float) -> bool:
-	var i := int(z / 4.0) * 8192 + int(x / 4.0)
+	var i := int(z / 4.0) * 12288 + int(x / 4.0)
 	return i >= 0 and i >> 3 < cases_prises.size() and (cases_prises[i >> 3] >> (i & 7)) & 1 == 1
 ## la tuile de 256 m touche-t-elle une ville refaite ?
 func _tuile_prise(k: int) -> bool:
 	if cases_prises.is_empty(): return false
-	var o := (k % 1000) * 64 * 1024 + ((k / 1000) % 1000) * 8
+	var o := (k % 1000) * 64 * 1280 + ((k / 1000) % 1000) * 8
 	for j in 64:
-		if cases_prises.decode_u64(o + j * 1024) != 0: return true
+		if cases_prises.decode_u64(o + j * 1280) != 0: return true
 	return false
 func liberer_terrains(L: Array) -> void:
 	for d in L: terrains.append([float(d.x), float(d.z), cos(float(d.ry)), sin(float(d.ry))])
@@ -1304,6 +1472,8 @@ func _epoque_lampe(k: int) -> int:
 func _lampe(i: int, k: int) -> int:
 	if noms_f.is_empty(): noms_f = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/formes_noms.json")) if FileAccess.file_exists("res://donnees/formes_noms.json") else {"rien": -1}
 	var e := _epoque_lampe(k)
+	# les piscines arrivent avec les annees 60 ; avant, le jardin a son bassin
+	if e < 2 and (int(noms_f.get("piscine0", -1)) == i or int(noms_f.get("piscine1", -1)) == i): return int(noms_f.get("bassin", i))
 	if e == 0: return i
 	for n in ["lampe", "lampe2"]:
 		if int(noms_f.get(n, -1)) == i: return int(noms_f.get(n + ["", "_50", "_80"][e], i))

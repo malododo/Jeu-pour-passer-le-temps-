@@ -80,6 +80,84 @@ func essayer(l: Dictionary) -> void:
 	var a := {}
 	for k in REGL: a[k] = l.get(k)
 	l.essai = {"a": a, "g": float(l.get("gm", 0.0)), "fin": int(pa.g.mois) + 2}
+## avant de changer : ce que la ligne gagnerait par mois de plus ou de moins, avec le meme calcul que le jeu. Vide s'il manque un mois de recul
+func _demande(l: Dictionary, ete: bool) -> float:
+	var s := 0.0
+	for i in l.arrets:
+		var a: Dictionary = li.arret(i)
+		if a.is_empty(): continue
+		var m: Dictionary = li.mob.get(int(a.id), {})
+		if m.is_empty(): continue
+		var x: float = (m.pop / 12.0 + m.tou * 0.012) * 1.45 * li.ech_mois
+		for f in li.facteurs(a, m): if f[0] != "Le billet d’été": x *= f[1]
+		# l'ete ne dure que quatre mois : on compte la moyenne de l'annee
+		if ete: x *= 1.0 + (0.10 + 0.20 * clampf(float(m.tou) / 2500.0, 0.0, 1.0)) / 3.0
+		s += x
+	return s
+func _billet(l: Dictionary) -> float: return float(l.prix) * (0.92 if l.get("abo", false) else 1.0) * (0.93 if l.get("red", false) else 1.0) * (1.0 - 0.10 / 3.0 if l.get("ete", false) else 1.0)
+func essai_de(l: Dictionary, k: String, val) -> Dictionary:
+	var c: Dictionary = l.get("cpt", {}); var n: float = fmod(float(pa.g.mois) + float(pa.g.frac), 12.0)
+	var rec: float = c.get("pax", 0.0); var cout_: float = c.get("staff", 0.0) + c.get("energy", 0.0) + c.get("vmaint", 0.0)
+	if n < 1.0 or rec <= 0.0: return {}
+	rec /= n; cout_ /= maxf(1.0, floorf(n))
+	li.habitants()
+	var ry: Dictionary = li.rythme(l); var C := 0.0
+	for v in li.vehicules_de(l.id): C += li.cap_de(v)
+	C *= pa.DUREE_MOIS / maxf(20.0, ry.att * ry.n * 60.0) * (1.0 if l.boucle else 2.0) * 1.6
+	var servis := func(d: float, c_: float) -> float: return d / pow(1.0 + pow(d / maxf(1.0, c_), 3.0), 1.0 / 3.0)
+	var K := [1.0, 0.86, 0.72]; var R := [1.0, 0.93, 0.88]
+	var garde = l.get(k)
+	var S := []; var B := []; var cr := []
+	var V := {}
+	for i in l.arrets:
+		var a: Dictionary = li.arret(i)
+		if not a.is_empty(): V[li.ville_en(a.x, a.z)] = true
+	for t in 2:
+		if t: l[k] = val
+		var d: float = _demande(l, l.get("ete", false))
+		# un billet cher ou bon marche fait bouger la reputation, donc le monde
+		if t and k == "prix":
+			var g := func(p: float) -> float: return -12.0 if p > 1.1 else 10.0 if p < 0.9 else 0.0
+			var dr: float = g.call(float(val)) - g.call(float(garde)); var q := 0.0
+			for v in V:
+				var x0: float = li.ges.attrait(v); var r0: float = li.ges.rep(v)
+				li.ges.bouger_rep(v, dr); q += li.ges.attrait(v) / maxf(0.01, x0); li.ges.bouger_rep(v, r0 - li.ges.rep(v))
+			d *= q / maxf(1.0, V.size())
+		cr.append(li.creux(l)); S.append(servis.call(d, C * K[cr[t]])); B.append(_billet(l))
+	if garde == null: l.erase(k)
+	else: l[k] = garde
+	var f: float = S[1] / maxf(0.01, S[0])
+	return {"voy": f - 1.0, "net": rec * f * B[1] / maxf(0.01, B[0]) - rec - cout_ * (R[cr[1]] / R[cr[0]] - 1.0)}
+## en combien de temps un vehicule de plus se rembourse sur cette ligne, d'apres ses vrais comptes ; [phrase, vrai si cela vaut le coup]
+func remboursement(l: Dictionary, prix: float, cap: float, run: float) -> Array:
+	var c: Dictionary = l.get("cpt", {}); var n: float = fmod(float(pa.g.mois) + float(pa.g.frac), 12.0)
+	var rec: float = c.get("pax", 0.0)
+	if n < 1.0 or rec <= 0.0 or prix <= 0.0: return []
+	rec /= n
+	li.habitants()
+	var ry: Dictionary = li.rythme(l); var C := 0.0
+	for v in li.vehicules_de(l.id): C += li.cap_de(v)
+	if C <= 0.0: return []
+	var tours: float = pa.DUREE_MOIS / maxf(20.0, ry.att * ry.n * 60.0) * (1.0 if l.boucle else 2.0) * 1.6
+	var servis := func(d: float, c_: float) -> float: return d / pow(1.0 + pow(d / maxf(1.0, c_), 3.0), 1.0 / 3.0)
+	var d: float = _demande(l, l.get("ete", false))
+	var plus: float = servis.call(d, (C + cap) * tours) / maxf(0.01, servis.call(d, C * tours)) - 1.0
+	var df: Dictionary = li.sim.diff[int(pa.g.diff)]
+	var net: float = rec * plus - run / 12.0 * float(df.run) * li.ech_mois * li.dep.part(l) * cout()
+	var mois_: float = prix / net if net > 0.0 else 9999.0
+	if mois_ > 300.0: return ["La ligne a déjà assez de places", false]
+	if mois_ < 18.0: return ["Remboursé en %d mois environ" % maxi(1, ceili(mois_)), true]
+	return ["Remboursé en %d ans environ" % maxi(2, roundi(mois_ / 12.0)), true]
+## une phrase courte sous un reglage : chaque autre choix, et ce qu'il changerait
+func phrase(l: Dictionary, k: String, choix: Array, ici) -> String:
+	var o := []
+	for q in choix:
+		if q[0] == ici: continue
+		var e := essai_de(l, k, q[0])
+		if e.is_empty(): return ""
+		var n: float = roundf(e.net / 10.0) * 10.0
+		o.append("%s : %s%s" % [q[1], "+ " if n >= 0.0 else "− ", preload("res://pieces.gd").eur(absf(n))])
+	return "Par mois, environ. " + "  ".join(o)
 func revenir(l: Dictionary) -> void:
 	for k in REGL:
 		if l.essai.a[k] == null: l.erase(k)

@@ -721,7 +721,7 @@ func _vie() -> void:
 	for i in 4: await get_tree().process_frame
 	await photo("ui-accueil2")
 	jeu.partie.g = {}
-	jeu.continuer()
+	await jeu.continuer()
 	var b := [jeu.partie.date(), roundi(jeu.partie.g.argent), jeu.partie.g.nom]
 	print("SAUVEGARDE ", "identique" if a == b else "DIFFERENTE", " ", a, " ", b)
 
@@ -1153,7 +1153,7 @@ func _trains() -> void:
 		var pt: Array = jeu.li.position_de(tr)
 		if pt.size(): await vue("rail-%s-train" % q[0], pt[0].x, pt[0].z, 110.0, 0.9)
 	# metro de Paris, et bateaux entre deux ports
-	while not jeu.li.eau_pret: await get_tree().process_frame
+	while not jeu.li.vouloir_eau(): await get_tree().process_frame
 	jeu.outils.prendre("metro")
 	jeu.voir(14000, 5200, 1500)
 	jeu.outils.plan = jeu.li.plan_metro(_iv("Paris"))
@@ -1408,6 +1408,15 @@ func _ready() -> void:
 			"retoursg8": await _gares8()
 			"retoursf8": await _funis8()
 			"retoursc8": await _cabines8()
+			"retoursp9": await _ponts9()
+			"retoursa9": await _autoroutes9()
+			"retourst9": await _ronds9()
+			"retoursn9": await _conversion9()
+			"retoursz10": await _villes10()
+			"retoursu11": await _interface11()
+			"retoursr12": await _feux12()
+			"retoursl12": await _lieux12()
+			"retoursh12": await _bourgs12(); await _herbe12(); await _autos12()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2101,7 +2110,7 @@ func _places(n: String) -> void:
 	print("PLACES ", n, " : avant ", dec + ma + mo, " sur 4096 (decor ", dec, ", maisons ", ma, ", lieux ", mo, "), maintenant ", ma)
 ## les bords de la carte : le pays continue, les panneaux disent ou
 func _limites() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var t := Time.get_ticks_msec()
 	while not jeu.bords.pret and Time.get_ticks_msec() - t < 90000: await get_tree().process_frame
 	print("BORDS prets ", jeu.bords.pret, " en ", Time.get_ticks_msec() - t, " ms, morceaux ", jeu.bords.get_child_count())
@@ -2115,7 +2124,7 @@ func _limites() -> void:
 
 ## une longue promenade : assez de rues pour que la memoire se vide et se remplisse, puis retour au depart. Aucun immeuble ne doit manquer
 func _promenade() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var m: Node = jeu.monde
 	await jeu.conduire()
 	var o: Vector3 = jeu.auto.global_position
@@ -2145,7 +2154,7 @@ func _promenade() -> void:
 	jeu.accueillir()
 
 func _reserve() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	for q in [["Paris", 500.0], ["Paris", 1500.0], ["Lyon", 700.0], ["Marseille", 700.0], ["Nice", 600.0]]:
 		for v in jeu.monde.infos.villes: if v[0] == q[0]: jeu.voir(v[1], v[2], q[1])
 		for i in 160: await get_tree().process_frame
@@ -2185,7 +2194,7 @@ func _reserve() -> void:
 
 ## les entrees de tunnel, vues de la voie, d'en haut et de l'interieur
 func _tunnels() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var pa: Node = jeu.partie
 	var R: Node = jeu.li.rail
 	while not R.pret: await get_tree().process_frame
@@ -2252,7 +2261,7 @@ func _tunnels() -> void:
 ## chaque cabine, vue de la place du conducteur
 ## la boite manuelle : chaque rapport a sa pointe
 func _manuelle() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	jeu.partie.poser_reglage("boite", "main")
 	await jeu.conduire()
 	for i in 40: await get_tree().process_frame
@@ -2324,7 +2333,7 @@ func _fantomes() -> void:
 	await jeu.admin.nouveau()
 	jeu.partie.sauver()
 	await _limites()
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	# les fleches vertes du trajet, vues par le conducteur : l'auto est posee sur le trajet, dans le bon sens
 	jeu.partie.aller_an(1950)
 	jeu.partie.g.meteo = "clair"
@@ -2355,7 +2364,7 @@ func _fantomes() -> void:
 	jeu.carte()
 	for i in 10: await get_tree().process_frame
 	for q in [["1900", 1900, false], ["1980", 1980, false], ["1900bis", 1900, true]]:
-		if q[2]: jeu.continuer(4)
+		if q[2]: await jeu.continuer(4)
 		jeu.partie.aller_an(q[1])
 		jeu.partie.g.meteo = "clair"
 		jour()
@@ -2385,7 +2394,7 @@ func _fantomes() -> void:
 
 ## la meme rue en 1920, 1950 et 1980 : les lampadaires suivent, et le vieux kiosque garde ou non
 func _epoques() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	for y in [1920, 1950, 1980]:
 		jeu.partie.aller_an(y)
 		jeu.partie.g.meteo = "clair"
@@ -2499,7 +2508,7 @@ func _fleches_() -> void:
 
 ## les boutons a icones : train a quai puis en route, bus a l'arret puis en route, auto
 func _bou_conduite() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	await _solide_()
 	await _fleches_()
 	jeu.admin.aller("Nice")
@@ -2538,7 +2547,7 @@ func _bou_conduite() -> void:
 	jeu.accueillir()
 
 func _cabines() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	jeu.admin.aller("Nice")
 	for i in 30: await get_tree().process_frame
 	for q in [["pacific", true], ["micheline", true], ["cc7107", true], ["tgv", true], ["tnl1", false], ["tn4h", false], ["cristalis", false]]:
@@ -2657,7 +2666,7 @@ func _libre() -> void:
 	var n: int = pa.g.vehicules.size()
 	jeu.accueillir()
 	print("LIBRE vehicules ", n, " garde ", FileAccess.file_exists(pa.DOS + pa.nom_f(4)), " derniere partie normale ", pa.recente())
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	for i in 20: await get_tree().process_frame
 	print("LIBRE relue ", pa.admin(), " ", pa.an(), " ", pa.g.vehicules.size())
 	jeu.accueillir()
@@ -2854,14 +2863,593 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	for k in n:
 		jeu.monde.suivre(o)
 		await get_tree().process_frame
+	# pres du sol, comme dans le jeu : les vrais immeubles et tout le mobilier des rues
+	if o.y - jeu.hauteur(o.x, o.z) < 70.0:
+		var calmes := 0
+		for k in 260:
+			jeu.monde.suivre(o); jeu.monde.details(o, 150.0)
+			jeu.monde.loin_deco = 330.0; jeu.monde.pres_deco = 45.0
+			jeu.monde.decor(o); jeu.monde.monter(0.1)
+			if jeu.partie.vitesse > 0 and nom.contains("rue"): jeu.trafic.suivre(v, 60.0, 1.0 / 30.0)
+			calmes = 0 if jeu.monde.det_reste > 0 or jeu.monde.deco_n > 0 or jeu.monde.occupe() else calmes + 1
+			await get_tree().process_frame
+			if calmes > 3 and k > (90 if o.y - jeu.hauteur(o.x, o.z) < 38.0 else 0): break
+	if jeu.partie.vitesse > 0 and nom.contains("rue"):
+		for k in 90: jeu.trafic.suivre(v, 60.0, 1.0 / 30.0); await get_tree().process_frame
 	await photo(nom)
 	jeu.barre.visible = true
 	jeu.set_process(true)
 
+## une vraie partie de la V8, sur l'ancienne carte, s'ouvre sur la grande : tout doit suivre
+## les noms ecrits sur la carte tombent-ils bien sur leur ville ?
+func _noms9() -> void:
+	var li: Node3D = jeu.li; var mal := []
+	for q in jeu.monde.infos.villes:
+		var i := _iv(q[0])
+		if i < 0: mal.append(q[0]); continue
+		if Vector2(li.villes[i].x - q[1], li.villes[i].z - q[2]).length() > 60.0: mal.append(q[0])
+	print("NOMS9 ", jeu.monde.infos.villes.size(), " noms, mal places ou inconnus ", mal.size(), " ", mal.slice(0, 8))
+func _conversion9() -> void:
+	var f := "res://donnees/partie_v8.json"
+	if not FileAccess.file_exists(f): print("ECHEC conversion : pas de partie d'essai"); return
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(f)); j.erase("carte"); j.vu = int(Time.get_unix_time_from_system())
+	var av: Dictionary = j.duplicate(true)
+	DirAccess.make_dir_recursive_absolute(jeu.partie.DOS)
+	var w := FileAccess.open(jeu.partie.DOS + "partie.json", FileAccess.WRITE); w.store_string(JSON.stringify(j)); w.close()
+	var t0 := Time.get_ticks_msec()
+	await jeu.continuer(1)
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var R: Node3D = li.rail
+	while not R.pret or not li.re.pret: await get_tree().process_frame
+	print("CONVERSION ouverte en ", Time.get_ticks_msec() - t0, " ms, carte ", pa.g.get("carte"), ", gares ", pa.g.gares.size(), " voies ", pa.g.voies.size(), " arrets ", pa.g.arrets.size(), " lignes ", pa.g.lignes.size(), " vehicules ", pa.g.vehicules.size())
+	_noms9()
+	pa.vitesse = 1
+	for i in 60: await get_tree().process_frame
+	var pire := 0.0; var mauvais := 0
+	for i in pa.g.gares.size():
+		var g: Dictionary = pa.g.gares[i]; var a: Dictionary = av.gares[i]
+		var de: float = float(g.y) - R.haut(g.x, g.z); var k: int = li.ville_en(g.x, g.z, 1e9)
+		print("CONVERSION gare ", a.nom, " -> ", g.nom, " glisse ", roundi(Vector2(g.x - a.x, g.z - a.z).length()), " m, hauteur au sol ", snappedf(de, 0.1), ", ville ", li.villes[k].nom)
+	for v in pa.g.voies:
+		var P: PackedVector3Array = R.points(v)
+		for q in [[v.a, v.ca, v.get("ea", 0), P[0]], [v.b, v.cb, v.get("eb", 0), P[P.size() - 1]]]:
+			var g: Dictionary = li.arret(int(q[0])); var b: Vector3 = R.bout(g, int(q[1]), 0.0, int(q[2]))
+			var e: float = Vector2(b.x - q[3].x, b.z - q[3].z).length(); pire = maxf(pire, e)
+			if e > 1.5: mauvais += 1
+		var pe := 0.0; var air := 0.0; var fond := 0.0
+		for i in range(1, P.size()):
+			var l := Vector2(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z).length()
+			pe = maxf(pe, absf(P[i].y - P[i - 1].y) / maxf(1.0, l)); var h: float = P[i].y - R.haut(P[i].x, P[i].z); air = maxf(air, h); fond = minf(fond, h)
+		print("CONVERSION voie ", int(v.id), " long ", roundi(v.long), " m, pente ", snappedf(pe * 100.0, 0.1), " %, plus haut ", roundi(air), " m, plus profond ", roundi(fond), " m")
+	print("CONVERSION raccords gare-voie : pire ecart ", snappedf(pire, 0.01), " m, mauvais ", mauvais)
+	var loin := 0
+	for a in pa.g.arrets: if li.re.accrocher(a.x, a.z, 14.0).is_empty(): loin += 1
+	print("CONVERSION arrets loin d'une rue : ", loin, " sur ", pa.g.arrets.size())
+	var pop0 := 0; for n in pa.g.get("pop", {}): if _iv(n) < 0: pop0 += 1
+	print("CONVERSION villes inconnues dans la partie : ", pop0)
+	# les trains roulent-ils encore ?
+	var d0 := {}
+	for v in pa.g.vehicules: d0[v.id] = li.position_de(v)
+	pa.vitesse = 4
+	for i in 900: await get_tree().process_frame
+	var roule := 0; var bloque := []
+	for v in pa.g.vehicules:
+		var q: Array = li.position_de(v)
+		if q.size() and d0[v.id].size() and q[0].distance_to(d0[v.id][0]) > 3.0: roule += 1
+		else: bloque.append([v.id, li.vif.get(v.id, {}).get("etat", ""), li.vif.get(v.id, {}).get("msg", "")])
+	print("CONVERSION vehicules qui roulent ", roule, " sur ", pa.g.vehicules.size(), " ", bloque.slice(0, 6))
+	pa.vitesse = 0
+	for i in mini(5, pa.g.gares.size()):
+		var g: Dictionary = pa.g.gares[i]
+		await _cadrer("n9-gare%d" % i, Vector3(g.x + 90.0, g.y + 110.0, g.z + 150.0), Vector3(g.x, g.y, g.z), 60)
+	for i in mini(4, pa.g.voies.size()):
+		var P: PackedVector3Array = R.points(pa.g.voies[i]); var c := P[P.size() / 2]
+		await _cadrer("n9-voie%d" % i, Vector3(c.x + 120.0, c.y + 70.0, c.z + 120.0), c, 60)
+
+## V10 : les villes au style de leur pays, vues de haut puis de la rue
+func _villes10() -> void:
+	await jeu.continuer(4)
+	var li: Node3D = jeu.li
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 0; jeu.partie.aller_an(1965)
+	jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	for n in ["Troyes", "Annecy", "Riquewihr", "Amiens", "Val-d’Isère", "Rouen", "Cannes", "Saint-Isidore", "Tinqueux", "Allauch", "Lodève", "Paris"]:
+		var k := _iv(n)
+		if k < 0: print("VILLES10 inconnue ", n); continue
+		var v: Dictionary = li.villes[k]; var h: float = li.rail.haut(v.x, v.z)
+		var r: float = minf(v.Rs, 420.0)
+		await _cadrer("z10-%s-haut" % n.to_lower().replace("’", "").replace(" ", ""), Vector3(v.x - r * 0.35, h + r * 0.42, v.z + r * 0.95), Vector3(v.x, h, v.z), 60)
+		# dans la rue : une chaussee pres du centre, et l'on regarde vers le coeur
+		for t in 12:
+			var a := t * 1.9
+			var q: Dictionary = li.re.accrocher(v.x + cos(a) * r * 0.30, v.z + sin(a) * r * 0.30, 60.0)
+			if q.is_empty(): continue
+			var q2: Dictionary = li.re.accrocher(q.p.x + (v.x - q.p.x) * 0.45, q.p.z + (v.z - q.p.z) * 0.45, 30.0)
+			if q2.is_empty() or q2.p.distance_to(q.p) < 25.0: continue
+			await _cadrer("z10-%s-rue" % n.to_lower().replace("’", "").replace(" ", ""), q.p + Vector3(0, 3.4, 0), q2.p + Vector3(0, 4.5, 0), 60)
+			break
+	# un quartier avant et apres : facades et volets repeints quand il est bien desservi
+	for n in ["Lodève", "Rouen"]:
+		var v: Dictionary = li.villes[_iv(n)]
+		for t in 12:
+			var q: Dictionary = li.re.accrocher(v.x + cos(t * 1.9) * 60.0, v.z + sin(t * 1.9) * 60.0, 60.0)
+			if q.is_empty(): continue
+			var q2: Dictionary = li.re.accrocher(q.p.x + 60.0, q.p.z + 20.0, 40.0)
+			if q2.is_empty() or q2.p.distance_to(q.p) < 25.0: continue
+			for f in 2:
+				jeu.monde.soigner([[q.p.x, q.p.z, 1.0]] if f else [])
+				await _cadrer("z10-soin-%s-%d" % [n.to_lower().replace("è", "e"), f], q.p + Vector3(0, 5.0, 0), q2.p + Vector3(0, 6.0, 0), 60)
+			break
+	jeu.monde.soigner([])
+	# la mer et une riviere de pres : l'eau dessinee
+	for z in [["cannes", "Cannes"], ["nice", "Nice"]]:
+		var v: Dictionary = li.villes[_iv(z[1])]
+		var s := Vector2(v.x, v.z)
+		while li.rail.haut(s.x, s.y) > -1.5 and s.y < v.z + 2500.0: s.y += 8.0
+		await _cadrer("z10-mer-" + z[0], Vector3(s.x - 60.0, 14.0, s.y - 20.0), Vector3(s.x + 60.0, 0.0, s.y + 10.0), 60)
+		await _cadrer("z10-mer-%s-haut" % z[0], Vector3(s.x - 120.0, 160.0, s.y + 260.0), Vector3(s.x + 60.0, 0.0, s.y - 40.0), 60)
+
+## V12 : la campagne de tout pres, au bord de six routes
+func _herbe12() -> void:
+	await jeu.continuer(4)
+	var li: Node3D = jeu.li
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 0; jeu.partie.aller_an(1965)
+	jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	for n in ["Beaune", "Chartres", "Grasse", "Val-d’Isère", "Reims", "Rouen", "Avignon"]:
+		var i := _iv(n)
+		if i < 0: continue
+		var v: Dictionary = li.villes[i]
+		for t in 24:
+			var a := t * 1.1; var ra: float = v.Rs * 1.5 + 160.0 + 40.0 * (t % 5)
+			var q: Dictionary = li.re.accrocher(v.x + cos(a) * ra, v.z + sin(a) * ra, 120.0)
+			if q.is_empty(): continue
+			var d := Vector3(q.dir.x, 0, q.dir.z).normalized(); var c := d.cross(Vector3.UP); var o: Vector3 = q.p + c * 6.5
+			if li.rail.haut(o.x, o.z) < 2.0 or absf(li.rail.haut(o.x, o.z) - q.p.y) > 2.0 or jeu.monde.maison_en(o.x, o.z, 6.0).size(): continue
+			o.y = li.rail.haut(o.x, o.z) + 1.7
+			var m: String = n.to_lower().replace("’", "").replace("è", "e")
+			await _cadrer("h12-%s-bord" % m, o, o + d * 30.0 + c * 10.0 - Vector3(0, 2.4, 0), 50)
+			await _cadrer("h12-%s-route" % m, q.p + d.cross(Vector3.UP) * 1.6 + Vector3(0, 2.6, 0), q.p + d * 40.0 + Vector3(0, 0.6, 0), 40)
+			print("HERBE12 ", n, " cases ", li.hrb.la.size(), " touffes ", li.hrb.get_children().reduce(func(s, x): return s + x.multimesh.instance_count, 0))
+			break
+
+## la campagne : une photo de chaque scene, a son epoque, et le compte de ce qui est pose
+func _champs12() -> void:
+	var li: Node3D = jeu.li; var ch: Node3D = li.chp
+	jeu.partie.vitesse = 0
+	for q in [["paille", 1920, 7, "Chartres"], ["paille", 1960, 7, "Reims"], ["paille", 1995, 7, "Chartres"], ["travail", 1935, 9, "Dijon"], ["travail", 1990, 4, "Chartres"], ["ferme", 1925, 5, "Rouen"], ["ferme", 1965, 5, "Dijon"], ["ferme", 1998, 5, "Reims"], ["vigne", 1960, 6, "Beaune"], ["vigne", 1960, 9, "Reims"], ["vigne", 1960, 1, "Avignon"], ["tournesol", 1985, 7, "Avignon"], ["mais", 1985, 8, "Lyon"], ["lavande", 1960, 6, "Digne-les-Bains"], ["verger", 1950, 3, "Rouen"], ["verger", 1950, 9, "Rouen"], ["ruches", 1970, 5, "Avignon"], ["serres", 1990, 5, "Avignon"], ["camping", 1950, 7, "Avignon"], ["camping", 1972, 7, "Annecy"], ["camping", 1999, 7, "Avignon"], ["pompe", 1930, 5, "Orléans"], ["vent", 2015, 5, "Chartres"], ["solaire", 2020, 5, "Avignon"], ["pierres", 1950, 5, "Auxerre"], ["pierres", 1950, 5, "Avignon"], ["mare", 1950, 5, "Dijon"], ["mirador", 1970, 5, "Dijon"], ["courges", 1980, 9, "Orléans"], ["rochers", 1960, 5, "Annecy"]]:
+		jeu.partie.g.mois = (q[1] - 1900) * 12 + q[2]
+		jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+		var v: Dictionary = li.villes[_iv(q[3])]; var c := Vector2i(int(v.x / 256.0), int(v.z / 256.0)); var bon := []; var n := 0; var e := 0
+		for ra in range(2, 26):
+			for i in range(-ra, ra + 1): for j in range(-ra, ra + 1):
+				if maxi(absi(i), absi(j)) != ra: continue
+				for s in ch._scenes(c + Vector2i(i, j)):
+					if s[0] != q[0]: continue
+					n += 1
+					if bon.size() or not ch.herbe(s[1], s[2]): continue
+					var r := RandomNumberGenerator.new(); r.seed = s[3]
+					e += 1
+					if ch._composer(s, r).size() > (3 if q[0] in ["ferme", "paille", "vigne", "camping"] else 0): bon = s
+			if bon.size() or ra % 4 == 0: await get_tree().process_frame
+			if bon.size(): break
+		print("CHAMPS12 ", q[0], " ", q[1], " pres de ", q[3], " : ", n, " tires, ", e, " essayes, ", "pose en %d %d" % [bon[1], bon[2]] if bon.size() else "aucun")
+		if bon.is_empty(): continue
+		var p := Vector3(bon[1], li.rail.haut(bon[1], bon[2]), bon[2])
+		var gr: bool = q[0] in ["vent"]; var pt: bool = q[0] in ["pierres", "ruches", "mare", "courges", "pompe", "travail", "mirador"]
+		var o := p + Vector3(0.62, 0, 0.78) * (120.0 if gr else 15.0 if pt else 36.0); o.y = maxf(li.rail.haut(o.x, o.z), p.y) + (30.0 if gr else 4.5 if pt else 11.0)
+		await _cadrer("c12-%s-%d-%d" % [q[0], q[1], q[2]], o, p + Vector3(0, 25.0 if gr else 1.2, 0), 70)
+	var g := 0; var ob := 0
+	for k in ch.T: g += ch.T[k].g.size(); ob += ch.T[k].p.size()
+	print("CHAMPS12 total : ", ch.T.size(), " carres, ", g, " groupes, ", ob, " objets")
+
+## les bourgs : de vraies ruelles et des maisons le long, vus de haut et depuis la rue
+func _lieux12() -> void:
+	var li: Node3D = jeu.li; jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(1992)
+	for q in [["giverny", 17564.4, 7026.8, -2.28, 34], ["cnit", 19328.8, 6063.5, 0.0, 46], ["arche", 19238.8, 6126.5, 1.57, 60], ["isle", 31501.3, 13172.7, 0.0, 34], ["rotonde", 19838.3, 27654.1, -2.07, 14], ["horloge", 17227.6, 5030.3, 2.36, 30], ["arenes", 25440.6, 8559.3, -1.57, 44], ["menton", 41769.8, 28151.8, -1.74, 36], ["pneus", 10233.0, 18817.0, 0.0, 44], ["gratteciel", 23969.9, 19773.7, 0.0, 46], ["elephants", 30440.1, 15852.6, -2.09, 17], ["craffe", 41396.8, 8107.7, 0.0, 26]]:
+		var x: float = q[1]; var z: float = q[2]; var a: float = q[3]; var r: float = q[4]
+		var c := Vector3(x, li.rail.haut(x, z) + r * 0.3, z)
+		var d := Vector3(sin(a + 0.45), 0, cos(a + 0.45))
+		await _cadrer("l12-%s" % q[0], c + d * r * 1.7 + Vector3(0, r * 0.75, 0), c, 90)
+		if q[0] in ["giverny", "isle", "rotonde", "elephants"]: await _cadrer("l12-%s-pres" % q[0], c + d * r * 0.95 + Vector3(0, r * 0.12, 0), c, 90)
+	# les monuments des petites villes, retrouves par leur repere sur la carte
+	for k in ["vezelay", "conques", "cabourg", "tournon", "riquewihr", "eguisheim", "obernai", "chinon", "moret", "jumieges", "ambert", "bort", "laguiole", "camembert", "lyons", "verzenay"]:
+		var vu := false
+		for m in li.sim.marques:
+			if m[0] != "gv_" + k: continue
+			vu = true
+			var a: float = m[3]; var d := Vector3(sin(a + 0.4), 0, cos(a + 0.4)); var c := Vector3(m[1], li.rail.haut(m[1], m[2]) + 8.0, m[2])
+			await _cadrer("l12-b-%s" % k, c + d * 52.0 + Vector3(0, 17, 0), c, 90)
+		if not vu: print("ECHEC lieu absent ", k)
+	# les chemins de colline au-dessus de Nice et de Cannes
+	for n in ["Nice", "Cannes", "Grasse"]:
+		var w: Dictionary = li.villes[_iv(n)]; var e := Vector3(w.x, li.rail.haut(w.x, w.z), w.z)
+		await _cadrer("l12-colline-%s" % n.to_lower(), e + Vector3(0, 420, w.Rs * 0.9), e + Vector3(0, 30, -w.Rs * 1.2), 120)
+	# le carnet de voyage : huit regions, un tampon sur trois
+	for q in [[4, "alsace"], [6, "auvergne"]]:
+		var L: Array = li.lie.R[q[0]][3]
+		for k in [0, 2]: li.lie.d()[L[k][0]] = int(jeu.partie.g.mois)
+		li.lie.region = q[0]; li.car.famille = "Lieux"; li.car.carnet()
+		for i in 10: await get_tree().process_frame
+		await photo("ui-l12-%s" % q[1])
+	for r in li.lie.R: for q in r[3]: if not li.lie.ou.has(q[0]): print("ECHEC carnet sans lieu ", q)
+	jeu.cadre.fermer()
+
+func _bourgs12() -> void:
+	var li: Node3D = jeu.li; jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(1985)
+	for n in ["Vendôme", "Boulay", "Rambouillet", "Honfleur"]:
+		if _iv(n) < 0: continue
+		var v: Dictionary = li.villes[_iv(n)]; var h: float = li.rail.haut(v.x, v.z); var c := Vector3(v.x, h, v.z); var nom: String = n.to_lower().replace("ô", "o")
+		await _cadrer("b12-%s-haut" % nom, c + Vector3(v.Rs * 0.9, v.Rs * 0.85, v.Rs * 1.1), c, 90)
+		jeu.partie.vitesse = 1
+		var e: Dictionary = li.re.accrocher(v.x + v.Rs * 0.35, v.z + v.Rs * 0.2, 150.0)
+		if e.size():
+			var d := Vector3(e.dir.x, 0, e.dir.z).normalized()
+			await _cadrer("b12-%s-rue" % nom, e.p + d.cross(Vector3.UP) * 1.5 + Vector3(0, 2.4, 0), e.p + d * 22.0 + Vector3(0, 1.4, 0), 90)
+		jeu.partie.vitesse = 0
+## les autos redessinees, garees en rang dans un pre plat, puis dans la circulation de quatre epoques
+func _autos12() -> void:
+	var li: Node3D = jeu.li; var R := RenderingServer
+	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	var v: Dictionary = li.villes[_iv("Chartres")]; var o := Vector3.ZERO
+	for t in 400:
+		var a := t * 2.4; var ra: float = v.Rs * 1.3 + t * 5.0; var x: float = v.x + cos(a) * ra; var z: float = v.z + sin(a) * ra
+		if li.chp.libre(x, z, 26.0, 0.03): o = Vector3(x, li.rail.haut(x, z), z); break
+	if o == Vector3.ZERO: print("AUTOS12 pas de pre plat"); return
+	jeu.monde.degager(PackedVector3Array([o]), 26.0)
+	var T := [Color("c8493c"), Color("4f79b8"), Color("e6dcc4"), Color("6f9a6a"), Color("e0a63c"), Color("8a9098")]
+	var ins := []; var G: Array = li.sim.garage
+	for i in G.size():
+		var q := R.instance_create2(li._forme("a_" + G[i].id, 0), get_viewport().find_world_3d().scenario)
+		var x := o.x + (i % 9 - 4) * 4.4; var z := o.z + (i / 9 - 4) * 6.4
+		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.9), Vector3(x, li.rail.haut(x, z) + 0.05, z)))
+		R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid() if "mat_modele" in jeu.monde else jeu.monde.mat_decor.get_rid())
+		R.instance_geometry_set_shader_parameter(q, "teinte", T[i % 6]); ins.append(q)
+	for k in 3: await _cadrer("d12-autos-%d" % k, o + Vector3(0, 7.5, (k - 1) * 19.0 + 21.0), o + Vector3(0, 0, (k - 1) * 19.0), 40)
+	for q in ins: R.free_rid(q)
+	# les bus refaits : trois tours de roue, pour voir si elles tournent rond et a leur place
+	ins = []
+	var B := ["bus2", "bus3", "somua", "plr", "sg2", "pr100", "cruisair", "u55", "ap52", "gx107", "r312", "agora", "inter", "ebus", "navette", "vetra35", "vetra60", "er100", "epcmr", "dcar"]
+	for i in B.size():
+		var q := R.instance_create2(li._forme("b_" + String(B[i]), 0), get_viewport().find_world_3d().scenario)
+		var x := o.x + (i % 4) * 7.0 - 10.5; var z := o.z + (i / 4 - 2) * 13.0
+		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.9), Vector3(x, li.rail.haut(x, z) + 0.05, z)))
+		R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid())
+		R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(T[i % 6].r, T[i % 6].g, T[i % 6].b, 1)); R.instance_geometry_set_shader_parameter(q, "tour", 7.3); ins.append(q)
+	for k in 2: await _cadrer("d12-bus-%d" % k, o + Vector3(0, 10.0, (k * 2 - 1) * 15.0 + 27.0), o + Vector3(0, 0, (k * 2 - 1) * 15.0), 40)
+	for q in ins: R.free_rid(q)
+	# les trams et les metros refaits, en rangs dans le meme pre
+	ins = []
+	var RM := ["tramch", "tram1", "tnl1", "balad", "mekarski", "tramvap", "tmars", "tram2", "mongy", "pcc", "tfs", "eurotram", "tram3", "translohr", "crem", "val", "met1", "mbois", "nordsud", "ma51", "mp55", "met2", "met3", "mf88", "mpl85", "mp73", "zsceaux", "ms61", "mi79", "mi2n", "mi09", "mp14", "rerng", "gpe"]
+	for i in RM.size():
+		var q := R.instance_create2(li._forme("b_" + String(RM[i]), 0), get_viewport().find_world_3d().scenario)
+		var x := o.x + (float(i % 5) * 15.0 - 30.0 if i < 10 else float(i % 2) * 34.0 - 17.0 if i < 16 else -4.0); var z := o.z + (float(i / 5) * 9.0 - 14.0 if i < 10 else 8.0 + float((i - 10) / 2) * 6.0 if i < 16 else 26.0 - float(i - 16) * 5.0)
+		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.5 if i < 10 else -0.15), Vector3(x, li.rail.haut(x, z) + 0.05, z)))
+		R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid())
+		R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(T[i % 6].r, T[i % 6].g, T[i % 6].b, 1)); R.instance_geometry_set_shader_parameter(q, "tour", 5.1); R.instance_set_visible(q, i < 16); ins.append(q)
+	await _cadrer("d12-trams-0", o + Vector3(6, 7, 30), o + Vector3(0, 0, -6), 40)
+	await _cadrer("d12-trams-1", o + Vector3(-26, 4, 4), o + Vector3(-12, 1, -10), 30)
+	for i in ins.size(): R.instance_set_visible(ins[i], i >= 16)
+	await _cadrer("d12-metros-0", o + Vector3(34, 16, 44), o + Vector3(4, 0, 0), 40)
+	for q in ins: R.free_rid(q)
+	# les bateaux refaits, au large de Nice : ils flottent a la bonne hauteur, ni enfonces ni en l'air
+	ins = []
+	while not li.vouloir_eau(): await get_tree().process_frame
+	var BT := ["gabare", "vedette", "coche", "bmouche", "batobus", "hydro", "goelet", "bacv", "lepere", "freyc", "halage", "pinard", "hov1", "charbo", "cab1", "bmverre", "bananier", "ngv", "liberty", "troism", "paq1", "ferry1", "minera", "petrolier", "roulier", "ferry2", "methan", "transat", "portec", "croisi", "vap1", "trans1", "cab2", "automo", "pousse"]
+	var ni: Dictionary = li.villes[_iv("Nice")]; var la := Vector3.ZERO
+	for t in 900:      # une grande place d'eau libre
+		var a := t * 2.4; var ra := 300.0 + t * 6.0; var c := Vector2(ni.x + cos(a) * ra, ni.z + sin(a) * ra); var bon := true
+		for i in range(-6, 7):
+			for j in range(-6, 7):
+				var ce := Vector2i(int((c.x + i * 32.0) / 16.0), int((c.y + j * 32.0) / 16.0))
+				if ce.x < 0 or ce.y < 0 or ce.x > 3071 or ce.y > 2559 or li.eaux.is_point_solid(ce): bon = false; break
+			if not bon: break
+		if bon: la = Vector3(c.x, 0.0, c.y); break
+	print("BATEAUX12 au large ", la)
+	var z0 := 0.0
+	for i in BT.size():
+		if not li.sim.formes.has("b_" + String(BT[i])): print("ECHEC bateau absent ", BT[i]); continue
+		var q := R.instance_create2(li._forme("b_" + String(BT[i]), 0), get_viewport().find_world_3d().scenario)
+		var gros := i >= 16; var x := la.x + ((i % 5) * 46.0 - 92.0 if not gros else ((i - 16) % 2) * 150.0 - 75.0); z0 = la.z + (float(i / 5) * 26.0 - 40.0 if not gros else float((i - 16) / 2) * 32.0 - 130.0)
+		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.35), Vector3(x, 0.05, z0)))
+		R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid())
+		R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(T[i % 6].r, T[i % 6].g, T[i % 6].b, 1)); R.instance_set_visible(q, not gros); ins.append(q)
+	if la != Vector3.ZERO:
+		await _cadrer("d12-bateaux-0", la + Vector3(20, 24, 62), la + Vector3(0, 0, -14), 60)
+		await _cadrer("d12-bateaux-1", la + Vector3(-70, 7, 34), la + Vector3(-10, 3, -10), 40)
+		for i in ins.size(): R.instance_set_visible(ins[i], i >= 16)
+		await _cadrer("d12-bateaux-2", la + Vector3(60, 70, 210), la + Vector3(0, 0, 30), 60)
+		await _cadrer("d12-bateaux-3", la + Vector3(-160, 16, 190), la + Vector3(20, 8, 60), 40)
+	for q in ins: R.free_rid(q)
+	for an in [1912, 1936, 1964, 1986, 2012]:
+		jeu.partie.aller_an(an); jeu.partie.vitesse = 1; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+		var p: Dictionary = li.villes[_iv("Lyon")]; var e: Dictionary = li.re.accrocher(p.x + 60.0, p.z + 40.0, 200.0)
+		if e.is_empty(): continue
+		var d := Vector3(e.dir.x, 0, e.dir.z).normalized()
+		await _cadrer("d12-rue-%d" % an, e.p + d.cross(Vector3.UP) * 2.6 + Vector3(0, 2.2, 0), e.p + d * 20.0 + Vector3(0, 0.8, 0), 260)
+		var nv := 0; var nt := 0
+		for q in jeu.trafic.v:
+			if q.t < 0: continue
+			nt += 1
+			if (q.p - e.p).dot(d) > 0.0 and (q.p - e.p).length() < 170.0 and absf((q.p - e.p).cross(Vector3.UP).dot(d)) < 9.0: nv += 1
+		print("TRAFIC12 ", an, " autos ", nt, " dans la rue regardee ", nv)
+		if an < 1940:      # et une route de campagne de la meme epoque
+			var be: Dictionary = li.villes[_iv("Beaune")]; var ca: Dictionary = li.re.accrocher(be.x + be.Rs * 1.9, be.z + be.Rs * 0.4, 500.0)
+			if ca.size():
+				var dc := Vector3(ca.dir.x, 0, ca.dir.z).normalized()
+				await _cadrer("d12-rue-campagne-%d" % an, ca.p + dc.cross(Vector3.UP) * 1.4 + Vector3(0, 2.0, 0), ca.p + dc * 22.0 + Vector3(0, 0.9, 0), 90)
+
+## Vie sur la route : les feux, qui s'arrete, et l'amende
+func _feux12() -> void:
+	await jeu.continuer(4)
+	var li: Node3D = jeu.li; var F: Node3D = li.feu
+	while not li.rail.pret or not li.re.pret or F.tache != -2: await get_tree().process_frame
+	jeu.partie.vitesse = 1; jeu.partie.aller_an(1985)
+	jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	var pv := {}
+	for q in F.L:
+		var k: String = li.villes[li.ville_en(q.c.x, q.c.z)].nom
+		pv[k] = pv.get(k, 0) + 1
+	print("FEUX12 ", F.L.size(), " carrefours ", pv)
+	for n in ["Paris", "Nice", "Lyon"]:
+		var v: Dictionary = li.villes[_iv(n)]; var q := {}; var bd := 1e9
+		for z in F.L:
+			var d := Vector2(z.c.x - v.x, z.c.z - v.z).length()
+			if d < bd: bd = d; q = z
+		if q.is_empty(): continue
+		var b: Dictionary = q.B[0]; var h := Vector3(0, 1, 0)
+		await _cadrer("r12-%s-haut" % n.to_lower(), q.c - b.d * 34.0 + h * 26.0, q.c, 200)
+		var gri := 0; var pas := 0; var att := 0; var av := {}
+		for f in 1500:
+			await get_tree().process_frame
+			for i in jeu.trafic.v.size():
+				var o: Dictionary = jeu.trafic.v[i]
+				if o.t < 0: av.erase(i); continue
+				for w in q.B:
+					if o.a.dot(w.d) < 0.7: continue
+					var e: float = (w.p - o.p).dot(w.d)
+					if absf((w.p - o.p).dot(w.d.cross(Vector3.UP))) > w.l + 1.0 or absf(e) > 25.0: continue
+					if av.has(i) and av[i] > 0.0 and e <= 0.0:
+						pas += 1
+						if F.couleur(q, w.g) == 2: gri += 1
+					if e > 0.0 and e < 14.0 and o.v < 0.3 and F.couleur(q, w.g) == 2: att += 1
+					av[i] = e
+		print("FEUX12 ", n, " passages ", pas, " au rouge ", gri, " images d'attente ", att)
+		await _cadrer("r12-%s-rue" % n.to_lower(), b.p - b.d * 13.0 + h * 2.2 + b.d.cross(Vector3.UP) * 1.2, b.p + b.d * 6.0 + h * 2.4, 60)
+		if n != "Nice": continue
+		# au volant, au rouge
+		while F.couleur(q, b.g) != 2: await get_tree().process_frame
+		await jeu.conduire(b.p - b.d * 16.0 + b.d.cross(Vector3.UP) * 1.6, b.d)
+		for i in 20: await get_tree().process_frame
+		await photo("r12-volant")
+		while F.couleur(q, b.g) != 2: await get_tree().process_frame
+		var a0: float = jeu.partie.g.argent
+		for i in 400:
+			if jeu.auto == null: break
+			jeu.auto.gaz = 1.0
+			jeu.auto.frein = 0.0
+			F.temps = 0.0 - q.t0 + b.g * F.CYCLE * 0.5 + F.VERT + F.ORANGE + 1.0
+			await get_tree().process_frame
+			if F.amendes: break
+		print("FEUX12 amendes ", F.amendes, " argent ", jeu.partie.g.argent - a0)
+		for i in 8: await get_tree().process_frame
+		await photo("r12-amende")
+		jeu.carte()
+
+## V11 : trois buts, prevision avant un reglage, main gauche
+func _interface11() -> void:
+	jeu.nouvelle({"nom": "Essai", "mode": "histoire", "diff": 1}) if jeu.has_method("nouvelle") else jeu.continuer(4)
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	pa.g.argent = 5.0e6; pa.g.niveau = 14; pa.g.mode = "histoire"
+	var p: Dictionary = li.plan_express(_iv("Nice"), _iv("Nice"))
+	var l: Dictionary = {}
+	if p.get("ok", false): l = li.construire_express(p)
+	else: print("INTERFACE11 plan ", p.get("pourquoi", ""))
+	pa.g.missions = pa.g.get("missions", [])
+	for i in 60: await get_tree().process_frame
+	jeu.panneaux.fermer() if jeu.panneaux.has_method("fermer") else jeu.cadre.fermer()
+	jeu.barre.maj()
+	print("INTERFACE11 buts ", li.his.buts())
+	for i in 30: await get_tree().process_frame
+	await photo("ui-u11-buts")
+	jeu.barre.but_o = true; jeu.barre.but_ferme = 1e9; jeu.barre._buts()
+	for i in 6: await get_tree().process_frame
+	await photo("ui-u11-buts-ouverts")
+	jeu.barre.but_o = false; jeu.barre._buts()
+	if l.size():
+		pa.g.frac = 0.5; pa.g.mois = int(pa.g.mois) / 12 * 12 + 4
+		l.cpt = {"pax": 9000.0, "staff": 2100.0, "energy": 1400.0, "vmaint": 900.0}
+		li.ver += 1; li.habitants()
+		for q in [["prix", 0.8], ["prix", 1.25], ["creux", 1], ["creux", 2], ["abo", true], ["red", true], ["ete", true]]: print("INTERFACE11 prevision ", q, " ", li.pro.essai_de(l, q[0], q[1]))
+		print("INTERFACE11 reglages intacts ", l.prix, " ", l.get("creux"), " ", l.get("abo"))
+		jeu.panneaux.ligne = l; jeu.panneaux.vue_l = "b"; jeu.panneaux.ouvrir("fiche_ligne")
+		for i in 8: await get_tree().process_frame
+		await photo("ui-u11-prevision")
+		jeu.panneaux.boutique_l = l; jeu.panneaux.ouvrir("boutique")
+		for i in 8: await get_tree().process_frame
+		await photo("ui-u11-boutique")
+		jeu.panneaux.ouvrir("fiche_ligne")
+	pa.poser_reglage("main", "g"); jeu.barre.maj()
+	if l.size(): jeu.panneaux.fiche_ligne()
+	for i in 8: await get_tree().process_frame
+	await photo("ui-u11-gaucher-cadre")
+	jeu.cadre.fermer(); jeu.panneaux.actuel = ""; jeu.barre.maj()
+	for i in 8: await get_tree().process_frame
+	await photo("ui-u11-gaucher")
+	pa.poser_reglage("main", "d"); jeu.barre.maj()
+
 ## V8 : une entree par voie, croisements, passages a niveau, trains qui ne se touchent pas
+## les ronds-points : combien, ou, et les autos en font-elles bien le tour ?
+func _ronds9() -> void:
+	await jeu.continuer(4)
+	var li: Node3D = jeu.li; var A: Node3D = li.rnd
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 1; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(2006)
+	for i in 3000:
+		await get_tree().process_frame
+		if A.tache == -2 and A.an_vu >= 2005: break
+	var ou: Array = A.L.filter(func(q): return q.get("la", false))
+	var parreg := {}
+	for q in ou:
+		var r: String = li.rail.ouv.region(q.c.x, q.c.z); parreg[r] = parreg.get(r, 0) + 1
+	print("RONDS prevus ", A.L.size(), " ouverts ", ou.size(), " avec circulation ", jeu.trafic.tours.size(), " regions ", parreg)
+	var par_an := {}
+	for q in A.L: par_an[q.an] = par_an.get(q.an, 0) + 1
+	print("RONDS par an ", par_an)
+	ou.sort_custom(func(x, y): return (1 if x.no >= 0 else 0) * 10 + x.b.size() > (1 if y.no >= 0 else 0) * 10 + y.b.size())
+	var vus := {}; var n := 0
+	for q in ou:
+		var g: String = str(li.rail.ouv.region(q.c.x, q.c.z) in ["azu", "pro"]) + str(q.h % 4)
+		if vus.has(g) or q.no < 0: continue
+		vus[g] = true
+		jeu.temps.heure = 0.42
+		var c: Vector3 = q.c; var a: float = q.b[0][0] + 0.5
+		await _cadrer("t9-%d" % n, c + Vector3(cos(a) * 30.0, 17.0, sin(a) * 30.0), c + Vector3(0, 0.5, 0), 90)
+		# les autos : aucune sur l'ilot, et toutes dans le bon sens
+		await photo("t9-%d-route" % n)
+		var ilot := 0; var tour := 0; var envers := 0
+		for i in 700:
+			await get_tree().process_frame
+			for o in jeu.trafic.v:
+				if o.t < 0: continue
+				var u := Vector2(o.p.x - c.x, o.p.z - c.z)
+				if u.length() < A.RI: ilot += 1
+				elif u.length() < A.RE - 1.0 and o.cb.size() > 6 and o.cb[5] > 0.25 and o.cb[5] < 0.75:
+					tour += 1
+					if u.x * o.a.z - u.y * o.a.x > 0.5 * u.length(): envers += 1
+		print("ROND %d %s %s : sur l'ilot %d, sur l'anneau %d, a l'envers %d" % [n, li.rail.ouv.region(c.x, c.z), q.an, ilot, tour, envers])
+		await _cadrer("t9-%d-haut" % n, c + Vector3(3.0, 62.0, 22.0), c, 20)
+		var d := Vector3(cos(q.b[0][0]), 0, sin(q.b[0][0])); var co := Vector3(-d.z, 0, d.x)
+		await _cadrer("t9-%d-arrivee" % n, c + d * 44.0 - co * 1.8 + Vector3(0, q.b[0][2] - c.y + 1.7, 0), c + Vector3(0, 1.4, 0), 20)
+		n += 1
+		if n >= 6: break
+	# un bus passe-t-il bien autour ?
+	var Re := preload("res://reseau.gd"); var bons := 0; var faux := 0; var essais := 0
+	for q in ou:
+		if essais >= 60: break
+		var p0 := Vector3(q.c.x + cos(q.b[0][0]) * 60.0, 0, q.c.z + sin(q.b[0][0]) * 60.0); var p1 := Vector3(q.c.x + cos(q.b[1][0]) * 60.0, 0, q.c.z + sin(q.b[1][0]) * 60.0)
+		var e0: Dictionary = li.re.accrocher(p0.x, p0.z, 30.0); var e1: Dictionary = li.re.accrocher(p1.x, p1.z, 30.0)
+		if e0.is_empty() or e1.is_empty(): continue
+		var ch: PackedVector3Array = li.re.chemin(e0, e1)
+		if ch.size() < 2: continue
+		essais += 1
+		var w: Dictionary = Re.voie(ch, 1.7); var mi := 1e9
+		for x in w.p: mi = minf(mi, Vector2(x.x - q.c.x, x.z - q.c.z).length())
+		if mi > A.RI + 1.4: bons += 1
+		else: faux += 1
+	print("RONDS bus : ", bons, " bons sur ", essais, ", faux ", faux)
+
+## les autoroutes : le trace, ecrit dans le journal pour etre range dans donnees/autoroutes.json, puis des photos
+func _autoroutes9() -> void:
+	await jeu.continuer(4)
+	var li: Node3D = jeu.li; var A: Node3D = li.aut
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(1996)
+	# l'Aerotrain d'Orleans
+	jeu.partie.aller_an(1972); jeu.partie.vitesse = 1
+	for i in 10: await get_tree().process_frame
+	li.aer.s = 700.0; li.aer.pause = 0.0
+	var ae: Vector3 = Vector3(li.aer.A.x + li.aer.D.x * 760.0, li.aer._haut(760.0), li.aer.A.y + li.aer.D.y * 760.0)
+	li.aer.pause = 1e9
+	await _cadrer("a9-aero", ae + Vector3(-li.aer.D.y, 0, li.aer.D.x) * 26.0 + Vector3(0, 6.0, 0), Vector3(li.aer.A.x + li.aer.D.x * 700.0, li.aer._haut(700.0) + 1.5, li.aer.A.y + li.aer.D.y * 700.0), 60)
+	await _cadrer("a9-aero-loin", ae + Vector3(-li.aer.D.y, 0, li.aer.D.x) * 170.0 + Vector3(0, 60.0, 0), ae, 40)
+	jeu.partie.vitesse = 0
+	jeu.partie.aller_an(1996)
+	var J := []
+	for i in A.PLAN.size():
+		var t0 := Time.get_ticks_msec()
+		var q: Dictionary = A.calculer(i)
+		print("AUTOROUTE ", A.PLAN[i], " ", q.get("pourquoi", "points %d murs %d rayon %d" % [q.p.size() / 3 if q.has("p") else 0, q.get("mur", 0), q.get("r", 0)]), " en ", Time.get_ticks_msec() - t0, " ms")
+		if q.has("p"): J.append(q)
+		await get_tree().process_frame
+	var f := FileAccess.open("/tmp/photos/autoroutes.json", FileAccess.WRITE); f.store_string(JSON.stringify(J)); f.close()
+	A.L = A.L.filter(func(z): return z.has("pont"))
+	for q in J:
+		var p := PackedVector3Array()
+		for i in range(0, q.p.size(), 3): p.append(Vector3(q.p[i], q.p[i + 1], q.p[i + 2]) * 0.1)
+		A.L.append({"n": q.n, "de": q.de, "a": q.a, "an": int(q.an), "p": p, "cu": A.Rail._cumul(p), "o": [], "vu": false})
+	A.pret = true
+	for i in 1200:
+		await get_tree().process_frame
+		if A.L.all(func(q): return q.vu): break
+	jeu.partie.vitesse = 1
+	var n := 0
+	for k in [0, 3, 7, 10, 14, 17]:
+		if k >= A.L.size(): continue
+		var p: PackedVector3Array = A.L[k].p
+		var hi := 0; var lo := 0
+		for i in range(6, p.size() - 6):
+			if p[i].y - li.rail.haut(p[i].x, p[i].z) > p[hi].y - li.rail.haut(p[hi].x, p[hi].z): hi = i
+			if p[i].y - li.rail.haut(p[i].x, p[i].z) < p[lo].y - li.rail.haut(p[lo].x, p[lo].z): lo = i
+		for z in [p.size() / 3, clampi(hi, 6, p.size() - 7), clampi(lo, 6, p.size() - 7)]:
+			var d := (p[z + 1] - p[z - 1]).normalized(); var c := Vector3(-d.z, 0, d.x)
+			var o: Vector3 = p[z] + c * 34.0 - d * 42.0
+			o.y = maxf(p[z].y + 16.0, li.rail.haut(o.x, o.z) + 6.0)
+			await _cadrer("a9-%02d" % n, o, p[z] + d * 12.0, 50); n += 1
+	for q in A.L:
+		if not q.has("pont"): continue
+		var m: Vector3 = q.p[q.p.size() / 2]; var d: Vector3 = (q.p[-1] - q.p[0]).normalized(); var c := Vector3(-d.z, 0, d.x)
+		await _cadrer("a9-" + q.pont, m + c * 330.0 - d * 190.0 + Vector3(0, 60.0, 0), m + Vector3(0, 6.0, 0), 60)
+		await _cadrer("a9-" + q.pont + "-pres", m + c * 3.0 - d * 60.0 + Vector3(0, 5.0, 0), m + d * 60.0 + Vector3(0, 9.0, 0), 40)
+	print("AUTOROUTES ", A.L.size(), " autos ", A.autos.size())
+
+## les ponts des routes de la V9 : les plus longs, les plus hauts, puis au hasard
+func _ponts9() -> void:
+	await jeu.continuer(4)
+	var li: Node3D = jeu.li
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	var L := []
+	for e in li.re.ne:
+		var p: PackedVector3Array = li.re.ligne(e)
+		var d := -1; var lg := 0.0; var h := 0.0
+		for i in p.size():
+			var v: float = p[i].y - maxf(0.0, li.rail.haut(p[i].x, p[i].z))
+			if v > 1.6:
+				if d < 0: d = i; lg = 0.0; h = 0.0
+				else: lg += p[i].distance_to(p[i - 1])
+				h = maxf(h, v)
+			if d >= 0 and (v <= 1.6 or i == p.size() - 1):
+				if lg > 8.0: L.append([lg, h, p[(d + i) / 2], (p[i] - p[d]).normalized(), p[d], p[i]])
+				d = -1
+	# les betes : un troupeau par espece rencontree autour de dix villes
+	var vus := {}
+	for nom in ["Caen", "Rouen", "Dijon", "Besançon", "Grenoble", "Arles", "Orléans", "Chartres", "Digne-les-Bains", "Reims", "Annecy", "Avignon"]:
+		var iv := _iv(nom)
+		if iv < 0: continue
+		var v: Dictionary = li.villes[iv]
+		jeu.voir(v.x + v.Rs * 1.6 + 300.0, v.z + 260.0, 160.0)
+		for i in 90: await get_tree().process_frame
+		for k in li.bet.T:
+			var h = li.bet.T[k]
+			if h == null: continue
+			var cle: String = "%s" % li.bet.modeles.find_key(h.mm.mesh)
+			if vus.has(cle): continue
+			vus[cle] = h.L.size()
+			var b: Dictionary = h.L[0]
+			var o := Vector3(b.x, li.rail.haut(b.x, b.z), b.z)
+			await _cadrer("b9-" + cle, o + Vector3(7.0, 3.2, 6.0), o + Vector3(0, 0.8, 0), 60)
+	print("BETES9 ", vus)
+	print("PONTS9 ", L.size(), " ponts, longs de ", L.map(func(q): return q[0]).min(), " a ", L.map(func(q): return q[0]).max())
+	L.sort_custom(func(a, b): return a[0] > b[0])
+	var choix := []
+	for i in [0, 1, 2, 3, 5, 8, 12]: choix.append(L[mini(i, L.size() - 1)])
+	for i in 17: choix.append(L[(i * 37 + 11) % L.size()])
+	for i in choix.size():
+		var q: Array = choix[i]
+		var u: Vector3 = Vector3(q[3].x, 0, q[3].z).normalized(); var w := Vector3(-u.z, 0, u.x)
+		var o: Vector3 = q[2] + w * (q[0] * 0.55 + 12.0) - u * q[0] * 0.35
+		o.y = maxf(q[2].y + 3.0 + q[0] * 0.08, li.rail.haut(o.x, o.z) + 3.0)
+		print("PONTS9 ", i, " long ", roundi(q[0]), " haut ", snappedf(q[1], 0.1), " en ", q[2].round(), " vu de ", o)
+		await _cadrer("p9-%02d" % i, o, q[2] - Vector3(0, q[1] * 0.4, 0), 40)
+
 ## les huit cabines de train, de face puis la tete tournee
 func _cabines8() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	jeu.admin.aller("Nice")
 	for i in 30: await get_tree().process_frame
 	for q in ["pacific", "micheline", "x3800", "bb9200", "cc72", "bb22200", "x72500", "tgv", "tgvdx"]:
@@ -2882,7 +3470,7 @@ func _cabines8() -> void:
 
 ## les funiculaires de la V8 : leur couloir, puis des photos a trois epoques
 func _funis8() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var pa: Node = jeu.partie; var li: Node3D = jeu.li
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
 	pa.vitesse = 0; pa.g.meteo = "clair"; jeu.temps.heure = 0.42
@@ -2906,7 +3494,7 @@ func _funis8() -> void:
 
 ## les gares de la V8 : le catalogue, la pose dans une ville serree, les quais longs, sous la terre, les agrandissements
 func _gares8() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var pa: Node = jeu.partie; var R: Node = jeu.li.rail; var ga = R.ga; var u: Node = jeu.outils
 	while not R.pret or not jeu.li.re.pret: await get_tree().process_frame
 	pa.vitesse = 0; pa.g.meteo = "clair"; jeu.temps.heure = 0.42
@@ -2958,7 +3546,7 @@ func _gares8() -> void:
 		await _cadrer("g8-%s-haut" % q[0], O + S * 125.0 + D * 70.0 + Vector3(0, 115.0 + ys - g.y, 0), O + S * 8.0 + Vector3(0, ys - g.y, 0), 90)
 		await _cadrer("g8-%s-face" % q[0], O + S * (ga.fin_cour(g) + 14.0) + D * 16.0 + Vector3(0, 7.0 + ys - g.y, 0), O + S * ga.bz(g) + Vector3(0, 5.0 + ys - g.y, 0), 40)
 		var qv: float = R.quais[int(g.n)].q[0]
-		await _cadrer("g8-%s-quai" % q[0], O + S * (qv + 0.6) - D * (R.lo(g) * 0.5 - 16.0) + Vector3(0, 2.6, 0), O + S * (qv + 5.0) + D * 20.0 + Vector3(0, 2.4, 0), 40)
+		await _cadrer("g8-%s-quai" % q[0], O + S * (qv + 0.6) - D * (R.lo(g) * 0.5 - (13.0 if q[0] == "paris" else 16.0)) + Vector3(0, 2.6, 0), O + S * (qv + 5.0) + D * 20.0 + Vector3(0, 2.4, 0), 40)
 		if q[0] in ["nice", "paris"]:
 			for z in [[ga.plus_de_voies(g), int(R.lo(g))], [int(g.n), ga.plus_long(g)]]:
 				if z[0] == 0 or z[1] == 0: continue
@@ -2989,7 +3577,7 @@ func _gares8() -> void:
 				await _cadrer("g8-sous-voie", O - D * 40.0 + Vector3(0, 3.0, 0), O + D * 60.0 + Vector3(0, 1.0, 0), 40)
 
 func _rails8() -> void:
-	jeu.continuer(4)
+	await jeu.continuer(4)
 	var pa: Node = jeu.partie
 	var R: Node = jeu.li.rail
 	while not R.pret or not jeu.li.re.pret: await get_tree().process_frame
@@ -3035,6 +3623,11 @@ func _rails8() -> void:
 		jeu.outils.retracer(); await jeu.outils.calcule
 		jeu.voir((Z[0].x + Z[i].x) * 0.5, (Z[0].z + Z[i].z) * 0.5, d * 1.1)
 		for k in 40: await get_tree().process_frame
+		if not jeu.outils.plan.ok:
+			print("TRACE refuse ", Z[i].nom, " ", jeu.outils.plan.pourquoi)
+			jeu.outils.lacher(); jeu.cadre.fermer()
+			if i < Z.size() - 1: continue
+			break
 		print("TRACE direct ok ", jeu.outils.plan.ok, " ", jeu.outils.plan.pourquoi, " ", jeu.outils.plan.get("prix", 0))
 		await photo("ui-v8-trace1")
 		var u := Vector2(Z[i].x - Z[0].x, Z[i].z - Z[0].z)
@@ -3072,7 +3665,10 @@ func _rails8() -> void:
 				for b in g.get(Vector2i(int(a.x / 12.0) + u, int(a.z / 12.0) + w), []):
 					if Vector2(a.x - b.x, a.z - b.z).length() < 3.0 and absf(a.y - b.y) < 4.0: mal += 1; ou = a
 	var sous := 0
-	for v in pa.g.voies: sous += R.maisons_sous(R.points(v))[0].size()
+	for v in pa.g.voies:
+		var M: Array = R.maisons_sous(R.points(v))[0]
+		sous += M.size()
+		for m in M: print("RAILS8 debout voie ", v.id, " type ", v.type, " maison ", m)
 	print("RAILS8 maisons encore debout sur les voies ", sous, ", effacees ", jeu.monde.parties.size())
 	print("RAILS8 recouvrements ", mal, " vers ", ou.round())
 	if mal > 6: print("ECHEC voies empilees ", mal)
@@ -3083,6 +3679,8 @@ func _rails8() -> void:
 		var v: Dictionary = pa.g.voies.filter(func(z): return int(z.id) == r[0])[0]
 		hh.append(snappedf(R.point_a({"p": R.points(v), "cum": _cumul(R.points(v))}, r[1]).y - g.p.y, 0.01))
 	print("RAILS8 passages ", X.P.size(), " ecarts de hauteur ", hh)
+	# cette partie, avec ses gares, ses voies et ses trains, sert ensuite a prouver qu'elle suit sur la carte agrandie
+	var fj := FileAccess.open("/tmp/photos/partie_v8.json", FileAccess.WRITE); fj.store_string(JSON.stringify(pa.g)); fj.close()
 	# les entrees de la gare de Nice
 	for g in pa.g.gares.slice(0, 2):
 		var d: Vector2 = R.axe(g)

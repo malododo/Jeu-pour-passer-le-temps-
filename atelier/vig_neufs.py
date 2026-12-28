@@ -27,8 +27,8 @@ def scene(k,rail):
     for x,z in((-6.5,-13),(-1.2,-10),(17,-12)):s.cone(x,z,[(0,.42),(3,.34),(7,.3)],'#7a452f')
     for x,z in((8.5,-10.5),):s.cone(x,z,[(0,.1),(1.4,.75),(4,1.1),(7,1.2),(11,.3)],'#23421f')
     return np.concatenate(s.P),np.concatenate(s.C),np.concatenate(s.I),np.concatenate(s.G),np.ptp(P[:,0])
-def dessin(k,rail,W,H,lg,ss=3):
-    P,C,I,G,L=scene(k,rail);yaw,pit=.50,.36;W*=ss;H*=ss;di=np.array([np.sin(yaw)*np.cos(pit),np.sin(pit),np.cos(yaw)*np.cos(pit)]);r=np.cross([0,1,0],di);r/=np.linalg.norm(r);u=np.cross(di,r);f=lg*W/(L*np.cos(yaw)+2.6);c=np.array([0,1.75,0])
+def dessin(k,rail,W,H,lg,ss=3,hc=1.75):
+    P,C,I,G,L=scene(k,rail);yaw,pit=.50,.36;W*=ss;H*=ss;di=np.array([np.sin(yaw)*np.cos(pit),np.sin(pit),np.cos(yaw)*np.cos(pit)]);r=np.cross([0,1,0],di);r/=np.linalg.norm(r);u=np.cross(di,r);f=lg*W/(L*np.cos(yaw)+2.6);c=np.array([0,hc,0])
     pr=lambda q:(W/2+((q-c)@r)*f,H*.52-((q-c)@u)*f,(q-c)@di)
     im=np.zeros((H,W,3),'f4');zb=np.full((H,W),-1e9,'f4');nb=np.zeros((H,W,3),'f4');gd=np.zeros((H,W),bool);LU=np.array([-.45,.8,.42]);LU/=np.linalg.norm(LU)
     def passe(X,Y,Z,I,fn):

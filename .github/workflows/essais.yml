@@ -13,9 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULN') && '["nice"]' || contains(github.event.head_commit.message, 'SEULR') && '["retours","retours2","retours3","fantomes","fluide"]' || contains(github.event.head_commit.message, 'SEULX') && '["retoursv8","retoursg8","retoursf8","retoursc8"]' || contains(github.event.head_commit.message, 'SEULB') && '["boutons"]' || contains(github.event.head_commit.message, 'SEULF') && '["fluide"]' || contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULT') && '["trains"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
+        suite: ${{ fromJSON(contains(github.event.head_commit.message, 'SEULN') && '["nice"]' || contains(github.event.head_commit.message, 'SEULR') && '["retours","retours2","retours3","fantomes","fluide"]' || contains(github.event.head_commit.message, 'SEULZ') && '["retoursz10","retoursu11","retoursr12"]' || contains(github.event.head_commit.message, 'SEULK') && '["retoursn9","retoursh12","retoursl12"]' || contains(github.event.head_commit.message, 'SEULY') && '["retoursp9","retoursa9","retourst9","retoursn9"]' || contains(github.event.head_commit.message, 'SEULX') && '["retoursv8","retoursg8","retoursf8","retoursc8"]' || contains(github.event.head_commit.message, 'SEULB') && '["boutons"]' || contains(github.event.head_commit.message, 'SEULF') && '["fluide"]' || contains(github.event.head_commit.message, 'SEULD') && '["doigt"]' || contains(github.event.head_commit.message, 'SEULJ') && '["joueurs0","joueurs1","joueurs2"]' || contains(github.event.head_commit.message, 'SEULW') && '["vues"]' || contains(github.event.head_commit.message, 'SEULI') && '["vie"]' || contains(github.event.head_commit.message, 'SEULV') && '["villes0"]' || contains(github.event.head_commit.message, 'SEULL') && '["lignes"]' || contains(github.event.head_commit.message, 'SEULT') && '["trains"]' || contains(github.event.head_commit.message, 'SEULC') && '["chantier"]' || contains(github.event.head_commit.message, 'SEULP') && '["poste"]' || contains(github.event.head_commit.message, 'SEULU') && '["ui"]' || contains(github.event.head_commit.message, 'villes') && '["ui","chantier","trains","vie","vues","robot","lignes","poste","villes0","villes1","villes2","decor"]' || '["ui","chantier","trains","vie","vues","robot","lignes","poste"]') }}
     env:
-      MODELES: ${{ (contains(github.event.head_commit.message, 'SEULR') || contains(github.event.head_commit.message, 'SEULX') || contains(github.event.head_commit.message, 'SEULB') || contains(github.event.head_commit.message, 'SEULF')) && '60' || '27900' }}
+      MODELES: ${{ (contains(github.event.head_commit.message, 'SEULR') || contains(github.event.head_commit.message, 'SEULX') || contains(github.event.head_commit.message, 'SEULY') || contains(github.event.head_commit.message, 'SEULZ') || contains(github.event.head_commit.message, 'SEULJ') || contains(github.event.head_commit.message, 'SEULK') || contains(github.event.head_commit.message, 'SEULB') || contains(github.event.head_commit.message, 'SEULF')) && '60' || '27900' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -57,12 +57,12 @@ jobs:
         id: cf
         with:
           path: france
-          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
       - name: Villes deja fabriquees ?
         uses: actions/cache/restore@v4
         with:
           path: villes
-          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
       - name: Lointain deja fabrique ?
         uses: actions/cache/restore@v4
         with:
@@ -72,7 +72,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: nice
-          key: "nice-${{ (contains(github.event.head_commit.message, 'SEULR') || contains(github.event.head_commit.message, 'SEULX') || contains(github.event.head_commit.message, 'SEULB') || contains(github.event.head_commit.message, 'SEULF')) && 'leger-' || '' }}${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
+          key: "nice-${{ (contains(github.event.head_commit.message, 'SEULR') || contains(github.event.head_commit.message, 'SEULX') || contains(github.event.head_commit.message, 'SEULY') || contains(github.event.head_commit.message, 'SEULZ') || contains(github.event.head_commit.message, 'SEULJ') || contains(github.event.head_commit.message, 'SEULK') || contains(github.event.head_commit.message, 'SEULB') || contains(github.event.head_commit.message, 'SEULF')) && 'leger-' || '' }}${{ hashFiles('atelier/bat/**', 'atelier/hauteurs.c', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'atelier/terrain.*', 'donnees/tout/*.bin', 'donnees/tout/*.json') }}"
       - name: Fabriquer la France
         run: |
           set -o pipefail
@@ -80,28 +80,35 @@ jobs:
           # les villes refaites : plan, immeubles, lieux, puis tout ce qui depend de leurs rues
           pip install -q numpy scipy opencv-python-headless pillow
           if [ ! -f nice/immeubles.mp4 ]; then bash atelier/bat/nice.sh src donnees/tout nice 2>&1 | tee /tmp/photos/nice-atelier.txt; fi
-          cp nice/src/{arbres,maisons,points,relief,routes,peint,parcs,urbain}.bin src/
+          cp nice/src/{arbres,maisons,points,relief,routes,peint,parcs,urbain,solt,indu}.bin src/
           if [ ! -f france/france.mp4 ]; then
-            cp donnees/modeles/{couleur.bin,pres.bin,monuments.bin} france/
+            cp nice/{couleur.bin,pres.bin,monuments.bin} france/
             gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/cuire atelier/cuire.c -lz -lm
-            /tmp/cuire src france 24050 18620 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
+            /tmp/cuire src france 36676 28396 2300 0 5 2>&1 | tee /tmp/photos/atelier.txt
           fi
           cp france/* jeu/donnees/; rm jeu/donnees/couleur.bin
           if [ ! -f loin/loin.mp4 ]; then gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/loin atelier/loin.c -lz -lm
-          mkdir -p loin; cp donnees/modeles/{couleur.bin,pres.bin,monuments.bin} loin/; /tmp/loin src loin 24050 18620 2300 3 5 2>&1 | tee -a /tmp/photos/atelier.txt; fi
+          mkdir -p loin; cp nice/{couleur.bin,pres.bin,monuments.bin} loin/; /tmp/loin src loin 36676 28396 2300 3 5 2>&1 | tee -a /tmp/photos/atelier.txt; fi
           cp loin/loin.mp4 loin/loin.bin jeu/donnees/
           # toutes les villes : sol detaille, immeubles et monuments
           if [ ! -f villes/villes.mp4 ]; then
-            mkdir -p villes; cp donnees/modeles/couleur.bin nice/{pres.bin,monuments.bin} villes/
+            mkdir -p villes; cp nice/{couleur.bin,pres.bin,monuments.bin} villes/
             gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -o /tmp/villes atelier/villes.c -lz -lm
-            /tmp/villes src villes 16384 12288 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
+            /tmp/villes src villes 24576 20480 99999 0 0 2>&1 | tee -a /tmp/photos/atelier.txt
           fi
           pip install -q numpy; python3 atelier/couper.py villes jeu/donnees
           # decor des villes et des villages : fabrique avec les immeubles (atelier/bat/decor_rues.py)
           cp nice/{deco-0.mp4,deco.idx,formes.mp4,formes.json,formes_noms.json} jeu/donnees/; : > jeu/donnees/figes.bin; : > jeu/donnees/autos_objets.bin; ls -la jeu/donnees/deco*
-          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp nice/{pres.idx,modeles.json,sim.json,batiments.bin,reseau.bin,terrain.bin,cout.bin,eau.bin,immeubles.mp4} nice/maisons-*.mp4 donnees/cab/cabines.* donnees/gares/gares.* jeu/donnees/
+          cp villes/{pres.bin,monuments.bin} donnees/tout/{pres.idx,modeles.json,habitants.json,sim.json,batiments.bin,reseau.bin,vehicules.mp4,neufs.mp4,terrain.bin,cout.bin,eau.bin} jeu/donnees/; cat donnees/tout/modeles.[12] > jeu/donnees/modeles.mp4; cp nice/{pres.idx,modeles.json,sim.json,batiments.bin,reseau.bin,terrain.bin,cout.bin,eau.bin,immeubles.mp4} donnees/cab/cabines.* donnees/gares/gares.* jeu/donnees/; cp -l nice/maisons-*.mp4 jeu/donnees/; df -h . | tail -1
+          # le glissement des lieux de la grande carte, et le trace des autoroutes quand il est range
+          if [ -f donnees/essai/partie_v8.json ]; then cp donnees/essai/partie_v8.json jeu/donnees/; fi
+          cp nice/champ.bin jeu/donnees/; if [ -f donnees/autoroutes.json ]; then cp donnees/autoroutes.json jeu/donnees/; fi
           python3 atelier/peindre.py src loin jeu/donnees/peinture.jpg && mv jeu/donnees/peinture.jpg jeu/donnees/peinture.jpg.bin
           python3 atelier/vignettes.py donnees/vig jeu/donnees
+          # les autos redessinees s ajoutent aux vehicules
+          python3 atelier/rames_neuves.py jeu/donnees | tee -a /tmp/photos/atelier.txt
+          python3 atelier/autos_neuves.py jeu/donnees | tee -a /tmp/photos/atelier.txt
+          python3 atelier/bateaux_neufs.py jeu/donnees | tee -a /tmp/photos/atelier.txt
           # circulation et carrefours calcules sur les memes rues
           gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -DPAS_=5.0f -o /tmp/autos atelier/autos.c -lz -lm; /tmp/autos src jeu/donnees/trafic.bin 2>&1 | tee -a /tmp/photos/atelier.txt; python3 atelier/croix.py jeu/donnees/trafic.bin jeu/donnees/croix.bin | tee -a /tmp/photos/atelier.txt
           echo ${{ github.run_number }} > jeu/numero.txt
@@ -112,21 +119,21 @@ jobs:
           ls -la jeu/donnees | tee -a /tmp/photos/atelier.txt
       - name: France gardee
         continue-on-error: true
-        if: matrix.suite == 'ui'
+        if: contains(fromJSON('["ui","retoursn9","retoursp9","retoursz10","retoursv8"]'), matrix.suite)
         uses: actions/cache/save@v4
         with:
           path: france
-          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
+          key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
       - name: Villes gardees
         continue-on-error: true
-        if: matrix.suite == 'ui'
+        if: contains(fromJSON('["ui","retoursn9","retoursp9","retoursz10","retoursv8"]'), matrix.suite)
         uses: actions/cache/save@v4
         with:
           path: villes
-          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
+          key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
       - name: Lointain garde
         continue-on-error: true
-        if: matrix.suite == 'ui'
+        if: contains(fromJSON('["ui","retoursn9","retoursp9","retoursz10","retoursv8"]'), matrix.suite)
         uses: actions/cache/save@v4
         with:
           path: loin

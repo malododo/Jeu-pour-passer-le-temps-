@@ -100,12 +100,12 @@ def ville(i):
             while u<T-5:
                 c,t=at(u);dd=np.hypot(c[0]-x0,c[1]-z0)/R
                 if dd>1:u+=12;continue
-                pr=(1. if dd<.55 else 1.-1.1*(dd-.55)) if R>300 else (.8 if dd<.4 else .42)
+                pr=(1. if dd<.55 else 1.-1.1*(dd-.55)) if R>300 else (.92 if dd<.45 else .92-.75*(dd-.45))
                 if rng.random()>pr:u+=6+6*rng.random();continue
                 w=[5.6,6.5,7.3,8.1,8.8,9.5,10.2,11][int(rng.integers(8))];f=False
                 for w_ in(w,w*.75 if w>7.4 else 5.4):
                     if u+w_>T-1.5:continue
-                    e0,_=at(u);e1,_=at(u+w_);ta=(e1-e0)/max(1e-6,np.hypot(*(e1-e0)));n=np.array([-ta[1],ta[0]])*sg;mi,_=at(u+w_/2);fl=max(0,float(n@(mi-(e0+e1)/2)));rc=.15 if dd<.62 or R<300 else 1.5+2*rng.random();le=9.4 if w_>6 else 8.6;c=(e0+e1)/2+n*(r[3]+rc+fl+le/2);a=float(np.arctan2(-n[0],-n[1]));P=rect(c[0],c[1],a,w_,le,-.35)
+                    e0,_=at(u);e1,_=at(u+w_);ta=(e1-e0)/max(1e-6,np.hypot(*(e1-e0)));n=np.array([-ta[1],ta[0]])*sg;mi,_=at(u+w_/2);fl=max(0,float(n@(mi-(e0+e1)/2)));rc=.95 if dd<.62 else 1.5+2*rng.random();le=9.4 if w_>6 else 8.6;c=(e0+e1)/2+n*(r[3]+rc+fl+le/2);a=float(np.arctan2(-n[0],-n[1]));P=rect(c[0],c[1],a,w_,le,-.35)
                     if libre(P):f=True;break
                 if not f:u+=1.6;continue
                 cv2.fillPoly(occ,[px(rect(c[0],c[1],a,w_,le,.05))],1,8,4);H=haut(*c);H*=1.2 if dd<.4 and R>300 else 1;AJ.append((c[0],c[1],a,w_,le,H,0));u+=w_+(0 if rng.random()<.9 else 2.5)

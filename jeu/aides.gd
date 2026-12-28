@@ -31,6 +31,7 @@ func tracer(p: Vector3, n: String) -> bool:
 	if a.is_empty() or b.is_empty(): return false
 	var c: PackedVector3Array = re.chemin({"e": a.e, "s": a.s}, {"e": b.e, "s": b.s})
 	if c.size() < 2: return false
+	c = preload("res://reseau.gd").contourner(c)
 	guide = c
 	g_cum = PackedFloat32Array([0.0])
 	for i in range(1, c.size()): g_cum.append(g_cum[i - 1] + c[i].distance_to(c[i - 1]))
@@ -196,6 +197,7 @@ func _sol() -> void:
 	# herbe, sable et terre accrochent moins que la rue
 	if jeu.li.re.pret and (ici.is_empty() or ici.d > jeu.li.re.largeur(ici.e) + 2.5): adh *= 0.78
 	var dans: bool = jeu.li.re.pret and not ici.is_empty() and ici.d <= jeu.li.re.largeur(ici.e) + 0.4
+	auto.pluie = jeu.temps.pluie
 	auto.rugueux = lerpf(auto.rugueux, (0.62 if jeu.li.pa.an() < 1922 and jeu.li.pa.en_jeu else 0.12) if dans else 0.9, 0.12)
 	# des pneus minces d'autrefois aux larges pneus des sportives
 	adh *= 0.80 if an < 1925 else 0.9 if an < 1950 else 1.0

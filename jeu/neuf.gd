@@ -1,15 +1,16 @@
 extends RefCounted
 ## « Quoi de neuf » : une petite fenetre apres chaque mise a jour, une seule fois, et toujours disponible dans les reglages.
 const P := preload("res://pieces.gd")
-const VERSION := "8"
+const VERSION := "9"
 const L := [
-	["cabines", "Des cabines comme en vrai", "Huit postes de conduite de train refaits, du foyer de la vapeur aux écrans du TGV, pupitre au centre."],
-	["nice", "Toutes les gares", "Plus de cent bâtiments, posés le long de la rue que tu touches. Les maisons sont rachetées, et rendues si tu annules."],
-	["tunnels", "Sous terre et plus longs", "Des gares souterraines avec leur bouche d’entrée, et des quais de 120 à 400 m que tu peux agrandir."],
-	["marche", "Ponts et passages à niveau", "Quinze ponts selon l’époque, des barrières de 1900 à aujourd’hui, une 2e ou une 3e voie où tu veux."],
-	["boutiques", "Fais passer la voie", "Le tracé est vert ou rouge. Touche la carte pour le faire passer ailleurs, sous un monument s’il le faut."],
-	["cabines", "Le train express malin", "Une liaison express reprend les voies déjà posées et ne construit que le bout manquant. Les trains modernes ont une cabine à chaque bout."],
-	["lieux", "Funiculaires et horaires", "Montmartre arrive au pied de la basilique. Chaque ligne a ses horaires : cadence, nuit et prochains départs."],
+	["carte9", "Une France bien plus grande", "Plus du double de surface : 48,8 km sur 33,5 km. De vraies montagnes, des champs entre les villes. Ta partie suit, gares et voies comprises."],
+	["autos9", "184 véhicules redessinés", "81 autos, 28 bus et attelages, 35 bateaux, 40 trams et métros : lisses, ronds, avec portes, voiles et passagers. Les roues tournent enfin."],
+	["lieux9", "59 nouveaux monuments", "Quarante petites villes ont le leur : Vézelay, Conques, Chinon, la mairie ronde d’Ambert. Le carnet de voyage passe à 48 lieux dans huit régions."],
+	["champs9", "La campagne vit", "Tracteurs, vignes, tournesols, camping, au fil des saisons. Dix-sept espèces d’arbres, chacune dans sa région."],
+	["ponts9", "Autoroutes et ronds-points", "Les autoroutes ouvrent à partir de 1955, les ronds-points à partir de 1974. Virages de route adoucis partout."],
+	["feux9", "Feux tricolores", "Tout le monde s’arrête au rouge. Griller un feu coûte 90 €. Le plein se paie, l’auto se salit et se lave."],
+	["rues9", "Des villes plus vraies", "Faubourgs, ruelles, villas sur les collines, autos dans toutes les rues. Pavés et terre claire avant le goudron. Plus de 50 000 maisons différentes."],
+	["zones", "Trois buts et mode gaucher", "Trois buts à suivre, l’effet de chaque réglage annoncé avant, le temps pour rembourser un achat."],
 ]
 
 static func montrer(jeu: Node3D, force: bool) -> void:

@@ -49,6 +49,7 @@ static func boite(bg: Color, ray := 8, bord := Color.TRANSPARENT, ep := 0, ombre
 	s.content_margin_left = m[0]; s.content_margin_top = m[1]; s.content_margin_right = m[2]; s.content_margin_bottom = m[3]
 	return s
 
+static var gaucher := false    # la main qui joue, tenue a jour par barre.gd
 static func texte(t: String, n := 12.5, gras := 0, c := T, plier := false) -> Label:
 	var l := Label.new()
 	l.text = t

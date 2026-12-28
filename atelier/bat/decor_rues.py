@@ -4,7 +4,7 @@ import numpy as np,cv2,json,sys,os,zlib,subprocess
 from multiprocessing import get_context
 D=__file__.rsplit('/',1)[0];sys.path.insert(0,D);import mobilier as mo
 from pieces import *
-from cuisson import range_,leger
+from cuisson import range_s as range_,leger
 from remplir import rect
 S,O=sys.argv[1:3];pi=np.pi;K=2
 BO=mo.BO;FE=mo.FE;TR=mo.TR;PI2=mo.PI2;TER=(.88,.55,.38,0);ROU=(.80,.27,.22,0);JAU=(.95,.76,.28,0);BLE=(.24,.43,.60,0);BLC=(.97,.95,.90,0);VEF=(.20,.42,.32,0)
@@ -24,7 +24,7 @@ def wallace(m,k):
     m.tour(0,0,[(.55,0),(.55,.14),(.38,.2),(.34,.95),(.48,1.0),(.48,1.08),(.2,1.12)],VEF,12);[m.tour(.34*np.cos(a),.34*np.sin(a),[(.07,1.05),(.08,1.5),(.06,1.95)],VEF,7) for a in np.arange(4)*pi/2+.78];m.tour(0,0,[(.50,1.92),(.5,2.02),(.40,2.2),(.18,2.4),(.12,2.55),(0,2.75)],VEF,12)
 def corbeille(m,k):m.tour(0,0,[(.20,0),(.27,.7),(.29,.72),(.29,.78),(.22,.78),(.2,.6)],VEF,12)
 def tonneaux(m,k):
-    for x,z in((-.4,0),(.36,.12)):m.tour(x,z,[(.27,0),(.36,.28),(.38,.45),(.36,.62),(.27,.9),(0,.9)],(.63,.42,.26,0),12);[m.tour(x,z,[(r,y),(r,y+.06)],FE,12) for r,y in((.345,.2),(.345,.66))]
+    for x,z in((-.4,0),(.36,.12)):m.tour(x,z,mo.lisse([(.27,0),(.36,.28),(.385,.45),(.36,.62),(.27,.9)])+[(.24,.87),(0,.87)],(.63,.42,.26,0),18);[m.tour(x,z,[(r,y),(r,y+.06)],FE,18) for r,y in((.345,.2),(.345,.66))]
 def caisses(m,k):
     for i,(x,y,z,a) in enumerate(((-.42,0,0,.1),(.40,0,.06,-.15),(-.02,.42,0,.05))):b=M();b.boite(-.36,.36,.0,.38,-.26,.26,(.74,.54,.34,0),.05);[b.boite(-.37,.37,q,q+.05,-.27,.275,(.60,.42,.26,0),0) for q in(.08,.24)];[mo.boule(b,-.22+j*.22,.32,0,.13,.2,[(.86,.30,.24,0),(.95,.62,.22,0),(.55,.72,.34,0)][(i+k)%3],7) for j in range(3)];mo.pose(m,b,x,y,z,a)
 def potager(m,k):
@@ -82,11 +82,71 @@ def _fon(m):
     import civils as cv;g=cv.C['fontaine']('idf',2);P,N,C,I=g if isinstance(g,tuple) else g.fin();m.add(P,N,C,I)
 F+=[('grille',lambda m:mo.grille(m,0,0,0,0),None,.5),('pilier',lambda m:mo.pilier(m,0,0,0),.3,.5),('bassin',lambda m:mo.bassin(m,0,0,0,2.6),1.8,2.9),('kiosque',_kio,2.2,4.4),('statue',_sta,.8,1.6),('fontaine',_fon,1.4,2.6),('manege',lambda m:mo.manege(m,0,0,0,4.0),2.6,4.6),('toboggan',lambda m:mo.toboggan(m,0,0,0,0),None,1.8),('balancoire',lambda m:mo.balancoire(m,0,0,0,0),None,1.8),('porche',_porche,None,1.5),('portail',_portail,None,1.6),('buis',lambda m:(mo.boule(m,0,-.05,0,.55,1.15,(.30,.48,.26,0),12),None)[1],None,.55)]
 F+=[('lampe_50',lambda m:mo.lampe_50(m),None,.3),('lampe2_50',lambda m:mo.lampe_50(m,True),None,.3),('lampe_80',lambda m:mo.lampe_80(m),None,.3),('lampe2_80',lambda m:mo.lampe_80(m,True),None,.3)]      # memes places que 'lampe' : le jeu choisit selon l'annee
+# ---- les jardins du Midi : piscine, lavande, jarre, tonnelle fleurie, laurier-rose, agave, olivier, citronnier. Ajoutes a la fin : les numeros des autres formes ne bougent pas
+MARG=(.95,.89,.77,0);EAUP=(.36,.76,.82,0);EAUF=(.26,.66,.76,0);LAV=(.56,.44,.76,0);BOU=[(.86,.24,.52,0),(.95,.50,.24,0),(.95,.93,.90,0)]
+def parasol(m,x,z,co,h=2.3,r=1.5):
+    m.barre((x,0,z),(x,h,z),.045,BO,6);n=8;A=np.arange(n)*2*pi/n
+    for i in range(n):
+        c=co if i%2 else BLC;p=[(x+r*np.cos(q),h-.12,z+r*np.sin(q)) for q in(A[i],A[i]+pi/n,A[i]+2*pi/n)];t=(x,h+.38,z)
+        for s in(1,-1):m.add([t]+[(a,b-(.02 if s<0 else 0),c_) for a,b,c_ in p],(np.cos(A[i]+pi/n)*.5,s,np.sin(A[i]+pi/n)*.5),c,[[0,1,2],[0,2,3]])
+    mo.boule(m,x,h+.34,z,.08,.16,co,6)
+def transat(m,x,z,co):
+    m.boite(x-.30,x+.30,.26,.36,z-.55,z+.55,co,.04);m.quad((x-.30,.33,z-.5),(x+.30,.33,z-.5),(x+.30,.86,z-1.0),(x-.30,.86,z-1.0),co,(0,.7,.7));m.quad((x-.30,.31,z-.5),(x+.30,.31,z-.5),(x+.30,.84,z-1.0),(x-.30,.84,z-1.0),BLC,(0,-.7,-.7))
+    for a in(-.26,.26):
+        for b in(-.45,.45):m.barre((x+a,0,z+b),(x+a,.28,z+b),.03,BO,5)
+def piscine(m,k):
+    a,b,r=(3.4,1.7,.55) if k==0 else (2.9,1.9,1.75)      # rectangle aux coins ronds, ou haricot presque ovale
+    galet(m,-a-.55,a+.55,-.6,.16,-b-.55,b+.55,MARG,r+.4,5);q=contour(a,b,r,6);n=len(q)
+    m.add([(0,.175,0)]+[(x,.175,z) for x,z in q[:,:2]],(0,1,0),np.vstack([[EAUF],np.tile(EAUP,(n,1))]),[[0,i+1,(i+1)%n+1] for i in range(n)])
+    balaye(m,a,b,r,[(-.02,.10),(.10,.20),(.02,.24),(-.10,.19)],(1.,.97,.90,0),5)
+    for i,(x,z,l) in enumerate(((-1.4,.5,.55),(.6,-.6,.7),(1.5,.6,.45),(-.3,.2,.5))):m.quad((x-l,.182,z-.03),(x+l,.182,z-.03),(x+l*.8,.182,z+.04),(x-l*.8,.182,z+.04),(.80,.95,.96,0),(0,1,0))
+    for z in(-.22,.22):L=[(a-.35,.05),(a-.30,.72),(a-.02,.92),(a+.26,.72),(a+.30,.16)];[m.barre((x0,y0,z),(x1,y1,z),.03,BLC,6) for (x0,y0),(x1,y1) in zip(L[:-1],L[1:])]
+    for j,x in enumerate((-1.7,-.6)):transat(m,x,-b-1.35,[BLE,ROU,JAU][(k+j)%3])
+    parasol(m,-2.7,-b-1.2,[ROU,BLE][k%2])
+def lavande(m,k):
+    for j in range(3):
+        for i in range(5):
+            x,z=-1.5+i*.75+(.1 if j%2 else 0),-.95+j*.95;mo.boule(m,x,-.02,z,.36,.44,(.52,.62,.42,0),6)
+            for q in range(3):t=q*2.094+i;mo.boule(m,x+.19*np.cos(t),.26,z+.19*np.sin(t),.15,.50,LAV if q%2 else (.64,.52,.82,0),4)
+            mo.boule(m,x,.32,z,.14,.56,LAV,4)
+def jarre(m,k):m.tour(0,0,mo.lisse([(.20,0),(.41,.30),(.48,.60),(.39,.92),(.27,1.04)])+[(.27,1.05),(.33,1.10),(.33,1.17),(.24,1.17),(.20,1.02)],(.86,.58,.38,0),14);mo.boule(m,0,1.06,0,.42,.62,(.55,.66,.46,0),9);[mo.boule(m,.36*np.cos(t),1.28+.12*np.sin(3*t),.36*np.sin(t),.10,.18,BOU[k%3],5) for t in np.arange(6)*1.047]
+def tonnelle(m,k):
+    for x in(-1.5,1.5):
+        for z in(-1.1,1.1):m.tour(x,z,[(.17,-.1),(.17,.12),(.12,.16),(.12,2.2),(.17,2.26),(.17,2.36)],PI2,10)
+    for z in(-1.1,1.1):m.barre((-1.85,2.42,z),(1.85,2.42,z),.07,BO,6)
+    for i in range(7):x=-1.65+i*.55;m.barre((x,2.52,-1.5),(x,2.52,1.5),.045,BO,6)
+    g=rn(k+3)
+    for i in range(26):x,z=g.uniform(-1.7,1.7),g.uniform(-1.3,1.3);mo.boule(m,x,2.46,z,.30,.34,(.40,.58,.30,0) if i%3==0 else BOU[k%3],7)
+    for i in range(9):y=.25+i*.25;mo.boule(m,-1.5+.13*np.cos(i*2.1),y,1.1+.13*np.sin(i*2.1),.19,.27,(.40,.58,.30,0) if i%2 else BOU[k%3],6)
+    galet(m,-.62,.62,.66,.74,-.42,.42,(.80,.62,.42,0),.35,4);m.barre((0,0,0),(0,.68,0),.07,FE,7)
+    for s in(-1,1):galet(m,s*1.0-.2,s*1.0+.2,.40,.47,-.2,.2,VEF,.12,3);[m.barre((s*1.0+a,0,b),(s*1.0+a,.42,b),.025,VEF,5) for a in(-.15,.15) for b in(-.15,.15)];m.boite(*sorted((s*1.17,s*1.21)),.47,.92,-.2,.2,VEF,.02)
+def laurier(m,k):
+    mo.boule(m,0,-.05,0,.85,1.75,(.36,.54,.32,0),11);mo.boule(m,.5,-.05,.25,.6,1.3,(.41,.59,.35,0),10)
+    for i in range(18):a=i*2.4;s=-.35+1.2*i/17;c=np.sqrt(max(0,1-s*s));mo.boule(m,.13+.80*c*np.cos(a),.74+.78*s,.06+.76*c*np.sin(a),.14,.24,BOU[k%3] if k<2 else (.96,.62,.72,0),5)
+def agave(m,k):
+    for i in range(13):
+        a=i*2.4;e=.35+.65*(i/12);l=.95-.25*e;x,z=np.cos(a),np.sin(a);y=.25+.75*e*l;n=np.array([-z,0,x])*.11;p=np.array([x*.10,.02,z*.10]);q=np.array([x*l*.55,y*.62,z*l*.55]);t=np.array([x*l*(1.1-.45*e),y,z*l*(1.1-.45*e)])
+        b=q+np.array([x*.05,-.07,z*.05]);co=(.50,.66,.58,0) if i%2 else (.55,.70,.60,0);m.add([p-n,p+n,q+n*1.2,t,q-n*1.2],(-x*.5,1,-z*.5),co,[[0,1,2],[0,2,4],[4,2,3]]);m.add([p-n,p+n,q+n*1.2,t,q-n*1.2,b],(x*.5,-1,z*.5),(.42,.58,.50,0),[[0,1,5],[1,2,5],[2,3,5],[3,4,5],[4,0,5]])
+def olivier(m,k):
+    for a,b,r in(((0,-.2,0),(.10,.75,.05),.22),((.10,.7,.05),(-.35,1.55,.1),.14),((.10,.7,.05),(.48,1.6,-.12),.14)):m.barre(a,b,r,(.60,.52,.42,0),8)
+    for i,(x,y,z,r) in enumerate(((-.55,1.35,.15,.85),(.60,1.45,-.15,.90),(.05,1.9,.25,.95),(0,1.5,-.55,.75))):mo.boule(m,x,y,z,r,r*1.25,[(.56,.64,.47,0),(.62,.69,.52,0)][i%2],10)
+def citron(m,k):
+    m.barre((0,-.2,0),(0,1.0,0),.12,TR,7);mo.boule(m,0,.75,0,1.0,1.75,(.34,.56,.28,0),11)
+    for i in range(14):a=i*2.4;s=-.6+1.4*i/13;c=np.sqrt(max(0,1-s*s));mo.boule(m,.93*c*np.cos(a),1.53+.80*s,.93*c*np.sin(a),.12,.23,JAU if k==0 else (.95,.56,.20,0),6)
+for n,f,k,s,r in(('piscine',piscine,2,None,4.6),('lavande',lavande,1,None,1.9),('jarre',jarre,2,.35,.5),('tonnelle',tonnelle,3,None,2.1),('laurier',laurier,3,None,.9),('agave',agave,1,None,.9),('olivier',olivier,1,.25,1.0),('citron',citron,2,.2,.9)):
+    F+=[(n+(str(q) if k>1 else ''),(lambda f,q:lambda m:f(m,q))(f,q),s,r) for q in range(k)]
+import campagne as cg;F+=cg.F      # les champs : le jeu les pose lui-meme (jeu/champs.gd)
+import arbres as ab;F+=ab.F      # les arbres de campagne : le jeu les pose lui-meme (jeu/arbres.gd)
+# les arbres des villes sont les memes, a la taille des rues
+AV={'rond0':('t_feu4',.82),'rond1':('t_feu1',.80),'rond2':('t_feu0',.84),'ville0':('t_feu5',.72),'ville1':('t_feu1',.70),'pin':('t_bas2',1.0),'cypres':('t_fus1',1.0),'sapin':('t_con0',.86),'peuplier':('t_fus0',.95)};AF={q[0]:q[1] for q in ab.F}
+F=[(n,(lambda t,e,v:lambda m:ab.pose(AF[t],e,m,(lambda b:mo.fosse(b,0,0,0,.75)) if v else None))(*AV[n],n[:5]=='ville'),*q[1:]) if n in AV else (n,*q) for n,*q in F]
 ID={q[0]:i for i,q in enumerate(F)}
 def forme(i):
     FIN[0]=True;m=M();F[i][1](m);P,N,C,I=m.fin();C=C.copy();C[:,3]=0;o=[range_(P,N,C,I)]
-    q=leger((P,N,C,I)) if i>13 else (P,N,C,I)
-    if i<=13:       # les arbres, de loin : les memes boules, moins fines
+    q=leger((P,N,C,I)) if i>13 else (P,N,C,I);n_=F[i][0]
+    if n_ in AV:       # les arbres refaits, de loin
+        b=M();ab.pose(lambda b_:ab.loin(AV[n_][0],b_),AV[n_][1],b);q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
+    elif i<=13:       # les arbres, de loin : les memes boules, moins fines
         b=M();n=F[i][0];r_=rn(1)
         if n[:4] in('rond','frui','vill'):mo.arbre(b,0,0,0,1.15 if n[:4]=='frui' else .8 if n=='ville0' else .72 if n=='ville1' else 1,rn({'rond0':1,'rond1':2,'rond2':5,'ville0':3,'ville1':7,'fruit0':0,'fruit1':1}[n]),0,1)
         elif n=='pin':mo.arbre(b,0,0,0,1,r_,2,1)
@@ -96,6 +156,17 @@ def forme(i):
         elif n=='sapin':[b.tour(0,0,[(r,y),(0,y+h)],(.28,.49,.31,0),6) for r,y,h in((1.7,.9,2.8),(1.1,2.9,3.3))]
         else:b.tour(0,0,[(0,.6),(.9,3),(.8,5.6),(0,8.3)],(.42,.60,.30,0),6)
         q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
+    if n_[:2]=='t_':
+        b=M()
+        if n_[:6]=='t_loin':q=(P,N,C,I)
+        else:ab.loin(n_,b);q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
+    if n_[:2]=='c_':
+        b=M()
+        if cg.loin(n_,b):q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
+    if n_==('lavande'):
+        b=M();[mo.boule(b,0,-.02,-.95+j*.95,.01,.01,LAV,3) for j in range(1)]
+        for j in range(3):b.quad((-1.9,.05,-1.25+j*.95),(1.9,.05,-1.25+j*.95),(1.9,.70,-.95+j*.95),(-1.9,.70,-.95+j*.95),LAV,(0,.7,-.7));b.quad((-1.9,.70,-.95+j*.95),(1.9,.70,-.95+j*.95),(1.9,.05,-.65+j*.95),(-1.9,.05,-.65+j*.95),(.50,.42,.66,0),(0,.7,.7))
+        q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
     o.append(range_(*q) if len(q[3]) else None);return o
 # ---------------------------------------------------------------------------------------------------------------- pose, ville par ville
 G={}
@@ -104,7 +175,7 @@ def prep():
     for q in m:
         t=J['tab'][int(q[0])][5:]
         if max(t[3]-t[0],t[5]-t[2])<400:E.append([(q[13]+q[1]*u+q[9]*w,q[15]+q[3]*u+q[11]*w) for u,w in((t[0],t[2]),(t[3],t[2]),(t[3],t[5]),(t[0],t[5]))])
-    ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);b=np.array([[*pt[int(q[0]):int(q[0]+q[1]),:2].min(0),*pt[int(q[0]):int(q[0]+q[1]),:2].max(0)] if q[1]>1 else [1e9]*4 for q in ro]);z=np.fromfile(O+'/refaits.bin','<f4')[1:].reshape(-1,2)
+    ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);ro[(ro[:,3]<=ro[:,2]+.1)&(ro[:,4]<=3),4]=5;pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);b=np.array([[*pt[int(q[0]):int(q[0]+q[1]),:2].min(0),*pt[int(q[0]):int(q[0]+q[1]),:2].max(0)] if q[1]>1 else [1e9]*4 for q in ro]);z=np.fromfile(O+'/refaits.bin','<f4')[1:].reshape(-1,2)
     n_=np.load(S+'/nice_sol.npz');G['nice']=n_['vert']|~n_['urb'];G['nob']=np.fromfile(S+'/nice_objets.bin','<f4').reshape(-1,2)
     jd={}
     G['po']={}
@@ -192,7 +263,7 @@ def ville(i):
     else:        # Nice a deja ses parcs et son mobilier : on ne remplit que ses places et ses cours vides
         N_=G['nice'];gx=np.clip(((ox+(np.arange(W)+.5)/K-23440)*2).astype(int),0,N_.shape[1]-1);gz=np.clip(((oz+(np.arange(W)+.5)/K-18080)*2).astype(int),0,N_.shape[0]-1);occ|=((N_[np.ix_(gz,gx)]>0)&(ZM>0)).astype('u1')
         for q in G['nob']:cv2.circle(occ,tuple(int(a) for a in px(q)),int(1.5*16*K),1,-1,8,4)
-    X,Z=np.meshgrid(ox+(np.arange(W)+.5)/K,oz+(np.arange(W)+.5)/K);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);occ[hh<1.1]=1;U=urb(0,X,Z)>127;U|=(ZM>0)&nic;DD=(np.hypot(X-x0,Z-z0)/R).astype('f4');del hh
+    X,Z=np.meshgrid(ox+(np.arange(W)+.5)/K,oz+(np.arange(W)+.5)/K);hh=cv2.remap(G['h'],(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);occ[hh<1.1]=1;U=urb(0,X,Z)>127;U|=(ZM>0)&nic;DD=(np.hypot(X-x0,Z-z0)/R).astype('f4');PT_=cv2.blur(np.hypot(cv2.Sobel(hh,5,1,0,ksize=3),cv2.Sobel(hh,5,0,1,ksize=3))/8*K,(9,9));del hh
     for j in G['jd'].get(i,[]):cv2.fillPoly(occ,[px(j['c'])],1,8,4)
     dtB=cv2.distanceTransform(1-occ,cv2.DIST_L2,5)/K;dtR=cv2.distanceTransform(1-rue,cv2.DIST_L2,5)/K;pris=np.zeros((W,W),'u1')
     def met(n,x,z,a=0,s=1.,mb=None,mr=.35,ray=None):
@@ -240,6 +311,24 @@ def ville(i):
                 if g.random()<.72:continue
                 c,t=at(u);sg=1 if g.random()<.5 else -1;n=np.array([-t[1],t[0]])*sg;q=c+n*(r[3]+1.25)
                 if np.hypot(c[0]-x0,c[1]-z0)/R<1:met('auto%d'%g.integers(8),*q,float(np.arctan2(-t[1],t[0])),1.,1.0,1.2,2.0)
+    # le jardin du Midi : la piscine la ou le terrain est plat et assez large, une par maison ; autour, tonnelle, lavande, oliviers et lauriers
+    npi=[0]
+    def midi(e,lo,pt,x,z,a,dd):
+        if e<1.4 or lo>16:return False
+        a=pi/2*round(a/(pi/2))+.3*np.sin(x*.01)
+        if e>5.2 and pt<.05 and dd>.42 and npi[0]<R/14 and met('piscine%d'%g.integers(2),x,z,a,1.,4.3,4.3,4.6):
+            npi[0]+=1
+            for n,r_ in(('laurier%d'%g.integers(3),6.2),('palmier0',6.6),('jarre%d'%g.integers(2),5.6),('laurier%d'%g.integers(3),6.4),('agave',5.9)):t=g.random()*6.28;met(n,x+r_*np.cos(t),z+r_*np.sin(t),t,.9+.25*g.random())
+            return True
+        q=g.random()
+        if e>2.9 and q<.10 and pt<.12:return met('tonnelle%d'%g.integers(3),x,z,a,1.,2.2)
+        if e>2.2 and q<.26 and pt<.22 and (reg!='azu' or dd>.5):
+            ok=met('lavande',x,z,a)
+            for t in(1,2):ok and met('lavande',x+3.9*t*np.cos(a),z-3.9*t*np.sin(a),a)
+            return ok
+        if e>1.9 and q<.50:return met(J('olivier','olivier','citron0','citron1'),x,z,a*3,.85+.4*g.random(),1.7)
+        if q<.78:return met('laurier%d'%g.integers(3),x,z,a*5,.7+.5*g.random())
+        return met(J('agave','jarre0','jarre1','agave'),x,z,a*7,.85+.4*g.random())
     # --- les espaces libres
     lib=np.minimum(dtB,dtR);jj,ii=np.where((lib>1.3)&(DD<1.0));o=g.permutation(len(jj))[:int(R*R*.075)];nc=ne=0
     for k in o:
@@ -257,6 +346,7 @@ def ville(i):
             q=g.random();lo=dtB[j,c]
             if lo>13 and g.random()<(.93 if lo>26 else .72):continue
             if lo>13:q=max(q,.3)
+            if sud and g.random()<.62 and midi(e,lo,PT_[j,c],x,z,a,DD[j,c]):continue
             if e>3.0 and q<.10 and not gv:met('potager%d'%g.integers(2),x,z,a,1.,2.2,1.5)
             elif e>2.4 and q<.12:met('linge%d'%g.integers(2),x,z,a)
             elif q<.16:met(J('puits','bois','niche','charrette','tonneaux','banc','pot0'),x,z,a)
@@ -264,12 +354,62 @@ def ville(i):
             elif e>2.0 and q<.85:met(J(*libre),x,z,a,.72+.5*g.random(),1.9,1.4,2.5)
     print(v[0],len(A),flush=True) if R>900 else None
     return np.array(A,'f8').reshape(-1,5)
+def bordures(PR):
+    """les maisons du bord des routes, hors des villes : une cloture, un portail, et la vie autour. PR : ce qui est deja pose"""
+    from scipy.spatial import cKDTree as KD
+    V=np.array([[v[1],v[2],min(v[4],1400)] for v in G['V']]);p=G['p'];p=p[(p[:,6]>1.5)&(p[:,17]>-.5)];K_=KD(p[:,1:3]);X=[];LG=[]
+    for r in G['ro']:
+        q=G['pt'][int(r[0]):int(r[0]+r[1]),:2].astype(float)
+        if len(q)<2 or r[5]>.5:continue
+        d=np.hypot(*np.diff(q,axis=0).T);u=np.r_[0,np.cumsum(d)];t=np.arange(0,u[-1]+.01,2.);X.append(np.c_[np.interp(t,u,q[:,0]),np.interp(t,u,q[:,1])]);LG.append(np.full(len(t),max(r[2],r[3])))
+    X=np.vstack(X);LG=np.concatenate(LG);RT=KD(X);mm=np.array([[c[0][0],c[0][1]] for c in G['E']]);ME=KD(mm);R=[];nb=[0,0];h=G['h']
+    dv=np.full(len(p),1e9)
+    for x,z,r in V:dv=np.minimum(dv,np.hypot(p[:,1]-x,p[:,2]-z)/r)
+    PK=KD(PR[:,1:3]) if len(PR) else None
+    for i in np.where((dv>1.0)&(p[:,6]<13)&(p[:,7]<13)&(p[:,8]<9.5))[0]:
+        _,x,z,a,_,_,w,l=p[i,:8];g=np.random.default_rng(int(x*7)*31+int(z*7));k=int(np.argmin(np.hypot(V[:,0]-x,V[:,1]-z)-V[:,2]));reg=G['V'][k][9];sud=reg in SUD;fa=np.array([np.sin(a),np.cos(a)]);co=np.array([np.cos(a),-np.sin(a)]);c=np.array([x,z]);ferme=w>11.5
+        y=lambda q:float(h[min(1760,int(q[1]/12.5+.5)),min(2560,int(q[0]/12.5+.5))])
+        def met(n,u,v,an=0.,s=1.,m=.9):      # u : le long de la facade, v : vers la rue
+            q=c+co*u+fa*v
+            for j in K_.query_ball_point(q,11):
+                b=p[j];dx,dz=q[0]-b[1],q[1]-b[2]
+                if abs(dx*np.cos(b[3])-dz*np.sin(b[3]))<b[6]/2+m and abs(dx*np.sin(b[3])+dz*np.cos(b[3]))<b[7]/2+m:return False
+            d,j=RT.query(q)
+            if d<LG[j]+.7+m*.4 or y(q)<1.2 or ME.query(q)[0]<9 or PK is not None and PK.query(q)[0]<1.2:return False
+            R.append((ID[n],q[0],q[1],a+an,s,x,z));return True
+        J=lambda *q:q[g.integers(len(q))];d,j=RT.query(c+fa*(l/2));av=min(d-LG[j]-1.2,5.5);A_=w/2+2.6+2.6*g.random();ar=l/2+7+5*g.random()
+        arb=('olivier','olivier','cypres','pin','citron0') if sud else ('fruit0','fruit1','rond0','rond2','peuplier') if reg!='alp' else ('sapin','fruit0','rond1')
+        tard=p[i,19]//2>0;nb[int(tard)]+=1
+        for _ in range(2 if tard else 3):met(J(*arb),(g.random()*2-1)*(A_-1.6),-(l/2+3.2+(ar-l/2-4)*g.random()),g.random()*6,.75+.35*g.random(),2.)
+        if tard:continue
+        if not ferme:
+            n,pas=('c_cloture',4.) if g.random()<.34 else ('haie0',2.25) if g.random()<.75 else ('grille',2.25)
+            for u in np.arange(-A_+pas/2,A_-pas/2+.01,pas):met(n,u,-ar,0.,1.,.4)
+            f0=l/2+av if av>2.2 else l/2-1.
+            for s in(-1,1):
+                for v in np.arange(-ar+pas/2,f0-pas/2+.01,pas):met(n,s*A_,v,pi/2,1.,.4)
+            if av>2.2:
+                po=(g.random()-.5)*w*.4
+                for u in np.arange(-A_+pas/2,A_-pas/2+.01,pas):
+                    if abs(u-po)>pas/2+1.5:met(n,u,f0,0.,1.,.4)
+                n[0]!='c' and met('portail',po,f0,0.,.9,.4)
+                for s in(-1,1):met('massif%d'%g.integers(3),po+s*2.6,l/2+1.2,0,.7,.5)
+        for n,q in((('charrette',.7),('bois',.8),('tonneaux',.6),('niche',.5),('puits',.35),('caisses0',.4)) if ferme else (('potager%d'%g.integers(2),.55),('linge%d'%g.integers(2),.6),('banc',.4),('puits',.22),('bois',.35),('niche',.25),(('jarre0','agave','laurier0')[g.integers(3)] if sud else 'massif1',.7),('pot%d'%g.integers(2),.5))):
+            if g.random()<q:
+                for _ in range(4):
+                    u,v=(g.random()*2-1)*(A_-1.8),-(l/2+2+(ar-l/2-4)*g.random())
+                    if all(np.hypot(*(c+co*u+fa*v-np.array(r_[1:3])))>2.4 for r_ in R[-60:]) and met(n,u,v,g.random()*.6-.3+(pi if n=='banc' else 0),1.,1.5):break
+    print('jardins au bord des routes',nb[0],', maisons plus tardives avec leurs arbres',nb[1],', objets',len(R));return np.array(R,'f8').reshape(-1,7)
 if __name__=='__main__':
     prep();nc=int(os.environ.get('COEURS',os.cpu_count()))
     with get_context('fork').Pool(nc) as P:FO=P.map(forme,range(len(F)));Q=P.map(ville,sorted(range(len(G['V'])),key=lambda i:-G['V'][i][4]),chunksize=1)
     A=np.vstack(Q)
     # deux villes qui se touchent : un seul objet au meme endroit
     k=np.floor(A[:,1:3]/1.6).astype('i8');_,u=np.unique(k[:,0]*1000003+k[:,1],return_index=True);A=A[np.sort(u)]
+    # la carte va s'etirer : un jardin glisse d'un bloc avec sa maison, sinon sa haie s'ouvrirait. On cherche d'ou chaque objet doit partir
+    import champ as ch;CP=ch.champ(G['V'])[0];RU=ch.Rues(CP,S);Bo=bordures(A);BA=len(A);AN=Bo[:,5:7];BU=Bo[:,1:3]+RU.suivre(AN[:,0],AN[:,1])
+    # la hauteur se lit la ou l'objet tombera : l'ecart a la maison, ramene a l'ancienne carte
+    e=Bo[:,1:3]-AN;d=e+RU.suivre(Bo[:,1],Bo[:,2])-RU.suivre(AN[:,0],AN[:,1]);l=np.hypot(*e.T);k=np.clip(l/np.maximum(np.hypot(*d.T),1e-6),.25,1.)[:,None];Bo[:,1:3]=AN+e*k;A=np.vstack([A,Bo[:,:5]]);BUT=np.full((len(A),2),np.nan);BUT[BA:]=BU
     if os.path.exists(S+'/nice_lampes.bin'):q=np.fromfile(S+'/nice_lampes.bin','<f4').reshape(-1,3);A=np.vstack([A,np.c_[np.full(len(q),ID['lampe']),q,np.ones(len(q))]])
     tu=np.unique(np.floor(A[:,1:3]/256).astype(int),axis=0);T={tuple(q) for q in tu};ar=np.fromfile(S+'/arbres.bin','<f4').reshape(-1,5)
     # dans ces tuiles, les arbres du terrain se dessinent ici : memes places, plus ronds
@@ -280,7 +420,7 @@ if __name__=='__main__':
     zn=cv2.pointPolygonTest;ZN=G['ZN'].astype('f4').reshape(-1,1,2);nz=np.array([(23300<q[0]<24800 and 18000<q[1]<19200 and zn(ZN,(float(q[0]),float(q[1])),False)>0) for q in ba]);bad|=(d<2.6)|(OC[(ba[:,1]//4).astype(int),(ba[:,0]//4).astype(int)]>0)&~nz
     ba=ba[~bad&~nz];es=np.array([{12:ID['buisson'],13:ID['buisson'],8:2,5:2}.get(int(q),-1) for q in ba[:,3]]);R4=json.load(open(D+'/essences.json'));mp={0:[0,1,2],1:[10],2:[2,1],3:[11]}
     kf=np.array([e if e>=0 else mp[R4[int(q[3])]][int(q[4]*97)%len(mp[R4[int(q[3])]])] for e,q in zip(es,ba)]);A=np.vstack([A,np.c_[kf,ba[:,0],ba[:,1],ba[:,4]*40,np.where(kf==ID['buisson'],.8,np.clip(ba[:,2],.5,1.6)*np.where(np.isin(ba[:,3],(5,8)),.75,1.05))]]);nb=len(A)-len(ba)
-    A[:,1:3].astype('<f4').tofile('/tmp/dr.bin');subprocess.run([sys.argv[3],S,'/tmp/dr.bin','/tmp/dh.bin'],check=True);H=np.fromfile('/tmp/dh.bin','<f4').reshape(-1,3);rayon=np.array([F[int(q)][3] for q in A[:,0]]);ok=(H[:,1]>.12)&(H[:,0]>.3);A,H=A[ok],H[ok];print('objets',len(A),'dont arbres du terrain',int(ok[nb:].sum()),'sur la chaussee, retires',int((~ok).sum()))
+    A[:,1:3].astype('<f4').tofile('/tmp/dr.bin');subprocess.run([sys.argv[3],S,'/tmp/dr.bin','/tmp/dh.bin'],check=True);H=np.fromfile('/tmp/dh.bin','<f4').reshape(-1,3);rayon=np.array([F[int(q)][3] for q in A[:,0]]);ok=(H[:,1]>.12)&(H[:,0]>.3);BUT=np.vstack([BUT,np.full((len(A)-len(BUT),2),np.nan)])[ok];A,H=A[ok],H[ok];print('objets',len(A),'dont arbres du terrain',int(ok[nb:].sum()),'sur la chaussee, retires',int((~ok).sum()))
     # vus de plus loin, les arbres neufs entrent aussi dans la liste du terrain
     t=np.arange(len(A));at=(A[:,0]<14)&(np.cumsum(ok)[ok]<=ok[:nb].sum());inv={0:0,1:0,2:0,3:0,4:0,5:3,6:2,7:5,8:5,9:5,10:1,11:6,12:0,13:0};q=A[at];np.vstack([ar[~ii],ba,np.c_[q[:,1],q[:,2],q[:,4]*.7,[inv[int(k)] for k in q[:,0]],(q[:,3]*.159)%1]]).astype('<f4').tofile(S+'/arbres.bin')
     B=[];off=0;tab=[]
@@ -291,6 +431,12 @@ if __name__=='__main__':
             e.append([off,len(c[0]),*c[1]]);B.append(c[0]);off+=len(c[0])
         tab.append(e)
     open(O+'/formes.mp4','wb').write(b''.join(B));json.dump(tab,open(O+'/formes.json','w'));json.dump({q[0]:i for i,q in enumerate(F)},open(O+'/formes_noms.json','w'))
+    # les objets glissent avec la carte agrandie (etirer.py)
+    A[:,1:3]=np.where(np.isfinite(BUT),BUT,A[:,1:3]+RU.suivre(A[:,1],A[:,2]))
+    # une haie, une grille ou une cloture : ses deux bouts comptent aussi
+    bo=[c[0][1] if c[0] is not None else None for c in FO];lx=np.array([max(abs(b[3]),abs(b[6])) if b and b[7]<2.8 else 0. for b in bo]);lz=np.array([max(abs(b[5]),abs(b[8])) if b and b[7]<2.8 else 0. for b in bo]);fk=A[:,0].astype(int);ca,sa=np.cos(A[:,3])*A[:,4],np.sin(A[:,3])*A[:,4];mal=RU.sur_rue(A[:,1],A[:,2])
+    for sg in(-.85,.85):mal|=(lx[fk]>.7)&RU.sur_rue(A[:,1]+ca*lx[fk]*sg,A[:,2]-sa*lx[fk]*sg);mal|=(lz[fk]>.7)&RU.sur_rue(A[:,1]+sa*lz[fk]*sg,A[:,2]+ca*lz[fk]*sg)
+    k=~mal;print('objets sur une rue apres glissement, retires',int((~k).sum()));A,H=A[k],H[k]
     co,si=np.cos(A[:,3])*A[:,4],np.sin(A[:,3])*A[:,4];o=np.zeros_like(co);X,Z=A[:,1]%256,A[:,2]%256;M_=np.c_[co,o,si,X,o,A[:,4],o,H[:,0],-si,o,co,Z,o+1,o+1,o+1,o].astype('<f4');M_=np.round(M_*512)/512
     ti,tj=(A[:,1]//256).astype(int),(A[:,2]//256).astype(int);k=np.lexsort((A[:,0],tj,ti));A,H,M_,ti,tj,X,Z=A[k],H[k],M_[k],ti[k],tj[k],X[k],Z[k];cle=ti*1000+tj;_,de=np.unique(cle,return_index=True);fi=np.r_[de[1:],len(A)];f=open(O+'/deco-0.mp4','wb');off=0;ix=[];mx=0
     for a,b in zip(de,fi):

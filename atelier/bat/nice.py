@@ -39,10 +39,10 @@ def toit2(m,a,b,y,pe,co,o=.45,niv=0,rng=None,mur=MUR):
         X=x*s;pan_(m,np.c_[X,np.full(len(X),s*B)],np.c_[X,np.zeros(len(X))],y0,yf,co,np.arange(len(X))*pas_(),0,niv,False)
         m.barre((-A,y0-.05,s*B),(A,y0-.05,s*B),.12,k_,6);m.quad((-A,y0-.10,s*B),(A,y0-.10,s*B),(A,y,s*b),(-A,y,s*b),(.90,.80,.64,0),(0,-1,s*.2))
         if niv<1:
-            for j in range(2 if COUV['k']=='canal' else 0):m.barre((-a+.05,y-.34+j*.19,s*(b+.04+j*.12)),(a-.05,y-.34+j*.19,s*(b+.04+j*.12)),.10,(.88,.61,.44,0),6)
+            for j in range(2 if COUV['k']=='canal' else 0):m.barre((-a+.05,y-.34+j*.19,s*(b+.04+j*.12)),(a-.05,y-.34+j*.19,s*(b+.04+j*.12)),.10,(.88,.61,.44,0) if co[0]-co[2]>.27 else k_,6)
     for s in(-1,1):
         pr=[(z,y0+(yf-y0)*BOMBE(1-abs(z)/B)) for z in np.r_[B*(1-T),-B*T[1:]]];Q=[(s*a,h_-.05,z) for z,h_ in pr if abs(z)<b*.985];m.add([(s*a,y,b)]+[(s*a,y,-b)]+Q[::-1],(s,0,0),mur,[[0,i,i+1] for i in range(1,len(Q)+1)])
-        for (z,h_),(z2,h2) in zip(pr[:-1],pr[1:]):m.barre((s*A,h_,z),(s*A,h2,z2),.13,(.82,.54,.39,0) if COUV['k']=='canal' else k_,5 if niv<1 else 4)
+        for (z,h_),(z2,h2) in zip(pr[:-1],pr[1:]):m.barre((s*A,h_,z),(s*A,h2,z2),.13,(.82,.54,.39,0) if COUV['k']=='canal' and co[0]-co[2]>.27 else k_,5 if niv<1 else 4)
     if niv<1:m.barre((-A,yf+.03,0),(A,yf+.03,0),.15,tuple(c*.95 for c in co[:3])+(0,),7)
     return yf
 def toit4(m,a,b,y,pe,co,o=.5,niv=0,lisse=False):
@@ -121,7 +121,7 @@ def petit(m,st,w,l,h,R,rng,tu,vo,enc,niv):
         for i in range(6):m.tour(x0+(rng.random()-.5)*2,b+.3+1.2*rng.random(),[(0,2.75),(.28,2.6),(.32,2.45),(.18,2.32)],R((.42,.60,.30,0),(.50,.66,.32,0),(.62,.32,.52,0)),6)
 def batir(st,w,l,h,gr,niv=0,isole=False,angle=False,commerce=None):
     FIN[0]=niv<1;TOIT.update(k=0,pe=.3,c=(.80,.62,.50))
-    rng=np.random.default_rng(gr);m=M();a,b=w/2,l/2;R=lambda *q:q[rng.integers(len(q))];tu=R(TUI,TUI,TUI2,TUI3)
+    rng=np.random.default_rng(gr);m=M();a,b=w/2,l/2;R=lambda *q:q[rng.integers(len(q))];tu=R(*OPT.get('tuiles',(TUI,TUI,TUI2,TUI3)))
     av=Face(m,(0,0,b),(1,0,0),(0,0,1));ar=Face(m,(0,0,-b),(-1,0,0),(0,0,-1));cd=Face(m,(a,0,0),(0,0,-1),(1,0,0));cg=Face(m,(-a,0,0),(0,0,1),(-1,0,0))
     vo=VOL[rng.integers(len(VOL))];enc=R(PIERRE,BLANC,(.95,.90,.74,0),(.90,.93,.90,0))
     if st in('atelier','cour'):petit(m,st,w,l,h,R,rng,tu,vo,enc,niv);return m.fin()
@@ -133,7 +133,7 @@ def batir(st,w,l,h,gr,niv=0,isole=False,angle=False,commerce=None):
         nb=max(1,int(round(w/{'vieux':2.35,'turin':2.6,'belle':2.75,'deco':3.0,'moderne':3.2}[st])));tr=w/nb;xs=(np.arange(nb)+.5)*tr-a
         lf={'vieux':.95,'turin':1.05,'belle':1.15,'deco':1.5,'moderne':1.9}[st];hf=min(he*.62,{'vieux':1.75,'turin':1.9,'belle':2.15,'deco':1.7,'moderne':2.0}[st])
         # --- rez-de-chaussee
-        if st=='turin' and w>7 and rng.random()<.8:       # arcades
+        if st=='turin' and (w>7 and rng.random()<.8 or OPT.get('arcades')):       # arcades
             for x in xs:
                 g=M();L=arc(-tr*.36,tr*.36,0,h0-.55,tr*.36,9);poly(g,L,.02,(.30,.25,.22,0));cadre(g,L,.24,0,.14,enc);av.o[0]=x;av.pose(g);arcade_(m,av,tr*.72,h0-.55-tr*.36,x,commerce,rng,niv)
             av.o[0]=0

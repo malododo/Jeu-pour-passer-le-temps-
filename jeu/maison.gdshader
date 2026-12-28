@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode specular_disabled, diffuse_lambert_wrap, cull_back;
 // les maisons vues de pres. Leur couleur et leur forme voyagent avec elles, sans rien prendre dans la reserve commune des objets
+// les quartiers bien desservis repeignent leurs facades et leurs volets : une carte du pays, un point tous les 64 m (monde.gd, soigner)
+uniform sampler2D soin : filter_linear, repeat_disable, hint_default_black;
+varying float frais;
 varying vec3 lieu;
 varying vec3 sens;
 void vertex() {
@@ -18,6 +21,7 @@ void vertex() {
 	lieu = VERTEX;
 	sens = NORMAL;
 	COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * teinte, COLOR.a);
+	frais = textureLod(soin, MODEL_MATRIX[3].xz / vec2(49152.0, 40960.0), 0.0).r;
 }
 vec3 chaud(vec3 c) {
 	float l = dot(c, vec3(0.3, 0.55, 0.15));
@@ -37,6 +41,12 @@ void fragment() {
 			float cl = dot(lieu.xz, co) * 2.4 + 0.5 * mod(floor(rg), 2.0);
 			c *= 1.0 - 0.10 * vt * (1.0 - smoothstep(0.25, 0.7, fwidth(cl))) * (1.0 - smoothstep(0.04, 0.16, abs(fract(cl) - 0.5)));
 		} else if (sens.y < 0.2) c *= 1.0 - 0.15 * vt * (1.0 - smoothstep(0.0, 1.1 + 0.2 * ta, lieu.y));
+	}
+	// repeint : les couleurs reprennent de l'eclat, surtout les volets et les portes, et le bas des murs est propre
+	if (frais > 0.01) {
+		float l = dot(c, vec3(0.3, 0.55, 0.15));
+		float sat = (max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b))) / (max(c.r, max(c.g, c.b)) + 0.02);
+		c = mix(c, clamp(mix(vec3(l), c, 1.10 + 0.08 * smoothstep(0.25, 0.7, sat)) * 1.05, 0.0, 1.0), frais);
 	}
 	ALBEDO = chaud(c);
 	ROUGHNESS = 1.0;

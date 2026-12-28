@@ -1,6 +1,6 @@
 extends Node3D
 ## Vehicules qui circulent sur les vraies routes, autour de l'endroit regarde.
-const NB := 45
+const NB := 70
 const COUL := [Color("f2efe6"), Color("b8bcc0"), Color("2f4a6d"), Color("a8362c"), Color("3d4247"), Color("e8e2d2"), Color("4f7358"), Color("8a9299"), Color("d9a441"), Color("6d8fb0")]
 var traits := []
 var grille := {}
@@ -92,13 +92,22 @@ var place_ := PackedInt32Array()
 const TYPES := 9
 func _choisir(an: int) -> void:
 	var L := []
+	var util_: Array = li.sim.get("garage", []).filter(func(q): return int(q.util) > 0).map(func(q): return q.id)
 	for q in li.sim.autos:
 		if an < q[1] or an > q[2]: continue
 		var w: float = q[4] * minf(1.0, 0.25 + (an - q[1]) * 0.14) * minf(1.0, 0.15 + (q[2] - an) * 0.09)
 		if q[5] and q[4] > 0.5: w *= 3.2 if an < 1912 else 0.9 if an < 1925 else 0.2
+		if q[0] in util_: w *= 0.35
 		if w > 0.02: L.append([w * hasard.randf_range(0.5, 1.5), q[0], w])
 	L.sort_custom(func(a, b): return a[0] > b[0])
-	L = L.slice(0, TYPES)
+	# deux utilitaires au plus sur neuf modeles : dans la rue, on croise surtout des autos
+	var nu := 0; var L2 := []
+	for q in L:
+		if q[1] in util_:
+			if nu >= 2: continue
+			nu += 1
+		L2.append(q)
+	L = L2.slice(0, TYPES)
 	if L.is_empty(): return
 	li.jeu.monde.garer(L.map(func(q): return q[1]).filter(func(q): return li.sim.formes["a_" + q][0][8] < 2.65 and li.sim.formes["a_" + q][0][8] > 1.2))
 	while parc.size() < L.size():
@@ -309,6 +318,53 @@ func _choix(q: Dictionary, no: int, so: int) -> Array:
 		if x <= 0.0: return e
 	return L[-1]
 
+## les ronds-points : l'entree et la sortie du carrefour s'ecartent, et chaque auto fait le tour de l'ilot
+var tours := {}            # carrefour -> rond-point ouvert
+var croix0 := []
+var rues0 := []
+var cases_no := {}
+func ronds_points(L: Array) -> void:
+	if croix0.is_empty(): croix0 = croix.duplicate(); rues0 = rues_du.duplicate()
+	croix = croix0.duplicate(); rues_du = rues0.duplicate()
+	tours.clear()
+	for i in v.size(): _retirer(i)
+	for q in L:
+		if not q.get("la", false): continue
+		if q.no == -1:
+			q.no = -2; var bd := 14.0
+			if cases_no.is_empty():      # quinze mille carrefours : on ne cherche que dans la case d'a cote
+				for i in noeuds.size() / 4:
+					var ca := Vector2i(int(noeuds[i * 4]) >> 5, int(noeuds[i * 4 + 2]) >> 5)
+					if not cases_no.has(ca): cases_no[ca] = PackedInt32Array()
+					cases_no[ca].append(i)
+			var pr_ := []
+			for a in [-1, 0, 1]: for b in [-1, 0, 1]: pr_.append_array(cases_no.get(Vector2i((int(q.c.x) >> 5) + a, (int(q.c.z) >> 5) + b), PackedInt32Array()))
+			for i in pr_:
+				var d := Vector2(noeuds[i * 4] - q.c.x, noeuds[i * 4 + 2] - q.c.z).length()
+				if d < bd: bd = d; q.no = i
+		if q.no < 0: continue
+		var r: PackedInt32Array = rues_du[q.no].duplicate()
+		for k in range(0, r.size(), 3):
+			var a: PackedVector3Array = traits[r[k]]; var c: PackedInt32Array = croix[r[k]].duplicate()
+			var e: int = r[k + 1]; var s: int = r[k + 2]
+			var e2 := e; var s2 := s
+			while e2 > 1 and Vector2(a[e2].x - q.c.x, a[e2].z - q.c.z).length() < 20.0: e2 -= 1
+			while s2 < a.size() - 2 and Vector2(a[s2].x - q.c.x, a[s2].z - q.c.z).length() < 20.0: s2 += 1
+			for z in range(0, c.size(), 3):
+				if c[z] == e and c[z + 1] == s and c[z + 2] == q.no:
+					# jamais par-dessus le carrefour voisin
+					if z >= 3: e2 = maxi(e2, mini(e, c[z - 2] + 1))
+					if z + 3 < c.size(): s2 = mini(s2, maxi(s, c[z + 3] - 1))
+					c[z] = e2; c[z + 1] = s2
+			croix[r[k]] = c; r[k + 1] = e2; r[k + 2] = s2
+		rues_du[q.no] = r
+		tours[q.no] = q
+func _tour(q: Dictionary, p1: Vector3, no: int) -> Array:
+	var P := preload("res://reseau.gd").tour_rond(tours[no], q.p, p1)
+	var cu := PackedFloat32Array([0.0])
+	for i in range(1, P.size()): cu.append(cu[i - 1] + P[i].distance_to(P[i - 1]))
+	return [q.p, q.a, p1, p1, maxf(1.0, cu[cu.size() - 1]), 0.0, P, cu]
+
 func _courbe(p0: Vector3, d0: Vector3, p1: Vector3, d1: Vector3) -> Array:
 	var l := p0.distance_to(p1)
 	var e := maxf(l * 0.42, 2.2 if d0.dot(d1) > -0.5 else 5.0)
@@ -333,17 +389,35 @@ func _vue(p: Vector3, jo) -> bool:
 	var cam := get_viewport().get_camera_3d()
 	return cam != null and p.distance_to(cam.global_position) < 175.0 and cam.is_position_in_frustum(p)
 
+## une place dans la rue que l'on regarde : sinon les autos se perdent dans tout le quartier et la rue reste vide
+func _devant_soi(jo) -> int:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return -1
+	var f := -cam.global_basis.z; f.y = 0.0
+	if f.length() < 0.35: return -1
+	f = f.normalized()
+	var b := cam.global_position + f * (hasard.randf_range(176.0, 250.0) if jo else hasard.randf_range(12.0, 165.0)) + Vector3(-f.z, 0, f.x) * hasard.randf_range(-22.0, 22.0)
+	var best := 900.0; var r := -1
+	for e in grille.get(Vector2i(int(b.x) >> 9, int(b.z) >> 9), PackedInt32Array()):
+		var p: Vector3 = traits[e >> 12][e & 4095]
+		var d := (p.x - b.x) * (p.x - b.x) + (p.z - b.z) * (p.z - b.z)
+		if d < best: best = d; r = e
+	return r
+
 func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
 	var g := Vector2i(int(c.x + hasard.randf_range(-ray, ray)) >> 9, int(c.z + hasard.randf_range(-ray, ray)) >> 9)
-	if not grille.has(g): return
+	var x := _devant_soi(jo) if ech < 1.3 and hasard.randf() < 0.6 else -1
+	if x < 0:
+		if not grille.has(g): return
+		var L: PackedInt32Array = grille[g]
+		x = L[hasard.randi() % L.size()]
+		if rangs[x >> 12] >= 3 and hasard.randf() < 0.45: return      # plus de monde sur les grandes rues
 	var q: Dictionary = v[i]
-	var L: PackedInt32Array = grille[g]
-	var x: int = L[hasard.randi() % L.size()]
 	var t := x >> 12
-	var s := float(clampi(x & 4095, 3, traits[t].size() - 5))
+	var s := float(clampi((x & 4095) + hasard.randi_range(-4, 4), 3, maxi(3, traits[t].size() - 5)))
 	var cr: PackedInt32Array = croix[t]
 	for k in range(0, cr.size(), 3):
-		if s > cr[k] - 4 and s < cr[k + 1] + 4: return
+		if s > cr[k] - 1.8 and s < cr[k + 1] + 1.8: return      # a dix metres d'un carrefour : dans un quartier serre, il n'y a pas plus de place
 	var d := 1 if hasard.randf() < 0.5 else -1
 	var pl := _voie(t, s, d, voie * minf(ech, 2.0))
 	if li and li.rail.ga.ici(pl[0].x, pl[0].z, 10.0).size(): return
@@ -362,14 +436,16 @@ func densite() -> int:
 	if je.li.fet and je.li.fet.ferme(je.cible if je.mode == "carte" else je.cam.global_position): return 0
 	if not je.partie.en_jeu or not je.partie.reglage("jour", true): return NB
 	var h: float = je.temps.heure * 24.0
-	return NB if je.li.ges.pointe() or je.li.nou.nationale() else roundi(NB * 0.3) if h < 5.5 or h > 22.0 else roundi(NB * 0.62)
+	# peu d'autos avant 1920, beaucoup apres 1970
+	var y: float = je.partie.an(); var nb := NB * (0.40 if y < 1920.0 else 0.40 + (y - 1920.0) * 0.012 if y < 1970.0 else 1.0)
+	return roundi(nb) if je.li.ges.pointe() or je.li.nou.nationale() else roundi(nb * 0.3) if h < 5.5 or h > 22.0 else roundi(nb * 0.7)
 var force_nb := -1
 
 func suivre(c: Vector3, dist: float, dt: float) -> void:
 	visible = dist < 4200
 	if not visible: return
 	dt = minf(dt, 0.05)
-	var ray := clampf(dist * 1.3, 260.0, 4600.0)
+	var ray := clampf(dist * 1.3, 240.0 if get_parent().auto else 185.0, 4600.0)
 	var ech := clampf(dist / 420.0, 1.0, 6.5)
 	var jo: VehicleBody3D = get_parent().auto
 	mail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dist < 140 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -449,6 +525,18 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 			if g < libre:
 				libre = g
 				vd = 0.0
+		# feu rouge : on attend derriere la ligne, sans retenir le carrefour
+		var rouge := false
+		if li != null and li.feu != null and li.feu.pres.size() and q.cb.is_empty():
+			var g: float = li.feu.libre(q.p, q.a, q.v) - 2.2
+			# le carrefour etait promis, mais le feu a change avant la ligne : on rend la place si l'on peut encore s'arreter
+			if q.no >= 0:
+				if g < 60.0 and g > q.v * q.v / 7.0 - 0.6: _liberer(i)
+				else: g = 1e9
+			if g < 60.0: rouge = true
+			if g < libre:
+				libre = maxf(0.0, g)
+				vd = 0.0
 		var vm: float = q.voulu
 		# carrefour : une seule rue passe a la fois, les autres attendent a l'entree
 		if q.cb.is_empty() and ech < 2.0:
@@ -458,7 +546,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 				var am: float = f[0] * pas - 3.5
 				if q.no != no and am < maxf(8.0, q.v * q.v / 5.0 + 5.0):
 					if q.no >= 0: _liberer(i)
-					var ok := true
+					var ok := not rouge
 					var occ: Array = pris.get(no, [])
 					for j in occ:
 						if v[j].t != q.t or not v[j].cb.is_empty() or v[j].suite.size() == 4 or q.suite.size(): ok = false
@@ -471,8 +559,14 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 					if q.suite.is_empty():
 						q.suite = _choix(q, no, f[1])
 						if q.suite.is_empty(): q.suite = [-1]
-						if q.suite.size() == 4 and q.suite[0] == q.t and q.suite[2] == q.d: q.suite = [-2]
+						if q.suite.size() == 4 and q.suite[0] == q.t and q.suite[2] == q.d and not tours.has(no): q.suite = [-2]
 						if occ.size() and q.suite != [-2]: ok = false
+					# un rond-point n'est jamais plein : on entre des qu'il n'y a personne juste devant l'entree
+					if tours.has(no) and q.suite.size() == 4 and not rouge:
+						var en: Vector3 = q.p + q.a * maxf(0.0, am + 3.5); ok = true
+						for j in occ:
+							if v[j].t >= 0 and v[j].cb.size() and v[j].p.distance_to(en) < 12.0 and (v[j].t != q.t or v[j].v < 1.0): ok = false; break
+						if jo and jo.global_position.distance_to(en) < 12.0: ok = false
 					if ok:
 						if not pris.has(no): pris[no] = []
 						pris[no].append(i)
@@ -487,7 +581,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 					vm = minf(vm, 5.5 + maxf(0.0, am) * 0.35)
 					if f[0] <= 1.0:
 						var de := _voie(q.suite[0], q.suite[1], q.suite[2], voie)
-						q.cb = _courbe(q.p, q.a, de[0], de[1])
+						q.cb = _tour(q, de[0], no) if tours.has(no) else _courbe(q.p, q.a, de[0], de[1])
 			elif q.no >= 0: _liberer(i)
 			# sortie du carrefour
 			if q.no >= 0 and Vector2(q.p.x - noeuds[q.no * 4], q.p.z - noeuds[q.no * 4 + 2]).length() > noeuds[q.no * 4 + 3] + 9.0 and (f.is_empty() or f[2] != q.no):
@@ -498,7 +592,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 			var n1 := clampi(int(q.s) + q.d * 3, 1, a.size() - 2)
 			var u1: Vector3 = (a[n1 + 1] - a[n1]).normalized() * q.d
 			vm = minf(vm, 4.0 + 10.0 * clampf(u1.dot(q.a), 0.0, 1.0))
-		else: vm = minf(vm, 6.0)
+		else: vm = minf(vm, 8.0 if q.cb.size() > 6 else 6.0)
 		# acceleration et freinage progressifs, distance selon la vitesse
 		var vou: float = 2.2 * ech + q.v * 1.1 + maxf(0.0, q.v * (q.v - vd) / 6.5)
 		var acc: float = 2.6 * (1.0 - pow(q.v / maxf(vm, 0.5), 4.0) - pow(vou / maxf(libre, 0.4), 2.0))
@@ -511,9 +605,16 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 		if q.cb.size():
 			q.cb[5] += q.v * dt / q.cb[4]
 			var f: float = minf(1.0, q.cb[5])
-			q.p = q.cb[0].bezier_interpolate(q.cb[1], q.cb[2], q.cb[3], f)
-			var ta: Vector3 = q.cb[0].bezier_derivative(q.cb[1], q.cb[2], q.cb[3], minf(f, 0.98))
-			if ta.length() > 0.01: q.a = ta.normalized()
+			if q.cb.size() > 6:
+				var cu: PackedFloat32Array = q.cb[7]; var P: PackedVector3Array = q.cb[6]
+				var n := clampi(cu.bsearch(f * q.cb[4]) - 1, 0, P.size() - 2)
+				q.p = P[n].lerp(P[n + 1], clampf((f * q.cb[4] - cu[n]) / maxf(0.01, cu[n + 1] - cu[n]), 0.0, 1.0))
+				var ta: Vector3 = P[n + 1] - P[n]
+				if ta.length() > 0.01: q.a = q.a.lerp(ta.normalized(), minf(1.0, dt * 9.0)).normalized()
+			else:
+				q.p = q.cb[0].bezier_interpolate(q.cb[1], q.cb[2], q.cb[3], f)
+				var ta: Vector3 = q.cb[0].bezier_derivative(q.cb[1], q.cb[2], q.cb[3], minf(f, 0.98))
+				if ta.length() > 0.01: q.a = ta.normalized()
 			if f >= 1.0:
 				if q.suite.size() == 4:
 					q.t = q.suite[0]; q.s = float(q.suite[1]); q.d = q.suite[2]

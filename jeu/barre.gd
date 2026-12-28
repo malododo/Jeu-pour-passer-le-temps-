@@ -19,8 +19,10 @@ var rond_niv: Control
 var but: PanelContainer
 var recul: Button
 var recul_t: Label
-var but_t: Label
-var but_f := 0.0
+var but_l := []            # les trois buts : [texte, part faite]
+var but_o := false         # deplies ou non
+var but_ferme := 0.0
+var but_v: VBoxContainer
 const IC := {
 	"construire": ["Construire", '<path d="M12.5 10.5l2.5-2.5 6 8.5-2.5 2.5z" fill="#e2b04a"/><path d="M4 10.5L10.5 4l6 2.5-4.5 5-2-1-2.5 2.5z" fill="#8fa6a0"/>'],
 	"lignes": ["Lignes", '<path d="M5 18C7 6 16 18 19 6"/><circle cx="5" cy="18" r="2.5" fill="#e8703a"/><circle cx="12" cy="12" r="2.2" fill="#fbf7ec"/><circle cx="19" cy="6" r="2.5" fill="#e8703a"/>'],
@@ -63,11 +65,16 @@ func _ready() -> void:
 	but.position = Vector2(8, 48)
 	but.custom_minimum_size.y = 24
 	but.mouse_filter = MOUSE_FILTER_STOP
-	but.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: jeu.panneaux.basculer("histoire"))
-	but_t = P.texte("", 11.5, 0, P.C)
-	but_t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	but.add_child(but_t)
-	but.draw.connect(func(): if but_f > 0.01: but.draw_rect(Rect2(9, but.size.y - 4, (but.size.x - 18) * but_f, 2), P.G))
+	# un doigt : les trois buts se deplient ; un autre : l'histoire
+	but.gui_input.connect(func(e):
+		if not (e is InputEventMouseButton and e.pressed): return
+		if but_o or but_l.size() < 2: but_o = false; jeu.panneaux.basculer("histoire")
+		else: but_o = true; but_ferme = Time.get_ticks_msec() / 1000.0 + 9.0
+		_buts())
+	but_v = P.colonne([], 3)
+	but_v.alignment = BoxContainer.ALIGNMENT_CENTER
+	but_v.mouse_filter = MOUSE_FILTER_IGNORE
+	but.add_child(but_v)
 	add_child(but)
 	# revenir en arriere, trente secondes
 	recul = P.nu(func(): jeu.annuler(), P.boite(P.V, 12, P.N, 2, 5), P.boite(Color("2c5147"), 12, P.N, 2, 5))
@@ -202,8 +209,9 @@ func message(t: String, genre := "") -> void:
 		mots.grow_vertical = GROW_DIRECTION_BEGIN
 		mots.alignment = BoxContainer.ALIGNMENT_END
 		add_child(mots)
-	mots.offset_left = 74
-	mots.offset_right = -248 if jeu.panneaux.petit() else -8
+	var g_: bool = gau_vu == true; var la: float = 248.0 if jeu.panneaux.petit() else 8.0
+	mots.offset_left = la if g_ else 74.0
+	mots.offset_right = -74.0 if g_ else -la
 	mots.offset_bottom = -52
 	mots.offset_top = -52
 	var p := PanelContainer.new()
@@ -224,6 +232,7 @@ func _caler() -> void:
 	var z := 66.0
 	var d := size.x - (248.0 if jeu.panneaux.petit() else 0.0)
 	# jamais par-dessus le bouton « Annuler »
+	if gau_vu == true: z = size.x - d; d = size.x - 66.0
 	aide.position = Vector2((z + d - aide.size.x) / 2.0, size.y - aide.size.y - 10 - (recul.size.y + 8.0 if recul.visible else 0.0))
 	if mots: mots.offset_bottom = -52.0 - (recul.size.y + 8.0 if recul.visible else 0.0)
 
@@ -231,6 +240,7 @@ func _process(_dt: float) -> void:
 	var re: int = jeu.partie.memo_reste()
 	if recul.visible != (re > 0): recul.visible = re > 0; _caler.call_deferred()
 	if re > 0: recul_t.text = "Annuler, %d s" % re
+	if but_o and Time.get_ticks_msec() / 1000.0 > but_ferme: but_o = false; _buts()
 	if aide.visible and aide_fin > 0 and Time.get_ticks_msec() / 1000.0 > aide_fin: aide.visible = false
 
 ## le niveau dans un rond, et l'anneau qui se remplit
@@ -245,6 +255,45 @@ func _dessiner_niv() -> void:
 	var t := str(i)
 	rond_niv.draw_string(P.F7, c + Vector2(-P.F7.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2, 4.3), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, P.C)
 
+## les trois buts : replies, trois petits anneaux et le plus proche en toutes lettres ; deplies, une ligne chacun
+func _anneau_but(f: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(15, 15); c.size_flags_vertical = SIZE_SHRINK_CENTER; c.mouse_filter = MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		c.draw_arc(Vector2(7.5, 7.5), 5.5, 0, TAU, 28, Color("51695f"), 2.6, true)
+		if f > 0.02: c.draw_arc(Vector2(7.5, 7.5), 5.5, -PI / 2, -PI / 2 + TAU * f, 28, P.G, 2.6, true))
+	return c
+func _court_but(t: String, n: int) -> String: return t if t.length() <= n else t.left(n - 1).strip_edges() + "…"
+func _buts() -> void:
+	for c in but_v.get_children(): but_v.remove_child(c); c.queue_free()
+	if but_o:
+		for q in but_l:
+			var t := P.texte(String(q[0]), 12, 0, P.C, true); t.custom_minimum_size.x = 200
+			var l := P.rangee([_anneau_but(q[1]), t], 8); l.mouse_filter = MOUSE_FILTER_IGNORE
+			but_v.add_child(l)
+	else:
+		var l := P.rangee(but_l.map(func(q): return _anneau_but(q[1])), 3); l.mouse_filter = MOUSE_FILTER_IGNORE
+		var t := P.texte(_court_but(String(but_l[0][0]), 36), 11.5, 0, P.C); t.size_flags_vertical = SIZE_SHRINK_CENTER
+		l.add_child(t); but_v.add_child(l)
+	but.add_theme_stylebox_override("panel", P.boite(Color(P.V, 0.94 if but_o else 0.82), 9, P.N, 1, 3, [9, 6, 9, 7] if but_o else [8, 0, 9, 0]))
+	but.z_index = 5 if but_o else 0
+	but.reset_size()
+
+## la main qui joue : le menu passe a droite, les cadres et les boutons ronds a gauche
+var gau_vu = null
+func miroir() -> void:
+	var g: bool = jeu.partie.reglage("main", "d") == "g"
+	if gau_vu == g: return
+	gau_vu = g; P.gaucher = g
+	dock_b.anchor_left = 1.0 if g else 0.0; dock_b.anchor_right = dock_b.anchor_left
+	dock_b.offset_left = -66.0 if g else 8.0; dock_b.offset_right = -8.0 if g else 66.0
+	for b in ronds.get_children():
+		b.anchor_left = 0.0 if g else 1.0; b.anchor_right = b.anchor_left
+		b.offset_left = 8.0 if g else -44.0; b.offset_right = 44.0 if g else -8.0
+	recul.anchor_left = 1.0 if g else 0.0; recul.anchor_right = recul.anchor_left
+	recul.offset_left = -196.0 if g else 76.0; recul.offset_right = -76.0 if g else 196.0
+	_caler.call_deferred()
+
 func maj() -> void:
 	if not jeu.partie.en_jeu: return
 	var g: Dictionary = jeu.partie.g
@@ -254,13 +303,11 @@ func maj() -> void:
 	date.text = jeu.partie.date()
 	voyag.text = P.nb(g.voyageurs)
 	rond_niv.queue_redraw()
-	var bu: Array = jeu.li.his.but_proche() if jeu.li and jeu.li.his else []
+	var bu: Array = jeu.li.his.buts() if jeu.li and jeu.li.his else []
 	but.visible = bu.size() > 0 and jeu.panneaux.ouvert() == ""
-	if but.visible:
-		but_t.text = P.court(String(bu[0])) if String(bu[0]).length() > 200 else String(bu[0]).left(46) + ("…" if String(bu[0]).length() > 46 else "")
-		but_f = bu[1]
-		but.reset_size()
-		but.queue_redraw()
+	if not but.visible: but_o = false
+	elif str(bu) != str(but_l) or but_v.get_child_count() == 0: but_l = bu; _buts()
+	miroir()
 	for i in vit.size():
 		var on: bool = jeu.partie.vitesse == i
 		vit[i][0].add_theme_stylebox_override("panel", P.boite(P.G if on else Color(P.G, 0), 7))

@@ -1,10 +1,11 @@
 extends Node3D
+const Carte := preload("res://carte.gd")
 ## Le pays continue dehors, sur neuf kilometres : les memes champs refletes a partir du bord, des bois, des villages, les Alpes enneigees a l'est.
 ## Des panneaux disent ce qu'il y a plus loin : la Belgique, la Suisse, l'Italie, l'Espagne, l'Angleterre, la Corse.
-const MW := 32000.0
-const MD := 22000.0
+const MW := Carte.W
+const MD := Carte.H
 const D := [0.0, 60.0, 140.0, 240.0, 370.0, 540.0, 760.0, 1040.0, 1400.0, 1850.0, 2400.0, 3100.0, 4000.0, 5200.0, 6800.0, 9000.0]
-const PANNEAUX := [["Vers la Belgique", 18500.0, 0.0], ["Vers l’Angleterre", 5200.0, 0.0], ["Vers l’Allemagne", 32000.0, 5200.0], ["Vers la Suisse", 32000.0, 9900.0], ["Vers l’Italie", 32000.0, 16800.0], ["Vers la Bretagne", 0.0, 8200.0], ["Vers l’Atlantique", 0.0, 13500.0], ["Vers l’Espagne", 0.0, 18600.0], ["Vers la Corse", 24000.0, 22000.0]]
+const PANNEAUX := [["Vers la Belgique", 28212.5, 0.0], ["Vers l’Angleterre", 7930.0, 0.0], ["Vers l’Allemagne", 48800.0, 7930.0], ["Vers la Suisse", 48800.0, 15097.5], ["Vers l’Italie", 48800.0, 25620.0], ["Vers la Bretagne", 0.0, 12505.0], ["Vers l’Atlantique", 0.0, 20587.5], ["Vers l’Espagne", 0.0, 28365.0], ["Vers la Corse", 36600.0, 33550.0]]
 var jeu: Node3D
 var R: Node
 var n1 := FastNoiseLite.new()
@@ -52,7 +53,7 @@ func haut(x: float, z: float) -> float:
 	var terre := 1.0 - smoothstep(0.3, 0.75, s)
 	var k := smoothstep(0.0, 700.0, d)
 	h = h * (1.0 - k) + (terre * (h * 0.75 + 4.0 + _bruit(x, z, 9.0) * 34.0) - (1.0 - terre) * 20.0) * k
-	var a := (smoothstep(6500.0, 8600.0, z) * (1.0 - smoothstep(17600.0, 19200.0, z))) if x > MW else 0.0
+	var a := (smoothstep(9912.0, 13115.0, z) * (1.0 - smoothstep(26840.0, 29280.0, z))) if x > MW else 0.0
 	if a > 0.05 and terre > 0.2:
 		var m := 1.0 - absf(_bruit(x, z, 17.0) * 2.0 - 1.0)
 		var m2 := 1.0 - absf(_bruit(x + 900.0, z, 6.2) * 2.0 - 1.0)
@@ -73,7 +74,7 @@ func _couleur(x: float, z: float, h: float, pente: float) -> Color:
 		var k := smoothstep(150.0, 320.0, h) * (0.45 + 0.55 * smoothstep(0.2, 0.6, pente))
 		c = c.lerp(Color("a9a08e").srgb_to_linear(), k)
 		f = maxf(f, k)
-		k = smoothstep(330.0, 470.0, h)
+		k = smoothstep(500.0, 630.0, h)
 		c = c.lerp(Color("f6f8fb").srgb_to_linear(), k)
 		f = maxf(f, k)
 	c.a = f * 0.28

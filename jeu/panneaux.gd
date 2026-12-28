@@ -1,4 +1,5 @@
 extends Node
+const Carte := preload("res://carte.gd")
 ## Le contenu de chaque cadre, dans l'ordre et avec les mots du jeu d'origine.
 const P := preload("res://pieces.gd")
 const Raisons := preload("res://raisons.gd")
@@ -126,11 +127,16 @@ func fiche_ligne() -> void:
 			L.append(P.ligne())
 			if vs.is_empty(): L.append(P.note("Aucun véhicule : la ligne ne transporte personne."))
 			elif jeu.partie.a(6):
-				L.append(P.op("Billet", P.choix([[0.8, "Bas"], [1.0, "Normal"], [1.25, "Élevé"]], float(l.prix), func(k): jeu.li.pro.essayer(l); l.prix = k; fiche_ligne())))
-				if vs.size() >= 2: L.append(P.op("Heures creuses", P.choix([[0, "Plein"], [1, "Normal"], [2, "Réduit"]], li_creux(l), func(k): jeu.li.pro.essayer(l); l.creux = k; fiche_ligne())))
-				if jeu.partie.a(11): L.append(P.op("Abonnements", P.choix([[false, "Non"], [true, "Oui"]], l.get("abo", false), func(k): jeu.li.pro.essayer(l); l.abo = k; fiche_ligne())))
-				if jeu.partie.a(8): L.append(P.op("Billet réduit", P.choix([[false, "Non"], [true, "Oui"]], l.get("red", false), func(k): jeu.li.pro.essayer(l); l.red = k; fiche_ligne())))
-				if jeu.partie.a(9): L.append(P.op("Billet d’été", P.choix([[false, "Non"], [true, "Oui"]], l.get("ete", false), func(k): jeu.li.pro.essayer(l); l.ete = k; fiche_ligne())))
+				# chaque choix annonce avant ce qu'il changerait
+				var regl := func(nom_: String, k_: String, C_: Array, ici_) -> void:
+					L.append(P.op(nom_, P.choix(C_, ici_, func(k): jeu.li.pro.essayer(l); l[k_] = k; fiche_ligne())))
+					var ph: String = jeu.li.pro.phrase(l, k_, C_, ici_)
+					if ph != "": L.append(P.texte(ph, 11.5, 0, P.S, true))
+				regl.call("Billet", "prix", [[0.8, "Bas"], [1.0, "Normal"], [1.25, "Élevé"]], float(l.prix))
+				if vs.size() >= 2: regl.call("Heures creuses", "creux", [[0, "Plein"], [1, "Normal"], [2, "Réduit"]], li_creux(l))
+				if jeu.partie.a(11): regl.call("Abonnements", "abo", [[false, "Non"], [true, "Oui"]], l.get("abo", false))
+				if jeu.partie.a(8): regl.call("Billet réduit", "red", [[false, "Non"], [true, "Oui"]], l.get("red", false))
+				if jeu.partie.a(9): regl.call("Billet d’été", "ete", [[false, "Non"], [true, "Oui"]], l.get("ete", false))
 			if l.has("essai"):
 				var pr: Node = jeu.li.pro
 				var fini: bool = int(g.mois) >= int(l.essai.fin)
@@ -728,11 +734,15 @@ func boutique_train() -> void:
 		if not jeu.partie.a(nt): b = P.bouton("Niveau %d" % nt, Callable(), 2, true, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte(("%d places" % int(f.cap) if wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, depuis %d" % [int(f.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)], 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
+		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte(("%d places" % int(f.cap) if wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, depuis %d" % [int(f.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)] + (_rembourse(boutique_l, float(f.prix), float(f.cap), float(f.run)) if wag_c == "pax" else []), 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
 		L.append(P.ligne())
 	if T.is_empty(): L.append(P.note("Aucun modèle de cette famille en %d. Ils arriveront avec les années." % an))
 	cadre.montrer("boutique_t" + fam_t, "Acheter un train", "pour " + boutique_l.nom, L, {"grand": [620.0, 342.0], "onglets": FAM_T, "onglet": fam_t, "choisir": func(k): fam_t = k; boutique_train()})
 
+## sous chaque modele : le temps qu'il met a payer son prix sur cette ligne ; rien tant que la ligne n'a pas de comptes
+func _rembourse(l: Dictionary, prix: float, cap: float, run: float) -> Array:
+	var q: Array = jeu.li.pro.remboursement(l, prix, cap, run)
+	return [] if q.is_empty() else [P.texte(q[0], 12, 1, P.V if q[1] else P.R, true)]
 func boutique() -> void:
 	var li: Node3D = jeu.li
 	var an: int = jeu.partie.an()
@@ -762,7 +772,7 @@ func boutique() -> void:
 		if not jeu.partie.a(nv): b = P.bouton("Niveau %d" % nv, Callable(), 2, true, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		L.append(P.rangee([P.photo(P.vignette("x_b_" + v.id if P.a_vignette("x_b_" + v.id) else "b_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte("%d places, %d km/h, depuis %d" % [int(v.cap), int(v.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)], 1)), P.colonne([P.texte(P.eur(v.p), 13, 2, P.R if cher else P.T), b], 3)], 12))
+		L.append(P.rangee([P.photo(P.vignette("x_b_" + v.id if P.a_vignette("x_b_" + v.id) else "b_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte("%d places, %d km/h, depuis %d" % [int(v.cap), int(v.vmax), int(v.y)], 12, 0, P.S, true), P.texte(v.get("desc", ""), 12, 0, P.S, true)] + _rembourse(boutique_l, float(v.p), float(v.cap), float(v.run)), 1)), P.colonne([P.texte(P.eur(v.p), 13, 2, P.R if cher else P.T), b], 3)], 12))
 		L.append(P.ligne())
 	if L.is_empty(): L.append(P.note("Aucun modèle de cette famille en %d. Ils arriveront avec les années." % an))
 	if mo != "route":
@@ -1261,7 +1271,7 @@ func reglages() -> void:
 	var L := []
 	match onglet_re:
 		"im": L = [re.call("Immeubles détaillés de près", "Mets Non s’ils disparaissent autour de toi", "imm", ON, true), re.call("Qualité de l’image", "Ombres et décor plus loin. Beau chauffe davantage", "qual", [["flu", "Fluide"], ["equ", "Équilibré"], ["beau", "Beau"]], "flu"), re.call("Images par seconde", "60 : plus frais. Plus : selon ton écran, chauffe davantage", "images", [[60, "60"], [90, "90"], [120, "120"]], 60), re.call("Traits du dessin", "Le contour noir autour des formes", "traits", ON, true), re.call("Compteur d’images", "Images par seconde et chaleur, en haut de l’écran", "compteur", ON, false), re.call("Jour et nuit", "La lumière change au fil de la journée", "jour", ON, true), re.call("Durée d’une journée", "En minutes de jeu", "journee", [[4, "4"], [8, "8"], [16, "16"]], 8), re.call("Météo", "Pluie, neige, orages et brouillard à l’écran", "meteo", ON, true), re.call("Zones de desserte", "Force de la couleur sur le sol", "zone", [["leg", "Légère"], ["nor", "Normale"], ["for", "Forte"]], "nor"), re.call("Noms sur la carte", "Villes, arrêts et gares", "noms", ON, true)]
-		"cm": L = [re.call("Aide à la conduite", "Facile garde la voie et freine avant les virages. Réaliste n’aide pas", "aide", [["facile", "Facile"], ["normal", "Normal"], ["realiste", "Réaliste"]], "normal"), re.call("Boîte de vitesses", "Manuelle : tu passes les rapports toi-même, trois avant 1950", "boite", [["auto", "Auto"], ["main", "Manuelle"]], "auto"), re.call("Rétroviseurs", "Ils montrent la rue derrière, assis dans l’auto", "retro", ON, true), re.call("Direction", "Volant sous le pouce ou fixe, deux flèches, ou pencher le téléphone", "volant", [["pouce", "Pouce"], ["fixe", "Fixe"], ["boutons", "Flèches"], ["incl", "Pencher"]], "pouce"), re.call("Volant et pédales", "Volant à gauche, ou à droite pour les gauchers", "main", [["d", "Droitier"], ["g", "Gaucher"]], "d"), re.call("Taille des commandes", "Volant, pédales et boutons, au volant", "cmd", [[0.85, "Petites"], [1.0, "Normales"], [1.2, "Grandes"]], 1.0), re.call("Transparence", "On voit mieux la route à travers les commandes", "voile", [[1.0, "Aucune"], [0.75, "Légère"], [0.5, "Forte"]], 1.0), re.call("Commandes qui s’effacent", "Quand tu ne touches plus l’écran. Elles reviennent aussitôt", "efface", ON, true), re.call("Effet de vitesse", "Les bords de l’image filent au-dessus de 90 km/h", "vitef", ON, true), re.call("Sensibilité du volant", "Plus vif, il tourne avec un petit geste", "sens", [[0.75, "Doux"], [1.0, "Normal"], [1.35, "Vif"]], 1.0), re.call("Tête du conducteur", "Elle tourne vers les virages, assis dans l’auto", "tete", ON, true), re.call("Vibrations", "Petit retour quand tu touches un bouton", "vibre", ON, true), re.call("Taille de l’interface", "Barres, boutons et cadres", "taille", [[0, "Normale"], [1, "Grande"], [2, "Très grande"]], 0), P.rangee([P.bouton("Revoir la prise en main", func(): tuto(), 2), P.bouton("Revoir les leçons", func(): jeu.partie.g.lecon = 0; cadre.fermer(), 2, not jeu.partie.en_jeu), P.bouton("Mode photo", func(): cadre.fermer(); jeu.photo_libre(), 2, not jeu.partie.en_jeu)])]
+		"cm": L = [re.call("Aide à la conduite", "Facile garde la voie et freine avant les virages. Réaliste n’aide pas", "aide", [["facile", "Facile"], ["normal", "Normal"], ["realiste", "Réaliste"]], "normal"), re.call("Boîte de vitesses", "Manuelle : tu passes les rapports toi-même, trois avant 1950", "boite", [["auto", "Auto"], ["main", "Manuelle"]], "auto"), re.call("Rétroviseurs", "Ils montrent la rue derrière, assis dans l’auto", "retro", ON, true), re.call("Direction", "Volant sous le pouce ou fixe, deux flèches, ou pencher le téléphone", "volant", [["pouce", "Pouce"], ["fixe", "Fixe"], ["boutons", "Flèches"], ["incl", "Pencher"]], "pouce"), re.call("Volant et pédales", "Gaucher : menu et volant à droite, cadres à gauche", "main", [["d", "Droitier"], ["g", "Gaucher"]], "d"), re.call("Taille des commandes", "Volant, pédales et boutons, au volant", "cmd", [[0.85, "Petites"], [1.0, "Normales"], [1.2, "Grandes"]], 1.0), re.call("Transparence", "On voit mieux la route à travers les commandes", "voile", [[1.0, "Aucune"], [0.75, "Légère"], [0.5, "Forte"]], 1.0), re.call("Commandes qui s’effacent", "Quand tu ne touches plus l’écran. Elles reviennent aussitôt", "efface", ON, true), re.call("Effet de vitesse", "Les bords de l’image filent au-dessus de 90 km/h", "vitef", ON, true), re.call("Sensibilité du volant", "Plus vif, il tourne avec un petit geste", "sens", [[0.75, "Doux"], [1.0, "Normal"], [1.35, "Vif"]], 1.0), re.call("Tête du conducteur", "Elle tourne vers les virages, assis dans l’auto", "tete", ON, true), re.call("Vibrations", "Petit retour quand tu touches un bouton", "vibre", ON, true), re.call("Taille de l’interface", "Barres, boutons et cadres", "taille", [[0, "Normale"], [1, "Grande"], [2, "Très grande"]], 0), P.rangee([P.bouton("Revoir la prise en main", func(): tuto(), 2), P.bouton("Revoir les leçons", func(): jeu.partie.g.lecon = 0; cadre.fermer(), 2, not jeu.partie.en_jeu), P.bouton("Mode photo", func(): cadre.fermer(); jeu.photo_libre(), 2, not jeu.partie.en_jeu)])]
 		"so": L = [re.call("Sons du jeu", "Boutons, primes et alertes", "son", ON, true), re.call("Ambiance", "Oiseaux, vagues, ville et gares", "amb", ON, true), re.call("Moteur et vent", "Au volant : moteur, pneus et vent", "moteur", ON, true), re.call("Véhicules", "Sifflets, trams et TGV", "sveh", ON, true)]
 		"cf": L = [re.call("Couleurs pour daltoniens", "Des lignes faciles à distinguer", "dalt", ON, false), re.call("Taille du texte", "Dans tous les cadres", "txt", [[1.0, "Normale"], [1.1, "Grande"], [1.2, "Très grande"]], 1.0), re.call("Plan de réseau de très loin", "La carte devient un plan de métro", "plan", ON, true), re.call("Économie de batterie", "Trente images par seconde", "eco", ON, false)]
 		"pa":
@@ -1329,7 +1339,7 @@ func plan_auto() -> void:
 		va.modulate.a = 1.0; po.modulate.a = 1.0)
 	var pa_: Control = plan_a
 	var c := P.colonne([P.rangee([P.large(P.bouton("+", func(): pa_.elan_z = 2.6, 2)), P.large(P.bouton("−", func(): pa_.elan_z = -2.6, 2))], 6),
-		P.bouton("Où je suis", func(): pa_.moi(), 2), P.bouton("Toute la France", func(): pa_.aller(Vector2(16000, 11000), 0.001), 2), P.bouton("Villes et lieux", func(): ouvrir("carte"), 2)], 7)
+		P.bouton("Où je suis", func(): pa_.moi(), 2), P.bouton("Toute la France", func(): pa_.aller(Vector2(Carte.W, Carte.H) * 0.5, 0.001), 2), P.bouton("Villes et lieux", func(): ouvrir("carte"), 2)], 7)
 	if jeu.ai and jeu.ai.guide.size(): c.add_child(P.bouton("Arrêter le guidage", func(): jeu.ai.lacher(); cadre.fermer(), 2))
 	c.custom_minimum_size.x = 138
 	cadre.montrer("plan_auto", "Où aller ?", "Touche une rue", [P.rangee([plan_a, c], 10)], {"grand": [548.0, 346.0], "pied": P.rangee([P.large(va), P.large(po)], 10)})
@@ -1339,7 +1349,7 @@ func carte() -> void:
 	# au volant, toucher un point t'y depose sur la route la plus proche
 	var volant: bool = jeu.mode == "auto"
 	var ha := minf(374.0, cadre.size.y - 28.0) - 44.0 - 30.0
-	var lz := roundf(ha * 32000.0 / 22000.0)
+	var lz := roundf(ha * Carte.W / Carte.H)
 	var im := P.photo(load("res://images/carte.jpg"), lz, ha, 9.0)
 	im.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	im.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1350,8 +1360,8 @@ func carte() -> void:
 	des.draw.connect(_dessiner_carte.bind(des, lz, ha))
 	im.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			var x: float = e.position.x / lz * 32000.0
-			var z: float = e.position.y / ha * 22000.0
+			var x: float = e.position.x / lz * Carte.W
+			var z: float = e.position.y / ha * Carte.H
 			cadre.fermer()
 			if volant: _partir_vers(Vector3(x, 0, z), "")
 			else: jeu.voir(x, z, 900.0))
@@ -1405,7 +1415,7 @@ func _partir_vers(p: Vector3, n: String) -> void:
 	else: jeu.conduire_a(p)
 
 func _dessiner_carte(c: Control, w: float, h: float) -> void:
-	var k := w / 32000.0
+	var k := w / Carte.W
 	var pris := []
 	var V: Array = jeu.monde.infos.villes.duplicate()
 	V.sort_custom(func(a, b): return a[3] < b[3])

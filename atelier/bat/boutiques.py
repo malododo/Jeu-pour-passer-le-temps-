@@ -149,8 +149,17 @@ def vitrine(m,k,v0,v1,rng):
                     else:m.quad((x-.19,y,.12),(x+.19,y,.12),(x+.12,y+1.45,.12),(x-.12,y+1.45,.12),c['blanc'] if k=='hôtel' else c['rouge'],(0,0,1))
             elif k in('café','restaurant','brasserie') and et:m.barre((x,y+.76,.14),(x,y+.52,.14),.01,FER,3);m.tour(x,.14,[(.03,y+.54),(.11,y+.38),(.09,y+.38)],OR,7)
             elif et==0:m.tour(x,.14,[(.05,y),(.06,y+.22),(.025,y+.30),(.025,y+.38)],[c['vert'],c['rouge'],c['jaune']][q],6)
+PAYS=['azu']      # la region de la maison que l'on dessine (regions.batiment)
+# les noms du bord de mer restent au bord de la mer ; chaque pays a les siens
+SUD={'Café du Port','La Table Niçoise','Le Petit Marin','Au Soleil','Douceurs du Sud','Au Mimosa','Hôtel de la Baie','Hôtel des Palmiers','Huiles et olives','Au Bon Pain Doré'}
+PART={'café':['Café du Commerce','Café de la Gare','Café des Sports','Au Rendez-vous'],'restaurant':['Chez Tante Rose','L’Auberge','Le Relais','Chez Marcel'],'pâtisserie':['Pâtisserie','Aux Délices'],'fleuriste':['Fleurs','La Rose'],'hôtel':['Hôtel des Voyageurs','Hôtel du Commerce','Hôtel de France','Hôtel du Parc'],'épicerie':['Épicerie','Épicerie fine'],'boulangerie':['Boulangerie','Le Fournil','Au Pain de Campagne']}
+LIEU={'idf':{'restaurant':['Le Bouillon','Au Pied de Bœuf'],'café':['Café de la Butte','Le Zinc'],'boulangerie':['À la Baguette']},'nor':{'restaurant':['La Pommeraie','Au Bon Cidre'],'épicerie':['Beurre et crème'],'hôtel':['Hôtel des Falaises']},'cha':{'restaurant':['La Coupe d’Or'],'café':['Café des Vignes']},'rho':{'restaurant':['Le Bouchon','La Quenelle'],'café':['Café des Canuts'],'boulangerie':['À la Brioche']},'cen':{'restaurant':['La Potée','Au Volcan'],'hôtel':['Hôtel des Sources']},'alp':{'restaurant':['La Marmite','Au Vieux Chalet'],'hôtel':['Hôtel des Cimes','Hôtel du Glacier'],'café':['Café des Guides']},'pro':{'restaurant':['Au Mistral','La Bouillabaisse'],'café':['Café des Platanes'],'hôtel':['Hôtel des Cigales'],'épicerie':['Huiles et olives'],'fleuriste':['Au Mimosa']},'als':{'restaurant':['À la Cigogne','La Choucroute'],'boulangerie':['Au Bretzel'],'hôtel':['Hôtel de la Cigogne']},'sav':{'restaurant':['La Fondue'],'hôtel':['Hôtel du Lac']},'bou':{'restaurant':['L’Escargot'],'café':['Café des Vendanges']},'pic':{'restaurant':['La Ficelle'],'café':['Café du Beffroi']},'tro':{'restaurant':['L’Andouillette']},'auv':{'restaurant':['L’Aligot'],'hôtel':['Hôtel du Puy']},'apr':{'restaurant':['Au Thym'],'hôtel':['Hôtel de la Source']}}
+def noms(k):
+    r=PAYS[0]
+    if r=='azu':return T[k][0]
+    L=[n for n in PART.get(k,T[k][0]) if n not in SUD];return (L+LIEU.get(r,{}).get(k,[])*2) or T[k][0]
 def devanture(l,h,k,rng,niv=0):
-    m=M();no,en,co,st=T[k];c=C_[co];fc=tuple(v*.78 for v in c[:3])+(0,);cl=tuple(min(1,v*.55+.42) for v in c[:3])+(0,);a=l/2;nom=no[rng.integers(len(no))];m.boite(-a,a,0,h,-.7,.10,c,.04)
+    m=M();no,en,co,st=T[k];no=noms(k);c=C_[co];fc=tuple(v*.78 for v in c[:3])+(0,);cl=tuple(min(1,v*.55+.42) for v in c[:3])+(0,);a=l/2;nom=no[rng.integers(len(no))];m.boite(-a,a,0,h,-.7,.10,c,.04)
     pw=min(1.15,l*.36);g=rng.random()<.5;x0,x1=-a+.2,a-.2;xd=x1-pw/2 if g else x0+pw/2;v0,v1=(x0,x1-pw-.18) if g else (x0+pw+.18,x1);hv=h-.75;vi=(.46,.62,.68,0)
     m.quad((v0,.5,.104),(v1,.5,.104),(v1,hv,.104),(v0,hv,.104),(.30,.36,.38,0) if niv<1 else vi,(0,0,1));m.quad((xd-pw/2,.10,.115),(xd+pw/2,.10,.115),(xd+pw/2,hv,.115),(xd-pw/2,hv,.115),vi,(0,0,1))
     if niv<1:

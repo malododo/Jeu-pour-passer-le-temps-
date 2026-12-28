@@ -1,4 +1,5 @@
 extends Control
+const Carte := preload("res://carte.gd")
 const P := preload("res://pieces.gd")
 ## Ecran : pilule de mesures, boutons ronds, commandes de l'auto. Formes arrondies partout.
 var jeu: Node3D
@@ -370,6 +371,9 @@ func _auto(L: float, H: float) -> void:
 			draw_line(e + Vector2(0, 6), e + Vector2(0, 6) + Vector2.RIGHT.rotated(PI * lerpf(1.12, 1.88, a.plein)) * 15.0, Color("f0703a"), 2.6, true)
 			draw_circle(e + Vector2(0, 6), 3, CREME, true, -1, true)
 			_txt(e + Vector2(0, 15), "essence", 8, OR if bas_ and bat else CREME, true, true)
+			zones["essence"] = Rect2(e - Vector2(27, 27), Vector2(54, 54))
+			if not a.reserve and a.plein < 0.22: a.reserve = true; jeu.dire("Réserve : touche la jauge, des flèches te mènent à une station")
+			if a.plein > 0.5: a.reserve = false
 	else:
 		_boite(Rect2(L / 2 - 44, H - 34, 88, 26), Color(VERT, 0.8), 13)
 		_txt(Vector2(L / 2, H - 21), "%d km/h" % roundi(absf(a.vitesse()) * 3.6), 14, CREME, true)
@@ -519,7 +523,10 @@ func _reseau() -> void:
 	_zones(c, u, g)
 	if jeu.panneaux.actuel == "deplacements": _flux(c)
 	if jeu.papier < 0.5 and (jeu.dist < 2600.0 or tous and jeu.dist < 6000.0):
+		var noms := []
 		for a in jeu.li.tous():
+			var loin := Vector2(a.x - c.global_position.x, a.z - c.global_position.z).length()
+			if jeu.temps._abri and loin > 300.0 or not tous and jeu.dist < 330.0 and loin > 1500.0: continue
 			var p := Vector3(a.x, (jeu.li.rail.ga.sol_y(a) if a.get("sous", false) else float(a.y)) + 1.5, a.z)
 			if c.is_position_behind(p): continue
 			var e := c.unproject_position(p)
@@ -529,7 +536,35 @@ func _reseau() -> void:
 			draw_circle(e, r + 2.0, ENCRE, true, -1, true)
 			draw_circle(e, r, OR if i >= 0 else CREME, true, -1, true)
 			if i >= 0: _txt(e, str(i + 1), 11, ENCRE, true)
-			elif jeu.dist < 330.0: _txt(e + Vector2(0, -16), P.court(String(a.nom)), 11, CREME, true, true)
+			elif jeu.dist < 330.0: noms.append([c.global_position.distance_squared_to(p), e, P.court(String(a.nom))])
+		# le nom le plus proche d'abord ; un nom qui en toucherait un autre ne s'ecrit pas
+		noms.sort_custom(func(m, n): return m[0] < n[0])
+		var pris: Array[Rect2] = []
+		for m in noms:
+			var large: float = 7.0 * String(m[2]).length() + 10.0
+			var r := Rect2(m[1].x - large * 0.5, m[1].y - 26.0, large, 36.0)
+			var libre := true
+			for q in pris:
+				if q.intersects(r): libre = false; break
+			if not libre: continue
+			pris.append(r)
+			_txt(m[1] + Vector2(0, -16), m[2], 11, CREME, true, true)
+		# les poignees de la ligne ouverte
+		for q in u.poignees():
+			if u.tire.size() and int(u.tire.i) == int(q.i) or c.is_position_behind(q.p): continue
+			var e := c.unproject_position(q.p)
+			draw_circle(e, 12.0, ENCRE, true, -1, true)
+			draw_circle(e, 10.0, CREME, true, -1, true)
+			draw_line(e + Vector2(-5, 0), e + Vector2(5, 0), VERT, 3.0, true); draw_line(e + Vector2(0, -5), e + Vector2(0, 5), VERT, 3.0, true)
+		if u.tire.size():
+			var l: Dictionary = u.tire.l; var co := Color(l.couleur) if u.tire.ok else ROUGE
+			var e: Vector2 = c.unproject_position(u.tire.p) if u.tire.ok else u.tire.e
+			for k in [int(u.tire.i), (int(u.tire.i) + 1) % l.arrets.size()]:
+				var a: Dictionary = jeu.li.arret(l.arrets[k])
+				if a.is_empty() or c.is_position_behind(Vector3(a.x, a.y, a.z)): continue
+				var b := c.unproject_position(Vector3(a.x, a.y, a.z))
+				draw_line(b, e, ENCRE, 8.0, true); draw_line(b, e, co, 5.0, true)
+			draw_circle(e, 17.0, ENCRE, true, -1, true); draw_circle(e, 14.5, co, true, -1, true); draw_circle(e, 6.0, CREME, true, -1, true)
 		if u.plan.has("S"):
 			for s in u.plan.S:
 				var p: Vector3 = s.p if s.has("p") else Vector3(s.x, s.y, s.z)
@@ -641,7 +676,7 @@ func _voisins() -> void:
 		var ou := Vector3(q[1], 0.0, q[2])
 		if jeu.papier < 0.5 and Vector2(ou.x - jeu.cible.x, ou.z - jeu.cible.z).length() > 1500.0 + jeu.dist * 1.6: continue
 		# le panneau se tient un peu dehors
-		var d := Vector3(-1.0 if q[1] <= 0.0 else 1.0 if q[1] >= 32000.0 else 0.0, 0.0, -1.0 if q[2] <= 0.0 else 1.0 if q[2] >= 22000.0 else 0.0)
+		var d := Vector3(-1.0 if q[1] <= 0.0 else 1.0 if q[1] >= Carte.W else 0.0, 0.0, -1.0 if q[2] <= 0.0 else 1.0 if q[2] >= Carte.H else 0.0)
 		ou += d * (260.0 if jeu.papier < 0.5 else 700.0)
 		ou.y = maxf(3.0, jeu.bords.haut(ou.x, ou.z) if jeu.bords.lance else 3.0) + 24.0 + jeu.dist * 0.012
 		if c.is_position_behind(ou): continue
@@ -755,7 +790,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventScreenTouch:
 		if e.pressed:
-			for id in ["portes", "mini", "carte", "vue", "regl", "relever", "traits", "mD", "mN", "mR", "rapM", "rapP", "klaxon", "phares", "cliG", "cliD"]:
+			for id in ["portes", "essence", "mini", "carte", "vue", "regl", "relever", "traits", "mD", "mN", "mR", "rapM", "rapP", "klaxon", "phares", "cliG", "cliD"]:
 				if zones.has(id) and zones[id].has_point(e.position):
 					_action(id)
 					get_viewport().set_input_as_handled()
@@ -811,6 +846,7 @@ func _action(id: String) -> void:
 			jeu.partie.poser_reglage("traits", not jeu.traits_v)
 			jeu.regler_traits(not jeu.traits_v)
 		"portes": jeu.bus.portes()
+		"essence": jeu.li.lie.vers_station()
 		"vue": jeu.vue_int = not jeu.vue_int
 		"mini": jeu.panneaux.ouvrir("plan_auto")
 		"regl":
