@@ -206,6 +206,10 @@ func _placer() -> void:
 		var w := minf(o.grand[0], L - 24)
 		var h := minf(o.grand[1], H - 28)
 		defil.custom_minimum_size = Vector2.ZERO
+		# peu de choses a dire : le cadre se fait petit au lieu de montrer du vide. Avec des onglets il garde sa taille, sinon il sauterait de l'un a l'autre
+		if not o.has("onglets"):
+			var ph: float = o.pied.get_parent().get_combined_minimum_size().y if o.has("pied") and is_instance_valid(o.pied) and o.pied.get_parent() else 0.0
+			h = minf(h, maxf(132.0, 48.0 + ph + defil.get_child(0).get_combined_minimum_size().y))
 		boite.position = Vector2((L - w) / 2, clampf((H - h) / 2 - 10, 8, H - h - 8))
 		boite.size = Vector2(w, h)
 	else:

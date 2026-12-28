@@ -3116,6 +3116,7 @@ func _ecrans12() -> void:
 	var M: Array = jeu.cadre.boite.find_children("*", "Button", true, false).filter(func(b): return b.get_child_count() and b.custom_minimum_size.y == 32.0)
 	print("ECRANS12 menus deroulants dans la fiche gare : ", M.size())
 	if M.size() > 1: M[1].pressed.emit(); await _voir_cadre("d12-gare-menu"); preload("res://pieces.gd").replier()
+	var deja: int = jeu.monde.parties.size()
 	jeu.outils.gare.lq = 200; jeu.outils.gare_p = Vector3(v.x, jeu.hauteur(v.x, v.z), v.z); jeu.outils.gare_essai()
 	for i in 20: await get_tree().process_frame
 	print("ECRANS12 gare ok ", jeu.outils.plan.get("ok"), " ", jeu.outils.plan.get("pourquoi", ""), " maisons ", jeu.outils.plan.get("maisons", []).size())
@@ -3123,7 +3124,7 @@ func _ecrans12() -> void:
 	jeu.outils.prendre(""); jeu.cadre.fermer()
 	for i in 6: await get_tree().process_frame
 	await photo("d12-gare-rendue")
-	if jeu.monde.parties.size(): print("ECHEC maisons pas rendues ", jeu.monde.parties.size())
+	if jeu.monde.parties.size() > deja: print("ECHEC maisons pas rendues ", jeu.monde.parties.size() - deja)
 	# une ligne de train et une de bus, puis tous les cadres, onglet par onglet, en texte normal et en grand texte
 	for q in [["Nice", "Cannes", true], ["Lyon", "Lyon", false]]:
 		var p: Dictionary = li.rail.plan_express(_iv(q[0]), _iv(q[1]), false) if q[2] else li.plan_express(_iv(q[0]), _iv(q[1]))
