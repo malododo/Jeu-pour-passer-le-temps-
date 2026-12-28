@@ -3113,7 +3113,7 @@ func _ecrans12() -> void:
 	jeu.voir(v.x, v.z, 420.0); await attendre()
 	jeu.outils.prendre("station"); await _voir_cadre("d12-gare")
 	# le menu des quais, ouvert
-	var M := jeu.cadre.boite.find_children("*", "Button", true, false).filter(func(b): return b.get_child_count() and b.custom_minimum_size.y == 32.0)
+	var M: Array = jeu.cadre.boite.find_children("*", "Button", true, false).filter(func(b): return b.get_child_count() and b.custom_minimum_size.y == 32.0)
 	print("ECRANS12 menus deroulants dans la fiche gare : ", M.size())
 	if M.size() > 1: M[1].pressed.emit(); await _voir_cadre("d12-gare-menu"); preload("res://pieces.gd").replier()
 	jeu.outils.gare.lq = 200; jeu.outils.gare_p = Vector3(v.x, jeu.hauteur(v.x, v.z), v.z); jeu.outils.gare_essai()
@@ -3556,6 +3556,12 @@ func _cabines8() -> void:
 		if jeu.mode != "poste": print("CABINE ", q, " mode ", jeu.mode); continue
 		print("CABINE ", q, " genre ", jeu.poste.cab.genre if jeu.poste.cab and is_instance_valid(jeu.poste.cab) else "aucun")
 		await photo("c8-%s" % q)
+		if q in ["bb22200", "tgvdx"]:
+			for z in [-22.0, 22.0]:
+				jeu.poste.ouvert = z
+				for i in 40: await get_tree().process_frame
+				await photo("c8-%s-ouvert%d" % [q, int(z)])
+			jeu.poste.ouvert = 0.0
 		jeu.poste.tete = Vector2(0.0, -0.35); jeu.poste.doigt = 9
 		for i in 20: await get_tree().process_frame
 		await photo("c8-%s-pupitre" % q)
