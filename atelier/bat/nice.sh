@@ -23,11 +23,13 @@ python3 $A/bat/faubourgs.py $O/src $O
 python3 $A/bat/ages.py $O/src $O
 python3 $A/bat/bouts.py $O/src $O
 python3 $A/bat/viaducs.py $O/src $O
+python3 $A/bat/autoroutes.py $O/src $O routes $A/bat/autoroutes_plan.json
 python3 $A/bat/pentes.py $O/src trois 3521 5121
 python3 $A/bat/sommets.py $O/src $O
 python3 $A/bat/eaux.py $O/src $O
 python3 $A/bat/recaler.py $O/src $O
 python3 $A/bat/croiser.py $O/src $O
+python3 $A/bat/autoroutes.py $O/src $O profil
 python3 $A/bat/arrivees.py $O/src $O
 /tmp/reseau $O/src $O/reseau.bin
 /tmp/terrain $O/src $O/src/maisons.bin $O/monuments.bin /tmp/t.raw; python3 $A/terrain.py /tmp/t.raw $O
