@@ -44,6 +44,7 @@ var fum: MultiMeshInstance3D
 var tra: Node3D
 var signaux: Node3D
 var passages: Node3D
+var feu: Node3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -152,6 +153,8 @@ func _ready() -> void:
 	aer.set_script(load("res://aerotrain.gd"))
 	rnd = Node3D.new()
 	rnd.set_script(load("res://ronds.gd"))
+	feu = Node3D.new()
+	feu.set_script(load("res://feux.gd"))
 	arr = Arrets.new()
 	arr.jeu = jeu
 	arr.li = self
@@ -189,7 +192,7 @@ func _ready() -> void:
 	add_child(signaux)
 	tra = Node3D.new()
 	tra.set_script(load("res://travaux.gd"))
-	for n in [dep, rou, car, vol, cab, bet, aut, aer, rnd, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
+	for n in [dep, rou, car, vol, cab, bet, aut, aer, rnd, feu, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -868,6 +871,12 @@ func _avancer(v: Dictionary, dt: float) -> void:
 		var pos := position_de(v)
 		if pos.size():
 			var g: float = passages.libre(pos[0], pos[1]) - 3.0
+			if g < 60.0: va = minf(va, sqrt(3.0 * maxf(0.0, g)))
+	# au feu rouge, le bus attend comme les autos ; en avance rapide il passe, sinon il perdrait des minutes
+	if feu.pres.size() and pa.vitesse <= 1 and not fiches[v.v].get("m", "") in ["metro", "eau"]:
+		var pos := position_de(v)
+		if pos.size():
+			var g: float = feu.libre(pos[0], pos[1], w.sp) - 3.0
 			if g < 60.0: va = minf(va, sqrt(3.0 * maxf(0.0, g)))
 	if bouchon < 1.0 and not fiches[v.v].get("m", "") in ["metro", "eau"] and va > 3.0:
 		va *= bouchon

@@ -128,6 +128,26 @@ func essai_de(l: Dictionary, k: String, val) -> Dictionary:
 	else: l[k] = garde
 	var f: float = S[1] / maxf(0.01, S[0])
 	return {"voy": f - 1.0, "net": rec * f * B[1] / maxf(0.01, B[0]) - rec - cout_ * (R[cr[1]] / R[cr[0]] - 1.0)}
+## en combien de temps un vehicule de plus se rembourse sur cette ligne, d'apres ses vrais comptes ; [phrase, vrai si cela vaut le coup]
+func remboursement(l: Dictionary, prix: float, cap: float, run: float) -> Array:
+	var c: Dictionary = l.get("cpt", {}); var n: float = fmod(float(pa.g.mois) + float(pa.g.frac), 12.0)
+	var rec: float = c.get("pax", 0.0)
+	if n < 1.0 or rec <= 0.0 or prix <= 0.0: return []
+	rec /= n
+	li.habitants()
+	var ry: Dictionary = li.rythme(l); var C := 0.0
+	for v in li.vehicules_de(l.id): C += li.cap_de(v)
+	if C <= 0.0: return []
+	var tours: float = pa.DUREE_MOIS / maxf(20.0, ry.att * ry.n * 60.0) * (1.0 if l.boucle else 2.0) * 1.6
+	var servis := func(d: float, c_: float) -> float: return d / pow(1.0 + pow(d / maxf(1.0, c_), 3.0), 1.0 / 3.0)
+	var d: float = _demande(l, l.get("ete", false))
+	var plus: float = servis.call(d, (C + cap) * tours) / maxf(0.01, servis.call(d, C * tours)) - 1.0
+	var df: Dictionary = li.sim.diff[int(pa.g.diff)]
+	var net: float = rec * plus - run / 12.0 * float(df.run) * li.ech_mois * li.dep.part(l) * cout()
+	var mois_: float = prix / net if net > 0.0 else 9999.0
+	if mois_ > 300.0: return ["La ligne a déjà assez de places", false]
+	if mois_ < 18.0: return ["Remboursé en %d mois environ" % maxi(1, ceili(mois_)), true]
+	return ["Remboursé en %d ans environ" % maxi(2, roundi(mois_ / 12.0)), true]
 ## une phrase courte sous un reglage : chaque autre choix, et ce qu'il changerait
 func phrase(l: Dictionary, k: String, choix: Array, ici) -> String:
 	var o := []
