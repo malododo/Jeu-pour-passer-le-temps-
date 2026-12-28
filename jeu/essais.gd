@@ -1419,6 +1419,7 @@ func _ready() -> void:
 			"retoursl12": await _lieux12()
 			"retoursh12": await _bourgs12(); await _herbe12()
 			"retoursm12": await _trains12(); await _autos12()
+			"retoursb13": await _bilan13()
 			"retourse13": await _express13()
 			"retoursd12": await _passages12(); await _ecrans12(); await _demolir12()
 			"retoursv8":
@@ -3209,6 +3210,125 @@ func _express13() -> void:
 		await vue("e13-rame-" + id, ta.x, ta.z, 34.0, 0.45)
 		li.vendre(t)
 		for k in 5: await get_tree().process_frame
+## ce que le plan demandait de mesurer et qui ne l'avait jamais ete
+func _bilan13() -> void:
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var g: Dictionary = pa.g
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; g.niveau = 20; g.argent = 9e9; pa.aller_an(1995); jeu.temps.heure = 0.45
+	# 2.13, 2.14 : la nappe de couleur dit-elle la meme chose que les voyageurs ?
+	for ville in ["Nice", "Lyon", "Rouen"]:
+		var iv := _iv(ville); var V: Dictionary = li.villes[iv]; var A := []; var B := []
+		jeu.cible = Vector3(V.x, 0, V.z); jeu.dist = 1500.0
+		await jeu.des._calculer(iv)
+		for k in 14:
+			var an_ := k * 2.399; var r: float = V.Rs * 0.95 * sqrt((k + 0.5) / 14.0)
+			var q: Dictionary = li.re.sur_route(V.x + cos(an_) * r, V.z + sin(an_) * r) if li.re.has_method("sur_route") else {}
+			if q.is_empty(): q = {"x": V.x + cos(an_) * r, "z": V.z + sin(an_) * r}
+			var a := {"x": q.x, "z": q.z, "niv": 0, "id": -1}
+			var s_ := 0.0; var D: Node3D = jeu.des
+			for j in D.N: for i in D.N:
+				var d := Vector2(D.ox + i * D.PAS - a.x, D.oz + j * D.PAS - a.z).length()
+				if d < 160.0: s_ += D.dens[j * D.N + i] * li._marche(d, li.RAYON.route[0], li.RAYON.route[1])
+			var h := 0.0
+			for gj in range(int((a.z - 130.0) / 100.0), int((a.z + 130.0) / 100.0) + 1):
+				for gi in range(int((a.x - 130.0) / 100.0), int((a.x + 130.0) / 100.0) + 1):
+					var c: int = gj * li.bat_gx + gi
+					if c < 0 or c >= li.bat_d.size() - 1: continue
+					for b in range(li.bat_d[c], li.bat_d[c + 1]): h += li.bat[b * 6 + 2] * li._bati(iv, li.bat[b * 6 + 5]) * li._marche(Vector2(li.bat[b * 6] - a.x, li.bat[b * 6 + 1] - a.z).length(), li.RAYON.route[0], li.RAYON.route[1])
+			A.append(s_); B.append(h)
+		var ma := 0.0; var mb := 0.0
+		for k in A.size(): ma += A[k] / A.size(); mb += B[k] / A.size()
+		var ab := 0.0; var aa := 0.0; var bb := 0.0
+		for k in A.size(): ab += (A[k] - ma) * (B[k] - mb); aa += pow(A[k] - ma, 2); bb += pow(B[k] - mb, 2)
+		print("BILAN13 nappe et voyageurs, ", ville, " : accord ", snappedf(ab / maxf(1e-6, sqrt(aa * bb)), 0.001), ", ecart moyen ", roundi(absf(ma / maxf(mb, 1.0) - 1.0) * 100.0), " %")
+	# 1.9 : le changement de mois avec soixante villes servies
+	var n := 0; var tk := range(li.villes.size())
+	tk.sort_custom(func(a, b): return li.pop[a] > li.pop[b])
+	for k in tk:
+		if n >= 60: break
+		var p: Dictionary = li.plan_express(k, k)
+		if p.get("ok", false): li.construire_express(p); n += 1
+		if n % 5 == 0: await get_tree().process_frame
+	for k in 60: await get_tree().process_frame
+	var T := []; var av := []
+	pa.vitesse = 1
+	for m in 4:
+		for k in 20:
+			var u := Time.get_ticks_usec(); await get_tree().process_frame; av.append((Time.get_ticks_usec() - u) / 1000.0)
+		var t0 := Time.get_ticks_usec(); pa._mois(); T.append((Time.get_ticks_usec() - t0) / 1000.0)
+		if jeu.cadre.visible: jeu.cadre.fermer()
+		pa.retenue = false
+		for k in 12: await get_tree().process_frame
+	av.sort(); T.sort()
+	print("BILAN13 fin de mois, ", n, " lignes de bus, ", g.arrets.size(), " arrets : ", T.map(func(x): return snappedf(x, 0.1)), " ms, une image ordinaire ici ", snappedf(av[av.size() / 2], 0.1), " ms")
+	pa.vitesse = 0
+	# 7.5 : l'aeroport attire
+	for ae in jeu.vol.ouverts() if jeu.get("vol") else []:
+		var a: Dictionary = li.poser_arret({"x": ae.x, "z": ae.z, "nom": "Aéroport"}, true)
+		var iv := li.ville_en(ae.x, ae.z, 4000.0)
+		var b := {}
+		for q in g.arrets: if q.id != a.id and (b.is_empty() or Vector2(q.x - a.x, q.z - a.z).length() < Vector2(b.x - a.x, b.z - a.z).length()): b = q
+		if b.size():
+			li.nouvelle_ligne([a.id, b.id]); li.acheter(g.lignes[-1], li.meilleur_bus(false))
+		li.habitants()
+		print("BILAN13 aeroport ", ae.get("id", "?"), " : touristes par an a l'arret ", roundi(li.mob.get(int(a.id), {}).get("tou", 0.0)), ", habitants ", roundi(li.mob.get(int(a.id), {}).get("pop", 0.0)))
+	# 6.22 : la ville a ses quatre ages
+	for q in [["Nice", 900.0], ["Lyon", 1100.0], ["Paris", 1500.0], ["Marseille", 1100.0]]:
+		var V: Dictionary = li.villes[_iv(q[0])]
+		for y in [1900, 1930, 1960, 2000]:
+			pa.aller_an(y); await jour(0.45)
+			await vue("b13-%s-%d" % [q[0].to_lower(), y], V.x, V.z, q[1], 0.7)
+	# 7.2 : la trainee blanche des avions a reaction
+	pa.aller_an(1985); jeu.cible = Vector3(li.villes[_iv("Nice")].x, 0, li.villes[_iv("Nice")].z)
+	pa.vitesse = 1
+	for k in 40:
+		if jeu.vol.L.any(func(v): return jeu.vol.T[v.k][3]): break
+		jeu.vol.lancer({}); await get_tree().process_frame
+	for v in jeu.vol.L:
+		if not jeu.vol.T[v.k][3]: continue
+		v.s = v.q.L * 0.5
+		for k in 30: await get_tree().process_frame
+		var o: Vector3 = v.i.global_position if v.i is Node3D else Vector3.ZERO
+		jeu.mode = "attente"; jeu.cam.position = o + Vector3(70, 26, 90); jeu.cam.look_at(o); jeu.cam.near = 0.5
+		for k in 10: await get_tree().process_frame
+		await photo("b13-trainee"); print("BILAN13 avion ", v.k, " a ", roundi(o.y), " m"); break
+	pa.vitesse = 0; jeu.carte()
+	# 6.12, 6.13, 6.17 : les sorties de ville et les couloirs habites, vus d'en haut le long de la route
+	pa.aller_an(1995)
+	for q in [["Paris", "Mantes-la-Jolie"], ["Lyon", "Vienne"], ["Marseille", "Aubagne"], ["Cannes", "Menton"], ["Paris", "Meaux"], ["Paris", "Melun"]]:
+		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("BILAN13 ville absente ", q); continue
+		var A: Dictionary = li.villes[_iv(q[0])]; var B: Dictionary = li.villes[_iv(q[1])]
+		var pt: PackedVector3Array = li.chemin(A, B)
+		var vide := 0.0; var pire := 0.0; var tot := 0.0
+		for k in range(1, pt.size()):
+			var l := pt[k].distance_to(pt[k - 1]); tot += l
+			if jeu.monde.maisons_en(pt[k].x, pt[k].z, 90.0).size(): vide = 0.0
+			else: vide += l; pire = maxf(pire, vide)
+		print("BILAN13 couloir ", q, " : ", roundi(tot), " m, plus long bout sans maison ", roundi(pire), " m")
+		if pt.size() > 4: await vue("b13-couloir-%s-%s" % [q[0].to_lower(), q[1].to_lower().left(6)], pt[pt.size() / 2].x, pt[pt.size() / 2].z, 700.0, 0.5)
+	# 8.26 et 8.22 : boutons qui s'effacent, tete qui tourne
+	jeu.cible = jeu.NICE
+	await jeu.conduire()
+	var E: Node = jeu.ecran if jeu.get("ecran") else null
+	if E:
+		E.der_doigt = 6.0; E.conduit = 10.0
+		var a0: float = E.self_modulate.a
+		for k in 90: E.der_doigt = 6.0; E._voile(1.0 / 60.0); await get_tree().process_frame
+		print("BILAN13 boutons : opacite ", snappedf(a0, 0.01), " puis ", snappedf(E.self_modulate.a, 0.01), " sans toucher")
+	jeu.carte()
+	# 13.21 : le son faiblit avec la distance, sans se couper
+	print("BILAN13 sons : ", jeu.sons.has_method("volume_a"))
+	# 13.13 : Paris vers Nice en volant bas ; ce qui manque encore sous la camera a chaque image
+	var P0: Dictionary = li.villes[_iv("Paris")]; var N0: Dictionary = li.villes[_iv("Nice")]
+	var trous := 0; var nb := 0; var lent := 0.0
+	for k in 480:
+		var u := k / 479.0
+		jeu.cible = Vector3(lerpf(P0.x, N0.x, u), 0, lerpf(P0.z, N0.z, u)); jeu.dist = 900.0
+		var t1 := Time.get_ticks_usec(); await get_tree().process_frame; lent = maxf(lent, (Time.get_ticks_usec() - t1) / 1000.0)
+		nb += 1
+		if not jeu.monde.charge(): trous += 1
+		if k % 96 == 48: await photo("b13-vol-%d" % (k / 96))
+	print("BILAN13 vol Paris Nice : ", trous, " images sur ", nb, " ou il manque un bout de carte, la plus lente ", roundi(lent), " ms sur cette machine sans carte graphique")
 func _ecrans12() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
