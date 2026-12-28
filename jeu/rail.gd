@@ -733,6 +733,15 @@ func _profil_sur(L: PackedVector2Array, ya: float, yb: float, percer: bool) -> P
 		var e := y[i] - sol[i]
 		if e < 0.22 and e > -2.0: y[i] = sol[i] + 0.22
 	for i in 3: y[i] = ya; y[n - 1 - i] = yb
+	# suivre le sol ne doit jamais creer de marche : la ou cela monte trop vite, le remblai s'allonge ; pres des gares, on entaille
+	const MARCHE := 0.92
+	for i in range(3, n - 3): y[i] = maxf(y[i], y[i - 1] - MARCHE)
+	for i in range(n - 4, 2, -1): y[i] = maxf(y[i], y[i + 1] - MARCHE)
+	for i in range(3, n - 3): y[i] = minf(y[i], minf(ya + MARCHE * (i - 2), yb + MARCHE * (n - 3 - i)))
+	for it in 3:
+		var N := y.duplicate()
+		for i in range(3, n - 3): N[i] = (y[i - 1] + y[i] * 2.0 + y[i + 1]) * 0.25
+		y = N
 	_caler(L, y)
 	return y
 
@@ -749,10 +758,10 @@ func _caler(L: PackedVector2Array, y: PackedFloat32Array) -> void:
 			if absf(h - but) > 2.4: continue
 			var e := but - h
 			# on suit la pente de la voie, et l'ecart s'efface en soixante metres de chaque cote
-			for k in range(-5, 7):
+			for k in range(-9, 11):
 				var j := i + k
 				if j < 3 or j > n - 4: continue
-				var f := 1.0 if k == 0 or k == 1 else 1.0 - smoothstep(0.0, 6.0, float(-k if k < 0 else k - 1))
+				var f := 1.0 if k == 0 or k == 1 else 1.0 - smoothstep(0.0, 10.0, float(-k if k < 0 else k - 1))
 				y[j] += e * f
 
 ## ce que coute une voie, ligne par ligne : on sait avant de payer
@@ -1800,11 +1809,18 @@ func _ruban(m: Maille, p: PackedVector3Array, i0: int, i1: int, plat: bool, v: D
 				var nb := maxi(1, ceili(l / 2.0))
 				for q in nb:
 					var f0 := float(q) / nb; var f1 := float(q + 1) / nb
-					if lerpf(e0, e1, f0) < 2.2: _talus(m, a.lerp(b, f0), a.lerp(b, f1), ta.lerp(tb, f0), ta.lerp(tb, f1), lerpf(e0, e1, f0), lerpf(e0, e1, f1), m.ea.lerp(m.eb, f0), m.ea.lerp(m.eb, f1), rs[i] > 0)
+					var ec := lerpf(e0, e1, f0); var ed := lerpf(e0, e1, f1)
+					# le remblai s'arrete sous le pont : un mur le ferme
+					if ec < 2.2 and ed >= 2.2: _culee(m, a.lerp(b, f1), ta.lerp(tb, f1), ed, m.ea.lerp(m.eb, f1), pierre)
+					elif ec >= 2.2 and ed < 2.2: _culee(m, a.lerp(b, f0), ta.lerp(tb, f0), ec, m.ea.lerp(m.eb, f0), pierre)
+					if ec < 2.2: _talus(m, a.lerp(b, f0), a.lerp(b, f1), ta.lerp(tb, f0), ta.lerp(tb, f1), lerpf(e0, e1, f0), lerpf(e0, e1, f1), m.ea.lerp(m.eb, f0), m.ea.lerp(m.eb, f1), rs[i] > 0)
 		else:
 			m.bande(a, b, ta, tb, [[-2.6, -0.62], [-1.75, -0.02]], gravier)
 			m.bande(a, b, ta, tb, BALLAST, gravier)
 			m.bande(a, b, ta, tb, [[1.75, -0.02], [2.6, -0.62]], gravier)
+			if not plat and ru.size():
+				if i > 0 and ru[i - 1] != null and e0 >= 2.0: _culee(m, a, ta, e0, m.ea, pierre)
+				if i + 1 < ru.size() and ru[i + 1] != null and e1 >= 2.0: _culee(m, b, tb, e1, m.eb, pierre)
 			# sur une rue : pas de talus, le passage a niveau pose ses planches (passages.gd)
 			if not plat:
 				# pres d'une rue, le talus se pose par bouts de deux metres et s'arrete exactement a son bord
@@ -1860,6 +1876,13 @@ func _talus(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, e0: flo
 		var o := m.C.size()
 		m.C[o - 3] = k1; m.C[o - 2] = k1
 
+## le bout d'un remblai contre un pont : un mur de pierre, de la voie jusqu'au pied des deux talus
+func _culee(m: Maille, o: Vector3, t: Vector3, e: float, ec: Vector2, k: Color) -> void:
+	var P := []
+	for s: float in [-1.0, 1.0]:
+		var u := m.large(2.6 * s, ec); var g := maxf(0.4, maxf(e, o.y - _haut_cote(o, t, u + 3.0 * s))) + 1.6
+		P.append([o + t * u + Vector3(0, -0.62, 0), o + t * (u + g * 1.25 * s) + Vector3(0, -g, 0)])
+	m.quad(P[0][0], P[1][0], P[1][1], P[0][1], k); m.quad(P[0][1], P[1][1], P[1][0], P[0][0], k)
 func _rails(m: Maille, a: Vector3, b: Vector3, ta: Vector3, tb: Vector3, fer: Color, noir: Color, v: Dictionary, plus: Array, cu: PackedFloat32Array, i: int) -> void:
 	var x := m.ea; var y := m.eb
 	m.ea = Vector2.ZERO; m.eb = Vector2.ZERO

@@ -3263,7 +3263,7 @@ func _ponts9() -> void:
 		var u: Vector3 = Vector3(q[3].x, 0, q[3].z).normalized(); var w := Vector3(-u.z, 0, u.x)
 		var o: Vector3 = q[2] + w * (q[0] * 0.55 + 12.0) - u * q[0] * 0.35
 		o.y = maxf(q[2].y + 3.0 + q[0] * 0.08, li.rail.haut(o.x, o.z) + 3.0)
-		print("PONTS9 ", i, " long ", roundi(q[0]), " haut ", snappedf(q[1], 0.1), " en ", q[2].round())
+		print("PONTS9 ", i, " long ", roundi(q[0]), " haut ", snappedf(q[1], 0.1), " en ", q[2].round(), " vu de ", o)
 		await _cadrer("p9-%02d" % i, o, q[2] - Vector3(0, q[1] * 0.4, 0), 40)
 
 ## les huit cabines de train, de face puis la tete tournee
