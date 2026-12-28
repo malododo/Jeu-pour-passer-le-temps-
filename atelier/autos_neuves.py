@@ -551,6 +551,7 @@ def dess_bus(k,fin=1):
     mur([(-.05,y0),(0,y0+.07),(0,yb)],c1);mur([(0,yb),(0,H-rt)],c2)
     A=np.linspace(0,pi/2,5 if nx else 2);mur([(-rt*1.15*(1-np.cos(t)),H-rt+rt*np.sin(t)) for t in A],ct,d=ct);e_=rp*.32;m.quad((x0+e_,y0+.02,-w+e_),(x1-e_,y0+.02,-w+e_),(x1-e_,y0+.02,w-e_),(x0+e_,y0+.02,w-e_),FOND,(0,-1,0))
     mur([(.0,yb-.05),(.014,yb-.04),(.014,yb+.03),(0,yb+.04)],cb)
+    mur([(.0,yb-.20),(.010,yb-.19),(.010,yb-.08),(0,yb-.07)],(1,1,1,1))      # la bande a la couleur de la ligne
     cv=SOMB if q.get('noir') else c2      # entourage des vitres, sombre sur les bus modernes
     def vitrage(v0,v1,P):
         if q.get('noir'):mur([(0,v0-.05),(.008,v0-.04),(.008,v1+.04),(0,v1+.05)],SOMB)
@@ -621,6 +622,20 @@ bus('vetra60',-6.15,6.15,3.10,2.93,[(-2.79,.56),(3.5,.56)],[(-.05,1.05),(4.15,5.
 bus('er100',-6.34,6.34,3.10,2.93,[(-2.9,.56),(3.84,.56)],[(-.25,.95),(4.52,5.65)],an=1977,c1='#c8443a',c2='#f4efe4',rp=.36,rt=.24,pas=1.45,noir=1,perche=4.38)
 bus('epcmr',-5.55,5.64,4.38,2.93,[(-3.3,.56),(3.19,.56)],[(-1.15,-.05),(3.85,4.95)],an=1968,c1='#2f6a48',c2='#f1ead6',rp=.42,rt=.26,pas=1.35,v=(1.30,2.20),yb=1.18,et=(2.86,3.80))
 bus('dcar',-6.66,6.74,4.18,2.93,[(-4.6,.56),(-3.2,.56),(4.19,.56)],[(-1.05,.05),(4.85,5.95)],an=1990,c1='#5f3a7a',c2='#f4f0ea',rp=.44,rt=.28,pas=1.6,noir=1,v=(1.36,2.12),yb=1.20,et=(2.66,3.62))
+import zlib
+def rouler_anciens(J,O,G):
+    """les formes d'avant (trains, trams, premiers bus) : leurs roues tournent aussi"""
+    V=open(O+'/vehicules.mp4','rb').read();n=0;t=0;sans=[]
+    for k,e in J['formes'].items():
+        if k[:2] not in('b_','v_') or len(e[0])>11:continue
+        q=e[0];b=zlib.decompress(V[q[0]:q[0]+q[1]]);m=q[3]
+        if len(b)&1:continue
+        P=np.frombuffer(b,'<f4',m*3).reshape(-1,3);No=np.frombuffer(b,'u1',m*4,m*12).reshape(-1,4);C=np.frombuffer(b,'u1',m*4,m*16).reshape(-1,4);I=np.frombuffer(b,'<u2',q[4],m*20).reshape(-1,3).astype(int)
+        from mobiles import mobiles
+        X=max((mobiles(P.astype(float),I,'',tr) for tr in(False,True)),key=lambda x:x[1])
+        if not X[1]:sans.append(k);continue
+        cu=np.c_[C,np.frombuffer(X[0].astype('<f4').tobytes(),'u1').reshape(m,16)].tobytes();r_=b[:m*16]+cu+b[m*20:];z=zlib.compress(r_,9);e[0]=[G.tell(),len(z),len(r_),m,q[4],*q[5:11],2];G.write(z);n+=1;t+=len(z)
+    print('roues qui tournent',n,'formes, Mo',round(t/1e6,2),'sans roue',len(sans),*sans[:60])
 if __name__=='__main__':
     O=sys.argv[1];J=json.load(open(O+'/sim.json'));W=json.loads(re.search(r'const R := (\{.*\})',open(D+'/../jeu/roues_autos.gd').read()).group(1));F=open(O+'/vehicules.mp4','ab');F.seek(0,2);n=0;to=0;tr=[]
     for g in J['garage']:
@@ -640,4 +655,4 @@ if __name__=='__main__':
         T=[]
         for fin in(1,0):P,N,C,I=dess_bus(k,fin);z,e=range_(P,N,C,I);T.append([F.tell(),len(z),*e]);F.write(z);to+=len(z);tr.append(len(I))
         J['formes']['b_'+k]=T;n+=1
-    F.close();json.dump(J,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));print('autos redessinees',n,'triangles',int(np.mean(tr[::2])),int(np.mean(tr[1::2])),'Mo',round(to/1e6,2))
+    F.close();G=open(O+'/neufs.mp4','ab');G.seek(0,2);rouler_anciens(J,O,G);G.close();json.dump(J,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));print('autos redessinees',n,'triangles',int(np.mean(tr[::2])),int(np.mean(tr[1::2])),'Mo',round(to/1e6,2))
