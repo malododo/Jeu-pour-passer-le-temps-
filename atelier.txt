@@ -1,0 +1,133 @@
+traits 17545 (morceaux 52459), tabliers 312, noeuds 40749
+maisons gardees 373913, retirees : 381 sur une route, 0 dans l'eau
+  murets de pont : 0 poses, 0 coupes aux carrefours
+niveau 5 : 48 tuiles, sol 244332 tri, maisons 0 tri, max 14007, 2.8 Mo
+   inspecteur : 317401 bords bien cousus, 494 bords ouverts (494 normaux au bord de la zone), 0 en trop
+  murets de pont : 0 poses, 0 coupes aux carrefours
+niveau 4 : 192 tuiles, sol 574813 tri, maisons 0 tri, max 11664, 7.6 Mo
+   inspecteur : 749810 bords bien cousus, 943 bords ouverts (943 normaux au bord de la zone), 3 en trop
+  murets de pont : 0 poses, 0 coupes aux carrefours
+niveau 3 : 768 tuiles, sol 1787577 tri, maisons 1117316 tri, max 44385, 42.8 Mo
+   inspecteur : 2311237 bords bien cousus, 1843 bords ouverts (1843 normaux au bord de la zone), 5 en trop
+  murets de pont : 3589 poses, 1471 coupes aux carrefours
+niveau 2 : 3072 tuiles, sol 17078451 tri, maisons 5585872 tri, max 144818, 247.3 Mo
+   inspecteur : 21107299 bords bien cousus, 3631 bords ouverts (3631 normaux au bord de la zone), 87 en trop
+  murets de pont : 11306 poses, 3382 coupes aux carrefours
+niveau 1 : 12288 tuiles, sol 47674157 tri, maisons 6809604 tri, max 74236, 605.5 Mo
+   inspecteur : 50074010 bords bien cousus, 7213 bords ouverts (7219 normaux au bord de la zone), 759 en trop
+  murets de pont : 524 poses, 166 coupes aux carrefours
+niveau 0 : 361 tuiles, sol 1675001 tri, maisons 712168 tri, max 50396, 23.9 Mo
+   inspecteur : 1866740 bords bien cousus, 1909 bords ouverts (1909 normaux au bord de la zone), 2 en trop
+grandes routes : 697 bouts, 591 relies, 86 vrais culs-de-sac
+traits 17545 (morceaux 52459), tabliers 312, noeuds 40749
+maisons gardees 373913, retirees : 381 sur une route, 0 dans l'eau
+  murets de pont : 0 poses, 0 coupes aux carrefours
+niveau 5 : 48 tuiles, sol 176666 tri, maisons 0 tri, max 10930, 2.3 Mo
+   inspecteur : 230619 bords bien cousus, 494 bords ouverts (494 normaux au bord de la zone), 0 en trop
+  murets de pont : 0 poses, 0 coupes aux carrefours
+niveau 4 : 192 tuiles, sol 451311 tri, maisons 0 tri, max 8311, 6.5 Mo
+   inspecteur : 593535 bords bien cousus, 943 bords ouverts (943 normaux au bord de la zone), 3 en trop
+  murets de pont : 0 poses, 0 coupes aux carrefours
+niveau 3 : 768 tuiles, sol 2600342 tri, maisons 1117316 tri, max 45103, 48.8 Mo
+   inspecteur : 3323286 bords bien cousus, 1842 bords ouverts (1842 normaux au bord de la zone), 5 en trop
+traits 17545 (morceaux 52459), tabliers 312, noeuds 40749
+maisons gardees 373913, retirees : 381 sur une route, 0 dans l'eau
+  500 tuiles
+  1000 tuiles
+  1500 tuiles
+  2000 tuiles
+  2500 tuiles
+  3000 tuiles
+  3500 tuiles
+  4000 tuiles
+  4500 tuiles
+  5000 tuiles
+  5500 tuiles
+  6000 tuiles
+  6500 tuiles
+  7000 tuiles
+  7500 tuiles
+  8000 tuiles
+  8500 tuiles
+  9000 tuiles
+  9500 tuiles
+  10000 tuiles
+  10500 tuiles
+  11000 tuiles
+  11500 tuiles
+  12000 tuiles
+  12500 tuiles
+  13000 tuiles
+  13500 tuiles
+  14000 tuiles
+  14500 tuiles
+  15000 tuiles
+  15500 tuiles
+  murets de pont : 9897 poses, 3131 coupes aux carrefours
+niveau 0 : 15912 tuiles, sol 64330899 tri, maisons 31547926 tri, max 55666, 994.3 Mo
+   inspecteur : 65961222 bords bien cousus, 126365 bords ouverts (0 normaux au bord de la zone), 40 en trop
+rames redessinees 48 triangles 9932 au plus 23256 de loin 1383 Mo 4.68
+sans dessin []
+trains redessines 233 triangles 8058 au plus 30137 de loin 1647 Mo 15.33
+roues qui tournent 75 formes, Mo 4.44 sans roue 35 b_coche b_halage b_gabare b_troism b_goelet b_bmouche b_charbo b_vap1 b_cab1 b_trans1 b_bacv b_paq1 b_freyc b_transat b_pinard b_lepere b_bananier b_liberty b_cab2 b_bmverre b_vedette b_petrolier b_hydro b_ferry1 b_automo b_hov1 b_minera b_pousse b_methan b_portec b_roulier b_batobus b_croisi b_ferry2 b_ngv
+autos redessinees 101 triangles 5171 1020 Mo 4.85
+bateaux redessines 35 triangles 8672 au plus 21204 de loin 897 Mo 2.43
+traits 17545 (morceaux 52459), tabliers 312, noeuds 40749
+avant : 2680 traits gardes sur 17545, 312 ponts et tunnels coupes, pas 4.68 m
+trajets des autos : 11440, 1054395 points, 5215 km, 138 trop courts
+rues 11440 points 1054395 carrefours 21107 etendue mediane 5.498212520402268 max 38.49656575222886 plus de 25 m 32 pas moyen 4.994135219088658
+sans carrefour 0 bouts relies 20780 sur 22880
+total 2447340
+drwxr-xr-x 2 runner runner      4096 Dec 28 17:21 .
+drwxr-xr-x 6 runner runner      4096 Dec 28 16:24 ..
+-rw-r--r-- 1 runner runner    211095 Dec 28 17:19 arrivees.bin
+-rw-r--r-- 1 runner runner    285773 Dec 28 17:19 autoroutes.json
+-rw-r--r-- 1 runner runner         0 Dec 28 17:19 autos_objets.bin
+-rw-r--r-- 1 runner runner  10575436 Dec 28 17:19 batiments.bin
+-rw-r--r-- 1 runner runner   3843983 Dec 28 17:19 cabines.bin
+-rw-r--r-- 1 runner runner     20633 Dec 28 17:19 cabines.json
+-rw-r--r-- 1 runner runner   2261448 Dec 28 17:19 champ.bin
+-rw-r--r-- 1 runner runner   1178888 Dec 28 17:19 cout.bin
+-rw-r--r-- 1 runner runner    965708 Dec 28 17:21 croix.bin
+-rw-r--r-- 1 runner runner  38721655 Dec 28 17:19 deco-0.mp4
+-rw-r--r-- 1 runner runner   1133704 Dec 28 17:19 deco.idx
+-rw-r--r-- 1 runner runner     94049 Dec 28 17:19 eau.bin
+-rw-r--r-- 1 runner runner      1662 Dec 28 17:21 empreintes.json
+-rw-r--r-- 1 runner runner         0 Dec 28 17:19 figes.bin
+-rw-r--r-- 1 runner runner     37265 Dec 28 17:19 formes.json
+-rw-r--r-- 1 runner runner    735695 Dec 28 17:19 formes.mp4
+-rw-r--r-- 1 runner runner      3278 Dec 28 17:19 formes_noms.json
+-rw-r--r-- 1 runner runner 929868243 Dec 28 17:10 france.mp4
+-rw-r--r-- 1 runner runner     36842 Dec 28 17:19 gares.json
+-rw-r--r-- 1 runner runner  22408587 Dec 28 17:19 gares.mp4
+-rw-r--r-- 1 runner runner      6521 Dec 28 17:19 habitants.json
+-rw-r--r-- 1 runner runner  57745752 Dec 28 17:19 immeubles.mp4
+-rw-r--r-- 1 runner runner   1003740 Dec 28 17:10 index.bin
+-rw-r--r-- 1 runner runner     60480 Dec 28 17:11 loin.bin
+-rw-r--r-- 1 runner runner  57491076 Dec 28 17:11 loin.mp4
+-rw-r--r-- 2 runner runner  72862482 Dec 28 16:39 maisons-0.mp4
+-rw-r--r-- 1 runner runner   1857638 Dec 28 17:19 modeles.json
+-rw-r--r-- 1 runner runner 119887860 Dec 28 17:19 modeles.mp4
+-rw-r--r-- 1 runner runner    192644 Dec 28 17:19 monuments.bin
+-rw-r--r-- 1 runner runner  26014254 Dec 28 17:21 neufs.mp4
+-rw-r--r-- 1 runner runner     72030 Dec 28 17:19 partie_v8.json
+-rw-r--r-- 1 runner runner   5311084 Dec 28 17:20 peinture.jpg.bin
+-rw-r--r-- 1 runner runner  29960160 Dec 28 17:19 pres.bin
+-rw-r--r-- 1 runner runner    944704 Dec 28 17:19 pres.idx
+-rw-r--r-- 1 runner runner  12579360 Dec 28 17:19 reseau.bin
+-rw-r--r-- 1 runner runner    425979 Dec 28 17:21 sim.json
+-rw-r--r-- 1 runner runner  17318353 Dec 28 17:19 terrain.bin
+-rw-r--r-- 1 runner runner  12744264 Dec 28 17:21 trafic.bin
+-rw-r--r-- 1 runner runner  65890480 Dec 28 17:21 vehicules.mp4
+-rw-r--r-- 1 runner runner     45473 Dec 28 17:20 vig.json
+-rw-r--r-- 1 runner runner  16370542 Dec 28 17:20 vig.mp4
+-rw-r--r-- 1 runner runner 111965080 Dec 28 17:19 villes-0.mp4
+-rw-r--r-- 1 runner runner 111867285 Dec 28 17:19 villes-1.mp4
+-rw-r--r-- 1 runner runner 111803945 Dec 28 17:19 villes-2.mp4
+-rw-r--r-- 1 runner runner 111830911 Dec 28 17:19 villes-3.mp4
+-rw-r--r-- 1 runner runner 111985807 Dec 28 17:19 villes-4.mp4
+-rw-r--r-- 1 runner runner 111941038 Dec 28 17:19 villes-5.mp4
+-rw-r--r-- 1 runner runner 111988748 Dec 28 17:19 villes-6.mp4
+-rw-r--r-- 1 runner runner 111913914 Dec 28 17:19 villes-7.mp4
+-rw-r--r-- 1 runner runner  98988198 Dec 28 17:19 villes-8.mp4
+-rw-r--r-- 1 runner runner    509184 Dec 28 17:19 villes.bin

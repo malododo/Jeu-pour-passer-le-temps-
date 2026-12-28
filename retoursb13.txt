@@ -1,0 +1,56 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 192 images, 55705 ms : carte true, maisons 0, decor 0, tuiles 136, manque 0
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+BILAN13 nappe et voyageurs, Nice : accord 0.987, ecart moyen 1 %
+BILAN13 nappe et voyageurs, Lyon : accord 0.988, ecart moyen 5 %
+BILAN13 nappe et voyageurs, Rouen : accord 0.979, ecart moyen 1 %
+BILAN13 mois, service le plus lourd : lignes.gd habitants 768.5 ms
+BILAN13 mois, service le plus lourd : vie.gd mois 74.1 ms
+BILAN13 mois, service le plus lourd : lignes.gd _mois_quartiers 91.8 ms
+BILAN13 mois, service le plus lourd : vie.gd mois 112.4 ms
+BILAN13 fin de mois, 60 lignes de bus, 372 arrets : [74.1, 91.8, 112.4, 768.5] ms, une image ordinaire ici 229.5 ms
+BILAN13 aeroport orly : touristes par an a l'arret 2266, habitants 0
+BILAN13 aeroport roissy : touristes par an a l'arret 2266, habitants 0
+BILAN13 aeroport satolas : touristes par an a l'arret 2228, habitants 0
+BILAN13 aeroport nice : touristes par an a l'arret 2266, habitants 0
+BILAN13 aeroport marignane : touristes par an a l'arret 2228, habitants 0
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+BILAN13 avion a300 a 603 m
+BILAN13 couloir ["Paris", "Mantes-la-Jolie"] : 0 m, plus long bout sans maison 0 m
+BILAN13 couloir ["Lyon", "Vienne"] : 4809 m, plus long bout sans maison 195 m
+BILAN13 couloir ["Marseille", "Aubagne"] : 3176 m, plus long bout sans maison 24 m
+BILAN13 couloir ["Cannes", "Menton"] : 13210 m, plus long bout sans maison 150 m
+BILAN13 couloir ["Paris", "Meaux"] : 5309 m, plus long bout sans maison 325 m
+BILAN13 couloir ["Paris", "Melun"] : 5394 m, plus long bout sans maison 281 m
+  LENT image 2 3918 ms, memoire 683 Mo, carte 0
+BILAN13 boutons : opacite 1.0 puis 0.35 sans toucher
+BILAN13 bruit de la ville a 100, 600, 1200, 2000, 3000 m : [0.168, 0.135, 0.094, 0.04, 0.0]
+BILAN13 vol Paris Nice : 476 images sur 480 ou il manque un bout de carte, la plus lente 736 ms sur cette machine sans carte graphique
+FIN DES ESSAIS
+ERROR: 11 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 11 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 1105 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1844 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 2115 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 1105 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1843 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1843 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1039 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 3688 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+corrupted size vs. prev_size while consolidating
+Aborted (core dumped)
+SORTIE 134
