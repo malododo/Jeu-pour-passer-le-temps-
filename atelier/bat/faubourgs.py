@@ -177,7 +177,7 @@ c=(p[:,1:3]//64).astype(int);o=np.lexsort((c[:,1],c[:,0]));p=p[o];c=c[o];p.astyp
 # --- un pont ne se plie pas d'un coup sec au milieu : ses deux moities se separaient
 np_=0
 for r,s in R:
-    if r[5]>.5 or len(s)<4 or not (s[:,2]>-900).any():continue
+    if len(s)<4 or not (s[:,2]>-900).any():continue
     i=6
     while i<len(s)-6:
         i+=1
