@@ -778,6 +778,16 @@ func boutique() -> void:
 		return
 	cadre.montrer("boutique" + fam, "Acheter un véhicule", "pour " + boutique_l.nom, L, {"grand": [620.0, 342.0], "onglets": FAM, "onglet": fam, "choisir": func(k): fam = k; boutique()})
 
+## de quel cote de la gare la voie part, et de quel cote elle arrive
+func _cotes_voie(u: Node, li: Node3D, L: Array) -> void:
+	for i in u.choix.size():
+		var g: Dictionary = li.arret(u.choix[i])
+		if g.is_empty(): continue
+		var t: String = ["Départ côté", "Arrivée côté"][i]
+		if g.get("cul", false): L.append(P.kv([[t, li.rail.nom_cote(g, -1)]])); continue
+		var c: int = int(u.cote[i])
+		if u.plan.has("voie"): c = int(u.plan.voie.ca if i == 0 else u.plan.voie.cb)
+		L.append(P.op(t, P.choix([[-1, li.rail.nom_cote(g, -1)], [1, li.rail.nom_cote(g, 1)]], c, func(k): u.changer_cote(i, int(k)))))
 ## --- poser une gare : ses voies, ses quais, son batiment, puis l'endroit ---
 func _outil_gare(u: Node, li: Node3D, g: Dictionary) -> void:
 	var ga = li.rail.ga; var o: Dictionary = u.gare; var L := []
@@ -807,6 +817,7 @@ func _outil_gare(u: Node, li: Node3D, g: Dictionary) -> void:
 	Q = Q.map(func(q): return [q[0], q[1] + " m"])
 	L.append(P.op("Quais", P.menu(Q, int(o.lq), func(k): o.lq = k; outil())))
 	L.append(P.op("Où", P.choix([[false, "En surface"], [true, "Sous terre"]], o.sous, func(k): o.sous = k; o.mod = ""; outil())))
+	if not o.sous: L.append(P.op("Forme", P.choix([[false, "Passage"], [true, "Terminus"]], o.get("cul", false), func(k): o.cul = k; outil())))
 	L.append(P.bouton("Choisir le bâtiment", choisir_gare, 2))
 	cadre.montrer("o-gare", "Gare", "Automatique, selon la ville" if o.mod == "" else nom, L, {"im": P.vignette("t_metro" if id == "bouche" else "g_" + id if P.a_vignette("g_" + id) else "g_h2riviera"), "h": 56, "pied": P.bouton("Terminer", cadre.fermer, 2)})
 var famille_g := ""
@@ -875,6 +886,7 @@ func outil() -> void:
 			var L := []
 			if u.calcul: L.append(P.note("Calcul du tracé…"))
 			elif u.plan.has("voie"):
+				_cotes_voie(u, li, L)
 				for q in u.plan.items: L.append(P.kv([[q[0], P.eur(q[1])]]))
 				L.append(P.kv([["Ponts", "%d m" % int(u.plan.voie.pont)], ["Tunnels", "%d m" % int(u.plan.voie.tunnel)]]))
 				if not u.plan.ok: L.append(P.texte(u.plan.pourquoi, 12.5, 1, P.R, true))
@@ -882,8 +894,9 @@ func outil() -> void:
 				L.append(P.rangee([P.bouton("Annuler", func(): u.prendre("rail"), 2), P.bouton("Construire", u.confirmer, 1, not u.plan.ok)]))
 			else:
 				if u.plan.size(): L.append(P.texte(u.plan.pourquoi, 12.5, 1, P.R, true))
+				_cotes_voie(u, li, L)
 				if u.passe.size(): L.append(P.bouton("Oublier mes points", func(): u.passe = []; u.retracer(), 2))
-				L.append(P.note("Le jeu trace la voie entre deux gares : il contourne les maisons, passe en pont ou en tunnel. Tu vois le prix avant."))
+				if u.choix.size() < 2: L.append(P.note("Chaque gare a une flèche de chaque côté : touche celle d’où part la voie, puis celle où elle arrive."))
 				if jeu.partie.g.gares.size() < 2: L.append(P.note("Il faut d’abord deux gares."))
 				L.append(P.bouton("Terminer", cadre.fermer, 2))
 			cadre.montrer("o-rail" + ("2" if u.plan.has("voie") else ""), "Voie ferrée", "Départ : " + li.arret(u.choix[0]).nom if u.choix.size() else "", L, {"im": P.vignette("t_voie"), "h": 60})
