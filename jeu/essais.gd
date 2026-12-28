@@ -1383,6 +1383,13 @@ func _ready() -> void:
 			await _joueurs()
 			get_tree().quit()
 			return
+		if suite == "retoursj14":
+			await jeu.admin.nouveau()
+			for i in 20: await get_tree().process_frame
+			await _bilan14(); await _retour14()
+			print("FIN DES ESSAIS")
+			get_tree().quit()
+			return
 		if est("lignes"): await _reseau()
 		if est("robot"): await _controles()
 		get_tree().quit()
@@ -1989,6 +1996,7 @@ func _joueurs() -> void:
 		jeu.partie._mois()
 		tm = Time.get_ticks_usec() - tm; mois_ms.append(tm / 1000.0)
 		if jeu.panneaux.actuel == "bilan_an" and jeu.cadre.visible: bilans_n += 1
+		if jeu.panneaux.actuel == "sncf" and jeu.cadre.visible: li.his.choisir("region" if jo == 2 else "libre")
 		if li.chx.en_cours.size():          # le joueur repond : la premiere reponse qu'il peut payer
 			choix_n += 1
 			for i in li.chx.en_cours.c.size(): if li.chx.repondre(li.chx.en_cours, i): break

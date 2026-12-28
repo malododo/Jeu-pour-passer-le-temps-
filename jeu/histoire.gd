@@ -207,7 +207,10 @@ func mois() -> void:
 		juger()
 	if pa.an() >= 1938 and g.get("sncf", "") == "" and g.mode != "scenario":
 		if m == 38 * 12: li.riv.nationaliser()
-		if g.mode != "histoire": jeu.panneaux.sncf()
+		# fermee sans reponse, la question revient tous les six mois, pas chaque mois ; au bout de deux ans, la compagnie reste independante
+		if g.mode != "histoire":
+			if m >= 40 * 12: choisir("libre")
+			elif (m - 38 * 12) % 6 == 0: jeu.panneaux.sncf()
 	if g.mode == "detente" and g.argent < 50000.0: g.argent = 50000.0
 	_scenario()
 
