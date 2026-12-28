@@ -121,16 +121,25 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 	if k < 2: return {}
 	var boucle: bool = p.get("a", -1) == p.get("b", -2) and k > 3
 	var L := 0.0
-	for i in range(1, k): L += S[i].distance_to(S[i - 1]) * 1.25
-	if boucle: L += S[k - 1].distance_to(S[0]) * 1.25
+	var droit := 0.0          # a vol d'oiseau : c'est lui qui fait le prix du billet
+	for i in range(1, k + (1 if boucle else 0)):
+		var a_: Dictionary = p.S[i - 1]; var b_: Dictionary = p.S[i % k]; var d_: float = S[i - 1].distance_to(S[i % k])
+		droit += d_
+		# les vraies rues, avec leurs detours et leurs ponts
+		var t_ := 0.0
+		if a_.has("e") and b_.has("e") and a_.has("s") and b_.has("s"):
+			var c_: PackedVector3Array = li.re.chemin(li._acc(a_), li._acc(b_))
+			for q in range(1, c_.size()): t_ += c_[q].distance_to(c_[q - 1])
+		L += t_ if t_ > d_ * 0.9 else d_ * 1.25
+	droit /= float(k if boucle else k - 1)
 	var seg := L / float(k if boucle else k - 1)
 	var sp := maxf(3.0, f.vmax / 3.6 * 0.60)
 	var tour := (L if boucle else L * 2.0) / sp + 8.0 * k * (1.0 if boucle else 2.0)
 	var passages: float = pa.DUREE_MOIS / tour * n * (1.0 if boucle else 2.0)
-	# le vehicule roule en vrai plus vite que la moyenne prudente de sa fiche : c'est lui qui limite les vieux omnibus
+	# en vrai : la vitesse de la fiche moins la meteo et les heures de pointe, et pour chaque arret la montee, le freinage et l'elan
 	var spv := maxf(3.0, f.vmax / 3.6 * 0.88)
-	var tour_v := (L if boucle else L * 2.0) / spv + 8.0 * k * (1.0 if boucle else 2.0)
-	passages = pa.DUREE_MOIS / tour_v * n * (1.0 if boucle else 2.0)
+	var halte := 6.0 + spv * 0.6 + 5.0
+	passages = pa.DUREE_MOIS / ((L if boucle else L * 2.0) / spv + halte * k * (1.0 if boucle else 2.0)) * n * (1.0 if boucle else 2.0)
 	# qui habite a pied de chaque arret ; une maison entre deux arrets se partage, comme en jeu
 	var H := []; var To := []; var P := {}; var T := {}
 	var ry: Array = li.RAYON["route"]
@@ -157,8 +166,8 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 		for q in P[b]: H[q[0]] += cap * minf(1.0, T[b]) * q[1] / T[b]
 	var c: Dictionary = li.sim.cargo.pax
 	var di: Dictionary = li.sim.diff[int(pa.g.diff)]
-	var kmh := seg / 1000.0 / ((seg / spv + 4.0) / 3600.0)
-	var billet: float = li.tarif(false) * (c.b + c.r * maxf(0.2, seg / 1000.0)) * (0.65 + 0.35 * minf(1.0, kmh / 60.0)) * di.rev * service()
+	var kmh := droit / 1000.0 / ((seg / spv + spv * 0.6) / 3600.0)
+	var billet: float = li.tarif(false) * (c.b + c.r * maxf(0.2, droit / 1000.0)) * (0.65 + 0.35 * minf(1.0, kmh / 60.0)) * di.rev * service()
 	# l'attente entre deux passages, en minutes, et le temps a bord
 	var att_ := (L * (1.0 if boucle else 2.0) / sp / 60.0 + k * 0.6 * (1.0 if boucle else 2.0)) / n
 	var gain := 0.0
@@ -179,7 +188,7 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 		gain += minf(vient, minf(float(f.cap), li.Arrets.PLACES[0]) * passages) * billet
 	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
 	if "--photos" in OS.get_cmdline_user_args(): print("  PREV L %d seg %d v %.1f tour %d s passages %.2f cap %d habitants %s billet %.1f cout %d" % [L, seg, sp, tour, passages, f.cap, H.map(func(h): return roundi(h)), billet, cout])
-	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0 * 0.88}
+	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0 * 0.95}
 
 ## --- la reputation, ville par ville : retards, arrets pleins, prix des billets, promesses ---
 func rep(v: int) -> float: return d().get("rep", {}).get(li.villes[v].nom, 50.0) if v >= 0 else 50.0

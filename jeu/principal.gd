@@ -63,6 +63,7 @@ var cout := [0.0, 0.0, 0.0, 0.0]
 
 func _ready() -> void:
 	Engine.max_fps = 60
+	get_tree().set_auto_accept_quit(false); get_tree().quit_on_go_back = false
 	_reglages()
 	monde = Node3D.new()
 	monde.set_script(load("res://monde.gd"))
@@ -522,6 +523,23 @@ var vie := 0.0
 ## quitter ou changer d'appli n'est pas un plantage : la mise a jour deja telechargee reste
 func _notification(n: int) -> void:
 	if n in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_WM_CLOSE_REQUEST] and FileAccess.file_exists("user://maj/essai"): DirAccess.remove_absolute("user://maj/essai")
+	if n == NOTIFICATION_WM_GO_BACK_REQUEST: _retour()
+	elif n == NOTIFICATION_WM_CLOSE_REQUEST: _fin()
+## le bouton retour du telephone recule d'un pas : il ferme le cadre, lache l'outil, descend du vehicule, revient a l'accueil, puis quitte
+func _retour() -> void:
+	if passage == null or passage.actif or mode == "attente": return
+	if cadre.visible:
+		if li.chx.en_cours.is_empty(): cadre.fermer()          # une question attend sa reponse
+	elif mode == "poste": poste.quitter()
+	elif mode == "auto": carte()
+	elif mode == "accueil": _fin()
+	elif outils.outil != "": outils.lacher(); barre.dire(""); panneaux.rafraichir()
+	else: accueillir()
+## tout est sauve, puis l'appli s'arrete net : aucun message d'erreur du telephone a la fermeture
+func _fin() -> void:
+	if partie and partie.en_jeu: partie.sauver()
+	if "--photos" in OS.get_cmdline_user_args(): get_tree().quit()
+	else: OS.kill(OS.get_process_id())
 var elan_auto := []
 var pauses := 0
 func _process(dt: float) -> void:

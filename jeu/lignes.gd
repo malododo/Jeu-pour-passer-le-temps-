@@ -1393,28 +1393,36 @@ func _arrets_pour(t: Dictionary, cibles: Array, pris: Array) -> Array:
 
 func plan_express(ia: int, ib: int) -> Dictionary:
 	var A: Dictionary = villes[ia]; var B: Dictionary = villes[ib]
-	var pr := []
-	var S := []
-	if ia == ib:
-		var n := 8 if A.rang <= 1 else 5 if A.rang == 2 else 3
-		var rr := maxf(minf(A.Rs * 0.45, n * 200.0 / TAU), 75.0)
-		var C := [Vector2(A.x, A.z)]
-		for k in n: C.append(Vector2(A.x + cos(TAU * k / n) * rr, A.z + sin(TAU * k / n) * rr))
-		S = _arrets_pour(A, C, pr)
-	else:
-		var u := Vector2(B.x - A.x, B.z - A.z).normalized()
-		for T in [A, B]:
-			var n := 5 if T.rang <= 1 else 3 if T.rang == 2 else 2
-			var et := minf(T.Rs * 0.9, (n - 1) * 210.0)
-			var C := []
-			for i in n: C.append(Vector2(T.x, T.z) + u * (-et / 2 + et * i / (n - 1)))
-			S.append_array(_arrets_pour(T, C, pr))
-	if S.size() < 2: return {"ok": false, "pourquoi": "Pas assez de rues pour poser des arrêts ici"}
-	# un arret sans route vers les autres ne sert a rien
-	var bons := [S[0]]
-	for i in range(1, S.size()):
-		var c := re.chemin(_acc(bons[-1]), _acc(S[i]))
-		if c.size() >= 2: bons.append(S[i])
+	var S := []; var bons := []; var na := 0          # na : arrets poses dans la premiere ville
+	# un premier essai ordinaire ; dans un village serre ou coupe par une riviere, on cherche plus large, puis plus pres
+	for ech in [1.0, 1.7, 0.55, 2.6]:
+		var pr := []
+		S = []
+		if ia == ib:
+			var n := 8 if A.rang <= 1 else 5 if A.rang == 2 else 3
+			var rr: float = maxf(minf(A.Rs * 0.45, n * 200.0 / TAU), 75.0) * float(ech)
+			var C := [Vector2(A.x, A.z)]
+			for k in n: C.append(Vector2(A.x + cos(TAU * k / n) * rr, A.z + sin(TAU * k / n) * rr))
+			S = _arrets_pour(A, C, pr)
+		else:
+			var u := Vector2(B.x - A.x, B.z - A.z).normalized()
+			for T in [A, B]:
+				var n := 5 if T.rang <= 1 else 3 if T.rang == 2 else 2
+				var et: float = minf(T.Rs * 0.9, (n - 1) * 210.0) * minf(ech, 1.0)
+				var C := []
+				for i in n: C.append(Vector2(T.x, T.z) + u * (-et / 2 + et * i / (n - 1)))
+				S.append_array(_arrets_pour(T, C, pr))
+				if T.nom == A.nom: na = S.size()
+		# un arret sans route vers les autres ne sert a rien ; si le premier est a l'ecart, on part du suivant
+		for dep_ in S.size() - 1:
+			if ia != ib and dep_ >= na: break
+			var L_ := [S[dep_]]; var der := dep_
+			for i in range(dep_ + 1, S.size()): if re.chemin(_acc(L_[-1]), _acc(S[i])).size() >= 2: L_.append(S[i]); der = i
+			if ia != ib and der < na: continue          # la ligne doit arriver dans l'autre ville
+			if L_.size() > bons.size(): bons = L_
+			if bons.size() * 2 > S.size(): break
+		if bons.size() >= 2: break
+	if S.size() < 2 and bons.size() < 2: return {"ok": false, "pourquoi": "Pas assez de rues pour poser des arrêts ici"}
 	if bons.size() < 2: return {"ok": false, "pourquoi": "Aucune route entre ces deux villes"}
 	var v := meilleur_bus(ia == ib and A.rang <= 1)
 	var neufs := 0

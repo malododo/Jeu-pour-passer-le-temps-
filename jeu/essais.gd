@@ -1423,7 +1423,7 @@ func _ready() -> void:
 			"retoursh12": await _bourgs12(); await _herbe12()
 			"retoursm12": await _trains12(); await _autos12()
 			"retoursb13": await _bilan13()
-			"retoursj14": await _bilan14()
+			"retoursj14": await _bilan14(); await _retour14()
 			"retourse13": await _express13()
 			"retoursd12": await _passages12(); await _ecrans12(); await _demolir12()
 			"retoursv8":
@@ -3327,8 +3327,12 @@ func _bilan13() -> void:
 		jeu.cible = li.vol.en(v.q, v.s)[0]; jeu.cible.y = 0.0
 		for k in 30: await get_tree().process_frame
 		var o: Vector3 = v.i.global_position if v.i is Node3D else Vector3.ZERO
-		jeu.mode = "attente"; jeu.cam.position = o + Vector3(70, 26, 90); jeu.cam.look_at(o); jeu.cam.near = 0.5
-		for k in 10: await get_tree().process_frame
+		jeu.mode = "attente"; jeu.cam.near = 0.5
+		for k in 12:          # la camera suit l'avion jusqu'a la photo
+			await get_tree().process_frame
+			o = v.i.global_position
+			jeu.cam.position = o + Vector3(60, 22, 80); jeu.cam.look_at(o)
+		pa.vitesse = 0
 		await photo("b13-trainee"); print("BILAN13 avion ", v.k, " a ", roundi(o.y), " m"); break
 	pa.vitesse = 0; jeu.carte()
 	# 6.12, 6.13, 6.17 : les sorties de ville et les couloirs habites, vus d'en haut le long de la route
@@ -3360,7 +3364,12 @@ func _bilan13() -> void:
 		print("BILAN13 boutons : opacite ", snappedf(a0, 0.01), " puis ", snappedf(E.self_modulate.a, 0.01), " sans toucher")
 	jeu.carte()
 	# 13.21 : le son faiblit avec la distance, sans se couper
-	print("BILAN13 sons : ", jeu.sons.has_method("volume_a"))
+	var vs := []
+	for d_ in [100.0, 600.0, 1200.0, 2000.0, 3000.0]:
+		jeu.cible = jeu.NICE; jeu.dist = d_; pa.vitesse = 0
+		for k in 150: await get_tree().process_frame
+		vs.append(snappedf(jeu.sons.nappes["ville"].volume_linear, 0.001))
+	print("BILAN13 bruit de la ville a 100, 600, 1200, 2000, 3000 m : ", vs)
 	# 13.13 : Paris vers Nice en volant bas ; ce qui manque encore sous la camera a chaque image
 	var P0: Dictionary = li.villes[_iv("Paris")]; var N0: Dictionary = li.villes[_iv("Nice")]
 	var trous := 0; var nb := 0; var lent := 0.0
@@ -3431,6 +3440,20 @@ func _bilan14() -> void:
 		await _robot(Vector3(li.villes[_iv(v)].x, 0, li.villes[_iv(v)].z), 3, "%s %d %s" % [v, pa.an(), g.auto15])
 		k_ += 1
 	jeu.robot = false; jeu.carte()
+
+## le bouton retour du telephone : un pas en arriere a la fois
+func _retour14() -> void:
+	jeu.panneaux.ouvrir("lignes")
+	for i in 20: await get_tree().process_frame
+	var a: bool = jeu.cadre.visible; jeu._retour()
+	for i in 20: await get_tree().process_frame
+	print("RETOUR cadre ouvert ", a, " puis ", jeu.cadre.visible)
+	jeu.outils.prendre("stop") if jeu.outils.has_method("prendre") else jeu.outils.set("outil", "stop")
+	jeu.cadre.fermer(); jeu._retour(); print("RETOUR outil lache ", jeu.outils.outil == "")
+	jeu.cible = jeu.NICE; await jeu.conduire(); jeu._retour(); print("RETOUR au volant puis ", jeu.mode)
+	jeu._retour()
+	for i in 200: await get_tree().process_frame
+	print("RETOUR carte puis ", jeu.mode)
 
 func _ecrans12() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie
