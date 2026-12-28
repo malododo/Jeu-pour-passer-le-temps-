@@ -41,6 +41,7 @@ func atelier() -> float: return ENT[int(d().ent)]
 func service() -> float: return 0.88 + 0.2 * d().moral / 100.0
 func greve() -> bool: return int(d().greve) > 0
 
+static func impot(b: float) -> float: return roundf((0.30 * maxf(0.0, minf(b, 6e6) - 1.5e6) + 0.50 * maxf(0.0, b - 6e6)) / 100.0) * 100.0
 func mois() -> void:
 	var g: Dictionary = pa.g
 	var o := d()
@@ -69,6 +70,12 @@ func mois() -> void:
 			pa.payer(roundf(li.fiches[v.v].p * 0.015 / 10.0) * 10.0, "vmaint")
 			if int(o.pannes) <= 2: pa.notifier("%s est en panne. Des révisions plus poussées en évitent la moitié." % v.nom, "mal")
 	var an0 := int(g.mois) % 12 == 0
+	# un tres gros benefice est impose, par tranches : une petite compagnie ne paie rien
+	if an0 and pa.an() >= 1917 and not pa.admin():
+		var im := impot(pa.somme(g.an_avant.plus) - pa.somme(g.an_avant.moins))
+		if im > 0.0:
+			pa.payer(im, "tax")
+			pa.notifier("Impôts sur le bénéfice de %d : %s. Rien en dessous de 1,5 million." % [pa.an() - 1, P.eur(im)])
 	for k in [1914, 1974, 1980]: if an0 and pa.an() == k: pa.notifier({1914: "La guerre fait monter le prix du charbon.", 1974: "Choc pétrolier : le gazole coûte presque deux fois plus cher.", 1980: "Deuxième choc pétrolier : l’électricité devient intéressante."}[k], "mal")
 	_reputations()
 	# caisse vide : on previent, puis la banque propose un plan
@@ -121,47 +128,75 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 	if k < 2: return {}
 	var boucle: bool = p.get("a", -1) == p.get("b", -2) and k > 3
 	var L := 0.0
-	for i in range(1, k): L += S[i].distance_to(S[i - 1]) * 1.25
-	if boucle: L += S[k - 1].distance_to(S[0]) * 1.25
+	var droit := 0.0          # a vol d'oiseau : c'est lui qui fait le prix du billet
+	for i in range(1, k + (1 if boucle else 0)):
+		var a_: Dictionary = p.S[i - 1]; var b_: Dictionary = p.S[i % k]; var d_: float = S[i - 1].distance_to(S[i % k])
+		droit += d_
+		# les vraies rues, avec leurs detours et leurs ponts
+		var t_ := 0.0
+		if a_.has("e") and b_.has("e") and a_.has("s") and b_.has("s"):
+			var c_: PackedVector3Array = li.re.chemin(li._acc(a_), li._acc(b_))
+			for q in range(1, c_.size()): t_ += c_[q].distance_to(c_[q - 1])
+		L += t_ if t_ > d_ * 0.9 else d_ * 1.25
+	droit /= float(k if boucle else k - 1)
 	var seg := L / float(k if boucle else k - 1)
 	var sp := maxf(3.0, f.vmax / 3.6 * 0.60)
 	var tour := (L if boucle else L * 2.0) / sp + 8.0 * k * (1.0 if boucle else 2.0)
 	var passages: float = pa.DUREE_MOIS / tour * n * (1.0 if boucle else 2.0)
-	# qui habite a pied de chaque arret
-	var H := []; var To := []
+	# en vrai : la vitesse de la fiche moins la meteo et les heures de pointe, et pour chaque arret la montee, le freinage et l'elan
+	var spv := maxf(3.0, f.vmax / 3.6 * 0.88)
+	var halte := 6.0 + spv * 0.6 + 5.0
+	passages = pa.DUREE_MOIS / ((L if boucle else L * 2.0) / spv + halte * k * (1.0 if boucle else 2.0)) * n * (1.0 if boucle else 2.0)
+	# qui habite a pied de chaque arret ; une maison entre deux arrets se partage, comme en jeu
+	var H := []; var To := []; var P := {}; var T := {}
 	var ry: Array = li.RAYON["route"]
-	for s: Vector2 in S:
-		var h := 0.0
+	for i in S.size():
+		var s: Vector2 = S[i]
+		H.append(0.0)
 		for gi in range(int((s.x - ry[1]) / 100.0), int((s.x + ry[1]) / 100.0) + 1):
 			for gj in range(int((s.y - ry[1]) / 100.0), int((s.y + ry[1]) / 100.0) + 1):
 				var g: int = gj * li.bat_gx + gi
 				if g < 0 or g >= li.bat_d.size() - 1: continue
 				for b in range(li.bat_d[g], li.bat_d[g + 1]):
 					var m: float = li._marche(Vector2(li.bat[b * 6] - s.x, li.bat[b * 6 + 1] - s.y).length(), ry[0], ry[1])
-					if m > 0.0: h += li.bat[b * 6 + 2] * li._bati(int(li.bat[b * 6 + 4]), li.bat[b * 6 + 5]) * m
-		H.append(h)
+					if m <= 0.0: continue
+					if not P.has(b): P[b] = []
+					P[b].append([i, m]); T[b] = T.get(b, 0.0) + m
 		# les lieux celebres amenent leurs visiteurs
 		var t := 0.0
 		for m in li.sim.marques:
 			if m[4] or absf(m[1] - s.x) > 600.0 or absf(m[2] - s.y) > 600.0 or Vector2(m[1] - s.x, m[2] - s.y).length() > 600.0: continue
 			t += 400.0 if String(m[0]).get_slice("~", 0) in ["plage", "port", "cathedrale", "notredame", "tour_fer", "basilique", "chateau", "arenes", "opera", "abbaye"] else 120.0
-		To.append(t)
-	var tot := 0.0
-	for i in H.size(): tot += H[i] * 1.5 + To[i]
+		To.append(t + li.aeroport(s.x, s.y))
+	for b in P:
+		var cap: float = li.bat[b * 6 + 2] * li._bati(int(li.bat[b * 6 + 4]), li.bat[b * 6 + 5])
+		for q in P[b]: H[q[0]] += cap * minf(1.0, T[b]) * q[1] / T[b]
 	var c: Dictionary = li.sim.cargo.pax
 	var di: Dictionary = li.sim.diff[int(pa.g.diff)]
-	var kmh := seg / 1000.0 / ((seg / sp + 4.0) / 3600.0)
-	var billet: float = li.tarif(false) * (c.b + c.r * maxf(0.2, seg / 1000.0)) * (0.65 + 0.35 * minf(1.0, kmh / 60.0)) * di.rev * service()
+	var kmh := droit / 1000.0 / ((seg / spv + spv * 0.6) / 3600.0)
+	var billet: float = li.tarif(false) * (c.b + c.r * maxf(0.2, droit / 1000.0)) * (0.65 + 0.35 * minf(1.0, kmh / 60.0)) * di.rev * service()
+	# l'attente entre deux passages, en minutes, et le temps a bord
+	var att_ := (L * (1.0 if boucle else 2.0) / sp / 60.0 + k * 0.6 * (1.0 if boucle else 2.0)) / n
 	var gain := 0.0
 	for i in H.size():
-		var h: float = H[i]
-		var A := 1.0 - exp(-(tot - h * 1.5 - To[i]) / 1800.0)
-		var att := minf(1.0, 1.3 - tour / 60.0 / n / 40.0)
-		var vient: float = (h / 12.0 + To[i] * 0.012) * A * (0.3 + 0.7 * att) * 1.45 * li.ech_mois
-		gain += minf(vient, float(f.cap) * passages) * billet
+		var va := 0.0
+		for j in H.size():
+			if i == j: continue
+			var pas := posmod(j - i, k) if boucle else absi(j - i)
+			var pied: float = S[i].distance_to(S[j]) * 1.25 / li.ALLURE_PIED / 60.0
+			# trop court ou trop lent : ils y vont a pied
+			va += (H[j] * 1.5 + To[j]) * clampf(1.3 - 0.4 * (att_ * 0.5 + seg * pas / sp / 60.0) / maxf(1.0, pied), 0.2, 1.1)
+		var A := 1.0 - exp(-va / 1800.0)
+		var q_ := maxf(0.15, minf(1.0, 1.3 - att_ / 40.0))
+		if H[i] <= 0.0 and To[i] <= 0.0: continue          # personne n'habite la : en jeu non plus, l'arret reste vide
+		var vi: int = li.ville_en(S[i].x, S[i].y)
+		var vient: float = (H[i] / 12.0 + To[i] * 0.012) * A * (0.3 + 0.7 * q_) * 1.45 * li.ech_mois
+		vient *= li.riv.part({"x": S[i].x, "z": S[i].y}) * attrait(vi) * li.pro.attrait()
+		gain += minf(vient, minf(float(f.cap), li.Arrets.PLACES[0]) * passages) * billet
+	gain *= 1.12          # mesure sur quatre villes : la prevision tombe alors a moins d'un quart du vrai resultat
 	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
 	if "--photos" in OS.get_cmdline_user_args(): print("  PREV L %d seg %d v %.1f tour %d s passages %.2f cap %d habitants %s billet %.1f cout %d" % [L, seg, sp, tour, passages, f.cap, H.map(func(h): return roundi(h)), billet, cout])
-	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0 * 0.88}
+	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0}
 
 ## --- la reputation, ville par ville : retards, arrets pleins, prix des billets, promesses ---
 func rep(v: int) -> float: return d().get("rep", {}).get(li.villes[v].nom, 50.0) if v >= 0 else 50.0

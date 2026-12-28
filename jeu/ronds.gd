@@ -16,6 +16,7 @@ var faits := {}            # carrefour de la circulation -> rond-point
 static func _c(h: String) -> Color: return Color(Color(h).srgb_to_linear(), 1.0)
 func _choisir() -> void:
 	var re: RefCounted = li.re
+	var aut = li.aut          # garde ici : la partie peut se fermer pendant ce calcul
 	var du := {}
 	for e in re.ne:
 		for f in 2:
@@ -46,7 +47,7 @@ func _choisir() -> void:
 	C.sort_custom(func(x, y): return x[0] < y[0])
 	# pas de rond-point sous une autoroute ni contre elle
 	var pa_ := {}
-	for q in li.aut.L: for w in q.p: pa_[Vector2i(int(w.x / 32.0), int(w.z / 32.0))] = true
+	if aut: for q in aut.L: for w in q.p: pa_[Vector2i(int(w.x / 32.0), int(w.z / 32.0))] = true
 	C = C.filter(func(q):
 		for i in [-1, 0, 1]: for j in [-1, 0, 1]: if pa_.has(Vector2i(int(q[1].x / 32.0) + i, int(q[1].z / 32.0) + j)): return false
 		return true)
@@ -67,6 +68,8 @@ func _choisir() -> void:
 		G[g].append(c)
 		o.append({"c": c, "an": 1974 + absi(hash([q[3], 7])) % 32, "b": q[2], "o": [], "vu": false, "no": -1, "h": absi(hash([q[3], 3]))})
 	call_deferred("_recevoir", o)
+func _exit_tree() -> void:          # on ne ferme jamais la partie au milieu du calcul
+	if tache >= 0: WorkerThreadPool.wait_for_task_completion(tache); tache = -2
 func _recevoir(o: Array) -> void:
 	if tache >= 0: WorkerThreadPool.wait_for_task_completion(tache)
 	L = o

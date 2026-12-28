@@ -51,6 +51,7 @@ func vide() -> Dictionary:
 	return {"carte": Carte.VERSION, "version": 2, "nom": "Compagnie", "comp": "plm", "couleur": "#2f5a3a", "mode": "histoire", "diff": 1, "argent": 120000.0, "emprunt": 0.0, "mois": 0, "frac": 0.0, "xp": 0.0, "niveau": 1, "voyageurs": 0, "chapitre": 0, "objectifs": {}, "an": {"plus": {}, "moins": {}}, "an_avant": {"plus": {}, "moins": {}}, "hist": [], "notifs": [], "lignes": [], "vehicules": [], "arrets": [], "gares": [], "voies": [], "renouveler": false, "camera": [], "suivant": 1}
 
 func nouvelle(o: Dictionary) -> void:
+	file_mois = []
 	g = vide()
 	for k in o: g[k] = o[k]
 	g.eco = 2                  # les prix regles apres les parties automatiques
@@ -88,15 +89,28 @@ func regler(v: int) -> void:
 var conduit := -1          # le vehicule que tu conduis toi-meme
 func _process(dt: float) -> void:
 	if en_jeu and admin() and g.get("infini", true): g.argent = 999999999.0; g.emprunt = 0.0
+	# le bilan du mois se fait un service par image, au lieu de tout d'un coup
+	if file_mois.size():
+		var f: Callable = file_mois.pop_front()
+		if f.is_valid(): f.call()
+		if file_mois.is_empty(): _fin_mois()
 	# aux commandes, la date ne bouge pas : tu prends ton temps, la compagnie t'attend
 	if not en_jeu or vitesse == 0 or retenue or conduit >= 0: return
 	g.frac += dt * vitesse / DUREE_MOIS
 	while g.frac >= 1.0:
 		g.frac -= 1.0
 		if admin() and g.get("fige", false): continue
-		_mois()
+		_mois(true)
 
-func _mois() -> void:
+var file_mois := []
+func _fin_mois() -> void:
+	change.emit()
+	if reglage("autosave", true): sauver()
+func _mois(doux := false) -> void:
+	# le mois d'avant finit d'abord, s'il en reste
+	while file_mois.size():
+		var f: Callable = file_mois.pop_front()
+		if f.is_valid(): f.call()
 	g.mois = int(g.mois) + 1
 	if g.emprunt > 0: payer(g.emprunt * 0.05 / 12.0, "loan")
 	g.hist.append([g.mois, roundi(g.argent)])
@@ -104,9 +118,15 @@ func _mois() -> void:
 	if int(g.mois) % 12 == 0:
 		g.an_avant = g.an
 		g.an = {"plus": {}, "moins": {}}
+	if doux:
+		file_mois = []
+		for c in nouveau_mois.get_connections():
+			var o_: Object = c.callable.get_object()
+			if o_ and o_.has_method("mois_en"): file_mois.append_array(o_.mois_en())
+			else: file_mois.append(c.callable)
+		return
 	nouveau_mois.emit()
-	change.emit()
-	if reglage("autosave", true): sauver()
+	_fin_mois()
 
 var sonner := Callable()
 func _son(k: String) -> void: if sonner.is_valid(): sonner.call(k)
@@ -227,6 +247,7 @@ func reprendre(p := 0) -> bool:
 	place = p if p else maxi(1, recente())
 	var j := _lire(place)
 	if j.is_empty(): return false
+	file_mois = []
 	g = vide()
 	for k in j: g[k] = j[k]
 	# une partie d'avant les vingt niveaux garde tout ce qu'elle avait debloque

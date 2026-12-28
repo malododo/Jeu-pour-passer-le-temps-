@@ -174,9 +174,8 @@ func _finir(c: Dictionary, l: Dictionary) -> void:
 	var e := {"id": "pub", "cadre": "Sponsor", "t": "%s est contente" % MARQUES[m][0], "x": "Le contrat est fini : %s gagnés. Elle t’offre un cadeau." % P.eur(c.gagne), "im": "pi%d" % m, "p": [], "c": [
 		["Sa couleur", 0.0, "Les véhicules de la ligne sont repeints", func(): for v in li.vehicules_de(l.id): v.couleur = MARQUES[m][4]; li._cacher(v.id), "Les voyageurs reconnaissent la ligne de loin"],
 		["Un arrêt décoré", 0.0, "Une affiche peinte reste au premier arrêt", func(): _decorer(m, l), "On se donne rendez-vous sous l’affiche"]]}
-	if jeu.mode == "carte" and not jeu.cadre.visible and jeu.outils.outil == "":
-		li.chx.en_cours = e
-		jeu.panneaux.evenement(e)
+	if li.chx.libre() and jeu.mode == "carte" and not jeu.cadre.visible and jeu.outils.outil == "":
+		li.chx.montrer(e)
 	else: _decorer(m, l)
 
 func _decorer(m: int, l: Dictionary) -> void:

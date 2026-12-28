@@ -221,10 +221,8 @@ func choix(c: int) -> Dictionary:
 func _proposer() -> void:
 	var c := int(pa.g.chapitre)
 	if QUAND[c] < 0 or int(pa.g.mois) < QUAND[c] or d().choix.has(str(c)) or pa.g.lignes.is_empty(): return
-	if jeu.mode != "carte" or jeu.cadre.visible or jeu.outils.outil != "": return
-	var e := choix(c)
-	li.chx.en_cours = e
-	jeu.panneaux.evenement(e)
+	if not li.chx.libre() or jeu.mode != "carte" or jeu.cadre.visible or jeu.outils.outil != "": return
+	li.chx.montrer(choix(c))
 
 ## --- le fil des mois ---
 func mois() -> void:

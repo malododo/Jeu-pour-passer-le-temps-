@@ -228,10 +228,12 @@ func _dans_rue(p: Vector3) -> bool:
 	return q.size() > 0 and q.d < li.re.largeur(int(q.e)) + 0.9
 func quartiers() -> void:
 	var chg := false; var dit := false
+	var vus := {}          # les arrets ou passe au moins un vehicule, comptes une fois pour toutes
+	for l in li.pa.g.lignes: if li.vehicules_de(l.id).size(): for i in l.arrets: vus[int(i)] = true
 	for a in li.pa.g.arrets:
 		if a.has("m"): continue
 		var e0 := etape(a)
-		var bien: bool = a.servi and li.cou(a) and a.get("perdus", 0.0) < 0.12 * li.places(a)
+		var bien: bool = a.servi and vus.has(int(a.id)) and a.get("perdus", 0.0) < 0.12 * li.places(a)
 		a.vie = clampf(float(a.get("vie", 0.0)) + (1.0 if bien else -1.0), 0.0, 24.0)
 		var e1 := etape(a)
 		if e1 == e0: continue

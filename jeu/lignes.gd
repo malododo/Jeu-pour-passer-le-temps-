@@ -89,7 +89,8 @@ func _ready() -> void:
 	bat = b.slice(12 + (nc + 1) * 4).to_float32_array()
 	couv.resize(villes.size())
 	pop.resize(villes.size())
-	for i in villes.size(): pop[i] = villes[i].pop0
+	# aucune ville ne commence pleine : elle doit pouvoir grandir
+	for i in villes.size(): villes[i].pop0 = minf(villes[i].pop0, _plein(i) * 0.9); pop[i] = villes[i].pop0
 	ech_mois = pa.DUREE_MOIS / 30.0
 	jeu.monde.rues_fixes = re
 	jeu.monde.liberer_terrains(sim.industries)
@@ -1082,6 +1083,8 @@ func habitants() -> void:
 		if m[4]: continue
 		for a in tous():
 			if absf(a.x - m[1]) < 600 and absf(a.z - m[2]) < 600 and Vector2(a.x - m[1], a.z - m[2]).length() < 600: mob[int(a.id)].tou += 400.0 if String(m[0]).get_slice("~", 0) in ["plage", "port", "cathedrale", "notredame", "tour_fer", "basilique", "chateau", "arenes", "opera", "abbaye"] else 120.0
+	# un aeroport amene ses voyageurs, comme une plage ou une gare : de plus en plus, a mesure que l'on prend l'avion
+	for a in tous(): mob[int(a.id)].tou += aeroport(a.x, a.z)
 	var ry := {}
 	for l in pa.g.lignes: ry[l.id] = rythme(l)
 	for a in tous():
@@ -1121,6 +1124,14 @@ func habitants() -> void:
 		m.A = 1.0 - exp(-s / 1800.0)
 		m.dest = vus.size()
 
+func aeroport(x: float, z: float) -> float:
+	if vol == null: return 0.0
+	var t := 0.0
+	for o in vol.ouverts():
+		if absf(o.x - x) > 900.0 or absf(o.z - z) > 900.0: continue
+		var d := Vector2(o.x - x, o.z - z).length()
+		t += remap(clampf(pa.an(), 1920, 2000), 1920, 2000, 250.0, 2400.0) * clampf(1.25 - d / 900.0, 0.0, 1.0)
+	return t
 const ALLURE_PIED := 1.3
 func _mieux(vus: Dictionary, i: int, t: float, l: int, o: int) -> void:
 	if not vus.has(i) or t < vus[i][0]: vus[i] = [t, l, o]
@@ -1210,7 +1221,7 @@ func affluer(part: float) -> void:
 	for a in tous():
 		if not a.servi: continue
 		var m: Dictionary = mob.get(int(a.id), {})
-		if m.is_empty() or m.pop <= 0: continue
+		if m.is_empty() or m.pop <= 0.0 and m.tou <= 0.0: continue
 		var plus: float = (m.pop / 12.0 + m.tou * 0.012) * 1.45 * ech_mois * part
 		for f in facteurs(a, m): plus *= f[1]
 		var pl := places(a)
@@ -1229,15 +1240,19 @@ func soigner() -> void:
 		a.soin = snappedf(move_toward(float(a.get("soin", 0.0)), but, 0.05), 0.01)
 		if a.soin > 0.02: L.append([a.x, a.z, a.soin])
 	jeu.monde.soigner(L)
-func mois() -> void:
-	habitants()
+## le mois des lignes, en quatre morceaux : le jeu en fait un par image (partie.gd), pour ne jamais bloquer
+func mois() -> void: for f in mois_en(): f.call()
+func mois_en() -> Array: return [habitants, _mois_soin, _mois_quartiers, _mois_comptes]
+func _mois_soin() -> void:
 	_salir()
 	soigner()
+func _mois_quartiers() -> void:
 	for a in pa.g.arrets:
 		a.perdus = lerpf(a.get("perdus", 0.0), a.get("perd", 0.0), 0.5)
 		a.perd = 0.0
 	arr.quartiers()
 	if int(pa.g.mois) % 12 == 0: arr.maj()
+func _mois_comptes() -> void:
 	ind.mois()
 	for t in villes.size():
 		var c := couv[t]
@@ -1384,28 +1399,36 @@ func _arrets_pour(t: Dictionary, cibles: Array, pris: Array) -> Array:
 
 func plan_express(ia: int, ib: int) -> Dictionary:
 	var A: Dictionary = villes[ia]; var B: Dictionary = villes[ib]
-	var pr := []
-	var S := []
-	if ia == ib:
-		var n := 8 if A.rang <= 1 else 5 if A.rang == 2 else 3
-		var rr := maxf(minf(A.Rs * 0.45, n * 200.0 / TAU), 75.0)
-		var C := [Vector2(A.x, A.z)]
-		for k in n: C.append(Vector2(A.x + cos(TAU * k / n) * rr, A.z + sin(TAU * k / n) * rr))
-		S = _arrets_pour(A, C, pr)
-	else:
-		var u := Vector2(B.x - A.x, B.z - A.z).normalized()
-		for T in [A, B]:
-			var n := 5 if T.rang <= 1 else 3 if T.rang == 2 else 2
-			var et := minf(T.Rs * 0.9, (n - 1) * 210.0)
-			var C := []
-			for i in n: C.append(Vector2(T.x, T.z) + u * (-et / 2 + et * i / (n - 1)))
-			S.append_array(_arrets_pour(T, C, pr))
-	if S.size() < 2: return {"ok": false, "pourquoi": "Pas assez de rues pour poser des arrêts ici"}
-	# un arret sans route vers les autres ne sert a rien
-	var bons := [S[0]]
-	for i in range(1, S.size()):
-		var c := re.chemin(_acc(bons[-1]), _acc(S[i]))
-		if c.size() >= 2: bons.append(S[i])
+	var S := []; var bons := []; var na := 0          # na : arrets poses dans la premiere ville
+	# un premier essai ordinaire ; dans un village serre ou coupe par une riviere, on cherche plus large, puis plus pres
+	for ech in [1.0, 1.7, 0.55, 2.6]:
+		var pr := []
+		S = []
+		if ia == ib:
+			var n := 8 if A.rang <= 1 else 5 if A.rang == 2 else 3
+			var rr: float = maxf(minf(A.Rs * 0.45, n * 200.0 / TAU), 75.0) * float(ech)
+			var C := [Vector2(A.x, A.z)]
+			for k in n: C.append(Vector2(A.x + cos(TAU * k / n) * rr, A.z + sin(TAU * k / n) * rr))
+			S = _arrets_pour(A, C, pr)
+		else:
+			var u := Vector2(B.x - A.x, B.z - A.z).normalized()
+			for T in [A, B]:
+				var n := 5 if T.rang <= 1 else 3 if T.rang == 2 else 2
+				var et: float = minf(T.Rs * 0.9, (n - 1) * 210.0) * minf(ech, 1.0)
+				var C := []
+				for i in n: C.append(Vector2(T.x, T.z) + u * (-et / 2 + et * i / (n - 1)))
+				S.append_array(_arrets_pour(T, C, pr))
+				if T.nom == A.nom: na = S.size()
+		# un arret sans route vers les autres ne sert a rien ; si le premier est a l'ecart, on part du suivant
+		for dep_ in S.size() - 1:
+			if ia != ib and dep_ >= na: break
+			var L_ := [S[dep_]]; var der := dep_
+			for i in range(dep_ + 1, S.size()): if re.chemin(_acc(L_[-1]), _acc(S[i])).size() >= 2: L_.append(S[i]); der = i
+			if ia != ib and der < na: continue          # la ligne doit arriver dans l'autre ville
+			if L_.size() > bons.size(): bons = L_
+			if bons.size() * 2 > S.size(): break
+		if bons.size() >= 2: break
+	if S.size() < 2 and bons.size() < 2: return {"ok": false, "pourquoi": "Pas assez de rues pour poser des arrêts ici"}
 	if bons.size() < 2: return {"ok": false, "pourquoi": "Aucune route entre ces deux villes"}
 	var v := meilleur_bus(ia == ib and A.rang <= 1)
 	var neufs := 0

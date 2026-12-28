@@ -372,7 +372,7 @@ func fiche_arret() -> void:
 			elif ma: L.append(P.note("%d bâtiment%s racheté%s." % [ma, "s" if ma > 1 else "", "s" if ma > 1 else ""]))
 	if a.pax >= 1.0 and jeu.partie.g.lignes.any(func(l): return a.id in l.arrets and li.vehicules_de(l.id).size() > 0): L.append(P.bouton("Suivre un voyageur", func(): suivi = li.pro.voyageur(a); ouvrir("trajet"), 2))
 	L.append(P.bouton("Démolir la gare" if a.has("gare") else "Enlever l’arrêt", func(): jeu.li.supprimer_arret(a); cadre.fermer(), 2))
-	cadre.montrer("arret%d" % a.id, P.court(a.nom), ("%d voies" % int(a.n)) if a.has("gare") else a.nom.get_slice(" · ", 0), L, {"im": P.vignette("g_h2riviera" if a.has("gare") else "l_arret"), "h": 50})
+	cadre.montrer("arret%d" % a.id, P.court(a.nom), ("%d voies" % int(a.n)) if a.has("gare") else a.nom.get_slice(" · ", 0), L, {"im": P.vignette(_image_arret(a)), "h": 50})
 
 ## --- le trajet d'un voyageur, minute par minute ---
 var suivi := {}
@@ -1161,7 +1161,7 @@ func compagnie() -> void:
 				for k in K.slice(0, 4): q.append([noms.get(k, "Divers"), P.eur(d[k])])
 				return P.kv(q) if q.size() else P.note("Rien encore cette année.")
 			L = [P.chiffres([[P.eur(g.argent), "en caisse"], [_signe(r), "cette année", "po" if r > 0.5 else "ne" if r < -0.5 else ""], [_signe(r0), "en %d" % (pa.an() - 1), "po" if r0 > 0.5 else "ne" if r0 < -0.5 else ""], [P.eur(g.emprunt), "emprunt à 5 %"]]), P.ligne(),
-				P.rangee([P.large(P.colonne([P.titre("D’où vient l’argent"), ou.call(g.an.plus, {"pax": "Voyageurs", "fret": "Marchandises", "mis": "Missions", "sub": "Aides de l’État", "event": "Événements", "cables": "Funiculaires", "pub": "Publicité"})], 7)), P.large(P.colonne([P.titre("Où part l’argent"), ou.call(g.an.moins, {"staff": "Personnel", "energy": "Énergie", "vmaint": "Entretien, véhicules", "track": "Entretien, voies", "stations": "Gares", "stops": "Arrêts", "loan": "Intérêts", "buy": "Achats", "build": "Constructions"})], 7))], 24), P.ligne(),
+				P.rangee([P.large(P.colonne([P.titre("D’où vient l’argent"), ou.call(g.an.plus, {"pax": "Voyageurs", "fret": "Marchandises", "mis": "Missions", "sub": "Aides de l’État", "event": "Événements", "cables": "Funiculaires", "pub": "Publicité"})], 7)), P.large(P.colonne([P.titre("Où part l’argent"), ou.call(g.an.moins, {"staff": "Personnel", "energy": "Énergie", "vmaint": "Entretien, véhicules", "track": "Entretien, voies", "stations": "Gares", "stops": "Arrêts", "loan": "Intérêts", "tax": "Impôts", "buy": "Achats", "build": "Constructions"})], 7))], 24), P.ligne(),
 				P.op("Remplacer les véhicules usés chaque année", P.choix([[false, "Non"], [true, "Oui"]], g.renouveler, func(v): g.renouveler = v; compagnie())),
 				P.rangee([P.bouton("Emprunter", func(): g.emprunt += 50000.0; g.argent += 50000.0; pa.change.emit(); compagnie(), 2, g.emprunt + 50000 > niv[2]), P.bouton("Rembourser", func(): var v := minf(minf(50000.0, g.emprunt), g.argent); g.emprunt -= v; g.argent -= v; g.rembourse = g.get("rembourse", false) or g.emprunt <= 0; pa.change.emit(); compagnie(), 2, g.emprunt <= 0 or g.argent <= 0)]),
 				P.op("Couleur", P.palette(pa.COULEURS + jeu.li.mai.d().teintes, g.couleur, func(k): g.couleur = k; compagnie()))]
@@ -1705,6 +1705,18 @@ func faillite() -> void:
 	var g: Dictionary = jeu.partie.g
 	cadre.montrer("faillite", "Faillite", "", [P.texte("Douze mois sans argent", 21, 2), P.texte("%s ferme ses portes en %s. Tu avais transporté %s voyageurs." % [g.nom, jeu.partie.date(), P.nb(g.voyageurs)], 14, 0, P.T, true), P.texte("L’État peut reprendre la compagnie une seule fois : il efface la dette et te laisse 60 000 €.", 14, 0, P.T, true) if not g.ges.get("repris", false) else P.note("L’État t’a déjà aidé une fois."), P.rangee([P.bouton("Nouvelle partie", func(): cadre.fermer(); jeu.accueillir(); nouvelle(), 2), P.bouton("Accepter l’aide de l’État", func(): g.ges.repris = true; g.ges.rouge = 0; g.argent = 60000.0; g.emprunt = 0.0; jeu.partie.change.emit(); cadre.fermer(), 1, g.ges.get("repris", false))])], {"grand": [500.0, 270.0], "fixe": true})
 	actuel = "faillite"
+
+## l'image d'un arret : le vehicule qui y passe, jamais un omnibus a chevaux en l'an 2000 ; une gare montre son propre batiment
+func _image_arret(a: Dictionary) -> String:
+	if a.has("gare"):
+		var k: String = jeu.li.rail.ga.modele(a)
+		if P.a_vignette("g_" + k): return "g_" + k
+		return "g_h2riviera"
+	for l in jeu.partie.g.lignes:
+		if not a.id in l.arrets: continue
+		for v in jeu.li.vehicules_de(l.id): if P.a_vignette("b_" + String(v.v)): return "b_" + String(v.v)
+	var b: String = jeu.li.meilleur_bus(false)
+	return "l_arret" if jeu.partie.an() < 1935 or not P.a_vignette("b_" + b) else "b_" + b
 
 ## un niveau gagne : une seule chose nouvelle, montree en image
 func niveau() -> void:

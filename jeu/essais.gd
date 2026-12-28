@@ -1353,7 +1353,10 @@ func _reseau() -> void:
 		var l: Dictionary = jeu.li.construire_express(p)
 		if v != "Rambouillet": jeu.li.acheter(l, p.v)
 		_couler(12)
-		print("PREVISION %s : %d par an prevus, %d obtenus" % [v, pr.net, l.gain_avant if l.get("gain_avant", 0.0) != 0.0 else l.gain])
+		# la deuxieme annee, quand la ligne roule pour de bon, arrets payes comme dans la prevision
+		_couler(12)
+		var ob_: float = (l.gain_avant if l.get("gain_avant", 0.0) != 0.0 else l.gain) - 120.0 * jeu.li.ech_mois * l.arrets.size()
+		print("PREVISION %s : %d par an prevus, %d obtenus, ecart %d %%" % [v, pr.net, ob_, roundi(100.0 * (pr.net / maxf(1.0, ob_) - 1.0))])
 		print("RENTABLE ", v, " ", _bilan(l))
 
 func _ready() -> void:
@@ -1419,6 +1422,8 @@ func _ready() -> void:
 			"retoursl12": await _lieux12()
 			"retoursh12": await _bourgs12(); await _herbe12()
 			"retoursm12": await _trains12(); await _autos12()
+			"retoursb13": await _bilan13()
+			"retoursj14": await _bilan14(); await _retour14()
 			"retourse13": await _express13()
 			"retoursd12": await _passages12(); await _ecrans12(); await _demolir12()
 			"retoursv8":
@@ -1796,17 +1801,22 @@ func _hitbox() -> void:
 				if s and s.position.y < bas + 0.05: vol += 1
 	print("HITBOX maisons solides %d, traversables %d ; coins controles %d, coins qui flottent %d ; %s" % [ok, rate, n, vol, jeu.monde.hit])
 
-func _robot() -> void:
+func _robot(ici := Vector3(-1, 0, 0), combien := 7, quoi := "") -> void:
 	# le robot prend toutes les grandes rues autour de Nice, l'une apres l'autre
+	if ici.x < 0.0: ici = jeu.NICE
 	jeu.robot = true
 	var liste = []
 	for a in jeu.trafic.traits:
 		if a.size() < 60: continue
 		var m: Vector3 = a[a.size() / 2]
-		if Vector2(m.x - jeu.NICE.x, m.z - jeu.NICE.z).length() < 1500 and Vector2(a[4].x - jeu.NICE.x, a[4].z - jeu.NICE.z).length() < 1800: liste.append(a)
+		if Vector2(m.x - ici.x, m.z - ici.z).length() < 1500 and Vector2(a[4].x - ici.x, a[4].z - ici.z).length() < 1800: liste.append(a)
+	if quoi != "" and liste.size() > combien:          # reparties dans toute la ville
+		var pas_ := liste.size() / combien; var L_ := []
+		for i in combien: L_.append(liste[i * pas_])
+		liste = L_
 	var secs = []
 	var tot = 0.0; var bl = 0; var so = 0; var hors = 0; var rate = []; var sec = 0.0; var ret = 0
-	for n in mini(liste.size(), 7):
+	for n in mini(liste.size(), combien):
 		var a: PackedVector3Array = liste[n]
 		var k = 3
 		var di: Vector3 = (a[k + 1] - a[k]).normalized()
@@ -1851,7 +1861,7 @@ func _robot() -> void:
 			rate.append([n, roundi(der.x), roundi(der.z), k, a.size()])
 	if secs.size(): print("SECOUSSES ", secs)
 	print("PAUSES pour laisser charger le sol : %d" % jeu.pauses)
-	print("ROBOT %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), 7), tot, bl, rate, so, ret, sec])
+	print("ROBOT " + quoi + " %d routes, %.0f m parcourus, coince %d fois %s, sous le sol %d, retourne %d, secousse max %.1f m/s" % [mini(liste.size(), combien), tot, bl, rate, so, ret, sec])
 
 ## ce que pese chaque famille d'objets dans l'image : on la cache, on mesure la difference
 func _prim() -> int:
@@ -1888,6 +1898,13 @@ func _poids() -> void:
 	jeu.set_process(true)
 	for i in 3: await get_tree().process_frame
 
+var mois_ms := []; var choix_n := 0; var bilans_n := 0
+func _accepter_pub() -> void:
+	var pu: Node = jeu.li.pub if "pub" in jeu.li else null
+	if pu == null: return
+	for q in pu.d().offres.duplicate():
+		for l in pu.lignes_ok():
+			if pu.contrat(l.id).is_empty(): pu.signer(int(q.m), l, 0, 3); break
 ## trois joueurs automatiques jouent chacun un siecle : prudent, moyen, expert
 func _joueurs() -> void:
 	var jo := 1; var di := 1; var ans := 100
@@ -1951,15 +1968,28 @@ func _joueurs() -> void:
 				if g.emprunt > 0.0 and g.argent > g.emprunt * 2.0: g.argent -= g.emprunt; g.emprunt = 0.0
 			await get_tree().process_frame
 		_couler(1)
+		var tm := Time.get_ticks_usec()
 		jeu.partie._mois()
-		if jeu.partie.retenue: jeu.cadre.fermer(); jeu.partie.retenue = false
+		tm = Time.get_ticks_usec() - tm; mois_ms.append(tm / 1000.0)
+		if jeu.panneaux.actuel == "bilan_an" and jeu.cadre.visible: bilans_n += 1
+		if li.chx.en_cours.size():          # le joueur repond : la premiere reponse qu'il peut payer
+			choix_n += 1
+			for i in li.chx.en_cours.c.size(): if li.chx.repondre(li.chx.en_cours, i): break
+			li.chx.en_cours = {}
+		if jeu.cadre.visible: jeu.cadre.fermer()
+		jeu.partie.retenue = false
+		# les sponsors : il accepte ce qu'on lui propose
+		if jo > 0 and m % 3 == 0: _accepter_pub()
 		if m < 6: print("ATTENTE mois ", m, " ", Time.get_ticks_msec() - t0, " ms")
 		if m % 60 == 59 or m == 95:
 			var plus := 0.0; var moins := 0.0
 			for k in g.an_avant.plus: plus += g.an_avant.plus[k]
+			print("  QUESTIONS depuis le debut : ", choix_n, " en ", (m + 1) / 12, " ans")
+			print("  PART des sponsors dans les recettes : ", snappedf(100.0 * g.an_avant.plus.get("pub", 0.0) / maxf(1.0, plus), 0.1), " %")
 			for k in g.an_avant.moins: moins += g.an_avant.moins[k]
 			print("JOUEUR %s d%d %s : argent %d, emprunt %d, lignes %d, vehicules %d, voyageurs %d, niveau %d, an passe + %d - %d %s, %d s" % [N, di, jeu.partie.date(), g.argent, g.emprunt, g.lignes.size(), g.vehicules.size(), g.voyageurs, g.niveau, plus, moins, g.an_avant.plus, (Time.get_ticks_msec() - t0) / 1000])
-	print("FIN JOUEUR ", N)
+	mois_ms.sort()
+	print("FIN JOUEUR ", N, " ; questions en ", ans, " ans : ", choix_n, ", bilans ", bilans_n, " ; fin de mois mediane ", snappedf(mois_ms[mois_ms.size() / 2], 0.1), " ms, pire ", snappedf(mois_ms[-1], 0.1), " ms")
 
 ## un vrai doigt : on touche l'ecran, on n'appelle jamais la page directement
 func _doigt(p: Vector2) -> void:
@@ -3205,6 +3235,229 @@ func _express13() -> void:
 		await vue("e13-rame-" + id, ta.x, ta.z, 34.0, 0.45)
 		li.vendre(t)
 		for k in 5: await get_tree().process_frame
+## ce que le plan demandait de mesurer et qui ne l'avait jamais ete
+func _bilan13() -> void:
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var g: Dictionary = pa.g
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; g.niveau = 20; g.argent = 9e9; pa.aller_an(1995); jeu.temps.heure = 0.45
+	# 2.13, 2.14 : la nappe de couleur dit-elle la meme chose que les voyageurs ?
+	for ville in ["Nice", "Lyon", "Rouen"]:
+		var iv := _iv(ville); var V: Dictionary = li.villes[iv]; var A := []; var B := []
+		jeu.cible = Vector3(V.x, 0, V.z); jeu.dist = 1500.0
+		await jeu.des._calculer(iv)
+		for k in 14:
+			var an_ := k * 2.399; var r: float = V.Rs * 0.95 * sqrt((k + 0.5) / 14.0)
+			var q: Dictionary = li.re.sur_route(V.x + cos(an_) * r, V.z + sin(an_) * r) if li.re.has_method("sur_route") else {}
+			if q.is_empty(): q = {"x": V.x + cos(an_) * r, "z": V.z + sin(an_) * r}
+			var a := {"x": q.x, "z": q.z, "niv": 0, "id": -1}
+			var s_ := 0.0; var D: Node3D = jeu.des
+			for j in D.N: for i in D.N:
+				var d := Vector2(D.ox + i * D.PAS - a.x, D.oz + j * D.PAS - a.z).length()
+				if d < 160.0: s_ += D.dens[j * D.N + i] * li._marche(d, li.RAYON.route[0], li.RAYON.route[1])
+			var h := 0.0
+			for gj in range(int((a.z - 130.0) / 100.0), int((a.z + 130.0) / 100.0) + 1):
+				for gi in range(int((a.x - 130.0) / 100.0), int((a.x + 130.0) / 100.0) + 1):
+					var c: int = gj * li.bat_gx + gi
+					if c < 0 or c >= li.bat_d.size() - 1: continue
+					for b in range(li.bat_d[c], li.bat_d[c + 1]): h += li.bat[b * 6 + 2] * li._bati(iv, li.bat[b * 6 + 5]) * li._marche(Vector2(li.bat[b * 6] - a.x, li.bat[b * 6 + 1] - a.z).length(), li.RAYON.route[0], li.RAYON.route[1])
+			A.append(s_); B.append(h)
+		var ma := 0.0; var mb := 0.0
+		for k in A.size(): ma += A[k] / A.size(); mb += B[k] / A.size()
+		var ab := 0.0; var aa := 0.0; var bb := 0.0
+		for k in A.size(): ab += (A[k] - ma) * (B[k] - mb); aa += pow(A[k] - ma, 2); bb += pow(B[k] - mb, 2)
+		print("BILAN13 nappe et voyageurs, ", ville, " : accord ", snappedf(ab / maxf(1e-6, sqrt(aa * bb)), 0.001), ", ecart moyen ", roundi(absf(ma / maxf(mb, 1.0) - 1.0) * 100.0), " %")
+	# 1.9 : le changement de mois avec soixante villes servies
+	var n := 0; var tk := range(li.villes.size())
+	tk.sort_custom(func(a, b): return li.pop[a] > li.pop[b])
+	for k in tk:
+		if n >= 60: break
+		var p: Dictionary = li.plan_express(k, k)
+		if p.get("ok", false): li.construire_express(p); n += 1
+		if n % 5 == 0: await get_tree().process_frame
+	for k in 60: await get_tree().process_frame
+	var T := []; var av := []
+	pa.vitesse = 1
+	for m in 4:
+		for k in 20:
+			var u := Time.get_ticks_usec(); await get_tree().process_frame; av.append((Time.get_ticks_usec() - u) / 1000.0)
+		pa._mois(true)
+		var pire_ := 0.0; var qui := ""; var c_nom_ := ""
+		while pa.file_mois.size():
+			var c_: Callable = pa.file_mois.pop_front(); var t0 := Time.get_ticks_usec(); c_.call(); var d_ := (Time.get_ticks_usec() - t0) / 1000.0
+			if d_ > pire_: pire_ = d_; c_nom_ = String(c_.get_method()); qui = String(c_.get_object().get_script().resource_path).get_file()
+			if pa.file_mois.is_empty(): pa._fin_mois()
+			await get_tree().process_frame
+		T.append(pire_); print("BILAN13 mois, service le plus lourd : ", qui, " ", c_nom_, " ", snappedf(pire_, 0.1), " ms")
+		if jeu.cadre.visible: jeu.cadre.fermer()
+		pa.retenue = false
+		for k in 12: await get_tree().process_frame
+	av.sort(); T.sort()
+	print("BILAN13 fin de mois, ", n, " lignes de bus, ", g.arrets.size(), " arrets : ", T.map(func(x): return snappedf(x, 0.1)), " ms, une image ordinaire ici ", snappedf(av[av.size() / 2], 0.1), " ms")
+	pa.vitesse = 0
+	# 7.5 : l'aeroport attire
+	for ae in li.vol.ouverts() if li.get("vol") else []:
+		var ou_: Dictionary = li.re.accrocher(ae.x, ae.z, 600.0)
+		if ou_.is_empty(): print("BILAN13 aeroport ", ae.get("id", "?"), " : aucune rue a moins de 600 m"); continue
+		var a: Dictionary = li.poser_arret(ou_, true)
+		var iv: int = li.ville_en(ae.x, ae.z, 4000.0)
+		var b := {}
+		for q in g.arrets: if q.id != a.id and (b.is_empty() or Vector2(q.x - a.x, q.z - a.z).length() < Vector2(b.x - a.x, b.z - a.z).length()): b = q
+		if b.size():
+			li.nouvelle_ligne([a.id, b.id]); li.acheter(g.lignes[-1], li.meilleur_bus(false))
+		li.habitants()
+		print("BILAN13 aeroport ", ae.get("id", "?"), " : touristes par an a l'arret ", roundi(li.mob.get(int(a.id), {}).get("tou", 0.0)), ", habitants ", roundi(li.mob.get(int(a.id), {}).get("pop", 0.0)))
+	# 6.22 : la ville a ses quatre ages
+	for q in [["Nice", 900.0], ["Lyon", 1100.0], ["Paris", 1500.0], ["Marseille", 1100.0]]:
+		var V: Dictionary = li.villes[_iv(q[0])]
+		for y in [1900, 1930, 1960, 2000]:
+			pa.aller_an(y); await jour()
+			await vue("b13-%s-%d" % [q[0].to_lower(), y], V.x, V.z, q[1], 0.7)
+	# 7.2 : la trainee blanche des avions a reaction
+	pa.aller_an(1985); jeu.cible = Vector3(li.villes[_iv("Nice")].x, 0, li.villes[_iv("Nice")].z)
+	pa.vitesse = 1
+	for k in 40:
+		if li.vol.L.any(func(v): return li.vol.T[v.k][3]): break
+		li.vol.lancer({}); await get_tree().process_frame
+	for v in li.vol.L:
+		if not li.vol.T[v.k][3]: continue
+		# la ou il vole le plus haut
+		var hs := -1e9
+		for k in 60:
+			var hq: float = li.vol.en(v.q, v.q.L * k / 60.0)[0].y
+			if hq > hs: hs = hq; v.s = v.q.L * k / 60.0
+		jeu.cible = li.vol.en(v.q, v.s)[0]; jeu.cible.y = 0.0
+		for k in 30: await get_tree().process_frame
+		var o: Vector3 = v.i.global_position if v.i is Node3D else Vector3.ZERO
+		jeu.mode = "attente"; jeu.cam.near = 0.5
+		for k in 12:          # la camera suit l'avion jusqu'a la photo
+			await get_tree().process_frame
+			o = v.i.global_position
+			jeu.cam.position = o + Vector3(60, 22, 80); jeu.cam.look_at(o)
+		pa.vitesse = 0
+		await photo("b13-trainee"); print("BILAN13 avion ", v.k, " a ", roundi(o.y), " m"); break
+	pa.vitesse = 0; jeu.carte()
+	# 6.12, 6.13, 6.17 : les sorties de ville et les couloirs habites, vus d'en haut le long de la route
+	pa.aller_an(1995)
+	for q in [["Paris", "Mantes-la-Jolie"], ["Lyon", "Vienne"], ["Marseille", "Aubagne"], ["Cannes", "Menton"], ["Paris", "Meaux"], ["Paris", "Melun"]]:
+		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("BILAN13 ville absente ", q); continue
+		var A: Dictionary = li.villes[_iv(q[0])]; var B: Dictionary = li.villes[_iv(q[1])]
+		var qa: Dictionary = li.re.accrocher(A.x, A.z, 400.0); var qb: Dictionary = li.re.accrocher(B.x, B.z, 400.0)
+		if qa.is_empty() or qb.is_empty(): print("BILAN13 pas de rue au centre ", q); continue
+		var pt: PackedVector3Array = li.re.chemin(qa, qb)
+		var vide := 0.0; var pire := 0.0; var tot := 0.0
+		for k in range(1, pt.size()):
+			var l := pt[k].distance_to(pt[k - 1]); tot += l
+			if jeu.monde.maisons_en(pt[k].x, pt[k].z, 90.0).size(): vide = 0.0
+			else: vide += l; pire = maxf(pire, vide)
+		print("BILAN13 couloir ", q, " : ", roundi(tot), " m, plus long bout sans maison ", roundi(pire), " m")
+		if pt.size() > 4: await vue("b13-couloir-%s-%s" % [q[0].to_lower(), q[1].to_lower().left(6)], pt[pt.size() / 2].x, pt[pt.size() / 2].z, 700.0, 0.5)
+	await jour()
+	for q in [["sud", 0.55, 0.985], ["nord", 0.2, 0.01], ["ouest", 0.01, 0.5]]:
+		await vue("b13-bord-" + q[0], preload("res://carte.gd").W * q[1], preload("res://carte.gd").H * q[2], 2200.0, 0.6)
+	# 8.26 et 8.22 : boutons qui s'effacent, tete qui tourne
+	jeu.cible = jeu.NICE
+	await jeu.conduire()
+	var E: Node = jeu.ui
+	if E:
+		E.der_doigt = 6.0; E.conduit = 10.0
+		var a0: float = E.self_modulate.a
+		for k in 90: E.der_doigt = 6.0; E._voile(1.0 / 60.0); await get_tree().process_frame
+		print("BILAN13 boutons : opacite ", snappedf(a0, 0.01), " puis ", snappedf(E.self_modulate.a, 0.01), " sans toucher")
+	jeu.carte()
+	# 13.21 : le son faiblit avec la distance, sans se couper
+	var vs := []
+	for d_ in [100.0, 600.0, 1200.0, 2000.0, 3000.0]:
+		jeu.cible = jeu.NICE; jeu.dist = d_; pa.vitesse = 0
+		for k in 150: await get_tree().process_frame
+		vs.append(snappedf(jeu.sons.nappes["ville"].volume_linear, 0.001))
+	print("BILAN13 bruit de la ville a 100, 600, 1200, 2000, 3000 m : ", vs)
+	# 13.13 : Paris vers Nice en volant bas ; ce qui manque encore sous la camera a chaque image
+	var P0: Dictionary = li.villes[_iv("Paris")]; var N0: Dictionary = li.villes[_iv("Nice")]
+	var trous := 0; var nb := 0; var lent := 0.0
+	for k in 480:
+		var u := k / 479.0
+		jeu.cible = Vector3(lerpf(P0.x, N0.x, u), 0, lerpf(P0.z, N0.z, u)); jeu.dist = 900.0
+		var t1 := Time.get_ticks_usec(); await get_tree().process_frame; lent = maxf(lent, (Time.get_ticks_usec() - t1) / 1000.0)
+		nb += 1
+		if not jeu.monde.charge(): trous += 1
+		if k % 96 == 48: await photo("b13-vol-%d" % (k / 96))
+	print("BILAN13 vol Paris Nice : ", trous, " images sur ", nb, " ou il manque un bout de carte, la plus lente ", roundi(lent), " ms sur cette machine sans carte graphique")
+## suite du bilan : autos garees, cent touchers, robot en camion et dans huit villes
+func _bilan14() -> void:
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var g: Dictionary = pa.g; var mo: Node3D = jeu.monde
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; g.niveau = 20; g.argent = 9e9; pa.aller_an(1995); jeu.temps.heure = 0.45
+	# 8.3 : aucune auto garee dans une autre, aucune sur la voie
+	var tot := 0; var otees := 0; var paires := 0; var exemples := []
+	for k in mo.deco:
+		var t = mo.deco[k][2]
+		if t == null: continue
+		var f := FileAccess.open(mo.gros[t[7]], FileAccess.READ)
+		f.seek(t[0])
+		var b := f.get_buffer(t[1]).decompress(t[2], FileAccess.COMPRESSION_DEFLATE)
+		var p := 0; var A := []
+		for q in t[3]:
+			var n := b.decode_s32(p + 4)
+			if mo.GAREES.has(b.decode_s32(p)):
+				var fl: PackedFloat32Array = mo._garees(b.slice(p + 8, p + 8 + n * 64).to_float32_array(), k)
+				otees += n - fl.size() / 16; tot += n
+				for i in range(0, fl.size(), 16): A.append([Vector2(fl[i + 3], fl[i + 11]), Vector2(fl[i], fl[i + 8]).normalized()])
+			p += 8 + n * 64
+		for i in A.size(): for j in i:
+			var d: Vector2 = A[i][0] - A[j][0]
+			if absf(d.dot(A[j][1])) < 3.7 and absf(d.cross(A[j][1])) < 1.55:
+				paires += 1
+				if exemples.size() < 5: exemples.append([((k / 1000) % 1000) * 256 + roundi(A[i][0].x), (k % 1000) * 256 + roundi(A[i][0].y)])
+	print("BILAN14 autos garees : ", tot, ", retirees car sur la voie ", otees, ", l'une dans l'autre ", paires, " ", exemples)
+	# 13.5 : cent touchers sur la carte, chacun un peu a cote de l'arret vise
+	for v in ["Nice", "Lyon", "Rouen", "Paris"]:
+		var p: Dictionary = li.plan_express(_iv(v), _iv(v))
+		if p.get("ok", false): li.construire_express(p)
+	jeu.carte()
+	for i in 30: await get_tree().process_frame
+	var bons := 0; var autre := {}; var nb := 0
+	for i in 100:
+		var a: Dictionary = g.arrets[i % g.arrets.size()]
+		jeu.cible = Vector3(a.x, a.y, a.z); jeu.dist = [220.0, 420.0, 800.0][i % 3]
+		for k in 8: await get_tree().process_frame
+		var e: Vector2 = jeu.cam.unproject_position(Vector3(a.x, float(a.y) + 1.5, a.z)) + Vector2.from_angle(i * 2.4) * (4.0 + i % 9)
+		jeu.panneaux.arret = {}; jeu.panneaux.actuel = ""
+		# le meme chemin que le doigt : au-dela de 0,4 s, un toucher devient un appui long, et la machine d'essai est lente
+		jeu.outils.toucher(e)
+		await get_tree().process_frame
+		nb += 1
+		if jeu.panneaux.actuel == "fiche_arret" and jeu.panneaux.arret.get("id", -1) == a.id: bons += 1
+		else: autre[jeu.panneaux.actuel] = autre.get(jeu.panneaux.actuel, 0) + 1
+		jeu.cadre.fermer()
+	print("BILAN14 touchers : ", bons, " bons sur ", nb, " ; sinon ", autre)
+	# 8.5 : le robot, en camion puis en petite auto, dans huit villes et quatre epoques
+	var gros := ""; var lg := 0.0
+	for q in li.sim.garage:
+		var fo: Array = li.sim.formes["a_" + q.id][0]
+		if fo[8] - fo[5] > lg: lg = fo[8] - fo[5]; gros = q.id
+	print("BILAN14 plus long vehicule du garage : ", gros, " ", snappedf(lg, 0.1), " m")
+	var k_ := 0
+	for v in ["Paris", "Lyon", "Marseille", "Nice", "Rouen", "Reims", "Grenoble", "Bordeaux"]:
+		if _iv(v) < 0: continue
+		pa.aller_an([2000, 1960, 1930, 1900][k_ % 4]); g["auto15"] = gros if k_ % 2 == 0 else "p206"
+		await _robot(Vector3(li.villes[_iv(v)].x, 0, li.villes[_iv(v)].z), 3, "%s %d %s" % [v, pa.an(), g.auto15])
+		k_ += 1
+	jeu.robot = false; jeu.carte()
+
+## le bouton retour du telephone : un pas en arriere a la fois
+func _retour14() -> void:
+	jeu.panneaux.ouvrir("lignes")
+	for i in 20: await get_tree().process_frame
+	var a: bool = jeu.cadre.visible; jeu._retour()
+	for i in 20: await get_tree().process_frame
+	print("RETOUR cadre ouvert ", a, " puis ", jeu.cadre.visible)
+	jeu.outils.prendre("stop") if jeu.outils.has_method("prendre") else jeu.outils.set("outil", "stop")
+	jeu.cadre.fermer(); jeu._retour(); print("RETOUR outil lache ", jeu.outils.outil == "")
+	jeu.cible = jeu.NICE; await jeu.conduire(); jeu._retour(); print("RETOUR au volant puis ", jeu.mode)
+	jeu._retour()
+	for i in 200: await get_tree().process_frame
+	print("RETOUR carte puis ", jeu.mode)
+
 func _ecrans12() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
@@ -3222,10 +3475,13 @@ func _ecrans12() -> void:
 	for i in 20: await get_tree().process_frame
 	print("ECRANS12 gare ok ", jeu.outils.plan.get("ok"), " ", jeu.outils.plan.get("pourquoi", ""), " maisons ", jeu.outils.plan.get("maisons", []).size())
 	await _voir_cadre("d12-gare-pose")
+	var prises: Array = jeu.outils.plan.get("maisons", []).map(func(m): return m.id)
 	jeu.outils.prendre(""); jeu.cadre.fermer()
 	for i in 6: await get_tree().process_frame
 	await photo("d12-gare-rendue")
-	if jeu.monde.parties.size() > deja + 60: print("ECHEC maisons pas rendues ", jeu.monde.parties.size() - deja)
+	var perdues: int = prises.filter(func(m): return jeu.monde.parties.has(m)).size()
+	print("ECRANS12 maisons du plan rendues : ", prises.size() - perdues, " sur ", prises.size())
+	if perdues: print("ECHEC maisons pas rendues ", perdues)
 	# une ligne de train et une de bus, puis tous les cadres, onglet par onglet, en texte normal et en grand texte
 	for q in [["Nice", "Cannes", true], ["Lyon", "Lyon", false]]:
 		var p: Dictionary = li.rail.plan_express(_iv(q[0]), _iv(q[1]), false) if q[2] else li.plan_express(_iv(q[0]), _iv(q[1]))

@@ -40,8 +40,8 @@ func _conduite(dt: float) -> void:
 	var y: int = a.fiche.get("y", 1990)
 	var k := "m_lourd" if a.fiche.get("lourd", false) else "m_ancien" if y < 1930 else "m_sport" if a.fiche.get("v", 150) > 195 else "m_petit"
 	if k != mot:
-		if mot: nappes[mot].stop()
-		mot = k
+		mot = k          # l'ancien moteur s'eteint en fondu (_fondre)
+		if not k in MOTEURS: MOTEURS.append(k)
 		if not nappes.has(k): _boucle(k, k, 22050)
 	var v: float = absf(a.vitesse())
 	# boite de vitesses : le regime monte, retombe au changement
@@ -85,8 +85,8 @@ func _rail(dt: float) -> void:
 	if mot and nappes.has(mot): _nappe(mot, 0.0)
 	var k: String = {"vapeur": "t_galop", "tgv": "t_tgv", "turbine": "t_turbine", "elec": "t_elec"}.get(po.famille(), "t_diesel")
 	if k != train:
-		if train and nappes.has(train): nappes[train].stop()
 		train = k
+		if not k in MOTEURS: MOTEURS.append(k)
 		if not nappes.has(k): _boucle(k, k, 22050)
 	if coups == null: coups = _coup("t_pouf"); tacs = _coup("t_joint")
 	var v: float = absf(po.vitesse())
@@ -193,8 +193,13 @@ func _nappe(k: String, v: float) -> void:
 		if p.playing: p.stop()
 	elif not p.playing: p.play()
 
+## rien ne se coupe net : un moteur qui n'est plus le tien baisse jusqu'au silence
+var MOTEURS := []
+func _fondre() -> void:
+	for k in MOTEURS: if k != mot and k != train and nappes.has(k) and nappes[k].playing: _nappe(k, 0.0)
 func _process(dt: float) -> void:
 	_conduite(dt)
+	_fondre()
 	_corne(dt)
 	t_a += dt
 	t_b -= dt
@@ -230,7 +235,7 @@ func _process(dt: float) -> void:
 	var me: String = jeu.partie.g.get("meteo", "clair") if jeu.partie.en_jeu and jeu.partie.reglage("meteo", true) else "clair"
 	_nappe("pluie", (0.10 if me == "orage" else 0.07 if me == "pluie" else 0.0) * maxf(0.35, pr) * lerpf(0.25, 1.0, jeu.temps.ouvert) * A)
 	var mo: int = int(jeu.partie.g.get("mois", 0)) % 12
-	var sud: bool = c.z > 19375.0 and c.x < 28125.0 or c.z > 22500.0
+	var sud: bool = String(t.get("reg", "")) in ["pro", "azu"]
 	_nappe("cigale", 0.035 * camp * (1.0 - mont) * A if sud and mo in [5, 6, 7, 8] and me in ["clair", "nuages"] else 0.0)
 	if t_b > 0.0 or not jeu.partie.en_jeu: return
 	t_b = 2.2 + randf() * 4.0
@@ -260,4 +265,4 @@ func _process(dt: float) -> void:
 			if v.has("cons"): V.append(["tgv" if m.begins_with("tgv") else "vapeur" if m.begins_with("steam") else "diesel", fo])
 			elif String(v.v).begins_with("tram") or m.begins_with("tram"): V.append(["tram", fo])
 	if V.size() and (Q.is_empty() or randf() < 0.45): _vers(V.pick_random())
-	elif Q.size(): jouer(Q.pick_random(), "amb")
+	elif Q.size(): jouer(Q.pick_random(), "amb", clampf(pr * 1.15, 0.2, 1.0))          # de haut, on entend moins
