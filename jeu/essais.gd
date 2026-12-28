@@ -1888,6 +1888,7 @@ func _poids() -> void:
 	jeu.set_process(true)
 	for i in 3: await get_tree().process_frame
 
+var mois_ms := []; var choix_n := 0
 ## trois joueurs automatiques jouent chacun un siecle : prudent, moyen, expert
 func _joueurs() -> void:
 	var jo := 1; var di := 1; var ans := 100
@@ -1951,15 +1952,18 @@ func _joueurs() -> void:
 				if g.emprunt > 0.0 and g.argent > g.emprunt * 2.0: g.argent -= g.emprunt; g.emprunt = 0.0
 			await get_tree().process_frame
 		_couler(1)
+		var tm := Time.get_ticks_usec()
 		jeu.partie._mois()
-		if jeu.partie.retenue: jeu.cadre.fermer(); jeu.partie.retenue = false
+		tm = Time.get_ticks_usec() - tm; mois_ms.append(tm / 1000.0)
+		if jeu.partie.retenue: choix_n += 1; jeu.cadre.fermer(); jeu.partie.retenue = false
 		if m < 6: print("ATTENTE mois ", m, " ", Time.get_ticks_msec() - t0, " ms")
 		if m % 60 == 59 or m == 95:
 			var plus := 0.0; var moins := 0.0
 			for k in g.an_avant.plus: plus += g.an_avant.plus[k]
 			for k in g.an_avant.moins: moins += g.an_avant.moins[k]
 			print("JOUEUR %s d%d %s : argent %d, emprunt %d, lignes %d, vehicules %d, voyageurs %d, niveau %d, an passe + %d - %d %s, %d s" % [N, di, jeu.partie.date(), g.argent, g.emprunt, g.lignes.size(), g.vehicules.size(), g.voyageurs, g.niveau, plus, moins, g.an_avant.plus, (Time.get_ticks_msec() - t0) / 1000])
-	print("FIN JOUEUR ", N)
+	mois_ms.sort()
+	print("FIN JOUEUR ", N, " ; questions et annonces en ", ans, " ans : ", choix_n, " ; fin de mois mediane ", snappedf(mois_ms[mois_ms.size() / 2], 0.1), " ms, pire ", snappedf(mois_ms[-1], 0.1), " ms")
 
 ## un vrai doigt : on touche l'ecran, on n'appelle jamais la page directement
 func _doigt(p: Vector2) -> void:
