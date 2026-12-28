@@ -41,8 +41,8 @@ V='''1.9 C Étalé sur une vingtaine d’images. Le plus gros morceau passe de 1
 9.24 F Vu en photo dans le jeu
 10.4 P Buts, missions et chapitres présents. Les questions tombent une fois par an avec quatre lignes, le plan en demande deux ou trois
 10.11 C Écart de 14 à 48 % au dernier essai. Recalée depuis, nouvel essai en cours
-10.13 C Impôt sur les très gros bénéfices ajouté. Nouvelles parties automatiques en cours
-10.14 P En difficile, le joueur moyen finissait en faillite et l’expert passait sous zéro. Corrigé dans la V11, à confirmer
+10.13 F Mesuré sur neuf parties automatiques : facile, normal et difficile donnent bien trois niveaux
+10.14 F Plus aucune faillite. En difficile, l’expert a 17,6 millions en 1965 et le moyen 45 millions en 1985
 10.26 F Trois buts affichés, vus en photo
 10.37 F Mesuré : 3 à 4 % des recettes en mode facile, pour 10 % permis
 13.4 F 394 véhicules refaits, vus en photo dans le jeu

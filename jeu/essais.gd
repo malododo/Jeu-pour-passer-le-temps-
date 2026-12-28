@@ -1801,16 +1801,17 @@ func _hitbox() -> void:
 				if s and s.position.y < bas + 0.05: vol += 1
 	print("HITBOX maisons solides %d, traversables %d ; coins controles %d, coins qui flottent %d ; %s" % [ok, rate, n, vol, jeu.monde.hit])
 
-func _robot(ici := Vector3(-1, 0, 0), combien := 7, quoi := "") -> void:
+func _robot(ici := Vector3(-1, 0, 0), combien := 7, quoi := "", trajets := [], secondes := 30) -> void:
 	# le robot prend toutes les grandes rues autour de Nice, l'une apres l'autre
 	if ici.x < 0.0: ici = jeu.NICE
 	jeu.robot = true
 	var liste = []
-	for a in jeu.trafic.traits:
+	if trajets.size(): liste = trajets.duplicate()
+	for a in (jeu.trafic.traits if trajets.is_empty() else []):
 		if a.size() < 60: continue
 		var m: Vector3 = a[a.size() / 2]
 		if Vector2(m.x - ici.x, m.z - ici.z).length() < 1500 and Vector2(a[4].x - ici.x, a[4].z - ici.z).length() < 1800: liste.append(a)
-	if quoi != "" and liste.size() > combien:          # reparties dans toute la ville
+	if quoi != "" and trajets.is_empty() and liste.size() > combien:          # reparties dans toute la ville
 		var pas_ := liste.size() / combien; var L_ := []
 		for i in combien: L_.append(liste[i * pas_])
 		liste = L_
@@ -1825,7 +1826,7 @@ func _robot(ici := Vector3(-1, 0, 0), combien := 7, quoi := "") -> void:
 		jeu.cout = [0.0, 0.0, 0.0, 0.0]
 		var tw = Time.get_ticks_msec(); var np = 0
 		var der = au.global_position; var arret = 0; var coince = false
-		for pas in 60 * 30:
+		for pas in 60 * secondes:
 			await get_tree().physics_frame
 			np += 1
 			var p: Vector3 = au.global_position
@@ -3459,6 +3460,18 @@ func _bilan14() -> void:
 		pa.aller_an([2000, 1960, 1930, 1900][k_ % 4]); g["auto15"] = gros if k_ % 2 == 0 else "p206"
 		await _robot(Vector3(li.villes[_iv(v)].x, 0, li.villes[_iv(v)].z), 3, "%s %d %s" % [v, pa.an(), g.auto15])
 		k_ += 1
+	# 8.6 : le robot voyageur va d'une ville a l'autre par les vraies routes, ponts compris (5.19)
+	pa.aller_an(1995); g["auto15"] = "p206"
+	for q in [["Lyon", "Vienne"], ["Cannes", "Antibes"], ["Rouen", "Elbeuf"], ["Paris", "Saint-Denis"]]:
+		if _iv(q[0]) < 0 or _iv(q[1]) < 0: print("BILAN14 ville absente ", q); continue
+		var A: Dictionary = li.villes[_iv(q[0])]; var B: Dictionary = li.villes[_iv(q[1])]
+		var qa: Dictionary = li.re.accrocher(A.x, A.z, 400.0); var qb: Dictionary = li.re.accrocher(B.x, B.z, 400.0)
+		if qa.is_empty() or qb.is_empty(): continue
+		var pt: PackedVector3Array = li.re.chemin(qa, qb)
+		if pt.size() < 20: print("BILAN14 pas de chemin ", q); continue
+		var L_ := 0.0
+		for k in range(1, pt.size()): L_ += pt[k].distance_to(pt[k - 1])
+		await _robot(Vector3(A.x, 0, A.z), 1, "voyage %s-%s, %d m a faire" % [q[0], q[1], L_], [pt], 420)
 	jeu.robot = false; jeu.carte()
 
 ## le bouton retour du telephone : un pas en arriere a la fois
