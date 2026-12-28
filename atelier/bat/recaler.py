@@ -18,3 +18,4 @@ for k in i_[D<np.hypot(p[i_,6],p[i_,7])/2+LM]:
 ote=np.unique(ote).astype(int);p=np.delete(p,ote,0);c=(p[:,1:3]//64).astype(int);a,b,k=np.unique(c,axis=0,return_index=True,return_counts=True);assert (np.diff(b)!=0).all() and k.sum()==len(p)
 o=np.lexsort((c[:,1],c[:,0]));p=p[o];c=c[o];a,b,k=np.unique(c,axis=0,return_index=True,return_counts=True);p.tofile(O+'/pres.bin');np.c_[a,b,k].astype('<i4').tofile(O+'/pres.idx');p[(p[:,6]>1.5)&(p[:,17]>-.5)].tofile(S+'/maisons.bin')
 print('apres agrandissement : maisons retirees',len(ote),'dont dans l eau',eau)
+a=np.fromfile(S+'/arbres.bin','<f4').reshape(-1,5);D,K=A.query(a[:,:2].astype(float),k=4);g=((L[K]+.7-D).max(1)<0)&(alt(a[:,0].astype(float),a[:,1].astype(float))>.5);a[g].tofile(S+'/arbres.bin');print('arbres sur une rue ou dans l eau, retires',int((~g).sum()))
