@@ -46,6 +46,7 @@ var signaux: Node3D
 var passages: Node3D
 var feu: Node3D
 var hrb: Node3D
+var chp: Node3D
 var car: Node
 var re := Reseau.new()
 var sim := {}
@@ -154,6 +155,8 @@ func _ready() -> void:
 	rnd.set_script(load("res://ronds.gd"))
 	hrb = Node3D.new()
 	hrb.set_script(load("res://herbes.gd"))
+	chp = Node3D.new()
+	chp.set_script(load("res://champs.gd"))
 	feu = Node3D.new()
 	feu.set_script(load("res://feux.gd"))
 	arr = Arrets.new()
@@ -193,7 +196,7 @@ func _ready() -> void:
 	add_child(signaux)
 	tra = Node3D.new()
 	tra.set_script(load("res://travaux.gd"))
-	for n in [dep, rou, car, vol, cab, bet, aut, aer, rnd, feu, hrb, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
+	for n in [dep, rou, car, vol, cab, bet, aut, aer, rnd, feu, hrb, chp, flu, ges, chx, pub, pro, mai, lie, nou, fet, fum, tra]:
 		n.jeu = jeu
 		n.li = self
 		n.pa = pa
@@ -716,6 +719,7 @@ func reprendre() -> void:
 	vol.vider()
 	for k in cab.fixe.size(): cab._vider(k)
 	bet.vider()
+	chp.vider()
 	rail.reprendre()
 	dep.reprendre()
 	for g in pa.g.gares: rou.acces(g)

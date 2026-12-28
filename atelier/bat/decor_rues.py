@@ -135,6 +135,7 @@ def citron(m,k):
     for i in range(14):a=i*2.4;s=-.6+1.4*i/13;c=np.sqrt(max(0,1-s*s));mo.boule(m,.93*c*np.cos(a),1.53+.80*s,.93*c*np.sin(a),.12,.23,JAU if k==0 else (.95,.56,.20,0),6)
 for n,f,k,s,r in(('piscine',piscine,2,None,4.6),('lavande',lavande,1,None,1.9),('jarre',jarre,2,.35,.5),('tonnelle',tonnelle,3,None,2.1),('laurier',laurier,3,None,.9),('agave',agave,1,None,.9),('olivier',olivier,1,.25,1.0),('citron',citron,2,.2,.9)):
     F+=[(n+(str(q) if k>1 else ''),(lambda f,q:lambda m:f(m,q))(f,q),s,r) for q in range(k)]
+import campagne as cg;F+=cg.F      # les champs : le jeu les pose lui-meme (jeu/champs.gd)
 ID={q[0]:i for i,q in enumerate(F)}
 def forme(i):
     FIN[0]=True;m=M();F[i][1](m);P,N,C,I=m.fin();C=C.copy();C[:,3]=0;o=[range_(P,N,C,I)]
@@ -149,6 +150,9 @@ def forme(i):
         elif n=='sapin':[b.tour(0,0,[(r,y),(0,y+h)],(.28,.49,.31,0),6) for r,y,h in((1.7,.9,2.8),(1.1,2.9,3.3))]
         else:b.tour(0,0,[(0,.6),(.9,3),(.8,5.6),(0,8.3)],(.42,.60,.30,0),6)
         q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
+    if n_[:2]=='c_':
+        b=M()
+        if cg.loin(n_,b):q=b.fin();c=q[2].copy();c[:,3]=0;q=(q[0],q[1],c,q[3])
     if n_==('lavande'):
         b=M();[mo.boule(b,0,-.02,-.95+j*.95,.01,.01,LAV,3) for j in range(1)]
         for j in range(3):b.quad((-1.9,.05,-1.25+j*.95),(1.9,.05,-1.25+j*.95),(1.9,.70,-.95+j*.95),(-1.9,.70,-.95+j*.95),LAV,(0,.7,-.7));b.quad((-1.9,.70,-.95+j*.95),(1.9,.70,-.95+j*.95),(1.9,.05,-.65+j*.95),(-1.9,.05,-.65+j*.95),(.50,.42,.66,0),(0,.7,.7))
