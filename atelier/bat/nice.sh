@@ -23,6 +23,7 @@ python3 $A/bat/faubourgs.py $O/src $O
 python3 $A/bat/ages.py $O/src $O
 python3 $A/bat/pentes.py $O/src trois 3521 5121
 python3 $A/bat/sommets.py $O/src $O
+python3 $A/bat/eaux.py $O/src $O
 python3 $A/bat/recaler.py $O/src $O
 python3 $A/bat/croiser.py $O/src $O
 /tmp/reseau $O/src $O/reseau.bin
