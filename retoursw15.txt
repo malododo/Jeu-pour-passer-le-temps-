@@ -1,0 +1,89 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 196 images, 59881 ms : carte true, maisons 0, decor 0, tuiles 136, manque 0
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+AUTOROUTES15 dessinees 25 sur 25
+AUTOROUTES15 A8 Aix-en-Provence - Fréjus 16368 m, tunnel 0 fins [true, false] bretelles [0.0, 1.0]
+AUTOROUTES15 A8 Fréjus - Cannes 3240 m, tunnel 0 fins [false, false] bretelles [1.0, 1.0]
+AUTOROUTES15 A8 Cannes - Nice 9024 m, tunnel 300 fins [false, false] bretelles [1.0, 1.0]
+AUTOROUTES15 A8 Nice - Menton 1572 m, tunnel 240 fins [false, true] bretelles [1.0, 0.0]
+AUTOROUTES15 A7 Lyon - Montélimar 4332 m, tunnel 0 fins [true, false] bretelles [0.0, -1.0]
+AUTOROUTES15 A7 Montélimar - Avignon 3312 m, tunnel 0 fins [false, false] bretelles [-1.0, -1.0]
+AUTOROUTES15 A7 Avignon - Marseille 3540 m, tunnel 0 fins [false, true] bretelles [-1.0, 0.0]
+AUTOROUTES15 A1 Paris - Compiègne 5664 m, tunnel 0 fins [true, true] bretelles [0.0, 0.0]
+AUTOROUTES15 A13 Paris - Rouen 8448 m, tunnel 0 fins [true, false] bretelles [0.0, 1.0]
+AUTOROUTES15 A13 Rouen - Caen 13236 m, tunnel 0 fins [false, true] bretelles [1.0, 0.0]
+AUTOROUTES15 A6 Paris - Beaune 12072 m, tunnel 0 fins [true, true] bretelles [0.0, 0.0]
+AUTOROUTES15 A9 Avignon - Nîmes 3912 m, tunnel 0 fins [true, false] bretelles [0.0, 1.0]
+AUTOROUTES15 A9 Nîmes - Montpellier 1452 m, tunnel 0 fins [false, true] bretelles [1.0, 0.0]
+AUTOROUTES15 A11 Paris - Chartres 2352 m, tunnel 0 fins [true, true] bretelles [0.0, 0.0]
+AUTOROUTES15 A10 Paris - Orléans 7464 m, tunnel 0 fins [true, true] bretelles [0.0, 0.0]
+AUTOROUTES15 A43 Lyon - Chambéry 11988 m, tunnel 420 fins [true, true] bretelles [0.0, 0.0]
+AUTOROUTES15 A48 Lyon - Grenoble 5004 m, tunnel 0 fins [true, true] bretelles [0.0, 0.0]
+AUTOROUTES15 A4 Paris - Reims 13632 m, tunnel 0 fins [true, false] bretelles [0.0, -1.0]
+AUTOROUTES15 A4 Reims - Bar-le-Duc 21204 m, tunnel 0 fins [false, true] bretelles [-1.0, 0.0]
+AUTOROUTES15 A36 Beaune - Besançon 11268 m, tunnel 0 fins [true, true] bretelles [0.0, 0.0]
+AUTOROUTES15 A71 Orléans - Clermont-Ferrand 7344 m, tunnel 0 fins [true, true] bretelles [0.0, 0.0]
+AUTOROUTES15 A31 Dijon - Nancy 26064 m, tunnel 0 fins [true, true] bretelles [0.0, 0.0]
+AUTOROUTES15 A5 Paris - Troyes 11304 m, tunnel 0 fins [true, true] bretelles [0.0, 0.0]
+  route 0 : 925 m au total ; fin (26430.0, 18.0, 35441.0) repere 161/266 ; par image 34.9 ms en tout, carte 0.40, details 0.72, circulation 2.50
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1731)
+       [1] collisions (res://monde.gd:1619)
+       [2] conduire (res://principal.gd:723)
+  route 1 : 1866 m au total ; fin (26471.0, 6.0, 34043.0) repere 162/170 ; par image 24.2 ms en tout, carte 0.31, details 0.11, circulation 1.34
+  route 2 : 2815 m au total ; fin (43390.0, 29.0, 37971.0) repere 164/170 ; par image 28.0 ms en tout, carte 0.34, details 0.13, circulation 2.06
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1731)
+       [1] collisions (res://monde.gd:1619)
+       [2] conduire (res://principal.gd:723)
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1731)
+       [1] collisions (res://monde.gd:1619)
+       [2] conduire (res://principal.gd:723)
+  route 3 : 3752 m au total ; fin (48030.0, 44.0, 36296.0) repere 162/170 ; par image 25.5 ms en tout, carte 0.37, details 0.13, circulation 2.27
+  route 4 : 4687 m au total ; fin (50108.0, 98.0, 35293.0) repere 163/170 ; par image 23.1 ms en tout, carte 0.35, details 0.10, circulation 2.03
+ERROR: Decompression buffer size must be greater than zero.
+   at: func_PackedByteArray_decompress (core/variant/variant_call.cpp:818)
+   GDScript backtrace (most recent call first):
+       [0] _corps (res://monde.gd:1731)
+       [1] collisions (res://monde.gd:1619)
+       [2] _physics_process (res://principal.gd:872)
+  route 5 : 4704 m au total, COINCE ; fin (27648.0, 7.0, 28476.0) repere 7/266 ; par image 27.5 ms en tout, carte 0.14, details 0.14, circulation 2.02
+  CONTACTS [(1.4, 1.4, 2.5), (1.4, 1.4, 2.0), (-1.0, 0.6, 2.5), (-1.0, 0.6, 2.0)] demi (1.070312, 2.070312) volant 0.11 cap voulu -1.0 largeur de voie 1.8
+  route 6 : 5635 m au total ; fin (25296.0, 3.0, 33452.0) repere 160/170 ; par image 24.6 ms en tout, carte 0.34, details 0.08, circulation 1.93
+  route 7 : 6566 m au total ; fin (23692.0, 10.0, 36081.0) repere 159/170 ; par image 25.1 ms en tout, carte 0.39, details 0.11, circulation 2.01
+  route 8 : 6596 m au total, COINCE ; fin (29967.0, -339.0, 8197.0) repere 7/266 ; par image 29.9 ms en tout, carte 0.39, details 0.13, circulation 2.55
+  CONTACTS [] demi (1.070312, 2.070312) volant -0.41 cap voulu 12.0 largeur de voie 1.8
+SECOUSSES [[8, 204, (29970.0, 8.0, 8210.0), (0.0, -8.0, -2.0)], [8, 205, (29970.0, 8.0, 8210.0), (0.0, -8.0, -2.0)], [8, 206, (29970.0, 8.0, 8210.0), (0.0, -8.0, -2.0)], [8, 207, (29970.0, 8.0, 8210.0), (0.0, -9.0, -2.0)], [8, 208, (29970.0, 7.0, 8210.0), (0.0, -9.0, -2.0)]]
+PAUSES pour laisser charger le sol : 1
+ROBOT autoroutes 9 routes, 6596 m parcourus, coince 2 fois [[5, 27648, 28476, 7, 266], [8, 29967, 8197, 7, 266]], sous le sol 628, retourne 0, secousse max 82.6 m/s
+AUTOROUTES15 fini
+FIN DES ESSAIS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 255 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1056 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 786 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 255 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1055 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1055 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 591 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 2112 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134
