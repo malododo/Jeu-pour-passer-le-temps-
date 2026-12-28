@@ -39,10 +39,10 @@ def toit2(m,a,b,y,pe,co,o=.45,niv=0,rng=None,mur=MUR):
         X=x*s;pan_(m,np.c_[X,np.full(len(X),s*B)],np.c_[X,np.zeros(len(X))],y0,yf,co,np.arange(len(X))*pas_(),0,niv,False)
         m.barre((-A,y0-.05,s*B),(A,y0-.05,s*B),.12,k_,6);m.quad((-A,y0-.10,s*B),(A,y0-.10,s*B),(A,y,s*b),(-A,y,s*b),(.90,.80,.64,0),(0,-1,s*.2))
         if niv<1:
-            for j in range(2 if COUV['k']=='canal' else 0):m.barre((-a+.05,y-.34+j*.19,s*(b+.04+j*.12)),(a-.05,y-.34+j*.19,s*(b+.04+j*.12)),.10,(.88,.61,.44,0),6)
+            for j in range(2 if COUV['k']=='canal' else 0):m.barre((-a+.05,y-.34+j*.19,s*(b+.04+j*.12)),(a-.05,y-.34+j*.19,s*(b+.04+j*.12)),.10,(.88,.61,.44,0) if co[0]-co[2]>.27 else k_,6)
     for s in(-1,1):
         pr=[(z,y0+(yf-y0)*BOMBE(1-abs(z)/B)) for z in np.r_[B*(1-T),-B*T[1:]]];Q=[(s*a,h_-.05,z) for z,h_ in pr if abs(z)<b*.985];m.add([(s*a,y,b)]+[(s*a,y,-b)]+Q[::-1],(s,0,0),mur,[[0,i,i+1] for i in range(1,len(Q)+1)])
-        for (z,h_),(z2,h2) in zip(pr[:-1],pr[1:]):m.barre((s*A,h_,z),(s*A,h2,z2),.13,(.82,.54,.39,0) if COUV['k']=='canal' else k_,5 if niv<1 else 4)
+        for (z,h_),(z2,h2) in zip(pr[:-1],pr[1:]):m.barre((s*A,h_,z),(s*A,h2,z2),.13,(.82,.54,.39,0) if COUV['k']=='canal' and co[0]-co[2]>.27 else k_,5 if niv<1 else 4)
     if niv<1:m.barre((-A,yf+.03,0),(A,yf+.03,0),.15,tuple(c*.95 for c in co[:3])+(0,),7)
     return yf
 def toit4(m,a,b,y,pe,co,o=.5,niv=0,lisse=False):
