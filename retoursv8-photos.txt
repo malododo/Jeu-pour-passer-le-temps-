@@ -1,0 +1,1 @@
+PHOTO ui-v8-trace1 : 117752 triangles de sol et maisons, dessins 201, primitives 356691, memoire video 467 Mo

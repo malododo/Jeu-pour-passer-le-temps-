@@ -1,0 +1,43 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+RAILS8 ["Nice", "Cannes"] entrees 0 0 croise { "dessus": 0, "dessous": 0, "plat": 0 } en 4039 ms
+RAILS8 ["Nice", "Menton"] entrees 1 0 croise { "dessus": 0, "dessous": 0, "plat": 0 } en 2000 ms
+RAILS8 ["Nice", "Grasse"] entrees 0 0 croise { "dessus": 0, "dessous": 0, "plat": 0 } en 2276 ms
+RAILS8 ["Cannes", "Grasse"] refuse : 
+RAILS8 ["Dijon", "Beaune"] entrees 0 0 croise { "dessus": 0, "dessous": 0, "plat": 0 } en 822 ms
+RAILS8 ["Dijon", "Besançon"] entrees 1 0 croise { "dessus": 0, "dessous": 0, "plat": 0 } en 837 ms
+RAILS8 ["Lyon", "Vienne"] entrees 0 0 croise { "dessus": 0, "dessous": 0, "plat": 0 } en 7531 ms
+RAILS8 inconnu ["Lyon", "Villefranche-sur-Saône"]
+RAILS8 ["Orléans", "Chartres"] entrees 0 0 croise { "dessus": 0, "dessous": 0, "plat": 0 } en 823 ms
+RAILS8 inconnu ["Orléans", "Blois"]
+REPRISE8 ["Menton", "Cannes"] ok true  neuf 0 m, repris 0 m, voies en plus 0 en 1 ms
+REPRISE8 construite, voies 7 puis 7 trajet 2 troncons, train ["mistralc", "v2", "v2", "v2"]
+REPRISE8 ["Menton", "Grasse"] ok true  neuf 0 m, repris 0 m, voies en plus 0 en 0 ms
+REPRISE8 construite, voies 7 puis 7 trajet 2 troncons, train ["mistralc", "v2", "v2", "v2"]
+REPRISE8 ["Beaune", "Besançon"] ok true  neuf 0 m, repris 0 m, voies en plus 0 en 0 ms
+REPRISE8 ["Dijon", "Auxerre"] ok true  neuf 3660 m, repris 924 m, voies en plus 1 en 141 ms
+REPRISE8 ["Cannes", "Fréjus"] ok true  neuf 3804 m, repris 0 m, voies en plus 1 en 1673 ms
+REPRISE8 ["Menton", "Fréjus"] ok true  neuf 3204 m, repris 8316 m, voies en plus 1 en 789 ms
+REPRISE8 construite, voies 7 puis 8 trajet 3 troncons, train ["mistralc", "v2", "v2", "v2"]
+REPRISE8 ["Nice", "Fréjus"] ok true  neuf 0 m, repris 0 m, voies en plus 0 en 1 ms
+MOTRICES8 tgv ["tgv", "vdd", "vdd", "tgv"]
+MOTRICES8 tgva ["tgva", "vdd", "vdd", "tgva"]
+MOTRICES8 tgvdx ["tgvdx", "vdd", "vdd", "tgvdx"]
+MOTRICES8 tgv2n2 ["tgv2n2", "vdd", "vdd", "tgv2n2"]
+MOTRICES8 agc ["agc", "v3", "v3", "agc"]
+MOTRICES8 regiolis ["regiolis", "v3", "v3", "regiolis"]
+MOTRICES8 bb22200 ["bb22200", "v3", "v3"]
+TRACE direct ok false Le virage serait trop serré pour un train 0
+SCRIPT ERROR: Out of bounds get index '0' (on base: 'Array')
+          at: <anonymous lambda> (res://outils.gd:316)
+          GDScript backtrace (most recent call first):
+              [0] <anonymous lambda> (res://outils.gd:316)
+              [1] <anonymous lambda> (res://outils.gd:335)
+SCRIPT ERROR: Trying to assign value of type 'Nil' to a variable of type 'Dictionary'.
+          at: <anonymous lambda> (res://outils.gd:335)
+          GDScript backtrace (most recent call first):
+              [0] <anonymous lambda> (res://outils.gd:335)
+SORTIE 124
