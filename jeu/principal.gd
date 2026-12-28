@@ -529,7 +529,7 @@ func _notification(n: int) -> void:
 func _retour() -> void:
 	if passage == null or passage.actif or mode == "attente": return
 	if cadre.visible:
-		if li.chx.en_cours.is_empty(): cadre.fermer()          # une question attend sa reponse
+		if li.chx.en_cours.is_empty() or panneaux.actuel != "evenement": cadre.fermer()          # une question attend sa reponse
 	elif mode == "poste": poste.quitter()
 	elif mode == "auto": carte()
 	elif mode == "accueil": _fin()

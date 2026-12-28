@@ -339,7 +339,7 @@ func fiche_arret() -> void:
 	var pe: float = a.get("perdus", 0.0)
 	if li.au_sol(a):
 		var i := clampi(int(a.niv), 0, 4)
-		L.append(P.kv([["Taille", li.Arrets.NOMS[i]], ["Perdus par mois", P.nb(pe), "ne" if pe >= 1.0 else "po"], ["Quartier", li.Arrets.HUMEUR[li.Arrets.etape(a)], "po" if li.Arrets.etape(a) else "", func(): return Raisons.quartier(li, a)]]))
+		L.append(P.kv([["Taille", li.Arrets.NOMS[i]], ["Perdus par mois", P.nb(pe), "ne" if pe >= 1.0 else "po", func(): return ["Ils sont venus, mais l’arrêt était plein." if pe >= 1.0 else "Tout le monde trouve une place.", ["Places à l’arrêt", P.nb(li.places(a))], "Un arrêt plus grand ou un bus de plus les garde."]], ["Quartier", li.Arrets.HUMEUR[li.Arrets.etape(a)], "po" if li.Arrets.etape(a) else "", func(): return Raisons.quartier(li, a)]]))
 		if i < 4 and jeu.partie.a(np):
 			# une fiche honnete : ce que l'on gagne vraiment
 			if pe < 1.0: L.append(P.note("Personne ne renonce ici : agrandir ne servirait à rien pour le moment."))
@@ -544,7 +544,7 @@ var cable := {}
 func fiche_cable() -> void:
 	var C: Node3D = jeu.li.cab
 	var c := cable
-	var L := [P.kv([["Longueur", P.nb(c.L) + " m"], ["Montée", P.nb(c.h2 - c.h) + " m"], ["Recette moyenne", P.eur(c.prix * 0.011) + " par mois", "po"]])]
+	var L := [P.kv([["Longueur", P.nb(c.L) + " m"], ["Montée", P.nb(c.h2 - c.h) + " m"], ["Recette moyenne", P.eur(c.prix * 0.011) + " par mois", "po", func(): return ["Les promeneurs paient leur trajet. La recette suit la taille de la ligne, pas tes réglages."]]])]
 	if C.a_moi(c): L.append(P.note("Cette ligne t’appartient : sa recette arrive chaque mois, plus forte " + ("l’hiver." if c.id in ["auron", "valberg", "isola"] else "l’été.")))
 	else:
 		L.append(P.note("Le concessionnaire vend. La recette sera pour toi chaque mois."))
@@ -938,7 +938,7 @@ func outil() -> void:
 					var pr: Dictionary = li.ges.prevoir(p)
 					if pr.size():
 						var net: float = roundf(pr.net / 1000.0) * 1000.0
-						L.append(P.kv([["Gain prévu par an", P.eur(net), "po" if net > 0.0 else "ne"], ["Remboursé en", "jamais" if net <= 0.0 else "moins d’un an" if p.cout / net < 1.0 else "%d ans environ" % ceili(p.cout / net), "ne" if net <= 0.0 else ""]]))
+						L.append(P.kv([["Gain prévu par an", P.eur(net), "po" if net > 0.0 else "ne", func(): return [["Billets", P.eur(pr.rec), "po"], ["Salaires, énergie, arrêts", "− " + P.eur(pr.cout), "ne"], "Une estimation, à un quart près. Elle suit les vraies rues, les rivaux et ta réputation."]], ["Remboursé en", "jamais" if net <= 0.0 else "moins d’un an" if p.cout / net < 1.0 else "%d ans environ" % ceili(p.cout / net), "ne" if net <= 0.0 else ""]]))
 				if p.has("base"):
 					# combien de voies cote a cote : le prix suit tout de suite
 					L.push_front(P.op("Voies", P.choix([[1, "Une seule"], [2, "Deux sens"]] if p.get("lgv", false) else [[1, "1"], [2, "2"], [3, "3"]], int(p.nv), func(k): u.plan = li.rail.chiffrer(p, k).duplicate(); outil())))
