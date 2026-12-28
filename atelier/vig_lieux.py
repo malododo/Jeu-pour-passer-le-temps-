@@ -22,7 +22,7 @@ def modele(n):
                 b=J['tab'][int(mn[i,0])][5:]
                 if max(b[3]-b[0],b[5]-b[2])>1.5:return forme(int(mn[i,0]))
 def tableau(P,C,I,W,H):
-    P=P-[(P[:,0].min()+P[:,0].max())/2,0,(P[:,2].min()+P[:,2].max())/2];g=-np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);M=np.zeros_like(P);[np.add.at(M,I[:,j],g) for j in range(3)];M/=np.maximum(np.linalg.norm(M,axis=1),1e-9)[:,None]
+    P=P.copy();P[:,1]=np.maximum(P[:,1],-.35);P=P-[(P[:,0].min()+P[:,0].max())/2,0,(P[:,2].min()+P[:,2].max())/2];g=-np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);M=np.zeros_like(P);[np.add.at(M,I[:,j],g) for j in range(3)];M/=np.maximum(np.linalg.norm(M,axis=1),1e-9)[:,None]
     w,h=W*3,H*3;A=r3.rendu(P,C,I,.62,.36,w,h,N=M,fond=(255,0,255)).astype(float);m=np.abs(A-[255,0,255]).max(2)>6;ys,xs=np.where(m);bw,bh=np.ptp(xs)+1,np.ptp(ys)+1;k=min(W*.90/bw,H*.88/bh)*2;w2,h2=W*2,H*2
     Mt=np.float32([[k,0,w2/2-k*(xs.min()+bw/2)],[0,k,h2*.945-k*ys.max()]]);m_=cv2.erode(m.astype('u1'),np.ones((3,3),'u1'));A[~m]=0;num=cv2.warpAffine((A*m_[...,None]).astype('f4'),Mt,(w2,h2),flags=cv2.INTER_AREA);al=cv2.warpAffine(m_.astype('f4'),Mt,(w2,h2),flags=cv2.INTER_AREA);A=num/np.maximum(al,1e-3)[...,None]
     y=np.linspace(0,1,h2)[:,None,None];ci=np.array([232,190,142.])*(1-y/.62)+np.array([244,228,206.])*(y/.62);he=np.array([104,178,140.])*(1-(y-.62)/.38)+np.array([84,152,112.])*((y-.62)/.38);t=np.clip((y-.60)/.05,0,1);f=np.repeat(ci*(1-t)+he*t,w2,1)
