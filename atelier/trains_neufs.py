@@ -146,6 +146,10 @@ a('x4200',1959,13.7,H=3.45,c1='#b23a2c',c2='#efe6cc',ct='#efe6cc',nez=(1.0,1.0,.
 a('x4630',1963,10.35,c1='#b23a2c',c2='#efe6cc',ct='#efe6cc',bande=(1.06,1.18,'#efe6cc'),nez=(.75,.9,-.30),pb=(2.05,2.85),portes=((.30,1.1),(.70,1.1)))
 a('etg',1970,11.15,H=3.60,c1='#e6e8e4',c2='#e6e8e4',ct='#c8402c',bande=(1.20,1.62,'#c8402c'),noir=1,nez=(2.2,1.2,1.35),pb=(2.15,2.85),portes=((.26,.95),(.74,.95)),gp=1,plus=ventil(2))
 a('zcol',1957,7.7,H=3.45,W=2.6,c1='#1f4f7a',c2='#efe6cc',ct='#d9d0b8',filet='#e9dfc4',nez=(.6,.8,.15),portes=((.22,1.0),(.78,1.0)),pas=1.35,plus=lambda m,nx,q:panto(m,0,3.47,1.65,nx))
+def pousse(m,nx,q):
+    H=q['H'];m.tour(1.34,0,[(.17,H-.05),(.17,H+.52),(.24,H+.60),(.24,H+.66),(.15,H+.66)],NOI,16 if nx else 7);galet(m,-1.6,.5,H-.04,H+.22,-.7,.7,h_('#8f979b'),.2,4 if nx else 1);m.tour(-.9,.0,[(.20,H+.18),(.20,H+.40),(.12,H+.48),(0,H+.50)],LAI,14 if nx else 6)
+    nx and [m.boite(x,x+.08,.42,.98,*sorted((s*1.16,s*1.20)),sb(FER,.8),0) for x in np.arange(-2.6,2.6,.22) for s in(-1,1)]
+a('zpousse',1889,3.05,H=3.35,W=2.40,y0=.95,v=(1.95,2.75),ceint=1.75,c1='#3f6a4a',c2='#e9dfc4',ct='#d9d0b8',cv='#8a5a34',filet=1,portes=((.5,.8),),nez=(.25,.4,0),pb=(1.95,2.75),tripl=1,pas=1.0,imposte=1,bog=(.5,),emp=1.0,r=.42,plus=pousse,toit='')
 UN=lambda i:lambda m,nx,q:panto(m,i*q['X'],q['H']+.02,5.15-q['H'],nx)
 a('z2',1980,14.95,n=2,H=3.75,c1='#2a62a8',c2='#e8ebe6',ct='#aeb5b8',bande=(1.72,1.95,'#c23a2c'),noir=1,v=(2.02,2.85),nez=(1.0,.95,.45),portes=((.3,1.3),(.7,1.3)),plus=UN(.5),gir=1)
 a('x2200',1985,11.05,c1='#2a62a8',c2='#e8ebe6',ct='#aeb5b8',bande=(1.62,1.82,'#c8642a'),noir=1,nez=(.8,.9,.25),portes=((.28,1.2),(.72,1.2)),plus=ventil(2),gir=1)
