@@ -1,0 +1,34 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 136 images, 26351 ms : carte true, maisons 0, decor 0, tuiles 100, manque 0
+FEUX12 1152 carrefours { "Nice": 26, "Troyes": 14, "Paris": 78, "Créteil": 5, "Montreuil": 7, "Saint-Étienne": 13, "Marseille": 17, "Besançon": 12, "Le Havre": 11, "Dijon": 15, "Nancy": 14, "Saint-Denis": 11, "Toulon": 14, "Lyon": 39, "Le Mans": 13, "Choisy-le-Roi": 8, "Marne-la-Vallée": 7, "Rouen": 16, "Longjumeau": 9, "Vincennes": 8, "Drancy": 9, "Aix-en-Provence": 6, "Bobigny": 7, "Arles": 5, "Pantin": 7, "Cergy": 6, "Valence": 6, "Clichy": 9, "Reims": 13, "Cannes": 8, "Épernay": 7, "Amiens": 12, "Caen": 7, "Elbeuf": 6, "Vénissieux": 6, "Avignon": 10, "Rillieux": 6, "Châlons-en-Champagne": 7, "Saint-Germain-en-Laye": 6, "Auxerre": 6, "Lisieux": 5, "Champigny-sur-Marne": 7, "Nogent-sur-Marne": 8, "Sarcelles": 11, "Antibes": 3, "Orange": 4, "Villeurbanne": 7, "Menton": 5, "Vienne": 6, "Fécamp": 6, "Honfleur": 4, "La Garde": 6, "Melun": 4, "Vitrolles": 6, "Antony": 7, "Clamart": 6, "Salon-de-Provence": 5, "Corbeil": 7, "Gardanne": 4, "Montélimar": 3, "Orléans": 14, "Mâcon": 6, "Le Puy-en-Velay": 5, "Grenoble": 9, "Évreux": 6, "Graville": 6, "Vézelay": 3, "Sotteville-lès-Rouen": 6, "Château-Gombert": 5, "La Valentine": 6, "La Trinité": 6, "Bron": 9, "Tassin": 5, "Gémenos": 5, "Valensole": 2, "Argenteuil": 3, "Hyères": 4, "Bonsecours": 4, "Écully": 5, "Maromme": 5, "Harfleur": 5, "Clermont-Ferrand": 9, "Versailles": 6, "Ollioules": 4, "Nanterre": 3, "Compiègne": 7, "Ivry-sur-Seine": 5, "Aigues-Mortes": 2, "Longvic": 6, "Boulogne-Billancourt": 6, "Aubervilliers": 4, "Mont-Saint-Aignan": 6, "Digne-les-Bains": 4, "Cavaillon": 1, "Saint-Tropez": 1, "Tours": 8, "La Seyne-sur-Mer": 5, "Cagnes-sur-Mer": 1, "Gap": 4, "Vence": 2, "Chenôve": 5, "Allauch": 5, "Saint-Isidore": 4, "Saint-Apollinaire": 5, "La Ciotat": 3, "Draguignan": 5, "Fontainebleau": 5, "Provins": 2, "Montivilliers": 5, "L’Estaque": 4, "Breil-sur-Roya": 2, "Darnétal": 5, "Nîmes": 9, "Clermont-en-Argonne": 2, "Bois-Guillaume": 5, "Saint-Fons": 6, "Beaune": 5, "Le Petit-Quevilly": 5, "Oullins": 6, "Fréjus": 4, "Givors": 6, "Fontaine-lès-Dijon": 4, "Le Revest": 4, "Contes": 4, "Évry": 10, "Mareuil-sur-Aÿ": 3, "Montpellier": 10, "Le Pradet": 5, "Briançon": 4, "Gonfreville": 4, "Saint-Raphaël": 1, "Rambouillet": 2, "Trouville": 2, "Les Andelys": 1, "Monaco": 4, "Quetigny": 5, "Vernon": 3, "Cimiez": 4, "Bléville": 5, "Witry-lès-Reims": 6, "Mantes-la-Jolie": 4, "Aubagne": 4, "Bourges": 12, "Cluny": 2, "Gisors": 2, "Chartres": 7, "Sospel": 2, "Sisteron": 1, "Deauville": 2, "Barcelonnette": 1, "Dieppe": 6, "Beauvais": 6, "Tinqueux": 2, "Saint-Laurent-du-Var": 5, "Saint-Priest": 9, "Montrouge": 7, "Tournon-sur-Rhône": 2, "Caluire": 9, "Aulnay-sous-Bois": 11, "Saint-Brice": 5, "Annecy": 5, "Carros": 5, "La Valette-du-Var": 5, "Bétheny": 6, "Grasse": 5, "Talant": 5, "Cormontreuil": 3, "Nevers": 7, "Chambéry": 4, "Étampes": 3, "Meaux": 5, "Pontoise": 3, "Embrun": 3, "Bayeux": 4, "Limonest": 1, "Semur-en-Auxois": 2, "La Défense": 5 }
+AEROTRAIN de (11410.0, 10398.0) vers (11649.0, 8917.0) cout 9.4
+FEUX12 Paris passages 14 au rouge 2 images d'attente 613
+FEUX12 Nice passages 5 au rouge 0 images d'attente 0
+FEUX12 amendes 1 argent -90.0
+RUMEUR 1986 route
+FEUX12 Lyon passages 5 au rouge 0 images d'attente 110
+FIN DES ESSAIS
+ERROR: 12 RID allocations of type 'P11JoltShape3D' were leaked at exit.
+ERROR: 12 RID allocations of type 'P10JoltBody3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 1357 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1396 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 2081 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 1357 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1395 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1395 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 961 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 2792 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134

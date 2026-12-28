@@ -1,0 +1,8 @@
+PHOTO r12-paris-haut : 2461052 triangles de sol et maisons, dessins 319, primitives 2946831, memoire video 506 Mo
+PHOTO r12-paris-rue : 2461052 triangles de sol et maisons, dessins 919, primitives 6229032, memoire video 537 Mo
+PHOTO r12-nice-haut : 1302451 triangles de sol et maisons, dessins 525, primitives 3353836, memoire video 491 Mo
+PHOTO r12-nice-rue : 1302451 triangles de sol et maisons, dessins 616, primitives 3416715, memoire video 498 Mo
+PHOTO r12-volant : 872180 triangles de sol et maisons, dessins 1476, primitives 2491562, memoire video 488 Mo
+PHOTO r12-amende : 872180 triangles de sol et maisons, dessins 1503, primitives 2167782, memoire video 495 Mo
+PHOTO r12-lyon-haut : 1887240 triangles de sol et maisons, dessins 1051, primitives 2936089, memoire video 552 Mo
+PHOTO r12-lyon-rue : 2290131 triangles de sol et maisons, dessins 927, primitives 4632572, memoire video 573 Mo
