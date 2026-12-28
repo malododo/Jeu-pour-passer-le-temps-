@@ -115,21 +115,21 @@ jobs:
           ls -la jeu/donnees | tee -a /tmp/photos/atelier.txt
       - name: France gardee
         continue-on-error: true
-        if: matrix.suite == 'ui'
+        if: contains(fromJSON('["ui","retoursp9","retoursz10","retoursv8"]'), matrix.suite)
         uses: actions/cache/save@v4
         with:
           path: france
           key: "france-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/cuire.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/modeles/pres.bin', 'donnees/modeles/monuments.bin') }}"
       - name: Villes gardees
         continue-on-error: true
-        if: matrix.suite == 'ui'
+        if: contains(fromJSON('["ui","retoursp9","retoursz10","retoursv8"]'), matrix.suite)
         uses: actions/cache/save@v4
         with:
           path: villes
           key: "villes-${{ hashFiles('atelier/bat/**', 'atelier/reseau.c', 'atelier/villes.c', 'atelier/ponts.h', 'donnees/source.tar.xz', 'donnees/modeles/couleur.bin', 'donnees/tout/pres.bin', 'donnees/tout/monuments.bin') }}"
       - name: Lointain garde
         continue-on-error: true
-        if: matrix.suite == 'ui'
+        if: contains(fromJSON('["ui","retoursp9","retoursz10","retoursv8"]'), matrix.suite)
         uses: actions/cache/save@v4
         with:
           path: loin
