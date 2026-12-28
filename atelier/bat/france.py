@@ -91,9 +91,9 @@ for bit,sg in((1,1),(2,-1)):
         ex|=np.where(pris,0,bit)
 ex[ex>0]=7;ex[(ih<3)&(reg!='azu')]=0        # les petites maisons ont toujours leurs fenetres de cote
 print('cotes visibles : aucun, droite, gauche, deux',np.bincount(ex[ok],minlength=8))
-cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist(),ex[ok].tolist()));tot=int(os.environ.get('MODELES','27900'));po={k:n**.5 for k,n in cles.items()};NB={}
+cles=Counter(zip(reg[ok],ih[ok].tolist(),ib[ok].tolist(),com[ok].tolist(),ex[ok].tolist()));tot=int(os.environ.get('MODELES','52000'));po={k:n**.5 for k,n in cles.items()};NB={}
 # au plus une version pour 2 maisons, au plus 90 par format : on repartit jusqu'a tomber sur le total voulu
-def part(f):return {k:int(np.clip(round(v*f),1,max(1,min(140,(cles[k]+1)//2)))) for k,v in po.items()}
+def part(f):return {k:int(np.clip(round(v*f),1,max(1,min(420,(cles[k]+1)//2)))) for k,v in po.items()}
 f0,f1=0.,float(tot)
 for _ in range(50):
     fm=(f0+f1)/2;NB=part(fm);f0,f1=(fm,f1) if sum(NB.values())<tot else (f0,fm)
