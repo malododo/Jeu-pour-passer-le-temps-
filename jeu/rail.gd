@@ -529,7 +529,7 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 		if _durs(L4) <= maxi(1, _durs(L)) and _rayon_gare(L4, ha, hb) > 25.0 and (_sur(A, B, L) or not _sur(A, B, L4)): L = L4
 	var L5 := _ecarter(L)
 	if _durs(L5) <= maxi(1, _durs(L)) and _rayon_gare(L5, ha, hb) > minf(30.0, _rayon_gare(L, ha, hb)): L = L5
-	if type == 2:
+	if type == 2 or _rayon_gare(L, ha, hb) < 45.0:      # un virage serre s'elargit, quel que soit le train
 		var L6 := _elargir(L)
 		if _durs(L6) <= maxi(1, _durs(L)) and _rayon_gare(L6, ha, hb) > _rayon_gare(L, ha, hb) and not _sur(A, B, L6): L = L6
 	var n := L.size()
@@ -921,7 +921,7 @@ func _meilleur_couple(U: Array, V: Array, lgv := false) -> Dictionary:
 				var re_ := par_reseau(a, b, lgv)
 				if re_.ok: return re_
 			n += 1
-			if n > (6 if r.ok else 12) or Time.get_ticks_msec() - t0 > (1500 if r.ok else 5000): return r
+			if n > (6 if r.ok else 12) or Time.get_ticks_msec() - t0 > (1500 if r.ok else 16000): return r
 			var v := tracer(a, b, 2 if lgv else 1 if pa.an() >= 1920 else 0)
 			if lgv and v.ok and v.rayon < 38.0: v = {"ok": false, "pourquoi": "Virage trop serré pour un TGV : %d m au lieu de 38. Éloigne la ligne des collines et des maisons" % roundi(v.rayon)}
 			if not v.ok:

@@ -1,7 +1,7 @@
 extends RefCounted
 ## « Quoi de neuf » : une petite fenetre apres chaque mise a jour, une seule fois, et toujours disponible dans les reglages.
 const P := preload("res://pieces.gd")
-const VERSION := "10"
+const VERSION := "10.1"
 const L := [
 	["rames10", "TGV et TER comme les vrais", "Nez, hauteurs et couleurs refaits. Les rames s’achètent toutes faites, de 1 à 16 caisses selon le modèle. Les vieux trains quittent la boutique avec les années, les tiens continuent de rouler."],
 	["express10", "Express de gare à gare", "Touche deux gares ou deux villes. Le jeu reprend tes voies et en ajoute à côté, jusqu’à trois. Le TGV a sa propre ligne, à une ou deux voies, et prend ses virages bien plus vite."],

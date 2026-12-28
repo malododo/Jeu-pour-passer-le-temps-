@@ -705,7 +705,7 @@ func boutique_train() -> void:
 	if not entieres: L.append(P.rangee([P.large(P.texte("Compose ton train voiture par voiture", 12.5, 0, P.T, true)), _petit(P.bouton("Composer", func(): ouvrir("composer"), 2))], 10))
 	if not entieres: L.append(P.op("Voitures : " + li.fiches[wag].n, P.choix([[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], voitures, func(k): voitures = k; boutique_train())))
 	var courant: bool = li.rail.voies_de(boutique_l).all(func(q): return q.elec)
-	if (fam_t == "Électrique" or fam_t == "TGV") and not courant: L.append(P.note("Ces trains ont besoin de courant : électrifie d’abord la ligne, depuis sa fiche, onglet Flotte." if an >= li.rail.ELEC_AN else "Les voies électriques arrivent en 1920."))
+	if not courant and T.any(func(v): return v.get("elec", false)): L.append(P.note(("Certains de ces trains ont" if fam_t == "Autorails" else "Ces trains ont") + " besoin de courant : électrifie d’abord la ligne, depuis sa fiche, onglet Flotte." if an >= li.rail.ELEC_AN else "Les voies électriques arrivent en 1920."))
 	if plein: L.append(P.note("Les quais sont pleins : un train de plus bloquerait la ligne. Ajoute une gare ou une ligne."))
 	if L.size(): L.append(P.ligne())
 	var quai: float = li.rail.quai_min(boutique_l)
