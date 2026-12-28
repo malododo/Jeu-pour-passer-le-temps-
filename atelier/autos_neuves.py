@@ -549,4 +549,10 @@ if __name__=='__main__':
         q=prendre(k,J,g,W['a_'+k]) if k in MOD else None;T=[];f0=J['formes']['a_'+k][0]
         for fin in(1,0):P,N,C,I=dessiner(q,fin) if q else dess_cam(k,g,W['a_'+k],f0,fin);z,e=range_(P,N,C,I);T.append([F.tell(),len(z),*e]);F.write(z);to+=len(z);tr.append(len(I))
         J['formes']['a_'+k]=T;n+=1
+    # les trois camions de la compagnie : les memes, a leur couleur
+    GA={g['id']:g for g in J['garage']}
+    for b,k,c in(('b_cam1','berliet',None),('b_cam2','u23','#b8432f'),('b_cam3','semi','#b8432f')):
+        f0=J['formes']['a_'+k][0];co=CAM[k].get('co');CAM[k]['co']=c or co;T=[]
+        for fin in(1,0):P,N,C,I=dess_cam(k,GA[k],W['a_'+k],f0,fin);z,e=range_(P+np.float32([.04,0,0]),N,C,I);T.append([F.tell(),len(z),*e]);F.write(z)
+        J['formes'][b]=T;CAM[k]['co']=co
     F.close();json.dump(J,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));print('autos redessinees',n,'triangles',int(np.mean(tr[::2])),int(np.mean(tr[1::2])),'Mo',round(to/1e6,2))
