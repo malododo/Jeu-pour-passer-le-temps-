@@ -89,15 +89,22 @@ class Rues:
             if a in garde:D[i]=f+(d[x]-f[0])*(1-t[:,None])+(d[y]-f[-1])*t[:,None];continue
             if de or not pont and L<900 and (x in libre or y in libre or l1/c1>1.35*L/c0 and l1-c1>18) :D[i]=u;s.redressees+=1
             elif x in libre or y in libre:D[i]=f+(d[x]-f[0])*(1-t[:,None])+(d[y]-f[-1])*t[:,None]
-        s.D=D;s.F=F;s.R=R;s.pt=pt;P=[];E=[];Wd=[];Do=D;D=D-F;Dp=[]      # l'ecart de la rue a la carte
+        s.D=D;s.F=F;s.R=R;s.pt=pt;s.ro=ro;P=[];E=[];Wd=[];Do=D;D=D-F;Dp=[]      # l'ecart de la rue a la carte
         for q in R:
             if q is None:continue
             a,m=q[0],q[1];p=pt[a:a+m,:2];l=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];t=np.arange(0,l[-1]+.01,4.);P.append(np.c_[np.interp(t,l,p[:,0]),np.interp(t,l,p[:,1])]);Wd.append(np.full(len(t),q[6]));Dp.append(np.c_[np.interp(t,l,Do[a:a+m,0]),np.interp(t,l,Do[a:a+m,1])]);E.append(np.c_[np.interp(t,l,D[a:a+m,0]),np.interp(t,l,D[a:a+m,1])])
         s.W=np.concatenate(Wd);s.P=np.vstack(P);s.E=np.vstack(E);s.Dp=np.vstack(Dp);s.K=cKDTree(s.P)
-    def sur_rue(s,x,z):
-        """apres le glissement, ce point est-il sur une chaussee ?"""
+    def sur_rue(s,x,z,marge=.35):
+        """apres le glissement, ce point est-il sur une chaussee ? La rue est lue a sa vraie place, tous les metres"""
         from scipy.spatial import cKDTree
-        f=lire(s.A,s.P[:,0],s.P[:,1])+s.E+s.P;d,i=cKDTree(f).query(np.c_[x,z],6,workers=-1);return ((d<s.W[i]-.25)).any(1)
+        if not hasattr(s,'KF'):
+            X=[];L=[]
+            for r in s.ro:
+                a,m=int(r[0]),int(r[1])
+                if m<2 or r[5]>1.5:continue
+                q=s.pt[a:a+m,:2]+s.D[a:a+m];l=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];t=np.arange(0,l[-1]+.01,1.);X.append(np.c_[np.interp(t,l,q[:,0]),np.interp(t,l,q[:,1])]);L.append(np.full(len(t),r[2]))
+            s.KF=cKDTree(np.vstack(X));s.LF=np.concatenate(L)
+        d,i=s.KF.query(np.c_[x,z],4,workers=-1);return (d<s.LF[i]+marge).any(1)
     def suivre(s,x,z,a=42.,b=64.):
         """le deplacement de ce qui borde une rue : celui de la carte, plus l'ecart de sa rue quand elle a ete redressee"""
         q=np.c_[np.asarray(x,float).ravel(),np.asarray(z,float).ravel()];f=lire(s.A,q[:,0],q[:,1])
