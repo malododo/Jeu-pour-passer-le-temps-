@@ -3479,7 +3479,7 @@ func _bilan15() -> void:
 			if z[2] in LX: continue
 			LX.append(z[2])
 			var g: Dictionary = z[0]; var d: Vector2 = R.axe(g) * z[1]; var D := Vector3(d.x, 0, d.y); var S := Vector3(-d.y, 0, d.x)
-			var O := Vector3(g.x, g.y, g.z) + D * (R.lo(g) * 0.5 + 35.0)
+			var O: Vector3 = Vector3(g.x, g.y, g.z) + D * (float(R.lo(g)) * 0.5 + 35.0)
 			await _cadrer("v15-sortie-%s" % z[2].left(5).to_lower().replace("é", "e"), O + D * 95.0 + S * 40.0 + Vector3(0, 70, 0), O - D * 10.0, 60)
 	for nom in ["Nice", "Marseille", "Paris", "Dieppe"]:
 		if not G.has(nom): continue
