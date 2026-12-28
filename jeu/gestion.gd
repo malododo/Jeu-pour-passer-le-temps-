@@ -41,6 +41,7 @@ func atelier() -> float: return ENT[int(d().ent)]
 func service() -> float: return 0.88 + 0.2 * d().moral / 100.0
 func greve() -> bool: return int(d().greve) > 0
 
+static func impot(b: float) -> float: return roundf((0.30 * maxf(0.0, minf(b, 6e6) - 1.5e6) + 0.50 * maxf(0.0, b - 6e6)) / 100.0) * 100.0
 func mois() -> void:
 	var g: Dictionary = pa.g
 	var o := d()
@@ -69,6 +70,12 @@ func mois() -> void:
 			pa.payer(roundf(li.fiches[v.v].p * 0.015 / 10.0) * 10.0, "vmaint")
 			if int(o.pannes) <= 2: pa.notifier("%s est en panne. Des révisions plus poussées en évitent la moitié." % v.nom, "mal")
 	var an0 := int(g.mois) % 12 == 0
+	# un tres gros benefice est impose, par tranches : une petite compagnie ne paie rien
+	if an0 and pa.an() >= 1917 and not pa.admin():
+		var im := impot(pa.somme(g.an_avant.plus) - pa.somme(g.an_avant.moins))
+		if im > 0.0:
+			pa.payer(im, "tax")
+			pa.notifier("Impôts sur le bénéfice de %d : %s. Rien en dessous de 1,5 million." % [pa.an() - 1, P.eur(im)])
 	for k in [1914, 1974, 1980]: if an0 and pa.an() == k: pa.notifier({1914: "La guerre fait monter le prix du charbon.", 1974: "Choc pétrolier : le gazole coûte presque deux fois plus cher.", 1980: "Deuxième choc pétrolier : l’électricité devient intéressante."}[k], "mal")
 	_reputations()
 	# caisse vide : on previent, puis la banque propose un plan
