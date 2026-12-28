@@ -1,0 +1,287 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+ATTENTE debut
+ATTENTE prets
+ATTENTE nouvelle
+JOUEUR prudent difficulte 2 depart 70000
+  PREV L 3250 seg 361 v 3.3 tour 1047 s passages 0.09 cap 42 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 11.2 cout 435
+  PREV L 703 seg 175 v 3.3 tour 243 s passages 0.38 cap 42 habitants [2405, 972, 999, 1325] billet 11.6 cout 310
+ATTENTE mois 0 123 ms
+RUMEUR 1900 route
+ATTENTE mois 1 173 ms
+ATTENTE mois 2 225 ms
+ATTENTE mois 3 279 ms
+ATTENTE mois 4 340 ms
+ATTENTE mois 5 395 ms
+  PREV L 1869 seg 311 v 3.3 tour 608 s passages 0.16 cap 42 habitants [883, 1196, 988, 1081, 941, 709] billet 11.2 cout 360
+  PREV L 1702 seg 283 v 3.3 tour 558 s passages 0.17 cap 42 habitants [1103, 902, 1170, 1349, 944, 742] billet 11.3 cout 360
+RUMEUR 1901 route
+  PREV L 1428 seg 285 v 3.3 tour 468 s passages 0.21 cap 42 habitants [1147, 1103, 884, 1018, 382] billet 11.3 cout 335
+RUMEUR 1904 route
+  QUESTIONS depuis le debut : 10 en 5 ans ; sinon { "pas encore": 50 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1905 : argent 140572, emprunt 0, lignes 4, vehicules 4, voyageurs 10275, niveau 3, an passe + 34582 - 22280 { "sub": 4917.0, "pax": 29665.0 }, 17 s
+RUMEUR 1905 route
+RUMEUR 1906 route
+RUMEUR 1907 metro
+  QUESTIONS depuis le debut : 17 en 8 ans ; sinon { "pas encore": 79 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1908 : argent 186462, emprunt 0, lignes 4, vehicules 4, voyageurs 17373, niveau 3, an passe + 33300 - 16780 { "sub": 3875.0, "pax": 29425.0 }, 31 s
+RUMEUR 1909 tram
+  QUESTIONS depuis le debut : 22 en 10 ans ; sinon { "pas encore": 98 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1910 : argent 207618, emprunt 0, lignes 4, vehicules 4, voyageurs 21951, niveau 4, an passe + 31465 - 21880 { "sub": 3629.0, "pax": 27836.0 }, 39 s
+RUMEUR 1910 route
+RUMEUR 1911 route
+RUMEUR 1912 route
+  QUESTIONS depuis le debut : 35 en 15 ans ; sinon { "pas encore": 145 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1915 : argent 279655, emprunt 0, lignes 4, vehicules 4, voyageurs 33795, niveau 5, an passe + 30770 - 17346 { "sub": 3846.0, "pax": 26924.0 }, 56 s
+  QUESTIONS depuis le debut : 47 en 20 ans ; sinon { "pas encore": 193 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1920 : argent 326187, emprunt 0, lignes 4, vehicules 4, voyageurs 44883, niveau 6, an passe + 30367 - 23849 { "sub": 3509.0, "pax": 26858.0 }, 74 s
+RUMEUR 1921 route
+RUMEUR 1923 route
+RUMEUR 1924 eau
+  QUESTIONS depuis le debut : 59 en 25 ans ; sinon { "pas encore": 241 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1925 : argent 359122, emprunt 0, lignes 4, vehicules 4, voyageurs 55677, niveau 6, an passe + 24079 - 23586 { "sub": 3455.0, "pax": 20624.0 }, 92 s
+RUMEUR 1926 route
+RUMEUR 1928 route
+  QUESTIONS depuis le debut : 71 en 30 ans ; sinon { "pas encore": 289 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1930 : argent 391500, emprunt 0, lignes 4, vehicules 4, voyageurs 66891, niveau 7, an passe + 27834 - 22501 { "sub": 3251.0, "pax": 24583.0 }, 109 s
+RUMEUR 1930 metro
+RUMEUR 1931 route
+RUMEUR 1932 route
+RUMEUR 1934 eau
+  QUESTIONS depuis le debut : 83 en 35 ans ; sinon { "pas encore": 337 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1935 : argent 411116, emprunt 0, lignes 4, vehicules 4, voyageurs 77391, niveau 7, an passe + 28117 - 24318 { "sub": 3245.0, "pax": 24872.0 }, 127 s
+RUMEUR 1935 route
+RUMEUR 1936 metro
+RUMEUR 1937 route
+RUMEUR 1939 route
+  QUESTIONS depuis le debut : 94 en 40 ans ; sinon { "pas encore": 386 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1940 : argent 1344969, emprunt 0, lignes 4, vehicules 4, voyageurs 87681, niveau 8, an passe + 28687 - 24530 { "sub": 3071.0, "pax": 25616.0 }, 140 s
+RUMEUR 1944 route
+  QUESTIONS depuis le debut : 105 en 45 ans ; sinon { "pas encore": 435 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1945 : argent 1345547, emprunt 0, lignes 4, vehicules 4, voyageurs 97929, niveau 9, an passe + 29699 - 25201 { "sub": 3374.0, "pax": 26325.0 }, 150 s
+RUMEUR 1945 route
+RUMEUR 1947 route
+RUMEUR 1948 route
+RUMEUR 1949 route
+  QUESTIONS depuis le debut : 117 en 50 ans ; sinon { "pas encore": 483 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1950 : argent 1338691, emprunt 0, lignes 4, vehicules 4, voyageurs 107253, niveau 9, an passe + 23313 - 24142 { "sub": 3175.0, "pax": 20138.0 }, 160 s
+RUMEUR 1950 route
+RUMEUR 1951 route
+RUMEUR 1952 eau
+RUMEUR 1953 route
+RUMEUR 1954 route
+  QUESTIONS depuis le debut : 129 en 55 ans ; sinon { "pas encore": 531 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1955 : argent 1332517, emprunt 0, lignes 4, vehicules 4, voyageurs 116451, niveau 10, an passe + 25980 - 23730 { "sub": 2757.0, "pax": 23223.0 }, 171 s
+RUMEUR 1955 route
+RUMEUR 1956 route
+RUMEUR 1957 route
+RUMEUR 1959 route
+  QUESTIONS depuis le debut : 142 en 60 ans ; sinon { "pas encore": 578 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1960 : argent 1320261, emprunt 0, lignes 4, vehicules 4, voyageurs 125187, niveau 10, an passe + 22411 - 24147 { "sub": 2513.0, "pax": 19898.0 }, 182 s
+RUMEUR 1962 metro
+RUMEUR 1963 route
+RUMEUR 1964 route
+  QUESTIONS depuis le debut : 154 en 65 ans ; sinon { "pas encore": 626 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1965 : argent 1322656, emprunt 0, lignes 4, vehicules 4, voyageurs 133923, niveau 10, an passe + 22633 - 26344 { "sub": 3206.0, "pax": 19427.0 }, 193 s
+RUMEUR 1966 metro
+RUMEUR 1967 eau
+RUMEUR 1968 route
+AEROTRAIN de (13890.0, 12638.0) vers (13890.0, 11138.0) cout 6.1
+  QUESTIONS depuis le debut : 166 en 70 ans ; sinon { "pas encore": 674 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1970 : argent 1326132, emprunt 0, lignes 4, vehicules 4, voyageurs 141819, niveau 11, an passe + 26144 - 25861 { "sub": 3112.0, "pax": 23032.0 }, 205 s
+RUMEUR 1970 route
+RUMEUR 1971 route
+RUMEUR 1973 metro
+RUMEUR 1974 route
+  QUESTIONS depuis le debut : 179 en 75 ans ; sinon { "pas encore": 721 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1975 : argent 1330689, emprunt 0, lignes 4, vehicules 4, voyageurs 148875, niveau 11, an passe + 30842 - 26265 { "sub": 3747.0, "pax": 27095.0 }, 217 s
+RUMEUR 1975 route
+RUMEUR 1976 route
+RUMEUR 1977 route
+RUMEUR 1978 route
+RUMEUR 1979 metro
+  QUESTIONS depuis le debut : 190 en 80 ans ; sinon { "pas encore": 770 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1980 : argent 1328742, emprunt 0, lignes 4, vehicules 4, voyageurs 155553, niveau 11, an passe + 29085 - 29227 { "sub": 3448.0, "pax": 25637.0 }, 228 s
+RUMEUR 1980 route
+RUMEUR 1982 route
+RUMEUR 1983 route
+RUMEUR 1984 route
+  QUESTIONS depuis le debut : 203 en 85 ans ; sinon { "pas encore": 817 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1985 : argent 1319897, emprunt 0, lignes 4, vehicules 4, voyageurs 162021, niveau 12, an passe + 26387 - 29196 { "sub": 3553.0, "pax": 22834.0 }, 240 s
+RUMEUR 1986 route
+RUMEUR 1987 route
+RUMEUR 1988 eau
+RUMEUR 1989 route
+  QUESTIONS depuis le debut : 215 en 90 ans ; sinon { "pas encore": 865 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1990 : argent 1316507, emprunt 0, lignes 4, vehicules 4, voyageurs 167817, niveau 12, an passe + 23278 - 23578 { "sub": 2996.0, "pax": 20282.0 }, 252 s
+RUMEUR 1990 metro
+RUMEUR 1991 route
+RUMEUR 1992 metro
+RUMEUR 1993 route
+RUMEUR 1994 route
+  QUESTIONS depuis le debut : 227 en 95 ans ; sinon { "pas encore": 913 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 1995 : argent 1304781, emprunt 0, lignes 4, vehicules 4, voyageurs 172731, niveau 12, an passe + 21510 - 22936 { "sub": 2248.0, "pax": 19262.0 }, 264 s
+RUMEUR 1995 eau
+RUMEUR 1996 metro
+RUMEUR 1997 metro
+RUMEUR 1999 tram
+  QUESTIONS depuis le debut : 240 en 100 ans ; sinon { "pas encore": 960 }
+  PART des sponsors dans les recettes : 0.0 %
+JOUEUR prudent d2 janv. 2000 : argent 1254654, emprunt 0, lignes 4, vehicules 4, voyageurs 176049, niveau 13, an passe + 9541 - 23001 { "sub": 1501.0, "pax": 8040.0 }, 275 s
+FIN JOUEUR prudent ; questions en 100 ans : 240, bilans 100 ; fin de mois mediane 21.3 ms, pire 135.3 ms
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 17 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 131 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+ERROR: 175 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2514)

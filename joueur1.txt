@@ -1,0 +1,378 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+PILOTE 
+ATTENTE debut
+ATTENTE prets
+ATTENTE nouvelle
+JOUEUR moyen difficulte 2 depart 70000
+  PREV L 3250 seg 361 v 3.3 tour 1047 s passages 0.09 cap 42 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 11.2 cout 435
+  PREV L 703 seg 175 v 3.3 tour 243 s passages 0.38 cap 42 habitants [2405, 972, 999, 1325] billet 11.6 cout 310
+ATTENTE mois 0 91 ms
+RUMEUR 1900 route
+ATTENTE mois 1 129 ms
+ATTENTE mois 2 177 ms
+ATTENTE mois 3 234 ms
+ATTENTE mois 4 296 ms
+ATTENTE mois 5 352 ms
+  PREV L 1869 seg 311 v 3.3 tour 608 s passages 0.16 cap 42 habitants [888, 1196, 991, 1081, 941, 733] billet 11.2 cout 360
+RUMEUR 1901 route
+  PREV L 1702 seg 283 v 3.3 tour 558 s passages 0.17 cap 42 habitants [1103, 934, 1170, 1381, 944, 742] billet 11.3 cout 360
+  PREV L 1428 seg 285 v 3.3 tour 468 s passages 0.21 cap 42 habitants [1151, 1103, 884, 1053, 406] billet 11.3 cout 335
+  PREV L 1451 seg 241 v 3.3 tour 483 s passages 0.20 cap 42 habitants [1512, 622, 366, 754, 832, 244] billet 11.5 cout 360
+RUMEUR 1904 route
+  QUESTIONS depuis le debut : 11 en 5 ans ; sinon { "pas encore": 49 }
+  PART des sponsors dans les recettes : 1.7 %
+JOUEUR moyen d2 janv. 1905 : argent 63268, emprunt 0, lignes 5, vehicules 21, voyageurs 24002, niveau 3, an passe + 131175 - 121690 { "sub": 14251.0, "pub": 2180.0, "pax": 114744.0 }, 20 s
+  PREV L 3250 seg 361 v 3.3 tour 1047 s passages 0.09 cap 42 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 11.2 cout 435
+  PREV L 934 seg 233 v 3.3 tour 312 s passages 0.30 cap 42 habitants [1121, 434, 713, 1227] billet 11.4 cout 310
+RUMEUR 1905 route
+  PREV L 1725 seg 287 v 4.7 tour 417 s passages 0.22 cap 44 habitants [894, 733, 783, 1037, 866, 897] billet 11.7 cout 593
+  PREV L 1907 seg 317 v 4.7 tour 456 s passages 0.20 cap 44 habitants [875, 714, 553, 691, 328, 613] billet 11.5 cout 593
+  PREV L 851 seg 212 v 4.7 tour 214 s passages 0.41 cap 44 habitants [1365, 1134, 1197, 756] billet 11.8 cout 543
+RUMEUR 1906 route
+  PREV L 1916 seg 319 v 4.7 tour 458 s passages 0.20 cap 44 habitants [938, 442, 475, 987, 767, 837] billet 11.6 cout 593
+  PREV L 1670 seg 278 v 4.7 tour 406 s passages 0.22 cap 44 habitants [664, 957, 865, 617, 596, 675] billet 11.7 cout 593
+  PREV L 866 seg 173 v 4.7 tour 225 s passages 0.37 cap 44 habitants [1474, 593, 830, 1191, 298] billet 12.1 cout 568
+RUMEUR 1907 metro
+  QUESTIONS depuis le debut : 18 en 8 ans ; sinon { "pas encore": 78 }
+  PART des sponsors dans les recettes : 2.0 %
+JOUEUR moyen d2 janv. 1908 : argent 132319, emprunt 0, lignes 8, vehicules 41, voyageurs 75171, niveau 5, an passe + 297182 - 290031 { "sub": 32581.0, "pub": 5930.0, "pax": 258671.0 }, 48 s
+  PREV L 1079 seg 269 v 4.7 tour 263 s passages 0.34 cap 44 habitants [1493, 658, 583, 718] billet 11.7 cout 543
+  PREV L 1457 seg 242 v 4.7 tour 360 s passages 0.25 cap 44 habitants [577, 874, 553, 379, 764, 367] billet 12.0 cout 593
+  PREV L 1593 seg 265 v 4.7 tour 389 s passages 0.23 cap 44 habitants [1175, 410, 859, 277, 292, 134] billet 11.8 cout 593
+  PREV L 1682 seg 280 v 4.7 tour 408 s passages 0.22 cap 44 habitants [648, 699, 762, 610, 486, 561] billet 11.8 cout 593
+  PREV L 1007 seg 201 v 4.7 tour 255 s passages 0.34 cap 44 habitants [1073, 464, 1157, 760, 467] billet 11.9 cout 568
+RUMEUR 1909 tram
+  QUESTIONS depuis le debut : 23 en 10 ans ; sinon { "pas encore": 97 }
+  PART des sponsors dans les recettes : 0.2 %
+JOUEUR moyen d2 janv. 1910 : argent 150420, emprunt 0, lignes 10, vehicules 54, voyageurs 126335, niveau 7, an passe + 342546 - 338895 { "sub": 44392.0, "pax": 295854.0, "other": 1700.0, "pub": 600.0 }, 73 s
+  PREV L 3250 seg 361 v 6.7 tour 559 s passages 0.15 cap 70 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 11.9 cout 1065
+  PREV L 1183 seg 236 v 4.7 tour 293 s passages 0.30 cap 44 habitants [1377, 600, 693, 365, 863] billet 11.9 cout 568
+RUMEUR 1910 route
+  PREV L 1725 seg 287 v 5.5 tour 361 s passages 0.24 cap 31 habitants [894, 761, 843, 1198, 909, 937] billet 11.9 cout 570
+  PREV L 1907 seg 317 v 5.5 tour 394 s passages 0.23 cap 31 habitants [879, 839, 577, 786, 398, 661] billet 11.7 cout 570
+  PREV L 888 seg 222 v 5.5 tour 193 s passages 0.43 cap 31 habitants [1247, 685, 498, 845] billet 12.0 cout 520
+  PREV L 806 seg 201 v 5.5 tour 178 s passages 0.46 cap 31 habitants [1444, 611, 200, 792] billet 12.1 cout 520
+  PREV L 1553 seg 258 v 5.5 tour 330 s passages 0.26 cap 31 habitants [661, 320, 594, 550, 580, 612] billet 12.1 cout 570
+  PREV L 937 seg 234 v 5.5 tour 202 s passages 0.42 cap 31 habitants [1149, 861, 116, 835] billet 12.1 cout 520
+RUMEUR 1911 route
+  PREV L 1916 seg 319 v 5.5 tour 396 s passages 0.23 cap 31 habitants [938, 514, 554, 1080, 870, 837] billet 11.8 cout 570
+  PREV L 1670 seg 278 v 5.5 tour 351 s passages 0.25 cap 31 habitants [664, 957, 924, 645, 722, 708] billet 11.9 cout 570
+  PREV L 1353 seg 225 v 5.5 tour 294 s passages 0.29 cap 31 habitants [828, 584, 565, 239, 778, 208] billet 11.9 cout 570
+  PREV L 1038 seg 207 v 5.5 tour 228 s passages 0.36 cap 31 habitants [511, 643, 979, 676, 374] billet 11.9 cout 545
+  PREV L 3761 seg 417 v 7.5 tour 573 s passages 0.15 cap 24 habitants [39, 142, 129, 93, 31, 93, 133, 118, 123] billet 13.3 cout 621
+  PREV L 2937 seg 326 v 7.5 tour 463 s passages 0.18 cap 24 habitants [215, 184, 274, 146, 262, 130, 315, 137, 321] billet 12.1 cout 621
+RUMEUR 1912 route
+  PREV L 1079 seg 269 v 5.5 tour 228 s passages 0.38 cap 31 habitants [1502, 740, 722, 769] billet 11.8 cout 520
+  PREV L 1471 seg 294 v 5.5 tour 307 s passages 0.29 cap 31 habitants [678, 397, 181, 408, 352] billet 12.4 cout 545
+  PREV L 3016 seg 335 v 7.5 tour 474 s passages 0.17 cap 24 habitants [123, 302, 268, 260, 277, 285, 235, 248, 280] billet 12.3 cout 621
+  PREV L 796 seg 199 v 5.5 tour 176 s passages 0.46 cap 31 habitants [639, 505, 607, 573] billet 12.2 cout 520
+  PREV L 1593 seg 265 v 5.5 tour 337 s passages 0.26 cap 31 habitants [1175, 526, 1056, 277, 292, 134] billet 12.0 cout 570
+  PREV L 1682 seg 280 v 5.5 tour 353 s passages 0.25 cap 31 habitants [660, 699, 799, 662, 548, 691] billet 12.0 cout 570
+  PREV L 2627 seg 291 v 7.5 tour 422 s passages 0.19 cap 24 habitants [234, 117, 91, 260, 162, 290, 216, 282, 274] billet 12.3 cout 621
+  PREV L 3482 seg 386 v 7.5 tour 536 s passages 0.16 cap 24 habitants [176, 153, 292, 90, 137, 156, 249, 162, 178] billet 12.3 cout 621
+  PREV L 1481 seg 246 v 5.5 tour 317 s passages 0.27 cap 31 habitants [347, 447, 419, 543, 419, 610] billet 12.1 cout 570
+  PREV L 3392 seg 376 v 7.5 tour 524 s passages 0.16 cap 24 habitants [159, 166, 136, 227, 123, 276, 145, 278, 318] billet 12.0 cout 621
+  QUESTIONS depuis le debut : 36 en 15 ans ; sinon { "pas encore": 144 }
+  PART des sponsors dans les recettes : 2.6 %
+JOUEUR moyen d2 janv. 1915 : argent 979469, emprunt 0, lignes 12, vehicules 70, voyageurs 296656, niveau 11, an passe + 536909 - 360027 { "sub": 62063.0, "pub": 13960.0, "pax": 460886.0 }, 146 s
+  PREV L 3250 seg 361 v 7.5 tour 505 s passages 0.17 cap 24 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 12.1 cout 621
+  PREV L 1139 seg 227 v 5.5 tour 247 s passages 0.34 cap 31 habitants [922, 514, 409, 380, 464] billet 12.2 cout 545
+  PREV L 3583 seg 398 v 7.5 tour 549 s passages 0.15 cap 24 habitants [177, 296, 361, 105, 361, 114, 261, 307, 237] billet 11.9 cout 621
+  PREV L 988 seg 197 v 5.5 tour 219 s passages 0.37 cap 31 habitants [781, 678, 362, 583, 465] billet 12.3 cout 545
+  PREV L 1181 seg 236 v 5.5 tour 254 s passages 0.33 cap 31 habitants [589, 509, 605, 576, 296] billet 12.0 cout 545
+  PREV L 2888 seg 320 v 7.5 tour 457 s passages 0.18 cap 24 habitants [73, 161, 214, 246, 207, 232, 197, 198, 152] billet 12.2 cout 621
+  PREV L 1725 seg 287 v 5.5 tour 361 s passages 0.24 cap 31 habitants [900, 863, 988, 1315, 909, 965] billet 11.9 cout 570
+  PREV L 1907 seg 317 v 5.5 tour 394 s passages 0.23 cap 31 habitants [879, 874, 638, 810, 429, 705] billet 11.7 cout 570
+  PREV L 888 seg 222 v 5.5 tour 193 s passages 0.43 cap 31 habitants [1260, 723, 541, 845] billet 12.0 cout 520
+  PREV L 806 seg 201 v 5.5 tour 178 s passages 0.46 cap 31 habitants [1489, 639, 201, 929] billet 12.1 cout 520
+  PREV L 1553 seg 258 v 5.5 tour 330 s passages 0.26 cap 31 habitants [662, 327, 689, 681, 582, 697] billet 12.1 cout 570
+  PREV L 937 seg 234 v 5.5 tour 202 s passages 0.42 cap 31 habitants [1176, 902, 233, 916] billet 12.1 cout 520
+  PREV L 1916 seg 319 v 5.5 tour 396 s passages 0.23 cap 31 habitants [938, 607, 554, 1133, 923, 963] billet 11.8 cout 570
+  PREV L 1670 seg 278 v 5.5 tour 351 s passages 0.25 cap 31 habitants [664, 986, 958, 772, 827, 824] billet 11.9 cout 570
+  PREV L 1353 seg 225 v 5.5 tour 294 s passages 0.29 cap 31 habitants [850, 673, 593, 275, 813, 208] billet 11.9 cout 570
+  PREV L 1038 seg 207 v 5.5 tour 228 s passages 0.36 cap 31 habitants [511, 643, 985, 772, 374] billet 11.9 cout 545
+  PREV L 3761 seg 417 v 7.5 tour 573 s passages 0.15 cap 24 habitants [39, 142, 129, 93, 31, 93, 133, 118, 123] billet 13.3 cout 621
+  PREV L 2937 seg 326 v 7.5 tour 463 s passages 0.18 cap 24 habitants [215, 230, 280, 159, 277, 173, 316, 214, 325] billet 12.1 cout 621
+  PREV L 1079 seg 269 v 5.5 tour 228 s passages 0.38 cap 31 habitants [1527, 760, 1070, 769] billet 11.8 cout 520
+  PREV L 1471 seg 294 v 5.5 tour 307 s passages 0.29 cap 31 habitants [678, 397, 181, 430, 386] billet 12.4 cout 545
+  PREV L 3016 seg 335 v 7.5 tour 474 s passages 0.17 cap 24 habitants [123, 302, 277, 260, 277, 285, 235, 248, 290] billet 12.3 cout 621
+  PREV L 918 seg 183 v 5.5 tour 206 s passages 0.39 cap 31 habitants [545, 308, 336, 627, 255] billet 12.0 cout 545
+  PREV L 1593 seg 265 v 5.5 tour 337 s passages 0.26 cap 31 habitants [1273, 589, 1056, 336, 360, 168] billet 12.0 cout 570
+  PREV L 1682 seg 280 v 5.5 tour 353 s passages 0.25 cap 31 habitants [673, 699, 868, 767, 635, 727] billet 12.0 cout 570
+  PREV L 2627 seg 291 v 7.5 tour 422 s passages 0.19 cap 24 habitants [234, 133, 190, 340, 196, 290, 216, 282, 274] billet 12.3 cout 621
+  PREV L 3482 seg 386 v 7.5 tour 536 s passages 0.16 cap 24 habitants [176, 157, 295, 104, 176, 177, 297, 205, 200] billet 12.3 cout 621
+  PREV L 1481 seg 246 v 5.5 tour 317 s passages 0.27 cap 31 habitants [347, 554, 445, 549, 419, 610] billet 12.1 cout 570
+  PREV L 3392 seg 376 v 7.5 tour 524 s passages 0.16 cap 24 habitants [159, 204, 141, 252, 143, 294, 167, 344, 318] billet 12.0 cout 621
+  QUESTIONS depuis le debut : 50 en 20 ans ; sinon { "pas encore": 190 }
+  PART des sponsors dans les recettes : 6.1 %
+JOUEUR moyen d2 janv. 1920 : argent 1123750, emprunt 0, lignes 13, vehicules 76, voyageurs 484357, niveau 15, an passe + 616655 - 611341 { "sub": 68400.0, "pub": 37401.0, "pax": 510854.0 }, 227 s
+  PREV L 3250 seg 361 v 7.5 tour 505 s passages 0.17 cap 24 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 12.1 cout 621
+  PREV L 1139 seg 227 v 5.5 tour 247 s passages 0.34 cap 31 habitants [947, 586, 563, 380, 476] billet 12.2 cout 545
+  PREV L 3583 seg 398 v 7.5 tour 549 s passages 0.15 cap 24 habitants [177, 317, 365, 127, 366, 114, 281, 307, 272] billet 11.9 cout 621
+  PREV L 988 seg 197 v 5.5 tour 219 s passages 0.37 cap 31 habitants [793, 788, 423, 583, 491] billet 12.3 cout 545
+  PREV L 1181 seg 236 v 5.5 tour 254 s passages 0.33 cap 31 habitants [591, 509, 605, 717, 321] billet 12.0 cout 545
+  PREV L 2888 seg 320 v 7.5 tour 457 s passages 0.18 cap 24 habitants [73, 215, 231, 267, 243, 243, 202, 199, 168] billet 12.2 cout 621
+  PREV L 1725 seg 287 v 5.5 tour 361 s passages 0.24 cap 31 habitants [900, 941, 1141, 1351, 970, 1015] billet 11.9 cout 570
+  PREV L 1907 seg 317 v 5.5 tour 394 s passages 0.23 cap 31 habitants [879, 949, 706, 907, 429, 781] billet 11.7 cout 570
+  PREV L 888 seg 222 v 5.5 tour 193 s passages 0.43 cap 31 habitants [1260, 723, 541, 929] billet 12.0 cout 520
+  PREV L 806 seg 201 v 5.5 tour 178 s passages 0.46 cap 31 habitants [1503, 639, 207, 1317] billet 12.1 cout 520
+  PREV L 1553 seg 258 v 5.5 tour 330 s passages 0.26 cap 31 habitants [663, 327, 872, 681, 615, 777] billet 12.1 cout 570
+  PREV L 937 seg 234 v 5.5 tour 202 s passages 0.42 cap 31 habitants [1187, 902, 501, 1035] billet 12.1 cout 520
+RUMEUR 1921 route
+  PREV L 1916 seg 319 v 6.3 tour 350 s passages 0.25 cap 38 habitants [938, 872, 554, 1186, 1034, 990] billet 11.9 cout 616
+  PREV L 1670 seg 278 v 6.3 tour 311 s passages 0.27 cap 38 habitants [664, 1019, 1008, 1032, 849, 869] billet 12.0 cout 616
+  PREV L 1353 seg 225 v 6.3 tour 261 s passages 0.31 cap 38 habitants [850, 673, 671, 335, 884, 208] billet 12.0 cout 616
+  PREV L 1038 seg 207 v 6.3 tour 204 s passages 0.39 cap 38 habitants [511, 707, 985, 852, 470] billet 12.1 cout 591
+  PREV L 1079 seg 269 v 6.3 tour 202 s passages 0.41 cap 38 habitants [1527, 835, 1274, 782] billet 12.0 cout 566
+  PREV L 3761 seg 417 v 6.3 tour 665 s passages 0.14 cap 38 habitants [39, 142, 129, 93, 31, 93, 133, 118, 123] billet 13.1 cout 691
+  PREV L 2937 seg 326 v 6.3 tour 535 s passages 0.16 cap 38 habitants [215, 251, 353, 254, 299, 173, 325, 265, 382] billet 11.9 cout 691
+  PREV L 1471 seg 294 v 6.3 tour 272 s passages 0.31 cap 38 habitants [682, 454, 207, 502, 480] billet 12.6 cout 591
+  PREV L 3016 seg 335 v 6.3 tour 548 s passages 0.16 cap 38 habitants [123, 302, 293, 260, 277, 285, 235, 249, 290] billet 12.1 cout 691
+  PREV L 1391 seg 231 v 6.3 tour 267 s passages 0.30 cap 38 habitants [341, 482, 477, 471, 405, 456] billet 12.2 cout 616
+RUMEUR 1923 route
+  PREV L 1593 seg 265 v 7.0 tour 275 s passages 0.29 cap 38 habitants [1308, 593, 1107, 336, 398, 168] billet 12.4 cout 640
+  PREV L 1682 seg 280 v 7.0 tour 288 s passages 0.28 cap 38 habitants [673, 699, 938, 809, 635, 730] billet 12.4 cout 640
+  PREV L 2627 seg 291 v 7.0 tour 447 s passages 0.18 cap 38 habitants [234, 174, 206, 367, 248, 295, 243, 282, 376] billet 12.4 cout 715
+  PREV L 3482 seg 386 v 7.0 tour 569 s passages 0.15 cap 38 habitants [176, 167, 297, 146, 198, 187, 361, 232, 219] billet 12.4 cout 715
+  PREV L 1481 seg 246 v 7.0 tour 259 s passages 0.30 cap 38 habitants [347, 588, 477, 580, 422, 612] billet 12.6 cout 640
+  PREV L 3392 seg 376 v 7.0 tour 556 s passages 0.15 cap 38 habitants [159, 225, 149, 263, 167, 326, 222, 357, 348] billet 12.0 cout 715
+RUMEUR 1924 eau
+  QUESTIONS depuis le debut : 63 en 25 ans ; sinon { "pas encore": 237 }
+  PART des sponsors dans les recettes : 2.1 %
+JOUEUR moyen d2 janv. 1925 : argent 725950, emprunt 0, lignes 14, vehicules 88, voyageurs 694279, niveau 19, an passe + 691156 - 697810 { "sub": 80318.0, "pub": 14310.0, "pax": 596528.0 }, 302 s
+  PREV L 3250 seg 361 v 7.0 tour 536 s passages 0.16 cap 38 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 12.0 cout 715
+  PREV L 1139 seg 227 v 7.0 tour 202 s passages 0.38 cap 38 habitants [983, 586, 563, 380, 713] billet 12.5 cout 615
+  PREV L 1725 seg 287 v 7.0 tour 294 s passages 0.28 cap 38 habitants [900, 1051, 1141, 1403, 970, 1015] billet 12.2 cout 640
+  PREV L 1907 seg 317 v 7.0 tour 320 s passages 0.26 cap 38 habitants [879, 999, 739, 970, 556, 806] billet 11.9 cout 640
+  PREV L 888 seg 222 v 7.0 tour 158 s passages 0.48 cap 38 habitants [1260, 723, 541, 1016] billet 12.3 cout 590
+RUMEUR 1926 route
+  PREV L 1916 seg 319 v 8.0 tour 287 s passages 0.28 cap 39 habitants [938, 872, 796, 1368, 1061, 1100] billet 12.2 cout 686
+  PREV L 1670 seg 278 v 8.0 tour 256 s passages 0.30 cap 39 habitants [664, 1080, 1080, 1036, 1005, 875] billet 12.3 cout 686
+  PREV L 806 seg 201 v 8.0 tour 132 s passages 0.53 cap 39 habitants [1503, 842, 256, 1373] billet 12.5 cout 636
+  PREV L 1079 seg 269 v 8.0 tour 166 s passages 0.46 cap 39 habitants [1529, 835, 1519, 878] billet 12.2 cout 636
+  PREV L 1553 seg 258 v 8.0 tour 242 s passages 0.31 cap 39 habitants [663, 327, 1021, 704, 618, 819] billet 12.5 cout 686
+  PREV L 937 seg 234 v 8.0 tour 149 s passages 0.49 cap 39 habitants [1192, 902, 678, 1186] billet 12.5 cout 636
+RUMEUR 1928 route
+  PREV L 1593 seg 265 v 8.0 tour 247 s passages 0.31 cap 39 habitants [1331, 669, 1138, 517, 432, 169] billet 12.5 cout 686
+  PREV L 1682 seg 280 v 8.0 tour 258 s passages 0.30 cap 39 habitants [679, 701, 974, 809, 793, 821] billet 12.5 cout 686
+  PREV L 1353 seg 225 v 8.0 tour 217 s passages 0.34 cap 39 habitants [896, 716, 894, 409, 964, 269] billet 12.4 cout 686
+  QUESTIONS depuis le debut : 75 en 30 ans ; sinon { "pas encore": 285 }
+  PART des sponsors dans les recettes : 2.0 %
+JOUEUR moyen d2 janv. 1930 : argent 510858, emprunt 0, lignes 19, vehicules 130, voyageurs 991693, niveau 20, an passe + 1099761 - 1064577 { "sub": 125359.0, "pax": 952262.0, "pub": 22140.0 }, 374 s
+  PREV L 3250 seg 361 v 8.0 tour 478 s passages 0.17 cap 39 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 12.1 cout 761
+  PREV L 3761 seg 417 v 8.0 tour 542 s passages 0.16 cap 39 habitants [39, 142, 129, 93, 31, 93, 133, 118, 123] billet 13.4 cout 761
+  PREV L 2937 seg 326 v 8.0 tour 439 s passages 0.18 cap 39 habitants [215, 317, 356, 259, 352, 271, 325, 270, 409] billet 12.1 cout 761
+  PREV L 1471 seg 294 v 8.0 tour 223 s passages 0.35 cap 39 habitants [690, 571, 248, 563, 497] billet 12.9 cout 661
+  PREV L 3016 seg 335 v 8.0 tour 449 s passages 0.18 cap 39 habitants [123, 302, 293, 260, 277, 285, 235, 249, 290] billet 12.4 cout 761
+  PREV L 2627 seg 291 v 8.0 tour 400 s passages 0.19 cap 39 habitants [234, 268, 232, 369, 351, 364, 262, 282, 379] billet 12.4 cout 761
+RUMEUR 1930 metro
+  PREV L 1725 seg 287 v 9.2 tour 236 s passages 0.31 cap 50 habitants [900, 1156, 1141, 1437, 1014, 1090] billet 12.5 cout 780
+RUMEUR 1931 route
+  PREV L 1907 seg 317 v 9.2 tour 256 s passages 0.29 cap 50 habitants [879, 1024, 826, 1044, 659, 949] billet 12.2 cout 780
+  PREV L 1916 seg 319 v 9.2 tour 257 s passages 0.29 cap 50 habitants [938, 939, 796, 1479, 1079, 1294] billet 12.3 cout 780
+  PREV L 1670 seg 278 v 9.2 tour 230 s passages 0.31 cap 50 habitants [664, 1223, 1104, 1036, 1138, 998] billet 12.4 cout 780
+RUMEUR 1932 route
+  PREV L 1079 seg 269 v 9.2 tour 149 s passages 0.48 cap 50 habitants [1536, 835, 1563, 887] billet 12.4 cout 730
+  PREV L 1593 seg 265 v 9.2 tour 221 s passages 0.32 cap 50 habitants [1362, 669, 1138, 819, 508, 299] billet 12.5 cout 780
+RUMEUR 1934 eau
+  QUESTIONS depuis le debut : 89 en 35 ans ; sinon { "pas encore": 331 }
+  PART des sponsors dans les recettes : 4.5 %
+JOUEUR moyen d2 janv. 1935 : argent 453385, emprunt 0, lignes 23, vehicules 174, voyageurs 1461388, niveau 20, an passe + 1777084 - 1813484 { "sub": 197091.0, "pub": 79920.0, "pax": 1497173.0, "other": 2900.0 }, 469 s
+  PREV L 3250 seg 361 v 10.8 tour 372 s passages 0.19 cap 18 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 12.4 cout 668
+  PREV L 1682 seg 280 v 9.7 tour 222 s passages 0.32 cap 50 habitants [679, 746, 974, 819, 794, 938] billet 12.6 cout 803
+RUMEUR 1935 route
+  PREV L 1553 seg 258 v 9.7 tour 208 s passages 0.33 cap 50 habitants [663, 346, 1040, 742, 828, 819] billet 12.7 cout 803
+RUMEUR 1936 metro
+RUMEUR 1937 route
+  PREV L 1907 seg 317 v 8.3 tour 276 s passages 0.28 cap 50 habitants [879, 1188, 878, 1074, 719, 1082] billet 12.8 cout 733
+  PREV L 1916 seg 319 v 8.3 tour 277 s passages 0.28 cap 50 habitants [938, 992, 874, 1507, 1187, 1323] billet 12.9 cout 733
+  PREV L 3761 seg 417 v 8.3 tour 523 s passages 0.16 cap 50 habitants [39, 142, 129, 93, 31, 93, 133, 118, 123] billet 14.2 cout 808
+  PREV L 2937 seg 326 v 8.3 tour 424 s passages 0.19 cap 50 habitants [215, 422, 373, 271, 398, 271, 328, 332, 470] billet 12.9 cout 808
+  PREV L 1471 seg 294 v 8.3 tour 216 s passages 0.35 cap 50 habitants [700, 676, 361, 576, 516] billet 13.7 cout 708
+  PREV L 3016 seg 335 v 8.3 tour 433 s passages 0.18 cap 50 habitants [123, 302, 293, 260, 277, 285, 235, 249, 290] billet 13.2 cout 808
+  PREV L 2627 seg 291 v 8.3 tour 387 s passages 0.20 cap 50 habitants [234, 429, 331, 405, 421, 405, 269, 282, 381] billet 13.1 cout 808
+  PREV L 3482 seg 386 v 8.3 tour 489 s passages 0.17 cap 50 habitants [176, 231, 316, 296, 329, 222, 419, 327, 330] billet 13.1 cout 808
+  PREV L 1481 seg 246 v 8.3 tour 225 s passages 0.32 cap 50 habitants [347, 647, 534, 594, 476, 629] billet 13.3 cout 733
+RUMEUR 1939 route
+  QUESTIONS depuis le debut : 100 en 40 ans ; sinon { "pas encore": 380 }
+  PART des sponsors dans les recettes : 5.9 %
+JOUEUR moyen d2 janv. 1940 : argent 805359, emprunt 0, lignes 27, vehicules 220, voyageurs 2205171, niveau 20, an passe + 2582573 - 2630990 { "sub": 276221.0, "pub": 151121.0, "pax": 2155231.0 }, 585 s
+  PREV L 3250 seg 361 v 8.3 tour 462 s passages 0.17 cap 50 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 12.9 cout 808
+  PREV L 3392 seg 376 v 8.3 tour 479 s passages 0.17 cap 50 habitants [159, 278, 268, 393, 227, 331, 370, 357, 348] billet 12.7 cout 808
+  PREV L 3583 seg 398 v 8.3 tour 502 s passages 0.16 cap 50 habitants [177, 344, 366, 169, 381, 114, 286, 331, 275] billet 12.7 cout 808
+  PREV L 988 seg 197 v 8.3 tour 158 s passages 0.43 cap 50 habitants [794, 979, 504, 747, 969] billet 13.5 cout 708
+  PREV L 1181 seg 236 v 8.3 tour 181 s passages 0.40 cap 50 habitants [591, 556, 676, 752, 488] billet 13.1 cout 708
+  PREV L 1907 seg 317 v 8.3 tour 276 s passages 0.28 cap 50 habitants [879, 1224, 992, 1224, 896, 1186] billet 12.8 cout 733
+  PREV L 1916 seg 319 v 8.3 tour 277 s passages 0.28 cap 50 habitants [938, 1278, 874, 1525, 1269, 1323] billet 12.9 cout 733
+  PREV L 3761 seg 417 v 8.3 tour 523 s passages 0.16 cap 50 habitants [39, 142, 129, 93, 31, 93, 133, 118, 123] billet 14.2 cout 808
+  PREV L 2937 seg 326 v 8.3 tour 424 s passages 0.19 cap 50 habitants [215, 480, 374, 279, 398, 271, 358, 377, 488] billet 12.9 cout 808
+  PREV L 2888 seg 320 v 8.3 tour 418 s passages 0.19 cap 50 habitants [73, 307, 280, 303, 379, 260, 293, 347, 346] billet 13.0 cout 808
+  PREV L 1391 seg 231 v 8.3 tour 215 s passages 0.34 cap 50 habitants [341, 496, 530, 533, 449, 484] billet 13.1 cout 733
+  PREV L 3016 seg 335 v 8.3 tour 433 s passages 0.18 cap 50 habitants [123, 302, 293, 260, 277, 285, 235, 249, 290] billet 13.2 cout 808
+  PREV L 2627 seg 291 v 8.3 tour 387 s passages 0.20 cap 50 habitants [234, 513, 376, 448, 430, 405, 269, 282, 381] billet 13.1 cout 808
+  PREV L 3482 seg 386 v 8.3 tour 489 s passages 0.17 cap 50 habitants [176, 291, 322, 330, 337, 224, 426, 361, 385] billet 13.1 cout 808
+  PREV L 881 seg 220 v 8.3 tour 137 s passages 0.52 cap 50 habitants [1120, 684, 574, 457] billet 12.9 cout 683
+RUMEUR 1944 route
+  QUESTIONS depuis le debut : 112 en 45 ans ; sinon { "pas encore": 427, "trop tot": 1 }
+  PART des sponsors dans les recettes : 4.1 %
+JOUEUR moyen d2 janv. 1945 : argent 848175, emprunt 0, lignes 31, vehicules 264, voyageurs 3216825, niveau 20, an passe + 3486361 - 3285889 { "sub": 393031.0, "pub": 143950.0, "pax": 2949380.0 }, 718 s
+  PREV L 3250 seg 361 v 8.3 tour 462 s passages 0.17 cap 50 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 12.9 cout 808
+  PREV L 3392 seg 376 v 8.3 tour 479 s passages 0.17 cap 50 habitants [159, 319, 268, 418, 328, 331, 427, 357, 349] billet 12.8 cout 808
+  PREV L 3583 seg 398 v 8.3 tour 502 s passages 0.16 cap 50 habitants [177, 344, 366, 169, 381, 114, 286, 331, 275] billet 12.7 cout 808
+  PREV L 5754 seg 639 v 8.3 tour 762 s passages 0.12 cap 50 habitants [71, 252, 198, 141, 156, 249, 224, 233, 272] billet 12.4 cout 808
+  PREV L 2889 seg 321 v 8.3 tour 418 s passages 0.19 cap 50 habitants [112, 237, 116, 137, 229, 254, 277, 261, 249] billet 13.4 cout 808
+  PREV L 1257 seg 209 v 8.3 tour 198 s passages 0.35 cap 50 habitants [512, 529, 601, 695, 491, 597] billet 13.3 cout 733
+RUMEUR 1945 route
+  PREV L 2471 seg 274 v 8.3 tour 368 s passages 0.20 cap 50 habitants [43, 125, 101, 47, 41, 67, 125, 121, 117] billet 13.4 cout 808
+  PREV L 3557 seg 395 v 8.3 tour 498 s passages 0.16 cap 50 habitants [93, 277, 269, 106, 237, 277, 271, 338, 339] billet 13.4 cout 808
+  PREV L 2892 seg 321 v 8.3 tour 419 s passages 0.19 cap 50 habitants [54, 194, 145, 247, 240, 251, 125, 235, 213] billet 13.3 cout 808
+  PREV L 1017 seg 203 v 8.3 tour 162 s passages 0.43 cap 50 habitants [667, 652, 828, 668, 507] billet 13.2 cout 708
+  PREV L 3003 seg 333 v 8.3 tour 432 s passages 0.18 cap 50 habitants [30, 50, 39, 50, 37, 27, 46, 64, 37] billet 14.3 cout 808
+  PREV L 1413 seg 235 v 8.3 tour 217 s passages 0.33 cap 50 habitants [282, 388, 332, 409, 447, 226] billet 13.5 cout 733
+RUMEUR 1947 route
+  PREV L 1907 seg 317 v 9.2 tour 256 s passages 0.29 cap 85 habitants [879, 1417, 1096, 1225, 966, 1266] billet 12.9 cout 873
+RUMEUR 1948 route
+  PREV L 1916 seg 319 v 9.2 tour 257 s passages 0.29 cap 85 habitants [938, 1304, 879, 1525, 1280, 1335] billet 13.0 cout 873
+RUMEUR 1949 route
+  QUESTIONS depuis le debut : 124 en 50 ans ; sinon { "pas encore": 475, "trop tot": 1 }
+  PART des sponsors dans les recettes : 2.6 %
+JOUEUR moyen d2 janv. 1950 : argent 1811597, emprunt 0, lignes 36, vehicules 318, voyageurs 4492872, niveau 20, an passe + 4350570 - 4626887 { "sub": 493219.0, "pub": 111160.0, "pax": 3746191.0 }, 882 s
+  PREV L 3250 seg 361 v 11.7 tour 350 s passages 0.20 cap 45 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 13.2 cout 971
+  PREV L 3761 seg 417 v 11.7 tour 394 s passages 0.18 cap 45 habitants [39, 142, 129, 93, 31, 93, 133, 118, 123] billet 14.7 cout 971
+  PREV L 2937 seg 326 v 11.7 tour 323 s passages 0.21 cap 45 habitants [215, 507, 375, 294, 407, 271, 358, 391, 489] billet 13.2 cout 971
+  PREV L 3016 seg 335 v 11.7 tour 330 s passages 0.20 cap 45 habitants [123, 302, 293, 260, 277, 285, 235, 249, 290] billet 13.5 cout 971
+  PREV L 2627 seg 291 v 11.7 tour 297 s passages 0.22 cap 45 habitants [234, 513, 484, 473, 430, 415, 273, 282, 381] billet 13.5 cout 971
+  PREV L 3482 seg 386 v 11.7 tour 370 s passages 0.19 cap 45 habitants [176, 376, 322, 366, 347, 228, 431, 425, 389] billet 13.5 cout 971
+RUMEUR 1950 route
+  PREV L 3392 seg 376 v 14.2 tour 311 s passages 0.20 cap 43 habitants [159, 319, 287, 419, 351, 337, 433, 358, 357] billet 13.4 cout 1065
+  PREV L 3583 seg 398 v 14.2 tour 324 s passages 0.20 cap 43 habitants [177, 344, 366, 169, 381, 114, 286, 331, 275] billet 13.3 cout 1065
+  PREV L 2888 seg 320 v 14.2 tour 275 s passages 0.21 cap 43 habitants [73, 340, 304, 305, 404, 260, 293, 354, 398] billet 13.6 cout 1065
+  PREV L 5754 seg 639 v 14.2 tour 478 s passages 0.15 cap 43 habitants [71, 252, 198, 141, 156, 249, 224, 233, 272] billet 13.0 cout 1065
+  PREV L 2889 seg 321 v 14.2 tour 275 s passages 0.21 cap 43 habitants [112, 237, 116, 137, 229, 254, 277, 261, 249] billet 14.0 cout 1065
+  PREV L 2471 seg 274 v 14.2 tour 246 s passages 0.23 cap 43 habitants [43, 125, 101, 47, 41, 67, 125, 121, 117] billet 13.9 cout 1065
+RUMEUR 1951 route
+  PREV L 3557 seg 395 v 12.5 tour 356 s passages 0.19 cap 45 habitants [93, 277, 277, 106, 237, 277, 271, 338, 339] billet 14.1 cout 1018
+  PREV L 2892 seg 321 v 12.5 tour 303 s passages 0.21 cap 45 habitants [54, 194, 145, 247, 240, 251, 125, 235, 213] billet 14.0 cout 1018
+  PREV L 3003 seg 333 v 12.5 tour 312 s passages 0.21 cap 45 habitants [30, 50, 39, 50, 37, 27, 46, 64, 37] billet 15.1 cout 1018
+  PREV L 1108 seg 221 v 9.2 tour 160 s passages 0.42 cap 85 habitants [671, 685, 552, 786, 888] billet 13.5 cout 848
+RUMEUR 1952 eau
+  PREV L 771 seg 192 v 10.3 tour 106 s passages 0.57 cap 65 habitants [578, 447, 753, 390] billet 13.9 cout 870
+RUMEUR 1953 route
+  PREV L 1282 seg 256 v 10.3 tour 164 s passages 0.41 cap 65 habitants [664, 743, 731, 650, 724] billet 13.8 cout 895
+RUMEUR 1954 route
+  QUESTIONS depuis le debut : 138 en 55 ans ; sinon { "pas encore": 521, "trop tot": 1 }
+  PART des sponsors dans les recettes : 3.3 %
+JOUEUR moyen d2 janv. 1955 : argent 6832261, emprunt 0, lignes 39, vehicules 347, voyageurs 6175908, niveau 20, an passe + 5731018 - 4287026 { "sub": 653567.0, "pub": 191980.0, "pax": 4885471.0 }, 1064 s
+  PREV L 3250 seg 361 v 10.8 tour 372 s passages 0.19 cap 72 habitants [4, 46, 20, 40, 36, 62, 24, 33, 54] billet 13.8 cout 1018
+RUMEUR 1955 route
+  PREV L 3761 seg 417 v 14.2 tour 337 s passages 0.19 cap 52 habitants [39, 142, 129, 93, 31, 93, 133, 118, 123] billet 15.7 cout 1088
+  PREV L 2937 seg 326 v 14.2 tour 279 s passages 0.21 cap 52 habitants [215, 508, 375, 304, 407, 271, 358, 391, 489] billet 14.0 cout 1088
+  PREV L 3016 seg 335 v 14.2 tour 284 s passages 0.21 cap 52 habitants [123, 302, 293, 260, 277, 285, 235, 249, 290] billet 14.4 cout 1088
+  PREV L 2627 seg 291 v 14.2 tour 257 s passages 0.22 cap 52 habitants [234, 553, 514, 473, 436, 415, 273, 282, 399] billet 14.3 cout 1088
+  PREV L 3482 seg 386 v 14.2 tour 317 s passages 0.20 cap 52 habitants [176, 376, 329, 391, 361, 230, 432, 434, 412] billet 14.4 cout 1088
+  PREV L 3392 seg 376 v 14.2 tour 311 s passages 0.20 cap 52 habitants [159, 319, 329, 426, 402, 337, 450, 360, 361] billet 14.0 cout 1088
+RUMEUR 1956 route
+  PREV L 3583 seg 398 v 14.2 tour 324 s passages 0.20 cap 52 habitants [177, 344, 366, 170, 381, 114, 286, 331, 275] billet 14.1 cout 1088
+  PREV L 2888 seg 320 v 14.2 tour 275 s passages 0.21 cap 52 habitants [73, 343, 304, 305, 413, 260, 293, 356, 414] billet 14.3 cout 1088
+  PREV L 5754 seg 639 v 14.2 tour 478 s passages 0.15 cap 52 habitants [71, 252, 198, 141, 156, 249, 224, 233, 272] billet 13.7 cout 1088
+  PREV L 2889 seg 321 v 14.2 tour 275 s passages 0.21 cap 52 habitants [112, 237, 116, 137, 229, 254, 277, 261, 249] billet 14.8 cout 1088
+  PREV L 2471 seg 274 v 14.2 tour 246 s passages 0.23 cap 52 habitants [43, 125, 101, 47, 41, 67, 125, 121, 117] billet 14.7 cout 1088
+  PREV L 3557 seg 395 v 14.2 tour 323 s passages 0.20 cap 52 habitants [93, 277, 277, 106, 237, 277, 271, 338, 339] billet 14.9 cout 1088
+RUMEUR 1957 route
+  PREV L 2892 seg 321 v 14.2 tour 276 s passages 0.21 cap 52 habitants [54, 194, 145, 247, 240, 251, 125, 235, 213] billet 14.9 cout 1088
+  PREV L 3003 seg 333 v 14.2 tour 284 s passages 0.21 cap 52 habitants [30, 50, 39, 50, 37, 27, 46, 64, 37] billet 16.0 cout 1088
+  PREV L 2898 seg 322 v 14.2 tour 276 s passages 0.21 cap 52 habitants [156, 400, 181, 287, 251, 209, 269, 325, 204] billet 14.5 cout 1088
+  PREV L 1632 seg 272 v 10.8 tour 198 s passages 0.33 cap 72 habitants [489, 525, 301, 430, 604, 600] billet 14.3 cout 943
+  PREV L 843 seg 168 v 10.8 tour 117 s passages 0.48 cap 72 habitants [773, 691, 726, 675, 452] billet 14.7 cout 918
+RUMEUR 1959 route
+  QUESTIONS depuis le debut : 150 en 60 ans ; sinon { "pas encore": 569, "trop tot": 1 }
+  PART des sponsors dans les recettes : 2.7 %
+JOUEUR moyen d2 janv. 1960 : argent 14510950, emprunt 0, lignes 42, vehicules 388, voyageurs 8244469, niveau 20, an passe + 6459274 - 5415359 { "sub": 736694.0, "pub": 173150.0, "pax": 5549430.0 }, 1272 s
+  PREV L 1117 seg 223 v 10.8 tour 143 s passages 0.43 cap 72 habitants [845, 670, 739, 563, 541] billet 14.7 cout 918
+  PREV L 3761 seg 417 v 14.2 tour 337 s passages 0.19 cap 52 habitants [39, 142, 129, 93, 31, 93, 133, 118, 123] billet 16.6 cout 1088
+  PREV L 2937 seg 326 v 14.2 tour 279 s passages 0.21 cap 52 habitants [215, 508, 375, 304, 407, 271, 358, 391, 489] billet 14.9 cout 1088
+  PREV L 3016 seg 335 v 14.2 tour 284 s passages 0.21 cap 52 habitants [123, 302, 293, 260, 277, 285, 235, 249, 290] billet 15.3 cout 1088
+  PREV L 2627 seg 291 v 14.2 tour 257 s passages 0.22 cap 52 habitants [234, 567, 530, 473, 436, 415, 273, 282, 399] billet 15.2 cout 1088
+  PREV L 3482 seg 386 v 14.2 tour 317 s passages 0.20 cap 52 habitants [176, 404, 329, 405, 374, 231, 432, 445, 425] billet 15.3 cout 1088
+  PREV L 3392 seg 376 v 14.2 tour 311 s passages 0.20 cap 52 habitants [159, 319, 349, 428, 445, 337, 451, 413, 368] billet 14.8 cout 1088
+  PREV L 3583 seg 398 v 14.2 tour 324 s passages 0.20 cap 52 habitants [177, 344, 366, 170, 381, 114, 286, 331, 275] billet 15.0 cout 1088
+  PREV L 2888 seg 320 v 14.2 tour 275 s passages 0.21 cap 52 habitants [73, 349, 304, 305, 413, 260, 315, 360, 417] billet 15.2 cout 1088
+  PREV L 5754 seg 639 v 14.2 tour 478 s passages 0.15 cap 52 habitants [71, 252, 198, 141, 156, 249, 224, 233, 272] billet 14.5 cout 1088
+  PREV L 2889 seg 321 v 14.2 tour 275 s passages 0.21 cap 52 habitants [112, 237, 116, 137, 229, 254, 277, 261, 249] billet 15.7 cout 1088
+  PREV L 2471 seg 274 v 14.2 tour 246 s passages 0.23 cap 52 habitants [43, 125, 101, 47, 41, 67, 125, 121, 117] billet 15.6 cout 1088
+  PREV L 3557 seg 395 v 14.2 tour 323 s passages 0.20 cap 52 habitants [93, 277, 277, 106, 237, 277, 271, 338, 339] billet 15.8 cout 1088
+RUMEUR 1962 metro
+  PREV L 2892 seg 321 v 14.2 tour 276 s passages 0.21 cap 52 habitants [54, 194, 145, 247, 240, 251, 125, 235, 213] billet 15.9 cout 1088
+  PREV L 3003 seg 333 v 14.2 tour 284 s passages 0.21 cap 52 habitants [30, 50, 39, 50, 37, 27, 46, 64, 37] billet 17.1 cout 1088
+RUMEUR 1963 route
+  PREV L 2898 seg 322 v 13.3 tour 289 s passages 0.21 cap 60 habitants [156, 400, 181, 287, 251, 209, 269, 325, 204] billet 15.7 cout 1041
+RUMEUR 1964 route
+  QUESTIONS depuis le debut : 163 en 65 ans ; sinon { "pas encore": 616, "trop tot": 1 }
+  PART des sponsors dans les recettes : 2.6 %
+JOUEUR moyen d2 janv. 1965 : argent 25324786, emprunt 0, lignes 45, vehicules 422, voyageurs 10666090, niveau 20, an passe + 8726182 - 6574456 { "sub": 993823.0, "pub": 227320.0, "pax": 7500539.0, "other": 4500.0 }, 1503 s
+  PREV L 2623 seg 524 v 10.8 tour 282 s passages 0.28 cap 78 habitants [1, 141, 357, 237, 453] billet 16.6 cout 1058
+  PREV L 3761 seg 417 v 10.8 tour 419 s passages 0.18 cap 78 habitants [39, 142, 129, 93, 31, 93, 133, 118, 123] billet 17.5 cout 1158
+RUMEUR 1966 metro
+  PREV L 2937 seg 326 v 10.8 tour 343 s passages 0.20 cap 78 habitants [215, 508, 375, 304, 407, 271, 358, 391, 489] billet 16.0 cout 1158
+RUMEUR 1967 eau
+  PREV L 3016 seg 335 v 10.0 tour 373 s passages 0.20 cap 108 habitants [123, 302, 293, 260, 277, 285, 235, 249, 290] billet 16.6 cout 1438
+  PREV L 2627 seg 291 v 10.0 tour 334 s passages 0.21 cap 108 habitants [234, 569, 530, 473, 436, 415, 273, 282, 399] billet 16.5 cout 1438
+RUMEUR 1968 route
+  PREV L 3482 seg 386 v 10.0 tour 420 s passages 0.18 cap 108 habitants [176, 415, 341, 427, 382, 232, 432, 464, 426] billet 16.8 cout 1438
+  PREV L 3392 seg 376 v 10.0 tour 411 s passages 0.18 cap 108 habitants [159, 319, 369, 429, 488, 338, 451, 424, 368] billet 16.3 cout 1438
+  PREV L 3583 seg 398 v 10.0 tour 430 s passages 0.18 cap 108 habitants [177, 344, 366, 170, 381, 114, 286, 331, 275] billet 16.2 cout 1438
+  PREV L 2888 seg 320 v 10.0 tour 360 s passages 0.20 cap 108 habitants [73, 350, 304, 305, 413, 260, 315, 360, 421] billet 16.6 cout 1438
+AEROTRAIN de (13890.0, 12638.0) vers (13890.0, 11138.0) cout 6.1
+  QUESTIONS depuis le debut : 174 en 70 ans ; sinon { "pas encore": 665, "trop tot": 1 }
+  PART des sponsors dans les recettes : 0.7 %
+JOUEUR moyen d2 janv. 1970 : argent 35993942, emprunt 0, lignes 50, vehicules 504, voyageurs 13387151, niveau 20, an passe + 10957043 - 8440860 { "sub": 1280464.0, "pax": 9597279.0, "other": 5900.0, "pub": 73400.0 }, 1778 s
+  PREV L 5754 seg 639 v 10.0 tour 647 s passages 0.13 cap 108 habitants [71, 252, 198, 141, 156, 249, 224, 233, 272] billet 16.0 cout 1438
+  PREV L 2889 seg 321 v 10.0 tour 360 s passages 0.20 cap 108 habitants [112, 237, 116, 137, 229, 254, 277, 261, 249] billet 17.4 cout 1438
+RUMEUR 1970 route
+  PREV L 2471 seg 274 v 11.7 tour 283 s passages 0.22 cap 95 habitants [43, 125, 101, 47, 41, 67, 125, 121, 117] billet 17.8 cout 1228
+RUMEUR 1971 route
+  PREV L 3557 seg 395 v 10.8 tour 400 s passages 0.18 cap 28 habitants [93, 277, 277, 106, 237, 277, 271, 338, 339] billet 18.1 cout 761
+  PREV L 2892 seg 321 v 10.8 tour 338 s passages 0.20 cap 28 habitants [54, 194, 145, 247, 240, 251, 125, 235, 213] billet 18.0 cout 761
+  PREV L 1176 seg 235 v 11.7 tour 140 s passages 0.43 cap 95 habitants [358, 659, 589, 507, 416] billet 17.2 cout 1128
+  PREV L 3016 seg 335 v 10.8 tour 350 s passages 0.20 cap 28 habitants [123, 302, 293, 260, 277, 285, 235, 249, 290] billet 18.4 cout 761
+  PREV L 772 seg 193 v 11.7 tour 98 s passages 0.58 cap 95 habitants [650, 876, 807, 689] billet 18.3 cout 1103
+RUMEUR 1973 metro
+  PREV L 3482 seg 386 v 10.8 tour 393 s passages 0.19 cap 28 habitants [176, 421, 341, 427, 382, 232, 432, 464, 426] billet 18.6 cout 761
+  PREV L 3392 seg 376 v 10.8 tour 385 s passages 0.19 cap 28 habitants [159, 319, 369, 429, 488, 338, 451, 424, 368] billet 18.0 cout 761
+  PREV L 3583 seg 398 v 10.8 tour 402 s passages 0.18 cap 28 habitants [177, 344, 366, 170, 381, 114, 286, 331, 275] billet 18.0 cout 761
+  PREV L 1629 seg 271 v 11.7 tour 187 s passages 0.34 cap 95 habitants [347, 388, 363, 384, 387, 440] billet 18.7 cout 1153
+RUMEUR 1974 route
+  QUESTIONS depuis le debut : 186 en 75 ans ; sinon { "pas encore": 713, "trop tot": 1 }
+  PART des sponsors dans les recettes : 5.3 %
+JOUEUR moyen d2 janv. 1975 : argent 46536011, emprunt 0, lignes 55, vehicules 575, voyageurs 16627738, niveau 20, an passe + 13765140 - 11987972 { "sub": 1462102.0, "pub": 725160.0, "pax": 11570828.0, "other": 7050.0 }, 2103 s
+  PREV L 5754 seg 639 v 16.7 tour 417 s passages 0.16 cap 53 habitants [71, 252, 198, 141, 156, 249, 224, 233, 272] billet 18.3 cout 1485
+  PREV L 2642 seg 293 v 16.7 tour 230 s passages 0.22 cap 53 habitants [123, 133, 61, 59, 127, 134, 186, 148, 76] billet 20.1 cout 1485
+  PREV L 1614 seg 269 v 11.7 tour 186 s passages 0.34 cap 95 habitants [475, 524, 314, 519, 621, 419] billet 18.6 cout 1153
+RUMEUR 1975 route
+  PREV L 1024 seg 204 v 12.0 tour 125 s passages 0.45 cap 96 habitants [614, 446, 705, 704, 550] billet 19.0 cout 1151
+RUMEUR 1976 route
+  PREV L 3557 seg 395 v 18.3 tour 266 s passages 0.20 cap 51 habitants [93, 277, 277, 106, 237, 277, 271, 338, 339] billet 20.7 cout 1531
+  PREV L 2892 seg 321 v 18.3 tour 229 s passages 0.21 cap 51 habitants [54, 194, 145, 247, 240, 251, 125, 235, 213] billet 20.4 cout 1531
+  PREV L 1582 seg 263 v 10.8 tour 194 s passages 0.34 cap 95 habitants [259, 278, 249, 360, 557, 309] billet 19.8 cout 1060
+RUMEUR 1977 route
+  PREV L 3016 seg 335 v 12.5 tour 313 s passages 0.21 cap 150 habitants [123, 302, 293, 260, 277, 285, 235, 249, 290] billet 20.5 cout 2021
+  PREV L 1088 seg 217 v 10.8 tour 140 s passages 0.44 cap 95 habitants [783, 592, 797, 342, 675] billet 20.2 cout 1035
+RUMEUR 1978 route
+  PREV L 3482 seg 386 v 12.5 tour 350 s passages 0.19 cap 155 habitants [176, 421, 341, 427, 382, 232, 432, 464, 426] billet 20.9 cout 2045
+  PREV L 3392 seg 376 v 12.5 tour 343 s passages 0.20 cap 155 habitants [159, 319, 369, 429, 488, 338, 451, 424, 368] billet 20.3 cout 2045
+  PREV L 3583 seg 398 v 12.5 tour 358 s passages 0.19 cap 155 habitants [177, 344, 366, 170, 381, 114, 286, 331, 275] billet 20.2 cout 2045
+  PREV L 439 seg 219 v 10.8 tour 129 s passages 0.84 cap 95 habitants [653, 693, 567] billet 20.4 cout 985
+RUMEUR 1979 metro
+  QUESTIONS depuis le debut : 201 en 80 ans ; sinon { "pas encore": 758, "trop tot": 1 }
+  PART des sponsors dans les recettes : 4.7 %
+JOUEUR moyen d2 janv. 1980 : argent 61355213, emprunt 0, lignes 60, vehicules 637, voyageurs 20256789, niveau 20, an passe + 19303220 - 16779440 { "sub": 2250277.0, "pub": 907980.0, "pax": 16144963.0 }, 2471 s
+  PREV L 5754 seg 639 v 12.5 tour 532 s passages 0.15 cap 155 habitants [71, 252, 198, 141, 156, 249, 224, 233, 272] billet 20.1 cout 2045
+  PREV L 2642 seg 293 v 12.5 tour 283 s passages 0.22 cap 155 habitants [123, 133, 61, 59, 127, 134, 186, 148, 76] billet 22.5 cout 2045
+  PREV L 1344 seg 268 v 10.8 tour 164 s passages 0.40 cap 95 habitants [399, 412, 331, 466, 505] billet 21.0 cout 1035
+RUMEUR 1980 route
+  PREV L 1568 seg 261 v 10.8 tour 192 s passages 0.34 cap 95 habitants [609, 605, 723, 740, 514, 808] billet 21.2 cout 1060
+  PREV L 3557 seg 395 v 12.5 tour 356 s passages 0.19 cap 155 habitants [93, 277, 277, 106, 237, 277, 271, 338, 339] billet 22.0 cout 2045
+  PREV L 2892 seg 321 v 12.5 tour 303 s passages 0.21 cap 155 habitants [54, 194, 145, 247, 240, 251, 125, 235, 213] billet 21.9 cout 2045
+  PREV L 1512 seg 252 v 10.8 tour 187 s passages 0.34 cap 95 habitants [229, 261, 349, 300, 234, 297] billet 21.5 cout 1060
+RUMEUR 1982 route
