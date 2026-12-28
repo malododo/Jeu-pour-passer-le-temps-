@@ -143,6 +143,12 @@ func calculer(i: int) -> Dictionary:
 	for k in range(3, ids.size() - 3): P.append(Vector2(ids[k].x * 24.0 + 12.0, ids[k].y * 24.0 + 12.0))
 	P.append(b)
 	P = R._arrondir(R._assouplir(P, 0, true), 170.0)
+	# un crochet serre tout au bout : la voie s'arrete avant
+	for bout in 2:
+		for k in 40:
+			if P.size() < 80 or R._rayon(P.slice(-34)) >= 150.0: break
+			P.resize(P.size() - 1)
+		P.reverse()
 	var mur := 0
 	for x in P: if R.drap(x.x, x.y) & 1: mur += 1
 	R.pn_cout = 300.0

@@ -3072,6 +3072,20 @@ func _autos12() -> void:
 		R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(T[i % 6].r, T[i % 6].g, T[i % 6].b, 1)); R.instance_geometry_set_shader_parameter(q, "tour", 7.3); ins.append(q)
 	for k in 2: await _cadrer("d12-bus-%d" % k, o + Vector3(0, 10.0, (k * 2 - 1) * 15.0 + 27.0), o + Vector3(0, 0, (k * 2 - 1) * 15.0), 40)
 	for q in ins: R.free_rid(q)
+	# les trams et les metros refaits, en rangs dans le meme pre
+	ins = []
+	var RM := ["tramch", "tram1", "tnl1", "balad", "mekarski", "tramvap", "tmars", "tram2", "mongy", "pcc", "tfs", "eurotram", "tram3", "translohr", "crem", "val", "met1", "mbois", "nordsud", "ma51", "mp55", "met2", "met3", "mf88", "mpl85", "mp73", "zsceaux", "ms61", "mi79", "mi2n", "mi09", "mp14", "rerng", "gpe"]
+	for i in RM.size():
+		var q := R.instance_create2(li._forme("b_" + String(RM[i]), 0), get_viewport().find_world_3d().scenario)
+		var x := o.x + (float(i % 5) * 15.0 - 30.0 if i < 10 else float(i % 2) * 34.0 - 17.0 if i < 16 else -4.0); var z := o.z + (float(i / 5) * 9.0 - 14.0 if i < 10 else 8.0 + float((i - 10) / 2) * 6.0 if i < 16 else 26.0 - float(i - 16) * 5.0)
+		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.5 if i < 10 else -0.15), Vector3(x, li.rail.haut(x, z) + 0.05, z)))
+		R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid())
+		R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(T[i % 6].r, T[i % 6].g, T[i % 6].b, 1)); R.instance_geometry_set_shader_parameter(q, "tour", 5.1); R.instance_set_visible(q, i < 16); ins.append(q)
+	await _cadrer("d12-trams-0", o + Vector3(6, 7, 30), o + Vector3(0, 0, -6), 40)
+	await _cadrer("d12-trams-1", o + Vector3(-26, 4, 4), o + Vector3(-12, 1, -10), 30)
+	for i in ins.size(): R.instance_set_visible(ins[i], i >= 16)
+	await _cadrer("d12-metros-0", o + Vector3(34, 16, 44), o + Vector3(4, 0, 0), 40)
+	for q in ins: R.free_rid(q)
 	# les bateaux refaits, au large de Nice : ils flottent a la bonne hauteur, ni enfonces ni en l'air
 	ins = []
 	while not li.vouloir_eau(): await get_tree().process_frame

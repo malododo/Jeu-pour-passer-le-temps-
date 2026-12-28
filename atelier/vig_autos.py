@@ -6,8 +6,8 @@ T=dict(vis='#2f6a48',panhard='#a8412f',typeh='#8d979c',estafette='#3f8a7a',latil
 def modele(k,q=0):
     k=k if k[:2]!='a_' or k[2:4]!='b_' else k[2:];e=S['formes'][k][q];n,m=e[3],e[4];mb=len(e)>11 and e[11]==2;d=zlib.decompress((FN if len(e)>11 else F)[e[0]:e[0]+e[1]]);st=36 if mb else 20;P=np.frombuffer(d,'<f4',n*3).reshape(-1,3).astype(float);c=np.frombuffer(d,'u1',n*(st-16),n*16).reshape(n,-1)[:,:4].astype(float);t=v.hx(T.get(k[2:],'#d8a23a'));al=c[:,3:]/255;return P,c[:,:3]*(1-al)+c[:,:3]/255*t*al,np.frombuffer(d,'<u2',m,n*st).reshape(-1,3).astype(int)
 v.modele=modele
-BATS=sys.argv_[:1]==['bateaux']
-for k in([] if BATS else sys.argv_ or [*a.MOD,*a.CAM,*a.OUV]):cv2.imwrite(f'{V}/a_{k}.jpg',v.dessin('a_'+k,False,288,192,1.16 if k not in a.CAM else 1.0,hc=.80 if k in a.OUV else .95 if k in a.MOD else 1.35),[1,88]);cv2.imwrite(f'{V}/x_a_{k}.jpg',v.dessin('a_'+k,False,480,128,.50,hc=.95 if k not in a.CAM else 1.35),[1,88])
+BATS=sys.argv_[:1]==['bateaux'];RAMES=sys.argv_[:1]==['rames']
+for k in([] if BATS or RAMES else sys.argv_ or [*a.MOD,*a.CAM,*a.OUV]):cv2.imwrite(f'{V}/a_{k}.jpg',v.dessin('a_'+k,False,288,192,1.16 if k not in a.CAM else 1.0,hc=.80 if k in a.OUV else .95 if k in a.MOD else 1.35),[1,88]);cv2.imwrite(f'{V}/x_a_{k}.jpg',v.dessin('a_'+k,False,480,128,.50,hc=.95 if k not in a.CAM else 1.35),[1,88])
 print(len(sys.argv_ or [*a.MOD,*a.CAM,*a.OUV]),'images')
 
 if 0 if sys.argv_ else 1:
@@ -37,3 +37,23 @@ if BATS or not sys.argv_:
         mer=mer*(1-Rm[...,None])+cv2.GaussianBlur(Rf,(0,0),1.)*np.array([.86,.84,.74])*Rm[...,None];fond=np.where((yy<hor)[...,None],ci,mer);o=fond*(1-m[...,None])+np.where((A.max(2)>9)[...,None],A,fond)*m[...,None]
         return cv2.resize(np.clip(o,0,255).astype('u1'),(W,H),interpolation=cv2.INTER_AREA)
     for k in sys.argv_[1:] or b.BAT:cv2.imwrite(f'{V}/b_{k}.jpg',tableau(k,288,192),[1,90]);cv2.imwrite(f'{V}/x_b_{k}.jpg',tableau(k,480,128),[1,90])
+if RAMES or not sys.argv_:
+    # les trams roulent dans la rue, sur leurs rails ; metros et RER sur la voie. Les longues rames sont vues par l'avant
+    import rames_neuves as r_,inspect
+    E={**v.__dict__};RAIL=lambda k:r_.R[k].get('chasse') is None if isinstance(r_.R[k],dict) else k=='meteor'
+    def scene(k,vue):
+        s=v.Sc();P,C,I=modele(k);rail=RAIL(k[2:]);l=np.ptp(P[:,0]);s.plat(-150,150,-90,60,0,'#a9b055')
+        if vue and l>vue:P=P-[P[:,0].max()-vue*.53,0,0];l=vue
+        if rail:
+            s.plat(-150,150,-2.3,2.3,.05,'#b89a78')
+            for x in np.arange(-75,75,1.05):s.boite(x-.17,x+.17,.05,.16,-1.35,1.35,'#4f3729',1)
+            for z in(-.74,.74):s.boite(-150,150,.16,.34,z-.06,z+.06,'#8b8c90',1)
+        else:
+            s.plat(-150,150,-5.6,5.6,.03,'#efc98a');s.plat(-150,150,-3.9,3.9,.05,'#6d6d70');[s.plat(-150,150,z-.05,z+.05,.056,'#a9acb0') for z in(-.80,.80)]
+        s.add(P+[0,.34 if rail else .06,0],C,I)
+        for x,z in((-6.5,-13),(-1.2,-10),(17,-12)):s.cone(x,z,[(0,.42),(3,.34),(7,.3)],'#7a452f')
+        s.cone(8.5,-10.5,[(0,.1),(1.4,.75),(4,1.1),(7,1.2),(11,.3)],'#23421f');return np.concatenate(s.P),np.concatenate(s.C),np.concatenate(s.I),np.concatenate(s.G),l
+    E['scene']=scene;exec(inspect.getsource(v.dessin),E);dess=E['dessin']
+    for k in sys.argv_[1:] or r_.R:
+        P,_,_=modele('b_'+k);h=float(P[:,1].max());L_=float(np.ptp(P[:,0]))
+        for p,W,H,vue in(('',288,192,12.5),('x_',480,128,60.)):l=min(vue,L_);cv2.imwrite(f'{V}/{p}b_{k}.jpg',dess('b_'+k,vue,W,H,min(1.05 if not p else .95,.90*H/W*(l*.88+2.6)/(h*.94+.17*l+1.2)),hc=h*.46),[1,88])
