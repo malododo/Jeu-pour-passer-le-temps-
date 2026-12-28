@@ -3,20 +3,12 @@ const Carte := preload("res://carte.gd")
 ## Gares, voies ferrees et trains. Le trace contourne les maisons, suit le relief, passe en pont ou en tunnel.
 const P := preload("res://pieces.gd")
 const Reseau := preload("res://reseau.gd")
-<<<<<<< HEAD
 const TV := 8192
 const TH := 6144
 const CW := 2730
 const CH := 2048
-const DEVERS := [4.6, 5.0, 7.4]
-=======
-const TV := 6144
-const TH := 5120
-const CW := 2048
-const CH := 1706
 ## vitesse dans une courbe : ce nombre fois la racine du rayon. La carte est petite, ses courbes aussi : elles se prennent plus vite qu'en vrai
 const DEVERS := [6.4, 8.5, 15.0]
->>>>>>> godot-carte
 const LONG := 120.0          # longueur des quais
 const GORGE := 70.0          # aiguillages entre les quais et la ligne
 const VOIES := [["Standard", 120.0, 110.0, 1850], ["Renforcée", 160.0, 170.0, 1920], ["LGV", 300.0, 330.0, 1975]]
