@@ -354,10 +354,57 @@ def ville(i):
             elif e>2.0 and q<.85:met(J(*libre),x,z,a,.72+.5*g.random(),1.9,1.4,2.5)
     print(v[0],len(A),flush=True) if R>900 else None
     return np.array(A,'f8').reshape(-1,5)
+def bordures(PR):
+    """les maisons du bord des routes, hors des villes : une cloture, un portail, et la vie autour. PR : ce qui est deja pose"""
+    from scipy.spatial import cKDTree as KD
+    V=np.array([[v[1],v[2],min(v[4],1400)] for v in G['V']]);p=G['p'];p=p[(p[:,6]>1.5)&(p[:,17]>-.5)];K_=KD(p[:,1:3]);X=[];LG=[]
+    for r in G['ro']:
+        q=G['pt'][int(r[0]):int(r[0]+r[1]),:2].astype(float)
+        if len(q)<2 or r[5]>.5:continue
+        d=np.hypot(*np.diff(q,axis=0).T);u=np.r_[0,np.cumsum(d)];t=np.arange(0,u[-1]+.01,2.);X.append(np.c_[np.interp(t,u,q[:,0]),np.interp(t,u,q[:,1])]);LG.append(np.full(len(t),max(r[2],r[3])))
+    X=np.vstack(X);LG=np.concatenate(LG);RT=KD(X);mm=np.array([[c[0][0],c[0][1]] for c in G['E']]);ME=KD(mm);R=[];nb=[0,0];h=G['h']
+    dv=np.full(len(p),1e9)
+    for x,z,r in V:dv=np.minimum(dv,np.hypot(p[:,1]-x,p[:,2]-z)/r)
+    PK=KD(PR[:,1:3]) if len(PR) else None
+    for i in np.where((dv>1.0)&(p[:,6]<13)&(p[:,7]<13)&(p[:,8]<9.5))[0]:
+        _,x,z,a,_,_,w,l=p[i,:8];g=np.random.default_rng(int(x*7)*31+int(z*7));k=int(np.argmin(np.hypot(V[:,0]-x,V[:,1]-z)-V[:,2]));reg=G['V'][k][9];sud=reg in SUD;fa=np.array([np.sin(a),np.cos(a)]);co=np.array([np.cos(a),-np.sin(a)]);c=np.array([x,z]);ferme=w>11.5
+        y=lambda q:float(h[min(1760,int(q[1]/12.5+.5)),min(2560,int(q[0]/12.5+.5))])
+        def met(n,u,v,an=0.,s=1.,m=.9):      # u : le long de la facade, v : vers la rue
+            q=c+co*u+fa*v
+            for j in K_.query_ball_point(q,11):
+                b=p[j];dx,dz=q[0]-b[1],q[1]-b[2]
+                if abs(dx*np.cos(b[3])-dz*np.sin(b[3]))<b[6]/2+m and abs(dx*np.sin(b[3])+dz*np.cos(b[3]))<b[7]/2+m:return False
+            d,j=RT.query(q)
+            if d<LG[j]+.7+m*.4 or y(q)<1.2 or ME.query(q)[0]<9 or PK is not None and PK.query(q)[0]<1.2:return False
+            R.append((ID[n],q[0],q[1],a+an,s));return True
+        J=lambda *q:q[g.integers(len(q))];d,j=RT.query(c+fa*(l/2));av=min(d-LG[j]-1.2,5.5);A_=w/2+2.6+2.6*g.random();ar=l/2+7+5*g.random()
+        arb=('olivier','olivier','cypres','pin','citron0') if sud else ('fruit0','fruit1','rond0','rond2','peuplier') if reg!='alp' else ('sapin','fruit0','rond1')
+        tard=p[i,19]//2>0;nb[int(tard)]+=1
+        for _ in range(2 if tard else 3):met(J(*arb),(g.random()*2-1)*(A_-1.6),-(l/2+3.2+(ar-l/2-4)*g.random()),g.random()*6,.75+.35*g.random(),2.)
+        if tard:continue
+        if not ferme:
+            n,pas=('c_cloture',4.) if g.random()<.34 else ('haie0',2.25) if g.random()<.75 else ('grille',2.25)
+            for u in np.arange(-A_+pas/2,A_-pas/2+.01,pas):met(n,u,-ar,0.,1.,.4)
+            f0=l/2+av if av>2.2 else l/2-1.
+            for s in(-1,1):
+                for v in np.arange(-ar+pas/2,f0-pas/2+.01,pas):met(n,s*A_,v,pi/2,1.,.4)
+            if av>2.2:
+                po=(g.random()-.5)*w*.4
+                for u in np.arange(-A_+pas/2,A_-pas/2+.01,pas):
+                    if abs(u-po)>pas/2+1.5:met(n,u,f0,0.,1.,.4)
+                n[0]!='c' and met('portail',po,f0,0.,.9,.4)
+                for s in(-1,1):met('massif%d'%g.integers(3),po+s*2.6,l/2+1.2,0,.7,.5)
+        for n,q in((('charrette',.7),('bois',.8),('tonneaux',.6),('niche',.5),('puits',.35),('caisses0',.4)) if ferme else (('potager%d'%g.integers(2),.55),('linge%d'%g.integers(2),.6),('banc',.4),('puits',.22),('bois',.35),('niche',.25),(('jarre0','agave','laurier0')[g.integers(3)] if sud else 'massif1',.7),('pot%d'%g.integers(2),.5))):
+            if g.random()<q:
+                for _ in range(4):
+                    u,v=(g.random()*2-1)*(A_-1.8),-(l/2+2+(ar-l/2-4)*g.random())
+                    if all(np.hypot(*(c+co*u+fa*v-np.array(r_[1:3])))>2.4 for r_ in R[-60:]) and met(n,u,v,g.random()*.6-.3+(pi if n=='banc' else 0),1.,1.5):break
+    print('jardins au bord des routes',nb[0],', maisons plus tardives avec leurs arbres',nb[1],', objets',len(R));return np.array(R,'f8').reshape(-1,5)
 if __name__=='__main__':
     prep();nc=int(os.environ.get('COEURS',os.cpu_count()))
     with get_context('fork').Pool(nc) as P:FO=P.map(forme,range(len(F)));Q=P.map(ville,sorted(range(len(G['V'])),key=lambda i:-G['V'][i][4]),chunksize=1)
     A=np.vstack(Q)
+    A=np.vstack([A,bordures(A)])
     # deux villes qui se touchent : un seul objet au meme endroit
     k=np.floor(A[:,1:3]/1.6).astype('i8');_,u=np.unique(k[:,0]*1000003+k[:,1],return_index=True);A=A[np.sort(u)]
     if os.path.exists(S+'/nice_lampes.bin'):q=np.fromfile(S+'/nice_lampes.bin','<f4').reshape(-1,3);A=np.vstack([A,np.c_[np.full(len(q),ID['lampe']),q,np.ones(len(q))]])
