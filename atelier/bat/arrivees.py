@@ -3,10 +3,13 @@
 import numpy as np,json,sys,cv2,zlib
 from scipy.spatial import cKDTree as KD
 S,O=sys.argv[1:3];ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3).astype('f8');p=np.fromfile(O+'/pres.bin','<f4').reshape(-1,20);p=p[p[:,6]>1.5];an=(p[:,19]//2).astype(int);K=KD(p[:,1:3]);W,H=4096,3072
-im=np.zeros((H,W),'u1');vieux=[];neuf=[]
+im=np.zeros((H,W),'u1');vieux=[];neuf=[];BR=json.load(open(O+'/bretelles.json')) if __import__('os').path.exists(O+'/bretelles.json') else [];KB=KD(np.vstack([b['l'] for b in BR])) if BR else None;AB=np.concatenate([np.full(len(b['l']),b['an']-1900) for b in BR]) if BR else None
 for r in ro:
     q=pt[int(r[0]):int(r[0]+r[1])]
     if len(q)<2 or r[5]>1.5:continue
+    if BR and r[4]==2:          # une route d'autoroute ouvre avec elle
+        d_,i_=KB.query(q[:,:2])
+        if d_.max()<9:neuf.append((q,int(AB[i_[len(i_)//2]])));continue
     if r[4]!=3 or (q[:,2]>-900).any():vieux.append(q);continue          # les grandes routes et les ponts sont la depuis toujours
     l=np.r_[0,np.cumsum(np.hypot(*np.diff(q[:,:2],axis=0).T))];t=np.arange(0,l[-1]+1,14.);s=np.c_[np.interp(t,l,q[:,0]),np.interp(t,l,q[:,1])];v=sorted({j for e in K.query_ball_point(s,34) for j in e})
     if not v:vieux.append(q);continue
