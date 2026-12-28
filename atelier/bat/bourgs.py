@@ -169,6 +169,11 @@ for i,v in enumerate(V):
     but=min(9000,k*13000)*(1.5 if v[0]=='Nice' else 1) if v[9] in('azu','pro','alp') or v[0] in('Lyon','Grenoble','Rouen','Saint-Étienne','Le Havre','Besançon') else 0
     if but:n=collines(v,np.random.default_rng(i*13+1),but);CO.append((v[0],*n))
 print('collines',len(CO),'villes',CO)
+# --- deux voitures doivent se croiser sans rouler dans l'herbe : jamais moins de 6 m de goudron
+el=0
+for r,s in R:
+    if r[2]<2.99 and r[4]!=4:t=max(0.,float(r[3]-r[2]));r[2]=3.;r[3]=3.+t;el+=1
+print('petites routes elargies a 6 m',el)
 p=[];q=[];a=0
 for i,(r,s) in enumerate(R):r=r.copy();r[0]=a;r[1]=len(s);r[7]=i;a+=len(s);p.append(r);q.append(s)
 np.array(p,'<f4').tofile(S+'/routes.bin');np.vstack(q).astype('<f4').tofile(S+'/points.bin');print('bourgs',nb,'villes, ruelles',sum(k[1] for k in L),'rues',n0,'puis',len(R),L[:400])

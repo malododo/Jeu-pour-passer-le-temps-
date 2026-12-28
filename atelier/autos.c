@@ -9,7 +9,7 @@ int main(int c,char**v){DIR=v[1];long a,b,s;REL=lis("relief",&s);routes();champ(
  {double t=0;long k=0;int g=0;for(int i=0;i<NT;i++){if(TR[i].n>30&&TR[i].rg!=3)g++;for(int j=1;j<TR[i].n;j++){t+=hypotf(TR[i].p[j].x-TR[i].p[j-1].x,TR[i].p[j].z-TR[i].p[j-1].z);k++;}}fprintf(stderr,"avant : %d traits gardes sur %d, %d ponts et tunnels coupes, pas %.2f m\n",g,NT,ND,t/k*2);}
  f*R=lis("routes",&a),*Q=lis("points",&b);int nr=a/32;E8*E=calloc(nr,sizeof(E8));int ne=0;
  int H=1<<19;int*h=malloc(H*4),*sx=malloc(nr*8+8);memset(h,-1,H*4);f*N_=malloc(nr*16);int nn=0;int*dg=calloc(nr*2,4);
- for(int i=0;i<nr;i++){f*r=R+i*8;int n=r[1];f*p=Q+(long)r[0]*3;int rg=r[4];if(n<2||r[6]>.5f||rg==3)continue;int id[2];
+ for(int i=0;i<nr;i++){f*r=R+i*8;int n=r[1];f*p=Q+(long)r[0]*3;int rg=r[4];if(n<2||r[6]>.5f)continue;/* les petites rues aussi : sans elles, les ruelles restaient vides */int id[2];
   for(int e=0;e<2;e++){f*q=e?p+(n-1)*3:p;int k0=-1;int gi=floorf(q[0]/2),gj=floorf(q[1]/2);
    for(int di=-1;di<=1&&k0<0;di++)for(int dj=-1;dj<=1&&k0<0;dj++){u32 k=((u32)(gi+di)*73856093u^(u32)(gj+dj)*19349663u)&(H-1);for(int m=h[k];m>=0;m=sx[m])if(hypotf(N_[m*2]-q[0],N_[m*2+1]-q[1])<1.2f){k0=m;break;}}
    if(k0<0){u32 k=((u32)gi*73856093u^(u32)gj*19349663u)&(H-1);k0=nn;N_[nn*2]=q[0];N_[nn*2+1]=q[1];sx[nn]=h[k];h[k]=nn++;}id[e]=k0;}

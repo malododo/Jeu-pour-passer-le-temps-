@@ -322,6 +322,7 @@ func _choix(q: Dictionary, no: int, so: int) -> Array:
 var tours := {}            # carrefour -> rond-point ouvert
 var croix0 := []
 var rues0 := []
+var cases_no := {}
 func ronds_points(L: Array) -> void:
 	if croix0.is_empty(): croix0 = croix.duplicate(); rues0 = rues_du.duplicate()
 	croix = croix0.duplicate(); rues_du = rues0.duplicate()
@@ -331,7 +332,14 @@ func ronds_points(L: Array) -> void:
 		if not q.get("la", false): continue
 		if q.no == -1:
 			q.no = -2; var bd := 14.0
-			for i in noeuds.size() / 4:
+			if cases_no.is_empty():      # quinze mille carrefours : on ne cherche que dans la case d'a cote
+				for i in noeuds.size() / 4:
+					var ca := Vector2i(int(noeuds[i * 4]) >> 5, int(noeuds[i * 4 + 2]) >> 5)
+					if not cases_no.has(ca): cases_no[ca] = PackedInt32Array()
+					cases_no[ca].append(i)
+			var pr_ := []
+			for a in [-1, 0, 1]: for b in [-1, 0, 1]: pr_.append_array(cases_no.get(Vector2i((int(q.c.x) >> 5) + a, (int(q.c.z) >> 5) + b), PackedInt32Array()))
+			for i in pr_:
 				var d := Vector2(noeuds[i * 4] - q.c.x, noeuds[i * 4 + 2] - q.c.z).length()
 				if d < bd: bd = d; q.no = i
 		if q.no < 0: continue
@@ -403,6 +411,7 @@ func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
 		if not grille.has(g): return
 		var L: PackedInt32Array = grille[g]
 		x = L[hasard.randi() % L.size()]
+		if rangs[x >> 12] >= 3 and hasard.randf() < 0.45: return      # plus de monde sur les grandes rues
 	var q: Dictionary = v[i]
 	var t := x >> 12
 	var s := float(clampi(x & 4095, 3, traits[t].size() - 5))
