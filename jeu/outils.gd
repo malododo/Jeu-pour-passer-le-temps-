@@ -84,6 +84,7 @@ func poser_tire() -> void:
 	jeu.panneaux.rafraichir()
 
 func gare_essai() -> void:
+	li.rail.essayer_sans([]); plan_vu = {}
 	if gare_p == Vector3.INF: plan = {}; li.rail.apercu({}); jeu.panneaux.rafraichir(); return
 	var o := gare.duplicate(); o.tour = gare_t
 	if gare_c < 0: o.cote = -1
@@ -397,11 +398,24 @@ func _voie_seule2(a: int, b: int) -> Dictionary:
 ## le calcul se fait a cote : la carte reste fluide
 func _calculer(f: Callable) -> void:
 	calcul = true
+	li.rail.essayer_sans([]); plan_vu = {}
 	jeu.barre.dire("Calcul du tracé…")
 	jeu.panneaux.rafraichir()
 	WorkerThreadPool.add_task(func():
 		var r = f.call()
 		_calcule.call_deferred(r if r is Dictionary else {"ok": false, "pourquoi": "Aucun tracé trouvé"}))
+
+## les maisons du plan en cours : effacees pendant l'essai, rendues des qu'on change d'avis
+var plan_vu := {}
+func _apercevoir() -> void:
+	if is_same(plan, plan_vu) or calcul or li == null or li.rail == null or not li.rail.pret: return
+	plan_vu = plan
+	var M := []
+	M.append_array(plan.get("maisons", []))
+	if plan.has("voie"): M.append_array(plan.voie.get("maisons", []))
+	for z in plan.get("voies", []): M.append_array(z[0].get("maisons", []))
+	for g in plan.get("gares", []): if g is Dictionary and not g.has("id"): M.append_array(g.get("achats", {}).get("maisons", []))
+	li.rail.essayer_sans(M.filter(func(m): return m is Dictionary and m.has("l")))
 
 signal calcule
 func _calcule(r: Dictionary) -> void:
@@ -468,6 +482,7 @@ func _valider_ligne() -> void:
 	jeu.panneaux.ouvrir("fiche_ligne")
 
 func _process(_dt: float) -> void:
+	_apercevoir()
 	# la camera suit un vehicule
 	if suivi < 0 or jeu.mode != "carte": return
 	if jeu.doigts.size(): suivi = -1; return

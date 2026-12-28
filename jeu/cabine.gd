@@ -16,7 +16,7 @@ var lacet := 0.0
 var tangage := 0.0
 var l_doux := 0.0
 var t_doux := 0.0
-var zoom := 0.0
+static var zoom := 0.0      # garde quand on se redresse et d'un vehicule a l'autre
 var penche := Vector2.ZERO
 var p_doux := Vector2.ZERO
 var tete := Vector3.ZERO
@@ -151,8 +151,8 @@ func manettes(lev: int) -> void:
 func regarder(d: Vector2) -> void:
 	lacet = clampf(lacet + d.x * 0.005, -3.0, 3.0)
 	tangage = clampf(tangage + d.y * 0.004, -0.75, 0.7)
-func droit() -> void: lacet = 0.0; tangage = 0.0; zoom = 0.0; penche = Vector2.ZERO
-func zoomer(d: float) -> void: zoom = clampf(zoom + d, -6.0, 30.0)
+func droit() -> void: lacet = 0.0; tangage = 0.0; penche = Vector2.ZERO
+func zoomer(d: float) -> void: zoom = clampf(zoom + d, -20.0, 30.0)
 func pencher(d: Vector2) -> void: penche = Vector2(clampf(penche.x - d.x * 0.0016, -0.20, 0.20), clampf(penche.y + d.y * 0.0012, -0.10, 0.12))
 
 ## v en m/s, vm la vitesse la plus haute, vo le volant de -1 a 1
@@ -181,5 +181,6 @@ func vivre(dt: float, v: float, vm: float, vo := 0.0, gaz := 0.0) -> void:
 func avancer(dt: float) -> void:
 	vivre(dt, auto.vitesse(), auto.vmax, auto.volant, auto.gaz)
 
-func camera() -> Transform3D:
-	return global_transform * Transform3D(Basis(Vector3.UP, PI + l_doux) * Basis(Vector3.RIGHT, (-0.16 if genre == "vapeur" else -0.10) + t_doux), oeil + tete + Vector3(p_doux.x, p_doux.y, absf(p_doux.x) * 0.25))
+## plus : le conducteur se redresse, il voit moins le pupitre et bien plus le paysage
+func camera(plus := 0.0) -> Transform3D:
+	return global_transform * Transform3D(Basis(Vector3.UP, PI + l_doux) * Basis(Vector3.RIGHT, (-0.16 if genre == "vapeur" else -0.10) + minf(plus, 0.2) * 0.25 + t_doux), oeil + tete + Vector3(p_doux.x, p_doux.y + plus, absf(p_doux.x) * 0.25))

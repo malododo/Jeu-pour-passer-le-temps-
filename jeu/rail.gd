@@ -1593,8 +1593,45 @@ func _emprise(g: Dictionary) -> Array:
 func apercu(g: Dictionary, bon := true) -> void:
 	_effacer("gplan")
 	jeu.monde.aplanir("gplan", [])
+	_contour(g, bon)
 	if g.is_empty(): return
 	objets["gplan"] = ga.dessiner(g, 1 if bon else 2)
+## la place exacte de la gare : un trait clair qui se voit a travers les immeubles, et un voile au sol
+var contour: MeshInstance3D
+func _contour(g: Dictionary, bon: bool) -> void:
+	if contour and is_instance_valid(contour): contour.queue_free()
+	contour = null
+	if g.is_empty(): return
+	var c := Color("ffd84a") if bon else Color("e8452c")
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var y: float = maxf(float(g.y), haut(g.x, g.z)) + 1.2
+	for r in ga.rects(g):
+		var P4 := [ga.lieu(g, r[0], r[2]), ga.lieu(g, r[1], r[2]), ga.lieu(g, r[1], r[3]), ga.lieu(g, r[0], r[3])]
+		var m: Vector2 = (P4[0] + P4[2]) * 0.5
+		var f := func(p: Vector2, co: Color): st.set_color(co); st.add_vertex(Vector3(p.x, y, p.y))
+		for t in [[0, 1, 2], [0, 2, 3]]: for k in t: f.call(P4[k], Color(c, 0.20))
+		for k in 4:
+			var a: Vector2 = P4[k]; var b: Vector2 = P4[(k + 1) % 4]
+			var a2 := a + (a - m).normalized() * 3.2; var b2 := b + (b - m).normalized() * 3.2
+			for p in [a, b, b2, a, b2, a2]: f.call(p, Color(c, 0.95))
+	contour = MeshInstance3D.new()
+	contour.mesh = st.commit()
+	var ma := StandardMaterial3D.new()
+	ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ma.vertex_color_use_as_albedo = true
+	ma.vertex_color_is_srgb = true
+	ma.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ma.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ma.no_depth_test = true
+	contour.material_override = ma
+	contour.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(contour)
+## les maisons de la gare ou de la voie que l'on essaie s'effacent deja, pour de faux : on voit ou elle se pose
+var maisons_plan := []
+func essayer_sans(M: Array) -> void:
+	if M.is_empty() and maisons_plan.is_empty(): return
+	maisons_plan = M.map(func(m): return [m.x, m.z, m.l, m.p, cos(m.a), sin(m.a)])
+	rases_maj()
 ## quais plus longs ou voies en plus : tout ce qui touche la gare se redessine
 func refaire_gare(g: Dictionary) -> void:
 	rases_maj(); ga.fermer_rues()
@@ -2441,14 +2478,16 @@ func maison_en(x: float, z: float) -> Dictionary: return jeu.monde.maison_en(x, 
 ## toutes les maisons sous une bande de rails ; [liste, vrai si un monument ou une gare gene]
 func maisons_sous(L: Array) -> Array:
 	var o := {}; var mur := 0
-	for q in L:
-		if not drap(q.x, q.z) & 1: continue
-		var h := haut(q.x, q.z)
-		# dans un tunnel ou tres haut au-dessus des toits, rien a racheter
-		if h - q.y > COUVRE or q.y - h > 24.0: continue
-		var M: Array = jeu.monde.maisons_en(q.x, q.z, 3.4)
-		if M.is_empty(): mur += 1 if _dur(q.x, q.z) else 0
-		for m in M: if not jeu.monde.est_rase(m.x, m.z): o[m.id] = m
+	for i in L.size():
+		# un point tous les trois metres : aucun coin de mur ne passe entre deux
+		for s in (2 if i < L.size() - 1 else 1):
+			var q: Vector3 = L[i] if s == 0 else (L[i] + L[i + 1]) * 0.5
+			var h := haut(q.x, q.z)
+			# dans un tunnel ou tres haut au-dessus des toits, rien a racheter
+			if h - q.y > COUVRE or q.y - h > 24.0: continue
+			var M: Array = jeu.monde.maisons_en(q.x, q.z, 3.6)
+			if M.is_empty(): mur += 1 if s == 0 and drap(q.x, q.z) & 1 and _dur(q.x, q.z) else 0
+			for m in M: if not jeu.monde.est_rase(m.x, m.z): o[m.id] = m
 	return [o.values(), mur > 1]
 func raser(L: Array, voie: int) -> void:
 	for v in pa.g.voies:
@@ -2461,6 +2500,7 @@ var maisons_cables := {}   # les maisons du couloir de chaque funiculaire
 func rases_maj() -> void:
 	var L := []
 	for c in maisons_cables: L.append_array(maisons_cables[c])
+	L.append_array(maisons_plan)
 	for v in pa.g.voies: L.append_array(v.get("rase", []))
 	for g in pa.g.gares: L.append_array(g.get("rase", []))
 	jeu.monde.raser(L)

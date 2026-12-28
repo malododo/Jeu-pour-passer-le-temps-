@@ -61,6 +61,8 @@ static func texte(t: String, n := 12.5, gras := 0, c := T, plier := false) -> La
 	if plier:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# jamais une lettre par ligne : un texte qui se plie garde au moins la place d'un mot
+		l.custom_minimum_size.x = 64
 	return l
 
 static func rangee(L: Array, e := 7) -> HBoxContainer:
@@ -116,6 +118,10 @@ static func bouton(t: String, f: Callable, k := 1, inactif := false, h := 34) ->
 
 ## rangee de choix : une seule case verte
 static func choix(Q: Array, cur, f: Callable, plein := false) -> PanelContainer:
+	if not plein:
+		var l := 0.0
+		for q in Q: l += String(q[1]).length() * 7.0 + 18.0
+		if l > 132.0: return menu(Q, cur, f)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", boite(Color("ebe4d2"), 8, F, 0, 0, [3, 3, 3, 3]))
 	var h := rangee([], 0)
@@ -132,6 +138,78 @@ static func choix(Q: Array, cur, f: Callable, plein := false) -> PanelContainer:
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if plein: p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return p
+
+static func _meme(a, b) -> bool:
+	return is_equal_approx(float(a), float(b)) if typeof(a) in [TYPE_INT, TYPE_FLOAT] and typeof(b) in [TYPE_INT, TYPE_FLOAT] else str(a) == str(b)
+## menu deroulant : une seule case montre le choix en cours, on appuie et la liste s'ouvre. Il n'elargit jamais un cadre.
+static func menu(Q: Array, cur, f: Callable) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", boite(Color(V, 0), 8, F, 0, 0, [0, 0, 0, 0]))
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var nom := ""; var long := 0.0
+	for q in Q:
+		if _meme(q[0], cur): nom = String(q[1])
+		long = maxf(long, F6.get_string_size(String(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+	var b := nu(Callable(), boite(V, 8, F, 0, 0, [11, 0, 8, 0]), boite(V.lightened(0.1), 8, F, 0, 0, [11, 0, 8, 0]))
+	b.custom_minimum_size = Vector2(minf(long, 104.0) + 40.0, 32)
+	var t := large(texte(nom, 13, 1, C))
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	garnir(b, rangee([t, icone('<path d="M6 9l6 6 6-6"/>', 14, C, 2.4)], 4), [11, 0, 8, 0])
+	b.pressed.connect(func():
+		if son.is_valid(): son.call()
+		_derouler(b, Q, cur, f))
+	p.add_child(b)
+	return p
+static var liste_ouverte: Control
+static func replier() -> void:
+	if liste_ouverte and is_instance_valid(liste_ouverte): liste_ouverte.queue_free()
+	liste_ouverte = null
+static func _derouler(b: Control, Q: Array, cur, f: Callable) -> void:
+	replier()
+	var haut: Control = b
+	while haut.get_parent() is Control: haut = haut.get_parent()
+	var v := Control.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.mouse_filter = Control.MOUSE_FILTER_STOP
+	v.z_index = 20
+	v.gui_input.connect(func(e): if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed: replier())
+	haut.add_child(v)
+	liste_ouverte = v
+	var col := colonne([], 2)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ici := 0
+	for i in Q.size():
+		var q: Array = Q[i]; var on := _meme(q[0], cur)
+		if on: ici = i
+		var x := nu(func(): replier(); f.call(q[0]), boite(V if on else Color(V, 0), 7, F, 0, 0, [11, 0, 11, 0]), boite(V if on else Color("e4dcc6"), 7, F, 0, 0, [11, 0, 11, 0]))
+		_police(x, 13.5, 1, C if on else T)
+		x.text = q[1]
+		x.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		x.custom_minimum_size.y = 36
+		col.add_child(x)
+	var d := ScrollContainer.new()
+	d.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	d.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	d.scroll_deadzone = 8
+	d.add_child(col)
+	var pa := PanelContainer.new()
+	pa.add_theme_stylebox_override("panel", boite(C, 10, N, 2, 9, [5, 5, 5, 5]))
+	pa.add_child(d)
+	v.add_child(pa)
+	var r: Rect2 = haut.get_global_transform().affine_inverse() * b.get_global_rect()
+	var H := haut.size.y
+	var w := maxf(r.size.x, minf(190.0, col.get_combined_minimum_size().x + 14.0))
+	var h := minf(Q.size() * 38.0 + 12.0, minf(H - 24.0, 240.0))
+	d.custom_minimum_size = Vector2(w - 14.0, h - 14.0)
+	# sous la case s'il y a la place, sinon au-dessus ; toujours en entier dans l'ecran
+	var y := r.end.y + 4.0 if r.end.y + 4.0 + h < H - 8.0 else r.position.y - 4.0 - h
+	pa.position = Vector2(clampf(r.end.x - w, 8.0, haut.size.x - w - 8.0), clampf(y, 8.0, H - h - 8.0))
+	pa.size = Vector2(w, h)
+	d.set_deferred("scroll_vertical", maxi(0, int(ici * 38.0 - h * 0.4)))
+	pa.modulate.a = 0.0
+	pa.create_tween().tween_property(pa, "modulate:a", 1.0, 0.1)
 
 static func ligne() -> ColorRect:
 	var r := ColorRect.new()

@@ -54,6 +54,7 @@ func _bonjour(change: bool, gr: bool) -> void:
 
 func fermer() -> void:
 	if not visible: return
+	P.replier()
 	_adieu(false)
 	visible = false
 	ident = ""

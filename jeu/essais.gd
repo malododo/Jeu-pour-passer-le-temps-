@@ -1418,6 +1418,7 @@ func _ready() -> void:
 			"retoursl12": await _lieux12()
 			"retoursh12": await _bourgs12(); await _herbe12()
 			"retoursm12": await _trains12(); await _autos12()
+			"retoursd12": await _ecrans12(); await _demolir12()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -3090,6 +3091,73 @@ func _bourgs12() -> void:
 			await _cadrer("b12-%s-rue" % nom, e.p + d.cross(Vector3.UP) * 1.5 + Vector3(0, 2.4, 0), e.p + d * 22.0 + Vector3(0, 1.4, 0), 90)
 		jeu.partie.vitesse = 0
 ## les autos redessinees, garees en rang dans un pre plat, puis dans la circulation de quatre epoques
+## les cadres de tes captures, avec un controle : rien ne deborde, aucun mot ecrase, menus ouverts en entier
+func _ecrases(n: Node, r: Rect2, nom: String) -> void:
+	for c in n.get_children():
+		if c is ScrollContainer and c.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED: continue
+		if c is Control and c.is_visible_in_tree():
+			var q: Rect2 = c.get_global_rect()
+			if c is Label and c.autowrap_mode != TextServer.AUTOWRAP_OFF and c.get_line_count() > 3 and c.text.length() < c.get_line_count() * 4: print("ECHEC texte ecrase ", nom, " : ", c.text.left(30))
+			if q.size.x > 1.0 and (q.end.x > r.end.x + 1.0 or q.position.x < r.position.x - 1.0): print("ECHEC deborde ", nom, " : ", c.get_class(), " ", c.text.left(24) if c is Label or c is Button else "", " ", q, " cadre ", r)
+		_ecrases(c, r, nom)
+func _voir_cadre(nom: String) -> void:
+	for i in 8: await get_tree().process_frame
+	_ecrases(jeu.cadre.boite, jeu.cadre.boite.get_global_rect(), nom)
+	await photo("ui-" + nom)
+func _ecrans12() -> void:
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; pa.g.niveau = 20; pa.g.argent = 9e8; pa.aller_an(2029)
+	jeu.temps.heure = 0.42; pa.g.meteo = "clair"
+	var v: Dictionary = li.villes[_iv("Nice")]
+	jeu.voir(v.x, v.z, 420.0); await attendre()
+	jeu.outils.prendre("station"); await _voir_cadre("d12-gare")
+	# le menu des quais, ouvert
+	var M := jeu.cadre.boite.find_children("*", "Button", true, false).filter(func(b): return b.get_child_count() and b.custom_minimum_size.y == 32.0)
+	print("ECRANS12 menus deroulants dans la fiche gare : ", M.size())
+	if M.size() > 1: M[1].pressed.emit(); await _voir_cadre("d12-gare-menu"); preload("res://pieces.gd").replier()
+	jeu.outils.gare.lq = 200; jeu.outils.gare_p = Vector3(v.x, jeu.hauteur(v.x, v.z), v.z); jeu.outils.gare_essai()
+	for i in 20: await get_tree().process_frame
+	print("ECRANS12 gare ok ", jeu.outils.plan.get("ok"), " ", jeu.outils.plan.get("pourquoi", ""), " maisons ", jeu.outils.plan.get("maisons", []).size())
+	await _voir_cadre("d12-gare-pose")
+	jeu.outils.prendre(""); jeu.cadre.fermer()
+	for i in 6: await get_tree().process_frame
+	await photo("d12-gare-rendue")
+	if jeu.monde.parties.size(): print("ECHEC maisons pas rendues ", jeu.monde.parties.size())
+## une gare en pleine ville et une voie qui en sort, dans huit villes : aucune maison sur les rails, vue du calcul et vue de l'oeil
+func _demolir12() -> void:
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var R: Node3D = li.rail; var mo: Node3D = jeu.monde
+	var tot := 0; var debout := 0; var nv := 0
+	for vi in ["Nice", "Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux", "Lille", "Strasbourg"]:
+		if _iv(vi) < 0: continue
+		var v: Dictionary = li.villes[_iv(vi)]; var G := []
+		for t in 60:
+			if G.size() == 2: break
+			var an := t * 2.4; var ra: float = (v.Rs * 0.15 + t * 14.0) if G.is_empty() else (v.Rs * 0.9 + t * 25.0)
+			var x: float = v.x + cos(an) * ra; var z: float = v.z + sin(an) * ra
+			var p: Dictionary = R.ga.plan(x, z, {"n": 2, "lq": 120})
+			if not p.get("ok", false) or G.is_empty() and p.maisons.size() < 8: continue
+			G.append(R.poser_gare(p.g))
+		if G.size() < 2: print("DEMOLIR12 ", vi, " : pas deux gares"); continue
+		var tr: Dictionary = R.tracer(G[0], G[1], 1)
+		if not tr.ok: print("DEMOLIR12 ", vi, " trace refuse : ", tr.pourquoi); continue
+		var w: Dictionary = R.poser_voie(tr, G[0], G[1]); nv += 1
+		for i in 4: await get_tree().process_frame
+		var P: PackedVector3Array = R.points(w); var mal := []; var n := 0
+		for i in P.size() - 1:
+			for s in 3:
+				var q := P[i].lerp(P[i + 1], s / 3.0); var h: float = R.haut(q.x, q.z)
+				if h - q.y > R.COUVRE or q.y - h > 24.0: continue
+				for m in mo.maisons_en(q.x, q.z, 2.2):
+					n += 1
+					if not mo.parties.has(m.id) and not mal.any(func(a): return a.id == m.id): mal.append(m)
+		tot += n; debout += mal.size()
+		print("DEMOLIR12 ", vi, " voie ", roundi(w.long), " m, rachetees ", w.get("rase", []).size(), ", encore debout ", mal.size(), ", image ", mo.mat_bati.get_shader_parameter("rase_n"))
+		var b: Vector3 = P[mini(P.size() - 1, 14)]
+		await vue("d12-rails-%s" % vi.to_lower(), b.x, b.z, 300.0, 0.4)
+	print("DEMOLIR12 total ", nv, " voies, passages au-dessus d'une maison ", tot, ", maisons debout ", debout)
+	if debout: print("ECHEC maisons sur les rails ", debout)
+	# la cabine, trois ouvertures
 ## tous les trains refaits, dix par photo, sur l'herbe rase, puis six portraits de pres
 func _trains12() -> void:
 	var li: Node3D = jeu.li; var R := RenderingServer
