@@ -1,0 +1,30 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+FUNI8 montmartre 1912 trace [14149.0, 4406.1, 14149.0, 4295.7] L 110.4 monte 23.4 rues 1 ponts 1 maisons 18 en 0 ms
+FUNI8 cote 1912 trace [6038.2, 2436.5, 6057.6, 2364.1] L 75.0 monte 9.9 rues 0 ponts 0 maisons 0 en 369 ms
+FUNI8 grasse 1912 trace [21397.4, 18081.5, 21542.4, 17936.5] L 205.1 monte 97.2 rues 0 ponts 0 maisons 0 en 410 ms
+FUNI8 turbie 1912 trace [26483.4, 18427.7, 26592.2, 18022.0] L 420.0 monte 219.3 rues 0 ponts 0 maisons 0 en 0 ms
+FUNI8 montmartre 1960 trace [14149.0, 4406.1, 14149.0, 4295.7] L 110.4 monte 23.4 rues 1 ponts 1 maisons 18 en 0 ms
+FUNI8 montmartre 2001 trace [14149.0, 4406.1, 14149.0, 4295.7] L 110.4 monte 23.4 rues 1 ponts 1 maisons 18 en 0 ms
+FIN DES ESSAIS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 788 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 993 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 1501 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 788 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 992 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 992 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 578 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1986 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+corrupted size vs. prev_size while consolidating
+Aborted (core dumped)
+SORTIE 134
