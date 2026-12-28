@@ -1415,7 +1415,7 @@ func _ready() -> void:
 			"retoursz10": await _villes10()
 			"retoursu11": await _interface11()
 			"retoursr12": await _feux12()
-			"retoursh12": await _herbe12(); await _champs12(); await _autos12()
+			"retoursh12": await _bourgs12(); await _herbe12(); await _autos12()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -3041,6 +3041,20 @@ func _champs12() -> void:
 	for k in ch.T: g += ch.T[k].g.size(); ob += ch.T[k].p.size()
 	print("CHAMPS12 total : ", ch.T.size(), " carres, ", g, " groupes, ", ob, " objets")
 
+## les bourgs : de vraies ruelles et des maisons le long, vus de haut et depuis la rue
+func _bourgs12() -> void:
+	var li: Node3D = jeu.li; jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	jeu.partie.aller_an(1985)
+	for n in ["Vendôme", "Boulay", "Rambouillet", "Honfleur"]:
+		if _iv(n) < 0: continue
+		var v: Dictionary = li.villes[_iv(n)]; var h: float = li.rail.haut(v.x, v.z); var c := Vector3(v.x, h, v.z); var nom: String = n.to_lower().replace("ô", "o")
+		await _cadrer("b12-%s-haut" % nom, c + Vector3(v.Rs * 0.9, v.Rs * 0.85, v.Rs * 1.1), c, 90)
+		jeu.partie.vitesse = 1
+		var e: Dictionary = li.re.accrocher(v.x + v.Rs * 0.35, v.z + v.Rs * 0.2, 150.0)
+		if e.size():
+			var d := Vector3(e.dir.x, 0, e.dir.z).normalized()
+			await _cadrer("b12-%s-rue" % nom, e.p + d.cross(Vector3.UP) * 1.5 + Vector3(0, 2.4, 0), e.p + d * 22.0 + Vector3(0, 1.4, 0), 90)
+		jeu.partie.vitesse = 0
 ## les autos redessinees, garees en rang dans un pre plat, puis dans la circulation de quatre epoques
 func _autos12() -> void:
 	var li: Node3D = jeu.li; var R := RenderingServer
