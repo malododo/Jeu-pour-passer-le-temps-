@@ -3058,6 +3058,17 @@ func _autos12() -> void:
 		R.instance_geometry_set_shader_parameter(q, "teinte", T[i % 6]); ins.append(q)
 	for k in 3: await _cadrer("d12-autos-%d" % k, o + Vector3(0, 7.5, (k - 1) * 19.0 + 21.0), o + Vector3(0, 0, (k - 1) * 19.0), 40)
 	for q in ins: R.free_rid(q)
+	# les bus refaits : trois tours de roue, pour voir si elles tournent rond et a leur place
+	ins = []
+	var B := ["bus2", "bus3", "somua", "plr", "sg2", "pr100", "cruisair", "u55", "ap52", "gx107", "r312", "agora", "inter", "ebus", "navette", "vetra35", "vetra60", "er100", "epcmr", "dcar"]
+	for i in B.size():
+		var q := R.instance_create2(li._forme("b_" + String(B[i]), 0), get_viewport().find_world_3d().scenario)
+		var x := o.x + (i % 4) * 7.0 - 10.5; var z := o.z + (i / 4 - 2) * 13.0
+		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.9), Vector3(x, li.rail.haut(x, z) + 0.05, z)))
+		R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid())
+		R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(T[i % 6].r, T[i % 6].g, T[i % 6].b, 1)); R.instance_geometry_set_shader_parameter(q, "tour", 7.3); ins.append(q)
+	for k in 2: await _cadrer("d12-bus-%d" % k, o + Vector3(0, 10.0, (k * 2 - 1) * 15.0 + 27.0), o + Vector3(0, 0, (k * 2 - 1) * 15.0), 40)
+	for q in ins: R.free_rid(q)
 	for an in [1912, 1936, 1964, 1986, 2012]:
 		jeu.partie.aller_an(an); jeu.partie.vitesse = 1; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
 		var p: Dictionary = li.villes[_iv("Lyon")]; var e: Dictionary = li.re.accrocher(p.x + 60.0, p.z + 40.0, 200.0)
