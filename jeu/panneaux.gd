@@ -97,7 +97,7 @@ func lignes() -> void:
 	if L.is_empty(): L.append(P.note("Le plus simple : « Express ». Touche deux villes, le jeu fait le reste."))
 	L.append(P.ligne())
 	# les deux facons de creer une ligne sont ici, et nulle part ailleurs
-	L.append(P.rangee([P.bouton("Express", outil_pris.bind("link", 1)), P.bouton("Arrêt par arrêt", jeu.outils.prendre.bind("ligne"), 2, g.arrets.size() < 2)]))
+	L.append(P.rangee([P.bouton("Express", outil_pris.bind("link", 1)), P.bouton("Arrêt par arrêt", jeu.outils.prendre.bind("ligne"), 2)]))
 	L.append(P.bouton("Qui veut aller où ?", func(): jeu.voir(jeu.cible.x, jeu.cible.z, maxf(6500.0, jeu.dist)); ouvrir("deplacements"), 2))
 	var n: int = g.lignes.size(); var v: int = g.vehicules.size()
 	cadre.montrer("lignes", "Lignes", "%d ligne%s, %d véhicule%s" % [n, "s" if n > 1 else "", v, "s" if v > 1 else ""] if n else "Aucune pour l’instant", L)
@@ -930,7 +930,7 @@ func outil() -> void:
 				var b := P.bouton("Retirer", func(): u.choix.erase(a.id); outil(), 2, false, 28)
 				b.size_flags_horizontal = Control.SIZE_SHRINK_END
 				L.append(P.rangee([_pastille({"couleur": co, "nom": "Ligne %d" % (i + 1)}), P.large(P.texte(P.court(String(a.nom)), 12.5, 0, P.T, true)), b], 9))
-			if L.is_empty(): L.append(P.note("Rien de choisi pour l’instant."))
+			if L.is_empty(): L.append(P.note("Touche une rue : l’arrêt se pose tout seul, %s. Touche un arrêt ou une gare déjà posés pour les ajouter." % P.eur(li.PRIX_ARRET)))
 			L.append(P.rangee([P.bouton("Annuler", cadre.fermer, 2), P.bouton("Valider", u.valider_ligne, 1, u.choix.size() < 2)]))
 			cadre.montrer("o-ligne", u.modifie.nom if u.modifie.size() else "Nouvelle ligne", "Touche les arrêts dans l’ordre", L)
 		"link":
