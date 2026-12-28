@@ -14,6 +14,7 @@ vec2 miroir(vec2 p) {
 global uniform float papier;
 global uniform float nuit;
 uniform vec3 coin = vec3(0.0, 0.0, 256.0);
+uniform float dalles = 1.0;
 // tranchees des voies ferrees : la terre y est ouverte
 // une carte des distances au bord : moins de 128, c'est ouvert
 uniform bool coupe_o = false;
@@ -161,12 +162,12 @@ void fragment() {
 		// ville : des dalles de pierre aux coins ronds, posees en quinconce, visibles de pres
 		// jamais sur la neige ni sur une pente de rocher
 		float gris = (1.0 - smoothstep(0.62, 0.72, l0)) * smoothstep(0.965, 0.985, plat) * smoothstep(0.24, 0.34, l0) * (1.0 - smoothstep(0.30, 0.42, (c.r - c.b) / (c.r + 0.001)));
-		if (haut < 0.5 && gris > 0.01 && d < 90.0) {
-			vec2 q = mp.xz / vec2(1.5, 1.0);
+		if (haut < 0.5 && dalles > 0.5 && gris > 0.01 && d < 90.0) {
+			vec2 q = mp.xz / vec2(0.95, 0.62);
 			q.x += 0.5 * mod(floor(q.y), 2.0);
 			vec2 k = floor(q);
-			vec2 e = abs(q - k - 0.5) * vec2(1.5, 1.0) - vec2(0.75, 0.5) + 0.14;
-			float j = length(max(e, 0.0)) - 0.14 + 0.035;
+			vec2 e = abs(q - k - 0.5) * vec2(0.95, 0.62) - vec2(0.475, 0.31) + 0.09;
+			float j = length(max(e, 0.0)) - 0.09 + 0.024;
 			float fl = fwidth(mp.x) + fwidth(mp.z) + 0.001;
 			float jo = smoothstep(-0.5 * fl, 0.5 * fl + 0.01, j) * (1.0 - smoothstep(0.12, 0.5, fl));
 			float te = fract(sin(dot(k, vec2(12.7, 31.1))) * 4375.5) - 0.5;

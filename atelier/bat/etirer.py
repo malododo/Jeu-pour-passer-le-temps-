@@ -43,6 +43,7 @@ for r in ro:
                 t=np.arange(1,e+1)/(e+1);q=p[i,:2]+(p[i+1,:2]-p[i,:2])*t[:,None];q=q+bouge(q[:,0],q[:,1]);y0,y1=p[i,2],p[i+1,2]
                 L+=[(x,z,-999. if y0<-900 or y1<-900 else y0+(y1-y0)*w) for (x,z),w in zip(q,t)]
     r[0]=k;r[1]=len(L);k+=len(L);P+=L
+import virages;ro,P=virages.adoucir(ro,np.array(P,'f8'))
 np.array(P,'<f4').tofile(S+'/points.bin');ro.astype('<f4').tofile(S+'/routes.bin');print('routes',round(lo[0]/1000),'puis',round(lo[1]/1000),'km, points',len(pt),len(P))
 # --- maisons, arbres, lieux
 def range64(p):c=(p[:,1:3]//64).astype(int);o=np.lexsort((c[:,1],c[:,0]));return p[o],c[o]

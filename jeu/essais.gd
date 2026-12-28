@@ -1415,7 +1415,7 @@ func _ready() -> void:
 			"retoursz10": await _villes10()
 			"retoursu11": await _interface11()
 			"retoursr12": await _feux12()
-			"retoursh12": await _herbe12()
+			"retoursh12": await _herbe12(); await _champs12()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -2946,8 +2946,8 @@ func _villes10() -> void:
 	await jeu.continuer(4)
 	var li: Node3D = jeu.li
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
-	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
-	jeu.partie.aller_an(1965)
+	jeu.partie.vitesse = 0; jeu.partie.aller_an(1965)
+	jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
 	for n in ["Troyes", "Annecy", "Riquewihr", "Amiens", "Val-d’Isère", "Rouen", "Cannes", "Saint-Isidore", "Tinqueux", "Allauch", "Lodève", "Paris"]:
 		var k := _iv(n)
 		if k < 0: print("VILLES10 inconnue ", n); continue
@@ -2989,8 +2989,8 @@ func _herbe12() -> void:
 	await jeu.continuer(4)
 	var li: Node3D = jeu.li
 	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
-	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
-	jeu.partie.aller_an(1965)
+	jeu.partie.vitesse = 0; jeu.partie.aller_an(1965)
+	jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
 	for n in ["Beaune", "Chartres", "Grasse", "Val-d’Isère", "Reims", "Rouen", "Avignon"]:
 		var i := _iv(n)
 		if i < 0: continue
@@ -3008,13 +3008,43 @@ func _herbe12() -> void:
 			print("HERBE12 ", n, " cases ", li.hrb.la.size(), " touffes ", li.hrb.get_children().reduce(func(s, x): return s + x.multimesh.instance_count, 0))
 			break
 
+## la campagne : une photo de chaque scene, a son epoque, et le compte de ce qui est pose
+func _champs12() -> void:
+	var li: Node3D = jeu.li; var ch: Node3D = li.chp
+	jeu.partie.vitesse = 0
+	for q in [["paille", 1920, 7, "Chartres"], ["paille", 1960, 7, "Reims"], ["paille", 1995, 7, "Chartres"], ["travail", 1935, 9, "Dijon"], ["travail", 1990, 4, "Chartres"], ["ferme", 1925, 5, "Rouen"], ["ferme", 1965, 5, "Dijon"], ["ferme", 1998, 5, "Reims"], ["vigne", 1960, 6, "Beaune"], ["vigne", 1960, 9, "Reims"], ["vigne", 1960, 1, "Avignon"], ["tournesol", 1985, 7, "Avignon"], ["mais", 1985, 8, "Lyon"], ["lavande", 1960, 6, "Digne-les-Bains"], ["verger", 1950, 3, "Rouen"], ["verger", 1950, 9, "Rouen"], ["ruches", 1970, 5, "Avignon"], ["serres", 1990, 5, "Avignon"], ["camping", 1950, 7, "Avignon"], ["camping", 1972, 7, "Annecy"], ["camping", 1999, 7, "Avignon"], ["pompe", 1930, 5, "Orléans"], ["vent", 2015, 5, "Chartres"], ["solaire", 2020, 5, "Avignon"], ["pierres", 1950, 5, "Auxerre"], ["pierres", 1950, 5, "Avignon"], ["mare", 1950, 5, "Dijon"], ["mirador", 1970, 5, "Dijon"], ["courges", 1980, 9, "Orléans"], ["rochers", 1960, 5, "Annecy"]]:
+		jeu.partie.g.mois = (q[1] - 1900) * 12 + q[2]
+		jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+		var v: Dictionary = li.villes[_iv(q[3])]; var c := Vector2i(int(v.x / 256.0), int(v.z / 256.0)); var bon := []; var n := 0; var e := 0
+		for ra in range(2, 26):
+			for i in range(-ra, ra + 1): for j in range(-ra, ra + 1):
+				if maxi(absi(i), absi(j)) != ra: continue
+				for s in ch._scenes(c + Vector2i(i, j)):
+					if s[0] != q[0]: continue
+					n += 1
+					if bon.size() or not ch.herbe(s[1], s[2]): continue
+					var r := RandomNumberGenerator.new(); r.seed = s[3]
+					e += 1
+					if ch._composer(s, r).size() > (3 if q[0] in ["ferme", "paille", "vigne", "camping"] else 0): bon = s
+			if bon.size() or ra % 4 == 0: await get_tree().process_frame
+			if bon.size(): break
+		print("CHAMPS12 ", q[0], " ", q[1], " pres de ", q[3], " : ", n, " tires, ", e, " essayes, ", "pose en %d %d" % [bon[1], bon[2]] if bon.size() else "aucun")
+		if bon.is_empty(): continue
+		var p := Vector3(bon[1], li.rail.haut(bon[1], bon[2]), bon[2])
+		var gr: bool = q[0] in ["vent"]; var pt: bool = q[0] in ["pierres", "ruches", "mare", "courges", "pompe", "travail", "mirador"]
+		var o := p + Vector3(0.62, 0, 0.78) * (120.0 if gr else 15.0 if pt else 36.0); o.y = maxf(li.rail.haut(o.x, o.z), p.y) + (30.0 if gr else 4.5 if pt else 11.0)
+		await _cadrer("c12-%s-%d-%d" % [q[0], q[1], q[2]], o, p + Vector3(0, 25.0 if gr else 1.2, 0), 70)
+	var g := 0; var ob := 0
+	for k in ch.T: g += ch.T[k].g.size(); ob += ch.T[k].p.size()
+	print("CHAMPS12 total : ", ch.T.size(), " carres, ", g, " groupes, ", ob, " objets")
+
 ## Vie sur la route : les feux, qui s'arrete, et l'amende
 func _feux12() -> void:
 	await jeu.continuer(4)
 	var li: Node3D = jeu.li; var F: Node3D = li.feu
 	while not li.rail.pret or not li.re.pret or F.tache != -2: await get_tree().process_frame
-	jeu.partie.vitesse = 1; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
-	jeu.partie.aller_an(1985)
+	jeu.partie.vitesse = 1; jeu.partie.aller_an(1985)
+	jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
 	var pv := {}
 	for q in F.L:
 		var k: String = li.villes[li.ville_en(q.c.x, q.c.z)].nom

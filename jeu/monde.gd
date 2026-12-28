@@ -388,9 +388,19 @@ func maisons_en(x: float, z: float, marge: float, une := false) -> Array:
 ## les tranchees : la ou une voie, une autoroute ou un rond-point passe, l'herbe s'ouvre. Chaque carre de sol a son masque,
 ## une carte des distances au bord : autant de decoupes que l'on veut, et des bords nets
 ## l'image du sol sous ce point, si la tuile de pres est la (herbes.gd)
-func image_en(x: float, z: float) -> Image:
-	var k := cle(0, floori(x / 256.0), floori(z / 256.0))
-	return vis[k].im if vis.has(k) and vis[k].get("im") != null else null
+func image_en(x: float, z: float) -> Array:
+	for l in 2:
+		var tt := float(256 << l); var k := cle(l, floori(x / tt), floori(z / tt))
+		if vis.has(k) and vis[k].vu and vis[k].get("im") != null: return [vis[k].im, tt]
+	return []
+## des dalles seulement la ou il y a des maisons : jamais sur la garrigue ni sur un chemin clair
+func _bati_en(k: int) -> bool:
+	var l := k / 1000000; var n := 4 << l; var a := ((k / 1000) % 1000) * n; var b := (k % 1000) * n; var m := 0
+	for i in range(a - 1, a + n + 1): for j in range(b - 1, b + n + 1):
+		var q = pres.get(Vector2i(i, j))
+		if q != null: m += q.y
+		if m > 5: return true
+	return false
 
 var coupes := {}
 var coupes_l := {}         # demi-largeur, quand elle n'est pas celle d'une voie
@@ -506,7 +516,8 @@ func _poser(r: Dictionary) -> void:
 		ms.set_shader_parameter("peinture", peinture)
 		ms.set_shader_parameter("haut", 1.0)
 	d.ms = ms
-	d.im = r.im if l == 0 else null
+	d.im = r.im if l <= 1 else null
+	if l <= 1: ms.set_shader_parameter("dalles", 1.0 if _bati_en(k) else 0.0)
 	if coupes.size() and k < 3000000: sales[k] = true
 	if plats.size(): _plats_de(k, ms)
 	_inst(d, r.sol, ms, o, false)

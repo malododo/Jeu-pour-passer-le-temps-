@@ -1,12 +1,12 @@
 extends Node3D
-## La campagne de tout pres : touffes d'herbe, bles, fleurs des champs et cailloux ronds, dans les soixante metres autour de l'oeil.
+## La campagne de tout pres : touffes d'herbe, bles, fleurs des champs et cailloux ronds, dans les quarante-cinq metres autour de l'oeil.
 ## La couleur vient du sol : chaque pre garde sa teinte. Rien ne pousse sur une rue, une voie, une place ou une maison.
 var li: Node3D
 var jeu: Node3D
 var pa: Node
-const CASE := 24.0
-const RAYON := 66.0
-const PAR_CASE := 150
+const CASE := 14.0
+const RAYON := 46.0
+const PAR_CASE := 230
 var formes := []           # herbe, ble, fleurs, cailloux
 var mat: ShaderMaterial
 var la := {}               # case -> [[multimesh, instance]]
@@ -45,13 +45,13 @@ func _ready() -> void:
 	mat.set_shader_parameter("loin", RAYON)
 	var r := RandomNumberGenerator.new(); r.seed = 11
 	var b := Brins.new()
-	for i in 9:
+	for i in 17:
 		var a := i * 2.4; var d := Vector3(cos(a), 0, sin(a))
-		b.brin(d * r.randf_range(0.02, 0.17), d, r.randf_range(0.022, 0.036), r.randf_range(0.20, 0.42), r.randf_range(0.05, 0.20), Color(1, 1, 1))
+		b.brin(d * r.randf_range(0.04, 0.46), d, r.randf_range(0.022, 0.036), r.randf_range(0.14, 0.34), r.randf_range(0.05, 0.18), Color(1, 1, 1))
 	formes.append(b.fini())
 	b = Brins.new()
-	for i in 5:
-		var a := i * 2.4 + 0.4; var d := Vector3(cos(a), 0, sin(a)); var o := d * r.randf_range(0.04, 0.24); var h := r.randf_range(0.62, 0.80)
+	for i in 9:
+		var a := i * 2.4 + 0.4; var d := Vector3(cos(a), 0, sin(a)); var o := d * r.randf_range(0.04, 0.42); var h := r.randf_range(0.62, 0.80)
 		b.brin(o, d, 0.020, h, 0.09, Color(0.94, 0.90, 0.72))
 		b.boule(o + d * 0.09 + Vector3(0, h + 0.09, 0), Vector3(0.042, 0.13, 0.042), Color(1.16, 1.02, 0.72), 5, 3)
 	formes.append(b.fini())
@@ -87,8 +87,8 @@ func _process(_d: float) -> void:
 		if d < bd and d < RAYON + CASE * 0.5: bd = d; mieux = k
 	if mieux.x < 0: return
 	# le sol de cette case doit etre charge : c'est lui qui donne la couleur
-	var im: Image = jeu.monde.image_en((mieux.x + 0.5) * CASE, (mieux.y + 0.5) * CASE)
-	if im == null: return
+	var im: Array = jeu.monde.image_en((mieux.x + 0.5) * CASE, (mieux.y + 0.5) * CASE)
+	if im.is_empty(): return
 	voulue = mieux
 	tache = WorkerThreadPool.add_task(_semer.bind(mieux, im))
 
@@ -98,14 +98,14 @@ func _oter(k: Vector2i) -> void:
 func _vider() -> void: for k in la.keys(): _oter(k)
 func refaire() -> void: _vider()
 
-func _semer(k: Vector2i, im: Image) -> void:
+func _semer(k: Vector2i, qi: Array) -> void:
 	var r := RandomNumberGenerator.new(); r.seed = hash(k)
 	var x0 := k.x * CASE; var z0 := k.y * CASE; var cx := x0 + CASE * 0.5; var cz := z0 + CASE * 0.5
 	var T := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
 	var rue: bool = li.re.accrocher(cx, cz, CASE * 0.72 + 9.0).size() > 0
 	var mai: bool = jeu.monde.maisons_en(cx, cz, CASE * 0.75).size() > 0
 	var rail_: bool = li.rail.rail_pres(cx, cz, CASE * 0.72 + 5.0).size() > 0
-	var tt := 256.0
+	var im: Image = qi[0]; var tt: float = qi[1]
 	# des nappes : par endroits l'herbe est haute et serree, ailleurs rase
 	var fl := r.randf(); var teinte_f: Color = [Color(0.80, 0.06, 0.04), Color(0.92, 0.90, 0.84), Color(0.88, 0.66, 0.08), Color(0.34, 0.24, 0.66)][r.randi() % 4]
 	for i in int(PAR_CASE * part):
@@ -131,6 +131,8 @@ func _semer(k: Vector2i, im: Image) -> void:
 		# la teinte du sol, reglee comme dans sol.gdshader
 		var c := g.srgb_to_linear(); var l0 := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
 		var t := Color(clampf(lerpf(l0, c.r, 1.18) * 1.16, 0, 1), clampf(lerpf(l0, c.g, 1.18) * 1.16, 0, 1), clampf(lerpf(l0, c.b, 1.18) * 1.16, 0, 1)) * r.randf_range(0.90, 1.14)
+		# une herbe en nappes : serree ici, rase un peu plus loin
+		if ge == 0 and sin(x * 0.21 + 1.7 * sin(z * 0.13)) * sin(z * 0.19 + 1.3 * sin(x * 0.11)) < r.randf_range(-0.9, 0.35): continue
 		if ge == 1: t = Color(0.62, 0.42, 0.12) * r.randf_range(0.92, 1.12)
 		if ge == 2: t = teinte_f
 		if ge == 3: t = Color(0.42, 0.39, 0.33) * r.randf_range(0.8, 1.2); s *= r.randf_range(0.6, 1.7)
