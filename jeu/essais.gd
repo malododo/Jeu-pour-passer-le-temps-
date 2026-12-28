@@ -3146,6 +3146,12 @@ func _autos12() -> void:
 		if e.is_empty(): continue
 		var d := Vector3(e.dir.x, 0, e.dir.z).normalized()
 		await _cadrer("d12-rue-%d" % an, e.p + d.cross(Vector3.UP) * 2.6 + Vector3(0, 2.2, 0), e.p + d * 20.0 + Vector3(0, 0.8, 0), 260)
+		var nv := 0; var nt := 0
+		for q in jeu.trafic.v:
+			if q.t < 0: continue
+			nt += 1
+			if (q.p - e.p).dot(d) > 0.0 and (q.p - e.p).length() < 170.0 and absf((q.p - e.p).cross(Vector3.UP).dot(d)) < 9.0: nv += 1
+		print("TRAFIC12 ", an, " autos ", nt, " dans la rue regardee ", nv)
 
 ## Vie sur la route : les feux, qui s'arrete, et l'amende
 func _feux12() -> void:

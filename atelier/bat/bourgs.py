@@ -1,7 +1,7 @@
 # bourgs.py src tout : les petites villes qui n'avaient qu'une rue recoivent un vrai bourg. Des ruelles partent d'une rue et reviennent dans une autre,
 # en laissant de quoi batir entre elles. Jamais dans l'eau, ni dans la pente, ni a travers un monument. Avant pentes.py et le remplissage des villes.
 import numpy as np,json,sys,cv2
-S,T=sys.argv[1:3];ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);h=np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561)*.02;V=json.load(open(T+'/sim.json'));IN=V['industries'];MQ=V.get('marques',[]);V=V['villes']
+S,T=sys.argv[1:3];ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);h=np.fromfile(S+'/relief.bin','<i2').reshape(1761,2561)*.02;V=json.load(open(T+'/sim.json'));IN=V['industries'];AE=[d for d in V.get('aeros',[])];MQ=V.get('marques',[]);V=V['villes']
 R=[[r.copy(),pt[int(r[0]):int(r[0]+r[1])].astype('f8')] for r in ro];n0=len(R);BUT=.0158
 def alt(P):
     P=np.asarray(P,'f8').reshape(-1,2);u=np.clip(P[:,0]/12.5,0,2559.9);v=np.clip(P[:,1]/12.5,0,1759.9);i=u.astype(int);j=v.astype(int);u=u-i;v=v-j;return (h[j,i]*(1-u)+h[j,i+1]*u)*(1-v)+(h[j+1,i]*(1-u)+h[j+1,i+1]*u)*v
@@ -99,6 +99,76 @@ for i,v in enumerate(V):
     if v[4]>300:continue
     n,d=bourg(v,np.random.default_rng(i*7+3))
     if n:nb+=1;L.append((v[0],n,round(d,1)))
+# --- les collines autour des grandes villes : des chemins qui montent en suivant la pente, ou viennent se poser les villas
+def collines(v,rng,but):
+    x0,z0,Rv=v[1],v[2],v[4];c0=np.array([x0,z0]);PO=1000.;W=int(2*(Rv+PO));o=c0-W/2;ob=np.zeros((W//2,W//2),'u1');px=lambda P:np.round((np.asarray(P,'f8')-o)/2*16).astype('i4')
+    for c in FO:
+        if np.abs(c.mean(0)-c0).max()<W/2+80:cv2.fillPoly(ob,[px(c)],1,8,4);cv2.polylines(ob,[px(c)],1,1,9,8,4)
+    for d in IN+[None]:
+        if d and np.abs(np.array([d['x'],d['z']])-c0).max()<W/2+90:cv2.circle(ob,tuple(int(k) for k in px((d['x'],d['z']))),50*16,1,-1,8,4)
+    for d in AE:      # jamais sur une piste
+        d=(d['x'],d['z']) if isinstance(d,dict) else (d[1],d[2])
+        if np.abs(np.array(d)-c0).max()<W/2+480:cv2.circle(ob,tuple(int(k) for k in px(d)),470*8,1,-1,8,4)
+    for w_ in V:      # pas dans une autre ville
+        if w_ is not v:cv2.circle(ob,tuple(int(k) for k in px((w_[1],w_[2]))),int(w_[4]*.55*16),1,-1,8,4)
+    X,Z=np.meshgrid(o[0]+np.arange(W//2)*2+1.,o[1]+np.arange(W//2)*2+1.);H=cv2.remap(h.astype('f4'),(X/12.5).astype('f4'),(Z/12.5).astype('f4'),1);H=cv2.GaussianBlur(H,(0,0),5);ob[cv2.dilate((H<1.6).astype('u1'),np.ones((13,13)))>0]=1
+    gx=cv2.Sobel(H,5,1,0,ksize=3)/16.;gz=cv2.Sobel(H,5,0,1,ksize=3)/16.;PE=np.hypot(gx,gz);ob[PE>(.70 if v[0]=='Nice' else .52)]=1;ru=np.zeros_like(ob);K=[k for k in range(len(R)) if len(R[k][1])>1 and np.abs(R[k][1][:,0]-x0).min()<W/2 and np.abs(R[k][1][:,1]-z0).min()<W/2]
+    for k in K:cv2.polylines(ru,[px(R[k][1][:,:2])],0,1,1,8,4)
+    DE=[]
+    for k in K:
+        r,q=R[k]
+        if not 1<=r[4]<=7 or r[4]==4 or r[5]>.5 or (q[:,2]>-900).any():continue
+        s=pas(q[:,:2]);t=np.gradient(s,axis=0) if len(s)>1 else None
+        if t is None:continue
+        t/=np.maximum(np.hypot(*t.T),1e-6)[:,None];d=np.hypot(*(s-c0).T)
+        for i in range(0,len(s),5):
+            if Rv*.72<d[i]<Rv+PO*.8 and (min(i,len(s)-1-i)*4>=36):DE.append((*s[i],*t[i]))
+    AN=np.radians(np.arange(-24,25,6.));tot=0.;fait=0;rate=0
+    lit=lambda A_,P:A_[np.clip(((P[...,1]-o[1])/2).astype(int),0,W//2-1),np.clip(((P[...,0]-o[0])/2).astype(int),0,W//2-1)]
+    while tot<but and rate<5 and len(DE):
+        D=cv2.distanceTransform(1-ru,cv2.DIST_L2,5)*2;best=None;DA=np.array(DE)
+        for e in range(700 if v[0]=='Nice' else 170):
+            q=DA[int(rng.integers(len(DA)))];c=q[:2].copy();sg=1 if rng.random()<.5 else -1;t=np.array([-q[3],q[2]])*sg;P=[c.copy()];bia=(.45+.5*rng.random())*rng.choice([-1,1]) if rng.random()<(.8 if v[0]=='Nice' else .4) else 0.;cap=float(np.arctan2(t[1],t[0]))+bia;pas_=.72-.36*abs(bia);mont=150+rng.random()*420;Lm=260+rng.random()*620;L_=0.;ys=float(lit(H,c));y=ys;tour=0.;fin=None;cible=(.11 if v[0]=='Nice' else .085)*(1 if rng.random()<.8 else -1);lac=mont*.55 if rng.random()<.45 else 1e9
+            while L_<Lm:
+                A_=cap+AN*(0 if L_<22 else 1);N=c+10*np.c_[np.cos(A_),np.sin(A_)];hN=lit(H,N);g=(hN-y)/10;dN=lit(D,N);need=min(30. if v[0]=='Nice' else 44.,max(0.,L_*pas_-3));b=(lit(ob,N)>0)|(np.abs(g)>(.14 if v[0]=='Nice' else .125))|(dN<need)|(np.abs(N-c0).max(1)>W/2-14)
+                if L_>140:      # une autre rue tout pres : on s'y raccorde
+                    if (dN<62).any() and lit(D,c)<70:
+                        u=np.linspace(0,2*np.pi,25)[:-1];rd=float(lit(D,c));Q=c+(rd+1)*np.c_[np.cos(u),np.sin(u)];k=int(lit(D,Q).argmin());al=(u[k]-cap+np.pi)%(2*np.pi)-np.pi
+                        if abs(al)<1.0 and lit(D,Q[k])<4 and abs(float(lit(H,Q[k]))-y)/rd<.12 and not lit(ob,c+(Q[k]-c)*np.linspace(.1,.9,9)[:,None]).any():fin=Q[k];break
+                if b.all():break
+                k=cible if L_<mont else 0.;w_=np.abs(g-k)*9+np.abs(AN)*.5+np.where(dN<70,(70-dN)/90,0)+lit(PE,N)*.6+b*99;j=int(w_.argmin());cap=float(A_[j]);c=N[j];y=float(hN[j]);P.append(c.copy());L_+=10
+            if L_<(150 if fin is not None else 210):continue
+            P=np.array(P+([fin] if fin is not None else []));mo_=float(np.ptp(lit(H,P)));pn=lit(PE,P).mean();sc=(1.3 if fin is not None else 0)+min(L_,700)/520+min(mo_,45)/38+min(pn,.3)*3-np.hypot(*(P.mean(0)-c0))/Rv*.30+rng.random()*.2
+            if len(P)>5 and (best is None or sc>best[0]):best=(sc,P,fin is not None,L_)
+        if best is None:rate+=1;continue
+        _,C,joint,L_=best
+        for _ in range(3):C[1:-1]=(C[:-2]+2*C[1:-1]+C[2:])/4
+        def proche(c):
+            m,bk=1e9,None
+            for k in range(len(R)):
+                q=R[k][1]
+                if len(q)<2 or np.abs(q[:,0]-c[0]).min()>120 and np.abs(q[:,1]-c[1]).min()>120 or not 1<=R[k][0][4]<=7:continue
+                s_=q[:-1,:2];d=q[1:,:2]-s_;t=np.clip(((c-s_)*d).sum(1)/np.maximum((d**2).sum(1),1e-9),0,1);e=np.hypot(*(s_+d*t[:,None]-c).T).min()
+                if e<m:m,bk=e,k
+            return m,bk
+        m,k=proche(C[0])
+        if m>6 or (R[k][1][:,2]>-900).any():rate+=1;continue
+        C[0]=couper(k,C[0])
+        if joint:
+            m,k=proche(C[-1])
+            if m<9 and not (R[k][1][:,2]>-900).any():C[-1]=couper(k,C[-1])
+        C=pas(C,9.);R.append([np.array([0,0,3.2,4.4,3,0,0,0],'f4'),np.c_[C,np.full(len(C),-999.)]]);cv2.polylines(ru,[px(C)],0,1,1,8,4);fait+=1;tot+=L_;t=np.gradient(C,axis=0);t/=np.maximum(np.hypot(*t.T),1e-6)[:,None];DE+=[(*C[i],*t[i]) for i in range(5,len(C)-5,5)]
+    return fait,round(tot/1000,1)
+CO=[];SEUL=sys.argv[3:]
+for i,v in enumerate(V):
+    if SEUL and v[0] not in SEUL:continue
+    if v[4]<300 or v[0]=='Paris':continue
+    c=v[1]+(np.arange(-14,15))*(v[4]+900)/14;d=v[2]+(np.arange(-14,15))*(v[4]+900)/14;X_,Z_=np.meshgrid(c,d);y=alt(np.c_[X_.ravel(),Z_.ravel()]).reshape(29,29);r_=np.hypot(X_-v[1],Z_-v[2]);z_=(r_>v[4]*.8)&(r_<v[4]+900)&(y>12)&(y<150)      # y a-t-il des collines ?
+    k=z_.mean()
+    if k<.12:continue
+    but=min(9000,k*13000)*(1.5 if v[0]=='Nice' else 1) if v[9] in('azu','pro','alp') or v[0] in('Lyon','Grenoble','Rouen','Saint-Étienne','Le Havre','Besançon') else 0
+    if but:n=collines(v,np.random.default_rng(i*13+1),but);CO.append((v[0],*n))
+print('collines',len(CO),'villes',CO)
 p=[];q=[];a=0
 for i,(r,s) in enumerate(R):r=r.copy();r[0]=a;r[1]=len(s);r[7]=i;a+=len(s);p.append(r);q.append(s)
 np.array(p,'<f4').tofile(S+'/routes.bin');np.vstack(q).astype('<f4').tofile(S+'/points.bin');print('bourgs',nb,'villes, ruelles',sum(k[1] for k in L),'rues',n0,'puis',len(R),L[:400])

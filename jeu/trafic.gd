@@ -381,12 +381,29 @@ func _vue(p: Vector3, jo) -> bool:
 	var cam := get_viewport().get_camera_3d()
 	return cam != null and p.distance_to(cam.global_position) < 175.0 and cam.is_position_in_frustum(p)
 
+## une place dans la rue que l'on regarde : sinon les autos se perdent dans tout le quartier et la rue reste vide
+func _devant_soi(jo) -> int:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return -1
+	var f := -cam.global_basis.z; f.y = 0.0
+	if f.length() < 0.35: return -1
+	f = f.normalized()
+	var b := cam.global_position + f * (hasard.randf_range(176.0, 250.0) if jo else hasard.randf_range(12.0, 165.0)) + Vector3(-f.z, 0, f.x) * hasard.randf_range(-22.0, 22.0)
+	var best := 900.0; var r := -1
+	for e in grille.get(Vector2i(int(b.x) >> 9, int(b.z) >> 9), PackedInt32Array()):
+		var p: Vector3 = traits[e >> 12][e & 4095]
+		var d := (p.x - b.x) * (p.x - b.x) + (p.z - b.z) * (p.z - b.z)
+		if d < best: best = d; r = e
+	return r
+
 func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
 	var g := Vector2i(int(c.x + hasard.randf_range(-ray, ray)) >> 9, int(c.z + hasard.randf_range(-ray, ray)) >> 9)
-	if not grille.has(g): return
+	var x := _devant_soi(jo) if ech < 1.3 and hasard.randf() < 0.6 else -1
+	if x < 0:
+		if not grille.has(g): return
+		var L: PackedInt32Array = grille[g]
+		x = L[hasard.randi() % L.size()]
 	var q: Dictionary = v[i]
-	var L: PackedInt32Array = grille[g]
-	var x: int = L[hasard.randi() % L.size()]
 	var t := x >> 12
 	var s := float(clampi(x & 4095, 3, traits[t].size() - 5))
 	var cr: PackedInt32Array = croix[t]
@@ -419,7 +436,7 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 	visible = dist < 4200
 	if not visible: return
 	dt = minf(dt, 0.05)
-	var ray := clampf(dist * 1.3, 185.0, 4600.0)
+	var ray := clampf(dist * 1.3, 240.0 if get_parent().auto else 185.0, 4600.0)
 	var ech := clampf(dist / 420.0, 1.0, 6.5)
 	var jo: VehicleBody3D = get_parent().auto
 	mail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if dist < 140 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
