@@ -21,6 +21,7 @@ python3 $A/bat/etirer.py $O/src $O $T/../modeles/couleur.bin
 [ -z "$COPIE" ] || cp -r $O $COPIE      # pour les essais : la carte juste apres l agrandissement
 python3 $A/bat/faubourgs.py $O/src $O
 python3 $A/bat/ages.py $O/src $O
+python3 $A/bat/bouts.py $O/src $O
 python3 $A/bat/viaducs.py $O/src $O
 python3 $A/bat/pentes.py $O/src trois 3521 5121
 python3 $A/bat/sommets.py $O/src $O
