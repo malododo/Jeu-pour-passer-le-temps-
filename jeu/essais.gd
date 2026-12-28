@@ -2877,6 +2877,14 @@ func _cadrer(nom: String, o: Vector3, v: Vector3, n := 45) -> void:
 	jeu.set_process(true)
 
 ## une vraie partie de la V8, sur l'ancienne carte, s'ouvre sur la grande : tout doit suivre
+## les noms ecrits sur la carte tombent-ils bien sur leur ville ?
+func _noms9() -> void:
+	var li: Node3D = jeu.li; var mal := []
+	for q in jeu.monde.infos.villes:
+		var i := _iv(q[0])
+		if i < 0: mal.append(q[0]); continue
+		if Vector2(li.villes[i].x - q[1], li.villes[i].z - q[2]).length() > 60.0: mal.append(q[0])
+	print("NOMS9 ", jeu.monde.infos.villes.size(), " noms, mal places ou inconnus ", mal.size(), " ", mal.slice(0, 8))
 func _conversion9() -> void:
 	var f := "res://donnees/partie_v8.json"
 	if not FileAccess.file_exists(f): print("ECHEC conversion : pas de partie d'essai"); return
@@ -2889,6 +2897,7 @@ func _conversion9() -> void:
 	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var R: Node3D = li.rail
 	while not R.pret or not li.re.pret: await get_tree().process_frame
 	print("CONVERSION ouverte en ", Time.get_ticks_msec() - t0, " ms, carte ", pa.g.get("carte"), ", gares ", pa.g.gares.size(), " voies ", pa.g.voies.size(), " arrets ", pa.g.arrets.size(), " lignes ", pa.g.lignes.size(), " vehicules ", pa.g.vehicules.size())
+	_noms9()
 	pa.vitesse = 1
 	for i in 60: await get_tree().process_frame
 	var pire := 0.0; var mauvais := 0
@@ -3008,7 +3017,7 @@ func _feux12() -> void:
 	jeu.partie.aller_an(1985)
 	var pv := {}
 	for q in F.L:
-		var k: String = li.villes[li.ville_en(q.c.x, q.c.z)].n
+		var k: String = li.villes[li.ville_en(q.c.x, q.c.z)].nom
 		pv[k] = pv.get(k, 0) + 1
 	print("FEUX12 ", F.L.size(), " carrefours ", pv)
 	for n in ["Paris", "Nice", "Lyon"]:

@@ -55,6 +55,10 @@ q=np.fromfile(O+'/monuments.bin','<f4').reshape(-1,17);pose(q,13,15);q.tofile(O+
 b=open(S+'/peint.bin','rb').read();w,h=struct.unpack('<2i',b[:8]);x,z,p=struct.unpack('<3f',b[8:20]);d=bouge(np.array([x+w*p/2]),np.array([z+h*p/2]))[0];open(S+'/peint.bin','wb').write(b[:8]+struct.pack('<3f',x+d[0],z+d[1],p)+b[20:])
 b=open(O+'/batiments.bin','rb').read();gx,gz,n=struct.unpack('<3i',b[:12]);f_=np.frombuffer(b,'<f4',-1,12+(gx*gz+1)*4).reshape(-1,6).copy();pose(f_,0,1);gx,gz=W2//100+1,H2//100+1;c=((f_[:,1]//100)*gx+f_[:,0]//100).astype(int);o=np.argsort(c,kind='stable');open(O+'/batiments.bin','wb').write(struct.pack('<3i',gx,gz,len(f_))+np.r_[0,np.cumsum(np.bincount(c,minlength=gx*gz))].astype('<i4').tobytes()+f_[o].tobytes())
 def un(x,z):d=bouge(np.array([x]),np.array([z]))[0];return float(x+d[0]),float(z+d[1])
+# les noms sur la carte, la liste des villes et le bouton « aller » lisent modeles.json : memes villes, memes noms, meme place
+J_=json.load(open(O+'/modeles.json'));K_={(round(v[1]),round(v[2])):v[0] for v in s['villes']}
+for v in J_['villes']:v[0]=K_.get((round(v[1]),round(v[2])),v[0]);v[1],v[2]=un(v[1],v[2])
+json.dump(J_,open(O+'/modeles.json','w'),separators=(',',':'))
 for v in s['villes']:v[1],v[2]=un(v[1],v[2])
 for m_ in s['marques']:m_[1],m_[2]=un(m_[1],m_[2])
 for k_ in('industries','aeros'):
