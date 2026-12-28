@@ -90,7 +90,12 @@ func _process(_d: float) -> void:
 	var im: Array = jeu.monde.image_en((mieux.x + 0.5) * CASE, (mieux.y + 0.5) * CASE)
 	if im.is_empty(): return
 	voulue = mieux
-	tache = WorkerThreadPool.add_task(_semer.bind(mieux, im))
+	# ce que les voies, les autoroutes et les ronds-points ont degage : releve ici, le fil ne touche pas a la liste
+	var nu := {}; var M: Node3D = jeu.monde
+	for i in 5: for j in 5:
+		var q: int = M._case(mieux.x * CASE + i * 3.5, mieux.y * CASE + j * 3.5)
+		if M.degage.has(q) and not li.chp.a_moi.has(q): nu[q] = true
+	tache = WorkerThreadPool.add_task(_semer.bind(mieux, im, nu))
 
 func _oter(k: Vector2i) -> void:
 	for q in la[k]: q.queue_free()
@@ -98,7 +103,7 @@ func _oter(k: Vector2i) -> void:
 func _vider() -> void: for k in la.keys(): _oter(k)
 func refaire() -> void: _vider()
 
-func _semer(k: Vector2i, qi: Array) -> void:
+func _semer(k: Vector2i, qi: Array, nu: Dictionary) -> void:
 	var r := RandomNumberGenerator.new(); r.seed = hash(k)
 	var x0 := k.x * CASE; var z0 := k.y * CASE; var cx := x0 + CASE * 0.5; var cz := z0 + CASE * 0.5
 	var T := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
@@ -111,7 +116,7 @@ func _semer(k: Vector2i, qi: Array) -> void:
 	for i in int(PAR_CASE * part):
 		var x := x0 + r.randf() * CASE; var z := z0 + r.randf() * CASE
 		var h: float = li.rail.haut(x, z)
-		if h < 0.9 or li.rail.drap(x, z) & 1: continue
+		if h < 0.9 or li.rail.drap(x, z) & 1 or nu.has(jeu.monde._case(x, z)): continue
 		if rue:
 			var q: Dictionary = li.re.accrocher(x, z, 9.0)
 			if q.size() and q.d < li.re.largeur(q.e) + 0.9: continue

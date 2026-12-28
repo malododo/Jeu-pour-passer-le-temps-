@@ -7,7 +7,7 @@ occ=G['occ'];hh=G['hh'];H_,W_=occ.shape;PAI,PR,COL,BOR=G['PAI'],Ligne(G['PR']),G
 def sols(P):
     np.array(P,'<f4').tofile('/tmp/p.bin');subprocess.run(['/tmp/hauteurs',S,'/tmp/p.bin','/tmp/h.bin'],check=True,stderr=subprocess.DEVNULL);return np.fromfile('/tmp/h.bin','<f4').reshape(-1,3)
 def occu(x,z):i,j=int((x-X0)*K),int((z-Z0)*K);return 0<=i<W_ and 0<=j<H_ and occ[j,i]
-from cuisson import *
+from cuisson import *;range_=range_s
 def un(a):
     b,ang=a;st='villa' if b[0]=='villa' else b[0];o=[]
     for n in(0,1):o.append(range_(*nice.batir(st,b[5],b[6],b[7],b[11],n,b[0]=='villa',ang,b[-1])))
