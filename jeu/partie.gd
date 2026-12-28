@@ -51,6 +51,7 @@ func vide() -> Dictionary:
 	return {"carte": Carte.VERSION, "version": 2, "nom": "Compagnie", "comp": "plm", "couleur": "#2f5a3a", "mode": "histoire", "diff": 1, "argent": 120000.0, "emprunt": 0.0, "mois": 0, "frac": 0.0, "xp": 0.0, "niveau": 1, "voyageurs": 0, "chapitre": 0, "objectifs": {}, "an": {"plus": {}, "moins": {}}, "an_avant": {"plus": {}, "moins": {}}, "hist": [], "notifs": [], "lignes": [], "vehicules": [], "arrets": [], "gares": [], "voies": [], "renouveler": false, "camera": [], "suivant": 1}
 
 func nouvelle(o: Dictionary) -> void:
+	file_mois = []
 	g = vide()
 	for k in o: g[k] = o[k]
 	g.eco = 2                  # les prix regles apres les parties automatiques
@@ -99,9 +100,17 @@ func _process(dt: float) -> void:
 	while g.frac >= 1.0:
 		g.frac -= 1.0
 		if admin() and g.get("fige", false): continue
-		_mois()
+		_mois(true)
 
-func _mois() -> void:
+var file_mois := []
+func _fin_mois() -> void:
+	change.emit()
+	if reglage("autosave", true): sauver()
+func _mois(doux := false) -> void:
+	# le mois d'avant finit d'abord, s'il en reste
+	while file_mois.size():
+		var f: Callable = file_mois.pop_front()
+		if f.is_valid(): f.call()
 	g.mois = int(g.mois) + 1
 	if g.emprunt > 0: payer(g.emprunt * 0.05 / 12.0, "loan")
 	g.hist.append([g.mois, roundi(g.argent)])
@@ -234,6 +243,7 @@ func reprendre(p := 0) -> bool:
 	place = p if p else maxi(1, recente())
 	var j := _lire(place)
 	if j.is_empty(): return false
+	file_mois = []
 	g = vide()
 	for k in j: g[k] = j[k]
 	# une partie d'avant les vingt niveaux garde tout ce qu'elle avait debloque
