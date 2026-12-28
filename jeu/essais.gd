@@ -3072,6 +3072,35 @@ func _autos12() -> void:
 		R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(T[i % 6].r, T[i % 6].g, T[i % 6].b, 1)); R.instance_geometry_set_shader_parameter(q, "tour", 7.3); ins.append(q)
 	for k in 2: await _cadrer("d12-bus-%d" % k, o + Vector3(0, 10.0, (k * 2 - 1) * 15.0 + 27.0), o + Vector3(0, 0, (k * 2 - 1) * 15.0), 40)
 	for q in ins: R.free_rid(q)
+	# les bateaux refaits, au large de Nice : ils flottent a la bonne hauteur, ni enfonces ni en l'air
+	ins = []
+	while not li.vouloir_eau(): await get_tree().process_frame
+	var BT := ["gabare", "vedette", "coche", "bmouche", "batobus", "hydro", "goelet", "bacv", "freyc", "halage", "pinard", "hov1", "charbo", "cab1", "bmverre", "bananier", "ngv", "liberty", "troism", "paq1", "ferry1", "minera", "petrolier", "roulier", "ferry2", "methan", "transat", "portec", "croisi"]
+	var ni: Dictionary = li.villes[_iv("Nice")]; var la := Vector3.ZERO
+	for t in 900:      # une grande place d'eau libre
+		var a := t * 2.4; var ra := 300.0 + t * 6.0; var c := Vector2(ni.x + cos(a) * ra, ni.z + sin(a) * ra); var bon := true
+		for i in range(-6, 7):
+			for j in range(-6, 7):
+				var ce := Vector2i(int((c.x + i * 32.0) / 16.0), int((c.y + j * 32.0) / 16.0))
+				if ce.x < 0 or ce.y < 0 or ce.x > 3071 or ce.y > 2559 or li.eaux.is_point_solid(ce): bon = false; break
+			if not bon: break
+		if bon: la = Vector3(c.x, 0.0, c.y); break
+	print("BATEAUX12 au large ", la)
+	var z0 := 0.0
+	for i in BT.size():
+		if not li.sim.formes.has("b_" + String(BT[i])): print("ECHEC bateau absent ", BT[i]); continue
+		var q := R.instance_create2(li._forme("b_" + String(BT[i]), 0), get_viewport().find_world_3d().scenario)
+		var gros := i >= 15; var x := la.x + ((i % 5) * 46.0 - 92.0 if not gros else ((i - 15) % 2) * 150.0 - 75.0); z0 = la.z + (float(i / 5) * 26.0 - 40.0 if not gros else float((i - 15) / 2) * 34.0 - 100.0)
+		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.35), Vector3(x, 0.45, z0)))
+		R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid())
+		R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(T[i % 6].r, T[i % 6].g, T[i % 6].b, 1)); R.instance_set_visible(q, not gros); ins.append(q)
+	if la != Vector3.ZERO:
+		await _cadrer("d12-bateaux-0", la + Vector3(20, 24, 62), la + Vector3(0, 0, -14), 60)
+		await _cadrer("d12-bateaux-1", la + Vector3(-70, 7, 34), la + Vector3(-10, 3, -10), 40)
+		for i in ins.size(): R.instance_set_visible(ins[i], i >= 15)
+		await _cadrer("d12-bateaux-2", la + Vector3(60, 70, 210), la + Vector3(0, 0, 30), 60)
+		await _cadrer("d12-bateaux-3", la + Vector3(-160, 16, 190), la + Vector3(20, 8, 60), 40)
+	for q in ins: R.free_rid(q)
 	for an in [1912, 1936, 1964, 1986, 2012]:
 		jeu.partie.aller_an(an); jeu.partie.vitesse = 1; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
 		var p: Dictionary = li.villes[_iv("Lyon")]; var e: Dictionary = li.re.accrocher(p.x + 60.0, p.z + 40.0, 200.0)
