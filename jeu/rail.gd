@@ -3,10 +3,10 @@ const Carte := preload("res://carte.gd")
 ## Gares, voies ferrees et trains. Le trace contourne les maisons, suit le relief, passe en pont ou en tunnel.
 const P := preload("res://pieces.gd")
 const Reseau := preload("res://reseau.gd")
-const TV := 5120
-const TH := 4096
-const CW := 1706
-const CH := 1365
+const TV := 6144
+const TH := 5120
+const CW := 2048
+const CH := 1706
 const DEVERS := [4.6, 5.0, 7.4]
 const LONG := 120.0          # longueur des quais
 const GORGE := 70.0          # aiguillages entre les quais et la ligne

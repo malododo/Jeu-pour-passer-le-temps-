@@ -10,10 +10,10 @@
 typedef float f; typedef uint8_t u8; typedef uint32_t u32;
 /* taille de la carte : le pays (MX x MZ), et le carre de tuiles qui le contient (LX x LZ) */
 #ifndef MX_
-#define MX_ 40000
-#define MZ_ 27500
-#define LX 40960
-#define LZ 32768
+#define MX_ 48800
+#define MZ_ 33550
+#define LX 49152
+#define LZ 40960
 #endif
 #define MAX_ (LX/64)
 #define MAZ_ (LZ/64)

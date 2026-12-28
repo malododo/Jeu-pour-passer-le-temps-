@@ -1,7 +1,7 @@
 # sommets.py source sortie : de vraies montagnes sur la carte agrandie. La ou il n'y a ni ville, ni route, ni eau, le relief monte en aretes ; tout ce qui est construit garde sa hauteur au centimetre.
 # A la fin, relief.bin passe a 4 cm par unite (UR_ dans les programmes) : jusqu'a 1 310 m au lieu de 655.
 import numpy as np,json,sys,cv2
-S,O=sys.argv[1:3];P=12.5;W,H=40000,27500;nx,nz=int(W/P)+1,int(H/P)+1
+S,O=sys.argv[1:3];P=12.5;W,H=48800,33550;nx,nz=int(W/P)+1,int(H/P)+1
 h=np.fromfile(S+'/relief.bin','<i2').reshape(nz,nx).astype('f4')*.02;s=json.load(open(O+'/sim.json'))
 # --- ce qui ne bouge pas : 0 = occupe
 m=np.full((nz,nx),255,'u1');px=lambda a:np.round(np.asarray(a,float)/P).astype(np.int32)

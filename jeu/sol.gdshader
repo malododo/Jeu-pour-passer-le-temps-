@@ -7,7 +7,7 @@ uniform float haut = 0.0;
 // le pays d'a cote : la meme peinture, refletee a partir du bord ; COLOR y ajoute roche, neige et sable
 uniform float dehors = 0.0;
 vec2 miroir(vec2 p) {
-	vec2 m = vec2(40000.0, 27500.0);
+	vec2 m = vec2(48800.0, 33550.0);
 	p = mod(p, 2.0 * m);
 	return clamp(mix(p, 2.0 * m - p, step(m, p)), vec2(24.0), m - 24.0);
 }
@@ -103,7 +103,7 @@ void fragment() {
 		if (length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) < 4.9) discard;
 	}
 	// la mer du dedans s'arrete au bord de la carte : celle du dehors prend la suite, sans bande plus claire
-	if (dehors < 0.5 && genre > 0.3 && genre < 0.9 && (mp.x < 0.0 || mp.z < 0.0 || mp.x > 40000.0 || mp.z > 27500.0)) discard;
+	if (dehors < 0.5 && genre > 0.3 && genre < 0.9 && (mp.x < 0.0 || mp.z < 0.0 || mp.x > 48800.0 || mp.z > 33550.0)) discard;
 	vec3 c;
 	ROUGHNESS = 1.0;
 	if (genre > 0.9) {
@@ -147,8 +147,8 @@ void fragment() {
 	} else if (genre > 0.3) {
 		c = eau(COLOR.r, mp.xz, length(VERTEX), (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, TIME, nuit);
 	} else {
-		if (dehors > 0.5) c = mix(textureGrad(peinture, miroir(mp.xz) / vec2(40960.0, 32768.0), dFdx(mp.xz) / vec2(40960.0, 32768.0), dFdy(mp.xz) / vec2(40960.0, 32768.0)).rgb, COLOR.rgb, clamp(COLOR.a / 0.28, 0.0, 1.0));
-		else if (haut > 0.5) c = texture(peinture, mp.xz / vec2(40960.0, 32768.0)).rgb;
+		if (dehors > 0.5) c = mix(textureGrad(peinture, miroir(mp.xz) / vec2(49152.0, 40960.0), dFdx(mp.xz) / vec2(49152.0, 40960.0), dFdy(mp.xz) / vec2(49152.0, 40960.0)).rgb, COLOR.rgb, clamp(COLOR.a / 0.28, 0.0, 1.0));
+		else if (haut > 0.5) c = texture(peinture, mp.xz / vec2(49152.0, 40960.0)).rgb;
 		else c = texture(couleurs, ((mp.xz - coin.xy) / coin.z * 127.0 + 0.5) / 128.0).rgb;
 		float d = length(VERTEX);
 		float n = bruit(mp.xz * 0.35) - 0.5;

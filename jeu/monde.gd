@@ -81,7 +81,7 @@ func _ready() -> void:
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://donnees/modeles.json"))
 	tab = infos.tab
 	# villes refaites a neuf : la ou elles ont bati, l'ancien decor disparait
-	if FileAccess.file_exists("res://donnees/occupe.bin"): cases_prises = FileAccess.get_file_as_bytes("res://donnees/occupe.bin").decompress(10240 * 8192 / 8, FileAccess.COMPRESSION_DEFLATE)
+	if FileAccess.file_exists("res://donnees/occupe.bin"): cases_prises = FileAccess.get_file_as_bytes("res://donnees/occupe.bin").decompress(12288 * 10240 / 8, FileAccess.COMPRESSION_DEFLATE)
 	mat_sol = _mat("res://sol.gdshader")
 	mat_bati = _mat("res://bati.gdshader")
 	mat_arbre = _mat("res://arbre.gdshader")
@@ -239,13 +239,13 @@ func _lire(k: int) -> void:
 var peint_im: Image = null
 func teinte(x: float, z: float) -> Color:
 	if peint_im == null: return Color("8fae5d").srgb_to_linear()
-	var c := peint_im.get_pixel(clampi(int(x / 16.0), 0, 2559), clampi(int(z / 16.0), 0, 2047)).srgb_to_linear()
+	var c := peint_im.get_pixel(clampi(int(x / 16.0), 0, 3071), clampi(int(z / 16.0), 0, 2559)).srgb_to_linear()
 	var l := c.r * 0.3 + c.g * 0.55 + c.b * 0.15
 	return Color(clampf(lerpf(l, c.r, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.g, 1.18) * 1.13, 0, 1), clampf(lerpf(l, c.b, 1.18) * 1.13, 0, 1), 1.0)
 
 ## --- rien ne pousse sur ce que le joueur construit ---
 var degage := {}
-func _case(x: float, z: float) -> int: return int(x / 4.0) * 8192 + int(z / 4.0)
+func _case(x: float, z: float) -> int: return int(x / 4.0) * 16384 + int(z / 4.0)
 func _sans_arbres(a: PackedFloat32Array, k: int) -> PackedFloat32Array:
 	if degage.is_empty(): return a
 	var tt := float(256 << (k / 1000000))
@@ -500,7 +500,7 @@ func _poser(r: Dictionary) -> void:
 			im.generate_mipmaps()
 			peinture = ImageTexture.create_from_image(im)
 			im.clear_mipmaps()
-			im.resize(2560, 2048, Image.INTERPOLATE_BILINEAR)
+			im.resize(3072, 2560, Image.INTERPOLATE_BILINEAR)
 			im.convert(Image.FORMAT_RGB8)
 			peint_im = im
 		ms.set_shader_parameter("peinture", peinture)
@@ -576,10 +576,10 @@ func noter(nom: String, t0: int) -> void:
 ## --- les quartiers bien desservis se refont une beaute ---
 var soin_im: Image; var soin_t: ImageTexture
 func soigner(L: Array) -> void:      # [x, z, force de 0 a 1]
-	var im := Image.create_empty(640, 512, false, Image.FORMAT_L8)
+	var im := Image.create_empty(768, 640, false, Image.FORMAT_L8)
 	for q in L:
 		var cx: float = q[0] / 64.0; var cz: float = q[1] / 64.0
-		for i in range(maxi(0, int(cx) - 7), mini(639, int(cx) + 7) + 1): for j in range(maxi(0, int(cz) - 7), mini(511, int(cz) + 7) + 1):
+		for i in range(maxi(0, int(cx) - 7), mini(767, int(cx) + 7) + 1): for j in range(maxi(0, int(cz) - 7), mini(639, int(cz) + 7) + 1):
 			var f: float = q[2] * (1.0 - smoothstep(2.5, 6.8, Vector2(i + 0.5 - cx, j + 0.5 - cz).length()))
 			if f > im.get_pixel(i, j).r: im.set_pixel(i, j, Color(f, f, f))
 	soin_im = im
@@ -1131,7 +1131,7 @@ var terrains := []          # [x, z, cos, sin] de chaque industrie
 ## une case de 4 m deja prise par la ville refaite : l'ancien decor n'y revient pas
 var cases_prises := PackedByteArray()
 func _pris(x: float, z: float) -> bool:
-	var i := int(z / 4.0) * 10240 + int(x / 4.0)
+	var i := int(z / 4.0) * 12288 + int(x / 4.0)
 	return i >= 0 and i >> 3 < cases_prises.size() and (cases_prises[i >> 3] >> (i & 7)) & 1 == 1
 ## la tuile de 256 m touche-t-elle une ville refaite ?
 func _tuile_prise(k: int) -> bool:

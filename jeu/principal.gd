@@ -1,7 +1,7 @@
 extends Node3D
 const Carte := preload("res://carte.gd")
 const P_SON := preload("res://pieces.gd")
-const NICE := Vector3(30050, 0, 23320)
+const NICE := Vector3(36676, 0, 28396)
 var monde: Node3D
 var cam: Camera3D
 var soleil: DirectionalLight3D
@@ -26,8 +26,8 @@ var jeton_bus := {}
 const Cabine := preload("res://cabine.gd")
 const P := preload("res://pieces.gd")
 var mode := "carte"
-var cible := Vector3(20500, 0, 14000)
-var dist := 26000.0
+var cible := Vector3(25000, 0, 17080)
+var dist := 31000.0
 var lacet := 0.0
 var des: Node3D            # les endroits mal desservis
 var incline := 0.0         # angle choisi avec deux doigts, en plus de celui de la distance
@@ -121,7 +121,7 @@ func _ready() -> void:
 	var pl := PlaneMesh.new()
 	pl.size = Vector2(300000, 300000)
 	mer.mesh = pl
-	mer.position = Vector3(20000, -6, 13750)
+	mer.position = Vector3(24400, -6, 16775)
 	var mm := StandardMaterial3D.new()
 	# eclairee comme la mer du dedans : aucune ligne entre les deux
 	mm.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
@@ -400,7 +400,7 @@ func photo_libre() -> void:
 func photo_plan() -> void:
 	cadre.fermer()
 	partie.poser_reglage("plan", true)
-	voir(20000.0, 13750.0, 26000.0)
+	voir(24400.0, 16775.0, 31000.0)
 	for k in 90: await get_tree().process_frame
 	var ui_: Array = [barre, cadre].filter(func(c): return c.visible)
 	for c in ui_: c.visible = false
@@ -545,7 +545,7 @@ func _process(dt: float) -> void:
 			bouge = 1.0
 		# le zoom et la rotation continuent un peu, puis se posent en douceur
 		if doigts.size() < 2 and absf(elan_z) + absf(elan_l) > 0.02:
-			dist = clampf(dist * exp(elan_z * dt), 70.0, 30000.0)
+			dist = clampf(dist * exp(elan_z * dt), 70.0, 36000.0)
 			lacet += elan_l * dt
 			elan_z *= exp(-4.2 * dt)
 			elan_l *= exp(-5.0 * dt)
@@ -934,7 +934,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				doigts[e.index] = e.position
 				return
 			if a.length() > 10 and b.length() > 10:
-				dist = clampf(dist * a.length() / b.length(), 70.0, 30000.0)
+				dist = clampf(dist * a.length() / b.length(), 70.0, 36000.0)
 				lacet += a.angle_to(b)
 				elan_z = clampf(lerpf(elan_z, log(a.length() / b.length()) / dt_, 0.35), -5.0, 5.0)
 				elan_l = clampf(lerpf(elan_l, a.angle_to(b) / dt_, 0.3), -3.0, 3.0)

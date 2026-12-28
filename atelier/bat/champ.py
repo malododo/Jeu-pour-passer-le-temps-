@@ -1,6 +1,6 @@
 # champ.py sim.json sortie : le deplacement de chaque point de la carte quand on l'agrandit. Chaque ville garde sa taille et glisse d'un bloc, la campagne s'etire entre elles.
 import numpy as np,json,sys,cv2
-K=1.25;C=50;W,H=32000,22000
+K=1.525;C=50;W,H=32000,22000
 def champ(V):
     P=np.array([[v[1],v[2]] for v in V],float);R=np.array([v[4] for v in V],float)
     nx,nz=W//C+1,H//C+1;X,Z=np.meshgrid(np.arange(nx)*C,np.arange(nz)*C)

@@ -21,7 +21,7 @@ void vertex() {
 	lieu = VERTEX;
 	sens = NORMAL;
 	COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * teinte, COLOR.a);
-	frais = textureLod(soin, MODEL_MATRIX[3].xz / vec2(40960.0, 32768.0), 0.0).r;
+	frais = textureLod(soin, MODEL_MATRIX[3].xz / vec2(49152.0, 40960.0), 0.0).r;
 }
 vec3 chaud(vec3 c) {
 	float l = dot(c, vec3(0.3, 0.55, 0.15));
