@@ -1,4 +1,4 @@
-# les vingt-neuf bateaux, un par un. m : le maillage, nx : de pres ou de loin
+# les trente-cinq bateaux, un par un. m : le maillage, nx : de pres ou de loin
 def _gouv(m,x,y,z=0,nx=1):
     """barre a roue"""
     if nx:A=np.arange(13)*pi/6;m.barre((x,y,z),(x,y+.8,z),.05,BOI,5);[m.barre((x,y+.95+.42*np.sin(a),z+.42*np.cos(a)),(x,y+.95+.42*np.sin(b),z+.42*np.cos(b)),.035,BOI,4) for a,b in zip(A[:-1],A[1:])];[m.barre((x,y+.95,z),(x,y+.95+.52*np.sin(a),z+.52*np.cos(a)),.022,LAI,4) for a in A[::2]]
@@ -289,4 +289,56 @@ def ngv(m,nx):
     pont(m,nx,2,13.5,4.2,9.2,11.4,BLC,3.6,.8,5.,ban=(.34,.84,4.,1.3),toit=PEINT,e=.25)
     for s in(-1,1):g=M();loft(g,[(-26,.4,8.8,11.0,.5),(-24.4,.9,8.8,12.2,.5),(-20,.7,8.8,11.6,.5),(-18.6,.3,8.8,10.2,.5)],PEINT,4 if nx else 1);P,N,C,I=g.fin();m.add(P+[0,0,s*5.0],N,C,I)
     radar(m,nx,5.5,11.6,3.);nx and [m.boite(x-.8,x+.8,9.6,10.3,z_-.5,z_+.5,GRC,.12) for x in(-14,-8) for z_ in(-3,0,3)];nx and rambarde(m,[(-30,9.3,6.),(-30,9.3,-6.)],1.);drapeau(m,nx,-30.4,9.0,2.6,l=2.2)
-BAT=dict(coche=coche,halage=halage,gabare=gabare,troism=troism,goelet=goelet,bmouche=bmouche,charbo=charbo,cab1=cab1,paq1=paq1,freyc=freyc,bacv=bacv,transat=transat,pinard=pinard,bananier=bananier,liberty=liberty,bmverre=bmverre,vedette=vedette,petrolier=petrolier,ferry1=ferry1,hydro=hydro,hov1=hov1,minera=minera,methan=methan,portec=portec,roulier=roulier,batobus=batobus,croisi=croisi,ferry2=ferry2,ngv=ngv)
+def vap1(m,nx):
+    c=Coque(36.6,6.4,2.2,1.1,1.1,.6,2.6,1.6,.36,.24,(1.7,2.4));coque(m,nx,c,BLC,PRO,PEINT,hh=.40,haut=PEINT,bw=.45,ram=.9);hublots(m,nx,c,-13,13,1.25,2.3,.18,VITF,LAI)
+    pont(m,nx,-12.4,-3.4,2.3,1.75,4.0,BLC,.8,1.2,fen=(1.0,.95,1.5,.56),toit=BUL,e=.3,ram=.9,sol=PON);pont(m,nx,3.4,11.2,2.2,1.75,4.0,BLC,1.4,.7,1.8,fen=(1.0,.95,1.5,.56),toit=BUL,e=.3,ram=.9,sol=PON);m.boite(-3.6,3.6,4.02,4.20,-2.5,2.5,BUL,.05);m.boite(-3.4,3.4,1.75,4.02,-1.9,1.9,BLC,0)
+    chem(m,nx,-.6,4.2,7.0,.62,.62,.03,PEINT,NOI,((.60,.66,LAI),(.70,.76,LAI)));timon(m,nx,5.0,4.25,1.4,1.75,BOI,l=2.2)
+    for s in(-1,1):      # les roues a aubes sous leur tambour en soleil
+        r=2.75;y0=1.3;g=M();n=22 if nx else 9;A=np.linspace(0,pi,n);zi,ze=2.9,5.0;P=[(r*np.cos(a),y0+r*np.sin(a)) for a in A]
+        g.add([(x,y,z) for x,y in P for z in(zi,ze)],[(np.cos(a),np.sin(a),0) for a in A for z in(0,1)],PEINT,[t for i in range(n-1) for t in((2*i,2*i+1,2*i+3),(2*i,2*i+3,2*i+2))]);g.add([(0,y0,ze)]+[(x,y,ze) for x,y in P],(0,0,1),BLC,[[0,i+1,i+2] for i in range(n-1)]);g.add([(0,y0,zi)]+[(x,y,zi) for x,y in P],(0,0,-1),BLC,[[0,i+1,i+2] for i in range(n-1)])
+        if nx:
+            for a in np.linspace(.18,pi-.18,9):g.barre((.85*np.cos(a),y0+.85*np.sin(a),ze+.04),(2.45*np.cos(a),y0+2.45*np.sin(a),ze+.04),.10,PEINT,5)
+            B=np.linspace(0,pi,14);[g.barre((q*np.cos(a),y0+q*np.sin(a),ze+.03),(q*np.cos(b),y0+q*np.sin(b),ze+.03),w,co,6) for q,w,co in((2.68,.12,LAI),(.72,.10,LAI)) for a,b in zip(B[:-1],B[1:])]
+        for a in np.arange(12 if nx else 6)*2*pi/(12 if nx else 6):
+            g.boite(-.05,.05,-2.45,-1.75,-.95,.95,ROU,0) if 0 else 0;u=np.array([np.cos(a),np.sin(a)]);v=np.array([-u[1],u[0]])*.05;q=[(*(np.array([0,y0-.15])+u*e+v*f),z) for e in(1.75,2.5) for f in(-1,1) for z in(zi+.15,ze-.15)]
+            for w_ in((0,1,5,4),(2,3,7,6),(4,5,7,6)):p=[q[j] for j in w_];nn=np.cross(np.subtract(p[1],p[0]),np.subtract(p[2],p[0]));[g.add(np.array(p)+nn/max(1e-6,np.linalg.norm(nn))*.01*e,nn*e,ROU,[[0,1,2],[0,2,3]]) for e in(1,-1)]
+        g.boite(-3.6,3.6,1.55,1.75,2.6,5.15,PON,.04);P_,N_,C_,I_=g.fin();m.add(P_*[1,1,s],N_*[1,1,s],C_,I_)
+    gens(m,nx,[(-9.5+1.7*i,4.25,(-1)**i*1.1) for i in range(4)]+[(9.6,4.25,.6),(-15,2.0,.7),(14.0,2.4,-.5)]);mat(m,nx,13.2,2.0,7.4,.12,hau=.8,w=2.2,yb=2.6);mat(m,nx,-14.2,1.9,6.2,.11);drapeau(m,nx,-17.4,2.8,2.3,l=1.9);[canot(m,nx,-6.6,5.0,s*2.1,3.8,BLC,BLC) for s in(-1,1)]
+def trans1(m,nx):
+    c=Coque(57,8.5,3.7,1.2,1.6,1.0,2.0,2.8,.40,.26,(1.5,2.3));coque(m,nx,c,NOI,PRO,CREM,hh=.6,haut=BLC,bw=.75);hublots(m,nx,c,-23,22,2.0,1.9,.19,(.95,.88,.60,0))
+    pont(m,nx,-17,14.5,3.7,3.0,5.3,BLC,3.2,1.8,3.8,fen=(1.0,.95,1.6,.56),toit=BUL,e=.4,ram=1.,sol=PON);pont(m,nx,-10,9.5,2.6,5.5,7.5,BLC,2.0,1.,2.4,fen=(.9,.85,1.7,.56),toit=BUL,e=.3,sol=PON);timon(m,nx,8.0,7.75,2.0,2.0,BOI,l=2.8,ail=3.7)
+    for x in(2.6,-5.2):chem(m,nx,x,7.6,6.4,.95,.85,.10,(.90,.72,.36,0),NOI,((.60,.70,PEINT),))
+    for x in(-13.4,-7.4,4.6):[canot(m,nx,x,6.2,s*3.2,4.6,BLC,BLC) for s in(-1,1)]
+    for x,h in((19.5,11.6),(-20.4,10.8)):mat(m,nx,x,3.2,h,.18,COR,hau=.86,w=3.3,yb=4.);
+    if nx:m.barre((19.5,14.7,0),(-20.4,13.9,0),.03,NOI,3);[manche(m,x,7.6,s*1.9,.32,1.5) for x in(5.6,-1.4,-8.8) for s in(-1,1)];[bouee(m,x,5.0 if 0 else 6.0,s*3.95,s) for x in(-2,10) for s in(-1,1)]
+    panneaux(m,nx,[(16.0,18.6,3.1)],1.6,.6,BRU);gens(m,nx,[(-15.6,5.55,.8),(-14.8,5.55,-1.4),(12.4,5.55,.9),(12.2,5.55,-1.),(-19,3.2,1.2),(-23.4,3.5,-.5),(23,4.1,.3)]);drapeau(m,nx,-27.4,4.7,2.9,l=2.3)
+def lepere(m,nx):
+    c=Coque(27,5.4,2.0,.6,1.0,.3,2.2,1.2,.38,.18,(1.6,2.3));coque(m,nx,c,BLC,BLU,PEINT,hh=.45,haut=PEINT,bw=.40,ram=.85);hublots(m,nx,c,-7,7,1.05,1.9,.16,VITF,LAI)
+    pont(m,nx,2.0,8.2,1.8,1.6,3.5,BLC,1.2,.5,1.7,fen=(.85,.9,1.35,.56),toit=PEINT,e=.2);timon(m,nx,5.6,3.7,1.25,1.6,BOI,l=2.1);A=plan(-10.6,2.0,2.35,.6,1.2,None,6 if nx else 2);y=3.75;anneau(m,A,[(0,y-.22),(.05,y-.2),(.05,y),(-.35,y+.14)] if nx else [(0,y-.1),(0,y+.1)],PEINT);dessus(m,A,y+.14 if nx else y+.1,TOI,-.35 if nx else 0)
+    if nx:
+        for x in np.arange(-10,2,2.35):[m.barre((x,1.6,s*2.2),(x,3.7,s*2.2),.05,BLC,6) for s in(-1,1)]
+        for x in np.arange(-9.2,1.2,1.7):[(m.boite(x-.2,x+.2,1.95,2.05,*sorted((s*.35,s*1.7)),BOI,.03),m.boite(x-.24,x-.17,2.05,2.5,*sorted((s*.35,s*1.7)),BOI,.02)) for s in(-1,1)]
+        gens(m,nx,[(-9.2,1.65,1.),(-7.5,1.65,-1.1),(-5.8,1.65,.6),(-4.1,1.65,-.7),(-2.4,1.65,1.2),(-.7,1.65,-1.),(10.4,2.0,.2)]);[mo.boule(m,x,.75,s*(c.z(x,1.2)+.14),.17,.55,(.92,.86,.70,0),8) for x in(-7,-2,3) for s in(-1,1)]
+    mat(m,nx,9.6,1.9,3.9,.09);drapeau(m,nx,-12.4,2.2,2.)
+def cab2(m,nx):
+    c=_cargo(m,nx,66,10.6,3.9,PEINT,BLC,3.6,.7);y=_chateau(m,nx,-29.5,-18.5,4.6,3.3,2);chem(m,nx,-26.6,y-.1,4.0,1.3,1.1,.08,PEINT,NOI,((.58,.68,BLC),));panneaux(m,nx,[(-15.4,-3.0,3.2),(5.2,18.6,3.4)],3.6,1.0,VER)
+    for x in(1.1,-16.9 if 0 else 20.9):
+        m.tour(x,0,[(.8,3.2),(.65,8.2),(.95,8.5),(.95,9.4),(.5,9.8),(0,9.9)],JAU,14 if nx else 6);d=-1
+        [m.barre((x+d*.7,8.8,s*.45),(x+d*8.4,11.0,s*.12),.14,JAU,6 if nx else 3) for s in(-1,1)]
+        if nx:m.barre((x,9.8,0),(x+d*8.4,11.0,0),.035,NOI,3);m.barre((x+d*8.4,11.0,0),(x+d*8.4,6.8,0),.03,NOI,3);m.boite(x+d*8.4-.4,x+d*8.4+.4,6.1,6.8,-.4,.4,FER,.1);m.boite(x-1.2,x-.3,8.4,9.8,.35,1.3,BLC,.1)
+    [canot(m,nx,-23.5,6.5,s*4.9,5.) for s in(-1,1)];mat(m,nx,27.5,5.0,4.6,.13,BLC);gens(m,nx,[(24,4.4,1.),(-31,3.7,.6),(2.8,3.2,3.)],0);drapeau(m,nx,-31.8,4.9,2.7,l=2.1)
+def automo(m,nx):
+    c=Coque(73.4,8.7,2.5,.7,.9,.5,1.8,1.4,.12,.09,(2.6,3.2));coque(m,nx,c,NOI,ROF,CREM,hh=.5,haut=PEINT,bw=.3)
+    for i in range(6):x=-21.6+i*8.6;m.boite(x-.1,x+8.5,2.1,3.0,-3.6,3.6,BLC,0);panneaux(m,nx,[(x+.05,x+8.3,2.95)],3.75,.55,((.62,.70,.74,0),(.70,.76,.78,0))[i%2])
+    pont(m,nx,-33.4,-24.0,3.5,2.2,4.5,BLC,1.0,1.2,fen=(.95,1.2,1.8,.56),toit=PEINT,e=.3,ram=.9);timon(m,nx,-26.0,4.75,2.2,2.2,BLC,l=3.2);chem(m,nx,-31.0,4.7,2.2,.5,.5,0,NOI,NOI,((.4,.55,PEINT),));radar(m,nx,-27.4,7.1,2.2)
+    if nx:loft(m,[(-35.6+1.0,.70,2.55,3.0,.7),(-34.2+1,.80,2.5,3.2,.6),(-32.8+1,.70,2.55,3.0,.7)],ROU,3) if 0 else 0;[m.barre((x,2.3,s*3.6),(x,2.9,s*3.6),.14,FER,8) for x in(31.8,-34.4) for s in(-.6,.6)];gens(m,nx,[(33.0,2.8,.7),(-34.6,2.4,-1.4)],0)
+    canot(m,nx,-31.6,5.2,2.3,3.4,BLC,BLU);mat(m,nx,34.4,3.0,3.2,.08,BLC);drapeau(m,nx,-36.0,3.0,2.2,l=1.8)
+def pousse(m,nx):
+    for x0,x1,q in((-33.5,11.5,0),(12.3,57.3,1)):      # deux barges, l'une de charbon, l'autre de sable
+        S=[(x0,4.6,.0,2.7,.15),(x0+1,4.8,-.85,2.7,.12),(x1-7 if q else x1-1,4.8,-.85,2.7,.12),(x1,4.6 if q==0 else 4.3,.0 if q==0 else 1.5,2.7,.15)];loft(m,S,((.42,.22,.18,0),PEINT)[q],3 if nx else 1);loft(m,[(a*1.0,w+.04,2.35,2.6,.3) for a,w,_,_,_ in S],BLC,1)
+        m.boite(x0+2.5,x1-(8 if q else 2.5),2.6,3.7,-4.05,4.05,FER,.05);tas(m,nx,x0+2.7,x1-(8.2 if q else 2.7),3.9,3.5,1.6,(NOI,COR)[q],q+4)
+        if nx:[m.boite(x,x+.18,2.6,3.72,-4.15,4.15,sb(FER,.85),0) for x in np.arange(x0+4,x1-9 if q else x1-3,3.4)];[m.barre((x,2.7,s*4.3),(x,3.2,s*4.3),.13,JAU,7) for x in(x0+1.2,x1-1.4) for s in(-1,1)]
+    S=[(-57.0,3.9,.2,2.5,.5),(-55.5,4.6,-.8,2.6,.25),(-36.4,4.6,-.8,2.6,.2),(-34.3,4.4,.0,2.6,.2)];loft(m,S,PEINT,4 if nx else 1);loft(m,[(a,w+.03,2.15,2.45,.3) for a,w,_,_,_ in S[1:]],BLC,1);pont(m,nx,-53.5,-39.4,3.7,2.6,5.0,BLC,1.0,1.0,fen=(.95,1.1,1.9,.56),toit=PEINT,e=.3,ram=.95);pont(m,nx,-47.6,-40.6,2.9,5.25,7.5,BLC,.8,.8,fen=(.95,1.1,1.8,.56),toit=PEINT,e=.25);timon(m,nx,-43.0,7.75,2.5,2.4,BLC,l=4.0,ail=0);radar(m,nx,-44.6,10.3,2.6)
+    for s in(-1,1):P,N,C,I=(lambda g:(chem(g,nx,-50.6,5.2,3.2,.6,.55,.05,NOI,NOI,((.5,.68,PEINT),)),g.fin())[1])(M());m.add(P+[0,0,s*2.0],N,C,I);m.boite(-34.4,-33.8,.4,4.4,*sorted((s*2.0,s*2.9)),NOI,.1)
+    gens(m,nx,[(-37.2,2.65,1.),(-55.2,2.65,-1.2),(55,2.75,2.)],0);drapeau(m,nx,-56.2,2.6,2.4,l=2.)
+BAT=dict(coche=coche,halage=halage,gabare=gabare,troism=troism,goelet=goelet,bmouche=bmouche,charbo=charbo,cab1=cab1,paq1=paq1,freyc=freyc,bacv=bacv,transat=transat,pinard=pinard,bananier=bananier,liberty=liberty,bmverre=bmverre,vedette=vedette,petrolier=petrolier,ferry1=ferry1,hydro=hydro,hov1=hov1,minera=minera,methan=methan,portec=portec,roulier=roulier,batobus=batobus,croisi=croisi,ferry2=ferry2,ngv=ngv,vap1=vap1,trans1=trans1,lepere=lepere,cab2=cab2,automo=automo,pousse=pousse)

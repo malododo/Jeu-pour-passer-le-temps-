@@ -6,7 +6,7 @@ T=dict(vis='#2f6a48',panhard='#a8412f',typeh='#8d979c',estafette='#3f8a7a',latil
 def modele(k,q=0):
     k=k if k[:2]!='a_' or k[2:4]!='b_' else k[2:];e=S['formes'][k][q];n,m=e[3],e[4];mb=len(e)>11 and e[11]==2;d=zlib.decompress((FN if len(e)>11 else F)[e[0]:e[0]+e[1]]);st=36 if mb else 20;P=np.frombuffer(d,'<f4',n*3).reshape(-1,3).astype(float);c=np.frombuffer(d,'u1',n*(st-16),n*16).reshape(n,-1)[:,:4].astype(float);t=v.hx(T.get(k[2:],'#d8a23a'));al=c[:,3:]/255;return P,c[:,:3]*(1-al)+c[:,:3]/255*t*al,np.frombuffer(d,'<u2',m,n*st).reshape(-1,3).astype(int)
 v.modele=modele
-BATS=sys.argv_==['bateaux']
+BATS=sys.argv_[:1]==['bateaux']
 for k in([] if BATS else sys.argv_ or [*a.MOD,*a.CAM,*a.OUV]):cv2.imwrite(f'{V}/a_{k}.jpg',v.dessin('a_'+k,False,288,192,1.16 if k not in a.CAM else 1.0,hc=.80 if k in a.OUV else .95 if k in a.MOD else 1.35),[1,88]);cv2.imwrite(f'{V}/x_a_{k}.jpg',v.dessin('a_'+k,False,480,128,.50,hc=.95 if k not in a.CAM else 1.35),[1,88])
 print(len(sys.argv_ or [*a.MOD,*a.CAM,*a.OUV]),'images')
 
@@ -36,4 +36,4 @@ if BATS or not sys.argv_:
         dx=(on*(1.5+5*u[...,0])).astype('f4');Rf=cv2.remap(R.astype('f4'),(xx+dx).astype('f4'),(yy+on*1.5).astype('f4'),cv2.INTER_LINEAR);Rm=cv2.GaussianBlur((Rf.max(2)>9).astype('f4'),(0,0),1.6)*(.62*(1-.5*u[...,0]))
         mer=mer*(1-Rm[...,None])+cv2.GaussianBlur(Rf,(0,0),1.)*np.array([.86,.84,.74])*Rm[...,None];fond=np.where((yy<hor)[...,None],ci,mer);o=fond*(1-m[...,None])+np.where((A.max(2)>9)[...,None],A,fond)*m[...,None]
         return cv2.resize(np.clip(o,0,255).astype('u1'),(W,H),interpolation=cv2.INTER_AREA)
-    for k in b.BAT:cv2.imwrite(f'{V}/b_{k}.jpg',tableau(k,288,192),[1,90]);cv2.imwrite(f'{V}/x_b_{k}.jpg',tableau(k,480,128),[1,90])
+    for k in sys.argv_[1:] or b.BAT:cv2.imwrite(f'{V}/b_{k}.jpg',tableau(k,288,192),[1,90]);cv2.imwrite(f'{V}/x_b_{k}.jpg',tableau(k,480,128),[1,90])

@@ -1,4 +1,4 @@
-# bateaux_neufs.py dossier : les vingt-neuf bateaux redessines. Coque tendue d'un bout a l'autre, etrave fine, poupe ronde, ponts aux coins ronds, hublots, cheminees, voiles gonflees.
+# bateaux_neufs.py dossier : les trente-cinq bateaux redessines. Coque tendue d'un bout a l'autre, etrave fine, poupe ronde, ponts aux coins ronds, hublots, cheminees, voiles gonflees.
 # Le dossier contient neufs.mp4 et sim.json. L'avant regarde vers x+, l'eau est a y = 0. Meme longueur que les bateaux d'avant.
 import numpy as np,json,sys,os
 D=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[D,D+'/bat']

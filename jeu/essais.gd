@@ -3075,7 +3075,7 @@ func _autos12() -> void:
 	# les bateaux refaits, au large de Nice : ils flottent a la bonne hauteur, ni enfonces ni en l'air
 	ins = []
 	while not li.vouloir_eau(): await get_tree().process_frame
-	var BT := ["gabare", "vedette", "coche", "bmouche", "batobus", "hydro", "goelet", "bacv", "freyc", "halage", "pinard", "hov1", "charbo", "cab1", "bmverre", "bananier", "ngv", "liberty", "troism", "paq1", "ferry1", "minera", "petrolier", "roulier", "ferry2", "methan", "transat", "portec", "croisi"]
+	var BT := ["gabare", "vedette", "coche", "bmouche", "batobus", "hydro", "goelet", "bacv", "lepere", "freyc", "halage", "pinard", "hov1", "charbo", "cab1", "bmverre", "bananier", "ngv", "liberty", "troism", "paq1", "ferry1", "minera", "petrolier", "roulier", "ferry2", "methan", "transat", "portec", "croisi", "vap1", "trans1", "cab2", "automo", "pousse"]
 	var ni: Dictionary = li.villes[_iv("Nice")]; var la := Vector3.ZERO
 	for t in 900:      # une grande place d'eau libre
 		var a := t * 2.4; var ra := 300.0 + t * 6.0; var c := Vector2(ni.x + cos(a) * ra, ni.z + sin(a) * ra); var bon := true
@@ -3090,14 +3090,14 @@ func _autos12() -> void:
 	for i in BT.size():
 		if not li.sim.formes.has("b_" + String(BT[i])): print("ECHEC bateau absent ", BT[i]); continue
 		var q := R.instance_create2(li._forme("b_" + String(BT[i]), 0), get_viewport().find_world_3d().scenario)
-		var gros := i >= 15; var x := la.x + ((i % 5) * 46.0 - 92.0 if not gros else ((i - 15) % 2) * 150.0 - 75.0); z0 = la.z + (float(i / 5) * 26.0 - 40.0 if not gros else float((i - 15) / 2) * 34.0 - 100.0)
+		var gros := i >= 16; var x := la.x + ((i % 5) * 46.0 - 92.0 if not gros else ((i - 16) % 2) * 150.0 - 75.0); z0 = la.z + (float(i / 5) * 26.0 - 40.0 if not gros else float((i - 16) / 2) * 32.0 - 130.0)
 		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.35), Vector3(x, 0.05, z0)))
 		R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid())
 		R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(T[i % 6].r, T[i % 6].g, T[i % 6].b, 1)); R.instance_set_visible(q, not gros); ins.append(q)
 	if la != Vector3.ZERO:
 		await _cadrer("d12-bateaux-0", la + Vector3(20, 24, 62), la + Vector3(0, 0, -14), 60)
 		await _cadrer("d12-bateaux-1", la + Vector3(-70, 7, 34), la + Vector3(-10, 3, -10), 40)
-		for i in ins.size(): R.instance_set_visible(ins[i], i >= 15)
+		for i in ins.size(): R.instance_set_visible(ins[i], i >= 16)
 		await _cadrer("d12-bateaux-2", la + Vector3(60, 70, 210), la + Vector3(0, 0, 30), 60)
 		await _cadrer("d12-bateaux-3", la + Vector3(-160, 16, 190), la + Vector3(20, 8, 60), 40)
 	for q in ins: R.free_rid(q)
