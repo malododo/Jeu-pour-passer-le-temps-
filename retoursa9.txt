@@ -1,0 +1,50 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 192 images, 36980 ms : carte true, maisons 0, decor 0, tuiles 136, manque 0
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+AUTOROUTE ["A8", "Fréjus", "Cannes", 1961] points 250 murs 0 rayon 150 en 101 ms
+AUTOROUTE ["A8", "Cannes", "Nice", 1965] points 325 murs 5 rayon 186 en 115 ms
+AUTOROUTE ["A1", "Paris", "Compiègne", 1965] points 573 murs 2 rayon 305 en 213 ms
+AUTOROUTE ["A7", "Lyon", "Montélimar", 1968] points 350 murs 2 rayon 371 en 148 ms
+AUTOROUTE ["A7", "Montélimar", "Avignon", 1969] points 179 murs 0 rayon 669 en 79 ms
+AUTOROUTE ["A7", "Avignon", "Marseille", 1970] points 413 murs 0 rayon 213 en 161 ms
+AUTOROUTE ["A13", "Paris", "Rouen", 1970] points 813 murs 4 rayon 269 en 475 ms
+AUTOROUTE ["A6", "Paris", "Beaune", 1969] points 929 murs 2 rayon 689 en 409 ms
+AUTOROUTE ["A9", "Nîmes", "Montpellier", 1968] points 312 murs 0 rayon 515 en 176 ms
+AUTOROUTE ["A9", "Avignon", "Nîmes", 1969] points 320 murs 0 rayon 395 en 162 ms
+AUTOROUTE ["A11", "Paris", "Chartres", 1972] points 614 murs 0 rayon 566 en 259 ms
+AUTOROUTE ["A8", "Aix-en-Provence", "Fréjus", 1973] points 1272 murs 8 rayon 332 en 533 ms
+AUTOROUTE ["A10", "Paris", "Orléans", 1974] points 896 murs 2 rayon 255 en 411 ms
+AUTOROUTE ["A43", "Lyon", "Chambéry", 1974] points 907 murs 0 rayon 531 en 686 ms
+AUTOROUTE ["A48", "Lyon", "Grenoble", 1975] points 840 murs 1 rayon 536 en 381 ms
+AUTOROUTE ["A4", "Paris", "Reims", 1976] points 991 murs 4 rayon 292 en 508 ms
+AUTOROUTE ["A4", "Reims", "Bar-le-Duc", 1976] points 797 murs 0 rayon 352 en 416 ms
+AUTOROUTE ["A13", "Rouen", "Caen", 1977] points 1031 murs 2 rayon 484 en 492 ms
+AUTOROUTE ["A36", "Beaune", "Besançon", 1980] points 618 murs 1 rayon 463 en 350 ms
+AUTOROUTE ["A8", "Nice", "Menton", 1980] points 501 murs 1 rayon 258 en 391 ms
+AUTOROUTE ["A71", "Orléans", "Clermont-Ferrand", 1989] points 659 murs 2 rayon 242 en 407 ms
+AUTOROUTE ["A31", "Dijon", "Nancy", 1989] points 2079 murs 3 rayon 1065 en 1222 ms
+AUTOROUTE ["A5", "Paris", "Troyes", 1993] points 748 murs 2 rayon 437 en 457 ms
+AUTOROUTES 25 autos 70
+FIN DES ESSAIS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 188 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 898 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 659 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 188 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 897 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 897 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 482 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1796 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+double free or corruption (!prev)
+Aborted (core dumped)
+SORTIE 134
