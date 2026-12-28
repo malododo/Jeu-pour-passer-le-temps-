@@ -625,6 +625,104 @@ bus('vetra60',-6.15,6.15,3.10,2.93,[(-2.79,.56),(3.5,.56)],[(-.05,1.05),(4.15,5.
 bus('er100',-6.34,6.34,3.10,2.93,[(-2.9,.56),(3.84,.56)],[(-.25,.95),(4.52,5.65)],an=1977,c1='#c8443a',c2='#f4efe4',rp=.36,rt=.24,pas=1.45,noir=1,perche=4.38)
 bus('epcmr',-5.55,5.64,4.38,2.93,[(-3.3,.56),(3.19,.56)],[(-1.15,-.05),(3.85,4.95)],an=1968,c1='#2f6a48',c2='#f1ead6',rp=.42,rt=.26,pas=1.35,v=(1.30,2.20),yb=1.18,et=(2.86,3.80))
 bus('dcar',-6.66,6.74,4.18,2.93,[(-4.6,.56),(-3.2,.56),(4.19,.56)],[(-1.05,.05),(4.85,5.95)],an=1990,c1='#5f3a7a',c2='#f4f0ea',rp=.44,rt=.28,pas=1.6,noir=1,v=(1.36,2.12),yb=1.20,et=(2.66,3.62))
+# ---------------------------------------------------------------- les quatre autos decouvertes : vis-a-vis, phaeton, course, Mehari
+CUI=(.50,.28,.18,0);CUF=(.40,.21,.13,0);LAI=(.90,.70,.30,0);BOI=(.62,.42,.26,0)
+def loft(m,S,co,n=5,bouts=True):
+    """une caisse tendue sur des sections : x, demi-largeur, bas, haut, arrondi (0 a 1)"""
+    A=[]
+    for sx,sy,t in((1,1,0),(-1,1,1),(-1,-1,2),(1,-1,3)):
+        for q in np.linspace(0,pi/2,n+1):A.append((sx,sy,np.cos(t*pi/2+q),np.sin(t*pi/2+q)))
+    k=len(A);P=[]
+    for x,w,b,h,r in S:
+        e=min(w,(h-b)/2)*r;c=(b+h)/2;d=(h-b)/2;P+=[(x,c+sy*(d-e)+e*v,sx*(w-e)+e*u) for sx,sy,u,v in A]
+    P=np.array(P);I=[t for j in range(len(S)-1) for i in range(k) for t in((j*k+i,j*k+(i+1)%k,(j+1)*k+(i+1)%k),(j*k+i,(j+1)*k+(i+1)%k,(j+1)*k+i))]
+    N=np.zeros_like(P);T=np.array(I);g=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);C_=np.repeat(P.reshape(len(S),k,3).mean(1),k,0);[np.add.at(N,T[:,j],g) for j in range(3)];o=((P-C_)*N).sum();N=(N if o>0 else -N);N/=np.maximum(1e-9,np.linalg.norm(N,axis=1))[:,None];m.add(P,N,co,I)
+    if bouts:
+        for j,sg in((0,-1),(len(S)-1,1)):Q=P[j*k:(j+1)*k];m.add(np.vstack([Q.mean(0)[None],Q]),(sg,0,0),co,[[0,i+1,(i+1)%k+1] for i in range(k)])
+def rayons(m,x,y,z,r,s,co,nr=10,l=.075,fin=1):
+    """une roue a rayons : pneu rond, jante et moyeu"""
+    if not fin:return roue(m,x,y,r,z+l*.7,s,jante=co,fin=0)
+    g=M();e=l/2
+    g.tour(0,0,[(r*.84,-e),(r*.95,-e*.9),(r,0),(r*.95,e*.9),(r*.84,e),(r*.83,0),(r*.84,-e)],PNEU,18 if fin else 10)
+    for y0,y1 in((-e*.9,e*.9),):A=np.arange(19 if fin else 11)*2*pi/(18 if fin else 10);[g.barre((r*.80*np.cos(a),0,r*.80*np.sin(a)),(r*.80*np.cos(b),0,r*.80*np.sin(b)),r*.055,co,5) for a,b in zip(A[:-1],A[1:])]
+    [g.barre((0,0,0),(r*.80*np.cos(a),0,r*.80*np.sin(a)),r*.032,co,5 if fin else 3) for a in np.arange(nr if fin else 6)*2*pi/(nr if fin else 6)];g.tour(0,0,[(0,-e*1.2),(r*.15,-e*1.1),(r*.15,e*1.3),(0,e*1.6)],LAI if co[2]<.5 else CHR,9)
+    P,N,C,I=g.fin();m.add(np.c_[P[:,0]+x,P[:,2]+y,s*P[:,1]+z],np.c_[N[:,0],N[:,2],s*N[:,1]],C,I)
+def banquette(m,x,y,w,l=.44,h=.50,dos=-1,co=CUI):
+    """un siege de cuir capitonne ; dos : de quel cote est le dossier"""
+    d=x+dos*(l/2+.02);loft(m,[(x-l/2-.02,w*.93,y+.02,y+.13,.8),(x-l/2+.05,w,y,y+.17,.7),(x+l/2-.05,w,y,y+.17,.7),(x+l/2+.02,w*.93,y+.02,y+.13,.8)],co,3);loft(m,[(d-.085,w*.90,y+.10,y+h-.05,.45),(d-.05,w,y+.06,y+h,.35),(d+.05,w,y+.06,y+h,.35),(d+.085,w*.90,y+.10,y+h-.05,.45)],co,3)
+    if FIN[0]:
+        for z in np.arange(-w+.14,w-.05,.20):mo.boule(m,d-dos*.09,y+.32,z,.018,.036,CUF,5);mo.boule(m,x,y+.162,z,.018,.02,CUF,5)
+def aile(m,x,y,r,z,w,co,a0,a1,n=9):
+    """un garde-boue mince qui suit la roue"""
+    A=np.linspace(a0,a1,n);P=[(x+r*np.cos(a),y+r*np.sin(a)) for a in A]
+    for e,sg in((0,1),(-.025,-1)):
+        Q=np.array([(x+(r+e)*np.cos(a),y+(r+e)*np.sin(a),z+q) for a in A for q in(-w/2,w/2)]);N=np.array([(sg*np.cos(a),sg*np.sin(a),0) for a in A for q in(0,1)]);m.add(Q,N,co,[t for i in range(n-1) for t in((2*i,2*i+1,2*i+3),(2*i,2*i+3,2*i+2))])
+def volant(m,x,y,z,r,inc):
+    A=np.linspace(0,2*pi,13);c,s=np.cos(inc),np.sin(inc);p=lambda a:(x-r*np.sin(a)*s,y+r*np.sin(a)*c,z+r*np.cos(a));[m.barre(p(a),p(b),.018,NOIR,5) for a,b in zip(A[:-1],A[1:])];[m.barre((x,y,z),p(a),.012,LAI,4) for a in(0,2.1,4.2)]
+def lanterne(m,x,y,z,r=.10):
+    g=M();g.tour(0,0,[(0,-r*.9),(r*.8,-r*.7),(r,0),(r*.98,r*.7),(r*.80,r*.75)],LAI,11);g.tour(0,0,[(r*.82,r*.70),(r*.5,r*.86),(0,r*.92)],PHA,11);P,N,C,I=g.fin();m.add(np.c_[P[:,1]+x,P[:,2]+y,P[:,0]+z],np.c_[N[:,1],N[:,2],N[:,0]],C,I)
+def siege_(m,x,y,z,w,co):
+    j=M();banquette(j,x,y,w,.46,.60,-1,co);P,N,C,I=j.fin();C=C.copy();m.add(P+[0,0,z],N,np.where(np.abs(C-CUF).max(1)[:,None]<.01,(.16,.16,.18,0),C),I)
+def dess_ouv(k,g,W_,fin=1):
+    FIN[0]=bool(fin);nx=fin;m=M();pe=PEINT if g['co']=='#ffffff' else h_(g['co']);R=[w for w in W_]
+    if k in('vis','panhard'):
+        co=(.93,.76,.32,0) if k=='vis' else (.78,.22,.16,0)
+        for x,y,r,a,b in R:rayons(m,x,y,(a+b)/2,r,1 if a>0 else -1,co,12 if k=='panhard' else 10,fin=nx)
+    X=sorted({w[0] for w in R})
+    if k=='vis':      # on se fait face ; le conducteur est derriere, le moteur sous son siege
+        [m.barre((-1.15,.50,s*.36),(1.10,.50,s*.36),.035,BOI,6) for s in(-1,1)];[m.barre((x,r,-.60),(x,r,.60),.028,(.25,.26,.28,0),6) for x,r in((X[0],.42),(X[1],.36))]
+        loft(m,[(-1.22,.30,.58,.86,.9),(-1.10,.44,.52,.98,.7),(-.62,.50,.50,1.00,.45),(-.12,.50,.50,.92,.45),(-.02,.48,.50,.66,.6)],pe);loft(m,[(-.05,.46,.50,.60,.6),(.50,.46,.50,.60,.6)],BOI)
+        loft(m,[(.46,.44,.50,.80,.45),(.92,.44,.52,.84,.55),(1.10,.38,.58,.98,.8),(1.17,.32,.66,1.06,.9)],pe);banquette(m,-.62,1.00,.46,.46,.60,-1);banquette(m,.70,.82,.40,.40,.44,1)
+        m.barre((.10,.55,.0),(.02,1.32,0),.025,LAI,7);m.barre((.02,1.32,-.20),(.02,1.32,.20),.022,NOIR,6);galet(m,-.03,.07,1.30,1.35,-.05,.05,LAI,.02,2);[lanterne(m,1.10,1.02,s*.46,.10) for s in(-1,1)];[m.barre((1.05,.80,s*.42),(1.08,.96,s*.46),.015,LAI,4) for s in(-1,1)]
+        [aile(m,X[0],.42,.50,s*.60,.16,NOIR,.35,2.7,9 if nx else 5) for s in(-1,1)];[aile(m,X[1],.36,.44,s*.58,.14,NOIR,.5,2.6,9 if nx else 5) for s in(-1,1)]
+        if nx:[m.barre((-1.0,.74,s*.505),(-.2,.74,s*.505),.010,LAI,4) for s in(-1,1)];mo.boule(m,-1.24,.66,.2,.045,.09,ROUG,7)
+    elif k=='panhard':
+        [m.barre((-1.55,.50,s*.36),(1.45,.50,s*.36),.040,BOI,6) for s in(-1,1)];[m.barre((x,.42,-.60),(x,.42,.60),.030,(.25,.26,.28,0),6) for x in X]
+        loft(m,[(.42,.36,.52,1.12,.55),(.80,.34,.54,1.06,.6),(1.34,.29,.58,.98,.65)],pe);loft(m,[(1.33,.31,.55,1.02,.55),(1.44,.31,.55,1.02,.55)],LAI);pave(m,1.43,.60,.96,-.24,.24,(.30,.32,.35,0),.02,1,.04)
+        loft(m,[(-1.55,.40,.62,.98,.85),(-1.36,.50,.54,1.08,.55),(-.72,.52,.52,1.08,.35),(-.58,.52,.52,.80,.35),(-.05,.52,.52,1.02,.35),(.12,.50,.52,.78,.4),(.42,.44,.52,.78,.4)],pe)
+        banquette(m,-1.02,1.04,.47,.46,.56,-1);banquette(m,-.20,1.00,.46,.44,.50,-1);loft(m,[(.36,.40,.70,1.20,.5),(.44,.40,.70,1.22,.5)],BOI);m.barre((.42,1.00,.18),(.20,1.30,.18),.020,LAI,6);volant(m,.18,1.32,.18,.19,1.0)
+        for s in(-1,1):
+            aile(m,X[0],.42,.51,s*.60,.19,NOIR,.45,2.75,9 if nx else 5);aile(m,X[1],.42,.51,s*.60,.19,NOIR,.55,2.6,9 if nx else 5);galet(m,-.62,.58,.40,.44,*sorted((s*.52,s*.70)),NOIR,.04,2);lanterne(m,1.34,1.10,s*.42,.125);m.barre((1.34,.80,s*.30),(1.34,1.0,s*.42),.018,LAI,4)
+            if nx:[m.barre((.55+.11*j,.72,s*.352),(.55+.11*j,.95,s*.345),.010,sb(pe,.62) if pe[3]<.5 else NOIR,4) for j in range(6)];m.barre((-1.5,.84,s*.515),(-.7,.84,s*.525),.011,LAI,4);lanterne(m,.50,1.20,s*.50,.06)
+        pave(m,-1.52,.60,.72,-.18,.18,PLQ,.04,-1,.02);mo.boule(m,-1.58,.72,.34,.045,.09,ROUG,7)
+        if nx:A=np.linspace(0,2*pi,13);[m.barre((-.15+.05*0,.72+.26*np.sin(a),.66),(-.15,.72+.26*np.sin(b),.66),.0,NOIR,3) for a,b in()];[m.barre((.30+.10*np.cos(a),.92+.10*np.sin(a),.56),(.30+.10*np.cos(b),.92+.10*np.sin(b),.56),.02,LAI,5) for a,b in zip(A[:-1:2],A[2::2])]
+    elif k=='course':
+        BL=(.94,.93,.89,0)
+        for x,y,r,a,b in R:rayons(m,x,y,(a+b)/2,r,1 if a>0 else -1,(.80,.82,.84,0),14,.13,nx)
+        [m.barre((x,.42,-.64),(x,.42,.64),.035,(.40,.42,.45,0),7) for x in X]
+        loft(m,[(-1.88,.03,.60,.68,1.),(-1.70,.13,.50,.78,1.),(-1.30,.27,.40,.92,.95),(-.80,.36,.34,1.00,.85),(-.35,.38,.32,.94,.75),(.10,.37,.32,.93,.75),(.70,.33,.34,.90,.8),(1.30,.27,.38,.84,.85),(1.58,.24,.40,.80,.9)],pe,6 if nx else 3)
+        loft(m,[(1.55,.25,.38,.83,.85),(1.70,.25,.38,.82,.85)],CHR,5 if nx else 2);pave(m,1.69,.45,.76,-.17,.17,(.22,.24,.27,0),.02,1,.10)
+        loft(m,[(-.72,.27,.95,1.005,.4),(-.12,.27,.93,.965,.4)],(.12,.12,.13,0),3);loft(m,[(-.80,.19,.90,1.18,.6),(-.76,.23,.90,1.24,.5),(-.68,.23,.90,1.24,.5),(-.64,.19,.90,1.18,.6)],CUI,3)
+        # le pilote
+        loft(m,[(-.60,.17,.90,1.12,.7),(-.48,.20,.90,1.20,.8),(-.36,.17,.90,1.12,.8)],(.90,.86,.76,0),4);mo.boule(m,-.47,1.16,0,.125,.25,(.93,.76,.62,0),10);mo.boule(m,-.49,1.235,0,.142,.19,CUI,10);[mo.boule(m,-.355,1.27,s*.05,.040,.06,(.55,.72,.80,0),7) for s in(-1,1)];m.barre((-.37,1.30,-.12),(-.37,1.30,.12),.018,CUF,5)
+        [m.barre((-.46,1.10,s*.17),(-.14,1.02,s*.13),.050,(.90,.86,.76,0),7) for s in(-1,1)];volant(m,-.12,1.06,0,.16,1.2)
+        g=M();m.barre((.95,.62,.33),(.55,.52,.44),.030,CHR,7);m.barre((.55,.52,.44),(-1.50,.54,.42),.045,CHR,8 if nx else 5)
+        for x,y,w in((.52,.58,.385),(-.98,.62,.372)):
+            for s in(-1,1):
+                A=np.arange(17)*2*pi/16;r=.17;m.add([(x,y+.04,s*(w+.012))]+[(x+r*np.cos(a),y+.04+r*np.sin(a),s*(w+.012-.05*np.sin(a)**2-(.05*np.cos(a)**2 if x<0 and np.cos(a)<0 else 0))) for a in A],(0,.1,s),BL,[[0,i+1,i+2] for i in range(16)]);nx and [m.barre((x+p*s,y+.04+q,s*(w+.022)),(x+u*s,y+.04+v,s*(w+.022)),.016,NOIR,4) for p,q,u,v in((-.06,.09,.07,.09),(.07,.09,-.02,-.10))]
+        if nx:
+            for x,w,h0 in((.95,.31,.875),(.30,.365,.922)):A=np.linspace(-.1,pi+.1,11);[m.barre((x,.62+(h0-.60)*np.sin(a),(w+.012)*np.cos(a)),(x,.62+(h0-.60)*np.sin(b),(w+.012)*np.cos(b)),.016,CUI,4) for a,b in zip(A[:-1],A[1:])]
+            [m.barre((.35+.09*j,.72,s*.352-s*.004*j),(.35+.09*j,.84,s*.325-s*.004*j),.009,NOIR,4) for j in range(5) for s in(-1,1)]
+        pave(m,-1.70,.50,.58,-.12,.12,PLQ,.02,-1,.02)
+    else:      # la Mehari : plastique nervure, pare-brise droit, bache noire
+        for x,y,r,a,b in R:roue(m,x,y,r,max(abs(a),abs(b)),1 if a>0 else -1,jante=CREM,fin=nx)
+        NO=(.15,.15,.16,0)
+        loft(m,[(-1.80,.60,.42,.82,.5),(-1.66,.68,.34,.90,.35),(-.95,.70,.32,.92,.25),(-.90,.70,.32,.62,.25),(.20,.70,.32,.62,.25),(.30,.70,.32,.92,.25),(.62,.66,.33,.94,.3),(1.30,.56,.36,.84,.45),(1.66,.50,.40,.74,.7)],pe,4 if nx else 2);loft(m,[(-1.60,.56,.905,.925,.3),(-.92,.58,.925,.945,.3)],NO,2)
+        for x,y,r,a,b in R:
+            s=1 if a>0 else -1;aile(m,x,y,.46,s*.715,.17,pe,-.05,pi+.05,11 if nx else 6);A=np.linspace(0,pi,10);m.add([(x,y,s*.702)]+[(x+.45*np.cos(t),y+.45*np.sin(t),s*.702) for t in A],(0,0,s),FOND,[[0,i+1,i+2] for i in range(9)])
+        for s in(-1,1):
+            nx and [m.barre((x,.40,s*.705),(x,.60 if -.92<x<.25 else .86,s*.705),.014,pe,4) for x in(-.62,-.48,-.34,-.20,-.06,.08)];oeil(m,1.63,.68,s*.37,.115);nx and pave(m,1.63,.47,.53,*sorted((s*.36,s*.46)),ORA,.04,1,.02);pave(m,-1.78,.62,.76,*sorted((s*.44,s*.56)),ROUG,.03,-1,.03)
+            m.barre((.42,.92,s*.62),(.26,1.44,s*.58),.030,NO,6);m.barre((-1.45,.90,s*.60),(-1.40,1.50,s*.58),.026,NO,6)
+        m.quad((.415,.96,-.60),(.415,.96,.60),(.275,1.42,.57),(.275,1.42,-.57),VIT,(.96,.28,0));m.quad((.405,.96,-.60),(.405,.96,.60),(.265,1.42,.57),(.265,1.42,-.57),VIT,(-.96,-.28,0));m.barre((.26,1.44,-.60),(.26,1.44,.60),.030,NO,6);m.barre((.42,.94,-.62),(.42,.94,.62),.026,NO,6)
+        loft(m,[(-1.48,.60,1.46,1.54,.9),(-1.0,.62,1.53,1.60,.9),(-.3,.62,1.55,1.62,.9),(.32,.61,1.46,1.52,.9)],NO,3);[banquette(m,-.42,.62,q,.46,.52,-1,(.22,.22,.24,0)) if 0 else None for q in()]
+        for z in(-.32,.32):loft(m,[(-.64,.0+.23,.60,.77,.6),(-.18,.23,.60,.77,.6)],(.24,.24,.26,0),3) if 0 else siege_(m,-.40,.60,z,.23,(.24,.24,.26,0))
+        volant(m,.10,1.00,.32,.17,1.0);m.barre((.10,1.00,.32),(.30,.86,.32),.018,NO,5);pave(m,1.64,.36,.44,-.50,.50,(.86,.87,.88,0),.07,1,.03);pave(m,-1.80,.36,.44,-.52,.52,(.86,.87,.88,0),.05,-1,.03);pave(m,1.66,.46,.58,-.20,.20,PLQ if 0 else (.12,.13,.15,0),.03,1,.02);nx and pave(m,1.72,.37,.43,-.17,.17,PLQ,.02,1,.01)
+        if nx:
+            for x,s in((-.27,1),(-.27,-1),(.60,1),(.60,-1)):      # ses marguerites
+                y,w=(.47,.722) if x<0 else (.70,.69);[m.add([(x+.085*np.cos(a),y+.085*np.sin(a),s*w)]+[(x+.085*np.cos(a)+.052*np.cos(t),y+.085*np.sin(a)+.052*np.sin(t),s*(w+.004)) for t in np.arange(9)*2*pi/8],(0,0,s),(.98,.97,.93,0),[[0,i+1,i+2] for i in range(8)]) for a in np.arange(6)*pi/3];mo.boule(m,x,y-.04,s*w,.045,.08,JAU,7)
+            [m.barre((.75+.0*j,.90-.0*j,-.40+.20*j),(1.45,.80,-.32+.16*j),.012,pe,4) for j in range(5)]
+    P,N,C,I=m.fin();return P.astype('f4'),N,C,I
+OUV=('vis','panhard','course','mehari')
 import zlib
 def rouler_anciens(J,O,G):
     """les formes d'avant (trains, trams, premiers bus) : leurs roues tournent aussi"""
@@ -643,6 +741,10 @@ if __name__=='__main__':
     O=sys.argv[1];J=json.load(open(O+'/sim.json'));W=json.loads(re.search(r'const R := (\{.*\})',open(D+'/../jeu/roues_autos.gd').read()).group(1));F=open(O+'/vehicules.mp4','ab');F.seek(0,2);n=0;to=0;tr=[]
     for g in J['garage']:
         k=g['id']
+        if k in OUV:
+            T=[]
+            for fin in(1,0):P,N,C,I=dess_ouv(k,g,W['a_'+k],fin);z,e=range_(P,N,C,I);T.append([F.tell(),len(z),*e]);F.write(z);to+=len(z);tr.append(len(I))
+            J['formes']['a_'+k]=T;n+=1;continue
         if k not in MOD and k not in CAM or 'a_'+k not in W:continue
         q=prendre(k,J,g,W['a_'+k]) if k in MOD else None;T=[];f0=J['formes']['a_'+k][0]
         for fin in(1,0):P,N,C,I=dessiner(q,fin) if q else dess_cam(k,g,W['a_'+k],f0,fin);z,e=range_(P,N,C,I);T.append([F.tell(),len(z),*e]);F.write(z);to+=len(z);tr.append(len(I))

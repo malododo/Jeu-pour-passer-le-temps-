@@ -6,9 +6,9 @@ T=dict(typeh='#8d979c',estafette='#3f8a7a',latil='#2f5f9a',p201='#5d6f8a',rosali
 def modele(k,q=0):
     k=k if k[:2]!='a_' or k[2:4]!='b_' else k[2:];e=S['formes'][k][q];n,m=e[3],e[4];mb=len(e)>11 and e[11]==2;d=zlib.decompress((FN if len(e)>11 else F)[e[0]:e[0]+e[1]]);st=36 if mb else 20;P=np.frombuffer(d,'<f4',n*3).reshape(-1,3).astype(float);c=np.frombuffer(d,'u1',n*(st-16),n*16).reshape(n,-1)[:,:4].astype(float);t=v.hx(T.get(k[2:],'#d8a23a'));al=c[:,3:]/255;return P,c[:,:3]*(1-al)+c[:,:3]/255*t*al,np.frombuffer(d,'<u2',m,n*st).reshape(-1,3).astype(int)
 v.modele=modele
-for k in(sys.argv_ or [*a.MOD,*a.CAM]):cv2.imwrite(f'{V}/a_{k}.jpg',v.dessin('a_'+k,False,288,192,1.16 if k in a.MOD else 1.0,hc=.95 if k in a.MOD else 1.35),[1,88]);cv2.imwrite(f'{V}/x_a_{k}.jpg',v.dessin('a_'+k,False,480,128,.50,hc=.95 if k in a.MOD else 1.35),[1,88])
-print(len(sys.argv_ or [*a.MOD,*a.CAM]),'images')
+for k in(sys.argv_ or [*a.MOD,*a.CAM,*a.OUV]):cv2.imwrite(f'{V}/a_{k}.jpg',v.dessin('a_'+k,False,288,192,1.16 if k in a.MOD else 1.0,hc=.95 if k in a.MOD else 1.35),[1,88]);cv2.imwrite(f'{V}/x_a_{k}.jpg',v.dessin('a_'+k,False,480,128,.50,hc=.95 if k in a.MOD else 1.35),[1,88])
+print(len(sys.argv_ or [*a.MOD,*a.CAM,*a.OUV]),'images')
 
-if not sys.argv_:
+if 0 if sys.argv_ else 1:
     for k in('b_cam1','b_cam2','b_cam3'):cv2.imwrite(f'{V}/{k}.jpg',v.dessin(k,False,288,192,1.0,hc=1.35),[1,88]);cv2.imwrite(f'{V}/x_{k}.jpg',v.dessin(k,False,480,128,.5,hc=1.35),[1,88])
     for k in a.BUS:h=a.BUS[k]['H']*.46;z=min(1.05,11.6/(a.BUS[k]['x1']-a.BUS[k]['x0'])*.92);cv2.imwrite(f'{V}/b_{k}.jpg',v.dessin('b_'+k,False,288,192,z,hc=h),[1,88]);cv2.imwrite(f'{V}/x_b_{k}.jpg',v.dessin('b_'+k,False,480,128,.5,hc=h),[1,88])
