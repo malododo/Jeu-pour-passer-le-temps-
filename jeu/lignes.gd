@@ -631,10 +631,10 @@ func meilleur_bus(tram := false) -> String:
 	return r
 
 ## --- chemins et traces ---
-func chemin(a: Dictionary, b: Dictionary) -> PackedVector3Array:
+func chemin(a: Dictionary, b: Dictionary, genre := 0) -> PackedVector3Array:
 	if a.has("gare"):
 		var o := PackedVector3Array([Vector3(a.x, a.y, a.z)])
-		for q in rail.itineraire(a.id, b.id):
+		for q in rail.itineraire(a.id, b.id, genre):
 			var L: PackedVector3Array = rail.points(q[0])
 			if not q[1]: L.reverse()
 			o.append_array(L)
@@ -660,7 +660,7 @@ func _tracer(l: Dictionary) -> void:
 	for i in (n if l.boucle else n - 1):
 		var a := arret(l.arrets[i]); var b := arret(l.arrets[(i + 1) % n])
 		if a.is_empty() or b.is_empty(): continue
-		var c := chemin(a, b)
+		var c := chemin(a, b, 1 if l.get("lgv", false) else 0)
 		for k in c.size() - 1:
 			var u := c[k]; var v := c[k + 1]
 			var d := Vector3(v.x - u.x, 0, v.z - u.z).normalized()

@@ -231,6 +231,55 @@ def vapeur(m,nx,q):
             m.tour(xa+.9,0,[(.32,ht-.02),(.32,ht+.10),(.24,ht+.15),(0,ht+.16)],cn,16);[m.barre((xa+.02,1.3,z),(xa+.02,ht+.25,z),.022,FER,5) for z in(.55,.95)];[m.barre((xa+.02,y,.55),(xa+.02,y,.95),.018,FER,4) for y in np.arange(1.5,ht+.1,.28)]
             for s in(1,-1):p=(xa+xz)/2;m.barre((xz-.02,1.4,s*1.42),(xz-.02,ht-.1,s*1.42),.022,LAI if q['an']<1925 else ACI,6);m.boite(xz-.42,xz-.02,.72,.77,*sorted((s*1.1,s*1.36)),cf,.02)
         m.boite(xz-.02,xl+.12,1.18,1.30,-1.1,1.1,cf,0)
+def garratt(m,nx,q):
+    """une chaudiere portee par deux trains moteurs : l'eau devant, l'abri au milieu, le charbon et l'eau derriere"""
+    n=30 if nx else 12;c1=h_('#2b5a44');cb=h_('#d9ab4a');cr=h_('#a8352a');cn=h_('#26282d');cf=h_('#2a2d33');R=.74;ra=.44;RC=.30;yt=1.72;E=.47;x1=q['L']/2-E;tr=h_('#c23a2c')
+    for d in(1,-1):      # les deux trains moteurs, dos a dos
+        X=[4.15+i*1.62 for i in range(4)];A=[X[-1]+1.95];B_=[X[0]-1.35];cy=A[0]+.10;f=lambda x:d*x
+        for s in(1,-1):
+            an=.55+(0 if s>0 else pi/2)+(0 if d>0 else .9);bx,by=RC*np.cos(an),RC*np.sin(an)
+            for x in A+B_:roue(m,f(x),ra,s,cr,nx,nr=10)
+            for x in X:roue(m,f(x),R,s,cr,nx,an,13,1)
+            m.mv=(-R,1,bx,by)
+            for i in range(3):a_,b_=sorted((f(X[i]),f(X[i+1])));lame(m,(a_+bx,R+by),(b_+bx,R+by),.13,s*.93,.03,ACI,nx)
+            xk=cy-1.10;xp=f(X[2]);K=f(xk)
+            m.mv=lambda p,K=K,xp=xp,bx=bx,by=by:(-R,float(np.clip((K-p[0])/(K-xp-bx),0,1)),bx,by)
+            P,Q=((K,R),(xp+bx,R+by));P,Q=(P,Q) if P[0]>Q[0] else (Q,P);lame(m,P,Q,.17,s*1.06,.035,ACI,nx)
+            m.mv=(-R,0,bx,by);m.boite(K-.14,K+.14,R-.15,R+.17,1.02 if s>0 else -1.18,1.18 if s>0 else -1.02,ACI,.03 if nx else 0);m.barre((K,R,s*1.10),(f(cy-.35),R,s*1.10),.035,ACI,7 if nx else 3);m.mv=None
+            rx(m,R+.10,s*1.14,[(0,f(cy)-.52),(.24,f(cy)-.50),(.32,f(cy)-.42),(.32,f(cy)+.42),(.24,f(cy)+.50),(0,f(cy)+.52)],cn,16 if nx else 8)
+            if nx:[rx(m,R+.10,s*1.14,[(.32,f(cy)+u-.03),(.34,f(cy)+u-.02),(.34,f(cy)+u+.02),(.32,f(cy)+u+.03)],cb,16) for u in(-.38,.38)];rx(m,R+.60,s*1.10,[(0,f(cy)-.50),(.15,f(cy)-.46),(.15,f(cy)+.46),(0,f(cy)+.50)],cn,12)
+            [m.barre((f(cy-.48),R+u,s*1.10),(f(xk-.75),R+u,s*1.10),.03,FER,5 if nx else 3) for u in(-.20,.20)]
+        if nx:
+            for x,r in[(x,ra) for x in A+B_]+[(x,R) for x in X]:m.mv=(r,1,f(x),r);m.barre((f(x),r,-ZR),(f(x),r,ZR),.08,FER,7);m.mv=None
+        a_,b_=sorted((f(2.2),f(x1-.05)))
+        for s in(1,-1):m.boite(a_,b_,.86,yt-.12,*sorted((s*.52,s*.60)),cf,0)
+        c=Caisse(a_,b_,1.34,(.35,.45,0) if d>0 else None,None if d>0 else (.35,.45,0),5 if nx else 2);c.anneau(m,[(-.03,yt-.13),(0,yt-.12),(0,yt-.01),(-.03,yt)],cf);c.dessus(m,-.03,yt,sb(cf,1.15));c.dessus(m,-.03,yt-.13,NOIR,-1)
+        if nx:c.anneau(m,[(.008,yt-.09),(.008,yt-.05)],cb)
+        # la caisse a eau, bombee ; derriere, le charbon par-dessus
+        u0,u1=sorted((f(4.35 if d>0 else 3.55),f(x1-.50)));ht=3.25 if d>0 else 2.80;c=Caisse(u0,u1,1.32,(.55,.55,.10),(.55,.55,.10),6 if nx else 2);c.anneau(m,[(0,yt),(0,ht-.22),(-.05,ht-.08),(-.20,ht)] if nx else [(0,yt),(0,ht)],c1);c.dessus(m,-.20 if nx else 0,ht,sb(c1,1.05))
+        for y in(yt+.16,ht-.34):nx and c.anneau(m,[(.002,y-.03),(.014,y-.02),(.014,y+.02),(.002,y+.03)],cb)
+        if d>0:nx and [m.tour(x,0,[(.30,ht-.02),(.30,ht+.10),(.22,ht+.15),(0,ht+.16)],cn,16) for x in(6.2,9.2)]
+        else:c=Caisse(u0+.55,u1-.30,1.16,(.2,.25,0),(.2,.25,0),4 if nx else 1);c.anneau(m,[(0,ht-.05),(0,ht+.42),(.04,ht+.46),(.04,ht+.52),(-.03,ht+.52)],c1);charbon(m,u0+.65,u1-.40,1.10,ht+.40,.50,nx)
+        galet(m,*sorted((f(x1-.10),f(x1+.06))),.80,1.30,-1.30,1.30,tr,.06,3 if nx else 1);tampons(m,f(x1+.04),d,nx);[lanterne(m,f(x1-.05),yt+.20,z,d,nx,.14,cn,PHA if d>0 else ROUG) for z in(-.80,.80)]
+        if nx:
+            for s in(-1,1):
+                [m.boite(*sorted((f(x1-.55),f(x1-.25))),y,y+.05,*sorted((s*1.02,s*1.30)),cf,.02) for y in(.55,.95)];m.barre((f(x1-.40),.55,s*1.05),(f(x1-.40),yt,s*1.05),.025,cf,5)
+                m.barre((f(4.6 if d>0 else 3.9),yt+.95,s*1.37),(f(x1-1.2),yt+.95,s*1.37),.020,ACI,5)
+        mo.boule(m,f(2.72),yt-.28,0,.42,.34,cf,14 if nx else 6)      # le pivot
+    # le berceau, la chaudiere et l'abri
+    for s in(1,-1):m.boite(-3.1,3.6,yt+.02,yt+.34,*sorted((s*.62,s*.74)),cf,.03 if nx else 0)
+    rb,yb=.98,2.86;x0,xf=-1.25,3.95
+    rx(m,yb,0,[(rb,x0),(rb,xf-1.1)],c1,n);rx(m,yb,0,[(rb+.025,xf-1.12),(rb+.03,xf-1.1),(rb+.03,xf-.10),(rb,xf-.02),(rb*.80,xf+.05),(rb*.55,xf+.12),(rb*.25,xf+.16),(0,xf+.17)],cn,n)
+    [rx(m,yb,0,[(rb+.002,x-.045),(rb+.016,x-.035),(rb+.016,x+.035),(rb+.002,x+.045)],cb,n) for x in np.linspace(x0+.35,xf-1.15,4 if nx else 2)];loft(m,[(x0,rb*.93,yt+.30,yb+rb,.85),(x0+1.7,rb*.93,yt+.30,yb+rb,.85),(x0+1.78,rb*.88,yt+.32,yb+rb*.97,.85)],c1,5 if nx else 2)
+    ch=4.25;xc=xf-.55;m.tour(xc,0,[(.42,yb+rb-.10),(.33,yb+rb+.06),(.29,yb+rb+.14),(.30,ch-.05),(.33,ch),(.24,ch),(.22,ch-.15)],cn,20 if nx else 9);m.tour(xc,0,[(.24,ch-.04),(0,ch-.05)],(.05,.05,.06,0),12);q['_chem']=(xc,ch)
+    for x in(.75,1.95):m.tour(x,0,[(.46,yb+rb-.13),(.37,yb+rb-.02),(.34,yb+rb+.10),(.30,yb+rb+.24),(.16,yb+rb+.33),(0,yb+rb+.35)],c1,20 if nx else 9)
+    if nx:
+        for s in(1,-1):m.barre((x0+.1,yb+.42,s*1.0),(xf-.15,yb+.42,s*1.0),.022,ACI,6);[m.barre((x,yb+.42,s*.88),(x,yb+.42,s*1.0),.03,ACI,5) for x in np.linspace(x0+.4,xf-.4,5)];m.barre((x0+.1,yb-.32,s*(rb+.03)),(xf-1.1,yb-.32,s*(rb+.03)),.035,cn,6)
+    hc=3.72;w=1.42;a_,b_=-3.10,-1.10;c=Caisse(a_,b_,w,(.12,.16,0),(.12,.16,0),4 if nx else 2);c.anneau(m,[(0,yt-.10),(0,hc)],c1);c.dessus(m,-.05,yt-.09,NOIR,-1);toit(m,a_-.25,b_+.15,w+.07,hc,.42,h_('#2a2c31'),nx)
+    for s in(1,-1):
+        for i in(0,1):u=a_+.22+i*.86;nx and vitre(m,u-.05,u+.75,hc-1.0,hc-.17,w,ACI,s,.010,.14);vitre(m,u,u+.70,hc-.95,hc-.22,w,VIT,s,.022,.11,nx)
+        if nx:p=(a_+b_)/2;vitre(m,p-.36,p+.36,yt+.40,yt+.62,w,LAI,s,.012,.05);vitre(m,p-.32,p+.32,yt+.44,yt+.58,w,h_('#a8352a'),s,.020,.04);m.barre((a_-.02,yt+.1,s*(w+.03)),(a_-.02,hc-.5,s*(w+.03)),.022,ACI,6)
+    liston(m,a_+.14,b_-.14,yt+.06,hc-1.14,w+.012,cb,nx);[feuille(m,c,k,*sorted((z*.72,z*1.18)),yb+.1,hc-.22,VIT,.02,3) for z in(-1,1) for k in(1,-1)]
 V={}
 def v(k,L,ess,D,rb,yb,ch,an,**q):V[k]=dict(L=L,ess=ess,D=D,rb=rb,yb=yb,ch=ch,an=an,**q)
 VERT='#2f5b40';VSNCF='#24493a';NR='#26282d'
@@ -262,5 +311,6 @@ v('a242',29.3,(2,4,2),1.95,.98,2.92,4.20,1946,Lt=9.6,te=5,c1='#24493a',cb='#d9ab
 v('p241',27.6,(2,4,1),2.0,.96,2.92,4.20,1948,Lt=9.0,te=4,c1='#24493a',cb='#c23a2c',cr='#24493a',crt='#24493a',lc=2.2,hc=3.80,yt=1.88,da=.96,dc=1.3,fumee=2.3,dom=[(.50,.42,.32,3)],kor=0,rc=.32,ecr=1,rt=.52,sp=2.10)
 v('u232',27.0,(2,3,2),2.0,.94,2.88,4.18,1949,Lt=9.2,te=5,c1='#3d6f9c',cb='#d9ab4a',cr='#3d6f9c',crt='#3d6f9c',lc=2.2,hc=3.75,yt=1.86,da=.96,dc=1.05,fumee=2.2,dom=[(.50,.41,.34,3)],kor=0,rc=.31,ecr=1,ecrc=1,rt=.50,sp=2.12)
 v('montenvers',8.9,(0,2,1),.90,.56,1.80,3.45,1908,c1='#8c2f28',cb='#e2c06a',lc=1.6,bk=.6,hc=3.05,ht=.30,yt=1.18,dc=.70,fumee=.9,dom=[(.55,.27,.44,1)],rc=.16,lat=(.60,2.05),av0=1.95,sp=1.5,rcy=.24,fc=1)
+V['zgarratt']=dict(L=29.,an=1937,garratt=1)
 def dessiner(k,fin=1):
-    FIN[0]=bool(fin);m=T();q=dict(V[k]);vapeur(m,bool(fin),q);P,N,C,I,U=m.fin();d=(P[:,0].min()+P[:,0].max())/2;P=P-[d,0,0];U[U[:,0]>0,2]-=d;V[k]['_c']=[round(q['_chem'][0]*ECH[0]-d,2),round(q['_chem'][1]*ECH[1],2)];return P.astype('f4'),N,C,I,U
+    FIN[0]=bool(fin);m=T();q=dict(V[k]);(garratt if q.get('garratt') else vapeur)(m,bool(fin),q);P,N,C,I,U=m.fin();d=(P[:,0].min()+P[:,0].max())/2;P=P-[d,0,0];U[U[:,0]>0,2]-=d;V[k]['_c']=[round(q['_chem'][0]*ECH[0]-d,2),round(q['_chem'][1]*ECH[1],2)];return P.astype('f4'),N,C,I,U

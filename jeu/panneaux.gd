@@ -915,8 +915,7 @@ func outil() -> void:
 				if p.get("lgv", false) and (p.has("voie") or p.has("resume")):
 					var vo_: Dictionary = p.voie if p.has("voie") else p.resume
 					# ce que la grande vitesse change
-					var A_: Dictionary = li.villes[p.a]; var B_: Dictionary = li.villes[p.b]
-					var dk: float = Vector2(A_.x - B_.x, A_.z - B_.z).length()
+					var dk: float = (p.lieux[0] - p.lieux[1]).length()
 					L.push_front(P.kv([["En ligne droite", "300 km/h"], ["Viaducs", P.nb(vo_.pont) + " m"], ["Virage le plus serré", "%d km/h" % (roundi(minf(300.0, jeu.li.rail.DEVERS[2] * sqrt(vo_.rayon)) / 10.0) * 10)], ["Trajet en train normal", jeu.li.pro.duree(dk * 1.25 / (120.0 / 3.6 * 0.6))], ["Trajet en TGV", jeu.li.pro.duree(vo_.long / (300.0 / 3.6 * 0.6)), "po"]]))
 				if p.has("S"):
 					L.append(P.kv([["Arrêts", "%d, dont %d nouveaux" % [p.S.size(), p.neufs]], ["Véhicule", li.fiches[p.v].n], ["Prix", P.eur(p.cout), "ne" if p.cout > g.argent else ""]]))
@@ -925,15 +924,20 @@ func outil() -> void:
 					if pr.size():
 						var net: float = roundf(pr.net / 1000.0) * 1000.0
 						L.append(P.kv([["Gain prévu par an", P.eur(net), "po" if net > 0.0 else "ne"], ["Remboursé en", "jamais" if net <= 0.0 else "moins d’un an" if p.cout / net < 1.0 else "%d ans environ" % ceili(p.cout / net), "ne" if net <= 0.0 else ""]]))
+				if p.has("base"):
+					# combien de voies cote a cote : le prix suit tout de suite
+					L.push_front(P.op("Voies", P.choix([[1, "Une seule"], [2, "Deux sens"]] if p.get("lgv", false) else [[1, "1"], [2, "2"], [3, "3"]], int(p.nv), func(k): u.plan = li.rail.chiffrer(p, k).duplicate(); outil())))
+					if not p.get("lgv", false) and int(p.conseil) > int(p.nv): L.insert(1, P.note("Des trains passent déjà ici : %d voies conseillées." % int(p.conseil)))
+					if p.note != "": L.append(P.note(p.note))
 				if not p.ok: L.append(P.texte(p.pourquoi, 12.5, 1, P.R, true))
 				cadre.montrer("o-link2", "Liaison express", ", ".join(p.noms) if p.has("noms") else li.villes[u.ex_a].nom if p.get("a", 0) == p.get("b", 1) else "%s, %s" % [li.villes[p.get("a", u.ex_a)].nom, li.villes[p.get("b", u.ex_a)].nom], L, {"pied": P.rangee([P.large(P.bouton("Annuler", func(): u.prendre("link"), 2)), P.large(P.bouton("Tout construire", u.confirmer, 1, not p.ok))], 5), "im": P.vignette(_im_express(p, u.mode)), "h": 66})
 			else:
 				if u.calcul: L.append(P.note("Calcul du tracé…"))
 				if int(g.niveau) >= 2: L.append(P.choix([["bus", "Bus"], ["rail", "Train"]] + ([["fret", "Fret"]] if int(g.niveau) >= 4 else []) + ([["tgv", "TGV"]] if int(g.niveau) >= 18 and jeu.partie.an() >= 1976 else []), u.mode, func(k): u.mode = k; u.prendre("link"), true))
-				L.append(P.note("Le jeu pose les arrêts, trace la ligne et achète le premier véhicule. Tu vois le prix avant."))
+				L.append(P.note("Touche deux villes. Le jeu pose tout et achète le premier véhicule." if u.mode == "bus" else "Touche deux villes ou deux gares. Le jeu reprend tes voies quand il peut." if u.mode == "rail" else "Le TGV a toujours sa propre ligne." if u.mode == "tgv" else "Le jeu pose tout et achète le premier véhicule."))
 				if u.ex_a >= 0 and u.mode == "bus": L.append(P.bouton("Ligne dans " + li.villes[u.ex_a].nom, func(): u.planifier(u.ex_a, u.ex_a)))
 				L.append(P.bouton("Annuler", cadre.fermer, 2))
-				cadre.montrer("o-link", "Liaison express", "Départ : " + li.villes[u.ex_a].nom if u.ex_a >= 0 else "", L, {"im": P.vignette(_im_express({}, u.mode)), "h": 66})
+				cadre.montrer("o-link", "Liaison express", "Départ : " + (P.court(String(u.ex_g.nom)) if u.ex_g.size() else li.villes[u.ex_a].nom) if u.ex_a >= 0 else "", L, {"im": P.vignette(_im_express({}, u.mode)), "h": 66})
 		_: cadre.fermer()
 
 func _image_chapitre(k: String) -> Texture2D:
