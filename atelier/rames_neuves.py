@@ -145,6 +145,7 @@ R={}
 def r(k,X,W,H,an,**q):R[k]=dict(X=X,W=W,H=H,an=an,**q)
 exec(open(D+'/rames_liste.py').read())
 exec(open(D+'/attelages.py').read())
+exec(open(D+'/rue_neuve.py').read())
 def dessiner(k,fin=1):
     FIN[0]=bool(fin);m=M();q=R[k]
     if callable(q):q(m,bool(fin))
@@ -157,4 +158,8 @@ if __name__=='__main__':
         T=[]
         for fin in(1,0):P,N,C,I=dessiner(k,fin);z,e=range_(P,N,C,I);T.append([F.tell(),len(z),*e]);F.write(z);to+=len(z);tr.append(len(I))
         J['formes']['b_'+k]=T
+    for k in RUE:      # la rue : livreurs, deux-roues, engins
+        T=[]
+        for fin in(1,0):P,N,C,I=dessiner_rue(k,fin);z,e=range_(P,N,C,I);T.append([F.tell(),len(z),*e]);F.write(z);to+=len(z);tr.append(len(I))
+        J['formes']['a_'+k]=T
     F.close();json.dump(J,open(O+'/sim.json','w'),ensure_ascii=False,separators=(',',':'));print('rames redessinees',len(R),'triangles',int(np.mean(tr[::2])),'au plus',max(tr[::2]),'de loin',int(np.mean(tr[1::2])),'Mo',round(to/1e6,2))
