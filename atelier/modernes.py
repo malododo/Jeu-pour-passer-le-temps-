@@ -57,7 +57,7 @@ def visage(m,nx,c,B,co,off=.02,n=12,k=12):
     B=np.array(B,'f8');y=np.linspace(B[0,0],B[-1,0],(n if nx else max(3,n//4))+1);dbl=B.shape[1]==3;b=np.interp(y,B[:,0],B[:,-1]);a=np.interp(y,B[:,0],B[:,1]) if dbl else -b;u=np.linspace(0,1,(k if nx else 3)+1);z=a[:,None]+(b-a)[:,None]*u;yy=y[:,None]+0*z
     s=c.face(yy,z);P,N=c.pn_(s,c.tau(s,yy));P[...,2]*=np.where(z<0,-1,1);N[...,2]*=np.where(z<0,-1,1);P=P+N*off
     for g in((1,-1) if dbl else (1,)):grille(m,P*[1,1,g],N*[1,1,g],co)
-def ovale(y0,y1,zl,k=9,p=2.6):t=np.linspace(-1,1,k);return [(y0+(y1-y0)*(a+1)/2,zl*(1-abs(a)**p)**(1/p)+.001) for a in t]
+def ovale(y0,y1,zl,k=9,p=2.6):t=np.sin(np.linspace(-pi/2,pi/2,max(k,21)));return [(y0+(y1-y0)*(a+1)/2,zl*(1-abs(a)**p)**(1/p)+.001) for a in t]
 def arrondi(y0,y1,z0,z1,r=.10):return [(y0,z0-r),(y0+r*.3,z0-r*.3),(y0+r,z0),(y1-r,z1),(y1-r*.3,z1-r*.3),(y1,z1-r)]
 def moderne(m,nx,q):
     """q : X W H y0 nez, bandes, vitres, portes, masque... tete=1 pour une cabine a l'avant, sinon voiture intermediaire"""
@@ -93,7 +93,8 @@ def moderne(m,nx,q):
             for s in(-1,1):nx and [m.barre((x0+i*l+.10,y,s*(c._p(c.X-x0,c.tau(c.X-x0,y))[2]+.03)),(x0+(i+1)*l-.10,y,s*(c._p(c.X-x0,c.tau(c.X-x0,y))[2]+.03)),.02,sb(FER,1.4),4) for y in np.arange(a+.07,b-.03,.11)]
     if tete:
         for B,co,off,*r_ in q.get('visage',()):visage(m,nx,c,B,co if not isinstance(co,str) else h_(co),off,r_[0] if r_ else 12)
-        v=q['pare'];visage(m,nx,c,[(a,b+.07) for a,b in v],SOM,.044,14);visage(m,nx,c,v,VIT,.058,14)
+        q.get('pointe') and pointe(m,nx,c,q)
+        v=q['pare'];visage(m,nx,c,[(a,b+.07) for a,b in v],SOM,.044,14);visage(m,nx,c,v,VIT if not(q.get('pointe') or q.get('verre')) else (*PB_,VIT[3]),.058,14)
         if nx:      # les essuie-glaces
             ym=v[0][0]+.05;Hv=v[-1][0]-v[0][0];zz=v[len(v)//2][1]
             for z in((-zz*.45,zz*.45) if q.get('essuie',2)==2 else (-zz*.2,)):
@@ -110,19 +111,62 @@ def moderne(m,nx,q):
 def mt(k,an,**q):R[k]=(moderne,dict(an=an,**q))
 VR=dict(souf=.30,emp=1.5)
 # ---- les formes de nez, d'apres photos
-NEZ_A=dict(t=((0,1.35),(.18,1.62),(.9,1.86),(3.1,2.42),(4.75,3.30),(5.7,3.60),(6.8,3.75)),b=((0,.75),(.35,.42),(1.9,.36),(2.5,.82)))          # Sud-Est, Atlantique, Reseau : un coin
-NEZ_D=dict(t=((0,1.42),(.22,1.95),(.9,2.32),(1.7,2.56),(3.3,3.55),(4.4,4.02),(5.8,4.25)),b=((0,.85),(.3,.45),(1.9,.36),(2.5,.80)))          # Duplex : haut et rond
-NEZ_M=dict(t=((0,1.25),(.25,1.72),(1.2,2.10),(3.0,2.86),(4.6,3.55),(6.0,4.03),(7.4,4.25)),b=((0,.80),(.35,.42),(2.2,.34),(2.8,.62)))         # TGV M : une goutte
-PARE_A=arrondi(2.44,3.24,.98,.72,.12);PARE_D=arrondi(2.66,3.52,.86,.72,.12)
+JUPE=((0,.98),(.10,.90),(.35,.82),(2.3,.82),(2.9,.49))          # le dessous du cone ; le bas de caisse est une piece a part, en retrait
+NEZ_A=dict(t=((0,1.36),(.08,1.62),(.30,1.80),(.75,1.91),(1.9,2.13),(3.1,2.44),(4.55,3.26),(5.5,3.60),(6.8,3.75)),b=JUPE)          # Sud-Est, Atlantique, Reseau : capot long et plat
+def nezd(H):k=(H-2.5)/1.75;return dict(t=((0,1.42),(.07,1.74),(.26,1.97),(.55,2.09),(1.05,2.27),(1.75,2.50),(3.25,2.5+1.10*k),(4.3,2.5+1.52*k),(5.9,H)),b=JUPE)          # Duplex, POS, Thalys : haut et rond
+NEZ_D=nezd(4.25);NEZ_P=nezd(3.75)
+NEZ_M=dict(t=((0,1.25),(.25,1.72),(1.2,2.10),(3.0,2.86),(4.6,3.55),(6.0,4.03),(7.4,4.25)),b=((0,.80),(.35,.42),(2.2,.34),(2.8,.48)))         # TGV M : une goutte
+def trapeze(y0,y1,z0,z1,r=.10):return [(y0,z0-r),(y0+r*.35,z0-r*.25),(y0+r,z0),(y1-r,z1),(y1-r*.35,z1-r*.25),(y1,z1-r)]
+PB_=(.20,.29,.37)
+PARE_A=trapeze(2.52,3.24,1.00,.74,.10);PARE_D=trapeze(2.66,3.50,1.02,.78,.10);PARE_P=trapeze(2.60,3.22,1.02,.82,.10)
+def pointe(m,nx,c,q):
+    """le bout d'un TGV : cone en deux coques, fente des phares et sa grille, grille noire sous le pare-brise, bas de caisse en retrait"""
+    e=q['pointe'];y0,y1,z0,z1=e['fente'];yc=e['cone'];tr=h_('#3a3f46');N_=h_('#1f2328')
+    de=e.get('dec',0)
+    def bande(B,co,off,n=8,k=12):visage(m,nx,c,B,co,off+de,n,k)
+    # le joint des deux coques et celui du haut du cone
+    if nx:
+        bande([(.93,.014),(yc,.014)],tr,.010,14,2);P=[]
+        for z in np.linspace(-1.12,1.12,25):
+            y=yc-.16*(abs(z)/1.12)**2.2;f=c.face(np.array([y]),np.array([z]));p,n_=c.pn_(f,c.tau(f,np.array([y])));P.append((p[0]+n_[0]*.004)*[1,1,1 if z>=0 else -1])
+        for a_,b_ in zip(P[:-1],P[1:]):m.barre(a_,b_,.016,tr,4)
+    # les phares : une fente fine qui remonte sur les cotes, un feu blanc et un feu rouge sous la meme vitre
+    pe=e.get('monte',.10);L=lambda y,za,zb,d=0:[(y-d,za,zb)]
+    def oeil(za,zb,ya,yb,co,off,n=5,k=8):
+        u=np.linspace(0,1,(k if nx else 3)+1);v=np.linspace(0,1,(n if nx else 2)+1);Z=np.broadcast_to(za+(zb-za)*u,(len(v),len(u)));w_=(Z-z0)/(z1-z0);h=.5+.5*np.sqrt(np.clip(1-np.abs(2*u-1)**5,0,1));Y=(ya+yb)/2+pe*w_+((yb-ya)*(v[:,None]-.5))*h;s_=c.face(Y,Z);P_,N1=c.pn_(s_,c.tau(s_,Y));P_=P_+N1*(off+de)
+        for g in(1,-1):grille(m,P_*[1,1,g],N1*[1,1,g],co)
+    oeil(z0-.05,z1+.05,y0-.045,y1+.045,N_,.016);a_=z0+(z1-z0)*.60
+    oeil(z0+.03,a_,y0,y1,PHA,.030,4,6);oeil(a_+.05,z1-.02,y0,y1,ROUG,.030,4,4)
+    # la grille entre les phares
+    bande([(y0-.01,z0-.10),(y1,z0-.10)],h_('#7d858b'),.014,4,4)
+    if nx:[bande([(y,z0-.14),(y+.022,z0-.14)],N_,.022,2,4) for y in np.linspace(y0+.02,y1-.05,4)]
+    # la grille noire au pied du pare-brise
+    g0,g1,gz=e['grille'];bande([(g0,gz-.05),(g0+.03,gz),(g1,gz-.03)],N_,.020,5)
+    if nx:[visage(m,1,c,[(g0+.035,a0,b0),(g1-.02,a0,b0)],h_('#4a5058'),.030+de,3,3) for a0,b0 in((.03,gz*.31),(gz*.36,gz*.63),(gz*.68,gz*.93))]
+    # le feu du haut, au-dessus du pare-brise
+    ht=q['pare'][-1][0];bande([(ht+.10,.17),(ht+.19,.15)],PHA,.022,3,3)
+    # l'arete qui part des phares et longe le pare-brise
+    if nx:
+        for g in(1,-1):
+            P=[]
+            for y,z in e['arete']:
+                f=c.face(np.array([y]),np.array([z]));p,n_=c.pn_(f,c.tau(f,np.array([y])));P.append((p[0]-n_[0]*.006)*[1,1,g])
+            for a_,b_ in zip(P[:-1],P[1:]):m.barre(a_,b_,.030,h_(e.get('carete','#b3babe')),5)
+    # le bas de caisse, plus etroit et plus en arriere que le cone
+    X=c.X;w=c.W;co=h_(e.get('bas','#4f555c'));loft(m,[(X-2.5,w*.84,.42,.90,.8),(X-1.6,w*.84,.38,.90,.8),(X-1.05,w*.76,.37,.92,.8),(X-.72,w*.60,.38,.94,.8),(X-.55,w*.38,.42,.94,.9)],co,8 if nx else 2)
+def pt_(y0,y1,z0,z1,cone,g0,g1,gz,ar,**q):return dict(fente=(y0,y1,z0,z1),cone=cone,grille=(g0,g1,gz),arete=ar,**q)
+POI_D=pt_(2.115,2.205,.46,1.16,2.03,2.47,2.62,1.02,((2.32,1.23),(2.5,1.20),(2.9,1.12),(3.3,1.02),(3.6,.90)))
+POI_P=pt_(2.115,2.20,.46,1.16,2.03,2.44,2.56,1.02,((2.30,1.23),(2.45,1.20),(2.8,1.12),(3.1,1.03),(3.3,.92)))
+POI_A=pt_(1.925,2.005,.46,1.16,1.85,2.40,2.50,.98,((2.10,1.20),(2.3,1.19),(2.6,1.10),(2.95,1.0),(3.2,.88)),monte=.07)
 # une remorque articulee : un bogie sous le soufflet arriere
 def rem(k,an,c,**q):mt(k,an,**{**dict(X=9.25,souf=.18,bog=(-9.40,),emp=1.5,ga=0),**c,**q})
 def gv(k,vk,an,c,tete,voit,X=10.95,Xv=9.25):
-    mt(k,an,**{**dict(X=X,tete=1,souf=.18,bog=(X-5.6,-X+2.2),emp=1.5,essuie=1,Lw=2.4,pn=2.3),**c,**tete})
+    mt(k,an,**{**dict(X=X,tete=1,souf=.18,bog=(X-5.6,-X+4.0),emp=1.5,essuie=1,Lw=2.0,kw=2.35,pn=2.9),**c,**tete})
     if vk:rem(vk,an,c,**{**dict(X=Xv,bog=(-Xv-.15,)),**voit})
 def simple(corps,bleu,trait,toit,bas,haut=None):
     """les TGV a un niveau : bas, trait, bandeau, trait, haut, toit"""
     return [(0,bas),(1.02,corps),(1.60,trait),(1.68,bleu),(2.72,trait),(2.80,haut or corps),(3.36,toit)]
-S1=dict(W=2.84,H=3.75,y0=.82,p=6.)
+S1=dict(W=2.84,H=3.75,y0=.50,p=6.)
 FEN1=dict(rangs=((1.88,2.54,1.75),),yporte=(.95,2.72))
 def nezbleu(b,s0=4.6,s1=5.6):
     """le bandeau s'arrete en biais derriere la cabine"""
@@ -131,37 +175,37 @@ def nezbleu(b,s0=4.6,s1=5.6):
     return o
 def tetegv(corps,bleu,trait,toit,bas,**q):
     # sur la motrice le bandeau est un panneau : il finit en pointe derriere la cabine
-    return {**dict(nez=NEZ_A,bandes=[(0,bas),(1.02,corps),(3.36,toit,corps,6.2)],panneaux=((-10.93,4.4,1.60,2.80,trait,.02,.012,-.55),(-10.93,4.25,1.68,2.72,bleu,.02,.020,-.50),(4.55,5.25,1.05,3.10,SOM,.06,.024),(4.60,5.20,1.10,3.05,corps,.05,.032),(4.72,5.08,2.35,2.92,VIT,.08,.042),(5.55,6.35,2.62,3.10,SOM,.08,.026,-.30),(5.62,6.28,2.68,3.04,VIT,.06,.038,-.28)),
-        grilles=((-8.6,2.4,2.95,3.28,8),),pare=PARE_A,phares=((1.90,.74,.26,.085),),toits=((-9.5,-1.2,.16,'#6d7276'),(.2,3.2,.12,'#6d7276')),panto=-5.6,attelage=None),**q}
+    return {**dict(nez=NEZ_A,bandes=[(0,bas),([(0,.5),(2.6,.5),(3.4,1.02),(30,1.02)],corps),(3.36,toit,corps,6.2)],panneaux=((-10.93,4.4,1.60,2.80,trait,.02,.012,-.55),(-10.93,4.25,1.68,2.72,bleu,.02,.020,-.50),(4.55,5.25,1.05,3.10,SOM,.06,.024),(4.60,5.20,1.10,3.05,corps,.05,.032),(4.72,5.08,2.35,2.92,VIT,.08,.042),(5.55,6.35,2.62,3.10,SOM,.08,.026,-.30),(5.62,6.28,2.68,3.04,VIT,.06,.038,-.28)),
+        grilles=((-8.6,2.4,2.95,3.28,8),),pare=PARE_A,pointe=POI_A,toits=((-9.5,-1.2,.16,'#6d7276'),(.2,3.2,.12,'#6d7276')),panto=-5.6,attelage=None),**q}
 ARG='#cdd2d4';BLE='#2f4fa3';BLA='#f2f3f0';GRT='#7d858b'
 gv('tgv','vt',1981,S1,tetegv('#dd5a22','#6b6763',BLA,'#6b6763','#55524f'),{**FEN1,'bandes':simple('#dd5a22','#6b6763',BLA,'#6b6763','#55524f'),'portes':((-7.9,.95),),'cporte':'#dd5a22'})
 gv('tgva','vta',1989,S1,tetegv(ARG,BLE,BLA,GRT,'#8a9298'),{**FEN1,'bandes':simple(ARG,BLE,BLA,GRT,'#8a9298'),'portes':((-7.9,.95),),'cporte':'#d8c53a'})
 gv('tgvr','vr',1993,S1,tetegv(ARG,BLE,BLA,GRT,'#8a9298'),{**FEN1,'bandes':simple(ARG,BLE,BLA,GRT,'#8a9298'),'portes':((-7.9,.95),),'cporte':'#5fb8a0'})
 gv('tgv001','v001',1972,S1,tetegv('#d9541e','#4a4744','#d9541e','#4a4744','#4a4744',panto=None,grilles=((-9.8,3.2,2.95,3.28,10),),toits=((-9.0,-2.0,.30,'#4a4744'),(-1.0,3.2,.20,'#4a4744'))),{**FEN1,'bandes':simple('#d9541e','#4a4744','#d9541e','#4a4744','#4a4744'),'portes':((-7.9,.95),),'cporte':'#d9541e'})
 gv('tgvpost','vtpost',1984,S1,tetegv('#f0bf1e',BLA,BLA,GRT,'#8a9298'),{'bandes':simple('#f0bf1e',BLA,BLA,GRT,'#8a9298'),'portes':((-4.2,2.0),(4.2,2.0)),'cporte':'#c9ced0','yporte':(.95,2.95)})
-gv('eurostar','veuro',1994,S1,tetegv('#f1f2ee','#33404f','#f0bf1e','#4a5866','#33404f',bandes=[(0,'#33404f'),(1.02,'#f1f2ee','#f0bf1e',4.3),(2.30,'#f1f2ee'),(3.36,'#4a5866','#f1f2ee',6.0)],pente=-.6,visage=(([(2.46,.90),(2.56,1.02),(2.75,1.04),(3.25,.80),(3.42,.5)],'#23282f',.034,26),),pare=arrondi(2.56,3.24,.66,.52,.12)),{**FEN1,'bandes':simple('#f1f2ee','#33404f','#f0bf1e','#4a5866','#33404f'),'portes':((-7.9,.95),),'cporte':'#f0bf1e'})
-gv('thalys','vthal',1996,S1,tetegv('#c3c9cc','#8d2433','#8d2433','#7e1c2b','#5c6166',nez=dict(t=((0,1.42),(.22,1.90),(.9,2.22),(1.7,2.42),(3.4,3.22),(4.6,3.62),(6.0,3.75)),b=NEZ_D['b']),bandes=[(0,'#5c6166'),(1.02,'#c3c9cc','#8d2433',4.2),(3.36,'#7e1c2b','#8d2433',6.0)],pente=.9,visage=(([(1.62,.7),(2.0,1.02),(2.42,.98),(3.2,.86),(3.4,.5)],'#23262b',.022,16),),pare=arrondi(2.50,3.22,.82,.68,.12),phares=((1.86,.70,.24,.09),)),{**FEN1,'bandes':simple('#c3c9cc','#3a3f46','#8d2433','#7e1c2b','#5c6166'),'portes':((-7.9,.95),),'cporte':'#8d2433'})
+gv('eurostar','veuro',1994,S1,tetegv('#f1f2ee','#33404f','#f0bf1e','#4a5866','#33404f',bandes=[(0,'#33404f'),([(0,.5),(2.6,.5),(3.4,1.02),(30,1.02)],'#f1f2ee','#f0bf1e',4.3),(2.30,'#f1f2ee'),(3.36,'#4a5866','#f1f2ee',6.0)],pente=-.6,visage=(([(2.50,1.02),(2.56,1.10),(2.75,1.09),(3.25,.84),(3.38,.6)],'#23282f',.026,20),),pare=trapeze(2.58,3.24,.74,.58,.10),pointe={**POI_A,'arete':()}),{**FEN1,'bandes':simple('#f1f2ee','#33404f','#f0bf1e','#4a5866','#33404f'),'portes':((-7.9,.95),),'cporte':'#f0bf1e'})
+gv('thalys','vthal',1996,S1,tetegv('#c3c9cc','#8d2433','#8d2433','#7e1c2b','#5c6166',nez=NEZ_P,pn=3.1,bandes=[(0,'#5c6166'),([(0,.5),(2.6,.5),(3.4,1.02),(30,1.02)],'#c3c9cc','#8d2433',4.2),(3.36,'#7e1c2b','#8d2433',6.0)],pente=.9,pare=PARE_P,pointe={**POI_P,'carete':'#6d1626','bas':'#3a3f46'}),{**FEN1,'bandes':simple('#c3c9cc','#3a3f46','#8d2433','#7e1c2b','#5c6166'),'portes':((-7.9,.95),),'cporte':'#8d2433'})
 # ---- a deux niveaux
-S2=dict(W=2.90,H=4.25,y0=.80,p=6.)
+S2=dict(W=2.90,H=4.25,y0=.48,p=6.)
 FEN2=dict(rangs=((1.12,1.76,1.75),(2.78,3.42,1.75,dict(portes=0,g=-7.2,d=7.2))),portes=((-7.7,1.0),),yporte=(.92,2.30))
 def duplex(bande=0):
     # la ligne blanche descend du milieu du flanc jusqu'au bas du nez
-    L=lambda d:[(0,1.02+d*.6),(.6,1.08+d*.7),(1.6,1.30+d),(3.0,1.85+d),(4.4,2.30+d),(5.4,2.42+d),(30,2.42+d)]
-    return [(0,'#6d747a'),([(0,.66),(1.6,.70),(3.0,.95),(30,.95)],'#f2f3f0'),([(0,.74),(1.6,.78),(3.0,1.03),(30,1.03)],'#2e48a0'),(L(0),'#f2f3f0'),(L(.11),'#c3c9cd'),(3.78,'#8d969c','#c3c9cd',5.2)]
-MOT2=dict(nez=NEZ_D,Lw=2.0,pn=2.8,pare=PARE_D,phares=((2.02,.72,.27,.085),),panto=-6.2,grilles=((-5.0,3.6,3.05,3.50,6),),toits=((-9.8,-2.6,.14,'#7d858b'),(-1.6,3.4,.10,'#7d858b')))
+    L=lambda d:[(0,1.20+d*.6),(.5,1.23+d*.7),(1.2,1.33+d*.9),(2.2,1.58+d),(3.4,2.05+d),(4.6,2.34+d),(5.6,2.42+d),(30,2.42+d)]
+    return [(0,'#6d747a'),([(0,.5),(2.6,.5),(3.6,.95),(30,.95)],'#f2f3f0'),([(0,.52),(2.6,.52),(3.6,1.03),(30,1.03)],'#2e48a0'),(L(0),'#f2f3f0'),(L(.11),'#c3c9cd'),(3.78,'#8d969c','#c3c9cd',5.2)]
+MOT2=dict(nez=NEZ_D,pn=3.1,pare=PARE_D,pointe=POI_D,panto=-6.2,grilles=((-5.0,3.6,3.05,3.50,6),),toits=((-9.8,-2.6,.14,'#7d858b'),(-1.6,3.4,.10,'#7d858b')))
 CAB2=lambda co:((3.95,4.65,1.10,3.35,SOM,.06,.024),(4.0,4.60,1.15,3.30,co,.05,.032),(4.12,4.48,2.55,3.10,VIT,.08,.042),(6.05,6.75,2.72,3.25,SOM,.09,.026,-.28),(6.12,6.68,2.78,3.19,VIT,.07,.038,-.26))
-gv('tgvdx','vdd',1996,S2,{**MOT2,'bandes':duplex(),'panneaux':((-10.9,3.4,1.20,2.26,'#262c3a',.06,.014),)+CAB2('#2e48a0'),'visage':(([(1.80,.22),(2.0,.34),(2.24,.22)],'#8d969c',.012,5),)},{**FEN2,'bandes':duplex(),'cporte':'#5fb8a0'})
+gv('tgvdx','vdd',1996,S2,{**MOT2,'bandes':duplex(),'panneaux':((-10.9,3.4,1.20,2.26,'#262c3a',.06,.014),)+CAB2('#2e48a0'),},{**FEN2,'bandes':duplex(),'cporte':'#5fb8a0'})
 rem('vbar',1996,S2,**{**FEN2,'bandes':duplex(),'cporte':'#c23a5a','rangs':((1.12,1.76,2.6),(2.78,3.42,1.1,dict(portes=0,g=-7.2,d=7.2)))})
-OUI=[(0,'#8f979c'),([(0,.55),(4.9,.55),(6.4,1.02),(30,1.02)],'#f2f3f1'),(2.44,'#c8283c','#f2f3f1',7.45),(2.56,'#f2f3f1'),(3.78,'#8d969c','#f2f3f1',5.2)]
+OUI=[(0,'#8f979c'),([(0,.5),(4.9,.6),(6.4,1.02),(30,1.02)],'#f2f3f1'),(2.44,'#c8283c','#f2f3f1',7.45),(2.56,'#f2f3f1'),(3.78,'#8d969c','#f2f3f1',5.2)]
 OUV=[(0,'#8f979c'),(1.02,'#434954'),(2.44,'#c8283c'),(2.56,'#e6e8e8'),(3.78,'#8d969c')]
-MASQ=([(1.66,.95),(1.85,1.26),(2.15,1.34),(2.7,1.24),(3.3,1.08),(3.8,.86),(3.98,.6)],'#c8283c',.014,18),([(1.66,.9),(1.85,1.14),(2.15,1.21),(2.7,1.11),(3.3,.95),(3.8,.72),(3.98,.4)],'#4b525c',.032,18)
-gv('tgv2n2','v2n2',2011,S2,{**MOT2,'bandes':OUI,'panneaux':((-10.9,3.5,1.10,2.40,'#434954',.05,.014,.35),(-10.9,3.2,1.42,2.30,'#2b3038',.05,.022,.2))+CAB2('#f2f3f1'),'visage':MASQ},{**FEN2,'bandes':OUV,'cporte':'#c8283c','fond':(2.70,3.50,'#2b3038'),'fond2':0})
-gv('tgvpos','vpos',2006,{**S1,'H':3.75},tetegv(ARG,BLE,BLA,GRT,'#8a9298',nez=dict(t=((0,1.42),(.22,1.90),(.9,2.22),(1.7,2.42),(3.4,3.22),(4.6,3.62),(6.0,3.75)),b=NEZ_D['b']),pare=arrondi(2.50,3.22,.84,.70,.12),phares=((1.90,.72,.26,.085),),visage=(([(1.70,.22),(1.9,.34),(2.12,.22)],'#8d969c',.012,5),)),{**FEN1,'bandes':simple(ARG,BLE,BLA,GRT,'#8a9298'),'portes':((-7.9,.95),),'cporte':'#c23a5a'})
+MASQ=(([(1.92,1.02),(2.10,1.30),(2.35,1.31),(2.8,1.21),(3.3,1.07),(3.7,.90),(3.92,.6)],'#c8283c',.018,24),([(1.94,.9),(2.10,1.20),(2.35,1.21),(2.8,1.12),(3.3,.97),(3.7,.79),(3.92,.45)],'#4b525c',.032,24))
+gv('tgv2n2','v2n2',2011,S2,{**MOT2,'bandes':OUI,'panneaux':((-10.9,3.5,1.10,2.40,'#434954',.05,.014,.35),(-10.9,3.2,1.42,2.30,'#2b3038',.05,.022,.2))+CAB2('#f2f3f1'),'visage':MASQ,'pointe':{**POI_D,'dec':.024,'arete':()}},{**FEN2,'bandes':OUV,'cporte':'#c8283c','fond':(2.70,3.50,'#2b3038'),'fond2':0})
+gv('tgvpos','vpos',2006,{**S1,'H':3.75},tetegv(ARG,BLE,BLA,GRT,'#8a9298',nez=NEZ_P,pn=3.1,pare=PARE_P,pointe=POI_P),{**FEN1,'bandes':simple(ARG,BLE,BLA,GRT,'#8a9298'),'portes':((-7.9,.95),),'cporte':'#c23a5a'})
 gv('v150','v150v',2007,S2,{**MOT2,'bandes':[(0,'#3a3f46'),(1.0,'#1d2026'),(2.42,'#c9ced0'),(2.60,'#1d2026'),(3.78,'#2b2e33')],'panneaux':CAB2('#1d2026')},{**FEN2,'bandes':[(0,'#3a3f46'),(1.0,'#1d2026'),(2.42,'#c9ced0'),(2.60,'#1d2026'),(3.78,'#2b2e33')],'cporte':'#c9ced0'})
-SM=dict(W=2.94,H=4.25,y0=.62,p=6.);BM=[(0,'#a9b0b4'),([(0,.50),(3,.55),(5,.92),(30,.92)],'#f7f8f6'),(3.84,'#dfe3e4','#f7f8f6',7.0)]
-gv('tgvm','vtgvm',2026,SM,dict(nez=NEZ_M,Lw=2.6,pn=2.5,bandes=BM,pare=arrondi(2.62,3.62,.80,.60,.16),phares=((1.92,.66,.20,.075),),panto=-6.6,visage=((ovale(1.42,4.02,1.12,15,2.3),'#232a3d',.014,22),),panneaux=((-9.4,2.0,.95,3.60,'#e6e9ea',.03,.010,.9),(.6,1.3,1.0,3.2,'#c9ced0',.05,.020),(.64,1.26,1.04,3.16,'#f7f8f6',.05,.028),(.78,1.12,2.45,2.95,VIT,.1,.038),(3.55,4.10,2.55,3.20,'#232a3d',.26,.020,-.10)),toits=((-8.8,-3.6,.12,'#cfd4d6'),(-2.6,1.0,.10,'#cfd4d6'))),dict(bandes=BM,cporte='#a3203c',portes=((-7.0,1.05),),yporte=(.78,2.30),rangs=((1.14,1.80,1.45,dict(cadre='#2b3038',t=.09)),(2.78,3.42,1.45,dict(portes=0,g=-6.2,d=7.6,cadre='#2b3038',t=.09))),panneaux=((-6.2,-2.6,.95,3.60,'#e6e9ea',.03,.008,.9),)),X=9.45)
-SA=dict(W=2.96,H=3.80,y0=.62,p=6.);BA=[(0,'#3a3f46'),(.80,'#7b1626'),(1.50,'#7b1626'),(3.42,'#5c1420','#7b1626',6.6)]
-gv('agv','vagv',2012,SA,dict(nez=dict(t=((0,1.30),(.22,1.72),(1.1,2.05),(2.6,2.62),(4.2,3.28),(5.6,3.66),(7.0,3.80)),b=NEZ_M['b']),Lw=2.5,pn=2.4,bandes=BA,pare=arrondi(2.52,3.30,.82,.62,.14),phares=((1.84,.70,.24,.075),),visage=((ovale(1.55,3.60,1.10,13,2.4),'#1d2026',.014,18),),fond=(1.62,2.86,'#1d2026'),droite=7.6,rangs=((1.80,2.68,1.9),),portes=((1.0,1.0),),cporte='#b3b9bd',yporte=(.80,2.80),panneaux=((-9.4,3.2,1.42,1.50,'#c9a24a',.01,.016),(3.1,3.7,2.30,2.90,VIT,.12,.040,-.15)),panto=None),dict(bandes=BA,fond=(1.62,2.86,'#1d2026'),rangs=((1.80,2.68,1.9),),portes=((-6.4,1.0),),cporte='#b3b9bd',yporte=(.80,2.80),panneaux=((-8.7,8.7,1.42,1.50,'#c9a24a',.01,.016),),panto=5.0),X=9.45,Xv=8.75)
+SM=dict(W=2.94,H=4.25,y0=.48,p=6.);BM=[(0,'#a9b0b4'),([(0,.50),(3,.55),(5,.92),(30,.92)],'#f7f8f6'),(3.84,'#dfe3e4','#f7f8f6',7.0)]
+gv('tgvm','vtgvm',2026,SM,dict(nez=NEZ_M,Lw=2.6,pn=2.5,bandes=BM,pare=arrondi(2.62,3.62,.80,.60,.16),phares=((1.92,.66,.20,.075),),panto=-6.6,visage=((ovale(1.42,4.02,1.12,15,2.3),'#232a3d',.014,30),),panneaux=((-9.4,2.0,.95,3.60,'#e6e9ea',.03,.010,.9),(.6,1.3,1.0,3.2,'#c9ced0',.05,.020),(.64,1.26,1.04,3.16,'#f7f8f6',.05,.028),(.78,1.12,2.45,2.95,VIT,.1,.038),(3.55,4.10,2.55,3.20,'#232a3d',.26,.020,-.10)),toits=((-8.8,-3.6,.12,'#cfd4d6'),(-2.6,1.0,.10,'#cfd4d6'))),dict(bandes=BM,cporte='#a3203c',portes=((-7.0,1.05),),yporte=(.78,2.30),rangs=((1.14,1.80,1.45,dict(cadre='#2b3038',t=.09)),(2.78,3.42,1.45,dict(portes=0,g=-6.2,d=7.6,cadre='#2b3038',t=.09))),panneaux=((-6.2,-2.6,.95,3.60,'#e6e9ea',.03,.008,.9),)),X=9.45)
+SA=dict(W=2.96,H=3.80,y0=.48,p=6.);BA=[(0,'#3a3f46'),(.80,'#7b1626'),(1.50,'#7b1626'),(3.42,'#5c1420','#7b1626',6.6)]
+gv('agv','vagv',2012,SA,dict(nez=dict(t=((0,1.30),(.22,1.72),(1.1,2.05),(2.6,2.62),(4.2,3.28),(5.6,3.66),(7.0,3.80)),b=NEZ_M['b']),Lw=2.5,pn=2.4,bandes=BA,pare=arrondi(2.52,3.30,.82,.62,.14),phares=((1.84,.70,.24,.075),),verre=1,visage=((ovale(1.55,3.60,1.10,13,2.4),'#1d2026',.014,26),),fond=(1.62,2.86,'#1d2026'),droite=7.6,rangs=((1.80,2.68,1.9),),portes=((1.0,1.0),),cporte='#b3b9bd',yporte=(.80,2.80),panneaux=((-9.4,3.2,1.42,1.50,'#c9a24a',.01,.016),(3.1,3.7,2.30,2.90,VIT,.12,.040,-.15)),panto=None),dict(bandes=BA,fond=(1.62,2.86,'#1d2026'),rangs=((1.80,2.68,1.9),),portes=((-6.4,1.0),),cporte='#b3b9bd',yporte=(.80,2.80),panneaux=((-8.7,8.7,1.42,1.50,'#c9a24a',.01,.016),),panto=5.0),X=9.45,Xv=8.75)
 # ---- les TER : des rames toutes faites. xx = la tete (une seule cabine), xx_i et xx_j = les voitures du milieu
 def ter(k,an,c,tete,inter=None,etage=None,X=9.5,Xi=8.0,art=1):
     mt(k,an,**{**dict(X=X,tete=1,souf=.17,emp=1.25,Lw=1.5,pn=3.2,bog=(X-3.6,)+((-X+3.0,) if not art else (-X+2.6,)),essuie=1,yporte=(c['y0']+.12,2.75),attelage=(.62,.42,.50)),**c,**tete})
