@@ -429,8 +429,11 @@ static func tuile(tex: Texture2D, t: String, d: String, f: Callable, gris := fal
 	# un nom long s'ecrit un peu plus petit au lieu d'etre coupe
 	a.resized.connect(func():
 		var n := 12.0
+		if a.size.x < 24.0: return      # pas encore a sa place
 		# plus long encore : deux lignes, jamais de points de suspension
 		if F6.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x * 0.5 > a.size.x - 4.0:
+			# coupe et plie a la fois, un texte perd sa hauteur : on ne garde que le pli
+			a.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 			a.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; a.max_lines_visible = 2
 			a.add_theme_constant_override("line_spacing", -2); a.add_theme_font_size_override("font_size", 11); return
 		while n > 9.0 and F6.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(n * 2)).x * 0.5 > a.size.x - 4.0: n -= 0.5

@@ -884,7 +884,7 @@ func itineraire(a: int, b: int, genre := -1, strict := false) -> Array:
 func rame_tgv() -> Array:
 	var b := {}
 	for v in li.sim.veh:
-		if v.id in RAMES and not v.has("reg") and v.id != "tgvpost" and pa.dispo(v) and v.y <= pa.an() and (b.is_empty() or v.y > b.y): b = v
+		if v.id in ["tgv001", "tgv", "tgva", "tgvr", "tgvdx", "tgv2n2", "tgvm"] and pa.dispo(v) and v.y <= pa.an() and (b.is_empty() or v.y > b.y): b = v
 	return composition(b.id if b.size() else "tgv001")
 ## le train express classique : jamais un TGV. Une machine et ses voitures ou, si elle va aussi vite, une rame TER toute faite
 func meilleur_train() -> Array:
@@ -923,7 +923,7 @@ func _meilleur_couple(U: Array, V: Array, lgv := false) -> Dictionary:
 			n += 1
 			if n > (6 if r.ok else 12) or Time.get_ticks_msec() - t0 > (1500 if r.ok else 5000): return r
 			var v := tracer(a, b, 2 if lgv else 1 if pa.an() >= 1920 else 0)
-			if lgv and v.ok and v.rayon < 60.0: v = {"ok": false, "pourquoi": "Virage trop serré pour un TGV : %d m au lieu de 60. Éloigne la ligne des collines et des maisons" % roundi(v.rayon)}
+			if lgv and v.ok and v.rayon < 38.0: v = {"ok": false, "pourquoi": "Virage trop serré pour un TGV : %d m au lieu de 38. Éloigne la ligne des collines et des maisons" % roundi(v.rayon)}
 			if not v.ok:
 				if not r.ok: r.pourquoi = v.pourquoi
 				continue

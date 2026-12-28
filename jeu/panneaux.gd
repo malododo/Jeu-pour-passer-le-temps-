@@ -284,7 +284,7 @@ func fiche_vehicule() -> void:
 	var us := clampf(age / float(jeu.li.vie.duree(v)), 0, 1)
 	var chg := []
 	for c in v.get("fret", {}): chg.append(["Transporte", "%d t, %s" % [int(v.fret[c].q), jeu.li.sim.cargo[c].n]])
-	var L := [P.kv(chg + [["Modèle", f.n + (" et %d voitures" % (v.cons.size() - 1) if v.has("cons") and v.cons.size() > 1 else "")], ["À bord", "%d sur %d" % [int(v.q), int(jeu.li.cap_de(v))]], ["Vitesse", "%d km/h" % roundi(w.get("sp", 0.0) * 3.6)], ["Cette année", _signe(v.gain), _coul(v.gain)], ["Âge", "%d an%s sur %d" % [age, "s" if age > 1 else "", jeu.li.vie.duree(v)], "ne" if us > 0.9 else "", func(): return Raisons.usure(jeu.li, v)]]), P.jauge("Usure", us, P.VE if us < 0.6 else P.JA if us < 0.9 else P.R)]
+	var L := [P.kv(chg + [["Modèle", f.n + ("" if not v.has("cons") or v.cons.size() < 2 else ", " + _caisses(v.cons) if jeu.li.rail.entier(v.cons[0]) else " et %d voitures" % (v.cons.size() - 1))], ["À bord", "%d sur %d" % [int(v.q), int(jeu.li.cap_de(v))]], ["Vitesse", "%d km/h" % roundi(w.get("sp", 0.0) * 3.6)], ["Cette année", _signe(v.gain), _coul(v.gain)], ["Âge", "%d an%s sur %d" % [age, "s" if age > 1 else "", jeu.li.vie.duree(v)], "ne" if us > 0.9 else "", func(): return Raisons.usure(jeu.li, v)]]), P.jauge("Usure", us, P.VE if us < 0.6 else P.JA if us < 0.9 else P.R)]
 	L.append(P.rangee([P.bouton("Lâcher" if jeu.outils.suivi == int(v.id) else "Suivre", func():
 		jeu.outils.suivi = -1 if jeu.outils.suivi == int(v.id) else int(v.id)
 		if jeu.outils.suivi >= 0: jeu.dist = minf(jeu.dist, 160.0)
@@ -662,7 +662,7 @@ func composer() -> void:
 	for i in range(li.sim.veh.size() - 1, -1, -1):
 		var v: Dictionary = li.sim.veh[i]
 		# les rames toutes faites s'achetent entieres, dans la boutique
-		if v.has("reg") or not jeu.partie.dispo(v) or li.rail.entier(v.id): continue
+		if v.has("reg") or not _epoque(v) or li.rail.entier(v.id): continue
 		if (compo_f == "loco") != (v.k == "loco"): continue
 		if compo_f != "loco" and (v.get("cg", "") == "pax") != (compo_f == "pax"): continue
 		if v.k == "loco":
@@ -678,6 +678,11 @@ func composer() -> void:
 	cadre.montrer("composer", "Composer un train", "pour " + boutique_l.nom, L, {"grand": [640.0, 374.0], "pied": P.bouton("Retour aux trains prêts", func(): ouvrir("boutique"), 2)})
 	actuel = "composer"
 
+## ce qui se fabrique cette annee ; dans le monde libre, un bouton ouvre aussi les autres epoques
+var epoques := false
+func _epoque(v: Dictionary) -> bool:
+	if not jeu.partie.dispo(v): return false
+	return epoques or int(v.y) <= jeu.partie.an() and jeu.partie.an() <= int(v.get("fin", 9999))
 func boutique_train() -> void:
 	var li: Node3D = jeu.li
 	var an: int = jeu.partie.an()
@@ -688,10 +693,10 @@ func boutique_train() -> void:
 	for i in boutique_l.arrets: for c in li.ind.fournit(li.arret(i)): if not c in C: C.append(c)
 	if not wag_c in C: wag_c = C[-1]
 	for v in li.sim.veh:
-		if v.has("reg") or not jeu.partie.dispo(v): continue
+		if v.has("reg") or not _epoque(v): continue
 		if v.k == "wag" and v.get("cg", "") == wag_c and not String(v.id).begins_with("x") and (wag == "" or v.vmax * 1000 + v.cap >= li.fiches[wag].vmax * 1000 + li.fiches[wag].cap): wag = v.id
 		if v.k == "loco" and _famille_t(v) == fam_t: T.append(v)
-	T.reverse()
+	T.sort_custom(func(a, b): return a.y > b.y)
 	if wag == "": wag_c = "pax"; wag = "v1"
 	var L := []
 	var plein: bool = not li.rail.place_pour(boutique_l)
@@ -724,9 +729,10 @@ func boutique_train() -> void:
 		if not jeu.partie.a(nt): b = P.bouton("Niveau %d" % nt, Callable(), 2, true, 30)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_END
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte((("%d places" % int(f.cap) if f.cap > 0.0 else "%d t de courrier" % int(f.caps.get("march", 0))) if entieres or wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, %s" % [int(f.vmax), "%d m" % roundi(f.long) if entieres else "depuis %d" % int(v.y)], 12, 0, P.S, true), P.texte("Fabriqué de %d à %d" % [int(v.y), int(v.fin)] if v.has("fin") else "Fabriqué depuis %d" % int(v.y), 12, 0, P.S, true), P.rangee([P.menu(range(tl.size()).map(func(q): return [q, _caisses(tl[q])]), cons_i, func(q): taille[v.id] = q; boutique_train())]) if tl.size() > 1 else P.texte(_caisses(cons), 12, 0, P.S, true) if entieres else P.texte(_dire(v), 12, 0, P.S, true) if _dire(v) else null] + (_rembourse(boutique_l, float(f.prix), float(f.cap), float(f.run)) if f.cap > 0.0 else []), 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
+		L.append(P.rangee([P.photo(P.vignette("x_v_" + v.id if not entieres and P.a_vignette("x_v_" + v.id) else "v_" + v.id), 92, 60), P.large(P.colonne([P.texte(v.n, 14, 1, P.T, true), P.texte((("%d places" % int(f.cap) if f.cap > 0.0 else "%d t de courrier" % int(f.caps.get("march", 0))) if entieres or wag_c == "pax" else "%d t" % int(f.caps.get(wag_c, 0))) + ", %d km/h, %s" % [int(f.vmax), "%d m" % roundi(f.long) if entieres else "depuis %d" % int(v.y)], 12, 0, P.S, true), P.texte("Fabriqué de %d à %d" % [int(v.y), int(v.fin)] if v.has("fin") else "Fabriqué depuis %d" % int(v.y), 12, 0, P.S, true), P.rangee([P.menu(range(tl.size()).map(func(q): return [q, _caisses(tl[q])]), cons_i, func(q): taille[v.id] = q; boutique_train())]) if tl.size() > 1 else P.texte(_caisses(cons), 12, 0, P.S, true) if entieres else P.texte(_dire(v), 12, 0, P.S, true) if _dire(v) else null] + (_rembourse(boutique_l, float(f.prix), float(f.cap), float(f.run)) if f.cap > 0.0 else []), 1)), P.colonne([P.texte(P.eur(f.prix), 13, 2, P.R if cher else P.T), b], 3)], 12))
 		L.append(P.ligne())
-	if T.is_empty(): L.append(P.note("Aucun modèle de cette famille en %d. Ils arriveront avec les années." % an))
+	if T.is_empty(): L.append(P.note("Aucun modèle de cette famille ne se fabrique en %d." % an))
+	if jeu.partie.admin() and jeu.partie.g.get("tous", true): L.append(P.op("Trains de toutes les époques", P.choix([[false, "Non"], [true, "Oui"]], epoques, func(k): epoques = k; boutique_train())))
 	cadre.montrer("boutique_t" + fam_t, "Acheter un train", "pour " + boutique_l.nom, L, {"grand": [620.0, 342.0], "onglets": FAM_T, "onglet": fam_t, "choisir": func(k): fam_t = k; boutique_train()})
 
 ## sous chaque modele : le temps qu'il met a payer son prix sur cette ligne ; rien tant que la ligne n'a pas de comptes
