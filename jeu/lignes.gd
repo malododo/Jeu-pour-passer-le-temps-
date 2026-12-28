@@ -102,9 +102,7 @@ func _ready() -> void:
 	add_child(rail)
 	rail.ga.rail = rail; rail.ga.li = self; rail.ga.jeu = jeu; rail.ga.pa = pa
 	rail.ga.charger()
-	WorkerThreadPool.add_task(func():
-		rail.charger()
-		_eaux(), true, "terrain")
+	WorkerThreadPool.add_task(rail.charger, true, "terrain")
 	ind = Node3D.new()
 	ind.set_script(load("res://industries.gd"))
 	ind.jeu = jeu
@@ -204,6 +202,11 @@ func _ready() -> void:
 
 ## cases d'eau navigables, de 16 m
 var eau_pret := false
+var eau_lance := false
+## la carte des bateaux pese lourd : elle ne se charge que pour celui qui prend l'outil port ou qui a deja des bateaux
+func vouloir_eau() -> bool:
+	if not eau_lance: eau_lance = true; WorkerThreadPool.add_task(_eaux, true, "eau")
+	return eau_pret
 func _eaux() -> void:
 	var im := Image.new()
 	im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://donnees/eau.bin"))
@@ -223,12 +226,13 @@ func _eaux() -> void:
 
 func _mer(a: Dictionary) -> Vector2i:
 	# la case d'eau devant le port
+	while not vouloir_eau(): OS.delay_msec(5)
 	var b := Vector2i(-1, -1); var bd := 1e9
 	for d in range(16, 220, 10):
 		for s in range(-60, 61, 20):
 			var x: float = a.x + a.dx * d - a.dz * s; var z: float = a.z + a.dz * d + a.dx * s
 			var c := Vector2i(int(x / 16.0), int(z / 16.0))
-			if c.x < 0 or c.y < 0 or c.x > 2559 or c.y > 2047 or eaux.is_point_solid(c): continue
+			if c.x < 0 or c.y < 0 or c.x > 3071 or c.y > 2559 or eaux.is_point_solid(c): continue
 			if d + absf(s) * 0.5 < bd: bd = d + absf(s) * 0.5; b = c
 	return b
 
@@ -236,6 +240,7 @@ func _par_eau(a: Dictionary, b: Dictionary) -> PackedVector3Array:
 	var o := PackedVector3Array()
 	var A := _mer(a); var B := _mer(b)
 	if A.x < 0 or B.x < 0: return o
+	while not vouloir_eau(): OS.delay_msec(5)
 	var ids := eaux.get_id_path(A, B)
 	if ids.size() < 2: return o
 	var L := PackedVector2Array()

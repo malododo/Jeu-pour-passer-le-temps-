@@ -1153,7 +1153,7 @@ func _trains() -> void:
 		var pt: Array = jeu.li.position_de(tr)
 		if pt.size(): await vue("rail-%s-train" % q[0], pt[0].x, pt[0].z, 110.0, 0.9)
 	# metro de Paris, et bateaux entre deux ports
-	while not jeu.li.eau_pret: await get_tree().process_frame
+	while not jeu.li.vouloir_eau(): await get_tree().process_frame
 	jeu.outils.prendre("metro")
 	jeu.voir(14000, 5200, 1500)
 	jeu.outils.plan = jeu.li.plan_metro(_iv("Paris"))

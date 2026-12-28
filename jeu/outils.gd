@@ -122,7 +122,7 @@ func prendre(k: String) -> void:
 		"metro": jeu.barre.dire("Touche une rue de Paris pour poser une station de métro.")
 		"road": jeu.barre.dire("Touche le <b>départ</b> de la route.")
 		"depot": jeu.barre.dire("Touche une ville, près d’une rue, pour poser un dépôt.")
-		"port": jeu.barre.dire("Touche une rive pour poser un port.")
+		"port": li.vouloir_eau(); jeu.barre.dire("Touche une rive pour poser un port.")
 		"rail": jeu.barre.dire("Touche la <b>gare de départ</b>.")
 		"ligne": jeu.barre.dire("Touche les arrêts dans l’ordre.")
 		"demolish": jeu.barre.dire("Touche l’arrêt ou le dépôt que tu veux enlever.")
@@ -229,7 +229,7 @@ func _toucher(e: Vector2) -> bool:
 			return true
 		"metro", "port":
 			var p := _sol(e)
-			if p == Vector3.INF or not li.eau_pret: return true
+			if p == Vector3.INF or outil == "port" and not li.vouloir_eau(): return true
 			var m := "eau" if outil == "port" else "metro"
 			var q: Dictionary = li.place_speciale(m, p.x, p.z)
 			if q.has("non"): jeu.dire(q.non, "mal"); return true
