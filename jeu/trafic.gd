@@ -414,10 +414,10 @@ func _placer(i: int, c: Vector3, ray: float, ech: float, jo) -> void:
 		if rangs[x >> 12] >= 3 and hasard.randf() < 0.45: return      # plus de monde sur les grandes rues
 	var q: Dictionary = v[i]
 	var t := x >> 12
-	var s := float(clampi(x & 4095, 3, traits[t].size() - 5))
+	var s := float(clampi((x & 4095) + hasard.randi_range(-4, 4), 3, maxi(3, traits[t].size() - 5)))
 	var cr: PackedInt32Array = croix[t]
 	for k in range(0, cr.size(), 3):
-		if s > cr[k] - 4 and s < cr[k + 1] + 4: return
+		if s > cr[k] - 1.8 and s < cr[k + 1] + 1.8: return      # a dix metres d'un carrefour : dans un quartier serre, il n'y a pas plus de place
 	var d := 1 if hasard.randf() < 0.5 else -1
 	var pl := _voie(t, s, d, voie * minf(ech, 2.0))
 	if li and li.rail.ga.ici(pl[0].x, pl[0].z, 10.0).size(): return

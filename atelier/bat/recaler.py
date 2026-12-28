@@ -9,7 +9,10 @@ for r in ro:
     q=pt[int(r[0]):int(r[0]+r[1])]
     if len(q)<2 or r[5]>.5:continue
     d=np.hypot(*np.diff(q[:,:2],axis=0).T);u=np.r_[0,np.cumsum(d)];t=np.arange(0,u[-1]+.01,1.5);ok=np.interp(t,u,(q[:,2]<-900).astype(float))>.99;X.append(np.c_[np.interp(t,u,q[:,0]),np.interp(t,u,q[:,1])][ok]);L.append(np.full(ok.sum(),r[2]))
-X=np.vstack(X);L=np.concatenate(L);A=KD(X);LM=L.max();i_=np.where((p[:,6]>1.5)&(p[:,17]>-.5))[0];D,_=A.query(p[i_,1:3]);ote=list(i_[alt(p[i_,1].astype(float),p[i_,2].astype(float))<.5]);eau=len(ote)
+X=np.vstack(X);L=np.concatenate(L);A=KD(X);LM=L.max();i_=np.where((p[:,6]>1.5)&(p[:,17]>-.5))[0];D,_=A.query(p[i_,1:3]);ote=[]
+for u_,v_ in((0,0),(-1,-1),(1,-1),(1,1),(-1,1)):      # le milieu et les quatre coins : aucune maison n'a les pieds dans l'eau
+    a_=p[i_].astype(float);c_,s_=np.cos(a_[:,3]),np.sin(a_[:,3]);w_,l_=u_*a_[:,6]*.5,v_*a_[:,7]*.5;ote+=list(i_[alt(a_[:,1]+c_*w_+s_*l_,a_[:,2]-s_*w_+c_*l_)<.5])
+eau=len(set(ote))
 for k in i_[D<np.hypot(p[i_,6],p[i_,7])/2+LM]:
     x,z,a,w,l=p[k,1],p[k,2],p[k,3],p[k,6],p[k,7];n=A.query_ball_point((x,z),np.hypot(w,l)/2+LM)
     if not n:continue
@@ -56,3 +59,20 @@ ote=np.unique(ote).astype(int);p=np.delete(p,ote,0);c=(p[:,1:3]//64).astype(int)
 o=np.lexsort((c[:,1],c[:,0]));p=p[o];c=c[o];a,b,k=np.unique(c,axis=0,return_index=True,return_counts=True);p.tofile(O+'/pres.bin');np.c_[a,b,k].astype('<i4').tofile(O+'/pres.idx');p[(p[:,6]>1.5)&(p[:,17]>-.5)].tofile(S+'/maisons.bin')
 print('apres agrandissement : maisons retirees',len(ote),'dont dans l eau',eau)
 a=np.fromfile(S+'/arbres.bin','<f4').reshape(-1,5);D,K=A.query(a[:,:2].astype(float),k=4);g=((L[K]+.7-D).max(1)<0)&(alt(a[:,0].astype(float),a[:,1].astype(float))>.5);a[g].tofile(S+'/arbres.bin');print('arbres sur une rue ou dans l eau, retires',int((~g).sum()))
+
+# --- le decor : rien ne flotte sur l'eau, rien ne reste sur une chaussee neuve
+import zlib
+ix=np.frombuffer(open(O+'/deco.idx','rb').read(),'u1').reshape(-1,44).copy();f_=open(O+'/deco-0.mp4','rb').read();B=[];IX=[];off=0;nd=[0,0];AR=KD(X)
+def garder(x,z):x=np.asarray(x,float);z=np.asarray(z,float);d,g=AR.query(np.c_[x,z]);e=alt(x,z)<.35;b=d<L[g]-.25;nd[0]+=int(e.sum());nd[1]+=int((b&~e).sum());return ~(e|b)
+for e in ix:
+    i=np.frombuffer(e[:32].tobytes(),'<i4').copy();r=zlib.decompress(f_[i[3]:i[3]+i[4]])
+    if i[2]==2:
+        o=0;N=[]
+        while o<len(r):
+            k,n=np.frombuffer(r[o:o+8],'<i4');M=np.frombuffer(r[o+8:o+8+64*n],'<f4').reshape(-1,16);o+=8+64*n;g=garder(M[:,3]+i[0]*256,M[:,11]+i[1]*256)
+            if g.any():N.append(np.array([k,g.sum()],'<i4').tobytes()+M[g].tobytes())
+        i[6]=len(N);r=b''.join(N)
+    elif i[2]==3 and len(r):
+        M=np.frombuffer(r,'<f4').reshape(-1,7);a_,b_=nd;g=garder(M[:,0]+i[0]*256,M[:,2]+i[1]*256);nd=[a_,b_];i[6]=int(g.sum());r=M[g].tobytes()
+    z=zlib.compress(r,9);i[3],i[4],i[5]=off,len(z),len(r);off+=len(z);B.append(z);IX.append(i.astype('<i4').tobytes()+e[32:].tobytes())
+open(O+'/deco-0.mp4','wb').write(b''.join(B));open(O+'/deco.idx','wb').write(b''.join(IX));print('objets du decor retires : dans l eau',nd[0],', sur une chaussee',nd[1])

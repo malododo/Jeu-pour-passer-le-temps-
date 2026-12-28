@@ -312,7 +312,11 @@ static var rond_haut: Callable
 const ROND_V := 11.4        # rayon ou roulent les autos
 ## le tour de l'ilot, toujours par la droite : de p (sens d) jusqu'a s (sens e)
 static func tour_rond(q: Dictionary, p: Vector3, s: Vector3) -> PackedVector3Array:
-	var a0 := atan2(p.z - q.c.z, p.x - q.c.x) - 0.42; var a1 := atan2(s.z - q.c.z, s.x - q.c.x) + 0.42
+	# l'axe de chaque rue, puis un point au milieu de la voie juste au bord de l'anneau : l'auto ne coupe plus par le trottoir
+	const VO := 1.75
+	var ra := maxf(6.0, Vector2(p.x - q.c.x, p.z - q.c.z).length()); var rb := maxf(6.0, Vector2(s.x - q.c.x, s.z - q.c.z).length())
+	var xa := atan2(p.z - q.c.z, p.x - q.c.x) + asin(VO / ra); var xb := atan2(s.z - q.c.z, s.x - q.c.x) - asin(VO / rb)
+	var a0 := xa - 0.36; var a1 := xb + 0.27
 	var sw := fposmod(a0 - a1, TAU)
 	var o := PackedVector3Array()
 	if sw > TAU - 0.95:      # premiere sortie toute proche : on coupe par le bord
@@ -324,6 +328,9 @@ static func tour_rond(q: Dictionary, p: Vector3, s: Vector3) -> PackedVector3Arr
 			var a := a0 - sw * i / n
 			o.append(Vector3(q.c.x + cos(a) * ROND_V, rond_haut.call(q, a, ROND_V), q.c.z + sin(a) * ROND_V))
 	# les raccords s'arrondissent
+	var rm := 14.4; var am0 := xa - asin(VO / rm); var am1 := xb + asin(VO / rm)
+	if ra > rm + 1.0: o.insert(0, Vector3(q.c.x + cos(am0) * rm, rond_haut.call(q, am0, rm), q.c.z + sin(am0) * rm))
+	if rb > rm + 1.0: o.append(Vector3(q.c.x + cos(am1) * rm, rond_haut.call(q, am1, rm), q.c.z + sin(am1) * rm))
 	o.insert(0, p); o.append(s)
 	for k in 2:
 		var N := PackedVector3Array([o[0]])

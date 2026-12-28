@@ -125,7 +125,7 @@ void fragment() {
 			// avant le goudron : des paves en ville, de la terre claire battue a la campagne, avec ses ornieres plus pales
 			float te = bruit(mp.xz * 0.9) * 0.6 + bruit(mp.xz * 2.7) * 0.4;
 			vec3 terre = vec3(0.46, 0.385, 0.275) * (0.86 + 0.28 * te);
-			if (dr < 60.0) terre *= 1.0 - 0.16 * smoothstep(0.80, 0.93, hz_(floor(mp.xz * 6.0))) * (1.0 - smoothstep(25.0, 60.0, dr));
+			if (dr < 60.0) terre *= 1.0 - 0.16 * smoothstep(0.70, 0.80, bruit(mp.xz * 3.6)) * (1.0 - smoothstep(25.0, 60.0, dr));
 			vec3 paves = mix(vec3(0.215, 0.195, 0.170), vec3(0.175, 0.170, 0.170), bruit(mp.xz * 0.35)) * (dr < 70.0 ? mix(couronnes(mp.xz * 4.2), 0.93, smoothstep(40.0, 70.0, dr)) : 0.93);
 			c = mix(mix(terre, paves, smoothstep(0.35, 0.65, rue_v)), c, neuf);
 		}
