@@ -14,6 +14,6 @@ for r in ro:
     (neuf if a>3 else vieux).append((q,a) if a>3 else q)
 f=lambda q:np.round(q[:,:2]/16*16-8).astype('i4')
 for q,a in sorted(neuf,key=lambda e:-e[1]):cv2.polylines(im,[f(q)],0,a,3,8,4)
-for q in vieux:cv2.polylines(im,[f(q)],0,0,2,8,4)
+for q in vieux:cv2.polylines(im,[f(q)],0,0,1,8,4)
 open(O+'/arrivees.bin','wb').write(zlib.compress(im.tobytes(),9));print('rues qui arrivent plus tard',len(neuf),'sur',len(neuf)+len(vieux),'; apres 1930',sum(a>30 for _,a in neuf),'apres 1960',sum(a>60 for _,a in neuf),'; poids',round(len(zlib.compress(im.tobytes(),9))/1e6,2),'Mo')
 if len(sys.argv)>3:cv2.imwrite(sys.argv[3],im)
