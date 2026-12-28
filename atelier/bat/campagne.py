@@ -11,7 +11,8 @@ def couche(m,g,x,y,z,a=0,axe='x'):
 def roue(m,x,y,z,r,l,co=JAU,n=18):
     """pneu gonfle, jante de couleur et moyeu, axe selon x"""
     g=M();e=l/2;g.tour(0,0,[(r*.60,-e*.86),(r*.86,-e),(r*.97,-e*.62),(r,0),(r*.97,e*.62),(r*.86,e),(r*.60,e*.86)],PNEU,n)
-    for s in(-1,1):g.tour(0,0,[(r*.62,s*e*.80),(r*.52,s*e*.62),(r*.24,s*e*.66),(r*.22,s*e*.92),(0,s*e*.96)][::1 if s>0 else -1],co,n-4)
+    for s in(-1,1):      # une jante creuse regarde vers l'exterieur, sinon le jeu ne la montre pas
+        j=M();j.tour(0,0,[(r*.62,s*e*.80),(r*.52,s*e*.62),(r*.24,s*e*.66),(r*.22,s*e*.92),(0,s*e*.96)],co,n-4);j.N=[q if np.asarray(q)[:,1].mean()*s>0 else -np.asarray(q) for q in j.N];g.add(*j.fin())
     couche(m,g,x,y,z)
 def roue_bois(m,x,y,z,r,co=BO,n=14):
     A=np.linspace(0,2*pi,n+1);[m.barre((x,y+r*.94*np.sin(a),z+r*.94*np.cos(a)),(x,y+r*.94*np.sin(b),z+r*.94*np.cos(b)),r*.09,co,6) for a,b in zip(A[:-1],A[1:])];[m.barre((x,y,z),(x,y+r*.92*np.sin(a),z+r*.92*np.cos(a)),r*.05,ROU,5) for a in np.arange(8)*pi/4];g=M();g.tour(0,0,[(0,-.14),(r*.17,-.12),(r*.17,.12),(0,.14)],BOF,9);couche(m,g,x,y,z)
@@ -242,7 +243,7 @@ def caravane(m,k):
 def piquenique(m,k):
     galet(m,-.85,.85,.70,.78,-.38,.38,BOC,.08,3);[galet(m,-.85,.85,.42,.49,*sorted((s*.62,s*.86)),BOC,.06,3) for s in(-1,1)];[m.barre((x,0,s*.72),(x,.72,s*.15),.05,BO,6) for x in(-.6,.6) for s in(-1,1)];[m.barre((x,.42,-.75),(x,.42,.75),.04,BO,5) for x in(-.6,.6)];mo.boule(m,-.3,.77,0,.13,.14,(.94,.86,.70,0),9);m.tour(.25,.1,[(.055,.78),(.055,.98),(.02,1.04),(.02,1.12),(0,1.12)],(.26,.44,.28,0),8);mo.boule(m,.05,.77,-.15,.09,.16,ROU,8)
 def feucamp(m,k):
-    [mo.boule(m,.42*np.cos(a),-.03,.42*np.sin(a),.13,.18,PIF,7) for a in np.arange(9)*.698];[m.barre((.33*np.cos(a),.04,.33*np.sin(a)),(-.05*np.cos(a),.42,-.05*np.sin(a)),.05,BO,6) for a in np.arange(5)*1.256];m.tour(0,0,[(.18,.10),(.21,.24),(.12,.44),(0,.68)],(.98,.62,.20,0),9);m.tour(.02,.02,[(.10,.2),(.11,.3),(0,.52)],(1.,.86,.40,0),8);[m.barre((s*1.15,.2,-.5),(s*1.15,.2,.5),.17,BO,9) for s in(-1,1)]
+    [mo.boule(m,.42*np.cos(a),-.03,.42*np.sin(a),.13,.18,PIF,7) for a in np.arange(9)*.698];[m.barre((.33*np.cos(a),.04,.33*np.sin(a)),(-.05*np.cos(a),.42,-.05*np.sin(a)),.05,BO,6) for a in np.arange(5)*1.256];m.tour(0,0,[(.18,.10),(.21,.24),(.12,.44),(0,.68)],(.98,.62,.20,0),9);m.tour(.02,.02,[(.10,.2),(.11,.3),(0,.52)],(1.,.86,.40,0),8);[m.add(np.c_[P[:,0]+s*1.15,P[:,2]+.17,P[:,1]],np.c_[N[:,0],N[:,2],N[:,1]],C,I) for g_ in(M(),) for _ in(g_.tour(0,0,[(0,-.5),(.15,-.5),(.17,-.47),(.17,.47),(.15,.5),(0,.5)],BO,10),) for P,N,C,I in(g_.fin(),) for s in(-1,1)]
 # ------------------------------------------------------------------ les vieilles pierres
 def rocher(m,x,z,r,h,g,co=PIE,y=-.2):
     A=np.arange(12)*2*pi/12;f=1+.13*np.sin(A*2+g.random()*6)+.09*np.sin(A*3+g.random()*6);T=[(1.0,0),(1.05,.30),(.96,.62),(.70,.88),(.34,.985),(0,1)];P=[];N=[]

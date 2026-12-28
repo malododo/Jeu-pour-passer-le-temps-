@@ -39,7 +39,7 @@ d,_=A.query(ar[:,:2]);e=np.zeros(len(ar));D,K=A.query(ar[:,:2],k=4);e=(L[K]-D).m
 t=J['tab'];nm=J['noms'];N0=J['nmod'];Q=[]
 for q in mn:
     b=t[int(q[0])][5:];k=int(q[0])-N0;n=nm[k].split('~')[0] if 0<=k<len(nm) else '?';sx,sz=np.hypot(q[1],q[3]),np.hypot(q[9],q[11]);c=[(b[0]+b[3])/2,(b[2]+b[5])/2];Q.append((n,q[13]+q[1]*c[0]+q[9]*c[1],q[15]+q[3]*c[0]+q[11]*c[1],float(np.arctan2(-q[3],q[1])),(b[3]-b[0])*sx,(b[5]-b[2])*sz))
-G=np.array([q[1:] for q in Q]);o=dessus(G[:,0],G[:,1],G[:,2],G[:,3],G[:,4]);pe=np.maximum(G[:,3],G[:,4])<45;k=np.argsort(-o*pe);dis('petits lieux qui mordent la chaussee de plus de 1 m',int(((o>1)&pe).sum()),int(pe.sum()),[f'{Q[i][0]} {o[i]:.1f} m {ou(G[i,0],G[i,1])}' for i in k[:6] if o[i]>1])
+G=np.array([q[1:] for q in Q]);o=dessus(G[:,0],G[:,1],G[:,2],G[:,3],G[:,4]);o_l=o;pe=np.maximum(G[:,3],G[:,4])<45;k=np.argsort(-o*pe);dis('petits lieux qui mordent la chaussee de plus de 1 m',int(((o>1)&pe).sum()),int(pe.sum()),[f'{Q[i][0]} {o[i]:.1f} m {ou(G[i,0],G[i,1])}' for i in k[:6] if o[i]>1])
 M=[(q[0],q[1],q[2]) for q in s['marques']];mo=[q for q in M if q[0].split('~')[0]=='moulin'];cr=[]
 for n,x,z in mo:
     a=np.arange(16)*np.pi/8;v=float(alt(x,z)-np.mean([alt(x+r*np.cos(a),z+r*np.sin(a)).mean() for r in(80,150)]))
@@ -55,3 +55,6 @@ dis('lieux uniques presents deux fois',len(db),len(c),db[:12])
 n=Counter(m[:,0].astype(int).tolist());print('CONTROLE maisons differentes',len(n),', la plus repetee',max(n.values()),'fois, en moyenne',round(len(m)/len(n),1));iv=np.argmin(np.hypot(m[:,1:2]-VX[None,:,0],m[:,2:3]-VX[None,:,1])/VX[None,:,2],1) if len(m)<4e5 else None
 if iv is not None:
     b=np.bincount(iv,minlength=len(V));o=np.argsort(b);print('CONTROLE villes : les moins baties',[(V[i][0],int(b[i])) for i in o[:6]],'les plus baties',[(V[i][0],int(b[i])) for i in o[-6:]])
+if len(sys.argv)>4:      # le detail
+    print(Counter(Q[i][0] for i in np.where((o_l>1)&pe)[0]).most_common(40));[print(Q[i][0],round(o_l[i],1),G[i].round(1).tolist(),ou(G[i,0],G[i,1])) for i in np.where((o_l>1)&pe)[0][:80] if Q[i][0]!='?']
+    print(sorted(db),[ (n,[ou(a[1],a[2]) for a in q]) for n,q in c.items() if n not in SER and 1<len(q)<=6])

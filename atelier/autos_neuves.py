@@ -84,11 +84,14 @@ def panneau(m,K,f,xs,lo,hi,co,e=.008,n=3,no=(0,0,1)):
     G=dehors(G,np.array(no));d=np.cross(np.gradient(G,axis=0),np.gradient(G,axis=1));d/=np.maximum(1e-9,np.linalg.norm(d,axis=2,keepdims=True));return G+d*e
 def poly_(P,t):      # point a la fraction t de la longueur d'une ligne brisee
     P=np.asarray(P);l=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))];t*=l[-1];return np.array([np.interp(t,l,P[:,0]),np.interp(t,l,P[:,1])])
+def face_(g,prof,co,n):
+    """une piece tournee qui regarde toujours vers l'exterieur, meme creuse"""
+    j=M();j.tour(0,0,prof,co,n);j.N=[q if np.asarray(q)[:,1].mean()>0 else -np.asarray(q) for q in j.N];P,N,C,I=j.fin();g.add(P,N,C,I)
 def roue(m,x,y,r,z,s,ench=False,jante=JANTE,etr=False,fin=1):
     """s : le cote ; pneu gonfle, jante bombee, moyeu"""
     l=.20 if not etr else .13;g=M()
-    if fin:g.tour(0,0,[(r*.86,-l/2),(r*.985,-l*.32),(r,0),(r*.985,l*.32),(r*.89,l/2),(r*.64,l/2)],PNEU,18);g.tour(0,0,[(r*.66,l/2+.002),(r*.52,l/2-.026),(r*.22,l/2-.012),(r*.18,l/2+.012),(0,l/2+.022)],jante,14)
-    else:g.tour(0,0,[(r*.97,-l/2),(r,l*.4),(r*.62,l/2)],PNEU,9);g.tour(0,0,[(r*.64,l/2),(0,l/2+.01)],jante,9)
+    if fin:q=M();q.tour(0,0,[(r*.87,-l/2),(0,-l/2-.004)],(.20,.21,.23,0),12);q.N=[v if np.asarray(v)[:,1].mean()<0 else -np.asarray(v) for v in q.N];g.add(*q.fin());g.tour(0,0,[(r*.86,-l/2),(r*.985,-l*.32),(r,0),(r*.985,l*.32),(r*.89,l/2),(r*.64,l/2)],PNEU,18);face_(g,[(r*.66,l/2+.002),(r*.52,l/2-.026),(r*.22,l/2-.012),(r*.18,l/2+.012),(0,l/2+.022)],jante,14)
+    else:g.tour(0,0,[(r*.97,-l/2),(r,l*.4),(r*.62,l/2)],PNEU,9);face_(g,[(r*.64,l/2),(0,l/2+.01)],jante,9)
     for i in range(5 if fin else 0):a=i*2*pi/5;b=M();b.boite(-r*.05,r*.05,r*.27,r*.50,0,.02,sb(jante,.62),.0);P,N,C,I=b.fin();c,s_=np.cos(a),np.sin(a);u,v=P[:,0]*c-P[:,1]*s_,P[:,0]*s_+P[:,1]*c;g.add(np.c_[u,P[:,2]*0+l/2-.012,v],np.tile((0,1,0),(len(P),1)),C,I)
     P,N,C,I=g.fin();z0=z-l/2;m.add(np.c_[P[:,0]+x,P[:,2]+y,s*(P[:,1]+z0)],np.c_[N[:,0],N[:,2],s*N[:,1]],C,I)
 def oeil(m,x,y,z,r,co=PHA,cer=CHR,p=.05,inc=0.):
