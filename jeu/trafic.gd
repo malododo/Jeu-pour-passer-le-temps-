@@ -664,5 +664,13 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 					_retirer(pres[i][1])
 					ombres[i].position = Vector3(0, -500, 0)
 					continue
+				# coince contre toi depuis plus de deux secondes, alors que tu veux avancer : elle s'efface en douceur au lieu de te bloquer
+				var colle: bool = absf(rl.dot(q.a)) < 2.7 + jo.demi.y and absf(rl.cross(Vector3.UP).dot(q.a)) < 1.25 + jo.demi.x and absf(jo.vitesse()) < 0.6 and jo.gaz > 0.15
+				if not colle: q.erase("colle")
+				elif not q.has("colle"): q.colle = Time.get_ticks_msec()
+				elif q.get("part", false) or Time.get_ticks_msec() - int(q.colle) > (2200 if not li.jeu.robot else 300):
+					q.part = true
+					ombres[i].position = Vector3(0, -500, 0)
+					continue
 				ombres[i].global_transform = Transform3D(Basis.looking_at(-q.a, Vector3.UP), q.p)
 			else: ombres[i].position = Vector3(0, -500, 0)
