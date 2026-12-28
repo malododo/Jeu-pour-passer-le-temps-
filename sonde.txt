@@ -1,0 +1,3 @@
+top: option requires an argument -- 'p'
+               total        used        free      shared  buff/cache   available
+Mem:           15983        3272        7141         508        6409       12710

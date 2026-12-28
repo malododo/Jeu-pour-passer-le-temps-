@@ -1,0 +1,47 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 196 images, 59536 ms : carte true, maisons 0, decor 0, tuiles 136, manque 0
+AEROTRAIN de (18270.0, 16838.0) vers (18509.0, 15357.0) cout 8.8
+BILAN15 gares 18
+BILAN15 ["Cannes", "Antibes"] ok, 1812 m pour 1893 a vol d'oiseau, detour 0.96, tunnel 0 pont 575 maisons 8 rayon 73, sorties a l'envers 0, 141 ms
+BILAN15 autre cote : true  2244.0 cb 1 voulu 1
+BILAN15 ["Antibes", "Nice"] REFUS Un grand bâtiment touche les aiguillages de ce côté de la gare 1090 ms
+BILAN15 ["Nice", "Menton"] REFUS Un grand bâtiment touche les aiguillages de ce côté de la gare 2596 ms
+BILAN15 ["Cannes", "Grasse"] ok, 2472 m pour 1643 a vol d'oiseau, detour 1.5, tunnel 588 pont 1127 maisons 5 rayon 71, sorties a l'envers 1, 2815 ms
+BILAN15 ["Fréjus", "Cannes"] REFUS Un monument ou une gare bloque le passage 2126 ms
+BILAN15 ["Marseille", "Aubagne"] ok, 3240 m pour 2440 a vol d'oiseau, detour 1.33, tunnel 0 pont 395 maisons 26 rayon 91, sorties a l'envers 1, 510 ms
+BILAN15 ["Marseille", "Aix-en-Provence"] REFUS Un grand bâtiment touche les aiguillages de ce côté de la gare 1026 ms
+BILAN15 ["Avignon", "Arles"] ok, 2928 m pour 3045 a vol d'oiseau, detour 0.96, tunnel 0 pont 1126 maisons 2 rayon 93, sorties a l'envers 0, 188 ms
+BILAN15 ["Lyon", "Vienne"] ok, 5388 m pour 3618 a vol d'oiseau, detour 1.49, tunnel 0 pont 601 maisons 25 rayon 50, sorties a l'envers 1, 2592 ms
+BILAN15 ["Lyon", "Grenoble"] ok, 10800 m pour 9143 a vol d'oiseau, detour 1.18, tunnel 0 pont 899 maisons 8 rayon 63, sorties a l'envers 0, 1852 ms
+BILAN15 ["Paris", "Versailles"] ok, 7572 m pour 4034 a vol d'oiseau, detour 1.88, tunnel 0 pont 1579 maisons 64 rayon 48, sorties a l'envers 0, 1441 ms
+BILAN15 ["Rouen", "Dieppe"] ok, 10488 m pour 4781 a vol d'oiseau, detour 2.19, tunnel 0 pont 1177 maisons 25 rayon 59, sorties a l'envers 1, 2314 ms
+BILAN15 points d'aiguillage 1330 sous l'herbe sans ouverture 0
+BILAN15 double ["Cannes", "Antibes"] [{ "a": 24.0, "b": 1803.38110351562, "n": 2, "c": 1, "gb": true }] 
+BILAN15 double ["Cannes", "Grasse"] [{ "a": 0.0, "b": 1106.0, "n": 2, "c": 1, "ga": true }] Un monument ou une gare gêne ici
+BILAN15 double ["Marseille", "Aubagne"] [{ "a": 0.0, "b": 1490.0, "n": 2, "c": -1, "ga": true }] Un monument ou une gare gêne ici
+BILAN15 double ["Avignon", "Arles"] [{ "a": 0.0, "b": 2916.8916015625, "n": 2, "c": 1, "ga": true, "gb": true }] 
+BILAN15 double ["Lyon", "Vienne"] [{ "a": 1424.0, "b": 2564.0, "n": 2, "c": -1 }, { "a": 2824.0, "b": 3964.0, "n": 2, "c": -1 }] Un monument ou une gare gêne ici
+BILAN15 fini
+FIN DES ESSAIS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 665 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1677 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 1496 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 665 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1676 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1676 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1066 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 3354 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+corrupted size vs. prev_size while consolidating
+Aborted (core dumped)
+SORTIE 134
