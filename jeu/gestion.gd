@@ -41,6 +41,7 @@ func atelier() -> float: return ENT[int(d().ent)]
 func service() -> float: return 0.88 + 0.2 * d().moral / 100.0
 func greve() -> bool: return int(d().greve) > 0
 
+static func impot(b: float) -> float: return roundf((0.30 * maxf(0.0, minf(b, 6e6) - 1.5e6) + 0.50 * maxf(0.0, b - 6e6)) / 100.0) * 100.0
 func mois() -> void:
 	var g: Dictionary = pa.g
 	var o := d()
@@ -69,6 +70,12 @@ func mois() -> void:
 			pa.payer(roundf(li.fiches[v.v].p * 0.015 / 10.0) * 10.0, "vmaint")
 			if int(o.pannes) <= 2: pa.notifier("%s est en panne. Des révisions plus poussées en évitent la moitié." % v.nom, "mal")
 	var an0 := int(g.mois) % 12 == 0
+	# un tres gros benefice est impose, par tranches : une petite compagnie ne paie rien
+	if an0 and pa.an() >= 1917 and not pa.admin():
+		var im := impot(pa.somme(g.an_avant.plus) - pa.somme(g.an_avant.moins))
+		if im > 0.0:
+			pa.payer(im, "tax")
+			pa.notifier("Impôts sur le bénéfice de %d : %s. Rien en dessous de 1,5 million." % [pa.an() - 1, P.eur(im)])
 	for k in [1914, 1974, 1980]: if an0 and pa.an() == k: pa.notifier({1914: "La guerre fait monter le prix du charbon.", 1974: "Choc pétrolier : le gazole coûte presque deux fois plus cher.", 1980: "Deuxième choc pétrolier : l’électricité devient intéressante."}[k], "mal")
 	_reputations()
 	# caisse vide : on previent, puis la banque propose un plan
@@ -186,9 +193,10 @@ func prevoir(p: Dictionary, n := 1) -> Dictionary:
 		var vient: float = (H[i] / 12.0 + To[i] * 0.012) * A * (0.3 + 0.7 * q_) * 1.45 * li.ech_mois
 		vient *= li.riv.part({"x": S[i].x, "z": S[i].y}) * attrait(vi) * li.pro.attrait()
 		gain += minf(vient, minf(float(f.cap), li.Arrets.PLACES[0]) * passages) * billet
+	gain *= 1.12          # mesure sur quatre villes : la prevision tombe alors a moins d'un quart du vrai resultat
 	var cout: float = f.run / 12.0 * di.run * li.ech_mois * n + 10.0 * li.ech_mois * k
 	if "--photos" in OS.get_cmdline_user_args(): print("  PREV L %d seg %d v %.1f tour %d s passages %.2f cap %d habitants %s billet %.1f cout %d" % [L, seg, sp, tour, passages, f.cap, H.map(func(h): return roundi(h)), billet, cout])
-	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0 * 0.95}
+	return {"rec": gain * 12.0, "cout": cout * 12.0, "net": (gain - cout) * 12.0}
 
 ## --- la reputation, ville par ville : retards, arrets pleins, prix des billets, promesses ---
 func rep(v: int) -> float: return d().get("rep", {}).get(li.villes[v].nom, 50.0) if v >= 0 else 50.0

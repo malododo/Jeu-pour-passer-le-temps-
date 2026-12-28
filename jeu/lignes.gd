@@ -90,7 +90,7 @@ func _ready() -> void:
 	couv.resize(villes.size())
 	pop.resize(villes.size())
 	# aucune ville ne commence pleine : elle doit pouvoir grandir
-	for i in villes.size(): villes[i].pop0 = minf(villes[i].pop0, _plein(i) * 0.8); pop[i] = villes[i].pop0
+	for i in villes.size(): villes[i].pop0 = minf(villes[i].pop0, _plein(i) * 0.9); pop[i] = villes[i].pop0
 	ech_mois = pa.DUREE_MOIS / 30.0
 	jeu.monde.rues_fixes = re
 	jeu.monde.liberer_terrains(sim.industries)

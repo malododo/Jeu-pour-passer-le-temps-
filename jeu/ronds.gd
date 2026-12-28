@@ -68,6 +68,8 @@ func _choisir() -> void:
 		G[g].append(c)
 		o.append({"c": c, "an": 1974 + absi(hash([q[3], 7])) % 32, "b": q[2], "o": [], "vu": false, "no": -1, "h": absi(hash([q[3], 3]))})
 	call_deferred("_recevoir", o)
+func _exit_tree() -> void:          # on ne ferme jamais la partie au milieu du calcul
+	if tache >= 0: WorkerThreadPool.wait_for_task_completion(tache); tache = -2
 func _recevoir(o: Array) -> void:
 	if tache >= 0: WorkerThreadPool.wait_for_task_completion(tache)
 	L = o
