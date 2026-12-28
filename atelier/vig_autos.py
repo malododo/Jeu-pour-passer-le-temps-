@@ -11,3 +11,4 @@ print(len(sys.argv_ or [*a.MOD,*a.CAM]),'images')
 
 if not sys.argv_:
     for k in('b_cam1','b_cam2','b_cam3'):cv2.imwrite(f'{V}/{k}.jpg',v.dessin(k,False,288,192,1.0,hc=1.35),[1,88]);cv2.imwrite(f'{V}/x_{k}.jpg',v.dessin(k,False,480,128,.5,hc=1.35),[1,88])
+    for k in a.BUS:h=a.BUS[k]['H']*.46;z=min(1.05,11.6/(a.BUS[k]['x1']-a.BUS[k]['x0'])*.92);cv2.imwrite(f'{V}/b_{k}.jpg',v.dessin('b_'+k,False,288,192,z,hc=h),[1,88]);cv2.imwrite(f'{V}/x_b_{k}.jpg',v.dessin('b_'+k,False,480,128,.5,hc=h),[1,88])
