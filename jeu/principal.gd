@@ -757,6 +757,9 @@ func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	co.set_instance_shader_parameter("fuseau", Vector4(0, 0, 1, 1))
 	auto.preparer(co, ab, q)
 	if bus_ and li.PLIS.has(ida.trim_prefix("b_")): auto.articuler(li.PLIS[ida.trim_prefix("b_")], fo[5])
+	# le reservoir et la boue se retrouvent d'une fois sur l'autre
+	if bus_: auto.plein = float(bus.v.get("plein", 1.0)); auto.sale = float(bus.v.get("sale", 0.0))
+	else: auto.plein = float(partie.g.get("auto_plein", 1.0)); auto.sale = float(partie.g.get("auto_sale", 0.0))
 	auto_an = int(q.get("y", 1998))
 	auto.roues_vues(Roues.monter(co, RW, auto_an, monde.mat_modele))
 	Roues.ouvrir(co, ida, RW, auto_an, monde.mat_modele)
@@ -832,6 +835,7 @@ func carte() -> void:
 	if auto:
 		cible = auto.global_position
 		dernier = cible
+		if not bus.en_cours(): partie.g.auto_plein = snappedf(auto.plein, 0.01); partie.g.auto_sale = snappedf(auto.sale, 0.01)
 		bus.quitter()
 		dist = 420
 		auto.queue_free()

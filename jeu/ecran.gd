@@ -371,6 +371,9 @@ func _auto(L: float, H: float) -> void:
 			draw_line(e + Vector2(0, 6), e + Vector2(0, 6) + Vector2.RIGHT.rotated(PI * lerpf(1.12, 1.88, a.plein)) * 15.0, Color("f0703a"), 2.6, true)
 			draw_circle(e + Vector2(0, 6), 3, CREME, true, -1, true)
 			_txt(e + Vector2(0, 15), "essence", 8, OR if bas_ and bat else CREME, true, true)
+			zones["essence"] = Rect2(e - Vector2(27, 27), Vector2(54, 54))
+			if not a.reserve and a.plein < 0.22: a.reserve = true; jeu.dire("Réserve : touche la jauge, des flèches te mènent à une station")
+			if a.plein > 0.5: a.reserve = false
 	else:
 		_boite(Rect2(L / 2 - 44, H - 34, 88, 26), Color(VERT, 0.8), 13)
 		_txt(Vector2(L / 2, H - 21), "%d km/h" % roundi(absf(a.vitesse()) * 3.6), 14, CREME, true)
@@ -843,6 +846,7 @@ func _action(id: String) -> void:
 			jeu.partie.poser_reglage("traits", not jeu.traits_v)
 			jeu.regler_traits(not jeu.traits_v)
 		"portes": jeu.bus.portes()
+		"essence": jeu.li.lie.vers_station()
 		"vue": jeu.vue_int = not jeu.vue_int
 		"mini": jeu.panneaux.ouvrir("plan_auto")
 		"regl":

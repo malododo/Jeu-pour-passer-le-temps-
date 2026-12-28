@@ -31,20 +31,51 @@ func _process(dt: float) -> void:
 	var p := Vector3.ZERO
 	if jeu.mode == "auto" and jeu.auto and absf(jeu.auto.vitesse()) < 1.2: p = jeu.auto.global_position
 	elif jeu.mode == "poste" and jeu.poste.vitesse() < 0.5: p = jeu.cam.global_position
-	else: return
+	else: lave = 0.0; return
 	arret(p)
 	if jeu.mode == "auto": _essence(p)
 
-## le plein se fait a l'arret devant une station ; avant les stations, ou loin de tout, un bidon depanne
-var dit := 0
+## la station-service : on s'arrete devant, le reservoir se remplit litre par litre et se paie, puis la carrosserie passe au lavage.
+## Avant les stations, ou loin de tout, un bidon depanne.
+var verse := 0.0           # litres deja payes pour ce plein
+var lave := 0.0
+func stations() -> Array: return li.sim.marques.filter(func(m): return String(m[0]).ends_with("station_service") and int(m[5]) <= pa.an())
+func station_ici(p: Vector3) -> bool: return stations().any(func(m): return Vector2(m[1] - p.x, m[2] - p.z).length() < 60.0)
+func vers_station() -> void:
+	var p: Vector3 = jeu.auto.global_position; var b := []; var bd := 1e9
+	for m in stations():
+		var e := Vector2(m[1] - p.x, m[2] - p.z).length()
+		if e < bd: bd = e; b = m
+	if b.is_empty(): jeu.dire("Pas encore de station-service en %d : ton bidon dépannera" % pa.an()); return
+	jeu.guider(Vector3(b[1], 0, b[2]), "la station-service")
 func _essence(p: Vector3) -> void:
 	var a: Node = jeu.auto
-	if a.plein > 0.9: return
-	for m in li.sim.marques:
-		if not String(m[0]).ends_with("station_service") or int(m[5]) > pa.an() or Vector2(m[1] - p.x, m[2] - p.z).length() > 60.0: continue
-		a.plein = 1.0
-		jeu.dire("Le plein est fait", "bon")
-		return
+	var bus: bool = jeu.bus.en_cours()
+	if a.plein < 0.995 or a.sale > 0.12 or lave > 0.0:
+		if station_ici(p):
+			var an: int = pa.an()
+			if a.plein < 0.995:
+				# un plein entier : quatre euros en 1925, trente en 1995 ; un bus boit trois fois plus
+				var pa_: float = minf(0.16, 1.0 - a.plein)
+				a.plein += pa_
+				verse += pa_ * (4.0 if an < 1950 else 12.0 if an < 1970 else 30.0) * (3.0 if bus else 1.0)
+				if a.plein >= 0.995:
+					a.plein = 1.0
+					pa.payer(roundf(verse), "event"); pa._son("cash")
+					jeu.dire("Le plein est fait : %s" % P.eur(roundf(verse)), "bon")
+					verse = 0.0
+				return
+			if a.sale > 0.12 and lave <= 0.0:
+				lave = 4.0; jeu.dire("Lavage en cours, reste devant la station")
+			elif lave > 0.0:
+				lave -= 1.0; a.sale = maxf(0.0, a.sale - 0.3)
+				if lave <= 0.0:
+					a.sale = 0.0
+					var pr: float = (2.0 if an < 1950 else 4.0 if an < 1970 else 8.0) * (3.0 if bus else 1.0)
+					pa.payer(pr, "event"); pa._son("cash")
+					jeu.dire("Tout propre : %s" % P.eur(pr), "bon")
+			return
+	lave = 0.0
 	if a.plein < 0.05:
 		a.plein = 0.35
 		jeu.dire("Tu verses ton bidon de secours", "bon")

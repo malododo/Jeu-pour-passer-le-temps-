@@ -26,6 +26,10 @@ var tournent := []         # les roues dessinees
 var chemin := 0.0
 var plein := 1.0            # reservoir : 1 plein, 0 vide
 var bidon := false
+var sale := 0.0             # 0 brillante, 1 couverte de boue ; la pluie et les chemins salissent, la station lave
+var sale_vu := -1.0
+var pluie := 0.0
+var reserve := false       # la reserve est deja annoncee
 func roues_vues(L: Array) -> void: tournent = L
 ## bus articule : la remorque suit, elle coupe un peu les virages comme une vraie
 var plis := []             # [place du soufflet, longueur jusqu'a l'essieu]
@@ -55,6 +59,9 @@ func _tourner_roues(dt: float) -> void:
 	_plier(vitesse() * dt)
 	# un plein fait environ 40 km de la carte : elle est six fois plus petite que la vraie France
 	plein = maxf(0.0, plein - absf(vitesse()) * dt / 40000.0 * (0.8 + 0.6 * gaz))
+	# sur route seche, il faut trente kilometres pour etre bien sale ; un chemin ou la pluie vont dix fois plus vite
+	sale = minf(1.0, sale + absf(vitesse()) * dt / 30000.0 * (1.0 + 9.0 * smoothstep(0.3, 0.9, rugueux) + 7.0 * pluie))
+	if corps and absf(sale - sale_vu) > 0.02: sale_vu = sale; corps.set_instance_shader_parameter("crasse", sale)
 	if tournent.is_empty() and corps: corps.set_instance_shader_parameter("tour", fmod(chemin, 4000.0))
 	for w in tournent:
 		var b := Basis(Vector3.UP, braque if w[2] else 0.0) * Basis(Vector3(0, 0, 1), -fposmod(chemin / w[1], TAU))

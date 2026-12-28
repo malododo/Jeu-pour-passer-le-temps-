@@ -112,7 +112,8 @@ func mener(_x: Dictionary, W: Dictionary, _dt: float) -> void:
 
 func _physics_process(dt: float) -> void:
 	if v.is_empty() or jeu.auto == null or jeu.mode != "auto": return
-	jeu.auto.plein = 1.0
+	# le bus boit aussi : son reservoir et sa boue le suivent, meme quand on rend le volant
+	v.plein = jeu.auto.plein; v.sale = jeu.auto.sale
 	msg[1] -= dt
 	if portes_o:
 		pris = maxf(0.0, pris - dt)
