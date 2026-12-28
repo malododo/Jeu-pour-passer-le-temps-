@@ -1,0 +1,135 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+PILOTE llvmpipe (LLVM 22.1.2, 256 bits)
+INTERFACE (857.0, 386.0)
+  ATTENTE 156 images, 41444 ms : carte true, maisons 0, decor 0, tuiles 110, manque 0
+RUMEUR 1900 route
+RUMEUR 1901 route
+RIVAUX [["Transports Lumière", 185354, true], ["Société des Omnibus", 163629, true]] lignes ["Ligne Cergy", "Ligne Quetigny", "Ligne Évry", "Ligne Évry", "Ligne Paris", "Ligne Paris", "Ligne Quetigny", "Ligne Saint-Apollinaire"] bus 16
+VIE missions [["offre", "Relier Le Mans et Tours", 43, 43, 44], ["offre", "Relier Le Mans et Mortagne-au-Perche", 44, 43, 43], ["offre", "Transporter 1 300 voyageurs depuis Witry-lès-Reims", 59, <null>, <null>]] trophees ["bus1", "paris", "mil"] objectifs 1 evenements []
+FETE fete-carnaval carnaval 4 mobiles, 0 fixes, boucle 1197.19592285156
+AEROTRAIN de (13890.0, 12638.0) vers (13890.0, 11138.0) cout 6.1
+FETE fete-carnaval2 carnaval 6 mobiles, 0 fixes, boucle 1197.19592285156
+FETE fete-prix prix 8 mobiles, 14 fixes, boucle 1813.40258789062
+FETE fete-prix2 prix 8 mobiles, 14 fixes, boucle 1813.40258789062
+TAMPON negresco negresco
+TAMPON cath_nice bellanda
+TAMPON casino_mc casino_mc
+DEFIS note auto 321 foule Nice aout 1.0
+SCENE 0 true
+SCENE 0 finie au doigt : true
+SCENE 1 true
+SCENE 1 finie au doigt : true
+SCENE 2 true
+SCENE 2 finie au doigt : true
+SCENE 3 true
+SCENE 3 finie au doigt : true
+SCENE 4 true
+SCENE 4 finie au doigt : true
+SCENE 5 true
+SCENE 5 finie au doigt : true
+SCENE 6 true
+AEROTRAIN de (13890.0, 12638.0) vers (13890.0, 11138.0) cout 6.1
+SCENE 6 finie au doigt : true
+SCENE 7 true
+SCENE 7 finie au doigt : true
+RUMEUR 1900 route
+RUMEUR 1901 route
+RUMEUR 1904 route
+RUMEUR 1905 route
+RUMEUR 1906 route
+RUMEUR 1907 metro
+RUMEUR 1909 tram
+RUMEUR 1910 route
+RUMEUR 1911 route
+RUMEUR 1912 route
+RUMEUR 1921 route
+RUMEUR 1923 route
+RUMEUR 1924 eau
+RUMEUR 1926 route
+RUMEUR 1928 route
+RUMEUR 1930 metro
+RUMEUR 1931 route
+RUMEUR 1932 route
+RUMEUR 1934 eau
+RUMEUR 1935 route
+RUMEUR 1936 metro
+RUMEUR 1937 route
+RUMEUR 1939 route
+RUMEUR 1944 route
+RUMEUR 1945 route
+RUMEUR 1947 route
+RUMEUR 1948 route
+RUMEUR 1949 route
+RUMEUR 1950 route
+RUMEUR 1951 route
+RUMEUR 1952 eau
+RUMEUR 1953 route
+RUMEUR 1954 route
+RUMEUR 1955 route
+RUMEUR 1956 route
+RUMEUR 1957 route
+RUMEUR 1959 route
+RUMEUR 1962 metro
+RUMEUR 1963 route
+RUMEUR 1964 route
+RUMEUR 1966 metro
+RUMEUR 1967 eau
+RUMEUR 1968 route
+RUMEUR 1970 route
+RUMEUR 1971 route
+RUMEUR 1973 metro
+RUMEUR 1974 route
+RUMEUR 1975 route
+RUMEUR 1976 route
+RUMEUR 1977 route
+RUMEUR 1978 route
+RUMEUR 1979 metro
+RUMEUR 1980 route
+RUMEUR 1982 route
+RUMEUR 1983 route
+AEROTRAIN de (13890.0, 12638.0) vers (13890.0, 11138.0) cout 6.1
+RUMEUR 1984 route
+RUMEUR 1986 route
+RUMEUR 1987 route
+RUMEUR 1988 eau
+RUMEUR 1989 route
+RUMEUR 1990 metro
+RUMEUR 1991 route
+RUMEUR 1992 metro
+RUMEUR 1993 route
+RUMEUR 1994 route
+RUMEUR 1995 eau
+RUMEUR 1996 metro
+RUMEUR 1997 metro
+RUMEUR 1999 tram
+RUMEUR 2000 route
+CHAPITRES { "cpt": { "soin": 0.0, "heure": 0.0, "expo": 854.0, "ren": 34.0, "crue": 1.0, "guerre": 52.0, "ete0": 854.0, "ete": 0.0, "penurie": 51.0, "choc0": 0.0, "coupe0": 854.0, "coupe": 0.0 }, "choix": { "0": 0, "1": 1, "2": 0, "4": 1, "5": 2, "6": 0, "7": 1 }, "effets": [{ "k": "aff", "v": ["Dijon"], "f": 1.35, "fin": 1239 }, { "k": "fer", "v": [], "f": 1.2, "fin": 2065 }], "elan": 0.7 } faits { "0": { "0": 1, "1": 1, "4": 13 }, "1": { "2": 120, "3": 214 }, "2": { "0": 334 }, "3": { "4": 456, "0": 456, "1": 467, "2": 515 }, "4": { "2": 670 }, "5": {  }, "6": {  }, "7": { "4": 1105 } }
+PAGES [["Le siècle s’achève : la page se tourne", "On retiendra un grand projet laissé à la France. 1 mission sur 5."], ["Que laisser à la France", "Des trains de nuit : c’est la décision de la compagnie. On s’endort à Paris, on se réveille à la mer."]]
+SIECLE [["févr. 1900", "bilan_an", 0], ["janv. 1901", "bilan_an", 0], ["mars 1901", "evenement", 0], ["août 1901", "evenement", 0], ["déc. 1901", "evenement", 0], ["janv. 1902", "bilan_an", 0], ["avr. 1902", "evenement", 0], ["août 1902", "evenement", 0], ["déc. 1902", "evenement", 0], ["janv. 1903", "bilan_an", 0], ["avr. 1903", "evenement", 0], ["oct. 1903", "evenement", 0], ["janv. 1904", "bilan_an", 0], ["avr. 1904", "evenement", 0], ["août 1904", "evenement", 0], ["janv. 1905", "evenement", 0], ["févr. 1905", "bilan_an", 0], ["juin 1905", "evenement", 0], ["oct. 1905", "evenement", 0], ["janv. 1906", "bilan_an", 0], ["févr. 1906", "evenement", 0], ["juin 1906", "evenement", 0], ["oct. 1906", "evenement", 0], ["janv. 1907", "bilan_an", 0], ["mars 1907", "evenement", 0], ["juil. 1907", "evenement", 0], ["déc. 1907", "evenement", 0], ["janv. 1908", "chapitre", 1], ["févr. 1908", "bilan_an", 1], ["avr. 1908", "evenement", 1], ["sept. 1908", "evenement", 1], ["janv. 1909", "bilan_an", 1], ["mars 1909", "evenement", 1], ["sept. 1909", "evenement", 1], ["janv. 1910", "bilan_an", 1], ["févr. 1910", "evenement", 1], ["juin 1910", "evenement", 1], ["oct. 1910", "evenement", 1], ["janv. 1911", "bilan_an", 1], ["févr. 1911", "evenement", 1], ["juil. 1911", "evenement", 1], ["nov. 1911", "evenement", 1], ["janv. 1912", "bilan_an", 1], ["mars 1912", "evenement", 1], ["juil. 1912", "evenement", 1], ["nov. 1912", "evenement", 1], ["janv. 1913", "bilan_an", 1], ["avr. 1913", "evenement", 1], ["sept. 1913", "evenement", 1], ["janv. 1914", "bilan_an", 1], ["févr. 1914", "evenement", 1], ["juin 1914", "evenement", 1], ["nov. 1914", "evenement", 1], ["janv. 1915", "bilan_an", 1], ["mai 1915", "evenement", 1], ["oct. 1915", "evenement", 1], ["janv. 1916", "bilan_an", 1], ["mars 1916", "evenement", 1], ["août 1916", "evenement", 1], ["janv. 1917", "bilan_an", 1], ["févr. 1917", "evenement", 1], ["juin 1917", "evenement", 1], ["déc. 1917", "evenement", 1], ["janv. 1918", "bilan_an", 1], ["mai 1918", "evenement", 1], ["sept. 1918", "evenement", 1], ["janv. 1919", "evenement", 1], ["févr. 1919", "bilan_an", 1], ["mai 1919", "evenement", 1], ["oct. 1919", "evenement", 1], ["janv. 1920", "chapitre", 2], ["févr. 1920", "bilan_an", 2], ["mars 1920", "evenement", 2], ["juil. 1920", "evenement", 2], ["nov. 1920", "evenement", 2], ["janv. 1921", "bilan_an", 2], ["avr. 1921", "evenement", 2], ["août 1921", "evenement", 2], ["janv. 1922", "bilan_an", 2], ["févr. 1922", "evenement", 2], ["juin 1922", "evenement", 2], ["déc. 1922", "evenement", 2], ["janv. 1923", "bilan_an", 2], ["mai 1923", "evenement", 2], ["sept. 1923", "evenement", 2], ["janv. 1924", "evenement", 2], ["févr. 1924", "bilan_an", 2], ["mai 1924", "evenement", 2], ["sept. 1924", "evenement", 2], ["janv. 1925", "bilan_an", 2], ["févr. 1925", "evenement", 2], ["juil. 1925", "evenement", 2], ["déc. 1925", "evenement", 2], ["janv. 1926", "bilan_an", 2], ["avr. 1926", "evenement", 2], ["sept. 1926", "evenement", 2], ["janv. 1927", "evenement", 2], ["févr. 1927", "bilan_an", 2], ["juin 1927", "evenement", 2], ["oct. 1927", "evenement", 2], ["janv. 1928", "bilan_an", 2], ["avr. 1928", "evenement", 2], ["août 1928", "evenement", 2], ["janv. 1929", "bilan_an", 2], ["févr. 1929", "evenement", 2], ["juin 1929", "evenement", 2], ["oct. 1929", "evenement", 2], ["janv. 1930", "bilan_an", 2], ["févr. 1930", "evenement", 2], ["juin 1930", "evenement", 2], ["oct. 1930", "evenement", 2], ["janv. 1931", "bilan_an", 2], ["févr. 1931", "evenement", 2], ["juin 1931", "evenement", 2], ["nov. 1931", "evenement", 2], ["janv. 1932", "bilan_an", 2], ["mars 1932", "evenement", 2], ["juil. 1932", "evenement", 2], ["janv. 1933", "evenement", 2], ["févr. 1933", "bilan_an", 2], ["mai 1933", "evenement", 2], ["nov. 1933", "evenement", 2], ["janv. 1934", "bilan_an", 2], ["mars 1934", "evenement", 2], ["sept. 1934", "evenement", 2], ["janv. 1935", "evenement", 2], ["févr. 1935", "bilan_an", 2], ["juin 1935", "evenement", 2], ["oct. 1935", "evenement", 2], ["janv. 1936", "bilan_an", 2], ["mars 1936", "evenement", 2], ["juil. 1936", "evenement", 2], ["déc. 1936", "evenement", 2], ["janv. 1937", "bilan_an", 2], ["juin 1937", "evenement", 2], ["déc. 1937", "evenement", 2], ["janv. 1938", "chapitre", 3], ["févr. 1938", "bilan_an", 3], ["juin 1938", "evenement", 3], ["nov. 1938", "evenement", 3], ["janv. 1939", "bilan_an", 3], ["mars 1939", "evenement", 3], ["août 1939", "evenement", 3], ["janv. 1940", "evenement", 3], ["févr. 1940", "bilan_an", 3], ["mai 1940", "evenement", 3], ["sept. 1940", "evenement", 3], ["janv. 1941", "bilan_an", 3], ["mars 1941", "evenement", 3], ["juil. 1941", "evenement", 3], ["déc. 1941", "evenement", 3], ["janv. 1942", "bilan_an", 3], ["juin 1942", "evenement", 3], ["déc. 1942", "evenement", 3], ["janv. 1943", "bilan_an", 3], ["avr. 1943", "evenement", 3], ["août 1943", "evenement", 3], ["janv. 1944", "evenement", 3], ["févr. 1944", "bilan_an", 3], ["juin 1944", "evenement", 3], ["déc. 1944", "evenement", 3], ["janv. 1945", "chapitre", 4], ["févr. 1945", "bilan_an", 4], ["avr. 1945", "evenement", 4], ["oct. 1945", "evenement", 4], ["janv. 1946", "bilan_an", 4], ["févr. 1946", "evenement", 4], ["juin 1946", "evenement", 4], ["déc. 1946", "evenement", 4], ["janv. 1947", "bilan_an", 4], ["juin 1947", "evenement", 4], ["oct. 1947", "evenement", 4], ["janv. 1948", "bilan_an", 4], ["févr. 1948", "evenement", 4], ["juin 1948", "evenement", 4], ["déc. 1948", "evenement", 4], ["janv. 1949", "bilan_an", 4], ["avr. 1949", "evenement", 4], ["oct. 1949", "evenement", 4], ["janv. 1950", "bilan_an", 4], ["févr. 1950", "evenement", 4], ["juin 1950", "evenement", 4], ["nov. 1950", "evenement", 4], ["janv. 1951", "bilan_an", 4], ["avr. 1951", "evenement", 4], ["août 1951", "evenement", 4], ["déc. 1951", "evenement", 4], ["janv. 1952", "bilan_an", 4], ["avr. 1952", "evenement", 4], ["sept. 1952", "evenement", 4], ["janv. 1953", "bilan_an", 4], ["mars 1953", "evenement", 4], ["sept. 1953", "evenement", 4], ["janv. 1954", "bilan_an", 4], ["févr. 1954", "evenement", 4], ["août 1954", "evenement", 4], ["déc. 1954", "evenement", 4], ["janv. 1955", "bilan_an", 4], ["avr. 1955", "evenement", 4], ["oct. 1955", "evenement", 4], ["janv. 1956", "bilan_an", 4], ["avr. 1956", "evenement", 4], ["août 1956", "evenement", 4], ["janv. 1957", "evenement", 4], ["févr. 1957", "bilan_an", 4], ["juil. 1957", "evenement", 4], ["janv. 1958", "evenement", 4], ["févr. 1958", "bilan_an", 4], ["juin 1958", "evenement", 4], ["oct. 1958", "evenement", 4], ["janv. 1959", "bilan_an", 4], ["mars 1959", "evenement", 4], ["août 1959", "evenement", 4], ["janv. 1960", "chapitre", 5], ["févr. 1960", "evenement", 5], ["mars 1960", "bilan_an", 5], ["juin 1960", "evenement", 5], ["oct. 1960", "evenement", 5], ["janv. 1961", "bilan_an", 5], ["févr. 1961", "evenement", 5], ["juin 1961", "evenement", 5], ["oct. 1961", "evenement", 5], ["janv. 1962", "bilan_an", 5], ["mars 1962", "evenement", 5], ["juil. 1962", "evenement", 5], ["janv. 1963", "evenement", 5], ["févr. 1963", "bilan_an", 5], ["juil. 1963", "evenement", 5], ["déc. 1963", "evenement", 5], ["janv. 1964", "bilan_an", 5], ["juin 1964", "evenement", 5], ["nov. 1964", "evenement", 5], ["janv. 1965", "bilan_an", 5], ["avr. 1965", "evenement", 5], ["août 1965", "evenement", 5], ["déc. 1965", "evenement", 5], ["janv. 1966", "bilan_an", 5], ["juin 1966", "evenement", 5], ["oct. 1966", "evenement", 5], ["janv. 1967", "bilan_an", 5], ["févr. 1967", "evenement", 5], ["juin 1967", "evenement", 5], ["nov. 1967", "evenement", 5], ["janv. 1968", "bilan_an", 5], ["mars 1968", "evenement", 5], ["juil. 1968", "evenement", 5], ["nov. 1968", "evenement", 5], ["janv. 1969", "bilan_an", 5], ["mai 1969", "evenement", 5], ["nov. 1969", "evenement", 5], ["janv. 1970", "bilan_an", 5], ["mars 1970", "evenement", 5], ["juil. 1970", "evenement", 5], ["déc. 1970", "evenement", 5], ["janv. 1971", "bilan_an", 5], ["mai 1971", "evenement", 5], ["sept. 1971", "evenement", 5], ["janv. 1972", "bilan_an", 5], ["févr. 1972", "evenement", 5], ["juin 1972", "evenement", 5], ["nov. 1972", "evenement", 5], ["janv. 1973", "bilan_an", 5], ["mars 1973", "evenement", 5], ["sept. 1973", "evenement", 5], ["janv. 1974", "bilan_an", 5], ["mars 1974", "evenement", 5], ["sept. 1974", "evenement", 5], ["janv. 1975", "bilan_an", 5], ["févr. 1975", "evenement", 5], ["juin 1975", "evenement", 5], ["déc. 1975", "evenement", 5], ["janv. 1976", "bilan_an", 5], ["mai 1976", "evenement", 5], ["nov. 1976", "evenement", 5], ["janv. 1977", "bilan_an", 5], ["avr. 1977", "evenement", 5], ["août 1977", "evenement", 5], ["janv. 1978", "bilan_an", 5], ["févr. 1978", "evenement", 5], ["juin 1978", "evenement", 5], ["déc. 1978", "evenement", 5], ["janv. 1979", "bilan_an", 5], ["juin 1979", "evenement", 5], ["déc. 1979", "evenement", 5], ["janv. 1980", "bilan_an", 5], ["avr. 1980", "evenement", 5], ["août 1980", "evenement", 5], ["déc. 1980", "evenement", 5], ["janv. 1981", "chapitre", 6], ["févr. 1981", "bilan_an", 6], ["avr. 1981", "evenement", 6], ["oct. 1981", "evenement", 6], ["janv. 1982", "bilan_an", 6], ["févr. 1982", "evenement", 6], ["juin 1982", "evenement", 6], ["déc. 1982", "evenement", 6], ["janv. 1983", "bilan_an", 6], ["avr. 1983", "evenement", 6], ["août 1983", "evenement", 6], ["déc. 1983", "evenement", 6], ["janv. 1984", "bilan_an", 6], ["avr. 1984", "evenement", 6], ["oct. 1984", "evenement", 6], ["janv. 1985", "bilan_an", 6], ["avr. 1985", "evenement", 6], ["sept. 1985", "evenement", 6], ["janv. 1986", "bilan_an", 6], ["mars 1986", "evenement", 6], ["sept. 1986", "evenement", 6], ["janv. 1987", "bilan_an", 6], ["mars 1987", "evenement", 6], ["sept. 1987", "evenement", 6], ["janv. 1988", "evenement", 6], ["févr. 1988", "bilan_an", 6], ["mai 1988", "evenement", 6], ["sept. 1988", "evenement", 6], ["janv. 1989", "bilan_an", 6], ["févr. 1989", "evenement", 6], ["juin 1989", "evenement", 6], ["déc. 1989", "evenement", 6], ["janv. 1990", "chapitre", 7], ["févr. 1990", "bilan_an", 7], ["avr. 1990", "evenement", 7], ["août 1990", "evenement", 7], ["déc. 1990", "evenement", 7], ["janv. 1991", "bilan_an", 7], ["avr. 1991", "evenement", 7], ["oct. 1991", "evenement", 7], ["janv. 1992", "bilan_an", 7], ["févr. 1992", "evenement", 7], ["juin 1992", "evenement", 7], ["oct. 1992", "evenement", 7], ["janv. 1993", "bilan_an", 7], ["mars 1993", "evenement", 7], ["juil. 1993", "evenement", 7], ["nov. 1993", "evenement", 7], ["janv. 1994", "bilan_an", 7], ["mars 1994", "evenement", 7], ["août 1994", "evenement", 7], ["janv. 1995", "evenement", 7], ["févr. 1995", "bilan_an", 7], ["mai 1995", "evenement", 7], ["oct. 1995", "evenement", 7], ["janv. 1996", "bilan_an", 7], ["avr. 1996", "evenement", 7], ["août 1996", "evenement", 7], ["déc. 1996", "evenement", 7], ["janv. 1997", "bilan_an", 7], ["mai 1997", "evenement", 7], ["sept. 1997", "evenement", 7], ["janv. 1998", "bilan_an", 7], ["mars 1998", "evenement", 7], ["août 1998", "evenement", 7], ["janv. 1999", "bilan_an", 7], ["févr. 1999", "evenement", 7], ["juin 1999", "evenement", 7], ["oct. 1999", "evenement", 7], ["janv. 2000", "siecle", 7], ["févr. 2000", "bilan_an", 7], ["mars 2000", "evenement", 7], ["juil. 2000", "evenement", 7], ["nov. 2000", "evenement", 7], ["janv. 2001", "bilan_an", 7]] argent 3596282 sncf region rivales ["Autocars des Provinces", "Cars Azur et Montagne"]
+RUMEUR 2001 route
+SAUVEGARDE identique ["mars 2002", 3569831, "Compagnie du Sud"] ["mars 2002", 3569831, "Compagnie du Sud"]
+AEROTRAIN de (13890.0, 12638.0) vers (13890.0, 11138.0) cout 6.1
+FIN DES ESSAIS
+WARNING: 1 RID of type "CanvasItem" was leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2676)
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation19RenderForwardMobile29GeometryInstanceForwardMobileE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:169)
+ERROR: 698 RID allocations of type 'N10RendererRD11MeshStorage9MultiMeshE' were leaked at exit.
+ERROR: 1461 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 1381 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: 698 RIDs of type "StorageBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1460 RIDs of type "IndexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 1460 RIDs of type "IndexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 690 RIDs of type "VertexArray" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: 2922 RIDs of type "VertexBuffer" were leaked.
+     at: _free_rids (servers/rendering/rendering_device.cpp:6981)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2514)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:795)
