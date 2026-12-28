@@ -39,7 +39,7 @@ static func a_pied(li: Node3D, a: Dictionary) -> Array:
 	var K: Array = m.get("v", {}).keys()
 	K.sort_custom(func(x, y): return m.v[x] > m.v[y])
 	for t in K.slice(0, 3): L.append([li.villes[t].nom, P.nb(m.v[t])])
-	if m.get("tou", 0.0) > 0.0: L.append(["Visiteurs d’un monument proche", P.nb(m.tou)])
+	if m.get("tou", 0.0) > 0.0: L.append(["Visiteurs d’un lieu proche", P.nb(m.tou)])
 	var ry: Array = li.RAYON["rail" if a.has("gare") else a.get("m", "route")]
 	var k: float = 1.0 + (0.12 if li.au_sol(a) else 0.25) * a.niv
 	L.append("Maisons à moins de %d m. Un arrêt plus grand attire de plus loin." % roundi(ry[1] * k))
