@@ -198,7 +198,7 @@ func _process(dt: float) -> void:
 	_rouler(dt)
 func _effacer(q: Dictionary) -> void:
 	for n in q.o: n.queue_free()
-	q.o = []; q.vu = false
+	q.o = []; q.vu = false; q.erase("brs")
 	for k in ["", "b", "r"]: jeu.monde.couper("a" + q.de + q.a + k, [])
 	li.rail.maisons_cables.erase("a" + q.de + q.a); li.rail.rases_maj()
 
@@ -260,6 +260,7 @@ func _dessiner(q: Dictionary) -> void:
 		if bande.size() > 1: jeu.monde.degager(bande, DEMI + 3.0)
 		bande = PackedVector3Array()
 	if bande.size() > 1: jeu.monde.degager(bande, DEMI + 3.0)
+	jeu.monde.refaire_corps(p)
 	if q.has("pont"): _pylones(q)
 	for i0 in range(0, p.size() - 1, 30): _morceau(q, H, i0, mini(p.size() - 1, i0 + 30))
 ## une bretelle : de la route qui attend a cote de l'autoroute jusqu'a sa bande de droite, en courbe douce
@@ -276,15 +277,19 @@ func _bretelle(q: Dictionary, b: int, s: float, R_: Array, M: Dictionary) -> voi
 		var x := E.bezier_interpolate(E - c0 * 6.0 + av0 * 24.0, F - av1 * 62.0, F, t)
 		x.y = lerpf(li.rail.haut(x.x, x.z) + 0.14, p[i0 + st * int(11.0 * t)].y + 0.09, smoothstep(0.35, 0.9, t))
 		P.append(x)
-	var m := Rail.Maille.new(); var noir := _c("4a4d57"); var blanc := _c("f7f4ea"); var bas := _c("cfc8b8")
+	var m := Rail.Maille.new(); var noir := _c("4a4d57"); var blanc := _c("f7f4ea"); var dur := PackedVector3Array()
+	if not q.has("brs"): q.brs = []
+	q.brs.append(P)
 	for i in 24:
 		var a := P[i]; var z := P[i + 1]; var ta := _cote(P, i); var tz := _cote(P, i + 1)
 		m.bande(a, z, ta, tz, [[-3.1, 0.0], [3.1, 0.0]], noir)
+		_face(dur, a - ta * 3.1, z - tz * 3.1, z + tz * 3.1, a + ta * 3.1)
 		for u: float in [-2.8, 2.66]: m.bande(a, z, ta, tz, [[u, 0.03], [u + 0.14, 0.03]], blanc)
 		var k: Color = li.rail._champ(a, ta).lerp(Color("7d9a4c").srgb_to_linear(), 0.62)
 		for v: float in [-1.0, 1.0]:
 			var g0: float = minf(li.rail.haut(a.x + ta.x * v * 6.0, a.z + ta.z * v * 6.0) - a.y, 0.0) - 0.3; var g1: float = minf(li.rail.haut(z.x + tz.x * v * 6.0, z.z + tz.z * v * 6.0) - z.y, 0.0) - 0.3
 			var o0 := a + ta * v * (3.1 + 1.4 * -g0) + Vector3(0, g0, 0); var o1 := z + tz * v * (3.1 + 1.4 * -g1) + Vector3(0, g1, 0)
+			_face(dur, a + ta * v * 3.1, z + tz * v * 3.1, o1, o0)
 			if v < 0: m.quad(o0, o1, z + tz * v * 3.1, a + ta * v * 3.1, k)
 			else: m.quad(a + ta * v * 3.1, z + tz * v * 3.1, o1, o0, k)
 		if maxf(li.rail.haut(a.x, a.z) - a.y, li.rail.haut(z.x, z.z) - z.y) > -0.12: R_.append(Vector4(a.x, a.z, z.x, z.z))
@@ -294,7 +299,8 @@ func _bretelle(q: Dictionary, b: int, s: float, R_: Array, M: Dictionary) -> voi
 	for i in 20:
 		var a := i * TAU / 20.0; var z := (i + 1) * TAU / 20.0; var c := E + Vector3(0, li.rail.haut(E.x, E.z) + 0.13 - E.y, 0)
 		var x := c + Vector3(cos(a), 0, sin(a)) * 6.4; var y := c + Vector3(cos(z), 0, sin(z)) * 6.4
-		m.quad(c, x, y, c, noir); m.quad(c, y, x, c, noir)
+		m.quad(c, x, y, c, noir); m.quad(c, y, x, c, noir); dur.append_array(PackedVector3Array([c, x, y]))
+	_dur(q, dur)
 	jeu.monde.degager(P, 5.0)
 	var am: ArrayMesh = m.fini(); am.surface_set_material(0, jeu.monde.mat_arbre)
 	var no := MeshInstance3D.new(); no.mesh = am; no.visibility_range_end = 9000.0; no.extra_cull_margin = 4.0
@@ -312,12 +318,30 @@ static func _cote(p: PackedVector3Array, i: int) -> Vector3:
 	return Vector3(-d.z, 0, d.x)
 static func _c(h: String) -> Color: return Color(Color(h).srgb_to_linear(), 1.0)
 
+## l'autoroute porte pour de vrai : chaussee, glissieres et terre-plein, ponts et tunnels compris
+func _dur(q: Dictionary, F: PackedVector3Array) -> void:
+	if F.is_empty(): return
+	var co := StaticBody3D.new(); var sh := CollisionShape3D.new(); var g := ConcavePolygonShape3D.new()
+	g.backface_collision = true; g.set_faces(F); sh.shape = g; co.add_child(sh); add_child(co); q.o.append(co)
+static func _face(F: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void: F.append_array(PackedVector3Array([a, b, c, a, c, d]))
+## la glissiere s'ouvre la ou une bretelle entre ou sort
+func _ouvert(q: Dictionary, i: int, s: float) -> bool:
+	if not q.has("ech"): return false
+	var n: int = q.p.size() - 1
+	return int(q.ech[0]) == int(s) and i >= 5 and i <= 13 or int(q.ech[1]) == int(s) and n - i >= 6 and n - i <= 14
 func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
+	var F := PackedVector3Array()
 	var p: PackedVector3Array = q.p; var cu: PackedFloat32Array = q.cu
 	var m := Rail.Maille.new(); var f := Rail.Maille.new()
 	var noir := _c("4a4d57"); var bande := _c("585b64"); var blanc := _c("f7f4ea"); var beton := _c("cfc8b8"); var fer := _c("aeb6bb"); var mur := _c("c2b69c"); var ombre := _c("2a2b30")
 	for i in range(i0, i1):
 		var a := p[i]; var b := p[i + 1]; var fa_ := _lar(q, i) if q.has("fin") else 1.0; var fb_ := _lar(q, i + 1) if q.has("fin") else 1.0; var ta := _cote(p, i) * fa_; var tb := _cote(p, i + 1) * fb_; var e := maxf(H[i], H[i + 1]); var bas := minf(H[i], H[i + 1])
+		_face(F, a - ta * DEMI, b - tb * DEMI, b + tb * DEMI + Vector3(0, 0.05, 0), a + ta * DEMI + Vector3(0, 0.05, 0))
+		var up := Vector3(0, 0.9, 0)
+		if minf(fa_, fb_) > 0.5:
+			for u: float in [-DEMI, DEMI]: if not _ouvert(q, i, signf(u)): _face(F, a + ta * (u - signf(u) * 0.2), b + tb * (u - signf(u) * 0.2), b + tb * (u - signf(u) * 0.2) + up * 1.4, a + ta * (u - signf(u) * 0.2) + up * 1.4)
+		if minf(fa_, fb_) > 0.6:
+			for u: float in [-0.5, 0.5]: _face(F, a + ta * u, b + tb * u, b + tb * u * 0.4 + up, a + ta * u * 0.4 + up)
 		m.bande(a, b, ta, tb, [[-DEMI, 0.0], [-8.5, 0.05]], bande); m.bande(a, b, ta, tb, [[-8.5, 0.05], [-1.0, 0.08]], noir); m.bande(a, b, ta, tb, [[1.0, 0.08], [8.5, 0.05]], noir); m.bande(a, b, ta, tb, [[8.5, 0.05], [DEMI, 0.0]], bande)
 		# le terre-plein du milieu, en beton arrondi
 		m.bande(a, b, ta, tb, [[-1.0, 0.08], [-0.42, 0.14], [-0.30, 0.72], [-0.14, 0.86], [0.14, 0.86], [0.30, 0.72], [0.42, 0.14], [1.0, 0.08]], beton)
@@ -352,7 +376,7 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 				m.quad(T_[0], T_[1], T_[2], T_[3], mur); m.quad(T_[3], T_[2], T_[1], T_[0], mur)
 		# au sol : talus ou tranchee, et glissieres
 		for s: float in [-1.0, 1.0]:
-			f.bande(a, b, ta, tb, [[s * (DEMI - 0.35), 0.55], [s * (DEMI - 0.27), 0.70], [s * (DEMI - 0.35), 0.85]] if s > 0 else [[s * (DEMI - 0.35), 0.85], [s * (DEMI - 0.27), 0.70], [s * (DEMI - 0.35), 0.55]], fer)
+			if not _ouvert(q, i, s) and minf(fa_, fb_) > 0.5: f.bande(a, b, ta, tb, [[s * (DEMI - 0.35), 0.55], [s * (DEMI - 0.27), 0.70], [s * (DEMI - 0.35), 0.85]] if s > 0 else [[s * (DEMI - 0.35), 0.85], [s * (DEMI - 0.27), 0.70], [s * (DEMI - 0.35), 0.55]], fer)
 			var k: Color = li.rail._champ(a, ta * s).lerp(Color("7d9a4c").srgb_to_linear(), 0.62)      # un talus est en herbe, meme au milieu des bles
 			var za: float = li.rail.haut(a.x + ta.x * s * 14.5, a.z + ta.z * s * 14.5); var zb: float = li.rail.haut(b.x + tb.x * s * 14.5, b.z + tb.z * s * 14.5)
 			var A := a + ta * s * DEMI; var B := b + tb * s * DEMI
@@ -369,13 +393,14 @@ func _morceau(q: Dictionary, H: PackedFloat32Array, i0: int, i1: int) -> void:
 					q3.y = lerpf(a.y, ha, P[j + 1][1]) if P[j + 1][1] <= 1.0 else ha + (P[j + 1][1] - 1.0) * 4.0; q2.y = lerpf(b.y, hb, P[j + 1][1]) if P[j + 1][1] <= 1.0 else hb + (P[j + 1][1] - 1.0) * 4.0
 					if s < 0: m.quad(q3, q2, q1, q0, mur if j == 0 else beton)
 					else: m.quad(q0, q1, q2, q3, mur if j == 0 else beton)
-				if i % 3 == 0: _pile(f, a + ta * s * (DEMI - 0.30) - Vector3(0, 0.2, 0), a.y + 0.80, 0.07, fer)
+				if i % 3 == 0 and not _ouvert(q, i, s) and minf(fa_, fb_) > 0.5: _pile(f, a + ta * s * (DEMI - 0.30) - Vector3(0, 0.2, 0), a.y + 0.80, 0.07, fer)
 				continue
 			if za < a.y - 1.0: c = a + ta * s * (DEMI + 1.4 * (a.y - za) + 2.0); c.y = za - 1.0
 			if zb < b.y - 1.0: d = b + tb * s * (DEMI + 1.4 * (b.y - zb) + 2.0); d.y = zb - 1.0
 			if s < 0: m.quad(c, d, B, A, k)
 			else: m.quad(A, B, d, c, k)
-			if i % 3 == 0: _pile(f, a + ta * s * (DEMI - 0.30) - Vector3(0, 0.2, 0), a.y + 0.80, 0.07, fer)
+			if i % 3 == 0 and not _ouvert(q, i, s) and minf(fa_, fb_) > 0.5: _pile(f, a + ta * s * (DEMI - 0.30) - Vector3(0, 0.2, 0), a.y + 0.80, 0.07, fer)
+	_dur(q, F)
 	for z in [[m, 9000.0], [f, 1100.0]]:
 		var am: ArrayMesh = z[0].fini()
 		if am.get_surface_count() == 0: continue

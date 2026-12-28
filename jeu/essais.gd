@@ -3542,6 +3542,33 @@ func _autoroutes15() -> void:
 			var bas := maxf(o.y, li.rail.haut(o.x, o.z))
 			if q.suite[b]: await _cadrer("w15-ech-%s-%s" % [q.n.to_lower(), String(q.de).left(4).to_lower().replace("é", "e")], Vector3(o.x, bas + 95.0, o.z) + t * 120.0 * float(q.ech[b] if q.ech[b] else 1), o, 55)
 			else: await _cadrer("w15-fin-%s-%s" % [q.n.to_lower(), String(q.de if b == 0 else q.a).left(4).to_lower().replace("é", "e")], Vector3(o.x, bas + 70.0, o.z) - d * 95.0 + t * 40.0, o + d * 25.0, 55)
+	# un robot conduit : de la route a l'autoroute, sur les ponts, dans les tunnels et par les bretelles
+	var TR := []
+	for q in A.L:
+		if not q.has("suite") or q.suite.size() < 2 or TR.size() >= 9: continue
+		var p: PackedVector3Array = q.p; var n := p.size() - 1
+		var fait := func(i0: int, i1: int, avant: PackedVector3Array) -> PackedVector3Array:
+			var t := avant.duplicate()
+			for i in range(i0, i1):
+				var la: float = A._lar(q, i); var lb: float = A._lar(q, i + 1)
+				for z in 2:
+					var f := z * 0.5; var c: Vector3 = A._cote(p, i).lerp(A._cote(p, i + 1), f)
+					t.append(p[i].lerp(p[i + 1], f) + c * (6.5 * (lerpf(la, lb, f) - 0.445) / 0.555))
+			return t
+		if q.fin[0]:
+			var d := (p[0] - p[3]).normalized(); var av := PackedVector3Array()
+			for i in range(6, 0, -1): var x := p[0] + d * i * 6.0; x.y = li.rail.haut(x.x, x.z); av.append(x)
+			TR.append(fait.call(0, mini(n, 130), av))
+		# le plus haut pont et le plus long tunnel
+		var h_ := 0; var mh := 0.0; var tu_ := -1
+		for i in range(60, n - 70):
+			var e: float = p[i].y - li.rail.haut(p[i].x, p[i].z)
+			if e > mh: mh = e; h_ = i
+			if q.U[i] and not q.U[i - 1] and tu_ < 0: tu_ = i
+		if mh > 9.0 and TR.size() < 9: TR.append(fait.call(h_ - 35, mini(n, h_ + 50), PackedVector3Array()))
+		if tu_ > 0 and TR.size() < 9: TR.append(fait.call(tu_ - 25, mini(n, tu_ + 60), PackedVector3Array()))
+	await _robot(Vector3.ZERO, TR.size(), "autoroutes", TR, 75)
+	await jeu.carte()
 	pa.aller_an(1963)
 	for i in 1200:
 		await get_tree().process_frame
