@@ -204,7 +204,7 @@ def mais(m,k):
         mo.boule(m,x+.07,.95,z+.04,.065,.30,JAU,7);[m.barre((x,h,z),(x+.12*np.cos(q),h+.22,z+.12*np.sin(q)),.012,(.90,.78,.46,0),3) for q in np.arange(4)*1.57]
 def lavandin(m,k):
     for i in range(6):
-        x=-1.65+i*.66;mo.boule(m,x,-.04,0,.34,.42,(.52,.62,.42,0),7)
+        x=-1.65+i*.66;mo.boule(m,x,-.06,0,.40,.40,(.50,.61,.40,0),8);mo.boule(m,x,.22,0,.34,.27,(.54,.42,.74,0) if i%2 else (.58,.46,.78,0),8)
         for q in range(7):t=q*2.4+i;r=.09+.16*(q%3)/2;m.barre((x+r*.5*np.cos(t),.25,r*.5*np.sin(t)),(x+r*1.5*np.cos(t),.60,r*1.5*np.sin(t)),.035,(.56,.44,.76,0) if q%2 else (.64,.52,.84,0),5);mo.boule(m,x+r*1.5*np.cos(t),.50,r*1.5*np.sin(t),.065,.24,(.50,.38,.72,0) if q%2 else (.62,.49,.82,0),5)
 def citrouille(m,k):
     g=rn(k)
@@ -306,15 +306,15 @@ def loin(n,m):
     if n[:7]=='c_vigne' and n[-1]!='2':
         co=[((.44,.62,.28,0),(.38,.55,.25,0)),((.86,.50,.20,0),(.80,.33,.20,0))][int(n[-1])];[mo.boule(m,-1.5+i,.62,0,.60,.80,co[i%2],5) for i in range(4)];m.barre((-2,0,0),(-2,1.45,0),.06,BO,4);[m.barre((-1.5+i,0,0),(-1.5+i,.7,0),.06,BOF,3) for i in range(4)];return True
     if n=='c_vigne2':[m.barre((-1.5+i,0,0),(-1.5+i,.8,0),.06,BOF,4) for i in range(4)];m.barre((-2,.78,0),(2,.78,0),.035,BOF,4);return True
-    if n=='c_lavandin':galet(m,-2,2,0,.30,-.32,.32,(.52,.62,.42,0),.2,2);galet(m,-2,2,.28,.66,-.30,.30,LA_,.2,2);return True
+    if n=='c_lavandin':[(mo.boule(m,x,-.06,0,.46,.42,(.50,.61,.40,0),5),mo.boule(m,x,.20,0,.42,.44,(.54,.42,.74,0) if i%2 else (.60,.48,.80,0),6)) for i,x in enumerate(np.linspace(-1.65,1.65,6))];return True
     if n[:11]=='c_tournesol':
-        g=rn(int(n[-1])+9)
+        g=rn(int(n[-1])+9);[mo.boule(m,-.8+.8*j,.0,-.42+.84*q,.50,1.12,FEU[(j+q)%3],6) for j in range(3) for q in range(2)]      # de loin, une masse de feuilles et de grosses fleurs, pas des tiges
         for i in range(6):
-            x,z=-1.0+.8*(i%3)+g.normal()*.06+.2,-.42+.84*(i//3)+g.normal()*.06;h=1.35+.30*g.random();m.barre((x,0,z),(x,h,z),.035,(.42,.60,.28,0),3);boule_=[m.add([(x-.3,.75,z),(x,.6,z+e*.05),(x+.3,.75,z),(x,.95,z)],(0,.4,e),FEU[0],[[0,1,2],[0,2,3]]) for e in(1,-1)]
-            for r,co,d in((.30,JAU,.0),(.16,(.42,.26,.14,0),.02)):
+            x,z=-1.0+.8*(i%3)+g.normal()*.06+.2,-.42+.84*(i//3)+g.normal()*.06;h=1.35+.30*g.random();boule_=[m.add([(x-.3,.75,z),(x,.6,z+e*.05),(x+.3,.75,z),(x,.95,z)],(0,.4,e),FEU[0],[[0,1,2],[0,2,3]]) for e in(1,-1)]
+            for r,co,d in((.38,JAU,.0),(.17,(.42,.26,.14,0),.02)):
                 for e in(1,-1):
                     if e<0 and d:continue
-                    A=np.arange(7)*2*pi/7;m.add([(x+r*np.cos(t),h+r*np.sin(t)*.88,z+.12+d-r*np.sin(t)*.47) for t in A],(0,.47*e,.88*e),co if e>0 else (.40,.58,.26,0),[[0,q,q+1] for q in range(1,6)])
+                    A=np.arange(7)*2*pi/7;m.add([(x+r*np.cos(t),h+r*np.sin(t)*.88,z+.12+d-r*np.sin(t)*.47) for t in A],(0,.47*e,.88*e),co if e>0 else (.93,.74,.26,0),[[0,q,q+1] for q in range(1,6)])
         return True
     if n[:6]=='c_mais':
         g=rn(int(n[-1])+4)

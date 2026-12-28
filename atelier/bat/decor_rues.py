@@ -165,7 +165,7 @@ def prep():
     for q in m:
         t=J['tab'][int(q[0])][5:]
         if max(t[3]-t[0],t[5]-t[2])<400:E.append([(q[13]+q[1]*u+q[9]*w,q[15]+q[3]*u+q[11]*w) for u,w in((t[0],t[2]),(t[3],t[2]),(t[3],t[5]),(t[0],t[5]))])
-    ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);b=np.array([[*pt[int(q[0]):int(q[0]+q[1]),:2].min(0),*pt[int(q[0]):int(q[0]+q[1]),:2].max(0)] if q[1]>1 else [1e9]*4 for q in ro]);z=np.fromfile(O+'/refaits.bin','<f4')[1:].reshape(-1,2)
+    ro=np.fromfile(S+'/routes.bin','<f4').reshape(-1,8);ro[(ro[:,3]<=ro[:,2]+.1)&(ro[:,4]<=3),4]=5;pt=np.fromfile(S+'/points.bin','<f4').reshape(-1,3);b=np.array([[*pt[int(q[0]):int(q[0]+q[1]),:2].min(0),*pt[int(q[0]):int(q[0]+q[1]),:2].max(0)] if q[1]>1 else [1e9]*4 for q in ro]);z=np.fromfile(O+'/refaits.bin','<f4')[1:].reshape(-1,2)
     n_=np.load(S+'/nice_sol.npz');G['nice']=n_['vert']|~n_['urb'];G['nob']=np.fromfile(S+'/nice_objets.bin','<f4').reshape(-1,2)
     jd={}
     G['po']={}

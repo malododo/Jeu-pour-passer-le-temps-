@@ -94,7 +94,7 @@ func _process(_d: float) -> void:
 	var nu := {}; var M: Node3D = jeu.monde
 	for i in 5: for j in 5:
 		var q: int = M._case(mieux.x * CASE + i * 3.5, mieux.y * CASE + j * 3.5)
-		if M.degage.has(q) and not li.chp.a_moi.has(q): nu[q] = true
+		if li.chp.semes.has(q) or M.degage.has(q) and not li.chp.a_moi.has(q): nu[q] = true
 	tache = WorkerThreadPool.add_task(_semer.bind(mieux, im, nu))
 
 func _oter(k: Vector2i) -> void:
@@ -119,7 +119,7 @@ func _semer(k: Vector2i, qi: Array, nu: Dictionary) -> void:
 		if h < 0.9 or li.rail.drap(x, z) & 1 or nu.has(jeu.monde._case(x, z)): continue
 		if rue:
 			var q: Dictionary = li.re.accrocher(x, z, 9.0)
-			if q.size() and q.d < li.re.largeur(q.e) + 0.9: continue
+			if q.size() and q.d < li.re.largeur(q.e) + (2.4 if li.re.rang(q.e) <= 3 else 0.7): continue
 		if mai and jeu.monde.maison_en(x, z, 0.5).size(): continue
 		if rail_ and li.rail.rail_pres(x, z, 5.5).size(): continue
 		var g := im.get_pixel(clampi(int(fposmod(x, tt) / tt * 127.0 + 0.5), 0, 127), clampi(int(fposmod(z, tt) / tt * 127.0 + 0.5), 0, 127))

@@ -49,6 +49,7 @@ var file := []
 var tic := 0
 var date := -1
 var noms := {}
+var semes := {}            # les carres de 4 m semes en rangs : ni ble ni coquelicots au milieu
 var a_moi := {}            # les carres de 4 m que nous avons nous-memes degages
 var pousse := []           # groupes qui sortent du sol
 var part := 1.0
@@ -328,7 +329,9 @@ func _composer(s: Array, r: RandomNumberGenerator) -> Array:
 				_: met.call("borie" if li.rail.ouv.region(x, z) in ["pro", "azu"] else "cabane1", 0.0, 0.0)
 		"mare":
 			if met.call("mare", 0.0, 0.0, 0.0, 1.0, 0.03): O.append(["canards", O[0][1], O[0][2], -999.0, r.randf() * TAU, 0, 1.0]); met.call("rochers0", 7.5, 2.0, 0.0, 0.6, 0.4)
-		"mirador": met.call("mirador", 0.0, 0.0, PI)
+		"mirador":
+			if jeu.monde.maisons_en(x, z, 90.0).size(): return []      # un affut de chasse, jamais dans les jardins
+			met.call("mirador", 0.0, 0.0, PI)
 		"courges":
 			for i in 20: met.call("citrouille%d" % (r.randi() % 2), (i % 5 - 2) * 3.4, (i / 5 - 2) * 3.2, r.randf() * TAU, 1.0, 0.35)
 			met.call("epouvantail%d" % (r.randi() % 3), 0.0, 8.0, PI, 1.0, 0.4)
@@ -350,3 +353,4 @@ func _rangs(O: Array, n: String, x: float, z: float, u: Vector2, w: Vector2, nr:
 		var h0: float = ra.haut(p.x - u.x * es * 0.5, p.y - u.y * es * 0.5); var h1: float = ra.haut(p.x + u.x * es * 0.5, p.y + u.y * es * 0.5)
 		if minf(h0, h1) < 1.3: continue
 		O.append([n, p.x, p.y, (h0 + h1) * 0.5, a, (j / paq) * 10 + i / 5, 1.0, Vector3(u.x, (h1 - h0) / es, u.y)])
+		if not n.begins_with("vigne"): semes[jeu.monde._case(p.x, p.y)] = true
