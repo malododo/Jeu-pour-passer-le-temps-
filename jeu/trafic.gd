@@ -499,8 +499,12 @@ func suivre(c: Vector3, dist: float, dt: float) -> void:
 				vd = 0.0
 		# feu rouge : on attend derriere la ligne, sans retenir le carrefour
 		var rouge := false
-		if li != null and li.feu != null and li.feu.pres.size() and q.cb.is_empty() and q.no < 0:
+		if li != null and li.feu != null and li.feu.pres.size() and q.cb.is_empty():
 			var g: float = li.feu.libre(q.p, q.a, q.v) - 2.2
+			# le carrefour etait promis, mais le feu a change avant la ligne : on rend la place si l'on peut encore s'arreter
+			if q.no >= 0:
+				if g < 60.0 and g > q.v * q.v / 7.0 - 0.6: _liberer(i)
+				else: g = 1e9
 			if g < 60.0: rouge = true
 			if g < libre:
 				libre = maxf(0.0, g)

@@ -195,7 +195,7 @@ func _process(dt: float) -> void:
 			# la moitie droite de la rue porte la ligne, les bandes vont d'un trottoir a l'autre
 			var dr: Vector3 = b.d.cross(Vector3.UP); var ch: float = maxf(2.2, b.l - 1.35)
 			var y := Vector3(0, 0.055, 0)
-			T["trait"].append(Transform3D(Basis(dr * ch, Vector3.UP, b.d * 0.34), b.p + dr * ch * 0.5 + y))
+			T["trait"].append(Transform3D(Basis(dr * ch, Vector3.UP, b.d * 0.34), b.p - b.d * 0.45 + dr * ch * 0.5 + y))
 			if pa.an() >= 1950:
 				var nb := int(ch * 2.0 / 1.0)
 				for i in nb: T["trait"].append(Transform3D(Basis(dr * 0.5, Vector3.UP, b.d * 2.3), b.p + b.d * 1.95 + dr * ((i + 0.5) * ch * 2.0 / nb - ch) + y))
