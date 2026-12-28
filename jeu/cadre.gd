@@ -183,7 +183,7 @@ func montrer(id: String, titre: String, sous: String, L: Array, opt := {}) -> vo
 			# ce qui defile ne pousse pas le cadre : on mesure aussi son contenu, sinon un mot sortait a droite
 			var dm := 0.0
 			if not gr and is_instance_valid(defil): for c in defil.get_children(): if c is Control and not c is ScrollBar: dm = maxf(dm, c.get_combined_minimum_size().x)
-			if v2.get_combined_minimum_size().x <= lm and dm <= lm - 2.0 * bord: break
+			if v2.get_combined_minimum_size().x <= lm and dm <= lm: break
 	_placer()
 	if not tout.minimum_size_changed.is_connected(_placer): tout.minimum_size_changed.connect(_placer)
 	if garde: _remonter.call_deferred(garde)
