@@ -5,8 +5,9 @@ global uniform float annee;
 varying vec2 uvv;
 varying flat vec4 coul;
 // maisons rachetees pour laisser passer une voie : centre, rayon au carre, numero de la maison
+// une image : une ligne par numero, autant de maisons que l'on veut dans toute la France, et tres peu de lectures par point
 uniform int rase_n = 0;
-uniform vec4 rase[256];
+uniform sampler2D rase_t : filter_nearest, repeat_disable;
 varying vec3 monde;
 varying vec3 dehors;
 void vertex() {
@@ -23,8 +24,10 @@ void vertex() {
 	float num = floor((UV.y + 50.0) / 100.0);
 	uvv.y -= 100.0 * num;
 	for (int i = 0; i < rase_n; i++) {
-		vec2 e = monde.xz - rase[i].xy;
-		if (abs(rase[i].w - num) < 0.5 && dot(e, e) < rase[i].z) { VERTEX = vec3(0.0, -400.0, 0.0); break; }
+		vec4 r = texelFetch(rase_t, ivec2(i, int(clamp(num, 0.0, 499.0))), 0);
+		if (r.z <= 0.0) break;
+		vec2 e = monde.xz - r.xy;
+		if (dot(e, e) < r.z) { VERTEX = vec3(0.0, -400.0, 0.0); break; }
 	}
 	coul = COLOR;
 }

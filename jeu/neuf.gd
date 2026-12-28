@@ -1,8 +1,11 @@
 extends RefCounted
 ## « Quoi de neuf » : une petite fenetre apres chaque mise a jour, une seule fois, et toujours disponible dans les reglages.
 const P := preload("res://pieces.gd")
-const VERSION := "9"
+const VERSION := "10"
 const L := [
+	["rames10", "TGV et TER comme les vrais", "Nez, hauteurs et couleurs refaits. Les rames s’achètent toutes faites, de 1 à 16 caisses selon le modèle. Les vieux trains quittent la boutique avec les années, les tiens continuent de rouler."],
+	["express10", "Express de gare à gare", "Touche deux gares ou deux villes. Le jeu reprend tes voies et en ajoute à côté, jusqu’à trois. Le TGV a sa propre ligne, à une ou deux voies, et prend ses virages bien plus vite."],
+	["trains9", "210 trains redessinés", "93 machines, 36 voitures et 81 wagons : vapeurs aux bielles qui bougent, autorails, TGV, wagons chargés pour de vrai. Les nouvelles voies montent plus doucement."],
 	["carte9", "Une France bien plus grande", "Plus du double de surface : 48,8 km sur 33,5 km. De vraies montagnes, des champs entre les villes. Ta partie suit, gares et voies comprises."],
 	["autos9", "184 véhicules redessinés", "81 autos, 28 bus et attelages, 35 bateaux, 40 trams et métros : lisses, ronds, avec portes, voiles et passagers. Les roues tournent enfin."],
 	["lieux9", "59 nouveaux monuments", "Quarante petites villes ont le leur : Vézelay, Conques, Chinon, la mairie ronde d’Ambert. Le carnet de voyage passe à 48 lieux dans huit régions."],
@@ -10,6 +13,7 @@ const L := [
 	["ponts9", "Autoroutes et ronds-points", "Les autoroutes ouvrent à partir de 1955, les ronds-points à partir de 1974. Virages de route adoucis partout."],
 	["feux9", "Feux tricolores", "Tout le monde s’arrête au rouge. Griller un feu coûte 90 €. Le plein se paie, l’auto se salit et se lave."],
 	["rues9", "Des villes plus vraies", "Faubourgs, ruelles, villas sur les collines, autos dans toutes les rues. Pavés et terre claire avant le goudron. Plus de 50 000 maisons différentes."],
+	["cadres10", "Des cadres plus simples", "Une fonction, un seul endroit. Menus déroulants, moins de texte, moins de vide. Et une vraie page de chargement animée."],
 	["zones", "Trois buts et mode gaucher", "Trois buts à suivre, l’effet de chaque réglage annoncé avant, le temps pour rembourser un achat."],
 ]
 

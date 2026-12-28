@@ -406,6 +406,33 @@ func _rouler(dt: float) -> void:
 					var av := (p[i + 1] - p[i]).normalized() * se
 					_auto(n, h, o, av, co); n += 1
 	for i in range(n, autos.size()): RenderingServer.instance_set_visible(autos[i][0], false)
+	# la nuit, les phares eclairent la chaussee et les feux rouges se voient de loin
+	var noir: bool = jeu.temps != null and jeu.temps.nuit > 0.15
+	if noir and phares == null:
+		phares = Trafic.lueur(self, 1.0); phares.instance_count = 70
+		feux = MultiMesh.new(); feux.transform_format = MultiMesh.TRANSFORM_3D; feux.use_colors = true; feux.mesh = _lampe(); feux.instance_count = 280
+		var fi := MultiMeshInstance3D.new(); fi.multimesh = feux; fi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fi.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5)); add_child(fi)
+	if phares:
+		phares.visible_instance_count = n if noir else 0; feux.visible_instance_count = n * 4 if noir else 0
+		if noir:
+			for i in n:
+				var w: Transform3D = places[i]; var av := w.basis.x; var co := w.basis.z
+				phares.set_instance_transform(i, Transform3D(Basis(Vector3.UP.cross(av).normalized(), Vector3.UP, av), w.origin)); phares.set_instance_color(i, Color(1, 0.95, 0.78))
+				var dl: float = li.sim.formes[autos[i][1]][0][8] if li.sim.formes.has(autos[i][1]) else 2.0
+				for k in 4:
+					var av_ := k < 2; var s := 1.0 if k % 2 else -1.0
+					feux.set_instance_transform(i * 4 + k, Transform3D(Basis(), w.origin + av * (dl if av_ else -dl) + co * s * 0.55 + Vector3(0, 0.62, 0)))
+					feux.set_instance_color(i * 4 + k, Color(1.0, 0.95, 0.75) if av_ else Color(1.0, 0.12, 0.08))
+var phares: MultiMesh
+var feux: MultiMesh
+var places := []
+const Trafic := preload("res://trafic.gd")
+func _lampe() -> Mesh:
+	var s := SphereMesh.new(); s.radius = 0.13; s.height = 0.26; s.radial_segments = 8; s.rings = 4
+	var ma := StandardMaterial3D.new(); ma.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ma.vertex_color_use_as_albedo = true
+	s.material = ma
+	return s
 const SANS := ["glacier", "frites", "salade", "fpt", "echelle", "balayeuse", "ordures", "toupie", "expo", "benne", "hepicier", "police", "ambul", "depan", "vis", "panhard", "fordt", "course"]
 const CAMIONS := ["semi", "magnum", "grumier", "demenag", "citerne_l", "berlinee", "berliet", "postale", "j7", "estafette", "typeh", "latil", "u23"]
 var parc := []
@@ -431,5 +458,8 @@ func _auto(n: int, h: int, o: Vector3, av: Vector3, co: Vector3) -> void:
 		var t: Color = Color([0xd9342bff, 0xf3f0e6ff, 0x2f6fa8ff, 0x3c4a52ff, 0xe2b04aff, 0x5f8f5aff, 0xb9c2bdff][h % 7])
 		RenderingServer.instance_geometry_set_shader_parameter(a[0], "teinte", Vector4(t.r, t.g, t.b, 1.0))
 	RenderingServer.instance_set_visible(a[0], true)
-	RenderingServer.instance_set_transform(a[0], Transform3D(Basis(av, co.cross(av).normalized(), co), o))
+	var w := Transform3D(Basis(av, co.cross(av).normalized(), co), o)
+	RenderingServer.instance_set_transform(a[0], w)
+	if places.size() <= n: places.resize(n + 1)
+	places[n] = w
 func _exit_tree() -> void: for a in autos: RenderingServer.free_rid(a[0])

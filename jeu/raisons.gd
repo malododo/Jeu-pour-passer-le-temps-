@@ -72,6 +72,13 @@ static func passage(li: Node3D, l: Dictionary, r: Dictionary) -> Array:
 	return [["Un tour complet", _mn(r.att * r.n)], ["Longueur du tour", "%s km" % P.nb(roundf(r.len / 100.0) / 10.0) if r.len >= 10000.0 else P.nb(r.len) + " m"], ["Véhicules sur la ligne", str(r.n)],
 		"Un tour, divisé par le nombre de véhicules. Avec un de plus : %s." % _mn(r.att * r.n / (r.n + 1.0))]
 
+## d'ou vient le retard, et que faire contre la premiere cause
+static func retard(li: Node3D, l: Dictionary) -> Array:
+	var cs: Array = li.pro.causes(l); var L := []
+	for q in cs: L.append([li.pro.CAUSES[q[0]][0], li.pro.duree(q[1])])
+	if cs.size() and cs[0][1] > 20.0: L.append(li.pro.CAUSES[cs[0][0]][1] + ".")
+	return L if L.size() else ["Rien ne la retarde."]
+
 static func ville(li: Node3D, i: int, h: float) -> Array:
 	var c: float = li.couv[i]
 	var L := [["Desservis à pied", "%d %%" % roundi(clampf(c, 0.0, 1.0) * 100.0)]]

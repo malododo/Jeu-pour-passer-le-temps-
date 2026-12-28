@@ -15,6 +15,7 @@ func attendre() -> void:
 func photo(nom: String) -> void:
 	if nom.begins_with("ui-") and jeu.cadre.visible and is_instance_valid(jeu.cadre.boite):
 		var r: Rect2 = jeu.cadre.boite.get_global_rect()
+		_ecrases(jeu.cadre.boite, r, nom)
 		if not jeu.cadre.grand() and r.size.x > 246.0 or r.end.x > jeu.ui.size.x + 1.0 or r.end.y > jeu.ui.size.y + 1.0: print("CADRE DEBORDE ", nom, " ", r, " ecran ", jeu.ui.size)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("/tmp/photos/%s.jpg" % nom, 0.9)
@@ -610,7 +611,7 @@ func _vie() -> void:
 	_couler(24)
 	print("RIVAUX ", jeu.li.riv.d().liste.map(func(R): return [R.nom, roundi(R.argent), R.vivant]), " lignes ", jeu.li.riv.d().lignes.map(func(l): return l.nom), " bus ", jeu.li.riv.d().bus.size())
 	print("VIE missions ", g_().missions.map(func(m): return [m.e, jeu.li.vie.texte(m), m.id, m.get("duel"), jeu.li.vie.rivale(m).get("id")]), " trophees ", g_().trophees.keys(), " objectifs ", g_().obj, " evenements ", g_().evenements)
-	for k in ["fin", "stats", "conc", "even", "obj", "tro"]:
+	for k in ["fin", "gest", "conc", "obj", "tro"]:
 		jeu.panneaux.onglet_co = k
 		jeu.panneaux.ouvrir("compagnie")
 		for i in 5: await get_tree().process_frame
@@ -706,7 +707,7 @@ func _vie() -> void:
 	await photo("ui-histoire-chapitre")
 	jeu.cadre.fermer()
 	print("SIECLE ", vus, " argent ", roundi(g_().argent), " sncf ", g_().get("sncf"), " rivales ", jeu.li.riv.d().liste.map(func(R): return R.nom))
-	for k in ["fin", "stats", "conc", "tro"]:
+	for k in ["fin", "gest", "conc", "tro"]:
 		jeu.panneaux.onglet_co = k
 		jeu.panneaux.ouvrir("compagnie")
 		for i in 5: await get_tree().process_frame
@@ -771,7 +772,7 @@ func _transports() -> void:
 	for k in 2: jeu.li.acheter(l, jeu.li.meilleur_bus(true))
 	_couler(2)
 	print("BILAN 2 mois ", _bilan(l))
-	for k in ["b", "a", "c", "v"]:
+	for k in ["b", "a", "h", "v"]:
 		jeu.panneaux.vue_l = k
 		jeu.panneaux.ouvrir("fiche_ligne")
 		for i in 5: await get_tree().process_frame
@@ -1416,7 +1417,10 @@ func _ready() -> void:
 			"retoursu11": await _interface11()
 			"retoursr12": await _feux12()
 			"retoursl12": await _lieux12()
-			"retoursh12": await _bourgs12(); await _herbe12(); await _autos12()
+			"retoursh12": await _bourgs12(); await _herbe12()
+			"retoursm12": await _trains12(); await _autos12()
+			"retourse13": await _express13()
+			"retoursd12": await _passages12(); await _ecrans12(); await _demolir12()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -3089,6 +3093,231 @@ func _bourgs12() -> void:
 			await _cadrer("b12-%s-rue" % nom, e.p + d.cross(Vector3.UP) * 1.5 + Vector3(0, 2.4, 0), e.p + d * 22.0 + Vector3(0, 1.4, 0), 90)
 		jeu.partie.vitesse = 0
 ## les autos redessinees, garees en rang dans un pre plat, puis dans la circulation de quatre epoques
+## les cadres de tes captures, avec un controle : rien ne deborde, aucun mot ecrase, menus ouverts en entier
+func _ecrases(n: Node, r: Rect2, nom: String) -> void:
+	for c in n.get_children():
+		if c is ScrollContainer and c.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED: continue
+		if c is Control and c.is_visible_in_tree():
+			var q: Rect2 = c.get_global_rect()
+			if c is Label and c.autowrap_mode != TextServer.AUTOWRAP_OFF and c.get_line_count() > 3 and c.text.length() < c.get_line_count() * 4: print("ECHEC texte ecrase ", nom, " : ", c.text.left(30))
+			if q.size.x > 1.0 and (q.end.x > r.end.x + 1.0 or q.position.x < r.position.x - 1.0): print("ECHEC deborde ", nom, " : ", c.get_class(), " ", c.text.left(24) if c is Label or c is Button else "", " ", q, " cadre ", r)
+		_ecrases(c, r, nom)
+func _voir_cadre(nom: String) -> void:
+	for i in 8: await get_tree().process_frame
+	await photo("ui-" + nom)
+## la page de chargement, a trois epoques et a trois moments : on l'arrete ou l'on veut pour la regarder
+func _passages12() -> void:
+	var p: Control = jeu.passage
+	for q in [[1912, "PLM"], [1958, "Compagnie du Sud"], [1998, "Marseille"]]:
+		p._pose(q[1], ""); p.an = q[0]; p.k = 1.0; p.but = 0.55
+		for i in 90: await get_tree().process_frame
+		await photo("d12-passage-%d" % q[0])
+		if q[0] == 1998:
+			for z in [[0.35, "entre"], [1.6, "sort"]]:
+				p.k = z[0]
+				for i in 3: await get_tree().process_frame
+				await photo("d12-passage-" + z[1])
+		p.actif = false; p.visible = false; jeu.partie.retenue = false
+	# un vrai chargement de bout en bout : la page doit couvrir l'ecran tant que la carte n'est pas la
+	jeu.accueil.doux = true
+	var v: Dictionary = jeu.li.villes[_iv("Paris")]
+	await p.entrer("Paris"); jeu.voir(v.x, v.z, 600.0)
+	var t1 := Time.get_ticks_msec(); await p.sortir()
+	print("PASSAGE12 ouvert apres ", Time.get_ticks_msec() - t1, " ms, reste a charger ", p._reste(), ", visible ", p.visible, ", temps retenu ", jeu.partie.retenue)
+	await photo("d12-passage-apres")
+	jeu.accueil.doux = false
+## l'express de gare a gare, les voies reprises, les voies cote a cote, et le TGV sur sa ligne a lui
+func _express13() -> void:
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var R: Node3D = li.rail; var u: Node = jeu.outils
+	while not R.pret or not li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; pa.g.niveau = 20; pa.g.argent = 9e8; pa.aller_an(1995); jeu.temps.heure = 0.42
+	var faire := func(titre: String, a: String, b: String, lgv: bool, ga: Dictionary, gb: Dictionary, n: int) -> Dictionary:
+		var t0 := Time.get_ticks_msec()
+		var p: Dictionary = R.plan_express(_iv(a), _iv(b), lgv, ga, gb)
+		if p.get("ok", false): p = R.chiffrer(p, n)
+		print("EXPRESS13 ", titre, " ok ", p.get("ok"), " ", p.get("pourquoi", ""), " en ", Time.get_ticks_msec() - t0, " ms, conseil ", p.get("conseil"), ", voies neuves ", p.get("voies", []).size() + int(p.has("voie")), ", reprises ", p.get("vieux", []).size(), ", ", p.get("items", []).map(func(q): return "%s %d" % [q[0], q[1]]), " note ", p.get("note", ""))
+		return p
+	var p1: Dictionary = faire.call("ville a ville", "Nice", "Cannes", false, {}, {}, 1)
+	if not p1.get("ok", false): return
+	var l1: Dictionary = R.construire_express(p1)
+	var G := {}
+	for i in l1.arrets: G[i] = li.arret(i)
+	var g1: Dictionary = li.arret(l1.arrets[0]); var g2: Dictionary = li.arret(l1.arrets[1])
+	# de la gare de Cannes vers une autre ville, puis de gare a gare en reprenant la voie
+	var p2: Dictionary = faire.call("gare a ville", "Cannes", "Marseille", false, g2, {}, 2)
+	var l2 := {}
+	if p2.get("ok", false): l2 = R.construire_express(p2); print("EXPRESS13 depart de la gare touchee ", int(l2.arrets[0]) == int(g2.id), ", voies cote a cote ", R.voies_de(l2).map(func(v): return R.voies_cote(v)))
+	if l2.size():
+		var p3: Dictionary = faire.call("gare a gare, tout existe", "Nice", "Marseille", false, g1, li.arret(l2.arrets[1]), 3)
+		if p3.get("ok", false):
+			var l3: Dictionary = R.construire_express(p3)
+			print("EXPRESS13 trois voies ", R.voies_de(l3).map(func(v): return R.voies_cote(v)), ", voies en tout ", pa.g.voies.size())
+	var p4: Dictionary = faire.call("TGV, deux sens", "Nice", "Marseille", true, g1, {}, 2)
+	if p4.get("ok", false):
+		var l4: Dictionary = R.construire_express(p4)
+		var V: Array = R.voies_de(l4)
+		print("EXPRESS13 le TGV roule sur ", V.map(func(v): return [int(v.type), R.voies_cote(v), v.elec]))
+		if l2.size(): print("EXPRESS13 les autres trains evitent la ligne TGV : ", R.voies_de(l2).all(func(v): return int(v.type) != 2))
+		# la vitesse permise le long de la ligne, sans les gares : la part du trajet au-dessus de chaque allure
+		for v_ in V:
+			var Z: PackedVector3Array = R.points(v_); var cl := [0, 0, 0, 0]; var nn := 0
+			for i in range(6, Z.size() - 6):
+				var t_ := absf(Vector2(Z[i].x - Z[i - 2].x, Z[i].z - Z[i - 2].z).angle_to(Vector2(Z[i + 2].x - Z[i].x, Z[i + 2].z - Z[i].z)))
+				var kmh := minf(300.0, 15.0 * sqrt(Vector2(Z[i + 2].x - Z[i - 2].x, Z[i + 2].z - Z[i - 2].z).length() * 0.5 / maxf(t_, 0.004)))
+				nn += 1
+				for q in 4: if kmh >= [100, 150, 200, 280][q]: cl[q] += 1
+			print("EXPRESS13 vitesse LGV : ", roundi(v_.long), " m, rayon ", roundi(R.rayon_de(v_)), " m ; part du trajet a 100, 150, 200, 280 km/h : ", cl.map(func(x): return "%d %%" % (100 * x / maxi(1, nn))))
+		var P: PackedVector3Array = R.points(V[0]); var m: Vector3 = P[P.size() / 2]
+		await vue("e13-tgv", m.x, m.z, 160.0, 0.5)
+	var v1: Dictionary = R.voies_de(l1)[0]; var Q: PackedVector3Array = R.points(v1); var o: Vector3 = Q[Q.size() / 2]
+	await vue("e13-trois", o.x, o.z, 130.0, 0.5)
+	# les trains partent-ils ?
+	pa.vitesse = 3
+	for k in 900: await get_tree().process_frame
+	print("EXPRESS13 trains ", pa.g.vehicules.map(func(v): return [v.nom, li.vif.get(v.id, {}).get("etat", "?"), li.vif.get(v.id, {}).get("msg", "")]))
+	pa.vitesse = 0
+	# le cadre, comme le joueur le voit
+	for q in [["rail", false], ["tgv", true]]:
+		u.mode = q[0]; u.prendre("link"); u.ex_a = _iv("Lyon")
+		await _voir_cadre("e13-depart-" + q[0])
+		u.planifier(_iv("Lyon"), _iv("Valence") if _iv("Valence") >= 0 else _iv("Vienne"))
+		if u.calcul: await u.calcule
+		for i in 30: await get_tree().process_frame
+		await _voir_cadre("e13-plan-" + q[0])
+	u.lacher(); jeu.cadre.fermer()
+	for y in [1905, 1935, 1965, 1985, 1995, 2005, 2015, 2030]: pa.aller_an(y); print("RAMES10 ", y, " express ", R.meilleur_train(), " tgv ", R.rame_tgv())
+	pa.aller_an(2015)
+	jeu.panneaux.boutique_l = l1
+	for f in ["Autorails", "TGV", "Vapeur"]:
+		if f == "Vapeur": pa.aller_an(1920)
+		jeu.panneaux.fam_t = f; jeu.panneaux.ouvrir("boutique"); await _voir_cadre("e13-boutique-" + f)
+	jeu.cadre.fermer()
+	for i in range(pa.g.vehicules.size() - 1, -1, -1): li.vendre(pa.g.vehicules[i])
+	for k in 10: await get_tree().process_frame
+	pa.aller_an(2026)
+	for id in ["tgvdx", "tgv2n2", "tgvm", "tgva", "agc", "regiolis", "regio2n", "ter2nng", "x73500"]:
+		var t: Dictionary = R.acheter(l1, R.composition(id))
+		for k in 25: await get_tree().process_frame
+		var tw: Dictionary = li.vif.get(t.id, {})
+		if tw.is_empty(): print("RAMES10 pas de train ", id); continue
+		var ta: Vector3 = R.point_a(tw, tw.F - 9.0)
+		print("RAMES10 ", id, " ", t.cons, " long ", roundi(tw.inf.long), " m, ", roundi(tw.inf.cap), " places")
+		await vue("e13-rame-" + id, ta.x, ta.z, 34.0, 0.45)
+		li.vendre(t)
+		for k in 5: await get_tree().process_frame
+func _ecrans12() -> void:
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie
+	while not li.rail.pret or not li.re.pret: await get_tree().process_frame
+	pa.vitesse = 0; pa.g.niveau = 20; pa.g.argent = 9e8; pa.aller_an(2029)
+	jeu.temps.heure = 0.42; pa.g.meteo = "clair"
+	var v: Dictionary = li.villes[_iv("Nice")]
+	jeu.voir(v.x, v.z, 420.0); await attendre()
+	jeu.outils.prendre("station"); await _voir_cadre("d12-gare")
+	# le menu des quais, ouvert
+	var M: Array = jeu.cadre.boite.find_children("*", "Button", true, false).filter(func(b): return b.get_child_count() and b.custom_minimum_size.y == 32.0)
+	print("ECRANS12 menus deroulants dans la fiche gare : ", M.size())
+	if M.size() > 1: M[1].pressed.emit(); await _voir_cadre("d12-gare-menu"); preload("res://pieces.gd").replier()
+	var deja: int = jeu.monde.parties.size()
+	jeu.outils.gare.lq = 200; jeu.outils.gare_p = Vector3(v.x, jeu.hauteur(v.x, v.z), v.z); jeu.outils.gare_essai()
+	for i in 20: await get_tree().process_frame
+	print("ECRANS12 gare ok ", jeu.outils.plan.get("ok"), " ", jeu.outils.plan.get("pourquoi", ""), " maisons ", jeu.outils.plan.get("maisons", []).size())
+	await _voir_cadre("d12-gare-pose")
+	jeu.outils.prendre(""); jeu.cadre.fermer()
+	for i in 6: await get_tree().process_frame
+	await photo("d12-gare-rendue")
+	if jeu.monde.parties.size() > deja + 60: print("ECHEC maisons pas rendues ", jeu.monde.parties.size() - deja)
+	# une ligne de train et une de bus, puis tous les cadres, onglet par onglet, en texte normal et en grand texte
+	for q in [["Nice", "Cannes", true], ["Lyon", "Lyon", false]]:
+		var p: Dictionary = li.rail.plan_express(_iv(q[0]), _iv(q[1]), false) if q[2] else li.plan_express(_iv(q[0]), _iv(q[1]))
+		if p.get("ok", false):
+			if q[2]: li.rail.construire_express(p)
+			else: li.construire_express(p)
+		else: print("ECRANS12 pas de ligne ", q, " ", p.get("pourquoi", ""))
+	var N: Node = jeu.panneaux; var vus := 0
+	if pa.g.lignes.size():
+		N.ligne = pa.g.lignes[0]; N.boutique_l = pa.g.lignes[0]
+		N.vehicule = pa.g.vehicules[0] if pa.g.vehicules.size() else {}
+	if pa.g.arrets.size(): N.arret = pa.g.arrets[0]
+	for gt in [1.0, 1.3]:
+		jeu.cadre.gros_texte = gt
+		for k in ["construire", "lignes", "fiche_ligne", "vehicules", "fiche_vehicule", "fiche_arret", "boutique_train", "composer", "histoire", "compagnie", "reglages", "notifications", "nouvelle", "villes", "gazette", "voyageurs", "carnet", "defis", "legendes", "missions", "garage", "sponsors", "scenarios", "deplacements"]:
+			if not N.has_method(k) or k == "composer" and pa.g.lignes.is_empty(): continue
+			N.ouvrir(k)
+			for i in 5: await get_tree().process_frame
+			if not jeu.cadre.visible: continue
+			var on: Array = jeu.cadre.o.get("onglets", []).duplicate()
+			if on.is_empty(): on = [[""]]
+			for q in on:
+				if q[0] is String and q[0] != "" or on.size() > 1: jeu.cadre.o.choisir.call(q[0])
+				for i in 5: await get_tree().process_frame
+				if not jeu.cadre.visible: break
+				vus += 1
+				var nom := "d12-%s-%s%s" % [k, str(q[0]).to_lower().replace(" ", ""), "-grand" if gt > 1.0 else ""]
+				if gt > 1.0: _ecrases(jeu.cadre.boite, jeu.cadre.boite.get_global_rect(), nom)
+				else: await photo("ui-" + nom)
+			jeu.cadre.fermer()
+	jeu.cadre.gros_texte = 1.0
+	print("ECRANS12 cadres controles ", vus)
+## une gare en pleine ville et une voie qui en sort, dans huit villes : aucune maison sur les rails, vue du calcul et vue de l'oeil
+func _demolir12() -> void:
+	var li: Node3D = jeu.li; var pa: Node = jeu.partie; var R: Node3D = li.rail; var mo: Node3D = jeu.monde
+	var tot := 0; var debout := 0; var nv := 0
+	for vi in ["Nice", "Paris", "Lyon", "Marseille", "Toulouse", "Bordeaux", "Lille", "Strasbourg"]:
+		if _iv(vi) < 0: continue
+		var v: Dictionary = li.villes[_iv(vi)]; var G := []
+		for t in 60:
+			if G.size() == 2: break
+			var an := t * 2.4; var ra: float = (v.Rs * 0.15 + t * 14.0) if G.is_empty() else (v.Rs * 0.9 + t * 25.0)
+			var x: float = v.x + cos(an) * ra; var z: float = v.z + sin(an) * ra
+			var p: Dictionary = R.ga.plan(x, z, {"n": 2, "lq": 120})
+			if not p.get("ok", false) or G.is_empty() and p.maisons.size() < 8: continue
+			G.append(R.poser_gare(p.g))
+		if G.size() < 2: print("DEMOLIR12 ", vi, " : pas deux gares"); continue
+		var tr: Dictionary = R.tracer(G[0], G[1], 1)
+		if not tr.ok: print("DEMOLIR12 ", vi, " trace refuse : ", tr.pourquoi); continue
+		var w: Dictionary = R.poser_voie(tr, G[0], G[1]); nv += 1
+		for i in 4: await get_tree().process_frame
+		var P: PackedVector3Array = R.points(w); var mal := []; var n := 0
+		for i in P.size() - 1:
+			for s in 3:
+				var q := P[i].lerp(P[i + 1], s / 3.0); var h: float = R.haut(q.x, q.z)
+				if h - q.y > R.COUVRE or q.y - h > 24.0: continue
+				for m in mo.maisons_en(q.x, q.z, 2.2):
+					n += 1
+					if not mo.parties.has(m.id) and not mal.any(func(a): return a.id == m.id): mal.append(m)
+		tot += n; debout += mal.size()
+		print("DEMOLIR12 ", vi, " voie ", roundi(w.long), " m, rachetees ", w.get("rase", []).size(), ", encore debout ", mal.size(), ", image ", mo.mat_bati.get_shader_parameter("rase_n"))
+		var b: Vector3 = P[mini(P.size() - 1, 14)]
+		await vue("d12-rails-%s" % vi.to_lower(), b.x, b.z, 300.0, 0.4)
+	print("DEMOLIR12 total ", nv, " voies, passages au-dessus d'une maison ", tot, ", maisons debout ", debout)
+	if debout: print("ECHEC maisons sur les rails ", debout)
+	# la cabine, trois ouvertures
+## tous les trains refaits, dix par photo, sur l'herbe rase, puis six portraits de pres
+func _trains12() -> void:
+	var li: Node3D = jeu.li; var R := RenderingServer
+	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	var v: Dictionary = li.villes[_iv("Chartres")]; var o := Vector3.ZERO
+	for t in 600:
+		var a := t * 2.4; var ra: float = v.Rs * 1.3 + t * 5.0; var x: float = v.x + cos(a) * ra; var z: float = v.z + sin(a) * ra
+		if li.chp.libre(x, z, 34.0, 0.03): o = Vector3(x, li.rail.haut(x, z), z); break
+	if o == Vector3.ZERO: print("TRAINS12 pas de pre plat"); return
+	jeu.monde.degager(PackedVector3Array([o]), 34.0)
+	var V: Array = li.sim.veh.filter(func(q): return q.k == "loco" and li.sim.formes.has("v_" + String(q.id)))
+	print("TRAINS12 ", V.size(), " machines")
+	for page in ceili(V.size() / 10.0):
+		var ins := []
+		for i in 10:
+			if page * 10 + i >= V.size(): break
+			var id := "v_" + String(V[page * 10 + i].id)
+			var q := R.instance_create2(li._forme(id, 0), get_viewport().find_world_3d().scenario)
+			var x := o.x + (i % 2) * 27.0 - 13.5; var z := o.z + (i / 2 - 2) * 7.5
+			R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.35), Vector3(x, li.rail.haut(x, z) + 0.05, z)))
+			R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid())
+			R.instance_geometry_set_shader_parameter(q, "teinte", Vector4(0.31, 0.47, 0.72, 1)); R.instance_geometry_set_shader_parameter(q, "tour", 7.3); ins.append(q)
+		await _cadrer("m12-trains-%d" % page, o + Vector3(0, 15.0, 36.0), o + Vector3(0, 0, 1.0), 40)
+		if page in [0, 2, 5, 7]: await _cadrer("m12-pres-%d" % page, o + Vector3(-1.0, 4.2, 28.0), o + Vector3(-9.0, 1.4, 15.0), 30)
+		for q in ins: R.free_rid(q)
+
 func _autos12() -> void:
 	var li: Node3D = jeu.li; var R := RenderingServer
 	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
@@ -3461,6 +3690,12 @@ func _cabines8() -> void:
 		if jeu.mode != "poste": print("CABINE ", q, " mode ", jeu.mode); continue
 		print("CABINE ", q, " genre ", jeu.poste.cab.genre if jeu.poste.cab and is_instance_valid(jeu.poste.cab) else "aucun")
 		await photo("c8-%s" % q)
+		if q in ["bb22200", "tgvdx"]:
+			for z in [-22.0, 22.0]:
+				jeu.poste.ouvert = z
+				for i in 40: await get_tree().process_frame
+				await photo("c8-%s-ouvert%d" % [q, int(z)])
+			jeu.poste.ouvert = 0.0
 		jeu.poste.tete = Vector2(0.0, -0.35); jeu.poste.doigt = 9
 		for i in 20: await get_tree().process_frame
 		await photo("c8-%s-pupitre" % q)

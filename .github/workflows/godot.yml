@@ -95,6 +95,7 @@ jobs:
           python3 atelier/vignettes.py donnees/vig jeu/donnees
           # les autos redessinees s ajoutent aux vehicules
           python3 atelier/rames_neuves.py jeu/donnees | tee -a /tmp/photos/atelier.txt
+          python3 atelier/trains_neufs.py jeu/donnees | tee -a /tmp/photos/atelier.txt
           python3 atelier/autos_neuves.py jeu/donnees | tee -a /tmp/photos/atelier.txt
           python3 atelier/bateaux_neufs.py jeu/donnees | tee -a /tmp/photos/atelier.txt
           # circulation et carrefours calcules sur les memes rues

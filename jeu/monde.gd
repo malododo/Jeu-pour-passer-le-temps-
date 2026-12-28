@@ -331,7 +331,6 @@ func raser(L: Array) -> void:
 			_groupe(c, true)
 	for k in vis:
 		var d: Dictionary = vis[k]
-		_rases_de(d, k)
 		if d.corps.is_valid() and T.keys().any(func(c): return Rect2(d.o.origin.x - 64.0, d.o.origin.z - 64.0, (256 << d.l) + 64.0, (256 << d.l) + 64.0).has_point(Vector2(c) * 64.0)): _oter_corps(d)
 ## chaque maison cuite porte un numero : on enleve la maison entiere, et elle seule, sans jamais couper sa voisine
 static func numero(x: float, z: float) -> int: return 1 + (roundi(x * 4.0) * 73 + roundi(z * 4.0) * 179) % 499
@@ -351,22 +350,23 @@ func _parties() -> void:
 				if not est_rase(pa[h + 1], pa[h + 2]): continue
 				var ra := Vector2(pa[h + 6], pa[h + 7]).length() * 0.65 + 2.5
 				parties[z.x + n] = Vector4(pa[h + 1], pa[h + 2], ra * ra, numero(pa[h + 1], pa[h + 2]))
-func _rases_de(d: Dictionary, _k: int) -> void:
-	if not d.has("bati"): return
-	var tt := float(256 << d.l)
-	var r := Rect2(d.o.origin.x, d.o.origin.z, tt, tt).grow(20.0)
-	var A := []
+	_rases_image()
+## toutes les maisons rachetees de France tiennent dans une seule image : jamais de liste trop courte, un immeuble ne peut plus rester sur les rails
+var rase_im: ImageTexture
+func _rases_image() -> void:
+	var L := {}; var l := 1
 	for q: Vector4 in parties.values():
-		if A.size() == 256: break
-		if r.has_point(Vector2(q.x, q.y)): A.append(q)
-	var n := A.size()
-	if n == 0 and not d.has("bati_m"): return
-	if not d.has("bati_m"):
-		d.bati_m = mat_bati.duplicate()
-		for i in d.bati: RenderingServer.instance_geometry_set_material_override(i, d.bati_m.get_rid())
-	for i in 256 - n: A.append(Vector4.ZERO)
-	d.bati_m.set_shader_parameter("rase", A)
-	d.bati_m.set_shader_parameter("rase_n", n)
+		var n := int(q.w)
+		if not L.has(n): L[n] = []
+		L[n].append(q); l = maxi(l, L[n].size())
+	if parties.is_empty():
+		mat_bati.set_shader_parameter("rase_n", 0)
+		return
+	var im := Image.create(l, 500, false, Image.FORMAT_RGBAF)
+	for n in L: for i in L[n].size(): im.set_pixel(i, n, Color(L[n][i].x, L[n][i].y, L[n][i].z, 1.0))
+	rase_im = ImageTexture.create_from_image(im)
+	mat_bati.set_shader_parameter("rase_t", rase_im)
+	mat_bati.set_shader_parameter("rase_n", l)
 ## la maison ordinaire posee ici : {id, x, z, l (demi-largeur), p (demi-profondeur), a (angle), prix} ; vide si c'est autre chose
 func maison_en(x: float, z: float, marge: float) -> Dictionary:
 	var L := maisons_en(x, z, marge, true)
@@ -544,7 +544,6 @@ func _poser(r: Dictionary) -> void:
 		if l > 0: RenderingServer.instance_geometry_set_cast_shadows_setting(ins, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 		d.inst.append(ins)
 		d.mm.append(mm); d.mma[e] = mm
-	if rases_l.size(): _rases_de(d, k)
 	vis[k] = d
 	etat[k] = 1
 

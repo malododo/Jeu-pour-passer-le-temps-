@@ -54,7 +54,7 @@ func gazette() -> void:
 		d.add_child(P.titre("En bref"))
 		for q in L.slice(numero + 1, numero + 4): d.add_child(P.texte(q.t + ".", 12.5, 0, P.S, true))
 	var pied := P.rangee([P.bouton("Plus ancien", func(): numero += 1; gazette(), 2, numero >= L.size() - 1), P.bouton("Plus récent", func(): numero -= 1; gazette(), 2, numero <= 0)])
-	cadre().montrer("gazette%d" % numero, te[1], "%s %d, %s" % [MOIS[int(u.m) % 12], y, te[2]], [P.rangee([P.large(g, 1.5), P.large(d)], 18)], {"grand": [640.0, 344.0], "pied": pied})
+	cadre().montrer("gazette%d" % numero, te[1], "%s %d, %s" % [MOIS[int(u.m) % 12], y, te[2]], [P.rangee([P.large(g, 1.5), P.large(d)], 18) if d.get_child_count() else g], {"grand": [640.0, 344.0], "pied": pied})
 
 ## --- six vies suivies d'annee en annee ---
 func _creer() -> Dictionary:
@@ -149,7 +149,7 @@ func _tous() -> Array:
 	if tous.is_empty():
 		for v in li.sim.veh + li.sim.rveh:
 			var f := _fam(v)
-			if f == "" or String(v.id).begins_with("x") and v.get("k", "") == "wag": continue
+			if f == "" or v.has("mil") or String(v.id).begins_with("x") and v.get("k", "") == "wag": continue
 			tous.append({"id": v.id, "k": ("v_" if v.has("k") else "b_") + String(v.id), "n": v.n, "y": int(v.y), "f": f, "v": v})
 		tous.sort_custom(func(a, b): return a.y < b.y)
 	return tous

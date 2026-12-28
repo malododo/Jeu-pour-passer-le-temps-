@@ -28,6 +28,8 @@ var zones := {}
 var tient := -1
 var tete := Vector2.ZERO
 var doigt := -1
+var pince := {}            # deux doigts sur la vue : on ouvre ou on serre l'angle
+var ouvert := 0.0          # l'angle choisi par le joueur, garde d'un voyage a l'autre
 var av_l := Vector3.ZERO
 var vit0 := 1
 var pousse := 0.0
@@ -75,6 +77,8 @@ func monter(x: Dictionary) -> void:
 		jeu.cadre.fermer()
 		jeu.bus.monter(x)
 		return
+	jeu.cadre.fermer()
+	await jeu.passage.entrer("En voiture !", x.nom)
 	# on descend d'abord de l'auto ou du bus : rien ne reste dans la rue
 	if jeu.auto: jeu.carte()
 	if cab and is_instance_valid(cab): cab.queue_free()
@@ -93,6 +97,7 @@ func monter(x: Dictionary) -> void:
 	vit0 = jeu.partie.vitesse
 	jeu.partie.vitesse = 1
 	jeu.li.conduire(x)
+	pince.clear(); ouvert = float(jeu.partie.reglage("ouvert", 0.0))
 	lev = 0; dehors = false; pret = false; urg = 0; tete = Vector2.ZERO; av_l = Vector3.ZERO; acc = 0.0; primes = 0.0; notes = []
 	jeu.voiler()
 	jeu.mode = "poste"
@@ -189,7 +194,7 @@ func mener(x: Dictionary, W: Dictionary, dt: float) -> void:
 	if arret < fin - 1.0: devant = maxf(0.1, da)
 	var a := 0.0
 	if lev > 0 and W.sp < vm:
-		if fer(): a = clampf(W.inf.pw / ((W.inf.masse + x.q * 0.08) * maxf(W.sp, 3.0)) * 1.25, 0.09, 1.1) * lev / 3.0
+		if fer(): a = clampf(W.inf.pw / ((W.inf.masse + x.q * 0.08) * maxf(W.sp, 3.0)) * (2.2 if W.get("vite", false) else 1.25), 0.18 if W.get("vite", false) else 0.09, 1.3 if W.get("vite", false) else 1.1) * lev / 3.0
 		else: a = 1.25 * lev / 3.0 * (1.0 - 0.6 * W.sp / vm)
 	elif lev < 0: a = -[0.35, 0.75, 1.25][-lev - 1] * (1.0 if fer() else 1.9)
 	if secours:
@@ -344,7 +349,7 @@ func camera(dt: float) -> void:
 	cam.near = 0.1
 	jeu.soleil.shadow_enabled = true
 	jeu.soleil.directional_shadow_max_distance = 110
-	cam.fov = lerpf(cam.fov, 60.0 + clampf(vitesse() / 60.0, 0.0, 1.0) * 10.0, 1.0 - exp(-3.0 * dt))
+	cam.fov = lerpf(cam.fov, clampf((66.0 if not dehors else 60.0) + clampf(vitesse() / 60.0, 0.0, 1.0) * 6.0 + ouvert, 34.0, 100.0), 1.0 - exp((-12.0 if pince.size() > 1 else -4.0) * dt))
 	if cab and is_instance_valid(cab): cab.visible = not dehors
 	if not dehors and cab and is_instance_valid(cab):
 		# dans la cabine : le plancher suit la voie, l'oeil est a la place du conducteur
@@ -361,7 +366,7 @@ func camera(dt: float) -> void:
 		cab.asseoir(ceili(v.q / maxf(1.0, float(f().get("cap", 40))) * 22.0) if not fer() and v.q >= 1.0 else 0)
 		cab.vivre(dt, vitesse(), _vmax(), 0.0, gaz)
 		cam.near = 0.05
-		cam.global_transform = cab.camera()
+		cam.global_transform = cab.camera(0.20 if fer() else 0.08)
 	elif not dehors:
 		# place du conducteur : dans l'abri pour la vapeur, au bout avant pour les autres
 		var h: float = 3.95 if _vapeur() else 2.75 if fer() else 3.1 if _attelage() else 2.05
@@ -406,7 +411,9 @@ func _toucher(p: Vector2, i: int) -> void:
 				"portes": portes()
 			return
 	if zones.has("levier") and zones.levier.grow(18).has_point(p): tient = i; _lever(p)
-	else: doigt = i
+	else:
+		pince[i] = p
+		doigt = i if pince.size() == 1 else -1
 func _lever(p: Vector2) -> void:
 	var r: Rect2 = zones.levier
 	var n := 3 - roundi(clampf((p.y - r.position.y - 14.0) / (r.size.y - 28.0), 0.0, 1.0) * 6.0)
@@ -422,8 +429,16 @@ func _input(e: InputEvent) -> void:
 			if e.index == tient: tient = -1
 			if e.index == corne: corne = -1; jeu.sons.taire()
 			if e.index == doigt: doigt = -1
+			if pince.has(e.index):
+				if pince.size() > 1: jeu.partie.poser_reglage("ouvert", snappedf(ouvert, 0.5))
+				pince.erase(e.index)
 		get_viewport().set_input_as_handled()
 	elif e is InputEventScreenDrag:
+		if pince.has(e.index) and pince.size() > 1:
+			var o := Vector2.ZERO
+			for k in pince: if k != e.index: o = pince[k]
+			ouvert = clampf(ouvert - ((e.position - o).length() - (pince[e.index] - o).length()) * 0.09, -26.0, 24.0)
+		if pince.has(e.index): pince[e.index] = e.position
 		if e.index == tient: _lever(e.position)
 		elif e.index == doigt: tete = Vector2(clampf(tete.x + e.relative.x * 0.005, -2.6, 2.6), clampf(tete.y - e.relative.y * 0.003, -0.35, 0.5))
 		get_viewport().set_input_as_handled()

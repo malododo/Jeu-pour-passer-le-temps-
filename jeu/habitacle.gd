@@ -255,12 +255,12 @@ func preparer(an: int, teinte: Color) -> void:
 func regarder(d: Vector2) -> void:
 	lacet = clampf(lacet + d.x * 0.005, -3.0, 3.0)
 	tangage = clampf(tangage + d.y * 0.004, -0.75, 0.7)
-func droit() -> void: lacet = 0.0; tangage = 0.0; zoom = 0.0; penche = Vector2.ZERO
+func droit() -> void: lacet = 0.0; tangage = 0.0; penche = Vector2.ZERO
 ## deux doigts : zoomer jusqu'a la plaque du feu rouge, se pencher vers la vitre ou au-dessus du capot
-var zoom := 0.0
+static var zoom := 0.0
 var penche := Vector2.ZERO
 var p_doux := Vector2.ZERO
-func zoomer(d: float) -> void: zoom = clampf(zoom + d, -6.0, 30.0)
+func zoomer(d: float) -> void: zoom = clampf(zoom + d, -20.0, 30.0)
 func pencher(d: Vector2) -> void: penche = Vector2(clampf(penche.x - d.x * 0.0016, -0.20, 0.20), clampf(penche.y + d.y * 0.0012, -0.10, 0.12))
 
 var l_doux := 0.0
