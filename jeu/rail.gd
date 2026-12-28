@@ -139,7 +139,7 @@ func _ouvrir_gare(g: Dictionary) -> void:
 					L.append(Vector4(a.x, a.y, b.x, b.y))
 				v += 4.0
 	jeu.monde.couper("h%d" % int(g.id), L)
-func gorges(g: Dictionary, cote: int, ent: int) -> Array:
+func toutes_gorges(g: Dictionary, cote: int, ent: int) -> Array:
 	var o := []
 	for k in int(g.n): o.append_array(Array(_gorge(g, k, cote, ent)))
 	return o
@@ -629,7 +629,7 @@ func _tracer(A: Dictionary, ca: int, B: Dictionary, cb: int, type: int) -> Dicti
 	var ma := maisons_sous(Array(_doux(o)).slice(2, -2))
 	if ma[1]: return {"ok": false, "pourquoi": "Un monument ou une gare bloque le passage", "murs": ou_mur.duplicate()}
 	# les aiguillages devant les quais : leurs maisons se rachetent aussi, un monument les refuse
-	var G := gorges(A, ca, ea) + gorges(B, cb, eb)
+	var G := toutes_gorges(A, ca, ea) + toutes_gorges(B, cb, eb)
 	if not A.get("sous", false) or not B.get("sous", false):
 		G = G.filter(func(q): return not (ga.dans(A, q.x, q.z, 14.0) or ga.dans(B, q.x, q.z, 14.0)))
 		var mg := maisons_sous(G)

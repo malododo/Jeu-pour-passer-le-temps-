@@ -3412,7 +3412,7 @@ func _bilan13() -> void:
 ## suite du bilan : autos garees, cent touchers, robot en camion et dans huit villes
 ## les voies partent du bon cote, les terminus, le terrain creuse devant les quais
 func _poser15(ville: String, n: int, lq: int, cul: bool, ou: float, mod := "") -> Dictionary:
-	var u: Node = jeu.outils; var t: Dictionary = jeu.li.villes[_iv(ville)]; var ga = jeu.li.rail.ga
+	var t: Dictionary = jeu.li.villes[_iv(ville)]; var ga = jeu.li.rail.ga; var pa: Node = jeu.partie
 	for r: float in [ou, ou + 0.12, ou + 0.25, ou - 0.12, ou + 0.4]:
 		for k in 10:
 			var a := 0.7 + k * TAU / 10.0
@@ -3424,7 +3424,7 @@ func _poser15(ville: String, n: int, lq: int, cul: bool, ou: float, mod := "") -
 	print("BILAN15 pas de place pour la gare de ", ville)
 	return {}
 func _bilan15() -> void:
-	var li: Node3D = jeu.li; var R: Node3D = li.rail; var u: Node = jeu.outils; var ga = R.ga
+	var li: Node3D = jeu.li; var R: Node3D = li.rail; var u: Node = jeu.outils; var ga = R.ga; var pa: Node = jeu.partie
 	while not R.pret or not li.re.pret: await get_tree().process_frame
 	pa.vitesse = 0; pa.g.niveau = 20; pa.g.argent = 9e9; pa.aller_an(2001); jeu.temps.heure = 0.45
 	var G := {}
@@ -3469,7 +3469,7 @@ func _bilan15() -> void:
 	var enfouis := 0; var points_ := 0
 	for v in pa.g.voies:
 		for q in [[li.arret(v.a), v.ca, v.ea], [li.arret(v.b), v.cb, v.eb]]:
-			for p in R.gorges(q[0], q[1], q[2]):
+			for p in R.toutes_gorges(q[0], q[1], q[2]):
 				points_ += 1
 				if R.haut(p.x, p.z) > p.y + 0.3 and not jeu.monde.coupes.has("h%d" % int(q[0].id)): enfouis += 1
 	print("BILAN15 points d'aiguillage ", points_, " sous l'herbe sans ouverture ", enfouis)
