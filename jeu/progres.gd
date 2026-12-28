@@ -272,8 +272,7 @@ func mois() -> void:
 	if d().get("bilan", {}).size() and jeu.mode == "carte" and not jeu.cadre.visible and jeu.outils.outil == "":
 		jeu.panneaux.bilan_an(d().bilan)
 		d().bilan = {}
-	elif int(d().du) > 0 and jeu.mode == "carte" and not jeu.cadre.visible and jeu.outils.outil == "":
+	elif int(d().du) > 0 and li.chx.libre() and jeu.mode == "carte" and not jeu.cadre.visible and jeu.outils.outil == "":
 		var e := etude(int(d().du) - 1)
 		d().du = 0
-		li.chx.en_cours = e
-		jeu.panneaux.evenement(e)
+		li.chx.montrer(e)

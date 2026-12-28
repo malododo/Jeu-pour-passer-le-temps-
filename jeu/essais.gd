@@ -1898,7 +1898,13 @@ func _poids() -> void:
 	jeu.set_process(true)
 	for i in 3: await get_tree().process_frame
 
-var mois_ms := []; var choix_n := 0
+var mois_ms := []; var choix_n := 0; var bilans_n := 0
+func _accepter_pub() -> void:
+	var pu: Node = jeu.li.pub if "pub" in jeu.li else null
+	if pu == null: return
+	for q in pu.d().offres.duplicate():
+		for l in pu.lignes_ok():
+			if pu.contrat(l.id).is_empty(): pu.signer(int(q.m), l, 0, 3); break
 ## trois joueurs automatiques jouent chacun un siecle : prudent, moyen, expert
 func _joueurs() -> void:
 	var jo := 1; var di := 1; var ans := 100
@@ -1965,15 +1971,24 @@ func _joueurs() -> void:
 		var tm := Time.get_ticks_usec()
 		jeu.partie._mois()
 		tm = Time.get_ticks_usec() - tm; mois_ms.append(tm / 1000.0)
-		if jeu.partie.retenue: choix_n += 1; jeu.cadre.fermer(); jeu.partie.retenue = false
+		if jeu.panneaux.actuel == "bilan_an" and jeu.cadre.visible: bilans_n += 1
+		if li.chx.en_cours.size():          # le joueur repond : la premiere reponse qu'il peut payer
+			choix_n += 1
+			for i in li.chx.en_cours.c.size(): if li.chx.repondre(li.chx.en_cours, i): break
+			li.chx.en_cours = {}
+		if jeu.cadre.visible: jeu.cadre.fermer()
+		jeu.partie.retenue = false
+		# les sponsors : il accepte ce qu'on lui propose
+		if jo > 0 and m % 3 == 0: _accepter_pub()
 		if m < 6: print("ATTENTE mois ", m, " ", Time.get_ticks_msec() - t0, " ms")
 		if m % 60 == 59 or m == 95:
 			var plus := 0.0; var moins := 0.0
 			for k in g.an_avant.plus: plus += g.an_avant.plus[k]
+			print("  PART des sponsors dans les recettes : ", snappedf(100.0 * g.an_avant.plus.get("pub", 0.0) / maxf(1.0, plus), 0.1), " %")
 			for k in g.an_avant.moins: moins += g.an_avant.moins[k]
 			print("JOUEUR %s d%d %s : argent %d, emprunt %d, lignes %d, vehicules %d, voyageurs %d, niveau %d, an passe + %d - %d %s, %d s" % [N, di, jeu.partie.date(), g.argent, g.emprunt, g.lignes.size(), g.vehicules.size(), g.voyageurs, g.niveau, plus, moins, g.an_avant.plus, (Time.get_ticks_msec() - t0) / 1000])
 	mois_ms.sort()
-	print("FIN JOUEUR ", N, " ; questions et annonces en ", ans, " ans : ", choix_n, " ; fin de mois mediane ", snappedf(mois_ms[mois_ms.size() / 2], 0.1), " ms, pire ", snappedf(mois_ms[-1], 0.1), " ms")
+	print("FIN JOUEUR ", N, " ; questions en ", ans, " ans : ", choix_n, ", bilans ", bilans_n, " ; fin de mois mediane ", snappedf(mois_ms[mois_ms.size() / 2], 0.1), " ms, pire ", snappedf(mois_ms[-1], 0.1), " ms")
 
 ## un vrai doigt : on touche l'ecran, on n'appelle jamais la page directement
 func _doigt(p: Vector2) -> void:
