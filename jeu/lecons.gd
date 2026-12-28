@@ -68,8 +68,8 @@ func _etape(k: int) -> Array:
 				if u.plan.get("ok", false): return ["Tu vois le prix avant. Touche « Tout construire ».", _bouton(ca, "Tout construire"), fin]
 				if u.ex_a >= 0: return ["Touche « Ligne dans %s »." % jeu.li.villes[u.ex_a].nom, _bouton(ca, "Ligne dans"), fin]
 				return ["Touche le nom d’une ville.", _nom("Paris") if _nom("Paris").size.x > 0 else _nom(""), fin]
-			if ca.visible and jeu.panneaux.actuel == "construire": return ["Touche « Express » : le jeu fait la ligne avec toi.", _bouton(ca, "Express"), fin]
-			return ["Touche « Construire ».", _dock("construire"), fin]
+			if ca.visible and jeu.panneaux.actuel == "lignes": return ["Touche « Express » : le jeu fait la ligne avec toi.", _bouton(ca, "Express"), fin]
+			return ["Touche « Lignes ».", _dock("lignes"), fin]
 		2: return ["Ton omnibus prend ses voyageurs. Touche 2× pour aller plus vite.", jeu.barre.vit[2][0].get_global_rect() if jeu.partie.vitesse < 2 else Rect2(), int(g().voyageurs) > 0]
 		3:
 			if int(g().mois) < 1 and vu == 0.0: return ["", Rect2(), false]

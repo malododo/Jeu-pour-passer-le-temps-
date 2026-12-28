@@ -45,16 +45,14 @@ func _ready() -> void:
 			f.store_string("1")
 			f.close()
 			if ProjectSettings.load_resource_pack(DOS + "code.zip", true): print("MAJ chargee ", etat.n)
-	# le cadre s'efface, l'affiche et le titre restent : l'accueil prend exactement leur place
+	# le cadre reste, plein, pendant que le jeu s'ouvre derriere : jamais de page vide. Le menu prend ensuite sa place
+	titre = "Ouverture du jeu"; texte = "Un instant…"; part = 1.0; ouvre = true
 	var t0 := t
-	while t - t0 < 0.22:
-		efface = clampf((t - t0) / 0.22, 0.0, 1.0)
-		await get_tree().process_frame
-	efface = 1.0
-	await get_tree().process_frame
+	while t - t0 < 0.45: await get_tree().process_frame
 	get_tree().change_scene_to_file("res://principal.tscn")
 
 var efface := 0.0
+var ouvre := false
 var total := 0.0           # octets a telecharger en tout, et deja la
 var deja := 0.0
 var vit := 0.0
@@ -201,7 +199,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, 14.0 * efface))
 	modulate_c = 1.0 - efface
 	# le cadre de la mise a jour
-	var r := Rect2(16, z.y - 164, 220, 148)
+	var r := Rect2(16, z.y - 164, 220, 148) if not ouvre else Rect2(16, z.y - 110, 220, 94)
 	_boite(Rect2(r.position + Vector2(0, 3), r.size), Color(ENCRE, 0.18), 16)
 	_boite(r, Color.WHITE, 16, ENCRE, 2)
 	draw_string(P6, r.position + Vector2(16, 30), titre, HORIZONTAL_ALIGNMENT_LEFT, 190, 14, _al(ENCRE))
@@ -211,6 +209,7 @@ func _draw() -> void:
 	a_dessin = lerpf(a_dessin, maxf(part, 0.0), 0.12)
 	if part >= 0.0: _boite(Rect2(b.position, Vector2(maxf(12.0, b.size.x * a_dessin), 12)), Color("e2b04a"), 6)
 	else: _boite(Rect2(b.position + Vector2((0.5 - 0.5 * cos(t * 2.6)) * (b.size.x - 46.0), 0), Vector2(46, 12)), Color("e2b04a"), 6)
+	if ouvre: return
 	bouton = Rect2(r.position + Vector2(16, 92), Vector2(188, 40))
 	_boite(bouton, VERT, 12, ENCRE, 2)
 	draw_string(P6, bouton.position + Vector2(0, 25), "Jouer sans attendre", HORIZONTAL_ALIGNMENT_CENTER, 188, 14, _al(CREME))

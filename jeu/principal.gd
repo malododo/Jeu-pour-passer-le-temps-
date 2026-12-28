@@ -34,6 +34,7 @@ var incline := 0.0         # angle choisi avec deux doigts, en plus de celui de 
 var geste := {}            # deux doigts : on incline, ou on zoome et tourne
 const Neuf := preload("res://neuf.gd")
 const Roues := preload("res://roues.gd")
+const PAYS := preload("res://carte.gd")
 const RouesAutos := preload("res://roues_autos.gd")
 var corps_l := {}
 var elan := Vector2.ZERO
@@ -201,6 +202,9 @@ func _ready() -> void:
 	des.li = li
 	add_child(des)
 	add_child(panneaux)
+	passage = Control.new()
+	passage.set_script(load("res://passage.gd"))
+	passage.jeu = self
 	accueil = Control.new()
 	accueil.set_script(load("res://accueil.gd"))
 	accueil.jeu = self
@@ -219,6 +223,7 @@ func _ready() -> void:
 	lecons.set_script(load("res://lecons.gd"))
 	lecons.jeu = self
 	cl.add_child(lecons)
+	cl.add_child(passage)      # par-dessus tout
 	for k in ["images", "traits", "qual", "taille", "eco", "txt", "imm"]: appliquer(k, partie.reglage(k, {"imm": true, "qual": "flu", "images": 60, "traits": true, "taille": taille, "eco": false, "txt": 1.0}[k]))
 	P.au_toucher = func(): if partie.reglage("vibre", true): Input.vibrate_handheld(12)
 	regler_traits(true)
@@ -245,29 +250,30 @@ func regler_traits(v: bool) -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if v and not qual_b else Viewport.MSAA_2X
 
 ## --- passages entre l'accueil et le jeu ---
+var passage: Control
+var deja := false          # une partie a deja ete ouverte : au demarrage, il n'y a rien derriere l'affiche
 func accueillir() -> void:
+	if deja: cadre.fermer(); await passage.entrer("Retour à l’accueil", "Ta partie est gardée.")
 	if auto: carte()
 	if partie.en_jeu:
 		partie.g.camera = [cible.x, cible.z, dist, lacet]
 		partie.quitter()
 	cadre.fermer()
-	var avant := mode
 	mode = "accueil"
 	barre.visible = false
 	ui.visible = false
 	accueil.menu()
 	# rien a dessiner derriere l'affiche : le telephone reste froid
 	var froid := func(): if mode == "accueil": get_viewport().disable_3d = true
-	if avant == "carte": accueil.fermer_rideau(froid)
-	else:
-		accueil.visible = true
-		froid.call()
-		accueil.arriver()
+	accueil.visible = true
+	froid.call()
+	if passage.actif: await passage.sortir(false)
+	else: accueil.arriver()
 
 func _entrer() -> void:
 	mode = "carte"
-	accueil.ouvrir_rideau()
-	_approcher.call_deferred()
+	deja = true
+	accueil.visible = false
 	barre.visible = true
 	ui.visible = true
 	get_viewport().disable_3d = false
@@ -283,30 +289,21 @@ func _approcher() -> void:
 	t.tween_property(self, "dist", d, 0.9)
 	arrivee_t = t
 var arrivee_t: Tween
-## un voile vert court entre la carte, le volant et la cabine : jamais de saut brusque
-var volet: ColorRect
-func voiler(s := 0.38) -> void:
-	if not accueil.doux: return
-	if volet == null:
-		volet = ColorRect.new()
-		volet.color = Color("14251f")
-		volet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		volet.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cadre.get_parent().add_child(volet)
-		cadre.get_parent().move_child(volet, 0)
-	volet.visible = true
-	volet.modulate.a = 1.0
-	var t := volet.create_tween()
-	t.tween_interval(0.06)
-	t.tween_property(volet, "modulate:a", 0.0, s)
-	t.tween_callback(func(): volet.visible = false)
+## entre la carte, le volant et la cabine : la page couvre l'ecran jusqu'a ce que tout soit la
+func voiler() -> void:
+	passage.couvrir("En voiture !" if mode != "auto" and mode != "poste" else "Retour à la carte")
+	passage.sortir()
 
 func commencer(o: Dictionary) -> void:
+	cadre.fermer()
+	await passage.entrer(o.get("nom", "Nouvelle partie"))
 	partie.nouvelle(o)
 	li.reprendre()
 	_entrer()
 	for v in monde.infos.villes: if v[0] == "Paris": voir(v[1], v[2], 650.0)
 	lacet = 0.5
+	await passage.sortir()
+	_approcher()
 	if not partie.admin() and not partie.reglage("tuto", false) and not "--photos" in OS.get_cmdline_user_args():
 		panneaux.tuto()
 		await cadre.ferme
@@ -316,7 +313,7 @@ func commencer(o: Dictionary) -> void:
 		# les lecons ne se proposent que pour la toute premiere partie
 		partie.poser_reglage("lecons", true)
 	if o.mode == "histoire": panneaux.chapitre(0)
-	elif partie.g.get("lecon", 99) > 7 and not partie.admin(): barre.dire("<b>Objectif</b> : crée ta première ligne. Construire, puis Express.", 8.0)
+	elif partie.g.get("lecon", 99) > 7 and not partie.admin(): barre.dire("<b>Objectif</b> : crée ta première ligne. Lignes, puis Express.", 8.0)
 
 var ouvre := false         # une partie est deja en train de s'ouvrir
 func continuer(p := 0) -> void:
@@ -325,6 +322,7 @@ func continuer(p := 0) -> void:
 	var h_: float = (Time.get_unix_time_from_system() - float(partie.g.get("vu", 1e18))) / 3600.0
 	var neuve: bool = partie.g.voies.any(func(v): return v.get("refaire", false))
 	ouvre = true
+	await passage.entrer(partie.g.nom, "%s, %s" % [partie.date(), "ta compagnie t’attend."])
 	await _agrandie()
 	ouvre = false
 	li.reprendre()
@@ -334,6 +332,7 @@ func continuer(p := 0) -> void:
 	if c.size() == 4:
 		voir(c[0], c[1], c[2])
 		lacet = c[3]
+	await passage.sortir()
 	if h_ > 6.0 and h_ < 1e6: panneaux.absence(h_)
 
 ## la premiere fois qu'une partie s'ouvre sur la grande carte, ses voies sont retracees : on montre ou l'on en est
@@ -350,7 +349,7 @@ func _agrandie() -> void:
 	accueil.add_child(c)
 	c.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	c.grow_horizontal = Control.GROW_DIRECTION_BOTH; c.grow_vertical = Control.GROW_DIRECTION_BOTH
-	await li.rail.refaire_voies(func(i, n): t.text = "La carte a grandi : tes voies s’y installent, %d sur %d" % [i + 1, n])
+	await li.rail.refaire_voies(func(i, n): passage.but = 0.9 * (i + 1.0) / n; passage.sous = "Tes voies s’installent, %d sur %d" % [i + 1, n]; t.text = "La carte a grandi : tes voies s’y installent, %d sur %d" % [i + 1, n])
 	c.queue_free()
 	partie.en_jeu = true
 
@@ -401,7 +400,11 @@ func photo_libre() -> void:
 func photo_plan() -> void:
 	cadre.fermer()
 	partie.poser_reglage("plan", true)
+<<<<<<< HEAD
 	voir(32000.0, 22000.0, 40000.0)
+=======
+	voir(PAYS.W * 0.5, PAYS.H * 0.5, PAYS.W * 0.635)
+>>>>>>> godot-carte
 	for k in 90: await get_tree().process_frame
 	var ui_: Array = [barre, cadre].filter(func(c): return c.visible)
 	for c in ui_: c.visible = false
@@ -500,6 +503,12 @@ var deux := false          # ce geste a eu deux doigts : pas de lancee
 var elan_l := 0.0
 var der_glisse := 0
 func aller(v: Array) -> void:
+	# a l'autre bout du pays : la page de chargement, plutot qu'un vol au-dessus d'un paysage pas encore la
+	if mode == "carte" and accueil.doux and not passage.actif and Vector2(cible.x - v[1], cible.z - v[2]).length() > 9000.0:
+		await passage.entrer(str(v[0]))
+		voir(v[1], v[2], clampf(float(v[4]) * 1.5, 420.0, 1600.0))
+		await passage.sortir()
+		return
 	vol = [cible, dist, Vector3(v[1], 0, v[2]), clampf(float(v[4]) * 1.5, 420.0, 1600.0), 0.0]
 	elan = Vector2.ZERO
 
@@ -681,6 +690,7 @@ func _cam_auto(dt: float) -> void:
 func conduire(p := Vector3(-1, 0, 0), dir := Vector3.ZERO) -> void:
 	vol = []
 	cadre.fermer()
+	await passage.entrer("En voiture !")
 	barre.visible = false
 	if p.x < 0:
 		var v := ville()
