@@ -1415,7 +1415,7 @@ func _ready() -> void:
 			"retoursz10": await _villes10()
 			"retoursu11": await _interface11()
 			"retoursr12": await _feux12()
-			"retoursh12": await _herbe12(); await _champs12()
+			"retoursh12": await _herbe12(); await _champs12(); await _autos12()
 			"retoursv8":
 				await _rails8()
 				await _ouvrages8()
@@ -3037,6 +3037,33 @@ func _champs12() -> void:
 	var g := 0; var ob := 0
 	for k in ch.T: g += ch.T[k].g.size(); ob += ch.T[k].p.size()
 	print("CHAMPS12 total : ", ch.T.size(), " carres, ", g, " groupes, ", ob, " objets")
+
+## les autos redessinees, garees en rang dans un pre plat, puis dans la circulation de quatre epoques
+func _autos12() -> void:
+	var li: Node3D = jeu.li; var R := RenderingServer
+	jeu.partie.vitesse = 0; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+	var v: Dictionary = li.villes[_iv("Chartres")]; var o := Vector3.ZERO
+	for t in 400:
+		var a := t * 2.4; var ra: float = v.Rs * 1.3 + t * 5.0; var x: float = v.x + cos(a) * ra; var z: float = v.z + sin(a) * ra
+		if li.chp.libre(x, z, 26.0, 0.03): o = Vector3(x, li.rail.haut(x, z), z); break
+	if o == Vector3.ZERO: print("AUTOS12 pas de pre plat"); return
+	jeu.monde.degager(PackedVector3Array([o]), 26.0)
+	var T := [Color("c8493c"), Color("4f79b8"), Color("e6dcc4"), Color("6f9a6a"), Color("e0a63c"), Color("8a9098")]
+	var ins := []; var G: Array = li.sim.garage
+	for i in G.size():
+		var q := R.instance_create2(li._forme("a_" + G[i].id, 0), get_viewport().find_world_3d().scenario)
+		var x := o.x + (i % 9 - 4) * 4.4; var z := o.z + (i / 9 - 4) * 6.4
+		R.instance_set_transform(q, Transform3D(Basis(Vector3.UP, -0.9), Vector3(x, li.rail.haut(x, z) + 0.05, z)))
+		R.instance_geometry_set_material_override(q, jeu.monde.mat_modele.get_rid() if "mat_modele" in jeu.monde else jeu.monde.mat_decor.get_rid())
+		R.instance_geometry_set_shader_parameter(q, "teinte", T[i % 6]); ins.append(q)
+	for k in 3: await _cadrer("d12-autos-%d" % k, o + Vector3(0, 7.5, (k - 1) * 19.0 + 21.0), o + Vector3(0, 0, (k - 1) * 19.0), 40)
+	for q in ins: R.free_rid(q)
+	for an in [1912, 1936, 1964, 1986, 2012]:
+		jeu.partie.aller_an(an); jeu.partie.vitesse = 1; jeu.partie.g.meteo = "clair"; jeu.temps.pluie = 0.0; jeu.temps.heure = 0.42
+		var p: Dictionary = li.villes[_iv("Lyon")]; var e: Dictionary = li.re.accrocher(p.x + 60.0, p.z + 40.0, 200.0)
+		if e.is_empty(): continue
+		var d := Vector3(e.dir.x, 0, e.dir.z).normalized()
+		await _cadrer("d12-rue-%d" % an, e.p + d.cross(Vector3.UP) * 2.6 + Vector3(0, 2.2, 0), e.p + d * 20.0 + Vector3(0, 0.8, 0), 260)
 
 ## Vie sur la route : les feux, qui s'arrete, et l'amende
 func _feux12() -> void:

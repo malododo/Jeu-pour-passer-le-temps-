@@ -93,6 +93,8 @@ jobs:
           cp nice/champ.bin jeu/donnees/; if [ -f donnees/autoroutes.json ]; then cp donnees/autoroutes.json jeu/donnees/; fi
           python3 atelier/peindre.py src loin jeu/donnees/peinture.jpg && mv jeu/donnees/peinture.jpg jeu/donnees/peinture.jpg.bin
           python3 atelier/vignettes.py donnees/vig jeu/donnees
+          # les autos redessinees s ajoutent aux vehicules
+          python3 atelier/autos_neuves.py jeu/donnees | tee -a /tmp/photos/atelier.txt
           # circulation et carrefours calcules sur les memes rues
           gcc -O3 -march=x86-64-v3 -ffast-math -fopenmp -DPAS_=5.0f -o /tmp/autos atelier/autos.c -lz -lm; /tmp/autos src jeu/donnees/trafic.bin 2>&1 | tee -a /tmp/photos/atelier.txt; python3 atelier/croix.py jeu/donnees/trafic.bin jeu/donnees/croix.bin | tee -a /tmp/photos/atelier.txt
           echo ${{ github.run_number }} > jeu/numero.txt

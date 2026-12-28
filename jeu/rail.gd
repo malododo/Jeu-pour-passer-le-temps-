@@ -2285,11 +2285,12 @@ func refaire_voies(dire_: Callable) -> void:
 		dire_.call(refaites[0], V.size())
 		var A: Dictionary = li.arret(int(v.a)); var B: Dictionary = li.arret(int(v.b))
 		if A.is_empty() or B.is_empty(): v.erase("refaire"); pa.g.voies.append(v); refaites[0] += 1; continue
-		var R := [{}]
+		var R := [{}]; var motifs := []
 		var id := WorkerThreadPool.add_task(func():
 			for c in [[1, 1], [1, -1], [-1, 1], [-1, -1]]:
 				var p := _tracer(A, int(v.ca) * c[0], B, int(v.cb) * c[1], int(v.type))
-				if p.ok: R[0] = p; return)
+				if p.ok: R[0] = p; return
+				motifs.append(p.get("pourquoi", p.get("raison", "?"))))
 		while not WorkerThreadPool.is_task_completed(id): await get_tree().process_frame
 		WorkerThreadPool.wait_for_task_completion(id)
 		if R[0].is_empty():
@@ -2304,7 +2305,12 @@ func refaire_voies(dire_: Callable) -> void:
 				L[i] += (Vector2(a0.x, a0.z) - Vector2(P[0].x, P[0].z)) * f; L[n - 1 - i] += (Vector2(b0.x, b0.z) - Vector2(P[n - 1].x, P[n - 1].z)) * f
 			for k in 6: for i in range(2, n - 2): L[i] = L[i] * 0.5 + (L[i - 1] + L[i + 1]) * 0.25
 			var y := _profil(L, A.y, B.y)
-			for i in n: v.pts[i * 3] = snappedf(L[i].x, 0.05); v.pts[i * 3 + 1] = snappedf(y[i] if y.size() == n else P[i].y, 0.05); v.pts[i * 3 + 2] = snappedf(L[i].y, 0.05)
+			var t := []; var lo := 0.0
+			for i in n:
+				t.append_array([snappedf(L[i].x, 0.05), snappedf(y[i] if y.size() == n else P[i].y, 0.05), snappedf(L[i].y, 0.05)])
+				if i: lo += L[i].distance_to(L[i - 1])
+			v.pts = t; v.long = snappedf(lo, 1.0)
+			print("VOIE GARDEE ", v.id, " ", A.get("nom", ""), " - ", B.get("nom", ""), " : ", motifs)
 		else:
 			var p: Dictionary = R[0]; var t := []
 			for q in p.pts: t.append_array([snappedf(q.x, 0.05), snappedf(q.y, 0.05), snappedf(q.z, 0.05)])
