@@ -272,7 +272,7 @@ static func _point() -> Control:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(l)
 	return p
-static var gros := 1.0          # la taille de texte choisie : un cadre mesure ses lignes avec elle
+static var gros_t := 1.0          # la taille de texte choisie : un cadre mesure ses lignes avec elle
 static func kv(L: Array) -> VBoxContainer:
 	var v := colonne([], 5)
 	for q in L:
@@ -280,7 +280,7 @@ static func kv(L: Array) -> VBoxContainer:
 		# une ligne trop longue passe sur deux lignes : elle n'elargit jamais le cadre
 		var lk: float = F4.get_string_size(String(q[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		var lv: float = F6.get_string_size(String(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		var serre := (lk + lv) * gros > (198.0 if q.size() < 4 else 142.0)
+		var serre := (lk + lv) * gros_t > (198.0 if q.size() < 4 else 142.0)
 		var va := texte(q[1], 12.5, 1, co, serre)
 		if serre:
 			va.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
